@@ -163,6 +163,13 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// </summary>
     public string? Detail { get; private set; }
 
+    /// <summary>
+    ///     Whether a deploy must not cut the job while it runs (<c>Jobs.Enqueue(job).Uninterruptible()</c>): <c>rask deploy</c>
+    ///     asks the running version for such work (<c>dotnet App.dll rask jobs busy</c>) and waits until none runs before it
+    ///     stops that version. False unless the enqueue says so.
+    /// </summary>
+    public bool Uninterruptible { get; private set; }
+
     /// <summary>Enqueues a job.</summary>
     /// <param name="type">The job's registered type name.</param>
     /// <param name="payload">The serialized job.</param>
@@ -195,6 +202,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
             Notice = JobNotice.Pending,
             Shared = JobNotice.PendingShared,
             Batch = JobNotice.PendingBatch,
+            Uninterruptible = JobUninterruptible.Pending,
         };
     }
 

@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
+  cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
+  mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
+  exit 0 none, 3 busy, 1 could not read) in a one-off container of the running container's image, and waits while any
+  runs, saying which. Past `--wait-for-work <minutes>` (`"waitForWork"` in `.rask/deploy.json`, default `30m`) it stops
+  with nothing changed and exits 1; `--force` deploys over the work and names what it cuts. A version from before the
+  command is deployed over as before. **Migration:** an `Uninterruptible` column on the jobs table (default false):
+  `rask db add AddJobUninterruptible && rask db update`, logged by the processor until applied.
 - **`Ui.SignIn` — the sign-in card an app's `/login` page places.** The whole sign-in form on `IAuth`, on both hosts:
   `protected override Component? Render() => Ui.SignIn.Title("PPTA");`. A centred `Ui.Card` with the app's name
   (`.Title`) and optional mark (`.Logo("/logo.svg")`), the address — or, with `.NameLabel("Felhasználónév")`, the

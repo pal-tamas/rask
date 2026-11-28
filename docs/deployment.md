@@ -83,6 +83,14 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   [job](jobs.md#shutdown), but the ones it is running run to the end — the deploy waits for it to exit, up to
   the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`), and prints what it is waiting for. See
   [the shutdown ladder](#the-shutdown-ladder).
+- **Uninterruptible jobs are waited out first.** Before it stops or switches the running version — in domain and port
+  mode alike, from a laptop or a CI runner — the deploy asks it `dotnet App.dll rask jobs busy` (a one-off container of
+  the running container's own image, on the app's network and volume) and, while a job enqueued
+  [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible) runs, waits and says which. Past the wait
+  (`--wait-for-work <minutes>`, `"waitForWork"` in `.rask/deploy.json`, default `30m`; `0` not to wait) it stops with
+  nothing changed and exits 1 — the running version keeps serving; `--force` deploys over the work and names what it
+  cuts. A version that cannot read its jobs is never taken for idle; one from before the command is deployed over as
+  before. The wait comes before the new colour starts, so it holds no box lock: other apps' deploys go on.
 - **Every deploy is a named release.** The deploy names the release by the UTC moment it starts —
   `v26.11.11.13.12.02` (`vYY.MM.DD.HH.mm.ss`) — sets it on the container as `Rask__Version`, and labels the
   image with it (`rask.release`), so `rask deploy rollback` brings the old name back with the old build. An app

@@ -53,6 +53,10 @@ work by polling and writing sequentially. Need a job to commit atomically with a
 **Lanes.** `Jobs.Enqueue(job).InLane(pump.Id)`: jobs of one lane run one at a time, different lanes side by side - a
 ten-minute job holds up its own lane only. Adds the `Lane` column: `rask db add AddJobLane && rask db update`.
 
+**Work a deploy must not cut.** `Jobs.Enqueue(job).InLane(pump.Id).Uninterruptible()`: `rask deploy` asks the running
+version `dotnet App.dll rask jobs busy` and waits while such a job runs (up to `--wait-for-work`, 30 minutes) before it
+stops or switches it. Adds the `Uninterruptible` column: `rask db add AddJobUninterruptible && rask db update`.
+
 **Await a job's answer.** `var done = await Jobs.Run(new AtPump(pump.Id)).InLane(pump.Id);` stores the job (an
 `IJob<Done>`, handled by an `IJobHandler<AtPump, Done>`), runs it in its lane on whichever host, and hands back its
 answer - or throws `JobFailedException` with its error; it is tried once. Cancelling the wait (or `.Within(2.Minutes)`
