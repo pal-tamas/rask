@@ -1,0 +1,95 @@
+using Microsoft.EntityFrameworkCore;
+using Rask.Data.Tests.ReadFaces;
+
+namespace Rask.Providers.E2E.Tests;
+
+/// <summary>
+///     The app's own context, for a read face to mirror, holding the two aggregates these tests are about: the others of
+///     this assembly are each another test's, and one of them a bare DateTime PostgreSQL refuses by design.
+/// </summary>
+public sealed class ReadFaceAppContext(DbContextOptions<ReadFaceAppContext> options) : RaskDbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        foreach (var other in modelBuilder.Model.GetEntityTypes()
+                     .Where(static e => !e.IsOwned() && e.ClrType != typeof(Fuelboat) && e.ClrType != typeof(FuelboatTrip))
+                     .Select(static e => e.ClrType)
+                     .ToList())
+        {
+            modelBuilder.Ignore(other);
+        }
+    }
+}
+
+/// <summary>
+///     A read face that keeps its value objects as themselves, on the two server databases and SQLite: it reads exactly
+///     the columns the write model maps — no migration — and a query over a value object is SQL each one writes.
+/// </summary>
+/// <remarks>Proved without a server: a model and a query's SQL need a provider but no connection.</remarks>
+public sealed class ReadFaceValueObjectModelTests
+{
+    private const string OfflineSqlServer = "Server=(local);Database=rask_model_only;Trusted_Connection=True";
+    private const string OfflinePostgres = "Host=localhost;Database=rask_model_only";
+
+    public static TheoryData<string> Providers => ["SqlServer", "Postgres", "Sqlite"];
+
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public void The_read_face_reads_the_columns_the_write_model_maps_and_no_other(string provider)
+    {
+        using var bound = Db.Use(() => Write(provider));
+        using var write = Write(provider);
+        using var read = Read(provider);
+
+        var differences = ReadFaceColumns.Differences(write, read);
+        var tanker = ReadFaceColumns.Of(read, typeof(FuelboatRead));
+
+        Assert.Empty(differences);
+        Assert.Contains("plate", tanker);
+        Assert.Contains("price_amount", tanker);
+        Assert.Contains("deposit_currency", tanker);
+        Assert.Contains("settings", tanker);
+    }
+
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public void A_query_over_value_objects_on_the_read_face_is_sql(string provider)
+    {
+        using var bound = Db.Use(() => Write(provider));
+        using var read = Read(provider);
+        var plate = FuelboatPlate.Create("ABC-123");
+        var day = new DateOnly(2026, 3, 1);
+        var tankers = read.Set<FuelboatRead>();
+
+        var sql = new[]
+        {
+            tankers.Where(t => t.Plate == plate).ToQueryString(),
+            tankers.OrderByDescending(t => t.Fueled).ThenBy(t => t.Tank).ToQueryString(),
+            tankers.Where(t => t.Fueled!.Day == day).ToQueryString(),
+            tankers.Where(t => t.Price.Amount > 10m && t.Price.Currency == "EUR").ToQueryString(),
+            tankers.Where(t => t.Plate.Value.StartsWith("AB") || t.Plate.Value.Contains("12")).ToQueryString(),
+            tankers.Where(t => t.Axles.Value > 2).Select(t => new { t.Plate, t.Price, t.Inspected }).ToQueryString(),
+            read.Set<FuelboatTripRead>().Where(t => t.Fuelboat.Plate == plate).ToQueryString(),
+        };
+
+        Assert.All(sql, s => Assert.Contains("SELECT", s, StringComparison.Ordinal));
+    }
+
+    private static ReadFaceAppContext Write(string provider) =>
+        new(provider switch
+        {
+            "SqlServer" => new DbContextOptionsBuilder<ReadFaceAppContext>().UseRaskSqlServerAt(OfflineSqlServer).Options,
+            "Postgres" => new DbContextOptionsBuilder<ReadFaceAppContext>().UseRaskPostgresAt(OfflinePostgres).Options,
+            _ => new DbContextOptionsBuilder<ReadFaceAppContext>().UseRaskSqliteAt("Data Source=:memory:").Options,
+        });
+
+    private static RaskReadDbContext Read(string provider) =>
+        new(provider switch
+        {
+            "SqlServer" => new DbContextOptionsBuilder<RaskReadDbContext>().UseRaskSqlServerAt(OfflineSqlServer).Options,
+            "Postgres" => new DbContextOptionsBuilder<RaskReadDbContext>().UseRaskPostgresAt(OfflinePostgres).Options,
+            _ => new DbContextOptionsBuilder<RaskReadDbContext>().UseRaskSqliteAt("Data Source=:memory:").Options,
+        });
+}

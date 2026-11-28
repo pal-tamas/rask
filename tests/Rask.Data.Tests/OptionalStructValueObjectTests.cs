@@ -129,14 +129,14 @@ public sealed class OptionalStructValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task The_read_face_shows_the_value_as_the_nullable_primitive_it_is()
+    public async Task The_read_face_holds_the_value_object_nullable_as_declared()
     {
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Offer.Titled("Ada", discount: 15));
         await SaveAsync(Offer.Titled("Bob"));
         await SaveAsync(Offer.Titled("Cy", discount: 60));
 
-        var discounted = await Offer.Where(o => o.Discount > 10).OrderBy(o => o.Title).Select(o => o.Title);
+        var discounted = await Offer.Where(o => o.Discount!.Value.Value > 10).OrderBy(o => o.Title).Select(o => o.Title);
         var without = await Offer.Where(o => o.Discount == null).Select(o => o.Title);
 
         Assert.Equal(["Ada", "Cy"], discounted);

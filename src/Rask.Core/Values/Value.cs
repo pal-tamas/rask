@@ -17,7 +17,7 @@ namespace Rask.Values;
 ///         <see cref="Range" /> are the bases that declare their rules as arguments instead.
 ///     </para>
 /// </remarks>
-public abstract record Value
+public abstract partial record Value
 {
     /// <summary>Checks <see cref="Rules" />, unless the value is being loaded from the database.</summary>
     /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the value.</exception>

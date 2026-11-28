@@ -95,7 +95,8 @@ public class RaskReadDbContext : DbContext, ITenantScoped
             == WarningBehavior.Ignore
         && core.ReplacedServices?.TryGetValue((typeof(IModelCacheKeyFactory), null), out var keys) == true
         && keys == typeof(ReadModelCacheKeyFactory)
-        && core.Interceptors?.Contains(ForUpdateInterceptor.Instance) == true;
+        && core.Interceptors?.Contains(ForUpdateInterceptor.Instance) == true
+        && options.FindExtension<ValueObjectQueryOptionsExtension>() is not null;
 
     /// <summary>The read context's own configuration, for the factories that build its options to apply up front.</summary>
     /// <param name="optionsBuilder">The options being built.</param>
@@ -130,6 +131,10 @@ public class RaskReadDbContext : DbContext, ITenantScoped
         // rebuilds the mirror exactly when the write side moved, and never otherwise; a test's own database
         // (Db.Use, TestDatabase) keys it on the write model it mirrors, which tests on one model share.
         optionsBuilder.ReplaceService<IModelCacheKeyFactory, ReadModelCacheKeyFactory>();
+
+        // A read face holds the value objects its aggregate does, so `r.Litres.Value` and `r.Moment.Day` read their
+        // columns here as they do on the write side.
+        ValueObjectQueryOptionsExtension.Add(optionsBuilder);
 
         // A read face's ForUpdate() is written in the database's own words as it runs.
         if (optionsBuilder.Options.FindExtension<CoreOptionsExtension>()?.Interceptors?.Contains(ForUpdateInterceptor.Instance) != true)

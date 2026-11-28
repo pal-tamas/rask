@@ -28,6 +28,8 @@
     <!-- Another aggregate held by a hand-written id and navigation, and as a BelongsTo: no migration between them on every provider. -->
     <Compile Include="..\Rask.Data.Tests\HandReferencedShapes.cs" Link="HandReferencedShapes.cs"/>
     <Compile Include="..\Rask.Data.Tests\ReferencedShapes.cs" Link="ReferencedShapes.cs"/>
+    <!-- An aggregate holding a value object of each kind: the read face's columns and queries on every provider. -->
+    <Compile Include="..\Rask.Data.Tests\ReadFaceShapes.cs" Link="ReadFaceShapes.cs"/>
     <!-- The shared hand-moved clock, its poll ticking for real: the jobs' stop and limit tests on every provider. -->
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
   </ItemGroup>

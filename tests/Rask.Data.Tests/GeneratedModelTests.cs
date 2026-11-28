@@ -199,17 +199,27 @@ public sealed class GeneratedModelTests : IDisposable
     }
 
     [Fact]
-    public async Task A_value_object_is_flat_columns_on_the_read_face()
+    public async Task A_value_object_is_kept_whole_on_the_read_face()
     {
         await SeedAsync(Gadget.Create("priced", "P1", 19.99m));
 
         var row = await Gadget.First(g => g.Code == "P1", TestContext.Current.CancellationToken);
 
-        Assert.NotNull(row);
-        Assert.Equal(19.99m, row.PriceAmount);
-        Assert.Equal("EUR", row.PriceCurrency);
-        Assert.Equal("card", row.BoxMaterial);
-        Assert.Equal(1m, row.BoxCostAmount);
+        Assert.Equal(new Money(19.99m, "EUR"), row.Price);
+        Assert.Equal("card", row.Box.Material);
+        Assert.Equal(new Money(1m, "EUR"), row.Box.Cost);
+    }
+
+    [Fact]
+    public async Task A_member_of_a_value_object_on_the_read_face_is_filtered_and_ordered_in_the_database()
+    {
+        await SeedAsync(Gadget.Create("cheap", "C1", 2m), Gadget.Create("dear", "D1", 30m), Gadget.Create("dearer", "D2", 40m));
+
+        var names = await Gadget.Where(g => g.Price.Amount > 10m && g.Price.Currency == "EUR")
+            .OrderByDescending(g => g.Price.Amount)
+            .Select(g => g.Name);
+
+        Assert.Equal(["dearer", "dear"], names);
     }
 
     [Fact]

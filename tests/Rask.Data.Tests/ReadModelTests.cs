@@ -36,7 +36,7 @@ public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, I
     public Guid ExternalRef { get; private set; }                 // no aggregate named External
 
     public string Reference { get; private set; } = "";
-    public Freight Total { get; private set; } = new(0m, "EUR");  // flattened to two columns
+    public Freight Total { get; private set; } = new(0m, "EUR");  // two columns, kept a Freight on the read face
 
     public IReadOnlyCollection<ConsignmentLine> Lines => _lines;
 
@@ -97,7 +97,7 @@ public sealed class ReadModelTests : IDisposable
     }
 
     [Fact]
-    public async Task A_value_object_is_flattened_to_its_columns()
+    public async Task A_value_object_is_kept_as_itself_and_queried_by_its_members()
     {
         await using var database = await StartAsync();
         var supplier = Supplier.In("HU");
@@ -106,12 +106,14 @@ public sealed class ReadModelTests : IDisposable
         database.Context.Add(Consignment.For(supplier.Id, "C-1", 120m));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        // TotalAmount and TotalCurrency, not a Money — the read face is primitives, and the filter runs in
-        // the database rather than over materialised rows.
+        // A Freight, as the aggregate holds it — and the filter on its members still runs in the database rather than
+        // over materialised rows.
         var matched = await Consignment
-            .Where(c => c.TotalAmount > 100m && c.TotalCurrency == "EUR").Count(TestContext.Current.CancellationToken);
+            .Where(c => c.Total.Amount > 100m && c.Total.Currency == "EUR").Count(TestContext.Current.CancellationToken);
+        var row = await Consignment.First(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, matched);
+        Assert.Equal(new Freight(120m, "EUR"), row.Total);
     }
 
     [Fact]
@@ -256,8 +258,8 @@ public sealed class ReadModelTests : IDisposable
         Assert.Equal(write.GetTableName(), face.GetTableName());
         Assert.Equal(
             write.FindComplexProperty("Total")!.ComplexType.FindProperty("Amount")!.GetColumnName(table),
-            face.FindProperty("TotalAmount")!.GetColumnName(table));
-        Assert.Equal("total_amount", face.FindProperty("TotalAmount")!.GetColumnName(table));
+            face.FindComplexProperty("Total")!.ComplexType.FindProperty("Amount")!.GetColumnName(table));
+        Assert.Equal("total_amount", face.FindComplexProperty("Total")!.ComplexType.FindProperty("Amount")!.GetColumnName(table));
     }
 
     // A computed property has no column on the write side, so it is not a member of the read face either.

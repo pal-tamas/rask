@@ -64,7 +64,7 @@ public class OptionalStructValueObjectTests
     }
 
     [Fact]
-    public void It_is_stored_as_a_converted_scalar_column_and_read_as_a_nullable_primitive()
+    public void It_is_stored_as_a_converted_scalar_column_and_read_as_the_value_object_nullable_as_declared()
     {
         var run = Run(Norm);
 
@@ -76,9 +76,9 @@ public class OptionalStructValueObjectTests
             "global::Rask.Data.ValueObjectColumn.Map(__Shop_Norm.Property(x => x.Discount), (global::Shop.Percent v) => v.Value);",
             registry,
             StringComparison.Ordinal);
-        Assert.Contains("public decimal? Discount { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public decimal Rate { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("ReadColumnMapping(\"Discount\", \"Discount.Value\", \"Discount\")", mapping, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.Percent? Discount { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.Percent Rate { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("ReadColumnMapping(\"Discount\", \"Discount\", \"Discount\")", mapping, StringComparison.Ordinal);
     }
 
     [Fact]

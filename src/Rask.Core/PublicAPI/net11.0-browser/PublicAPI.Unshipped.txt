@@ -20600,6 +20600,12 @@ Rask.Values.MomentJsonConverter<TMoment>.MomentJsonConverter() -> void
 override sealed Rask.Values.MomentJsonConverter<TMoment>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TMoment!
 override sealed Rask.Values.MomentJsonConverter<TMoment>.Write(System.Text.Json.Utf8JsonWriter! writer, TMoment! value, System.Text.Json.JsonSerializerOptions! options) -> void
 abstract Rask.Values.MomentJsonConverter<TMoment>.Make(System.DateTime moment) -> TMoment!
+static Rask.Core.Component.implicit operator Rask.Core.Component!(Rask.Values.Value? value) -> Rask.Core.Component!
+static Rask.Format.Day(Rask.Values.Day! day) -> string!
+static Rask.Format.Moment(Rask.Values.Moment! moment) -> string!
+static Rask.Format.Number(Rask.Values.Integer! number) -> string!
+static Rask.Format.Number(Rask.Values.Number! number) -> string!
+static Rask.Format.Value(Rask.Values.Value? value) -> string!
 Rask.Values.ValueJsonConverter<TValue, THeld>
 Rask.Values.ValueJsonConverter<TValue, THeld>.ValueJsonConverter(string! member) -> void
 override sealed Rask.Values.ValueJsonConverter<TValue, THeld>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TValue!

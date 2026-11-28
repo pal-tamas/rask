@@ -99,6 +99,9 @@ public abstract record Text : Value
     /// <summary>The text it holds.</summary>
     public string Value { get; }
 
+    /// <summary>What it converts as: its text as <see cref="ToString" /> writes it — a password's masked.</summary>
+    private protected sealed override IConvertible Held => Shown();
+
     /// <summary>The text it holds — a <see cref="Password" />'s masked, so a log line or an interpolation never shows it.</summary>
     /// <returns><see cref="Value" />, or <c>"••••"</c> for a password.</returns>
     public sealed override string ToString() => Shown();
