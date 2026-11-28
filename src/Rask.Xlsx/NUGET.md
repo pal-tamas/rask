@@ -1,12 +1,13 @@
 # Rask.Xlsx
 
 **An Excel workbook from a list of rows, and back** — `Xlsx.Write(sheet, headings, rows)` returns the `.xlsx` file's bytes; `Xlsx.Read(file)` reads a sheet back, a cell by its heading.
-Nothing but `System.IO.Compression` and hand-written OOXML: zero dependencies, on the server and in the browser.
+Nothing but `System.IO.Compression`, hand-written OOXML and `Rask.Wire`'s clock: no other dependency, on the server and in the browser.
 
 - **Headings** in bold, frozen while the rows scroll, each with Excel's sort-and-filter button.
 - **Columns** as wide as the longest thing in them (to a limit).
 - **Amounts** (`decimal`) show two to four decimals with their thousands apart; `Xlsx.Day` and `Xlsx.Moment` show
-  `yyyy.mm.dd` and `yyyy.mm.dd hh:mm`. A raw `DateTime`, `DateOnly` or `DateTimeOffset` is written as the same.
+  `yyyy.mm.dd` and `yyyy.mm.dd hh:mm`, as given. A raw `DateTime` or `DateTimeOffset` is an instant (UTC, as time always is in
+  Rask) and is written as the clocks of the app's `Clock.Zone` show it — the reader's view, never UTC; a `DateOnly` as its day.
 - **Folded rows** (`Xlsx.Folded`) group under the row before them, with Excel's plus and minus.
 - **A total row** with `Xlsx.Sum`: a `SUBTOTAL` formula that follows whatever a filter leaves.
 - **Safe by construction**: a text is always a string, never a formula — `=cmd|…` in a cell is shown, not run.

@@ -19988,6 +19988,8 @@ static Rask.Format.Day(System.DateTime moment) -> string!
 static Rask.Format.Day(System.DateTimeOffset moment) -> string!
 static Rask.Format.Moment(System.DateTime moment) -> string!
 static Rask.Format.Moment(System.DateTimeOffset moment) -> string!
+static Rask.Format.Moment(Rask.Values.Moment! moment) -> string!
+static Rask.Format.Day(Rask.Values.Moment! moment) -> string!
 static Rask.Format.Number(decimal value) -> string!
 static Rask.Format.Number(decimal value, int decimals) -> string!
 static Rask.Format.Number(double value) -> string!
@@ -20358,7 +20360,7 @@ Rask.Values.ValueLoading.ValueLoading() -> void
 static Rask.Values.GeneratedValueRules.Loading() -> Rask.Values.ValueLoading
 Rask.Values.Moment
 Rask.Values.Moment.Day.get -> System.DateOnly
-Rask.Values.Moment.Instant.get -> System.DateTimeOffset
+Rask.Values.Moment.Utc.get -> System.DateTimeOffset
 Rask.Values.Moment.WallIn(System.TimeZoneInfo! zone) -> System.DateTime
 Rask.Values.Moment.Moment(Rask.Values.Moment! original) -> void
 Rask.Values.Moment.Moment(System.DateTime Value, System.DateTime? NotBefore = null, System.DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null) -> void

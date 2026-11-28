@@ -17,6 +17,7 @@ public sealed class FormatTests : IDisposable
     public void A_day_a_moment_and_a_number_are_written_as_Hungarian_writes_them()
     {
         CultureInfo.CurrentCulture = Hungarian;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
         var space = Hungarian.NumberFormat.NumberGroupSeparator;
 
         var day = Format.Day(new DateOnly(2026, 10, 9));
@@ -36,6 +37,7 @@ public sealed class FormatTests : IDisposable
     public void A_Hungarian_moment_before_ten_writes_its_hour_in_two_digits_so_a_column_lines_up()
     {
         CultureInfo.CurrentCulture = Hungarian;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
 
         var morning = Format.Moment(new DateTime(2026, 1, 2, 9, 5, 0));
         var offset = Format.Moment(new DateTimeOffset(2026, 1, 2, 9, 5, 0, TimeSpan.Zero).ToOffset(TimeSpan.Zero));
@@ -48,6 +50,7 @@ public sealed class FormatTests : IDisposable
     public void An_English_moment_keeps_its_twelve_hour_clock_unpadded()
     {
         CultureInfo.CurrentCulture = English;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
 
         var morning = Format.Moment(new DateTime(2026, 1, 2, 9, 5, 0));
 
@@ -59,6 +62,7 @@ public sealed class FormatTests : IDisposable
     public void A_day_a_moment_and_a_number_are_written_as_English_writes_them()
     {
         CultureInfo.CurrentCulture = English;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
 
         var day = Format.Day(new DateOnly(2026, 10, 9));
         var moment = Format.Moment(new DateTime(2026, 10, 9, 14, 35, 0));
@@ -172,7 +176,7 @@ public sealed class FormatTests : IDisposable
     }
 
     [Fact]
-    public void A_UTC_moment_is_written_on_the_wall_clock_and_an_unspecified_one_as_it_is()
+    public void A_moment_is_written_in_the_app_s_zone_and_an_unspecified_DateTime_is_UTC_too()
     {
         CultureInfo.CurrentCulture = Hungarian;
         using var zone = AmbientClock.UseZone(Budapest);
@@ -181,11 +185,11 @@ public sealed class FormatTests : IDisposable
         var moment = Format.Moment(lateUtc);
         var day = Format.Day(lateUtc);
         var utcDateTime = Format.Moment(lateUtc.UtcDateTime);
-        var wallDateTime = Format.Moment(new DateTime(2026, 10, 9, 22, 35, 0, DateTimeKind.Unspecified));
+        var unspecified = Format.Moment(new DateTime(2026, 10, 9, 22, 35, 0, DateTimeKind.Unspecified));
 
         Assert.Equal("2026. 10. 10. 00:35", moment);
         Assert.Equal("2026. 10. 10.", day);
         Assert.Equal("2026. 10. 10. 00:35", utcDateTime);
-        Assert.Equal("2026. 10. 09. 22:35", wallDateTime);
+        Assert.Equal("2026. 10. 10. 00:35", unspecified);
     }
 }

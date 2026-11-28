@@ -67,7 +67,7 @@ internal sealed class JobWorkBoard<TContext>(
     {
         var state = JobWork.StateOf(job, max, now);
         var at = job.ProcessedAt ?? job.StartedAt ?? job.RunAt;
-        var work = JobWork.Of(job, state, at.Instant.UtcDateTime);
+        var work = JobWork.Of(job, state, at.Utc.UtcDateTime);
         return state == WorkState.Running && options.Signals.Run(job.Id) is { HasEnded: false } here && here.Latest != default
             ? work with { Progress = here.Latest.Progress, Done = here.Latest.Done, Of = here.Latest.Of }
             : work;

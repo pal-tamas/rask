@@ -43,7 +43,7 @@ public sealed class RaskDistributedCacheTests
         Assert.Equal("c", Str((await harness.Distributed.GetAsync("kept", TestContext.Current.CancellationToken))!));
         await using var db = harness.NewContext();
         var later = await db.Set<CacheEntry>().SingleAsync(e => e.Key == "later", TestContext.Current.CancellationToken);
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), later.ExpiresAt.Instant);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), later.ExpiresAt.Utc);
         Assert.Equal(later.ExpiresAt, later.AbsoluteExpiration);
         Assert.Equal(CacheEntry.Never, (await db.Set<CacheEntry>().SingleAsync(e => e.Key == "kept", TestContext.Current.CancellationToken)).ExpiresAt);
         var stored = await db.Database

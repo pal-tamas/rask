@@ -71,7 +71,7 @@ public sealed class MakeTests
 
         Assert.Equal(Clock.Today, inspected.Value);
         Assert.Equal(Opened.First, opened.Value);
-        Assert.Equal(Clock.Wall, fueled.Value);
+        Assert.Equal(Clock.Now, fueled.Utc);
     }
 
     [Fact]

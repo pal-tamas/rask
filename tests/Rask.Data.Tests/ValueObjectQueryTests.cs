@@ -22,7 +22,7 @@ public sealed class ValueObjectQueryTests : IDisposable
         var total = await rigs.SumAsync(r => r.Tank.Value, token);
         var large = await rigs.Where(r => r.Tank.Value > 15).Select(r => r.Driver.Value).ToListAsync(token);
         var named = await rigs.CountAsync(r => r.Driver.Value.StartsWith("B"), token);
-        var fueledLate = await rigs.CountAsync(r => r.Fueled!.Value > new DateTime(2024, 1, 15), token);
+        var fueledLate = await rigs.CountAsync(r => r.Fueled!.Utc > new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero), token);
 
         Assert.Equal(60.5m, total);
         Assert.Equal(["Bea", "Cid"], large.Order(StringComparer.Ordinal));
@@ -59,7 +59,7 @@ public sealed class ValueObjectQueryTests : IDisposable
 
         Assert.Equal(2, large);
         Assert.Equal(2, late);
-        Assert.Equal(new DateTime(2024, 3, 1), latest!.Value);
+        Assert.Equal(new DateTimeOffset(2024, 3, 1, 0, 0, 0, TimeSpan.Zero), latest!.Utc);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class ValueObjectQueryTests : IDisposable
 
         Assert.Equal(1, changed);
         var stored = await rigs.AsNoTracking().SingleAsync(r => r.Driver.Value == "Dan", token);
-        Assert.Equal(new DateTime(2024, 4, 1), stored.Fueled!.Value);
+        Assert.Equal(new DateTimeOffset(2024, 4, 1, 0, 0, 0, TimeSpan.Zero), stored.Fueled!.Utc);
     }
 
     [Fact]

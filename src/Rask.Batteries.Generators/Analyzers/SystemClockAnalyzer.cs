@@ -13,8 +13,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     The machine's clock is not the app's: a test's <c>Clock.Fake(at: …)</c> does not freeze it, and its zone is the
-///     server's (a container's is UTC), not the one the app named. <c>Clock.Now</c>, <c>Clock.Wall</c>,
-///     <c>Clock.Today</c> and <c>Clock.Zone</c> are. A suggestion by default; a warning under <c>&lt;RaskStrict&gt;</c>.
+///     server's (a container's is UTC), not the one the app named. <c>Clock.Now</c> (UTC, as all time
+///     is), <c>Clock.Today</c> and <c>Clock.Zone</c> are. A suggestion by default; a warning under <c>&lt;RaskStrict&gt;</c>.
 ///     Reported only when the compilation has <c>Rask.Clock</c>, so the quick-fix always has somewhere to point.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -27,8 +27,8 @@ public sealed class SystemClockAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "An aggregate, an entity or a value object reads the time from Rask's Clock: Clock.Now (UTC), "
-                     + "Clock.Wall (the wall clock in the app's zone), Clock.Today (its day) and Clock.Zone. The "
+        description: "An aggregate, an entity or a value object reads the time from Rask's Clock: Clock.Now (UTC, as all "
+                     + "time is), Clock.Today (the day in the app's zone) and Clock.Zone. The "
                      + "machine's DateTime.Now, Today, UtcNow, DateTimeOffset.Now and ToLocalTime() ignore a test's "
                      + "Clock.Fake and the zone the app named. A suggestion by default; a warning under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK140"));
@@ -89,8 +89,8 @@ public sealed class SystemClockAnalyzer : DiagnosticAnalyzer
 
         return (type.Name, name) switch
         {
-            ("DateTime", "Now") => "Clock.Wall",
-            ("DateTime", "Today") => "Clock.Today', or 'Clock.Wall.Date' where a DateTime is wanted",
+            ("DateTime", "Now") => "Clock.Now.UtcDateTime', UTC as all time is, or 'Clock.Now' for a DateTimeOffset",
+            ("DateTime", "Today") => "Clock.Today', the day in the app's zone",
             ("DateTime", "UtcNow") => "Clock.Now.UtcDateTime",
             ("DateTimeOffset", "Now" or "UtcNow") => "Clock.Now",
             _ => null,

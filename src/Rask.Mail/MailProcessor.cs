@@ -65,7 +65,7 @@ public sealed partial class MailProcessor<TContext>(
         ids.Sort();
 
         var token = Guid.NewGuid();
-        var until = Timestamp.At(now.Instant + options.LeaseDuration);
+        var until = Timestamp.At(now.Utc + options.LeaseDuration);
 
         // Attempts is incremented HERE, not on failure — a send that takes the process down never reaches
         // the failure path, and counting only failures would retry it forever.

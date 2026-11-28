@@ -154,7 +154,7 @@ public static class ValueObjectColumn
 
     private static readonly Lazy<(ValueConverter Converter, ValueComparer Comparer)> TimestampColumns = new(static () =>
     {
-        var (converter, comparer) = Conversion<Rask.Values.Timestamp, DateTime>(static t => t.Value);
+        var (converter, comparer) = Conversion<Rask.Values.Timestamp, DateTime>(static t => t.Utc.UtcDateTime);
         return (OneValueConverters.StoringInstant(converter)!, comparer);
     });
 
@@ -241,7 +241,7 @@ public static class ValueObjectColumn
     }
 
     private static int InstantHash<TValueObject>(TValueObject value) =>
-        value is Rask.Values.Moment moment ? moment.Instant.GetHashCode() : 0;
+        value is Rask.Values.Moment moment ? moment.Utc.GetHashCode() : 0;
 
     // A value object that checks its rules as it is made (Rask.Values.Value) is rebuilt from its column inside a loading
     // scope, so a row stored before a rule was tightened still loads, and a snapshot of it still copies. An expression

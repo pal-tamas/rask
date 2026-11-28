@@ -70,11 +70,10 @@ internal static class AmbientClock
     internal static DateTime OnTheWall(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, Zone).DateTime;
 
     /// <summary>
-    ///     A <see cref="DateTime" /> as the wall clock shows it: a UTC or machine-local one converted into <see cref="Zone" />,
-    ///     and an unspecified one — which is the wall's already — as it is.
+    ///     A <see cref="DateTime" /> as the wall clock shows it, in <see cref="Zone" />: time is always UTC, so an
+    ///     unspecified one is read as UTC, and a machine-local one is converted from the machine's zone.
     /// </summary>
-    internal static DateTime OnTheWall(DateTime moment) =>
-        moment.Kind == DateTimeKind.Unspecified ? moment : OnTheWall(new DateTimeOffset(moment));
+    internal static DateTime OnTheWall(DateTime moment) => WallClock.ToWall(moment, Zone);
 
     private sealed class Scope(Action restore) : IDisposable
     {

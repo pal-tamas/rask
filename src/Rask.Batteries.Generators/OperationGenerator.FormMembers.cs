@@ -80,7 +80,12 @@ public sealed partial class OperationGenerator
         var path = owner + "." + held.Name;
         var optional = held.NullableAnnotation == NullableAnnotation.Annotated ||
                        held.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-        var valueOf = path + (optional ? "?.Value" : ".Value");
+        // A moment's one value is its UTC instant, read through the public Utc.
+        var heldMember = Bare(held.Type) is INamedTypeSymbol named &&
+                         string.Equals(AggregateShape.DeclaredValueBaseOf(named), "Moment", System.StringComparison.Ordinal)
+            ? "Utc.UtcDateTime"
+            : "Value";
+        var valueOf = path + (optional ? "?." : ".") + heldMember;
         if (inner is not null && Same(held.Type, type))
         {
             return valueOf;

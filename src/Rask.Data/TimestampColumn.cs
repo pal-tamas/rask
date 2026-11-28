@@ -23,7 +23,7 @@ internal static class TimestampColumn
     /// <summary>Whether <paramref name="stamp" /> was never written: null, or <see cref="Unset" />'s instant.</summary>
     /// <param name="stamp">The stamp.</param>
     /// <returns>True when nothing stamped it.</returns>
-    internal static bool IsUnset(Timestamp? stamp) => stamp is null || stamp.Instant.UtcTicks == 0;
+    internal static bool IsUnset(Timestamp? stamp) => stamp is null || stamp.Utc.UtcTicks == 0;
 
     /// <summary>Maps <paramref name="column" /> on <paramref name="builder" />'s entity.</summary>
     /// <param name="builder">The entity's builder.</param>

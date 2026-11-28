@@ -197,7 +197,7 @@ public sealed class ModelBehaviourTests : IDisposable
 
         var reloaded = await database.Load<Order>(order.Id, TestContext.Current.CancellationToken);
 
-        Assert.Equal(Now, reloaded!.CreatedAt.Instant.UtcDateTime);
+        Assert.Equal(Now, reloaded!.CreatedAt.Utc.UtcDateTime);
     }
 
     [Fact]

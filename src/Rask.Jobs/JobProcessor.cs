@@ -992,7 +992,7 @@ public sealed partial class JobProcessor<TContext>(
                 }
             }
 
-            var (dueBefore, next) = schedule.Tick(state?.LastEnqueuedAt?.Instant.UtcDateTime, now, options.TimeZone);
+            var (dueBefore, next) = schedule.Tick(state?.LastEnqueuedAt?.Utc.UtcDateTime, now, options.TimeZone);
 
             // Claim the tick with a compare-and-swap on *due-ness*, so exactly one instance enqueues it.
             // Without this, two instances both read the same state, both see it due, and both enqueue —

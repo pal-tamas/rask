@@ -27,9 +27,7 @@ namespace Rask.Data;
 ///         <c>now()</c> on PostgreSQL, <c>strftime(…, 'now')</c> on SQLite. It is the moment the database writes the
 ///         row, read on the database server — not <see cref="Clock" />, and a test's <c>Clock.Fake</c> does not move
 ///         it. A row Rask writes takes its moment from the entity, which reads <c>Clock.Now</c> (an aggregate's
-///         <c>Timestamps</c> are stamped so). <c>() =&gt; Clock.Wall</c> is the database's wall clock:
-///         <c>CURRENT_TIMESTAMP</c>, <c>LOCALTIMESTAMP</c>, SQLite's <c>'localtime'</c> — the local time of the zone the
-///         database server runs in, which is the app's only when the server runs in <see cref="Clock.Zone" />.
+///         <c>Timestamps</c> are stamped so). Time is always UTC in storage: there is no wall-clock default.
 ///     </para>
 /// </remarks>
 public static class DefaultValueBuilderExtensions
@@ -66,8 +64,7 @@ public static class DefaultValueBuilderExtensions
     /// <param name="property">The property: <c>x =&gt; x.CreatedAt</c>.</param>
     /// <param name="now">
     ///     <c>() =&gt; Clock.Now</c> (or <c>() =&gt; Clock.Now.UtcDateTime</c> for a <see cref="DateTime" />), the
-    ///     database's clock in UTC; or <c>() =&gt; Clock.Wall</c>, its wall clock — the local time of the zone the
-    ///     database server runs in.
+    ///     database's clock in UTC.
     /// </param>
     /// <returns>The property's builder.</returns>
     /// <exception cref="ArgumentException"><paramref name="now" /> is anything but one of those.</exception>

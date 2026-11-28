@@ -35,9 +35,9 @@ public sealed class JobTimestampTests
         var stored = await read.Database.SqlQueryRaw<string>("SELECT \"RunAt\" AS \"Value\" FROM \"" + table + "\"").SingleAsync(Ct);
 #pragma warning restore EF1003
 
-        Assert.Equal(first.Value, second.Value);
-        Assert.Equal(first.Instant, row.RunAt.Instant);
-        Assert.Equal(second.Instant, row.ProcessedAt!.Instant);
+        Assert.Equal(first.WallIn(Clock.Zone), second.WallIn(Clock.Zone));
+        Assert.Equal(first.Utc, row.RunAt.Utc);
+        Assert.Equal(second.Utc, row.ProcessedAt!.Utc);
         Assert.StartsWith("2026-10-25 00:30:00", stored, StringComparison.Ordinal);
     }
 

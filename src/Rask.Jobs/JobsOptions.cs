@@ -68,11 +68,13 @@ public sealed class JobsOptions
     public TimeSpan StopAfter { get; set; } = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// The zone a calendar schedule's wall-clock time is read in — <c>.Daily.At(3, 0)</c> means 3am here.
-    /// Defaults to UTC, so the same app keeps the same schedule on every machine it is deployed to; set it
-    /// when "3am" has to mean 3am where your customers are, and it will follow daylight saving.
+    /// The zone a calendar schedule's wall-clock time is read in — <c>.Daily.At(3, 0)</c> means 3am here, and it
+    /// follows daylight saving. Defaults to the app's own zone, <see cref="Clock.Zone"/> (<c>AddRask(timeZone: …)</c>),
+    /// as every local time in Rask is; set it (or <c>Rask:Jobs:TimeZone</c>) only for a schedule kept in another zone.
     /// </summary>
-    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
+    public TimeZoneInfo TimeZone { get => _timeZone ?? Clock.Zone; set => _timeZone = value; }
+
+    private TimeZoneInfo? _timeZone;
 
     /// <summary>
     /// What the queue and the processor of this app say to each other about an awaited job. Carried here because these

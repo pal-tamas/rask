@@ -189,7 +189,7 @@ public sealed class RaskAppOptions
     /// default — the wall clock is the machine's.
     /// </summary>
     /// <remarks>
-    /// <see cref="Clock.Wall" /> and <see cref="Clock.Today" /> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a
+    /// <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a
     /// UTC moment on it — the same as <c>AddRask(timeZone: …)</c> on a host wired by hand.
     /// </remarks>
     public string? TimeZone { get; set; }

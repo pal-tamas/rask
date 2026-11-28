@@ -9,7 +9,9 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Binds ONE <c>DateTime?</c> (or <c>DateTime</c>). The day is <c>Ui.DatePicker</c> as it draws unless told otherwise (typed
+/// Binds ONE <c>DateTime?</c> (or <c>DateTime</c>, or a <c>Moment</c> value object — <c>OpeningMoment</c>, made through its
+/// generated <c>TryCreate</c>, its rules said under the pair), held in UTC and shown and typed on the clocks of
+/// <c>Clock.Zone</c>. The day is <c>Ui.DatePicker</c> as it draws unless told otherwise (typed
 /// in the culture's order, or picked in its calendar), the time <c>Ui.TimePicker</c> typed beside it — Flux's own two
 /// pickers, a day and a time as Flux puts them side by side, not the one-button <c>Ui.DatetimePicker</c>. Where the
 /// row has no room for both, as on a phone, the time goes beneath the day.
@@ -36,7 +38,7 @@ namespace Rask;
 /// <c>OnChange</c> are the one-member binding's.
 /// </para>
 /// </remarks>
-/// <typeparam name="T"><c>DateTime</c> or <c>DateTime?</c>.</typeparam>
+/// <typeparam name="T"><c>DateTime</c>, <c>DateTime?</c> or a <c>Moment</c> value object.</typeparam>
 public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFormControl, IDeferredBind, IUiLockable
 {
     // The day takes the room, never less than its whole date and its clear button; the time needs a third of it, and
@@ -78,11 +80,12 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
 
     /// <summary>
     ///     The earliest moment it takes: no day before its day, and on that day no time before its time. A day picked
-    ///     onto that day keeps its time only when it is not earlier, else it takes this one.
+    ///     onto that day keeps its time only when it is not earlier, else it takes this one. In UTC, as every moment is;
+    ///     it is shown on the clocks of <see cref="Clock.Zone" />.
     /// </summary>
     public DateTime? Min { get; set; }
 
-    /// <summary>The latest moment it takes, as <see cref="Min" /> the earliest.</summary>
+    /// <summary>The latest moment it takes, in UTC, as <see cref="Min" /> the earliest.</summary>
     public DateTime? Max { get; set; }
 
     /// <summary>The culture the day is typed and the time written in. The current culture unless set.</summary>
@@ -150,8 +153,8 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
             .Id(field.ControlId)
             .Locale(Locale)
             .Clearable(UiDayAndTimeValue.MayBeEmpty<T>(Bind))
-            .Min(UiDayAndTimeValue.Day(Min))
-            .Max(UiDayAndTimeValue.Day(Max))
+            .Min(UiDayAndTimeValue.Day(UiDayAndTimeValue.Shown(Min)))
+            .Max(UiDayAndTimeValue.Day(UiDayAndTimeValue.Shown(Max)))
             .Disabled(locked)
             .Invalid(field.Invalid)
             .Class(DayWidth);
@@ -162,8 +165,8 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
             .Key("time")
             .Id(field.ControlId + "-time")
             .Locale(Locale)
-            .Min(UiDayAndTimeValue.TimeOnBoundDay(UiDayAndTimeValue.Day(moment), Min))
-            .Max(UiDayAndTimeValue.TimeOnBoundDay(UiDayAndTimeValue.Day(moment), Max))
+            .Min(UiDayAndTimeValue.TimeOnBoundDay(UiDayAndTimeValue.Day(moment), UiDayAndTimeValue.Shown(Min)))
+            .Max(UiDayAndTimeValue.TimeOnBoundDay(UiDayAndTimeValue.Day(moment), UiDayAndTimeValue.Shown(Max)))
             .Disabled(locked || moment is null)
             .Invalid(field.Invalid)
             .Class(TimeWidth(Culture));
@@ -185,18 +188,32 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
     {
         if (UiDayAndTimeValue.OnDay(Now(), day == default ? null : day) is { } moment)
         {
-            return UiFormCommit.CommitAsync(this, _accessor, _context, UiDayAndTimeValue.As<T>(UiDayAndTimeValue.Within(moment, Min, Max)));
+            return ShownAsync(moment);
         }
 
         // The day taken away: no moment where the bound type can say so — a required one says it must be given at
         // the save. A DateTime cannot: the field says so at once, and keeps the moment it had.
-        return typeof(T) == typeof(DateTime?) ? UiFormCommit.ClearAsync(this, _accessor, _context) : UnreadAsync(Rules.Required);
+        return typeof(T) == typeof(DateTime?) || UiDayAndTimeValue.IsMoment<T>()
+            ? UiFormCommit.ClearAsync(this, _accessor, _context)
+            : UnreadAsync(Rules.Required);
     }
 
     private Task TimeAsync(TimeOnly? time) =>
-        UiDayAndTimeValue.AtTime(Now(), time) is { } moment
-            ? UiFormCommit.CommitAsync(this, _accessor, _context, UiDayAndTimeValue.As<T>(UiDayAndTimeValue.Within(moment, Min, Max)))
-            : Task.CompletedTask;
+        UiDayAndTimeValue.AtTime(Now(), time) is { } moment ? ShownAsync(moment) : Task.CompletedTask;
+
+    // A moment as the pickers show it, in Clock.Zone, held in UTC: a DateTime as itself, a Moment value object made
+    // through its TryCreate, whose refusal is said under the pair and not written.
+    private Task ShownAsync(DateTime shown)
+    {
+        var within = UiDayAndTimeValue.Within(shown, Min, Max);
+        if (!UiDayAndTimeValue.IsMoment<T>())
+        {
+            return UiFormCommit.CommitAsync(this, _accessor, _context, UiDayAndTimeValue.As<T>(within));
+        }
+
+        var (made, refused) = UiDayAndTimeValue.Made<T>(within);
+        return refused is null ? UiFormCommit.CommitAsync(this, _accessor, _context, made!) : UnreadAsync(refused);
+    }
 
     private Task UnreadAsync(string said) => UiFormCommit.UnreadAsync(this, _accessor, _context, _shown, said);
 }

@@ -175,14 +175,14 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         try
         {
             var found = await FindRow(db, sessionId, cancellationToken).ConfigureAwait(false);
-            if (used && found is not null && found.ExpiresAt.Instant > now && now - found.LastSeenAt.Instant >= Session.TouchInterval)
+            if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 var expiresAt = slide && options.SlidingExpiration ? Timestamp.At(now + options.ExpireTimeSpan) : found.ExpiresAt;
                 await TouchAsync(db, sessionId, Timestamp.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
             }
 
             sound = true;
-            if (found is null || found.ExpiresAt.Instant <= now)
+            if (found is null || found.ExpiresAt.Utc <= now)
             {
                 return null;
             }

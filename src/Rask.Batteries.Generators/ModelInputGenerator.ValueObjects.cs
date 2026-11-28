@@ -443,7 +443,9 @@ public sealed partial class ModelInputGenerator
 
         if (shape.SingleValue)
         {
-            return source + (mayBeNull ? "?." : ".") + shape.Members[0].Name;
+            // A moment's one value is its UTC instant, read through the public Utc: its positional Value is the record's own.
+            var held = string.Equals(shape.ValueBase, "Moment", StringComparison.Ordinal) ? "Utc.UtcDateTime" : shape.Members[0].Name;
+            return source + (mayBeNull ? "?." : ".") + held;
         }
 
         var build = "new " + modelType + "." + shape.ModelName + " { " + string.Join(", ",

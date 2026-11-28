@@ -139,9 +139,9 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
             ValueObjectColumn.Map<NozzleNumber, int>(b.Property(n => n.Number), v => v.Value);
             ValueObjectColumn.Map<NozzleSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
             b.StoredDefault(n => n.Number, 0);
-            b.Default(n => n.Sent, () => Clock.Wall);
+            b.Default(n => n.Sent, () => Clock.Now.UtcDateTime);
             b.Default(n => n.Locked, false);
-            b.Default(n => n.SeenAt, () => Clock.Wall);
+            b.Default(n => n.SeenAt, () => Clock.Now.UtcDateTime);
         });
     }
 }

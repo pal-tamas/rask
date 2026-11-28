@@ -124,7 +124,7 @@ public sealed class BearerSignInTests
 
         clock.Advance(TimeSpan.FromMinutes(40));
         var used = await sessions.ResumeForTokenAsync(sessionId, Cancel);
-        var expiresAfterUse = (await SessionAsync(harness, sessionId)).ExpiresAt.Instant;
+        var expiresAfterUse = (await SessionAsync(harness, sessionId)).ExpiresAt.Utc;
         clock.Advance(TimeSpan.FromMinutes(21));
         var lapsed = await sessions.ResumeForTokenAsync(sessionId, Cancel);
 

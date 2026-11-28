@@ -9,7 +9,7 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a moment's day on the app's wall calendar in a query — <c>f.FueledAt.Day</c>, which
+///     Reads a moment's day on the calendar of <see cref="Clock.Zone" /> in a query — <c>f.FueledAt.Day</c>, which
 ///     <c>GroupBy(f =&gt; f.FueledAt.Day)</c> and <c>Where(f =&gt; f.FueledAt.Day == day)</c> read — from a column that keeps
 ///     the moment as UTC, through the provider's <see cref="IMomentDays" />: the same day on every database.
 /// </summary>
@@ -20,9 +20,9 @@ namespace Rask.Data;
 ///         (<see cref="ZonedQueryCacheKeys{TProvider}" />): a query run again under another zone is compiled for that zone.
 ///     </para>
 ///     <para>
-///         A part of the time read off <c>.Value</c> of such a column — <c>f.FueledAt.Value.Date</c>, <c>.Year</c>,
-///         <c>.Hour</c> — would be the UTC instant's, an hour or two off the wall clock's near midnight, so it is refused
-///         with the way to say it: <c>.Day</c> for the day, a comparison of moments for a range of time.
+///         A part of the time read off such a column — <c>.Date</c>, <c>.Year</c>, <c>.Hour</c> — would be the UTC
+///         instant's, an hour or two off the day of <see cref="Clock.Zone" /> near midnight, so it is refused with the way
+///         to say it: <c>.Day</c> for the day, a comparison of moments for a range of time, <c>.Utc</c> in memory.
 ///     </para>
 /// </remarks>
 /// <param name="typeMappings">The provider's type mappings.</param>
@@ -36,6 +36,9 @@ internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappi
         nameof(DateTime.Minute), nameof(DateTime.Second), nameof(DateTime.Millisecond), nameof(DateTime.DayOfWeek),
         nameof(DateTime.DayOfYear), nameof(DateTime.TimeOfDay),
     };
+
+    // The mappings `.Utc` made, so a part of that instant (`.Utc.Date`) is refused as one of the column's is.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RelationalTypeMapping, RelationalTypeMapping> ReadAsUtc = [];
 
     private readonly IMomentDays? _days = days.LastOrDefault();
 
@@ -52,12 +55,19 @@ internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappi
             return null;
         }
 
-        if (member.DeclaringType == typeof(DateTime) && TimeParts.Contains(member.Name) && IsUtcMoment(stored))
+        if ((member.DeclaringType == typeof(DateTime) || member.DeclaringType == typeof(DateTimeOffset)) &&
+            TimeParts.Contains(member.Name) && (IsUtcMoment(stored) || ReadAsUtc.TryGetValue(stored, out _)))
         {
             throw new InvalidOperationException(
-                $"'{column.Name}.Value.{member.Name}' would read the UTC instant the column keeps, not the app's wall clock. "
-                + "Read the day as '.Day' (a DateOnly on the wall calendar), and a stretch of time by comparing moments: "
-                + "'f.At >= from && f.At < to'.");
+                $"'{column.Name}.{member.Name}' is a part of the UTC instant the column keeps, an hour or two off the app's "
+                + "own day near midnight. Read the day as '.Day' (a DateOnly in Clock.Zone), a stretch of time by comparing "
+                + "moments ('f.At >= from && f.At < to'), and compute with '.Utc' once the rows are read.");
+        }
+
+        if (member.DeclaringType == typeof(Moment) && string.Equals(member.Name, nameof(Moment.Utc), StringComparison.Ordinal) &&
+            IsUtcMoment(stored))
+        {
+            return Utc(column, stored);
         }
 
         if (_days is null || member.DeclaringType != typeof(Moment) ||
@@ -71,6 +81,20 @@ internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappi
             ? null
             : _days.WallDay(
                 new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTime), mapping, column.IsNullable), Clock.Zone);
+    }
+
+    // `f.At.Utc`: the column itself, read as the DateTimeOffset (offset zero) it holds, so a query compares it with an
+    // instant — `Where(f => f.At.Utc >= cutoff)` — and stays an index seek.
+    private ColumnExpression? Utc(ColumnExpression column, RelationalTypeMapping stored)
+    {
+        if ((typeMappings.FindMapping(typeof(DateTime), stored.StoreType) ?? typeMappings.FindMapping(typeof(DateTime))) is not { } mapping)
+        {
+            return null;
+        }
+
+        var utc = (RelationalTypeMapping)mapping.WithComposedConverter(UtcOffsetConverter.Instance, null, null, null, null);
+        ReadAsUtc.AddOrUpdate(utc, utc);
+        return new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTimeOffset), utc, column.IsNullable);
     }
 
     // A column Rask keeps a moment in as UTC: the moment's own column, or its `.Value` read through WallClockInUtc.

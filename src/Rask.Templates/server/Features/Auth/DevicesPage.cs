@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -46,7 +45,7 @@ public sealed partial class DevicesPage(IAuth auth, IUserProvider users, IWebAut
                             Ui.Text.Sm[
                                 session.Id == users.Current.SessionId()
                                     ? "This device"
-                                    : "Last seen " + session.LastSeenAt.ToString("g", CultureInfo.CurrentCulture)]
+                                    : "Last seen " + Format.Moment(session.LastSeenAt)]
                         ]
                     ])
             ],
@@ -70,7 +69,7 @@ public sealed partial class DevicesPage(IAuth auth, IUserProvider users, IWebAut
                                 Ui.Heading.Class("truncate")[passkey.Name],
                                 Ui.Text.Sm[
                                     passkey.LastUsedAt is { } used
-                                        ? "Last used " + used.ToString("g", CultureInfo.CurrentCulture)
+                                        ? "Last used " + Format.Moment(used)
                                         : "Never used"]
                             ],
                             Ui.Button.Ghost.Xs.OnClick(() => Remove(passkey.Id))["Remove"]

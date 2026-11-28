@@ -28,18 +28,12 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
     /// <exception cref="ArgumentException">It is something else.</exception>
     internal static DeclaredDefault Clock(Expression now, string declaration)
     {
-        if (now is MemberExpression { Member.Name: nameof(Rask.Clock.Wall), Expression: null } wall
-            && wall.Member.DeclaringType == typeof(Rask.Clock))
-        {
-            return DeclaredDefault.Wall;
-        }
-
         if (now is MemberExpression { Member.Name: nameof(Rask.Clock.Today), Expression: null } today
             && today.Member.DeclaringType == typeof(Rask.Clock))
         {
             throw new ArgumentException(
                 $"{declaration}: the database has no calendar day of its own a column could default to. Default to "
-                + "() => Clock.Wall, the database's wall clock, or () => Clock.Now, a moment in UTC.",
+                + "() => Clock.Now, a moment in UTC: time is always UTC in storage.",
                 nameof(now));
         }
 
@@ -47,7 +41,7 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
         {
             throw new ArgumentException(
                 $"{declaration}: a lambda default is the database's clock, () => Clock.Now (or () => Clock.Now.UtcDateTime "
-                + "for a DateTime), or its wall clock, () => Clock.Wall. A constant goes as itself: Default(x => x.Size, 1000).",
+                + "for a DateTime), always UTC. A constant goes as itself: Default(x => x.Size, 1000).",
                 nameof(now));
         }
 
@@ -98,17 +92,6 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
 
                 return sql.Default(declared.Value, mapping, stored: true);
 
-            case DefaultKind.Wall:
-                if (stored != typeof(DateTime))
-                {
-                    throw new InvalidOperationException(
-                        $"{declaration}: a wall-clock time has no offset, so it goes into a DateTime column (or a value "
-                        + $"object over one); {property.DeclaringType.DisplayName()}.{property.Name} stores a {stored.Name}. "
-                        + "A DateTimeOffset defaults to () => Clock.Now.");
-                }
-
-                return sql.Wall();
-
             default:
                 var clock = declared.Kind == DefaultKind.NowOffset ? typeof(DateTimeOffset) : typeof(DateTime);
                 if (stored != clock)
@@ -137,7 +120,7 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
     {
         UnaryExpression { NodeType: ExpressionType.Convert } lifted => IsNow(lifted.Operand),
         MemberExpression { Expression: null, Member.Name: nameof(Rask.Clock.Now) } clock => clock.Member.DeclaringType == typeof(Rask.Clock),
-        MemberExpression { Expression: null, Member.Name: nameof(DateTimeOffset.UtcNow) } utc =>
+        MemberExpression { Expression: null, Member.Name: "UtcNow" } utc => // a name, not a read: the machine's clock is banned in src
             utc.Member.DeclaringType == typeof(DateTimeOffset) || utc.Member.DeclaringType == typeof(DateTime),
         MemberExpression { Member.Name: nameof(DateTimeOffset.UtcDateTime), Expression: { } moment } => IsNow(moment),
         _ => false,

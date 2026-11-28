@@ -38,8 +38,8 @@ public sealed class PushBatteryTests
         await using var db = harness.Services.GetRequiredService<IDbContextFactory<PushDbContext>>().CreateDbContext();
         var rows = await db.Set<PushSubscriber>().OrderBy(s => s.ExpiresAt).ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([first, second], rows.Select(s => s.ExpiresAt!.Instant));
-        Assert.All(rows, s => Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), s.ExpiresAt!.Value));
+        Assert.Equal([first, second], rows.Select(s => s.ExpiresAt!.Utc));
+        Assert.All(rows, s => Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), s.ExpiresAt!.WallIn(Clock.Zone)));
         var stored = await db.Database
             .SqlQueryRaw<string>("SELECT \"ExpiresAt\" AS \"Value\" FROM \"PushSubscriber\" ORDER BY \"ExpiresAt\"")
             .ToListAsync(TestContext.Current.CancellationToken);

@@ -30,7 +30,7 @@ public sealed partial class UiDatetimePickerPage : Component
         UiDocsExample.Key("ui-datetime-picker").Heading("Datetime picker").File("DatetimePickerExample.cs").Demo(DatetimePickerExample).Testid("ui-datetime-picker")
             .Blurb("A day from the calendar and a time from the list beside it: the time closes it, a day alone changes the value at once."),
         UiDocsExample.Key("ui-datetime-picker-bound").Heading("Basic usage").File("DatetimePickerBoundExample.cs").Demo(DatetimePickerBoundExample).Testid("ui-datetime-picker-bound")
-            .Blurb("Bound to a DateTime?: a wall-clock time, as a datetime-local field holds it."),
+            .Blurb("Bound to a DateTime?: held in UTC, shown and picked in the app's zone."),
         UiDocsExample.Key("ui-datetime-picker-range").Heading("Range picker").File("DatetimePickerRangeExample.cs").Demo(DatetimePickerRangeExample).Testid("ui-datetime-picker-range")
             .Blurb("A UiDateTimeRange: each end gets its own time, and Select range applies it."),
         UiDocsExample.Key("ui-datetime-picker-limits").Heading("Range limits").File("DatetimePickerRangeLimitsExample.cs").Demo(DatetimePickerRangeLimitsExample).Testid("ui-datetime-picker-limits")

@@ -21,7 +21,10 @@ internal static class UiBoundControl
             FieldKind.Id => throw UiBoundMember.NoChoices(bind),
             FieldKind.Choice when Hinted(shape, FieldHints.RadioGroup) => Radios(bind, look, shape?.Options ?? OptionsOf(type)),
             FieldKind.Choice => Chosen(bind, look, shape?.Options ?? OptionsOf(type)),
-            // A day or a moment a hand model holds as a value object: the browser's own input over the value it holds.
+            // A moment a model holds as a value object: the day and time pickers, in Clock.Zone, made through its TryCreate.
+            FieldKind.Moment when typeof(Rask.Values.Moment).IsAssignableFrom(type) && Rask.Values.ValueFields.Of(type) is not null =>
+                Moment(bind, shape, look),
+            // A day a hand model holds as a value object: the browser's own input over the value it holds.
             FieldKind.Day or FieldKind.Moment when Rask.Values.ValueFields.Of(type) is not null => Input(bind, look),
             _ when IsDayOfMoment(shape, type) => MomentDay(bind, shape, look),
             FieldKind.Day => Day(bind, shape, look),
@@ -119,10 +122,10 @@ internal static class UiBoundControl
             .Max(shape is { NotAfterToday: true } or { NotAfterNow: true } ? Clock.Today : null)
             .Clearable(UiChoices.MayBeEmpty(bind, typeof(T)));
 
-    // Latest now where the shape says so: the wall clock as the field is drawn.
+    // Latest now where the shape says so, in UTC as the control holds every moment.
     private static UiDayAndTime<T> Moment<T>(Expression<Func<T>> bind, FieldShape? shape, UiBoundLook look) =>
         Ui.DayAndTime.Bind(bind)
-            .Max(shape?.NotAfterNow == true ? Clock.Wall : null)
+            .Max(shape?.NotAfterNow == true ? Clock.Now.UtcDateTime : null)
             .Label(look.Label)
             .Description(look.Description)
             .Badge(look.Badge)

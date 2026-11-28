@@ -23,12 +23,12 @@ internal static class UiChartConvert<T>
             ? Convert.ToDouble(v, CultureInfo.InvariantCulture)
             : double.NaN);
 
-    // Wall-clock time, as Flux reads a date: no zone is applied, so a row plots at the hour it says.
+    // A moment plots as the clocks of Clock.Zone show it — the model holds it in UTC, as every moment — and a day as itself.
     private static Func<T, DateTime> CreateTime() =>
-        TypedTime<DateTime>(v => v) ?? TypedTime<DateOnly>(v => v.ToDateTime(TimeOnly.MinValue))
-        ?? TypedTime<DateTimeOffset>(v => v.DateTime) ?? TypedTime<DateTime?>(v => v ?? default)
+        TypedTime<DateTime>(UiZone.Shown) ?? TypedTime<DateOnly>(v => v.ToDateTime(TimeOnly.MinValue))
+        ?? TypedTime<DateTimeOffset>(UiZone.Shown) ?? TypedTime<DateTime?>(v => v is { } m ? UiZone.Shown(m) : default)
         ?? TypedTime<DateOnly?>(v => v?.ToDateTime(TimeOnly.MinValue) ?? default)
-        ?? TypedTime<DateTimeOffset?>(v => v?.DateTime ?? default)
+        ?? TypedTime<DateTimeOffset?>(v => v is { } m ? UiZone.Shown(m) : default)
         ?? (_ => default);
 
     private static UiChartFieldKind Classify()

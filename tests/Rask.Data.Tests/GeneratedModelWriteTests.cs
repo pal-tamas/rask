@@ -25,12 +25,12 @@ public sealed class GeneratedModelWriteTests : IDisposable
 
         var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(Start.UtcDateTime, widget.CreatedAt.Instant.UtcDateTime);
+        Assert.Equal(Start.UtcDateTime, widget.CreatedAt.Utc.UtcDateTime);
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(stored);
         Assert.Equal("anvil", stored.Name);
-        Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Instant.UtcDateTime);
+        Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(0, stored.Version);
     }
 
@@ -65,8 +65,8 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("hammer", stored!.Name);
         Assert.Equal(1, stored.Version);
-        Assert.Equal(Start.AddHours(2).UtcDateTime, stored.UpdatedAt.Instant.UtcDateTime);
-        Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Instant.UtcDateTime);
+        Assert.Equal(Start.AddHours(2).UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime);
+        Assert.Equal(Start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
     }
 
     [Fact]
@@ -226,8 +226,8 @@ public sealed class GeneratedModelWriteTests : IDisposable
 
         var stored = await Widget.IgnoreQueryFilters().First(w => w.Id == widget.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(stored);
-        // A read face shows a stamp on the wall clock, as it shows any moment.
-        Assert.Equal(Rask.Values.Timestamp.At(Start.AddHours(1)).Value, stored.DeletedAt);
+        // A read face holds a stamp as the UTC instant it is, at offset zero.
+        Assert.Equal(Start.AddHours(1), stored.DeletedAt);
         Assert.Equal(1, stored.Version);
     }
 

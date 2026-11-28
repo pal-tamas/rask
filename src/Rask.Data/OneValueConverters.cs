@@ -116,7 +116,7 @@ internal static class OneValueConverters
             instant switch
             {
                 Instant.InColumn => FromInstant(build),
-                Instant.InDocument => build,
+                Instant.InDocument => FromDocument(build),
                 _ => Back(build, stored),
             }), IOwn
     {
@@ -142,15 +142,30 @@ internal static class OneValueConverters
                 : new Own<TValueObject, TValue>(value, build, WallClockInUtc.Converter, Instant.InColumn);
         }
 
-        // v => v.Instant.UtcDateTime: the instant the moment holds, as UTC.
+        // v => v.Utc.UtcDateTime: the instant the moment holds, as UTC.
         private static Expression<Func<TValueObject, TValue>> InstantOf(Expression<Func<TValueObject, TValue>> read)
         {
             var moment = Expression.Convert(read.Parameters[0], typeof(Moment));
-            var instant = typeof(Moment).GetProperty(nameof(Moment.Instant))!;
+            var instant = typeof(Moment).GetProperty(nameof(Moment.Utc))!;
             var inUtc = typeof(DateTimeOffset).GetProperty(nameof(DateTimeOffset.UtcDateTime))!;
             var utc = Expression.Property(Expression.Property(moment, instant), inUtc);
             return Expression.Lambda<Func<TValueObject, TValue>>(utc, read.Parameters);
         }
+
+        // c => build(InDocument(c)): what a document holds — an instant with its Z, or a wall-clock time of Clock.Zone a
+        // document written before it held instants keeps — built into the moment as the instant it names.
+        private static Expression<Func<TValue, TValueObject>> FromDocument(Expression<Func<TValue, TValueObject>> build)
+        {
+            Expression<Func<DateTime, DateTime>> read = static stored => InDocument(stored);
+            var held = Expression.Parameter(typeof(TValue), "held");
+            var utc = Expression.Convert(
+                ReplacingExpressionVisitor.Replace(read.Parameters[0], Expression.Convert(held, typeof(DateTime)), read.Body), typeof(TValue));
+            return Expression.Lambda<Func<TValue, TValueObject>>(ReplacingExpressionVisitor.Replace(build.Parameters[0], utc, build.Body), held);
+        }
+
+        // A moment a document holds: an instant as itself, a wall-clock time an older document kept as the instant it names.
+        private static DateTime InDocument(DateTime held) =>
+            held.Kind == DateTimeKind.Unspecified ? WallClockInUtc.ToUtc(held) : held.ToUniversalTime();
 
         // c => build(DateTime.SpecifyKind(c, DateTimeKind.Utc)): the column's UTC instant, built into the moment as one.
         private static Expression<Func<TValue, TValueObject>> FromInstant(Expression<Func<TValue, TValueObject>> build)

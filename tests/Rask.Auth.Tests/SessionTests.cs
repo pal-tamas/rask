@@ -228,9 +228,9 @@ public sealed class SessionTests
             .SqlQueryRaw<string>("SELECT \"LastSeenAt\" AS \"Value\" FROM \"auth_sessions\" ORDER BY \"LastSeenAt\"")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal((first, first.AddHours(1)), (earlier.LastSeenAt.Instant, later.LastSeenAt.Instant));
-        Assert.Equal((first.AddHours(1), first.AddHours(2)), (earlier.ExpiresAt.Instant, later.ExpiresAt.Instant));
-        Assert.Equal(earlier.LastSeenAt.Value, later.LastSeenAt.Value);
+        Assert.Equal((first, first.AddHours(1)), (earlier.LastSeenAt.Utc, later.LastSeenAt.Utc));
+        Assert.Equal((first.AddHours(1), first.AddHours(2)), (earlier.ExpiresAt.Utc, later.ExpiresAt.Utc));
+        Assert.Equal(earlier.LastSeenAt.WallIn(Clock.Zone), later.LastSeenAt.WallIn(Clock.Zone));
         Assert.True(later.LastSeenAt > earlier.LastSeenAt);
         Assert.Equal(["2026-10-25 00:30:00", "2026-10-25 01:30:00"], stored);
     }
@@ -239,7 +239,7 @@ public sealed class SessionTests
     {
         await using var db = harness.NewContext();
         var expires = await db.Set<Session>().Where(s => s.Id == sessionId).Select(s => s.ExpiresAt).SingleAsync(TestContext.Current.CancellationToken);
-        return expires.Instant;
+        return expires.Utc;
     }
 
     private static async Task<bool> RowExistsAsync(AuthHarness harness, Guid sessionId)

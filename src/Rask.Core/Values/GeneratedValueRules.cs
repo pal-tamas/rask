@@ -96,10 +96,13 @@ public static class GeneratedValueRules
         return problems.Count == 0 ? [] : [.. problems.Select(static p => p.Message)];
     }
 
-    /// <summary>The moment <paramref name="text" /> writes, on the wall clock of <see cref="Clock.Zone" />: what a <see cref="Moment" />'s <c>Parse</c> reads.</summary>
+    /// <summary>
+    ///     The instant <paramref name="text" /> writes — one without an offset is a wall-clock time of
+    ///     <see cref="Clock.Zone" />: what a <see cref="Moment" />'s <c>Parse</c> reads.
+    /// </summary>
     /// <param name="text">The moment as text: ISO 8601 (with or without an offset), or as <paramref name="format" /> writes it.</param>
     /// <param name="format">The exact format it is written in, culture-invariant; null for ISO 8601.</param>
-    /// <returns>The moment, of <see cref="DateTimeKind.Unspecified" />.</returns>
+    /// <returns>The moment, of <see cref="DateTimeKind.Utc" />.</returns>
     /// <exception cref="FormatException"><paramref name="text" /> is no moment.</exception>
     public static DateTime ParseMoment(string text, string? format) =>
         WallText.TryMoment(text, format, out var moment) ? moment : throw WallText.NotA("moment", text, format);

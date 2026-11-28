@@ -13,10 +13,12 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A string with a Z or an offset is the instant it names; one without is a wall-clock time of
-///         <see cref="Clock.Zone" />. So is the object a moment was written as before it travelled as an instant —
-///         <c>{"value":"2026-10-25T02:30:00","instant":"2026-10-25T02:30:00+02:00",…}</c> — read through its instant
-///         when it has one, its value otherwise, in either casing. That old form is read for one release.
+///         A string with a Z or an offset is the instant it names; one without is the form written before a moment
+///         travelled as its instant (a job stored then), a wall-clock time of <see cref="Clock.Zone" />, read so. The
+///         object a moment was written as before that —
+///         <c>{"value":"2026-10-25T02:30:00","instant":"2026-10-25T02:30:00+02:00",…}</c> — is read through its instant
+///         when it has one, and otherwise its value as the wall-clock time of <see cref="Clock.Zone" /> it was then, in
+///         either casing. That old form is read for one release.
 ///     </para>
 ///     <para>
 ///         What is read is made inside a loading scope, as a row loaded from the database is: a rule tightened since the
@@ -45,10 +47,10 @@ public abstract class MomentJsonConverter<TMoment> : JsonConverter<TMoment>
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(value.Instant.UtcDateTime);
+        writer.WriteStringValue(value.Utc.UtcDateTime);
     }
 
-    /// <summary>The moment, made from what was read: the instant, of <see cref="DateTimeKind.Utc" />, or a wall-clock time.</summary>
+    /// <summary>The moment, made from what was read: the instant, of <see cref="DateTimeKind.Utc" />.</summary>
     /// <param name="moment">What was read.</param>
     /// <returns>The moment.</returns>
     protected abstract TMoment Make(DateTime moment);

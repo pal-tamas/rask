@@ -29,7 +29,7 @@ public sealed class LoggedDutyContext(DbContextOptions<LoggedDutyContext> option
         modelBuilder.Entity<LoggedDuty>().ComplexProperty(d => d.Log, log =>
         {
             log.ToJson();
-            ValueObjectColumn.Map<DutyStart, DateTime>(log.Property(l => l.Opened), v => v.Value);
+            ValueObjectColumn.Map<DutyStart, DateTime>(log.Property(l => l.Opened), v => v.Utc.UtcDateTime);
         });
 }
 
@@ -70,8 +70,8 @@ public sealed class SqliteMomentInDocumentTests : IAsyncLifetime
         var read = await reading.Duties.OrderBy(d => d.Code).Select(d => d.Log.Opened).ToListAsync(Cancellation);
 
         Assert.Contains("\"2026-10-25T00:30:00Z\"", stored, StringComparison.Ordinal);
-        Assert.Equal([Utc(2026, 10, 25, 0, 30), Utc(2026, 10, 25, 1, 30)], read.Select(r => r.Instant.UtcDateTime));
-        Assert.Equal([new DateTime(2026, 10, 25, 2, 30, 0), new DateTime(2026, 10, 25, 2, 30, 0)], read.Select(r => r.Value));
+        Assert.Equal([Utc(2026, 10, 25, 0, 30), Utc(2026, 10, 25, 1, 30)], read.Select(r => r.Utc.UtcDateTime));
+        Assert.Equal([new DateTime(2026, 10, 25, 2, 30, 0), new DateTime(2026, 10, 25, 2, 30, 0)], read.Select(r => r.WallIn(Budapest)));
     }
 
     [Theory]
@@ -90,7 +90,7 @@ public sealed class SqliteMomentInDocumentTests : IAsyncLifetime
         var stored = await context.Database.SqlQueryRaw<string>("SELECT \"Log\" AS \"Value\" FROM \"Duties\" WHERE \"Code\" = 'old'")
             .SingleAsync(Cancellation);
 
-        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), old.Log.Opened.Instant);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), old.Log.Opened.Utc);
         Assert.Contains("\"2026-07-08T10:00:00Z\"", stored, StringComparison.Ordinal);
     }
 

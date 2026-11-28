@@ -6,16 +6,22 @@ namespace Rask.Workbooks;
 internal static class CellValue
 {
     /// <summary>
-    ///     A raw <see cref="DateTime" />, <see cref="DateOnly" /> or <see cref="DateTimeOffset" /> is a day (at midnight) or a moment,
-    ///     read as the clock on the wall - as <see cref="Xlsx.Moment" /> and <see cref="Xlsx.Day" /> are. Anything else is as it came.
+    ///     A raw <see cref="DateTime" /> or <see cref="DateTimeOffset" /> is an instant - in UTC, as time always is in Rask (an
+    ///     unspecified <see cref="DateTime" /> too) - written as the clocks of <see cref="Clock.Zone" /> show it, the reader's
+    ///     view: a day where that is midnight, else a moment. A <see cref="DateOnly" /> is its day; an <see cref="Xlsx.Moment" />
+    ///     or <see cref="Xlsx.Day" /> is a wall-clock time already. Anything else is as it came.
     /// </summary>
     public static object? Normalize(object? value) => value switch
     {
-        DateTime moment => moment.TimeOfDay == TimeSpan.Zero ? new Xlsx.Day(moment) : new Xlsx.Moment(moment),
+        DateTime moment => Shown(OnTheWall(new DateTimeOffset(moment.Kind == DateTimeKind.Local ? moment : DateTime.SpecifyKind(moment, DateTimeKind.Utc)))),
         DateOnly day => new Xlsx.Day(day.ToDateTime(TimeOnly.MinValue)),
-        DateTimeOffset offset => offset.TimeOfDay == TimeSpan.Zero ? new Xlsx.Day(offset.DateTime) : new Xlsx.Moment(offset.DateTime),
+        DateTimeOffset offset => Shown(OnTheWall(offset)),
         _ => value,
     };
+
+    private static DateTime OnTheWall(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, Clock.Zone).DateTime;
+
+    private static object Shown(DateTime wallClock) => wallClock.TimeOfDay == TimeSpan.Zero ? new Xlsx.Day(wallClock) : new Xlsx.Moment(wallClock);
 
     /// <summary>Whether Excel can hold this as a number; a finite float or an integer, never a <see cref="Guid" /> or a <see cref="TimeSpan" />.</summary>
     public static bool IsNumber(object value) => value switch

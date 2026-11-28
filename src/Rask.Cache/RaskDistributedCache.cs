@@ -53,7 +53,7 @@ public sealed partial class RaskDistributedCache<TContext>(
         }
 
         var now = timeProvider.GetUtcNow();
-        if (entry.ExpiresAt.Instant <= now)
+        if (entry.ExpiresAt.Utc <= now)
         {
             // Past its deadline: a miss. Evict lazily so the row doesn't wait for the next purge sweep. The
             // ExpiresAt guard avoids deleting a row a concurrent writer just refreshed between this read and now.

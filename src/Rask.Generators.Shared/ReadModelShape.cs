@@ -535,6 +535,12 @@ internal static class ReadModelShape
         // none as NULLs in all of them.
         var optional = prefixes.Optional || IsNullable(valueObject);
 
+        if (IsMoment(named))
+        {
+            members.Add(new ReadMember(prefixes.Member, prefixes.Column, prefixes.Path, Stamp, optional, IsReferenceType: false));
+            return;
+        }
+
         // A value object holding one value takes the owner's own column name rather than a compound one.
         if (AggregateShape.HoldsOneValue(named))
         {
@@ -598,6 +604,10 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, string? Pattern, bool Optional = false);
 
+    // Rask's own stamps are read as the UTC instants they are (offset zero), never a wall-clock DateTime — and as a
+    // DateTimeOffset, so a face names no Rask.Core type (Storage's may not reference it).
+    private const string Stamp = "global::System.DateTimeOffset";
+
     // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
@@ -605,12 +615,12 @@ internal static class ReadModelShape
         // OrderBy(d => d.CreatedAt) — and fail at the first query, on a column that was never there.
         if (AggregateShape.StampsCreated(entity))
         {
-            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", "global::System.DateTime", false, false));
+            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Stamp, false, false));
         }
 
         if (AggregateShape.StampsUpdated(entity))
         {
-            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", "global::System.DateTime", false, false));
+            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Stamp, false, false));
         }
 
         if (AggregateShape.HasVersion(entity))
@@ -620,7 +630,7 @@ internal static class ReadModelShape
 
         if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))
         {
-            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", "global::System.DateTime", true, false));
+            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Stamp, true, false));
         }
     }
 
@@ -712,6 +722,11 @@ internal static class ReadModelShape
 
     private static bool IsReferenceType(ITypeSymbol type) =>
         Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)).IsReferenceType;
+
+    // A moment is read as the moment it is — its UTC instant, never a bare DateTime a reader could take for the wall
+    // clock: the face holds the UTC instant at offset zero, a DateTimeOffset, as it holds Rask's own stamps.
+    private static bool IsMoment(INamedTypeSymbol valueObject) =>
+        string.Equals(AggregateShape.DeclaredValueBaseOf(valueObject), "Moment", StringComparison.Ordinal) && AggregateShape.HoldsOneValue(valueObject);
 
     private static string TypeOf(ITypeSymbol type) =>
         Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))

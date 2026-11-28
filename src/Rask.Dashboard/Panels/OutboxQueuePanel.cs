@@ -34,9 +34,9 @@ internal sealed class OutboxQueuePanel<TContext>(
         m.Id,
         m.Type,
         m.Payload,
-        m.OccurredAt.Instant.UtcDateTime,
-        m.OccurredAt.Instant.UtcDateTime,
-        m.ProcessedAt == null ? null : m.ProcessedAt.Instant.UtcDateTime,
+        m.OccurredAt.Utc.UtcDateTime,
+        m.OccurredAt.Utc.UtcDateTime,
+        m.ProcessedAt == null ? null : m.ProcessedAt.Utc.UtcDateTime,
         m.Attempts,
         m.Error,
         m.Payload);

@@ -52,7 +52,7 @@ came up in every app:
 | `EF.Functions.DateDiffDay(a, b)` | `b - a` |
 | `ExecuteSqlRawAsync("EXEC sp_getapplock …")`, a hand-written `UPDLOCK` | `await using var turn = await Db.Lock("pump").For(30.Seconds);`, `X.Where(…).ForUpdate()` |
 | `catch (SqlException e) when (e.Number is 2601 or 2627)` | `HasIndex(…).IsUnique("That number is taken.")` — the refusal lands under the field |
-| `HasDefaultValueSql("GETUTCDATE()")`, `HasComputedColumnSql(…)`, `HasFilter("[X] IS NULL")` | `b.Default(() => Clock.Wall)`, `b.Computed(…)`, `HasIndex(…).Where(x => x.X == null)` |
+| `HasDefaultValueSql("GETUTCDATE()")`, `HasComputedColumnSql(…)`, `HasFilter("[X] IS NULL")` | `b.Default(x => x.At, () => Clock.Now)`, `b.Computed(…)`, `HasIndex(…).Where(x => x.X == null)` |
 | `IncludeProperties(…)` | `.Covering(…)` |
 | a T-SQL seed script | the seed through the aggregates' own factories |
 | `UseSqlServer(…)` scattered in `Program.cs` and a design-time factory | `UseRaskDatabase(sp)`, the provider read from `Rask:Database:Provider` |
@@ -151,7 +151,7 @@ What the quick-fixes do, and what they leave:
 | [RASK127](diagnostics.md#rask127) | `new KmRange(a, b)` → `KmRange.Create(a, b)`, a `with` → a new `Create` |
 | [RASK084](diagnostics.md#rask084) / [RASK085](diagnostics.md#rask085) | public setters → `private set`; a mutable child collection → a private list behind `IReadOnlyCollection<T>` |
 | [RASK150](diagnostics.md#rask150) | a made-up starting value (`= SupplierName.Create("x")`) → `= null!`, so a new form starts empty |
-| [RASK140](diagnostics.md#rask140) | `DateTime.Now` → `Clock.Wall`, `DateTime.UtcNow` → `Clock.Now.UtcDateTime` |
+| [RASK140](diagnostics.md#rask140) | `DateTime.Now`, `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC; show it with `Format.Moment`) |
 
 **By hand:** choosing which ids get a type (all of them — an `int` passed where another table's `int` was meant is
 the bug this removes), a rule that reads another aggregate (an async `Validate()` on the aggregate), and a value

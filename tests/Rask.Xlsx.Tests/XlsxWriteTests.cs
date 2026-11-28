@@ -141,10 +141,26 @@ public sealed class XlsxWriteTests
         Assert.Equal(("2", "46309"), (S(book, "A2"), V(book, "A2")));
         Assert.Equal(("1", "46309.5"), (S(book, "B2"), V(book, "B2")));
         Assert.Equal(("2", "46309"), (S(book, "C2"), V(book, "C2")));
-        Assert.Equal(("1", "46309.25"), (S(book, "D2"), V(book, "D2")));
+        Assert.Equal(("1", "46309.166666666664"), (S(book, "D2"), V(book, "D2"))); // 06:00+02:00 is 04:00 in the app's zone, UTC here
 
         static string S(OpenedWorkbook b, string at) => (string)b.Cell(1, at).Attribute("s")!;
         static string V(OpenedWorkbook b, string at) => b.Cell(1, at).Element(M + "v")!.Value;
+    }
+
+    [Fact]
+    public void A_UTC_moment_is_written_as_the_clocks_of_the_app_s_zone_show_it_never_as_UTC()
+    {
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
+
+        var file = Xlsx.Write("D", ["A", "B", "C"], [Row(
+            new DateTime(2026, 10, 14, 10, 0, 0, DateTimeKind.Utc),
+            new DateTimeOffset(2026, 10, 14, 10, 0, 0, TimeSpan.Zero),
+            new Xlsx.Moment(new DateTime(2026, 10, 14, 10, 0, 0)))]);
+        var book = new OpenedWorkbook(file);
+
+        Assert.Equal("46309.5", book.Cell(1, "A2").Element(M + "v")!.Value);
+        Assert.Equal("46309.5", book.Cell(1, "B2").Element(M + "v")!.Value);
+        Assert.StartsWith("46309.41666", book.Cell(1, "C2").Element(M + "v")!.Value, StringComparison.Ordinal);
     }
 
     [Fact]

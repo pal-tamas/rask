@@ -143,12 +143,12 @@ public sealed partial class CachePage(
                 _rows.Select(r => Ui.TableRow.Key(r.Key)[
                     Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(r.Key)[r.Key],
                     Ui.TableCell[DashboardParts.Bytes(r.Bytes)],
-                    Ui.TableCell.Class("hidden md:table-cell")[Span.Title(r.CreatedAt.ToString("u"))[DashboardParts.Ago(r.CreatedAt, now)]],
+                    Ui.TableCell.Class("hidden md:table-cell")[Span.Title(Format.Moment(r.CreatedAt))[DashboardParts.Ago(r.CreatedAt, now)]],
                     // An expired key still reads until the sweep takes it.
                     Ui.TableCell[
                         r.ExpiresAt <= now
                             ? Ui.Badge.Sm["expired"]
-                            : Span.Title(r.ExpiresAt.ToString("u"))[DashboardParts.Ago(r.ExpiresAt, now)]
+                            : Span.Title(Format.Moment(r.ExpiresAt))[DashboardParts.Ago(r.ExpiresAt, now)]
                     ],
                     Ui.TableCell.Class("hidden md:table-cell")[r.SlidingSeconds is { } s ? DashboardParts.Duration(TimeSpan.FromSeconds(s)) : "—"],
                     evicts ? Ui.TableCell.Class("py-0")[Ui.Button.Sm.OnClick(() => EvictAsync(r.Key))["Evict"]] : null

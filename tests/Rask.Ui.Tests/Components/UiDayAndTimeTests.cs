@@ -249,7 +249,7 @@ public sealed partial class UiDayAndTimeTests : global::Rask.Core.RaskMarkup
 
         var thrown = Record.Exception(() => Page.Render(() => Form.Model(plan)[Ui.DayAndTime.Bind(() => plan.Name)]));
 
-        Assert.Contains("binds a DateTime or a DateTime?", thrown?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("binds a DateTime, a DateTime? or a Moment value object", thrown?.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

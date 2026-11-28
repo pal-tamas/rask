@@ -26,8 +26,9 @@ public sealed class MomentFromWallTests
 
         var reading = PumpReading.FromWall(DateTime.Parse(wall, CultureInfo.InvariantCulture), Budapest);
 
-        Assert.Equal(DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture), reading.Instant);
-        Assert.Equal(wall, reading.ToString());
+        Assert.Equal(DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture), reading.Utc);
+        Assert.Equal(instant, reading.ToString());
+        Assert.Equal(DateTime.Parse(wall, CultureInfo.InvariantCulture), reading.WallIn(Budapest));
     }
 
     [Fact]
@@ -37,8 +38,8 @@ public sealed class MomentFromWallTests
 
         var reading = PumpReading.FromWall(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
 
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), reading.Instant);
-        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), reading.Value);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), reading.Utc);
+        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), reading.WallIn(Budapest));
     }
 
     [Fact]
@@ -48,8 +49,8 @@ public sealed class MomentFromWallTests
 
         var reading = PumpReading.FromWall(new DateTime(2026, 3, 29, 2, 30, 0), Budapest);
 
-        Assert.Equal(new DateTimeOffset(2026, 3, 29, 1, 30, 0, TimeSpan.Zero), reading.Instant);
-        Assert.Equal(new DateTime(2026, 3, 29, 3, 30, 0), reading.Value);
+        Assert.Equal(new DateTimeOffset(2026, 3, 29, 1, 30, 0, TimeSpan.Zero), reading.Utc);
+        Assert.Equal(new DateTime(2026, 3, 29, 3, 30, 0), reading.WallIn(Budapest));
     }
 
     [Fact]
@@ -60,20 +61,21 @@ public sealed class MomentFromWallTests
         var first = PumpReading.Create(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc));
         var second = PumpReading.Create(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc));
 
-        Assert.Equal(first.Value, second.Value);
+        Assert.Equal(first.WallIn(Budapest), second.WallIn(Budapest));
         Assert.NotEqual(first, second);
         Assert.True(first < second);
-        Assert.Equal(TimeSpan.FromHours(1), second.Instant - first.Instant);
+        Assert.Equal(TimeSpan.FromHours(1), second.Utc - first.Utc);
     }
 
     [Fact]
-    public void A_wall_time_of_another_zone_is_held_on_the_app_s_own_wall_clock()
+    public void A_wall_time_of_another_zone_is_held_as_its_UTC_instant()
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
         var reading = PumpReading.FromWall(new DateTime(2026, 7, 8, 9, 0, 0), Lisbon);
 
-        Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), reading.Value);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), reading.Utc);
+        Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), reading.WallIn(Budapest));
         Assert.Equal(new DateTime(2026, 7, 8, 9, 0, 0), reading.WallIn(Lisbon));
         Assert.Equal(DateTimeKind.Unspecified, reading.WallIn(Lisbon).Kind);
     }
@@ -85,7 +87,7 @@ public sealed class MomentFromWallTests
 
         var reading = PumpReading.FromWall(new DateTime(2026, 7, 8, 10, 0, 0));
 
-        Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), reading.Instant);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), reading.Utc);
         Assert.Equal(new DateOnly(2026, 7, 8), reading.Day);
     }
 
@@ -96,6 +98,6 @@ public sealed class MomentFromWallTests
 
         var reading = PumpReading.FromWall(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc), Lisbon);
 
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), reading.Instant);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), reading.Utc);
     }
 }

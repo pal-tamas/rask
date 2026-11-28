@@ -66,7 +66,7 @@ public sealed class CqrsCodecMomentTests
 
         Assert.Equal(WireKind.OneValue, forApi.Kind);
         Assert.True(forApi.Moment);
-        Assert.Contains("writer.WriteStringValue(value.Instant.UtcDateTime);", codec, StringComparison.Ordinal);
+        Assert.Contains("writer.WriteStringValue(value.Utc.UtcDateTime);", codec, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Wire.WireJson.ReadMoment(ref reader, property);", codec, StringComparison.Ordinal);
     }
 

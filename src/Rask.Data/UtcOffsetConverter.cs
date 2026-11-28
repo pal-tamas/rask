@@ -1,0 +1,14 @@
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace Rask.Data;
+
+/// <summary>
+///     A column of UTC <see cref="DateTime" />s read as the <see cref="DateTimeOffset" /> at offset zero each one is: how a
+///     read face holds Rask's own stamps, and how a query reads a moment's <c>.Utc</c>.
+/// </summary>
+internal static class UtcOffsetConverter
+{
+    /// <summary>The converter: the instant's UTC <see cref="DateTime" /> in, the column's value read back at offset zero.</summary>
+    internal static ValueConverter<DateTimeOffset, DateTime> Instance { get; } =
+        new(static at => at.UtcDateTime, static utc => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)));
+}

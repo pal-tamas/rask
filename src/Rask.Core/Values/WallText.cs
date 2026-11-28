@@ -3,8 +3,9 @@ using System.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     A moment or a day written as text, read onto the app's wall clock (<see cref="Clock.Zone" />): what a value object's
-///     generated <c>Parse</c> and <c>TryParse</c> read.
+///     A moment or a day written as text — the edge where a file or an API hands one in: what a value object's generated
+///     <c>Parse</c> and <c>TryParse</c> read. A moment is read as the UTC instant it names; a day as the calendar of
+///     <see cref="Clock.Zone" /> shows it.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -13,16 +14,16 @@ namespace Rask.Values;
 ///         <c>2026-11-23 08:35</c>, <c>2026-11-23</c>); with one, exactly that format (<c>yyyy.MM.dd. HH:mm</c>).
 ///     </para>
 ///     <para>
-///         A moment that carries its offset (<c>Z</c>, <c>+01:00</c>) is converted to the wall clock of
-///         <see cref="Clock.Zone" />; one without is the wall clock's already, as it is written. The answer is always of
-///         <see cref="DateTimeKind.Unspecified" />.
+///         A moment that carries its offset (<c>Z</c>, <c>+01:00</c>) is the instant it names; one without is a
+///         wall-clock time of <see cref="Clock.Zone" />, as a person writes one, made an instant by the one rule
+///         <c>FromWall</c> follows. A moment's answer is always of <see cref="DateTimeKind.Utc" />.
 ///     </para>
 /// </remarks>
 internal static class WallText
 {
     private static CultureInfo Invariant => CultureInfo.InvariantCulture;
 
-    /// <summary>Reads <paramref name="text" /> as a moment on the wall clock; false when it is none.</summary>
+    /// <summary>Reads <paramref name="text" /> as the UTC instant it names; false when it is none.</summary>
     internal static bool TryMoment(string? text, string? format, out DateTime moment)
     {
         moment = default;
@@ -42,7 +43,7 @@ internal static class WallText
 
         if (read.Kind is DateTimeKind.Unspecified)
         {
-            moment = read;
+            moment = WallClock.ToUtc(read, Clock.Zone);
             return true;
         }
 
@@ -51,15 +52,15 @@ internal static class WallText
             return false;
         }
 
-        moment = DateTime.SpecifyKind(Clock.WallAt(offset), DateTimeKind.Unspecified);
+        moment = offset.UtcDateTime;
         return true;
     }
 
-    /// <summary>Reads <paramref name="text" /> as a day on the wall calendar — a moment's day, for a moment; false when it is none.</summary>
+    /// <summary>Reads <paramref name="text" /> as a day on the calendar of <see cref="Clock.Zone" /> — a moment's day there, for a moment; false when it is none.</summary>
     internal static bool TryDay(string? text, string? format, out DateOnly day)
     {
         var read = TryMoment(text, format, out var moment);
-        day = read ? DateOnly.FromDateTime(moment) : default;
+        day = read ? DateOnly.FromDateTime(WallClock.ToWall(moment, Clock.Zone)) : default;
         return read;
     }
 

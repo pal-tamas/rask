@@ -37,10 +37,10 @@ internal sealed partial class UiDatetimePickerBehaviour : Component
 
     private static UiDocsTopic Zones() =>
         UiDocsTopic.Key("timezones").Heading("Time zones").Paragraphs([
-            "Wall-clock times, as a `datetime-local` field holds them: `2026-10-14T10:30` is half past ten that day and is "
-            + "not converted between zones. For readers in other zones, convert to and from theirs yourself — "
-            + "`TimeZoneInfo.ConvertTimeToUtc(startsAt, reader)` on the way in. `Min` and `Max` are moments of the server's "
-            + "clock: Flux's `min=\"now\"` is `.Min(DateTime.Now)` of the clock you trust.",
+            "Time in Rask is always UTC: the bound `DateTime` holds the UTC instant, and the picker shows it and takes it on "
+            + "the clocks of the app's zone (`Clock.Zone`, `AddRask(timeZone: \"Europe/Budapest\")`) — `10:30` picked in "
+            + "Budapest in October is held as `08:30Z`, by the rule a moment's `FromWall` follows across summer time. `Min` "
+            + "and `Max` are UTC too: Flux's `min=\"now\"` is `.Min(Clock.Now.UtcDateTime)`.",
         ]);
 
     private static UiDocsTopic Phone() =>

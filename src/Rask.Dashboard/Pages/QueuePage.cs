@@ -215,8 +215,8 @@ public sealed partial class QueuePage(
     // A running job reads from when it started; everything else from when it was queued.
     private static Component When(QueueRow row, DateTime now) =>
         row.IsRunning(now) && row.StartedAt is { } started
-            ? Span.Title(started.ToString("u"))[$"started {DashboardParts.Ago(started, now)}"]
-            : Span.Title(row.CreatedAt.ToString("u"))[DashboardParts.Ago(row.CreatedAt, now)];
+            ? Span.Title(Format.Moment(started))[$"started {DashboardParts.Ago(started, now)}"]
+            : Span.Title(Format.Moment(row.CreatedAt))[DashboardParts.Ago(row.CreatedAt, now)];
 
     private static string StatusText(QueueRow row, bool isDead, DateTime now) => row switch
     {
@@ -279,17 +279,17 @@ public sealed partial class QueuePage(
                     DashboardFact.Key("queue").Label("Queue").Value(_panel!.Title),
                     Jobs is not null && row.Lane is { } lane ? DashboardFact.Key("lane").Label("Lane").Value(lane).Mono(true) : null,
                     Jobs is not null && row.StartedAt is { } started
-                        ? DashboardFact.Key("started").Label("Last started").Value(started.ToString("u")).Mono(true)
+                        ? DashboardFact.Key("started").Label("Last started").Value(Format.Moment(started)).Mono(true)
                         : null,
                     DashboardFact.Key("status").Label("Status").Value(StatusText(row, isDead, now))
                         .Danger(isDead),
                     DashboardFact.Key("attempts").Label("Total attempts")
                         .Value($"{row.Attempts} of {_panel.MaxAttempts}").Mono(true),
-                    DashboardFact.Key("created").Label("Queued time").Value(row.CreatedAt.ToString("u")).Mono(true),
+                    DashboardFact.Key("created").Label("Queued time").Value(Format.Moment(row.CreatedAt)).Mono(true),
                     DashboardFact.Key("runat").Label(row.ProcessedAt is null ? "Runs at" : "Started")
-                        .Value(row.RunAt.ToString("u")).Mono(true),
+                        .Value(Format.Moment(row.RunAt)).Mono(true),
                     row.ProcessedAt is { } done
-                        ? DashboardFact.Key("done").Label("Processed").Value(done.ToString("u")).Mono(true)
+                        ? DashboardFact.Key("done").Label("Processed").Value(Format.Moment(done)).Mono(true)
                         : null,
                     DashboardFact.Key("age").Label("Age").Value(DashboardParts.Ago(row.CreatedAt, now))
                 ],

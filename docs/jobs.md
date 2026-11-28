@@ -65,7 +65,7 @@ callback runs after:
     "Jobs": {
       "PollInterval": "00:00:05",
       "MaxAttempts": 25,
-      "TimeZone": "Europe/Budapest"   // what ".Daily.At(3, 0)" means; UTC unless you say otherwise
+      "TimeZone": "Europe/Budapest"   // what ".Daily.At(3, 0)" means; the app's Clock.Zone unless you say otherwise
     }
   }
 }
@@ -466,7 +466,7 @@ write a job for work that may roll back.
   noon first runs that night, an `.Every(1.Hour)` one an hour after it starts — and `.RunOnFirstStart()` makes it
   catch up at once instead, on the occurrence just gone by. A restart never double-runs a tick, and an interval job that fell
   more than one interval behind restarts from now rather than bursting catch-up runs. A calendar time is read
-  in `o.TimeZone` (UTC by default, so a deploy cannot move it), follows daylight saving, and
+  in `o.TimeZone` (the app's own `Clock.Zone` by default, `AddRask(timeZone: …)`), follows daylight saving, and
   `.Monthly.On(31)` runs on a short month's last day. Read the registered schedule back from
   `JobsOptions.RecurringJobs` — join it to the `RecurringJobState` row of the same name to show when each one
   last fired, or call an entry's `Factory()` and enqueue the result to run one off-schedule. A `Run<T>()` left
@@ -522,7 +522,7 @@ context of your own — `Job.Where(j => j.ProcessedAt == null).Count()` for the 
 A job's times — `RunAt`, `ProcessedAt`, `ClaimedUntil`, `StartedAt`, and a recurring job's `LastEnqueuedAt` — are
 `Timestamp`s, Rask's own [moment](domain.md#moment-and-day): each column holds the UTC instant, on every provider and
 on a plain `DbContext` too, so the two `02:30`s of an October night stay two times. A query compares them as
-timestamps — `Set<Job>().Where(j => j.RunAt <= Timestamp.At(Clock.Now))` — and `.Instant` reads the UTC instant back.
+timestamps — `Set<Job>().Where(j => j.RunAt <= Timestamp.At(Clock.Now))` — and `.Utc` reads the UTC instant back.
 
 ## Shutdown
 

@@ -119,7 +119,7 @@ public sealed class NeutralDbContext(DbContextOptions<NeutralDbContext> options)
             b.Default(c => c.CountedAt, () => Clock.Now.UtcDateTime);
             b.Default(c => c.Sealed, true);
             b.StoredDefault(c => c.Kind, 1);
-            b.Default(c => c.SeenAt, () => Clock.Wall);
+            b.Default(c => c.SeenAt, () => Clock.Now.UtcDateTime);
         });
     }
 }

@@ -5,8 +5,8 @@ namespace Rask;
 
 /// <summary>
 ///     The members a day picker binds beside a <c>DateOnly</c>, each read as its day and written in its own type
-///     (<see cref="UiDayMember{TMember}" />): a moment keeps its time of day — seconds and its <c>Kind</c> too — on a
-///     new day, and its first day is midnight, as <see cref="UiDayAndTime{T}" /> keeps them.
+///     (<see cref="UiDayMember{TMember}" />): a moment, held in UTC, is shown on the calendar of <see cref="Clock.Zone" />
+///     and keeps its time of day there — seconds too — on a new day, and its first day is midnight, as <see cref="UiDayAndTime{T}" /> keeps them.
 /// </summary>
 internal static class UiDayMembers
 {
@@ -21,9 +21,9 @@ internal static class UiDayMembers
     /// <summary>A <see cref="Values.Moment" /> value object, made on the day picked at the time it held; emptied, it is null.</summary>
     internal static UiDayMember<TMoment> Moment<TMoment>(Expression<Func<TMoment?>> bind)
         where TMoment : Values.Moment =>
-        new(bind, static held => held?.Day, static (held, day) => UiMadeValue.Make<TMoment>(OnDay(held?.Value, day)), holdsNone: true,
+        new(bind, static held => held?.Day, static (held, day) => UiMadeValue.Make<TMoment>(OnDay(held?.Utc.UtcDateTime, day)), holdsNone: true,
             UiMadeValue.Rules<TMoment>() is MomentRules rules
-                ? (Day(rules.NotBefore), Latest(Day(rules.NotAfter), rules.NotAfterNow))
+                ? (Day(UiZone.Shown(rules.NotBefore)), Latest(Day(UiZone.Shown(rules.NotAfter)), rules.NotAfterNow))
                 : default);
 
     /// <summary>A <see cref="Values.Day" /> value object, made on the day picked; emptied, it is null.</summary>
@@ -34,7 +34,8 @@ internal static class UiDayMembers
                 ? (rules.NotBefore, Latest(rules.NotAfter, rules.NotAfterToday))
                 : default);
 
-    private static DateTime OnDay(DateTime? held, DateOnly day) => UiDayAndTimeValue.OnDay(UiDayAndTimeValue.Read(held), day)!.Value;
+    // The day picked in Clock.Zone, at the time the moment showed there, held in UTC again.
+    private static DateTime OnDay(DateTime? held, DateOnly day) => UiZone.Held(UiDayAndTimeValue.OnDay(UiDayAndTimeValue.Read(held), day)!.Value);
 
     private static DateOnly? Day(DateTime? moment) => UiDayAndTimeValue.Day(moment);
 

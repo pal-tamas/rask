@@ -178,8 +178,15 @@ public sealed class ScheduleTests
     }
 
     [Fact]
-    public void A_schedule_defaults_to_UTC_so_a_deploy_cannot_move_it()
+    public void A_schedule_is_read_in_the_app_s_own_zone_unless_another_is_named()
     {
-        Assert.Equal(TimeZoneInfo.Utc, new JobsOptions().TimeZone);
+        var budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
+        using var zone = AmbientClock.UseZone(budapest);
+
+        var unnamed = new JobsOptions().TimeZone;
+        var named = new JobsOptions { TimeZone = TimeZoneInfo.Utc }.TimeZone;
+
+        Assert.Equal(budapest, unnamed);
+        Assert.Equal(TimeZoneInfo.Utc, named);
     }
 }

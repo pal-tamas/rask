@@ -334,7 +334,7 @@ public sealed partial class LogsPage(
                 Ui.TableRows[
                     rows.Select(r => Ui.TableRow.Key(r.Key)[
                         Ui.TableCell.Class("align-top")[
-                            Span.Title(r.Timestamp.UtcDateTime.ToString("u"))[DashboardParts.Ago(r.Timestamp.UtcDateTime, now)]
+                            Span.Title(Format.Moment(r.Timestamp.UtcDateTime))[DashboardParts.Ago(r.Timestamp.UtcDateTime, now)]
                         ],
                         Ui.TableCell.Class("hidden align-top md:table-cell")[LevelBadge(r.Level)],
                         Ui.TableCell.Class("hidden truncate align-top font-mono md:table-cell").Title(r.Category)[r.Category],

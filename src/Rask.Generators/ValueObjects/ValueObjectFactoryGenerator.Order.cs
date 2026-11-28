@@ -76,6 +76,6 @@ public sealed partial class ValueObjectFactoryGenerator
     // autumn apart — and any other value by the one it holds.
     private static (string By, string Type) OrderedBy(ValueObject value) =>
         string.Equals(value.ValueBase, "Moment", System.StringComparison.Ordinal)
-            ? ("Instant", "global::System.DateTimeOffset")
+            ? ("Utc", "global::System.DateTimeOffset")
             : (value.Parameters[0].Name, value.Parameters[0].Type);
 }

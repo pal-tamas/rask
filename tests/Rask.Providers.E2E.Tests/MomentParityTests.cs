@@ -27,7 +27,7 @@ public sealed class MomentDbContext(DbContextOptions<MomentDbContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        ValueObjectColumn.Map<ReadingAt, DateTime>(modelBuilder.Entity<Reading>().Property(r => r.At), v => v.Value);
+        ValueObjectColumn.Map<ReadingAt, DateTime>(modelBuilder.Entity<Reading>().Property(r => r.At), v => v.Utc.UtcDateTime);
     }
 }
 
@@ -57,8 +57,8 @@ public abstract class MomentParityTests(ProviderLeg leg) : ParityTests<MomentDbC
         var read = await db.Readings.Where(r => r.Code == "summer-noon").Select(r => r.At).SingleAsync(Ct);
 
         Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), stored);
-        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.Value);
-        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.Instant);
+        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.WallIn(Budapest));
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.Utc);
     }
 
     [Fact]
@@ -74,25 +74,25 @@ public abstract class MomentParityTests(ProviderLeg leg) : ParityTests<MomentDbC
         var second = await db.Readings.SingleAsync(r => r.Code == "second-0230", Ct);
 
         Assert.Equal(["summer-noon", "late-evening", "first-0230", "second-0230"], ordered);
-        Assert.Equal(first.At.Value, second.At.Value);
-        Assert.Equal(TimeSpan.FromHours(1), second.At.Instant - first.At.Instant);
+        Assert.Equal(first.At.WallIn(Budapest), second.At.WallIn(Budapest));
+        Assert.Equal(TimeSpan.FromHours(1), second.At.Utc - first.At.Utc);
     }
 
     [Fact]
-    public async Task Min_max_and_a_wall_time_comparison_read_the_instant()
+    public async Task Min_max_and_a_comparison_by_Utc_read_the_instant()
     {
         RequireServer();
         using var zone = AmbientClock.UseZone(Budapest);
         await Seed();
         await using var db = Open();
-        var since = new DateTime(2026, 10, 25, 2, 45, 0); // shown twice: its first occurrence, 00:45Z
+        var since = new DateTimeOffset(2026, 10, 25, 0, 45, 0, TimeSpan.Zero); // 02:45 the first time Budapest shows it
 
-        var earliest = await db.Readings.MinAsync(r => r.At.Value, Ct);
+        var earliest = await db.Readings.MinAsync(r => r.At.Utc, Ct);
         var latest = await db.Readings.MaxAsync(r => r.At, Ct);
-        var after = await db.Readings.Where(r => r.At.Value > since).Select(r => r.Code).ToListAsync(Ct);
+        var after = await db.Readings.Where(r => r.At.Utc > since).Select(r => r.Code).ToListAsync(Ct);
 
-        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), earliest);
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), latest.Instant);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), earliest);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), latest.Utc);
         Assert.Equal(["second-0230"], after);
     }
 
@@ -135,7 +135,7 @@ public abstract class MomentParityTests(ProviderLeg leg) : ParityTests<MomentDbC
         await using var db = Open();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => db.Readings.Where(r => r.At.Value.Hour == 2).ToListAsync(Ct));
+            () => db.Readings.Where(r => r.At.Utc.Hour == 2).ToListAsync(Ct));
 
         Assert.Contains("'.Day'", refused.Message, StringComparison.Ordinal);
     }

@@ -10,29 +10,29 @@ public sealed partial record ReadSince(DateTime Value) : Moment(Value, NotBefore
 
 public sealed partial record ReadOn(DateOnly Value) : Day(Value);
 
-// Text read onto the app's wall clock: an offset converted from, none taken as the wall's, culture-invariant.
+// Text read as the UTC instant it names: an offset is that instant, none a local time of the app's zone; culture-invariant.
 public sealed class WallParseTests
 {
     private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
 
     [Theory]
-    [InlineData("2026-11-23T08:35:51.000+01:00", "2026-11-23T08:35:51")]
-    [InlineData("2026-07-08T10:00:00.000+02:00", "2026-07-08T10:00:00")]
-    [InlineData("2026-07-08T08:00:00Z", "2026-07-08T10:00:00")]
-    [InlineData("2026-01-14T08:00:00Z", "2026-01-14T09:00:00")]
-    [InlineData("2026-03-29T01:00:00Z", "2026-03-29T03:00:00")]
-    [InlineData("2026-10-25T00:59:59Z", "2026-10-25T02:59:59")]
-    [InlineData("2026-10-25T01:00:00Z", "2026-10-25T02:00:00")]
-    [InlineData("2026-07-08T10:00:00", "2026-07-08T10:00:00")]
-    [InlineData(" 2026-07-08 10:00 ", "2026-07-08T10:00:00")]
-    public void A_moment_is_read_as_the_wall_clock_of_the_app_s_zone_showed_it(string written, string wall)
+    [InlineData("2026-11-23T08:35:51.000+01:00", "2026-11-23T07:35:51Z")]
+    [InlineData("2026-07-08T10:00:00.000+02:00", "2026-07-08T08:00:00Z")]
+    [InlineData("2026-07-08T08:00:00Z", "2026-07-08T08:00:00Z")]
+    [InlineData("2026-01-14T08:00:00Z", "2026-01-14T08:00:00Z")]
+    [InlineData("2026-03-29T01:00:00Z", "2026-03-29T01:00:00Z")]
+    [InlineData("2026-10-25T00:59:59Z", "2026-10-25T00:59:59Z")]
+    [InlineData("2026-10-25T01:00:00Z", "2026-10-25T01:00:00Z")]
+    [InlineData("2026-07-08T10:00:00", "2026-07-08T08:00:00Z")]
+    [InlineData(" 2026-07-08 10:00 ", "2026-07-08T08:00:00Z")]
+    public void A_moment_is_read_as_the_UTC_instant_it_names_and_one_without_an_offset_in_the_app_s_zone(string written, string utc)
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
         var read = ReadAt.Parse(written);
 
-        Assert.Equal(wall, read.ToString());
-        Assert.Equal(DateTimeKind.Unspecified, read.Value.Kind);
+        Assert.Equal(utc, read.ToString());
+        Assert.Equal(TimeSpan.Zero, read.Utc.Offset);
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public sealed class WallParseTests
         var offset = ReadAt.Parse("23/11/2026 07:35 +00:00", "dd/MM/yyyy HH:mm zzz");
         var refused = ReadAt.TryParse("2026-11-23T08:35", "yyyy.MM.dd. HH:mm", out var none);
 
-        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), read.Value);
-        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), offset.Value);
+        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), read.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), offset.WallIn(Budapest));
         Assert.False(refused);
         Assert.Null(none);
     }
@@ -77,7 +77,7 @@ public sealed class WallParseTests
             var read = ReadAt.Parse("2026-11-23T08:35:51");
             var day = ReadOn.Parse("2026-11-23");
 
-            Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 51), read.Value);
+            Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 51), read.WallIn(Budapest));
             Assert.Equal(new DateOnly(2026, 11, 23), day.Value);
         }
         finally
@@ -108,8 +108,8 @@ public sealed class WallParseTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var winter = Clock.WallAt(new DateTimeOffset(2026, 11, 23, 7, 35, 0, TimeSpan.Zero));
-        var stamp = Clock.WallAt(DateTime.SpecifyKind(new DateTime(2026, 7, 8, 8, 0, 0), DateTimeKind.Utc));
+        var winter = AmbientClock.OnTheWall(new DateTimeOffset(2026, 11, 23, 7, 35, 0, TimeSpan.Zero));
+        var stamp = AmbientClock.OnTheWall(new DateTime(2026, 7, 8, 8, 0, 0));
 
         Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), winter);
         Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), stamp);

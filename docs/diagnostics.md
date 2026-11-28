@@ -32,8 +32,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
-| **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` → `Clock.Wall`, `DateTime.UtcNow` → `Clock.Now.UtcDateTime`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
-| **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
+| **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
+| **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK150** | starts the required value object as `= null!` instead of a made-up value |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
@@ -3386,16 +3386,16 @@ public sealed class Delivery : Aggregate<Guid>
     public DateTime Stamped { get; private set; }
 
     public void Stamp() => Stamped = DateTime.Now;        // ℹ RASK140
-    public void Stamp2() => Stamped = Clock.Wall;         // ✓ the wall clock in the app's zone, frozen by Clock.Fake
+    public void Stamp2() => Stamped = Clock.Now.UtcDateTime;  // ✓ now, in UTC as all time is, frozen by Clock.Fake
 }
 ```
 
 **Fix:** read `Clock` (**quick-fix available** — every replacement keeps the expression's type: `DateTime.Now` →
-`Clock.Wall`, `DateTime.Today` → `Clock.Wall.Date` (and `DateOnly.FromDateTime(DateTime.Today)` → `Clock.Today`),
+`Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)` (and `DateOnly.FromDateTime(DateTime.Today)` → `Clock.Today`),
 `DateTime.UtcNow` → `Clock.Now.UtcDateTime`, `DateTimeOffset.Now`/`UtcNow` → `Clock.Now`, `x.ToLocalTime()` →
 `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` and, on a `DateTimeOffset`, `TimeZoneInfo.ConvertTime(x, Clock.Zone)`;
 `Clock` is written `global::Rask.Clock` where `using Rask;` is missing; a conditional `x?.ToLocalTime()` gets no fix).
-`Clock.Wall` is the wall-clock time with `DateTimeKind.Unspecified`, where `DateTime.Now` said `Local`. Code outside
+`DateTime.Now` was the machine's local time; `Clock.Now` is UTC, and a moment is shown locally with `Format.Moment`. Code outside
 the domain — a page, a handler, a job — is not reported. A suggestion by default; a warning under `<RaskStrict>`.
 
 ## RASK141
@@ -3594,8 +3594,9 @@ public DeliveryFueledAt FueledAt { get; private set; } = null!;
 public DeliveryDueDate? DueDate { get; private set; }
 ```
 
-A wall-clock time from outside — a pump's local time without an offset — becomes a moment where it comes in:
-`DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
+A moment is always UTC: the code computes with `FueledAt.Utc`, groups by `FueledAt.Day` (the day in `Clock.Zone`) and
+shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pump's local time without an offset, a time
+typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
 entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
 
 ## RASK148
@@ -3910,7 +3911,7 @@ await using var turn = await Db.Lock("pump").For(30.Seconds);                  /
 `EF.Functions.Collate` and `UseCollation` → `OrderTextBy(…)` once and `InTextOrder()` where a query sorts, and `x.Loosely()` where it searches case and accents aside;
 `EF.Functions.DateDiff*` → `end - start`; `HasColumnType` → the value object's `Scale`/`MaxLength`, or `HasPrecision`
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
-(`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Wall` for `CURRENT_TIMESTAMP`);
+(`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
 `.Covering(…)`; raw SQL → a LINQ query, a change through the aggregate, `Db.Lock(name)` for `sp_getapplock` and
 `X.Where(…).ForUpdate()` inside `Db.Transaction` for `UPDLOCK`/`HOLDLOCK`/`FOR UPDATE`; a driver's exception → `IsUnique("…")` on the index and the

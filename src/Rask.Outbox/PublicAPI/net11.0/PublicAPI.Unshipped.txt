@@ -21,24 +21,24 @@ Rask.Outbox.OutboxMessageRead.Attempts.get -> int
 Rask.Outbox.OutboxMessageRead.Attempts.init -> void
 Rask.Outbox.OutboxMessageRead.ClaimToken.get -> System.Guid?
 Rask.Outbox.OutboxMessageRead.ClaimToken.init -> void
-Rask.Outbox.OutboxMessageRead.ClaimedUntil.get -> System.DateTime?
+Rask.Outbox.OutboxMessageRead.ClaimedUntil.get -> System.DateTimeOffset?
 Rask.Outbox.OutboxMessageRead.ClaimedUntil.init -> void
 Rask.Outbox.OutboxMessageRead.Error.get -> string?
 Rask.Outbox.OutboxMessageRead.Error.init -> void
 Rask.Outbox.OutboxMessageRead.Id.get -> System.Guid
 Rask.Outbox.OutboxMessageRead.Id.init -> void
-Rask.Outbox.OutboxMessageRead.OccurredAt.get -> System.DateTime
+Rask.Outbox.OutboxMessageRead.OccurredAt.get -> System.DateTimeOffset
 Rask.Outbox.OutboxMessageRead.OccurredAt.init -> void
 Rask.Outbox.OutboxMessageRead.OutboxMessageRead() -> void
 Rask.Outbox.OutboxMessageRead.Payload.get -> string!
 Rask.Outbox.OutboxMessageRead.Payload.init -> void
-Rask.Outbox.OutboxMessageRead.ProcessedAt.get -> System.DateTime?
+Rask.Outbox.OutboxMessageRead.ProcessedAt.get -> System.DateTimeOffset?
 Rask.Outbox.OutboxMessageRead.ProcessedAt.init -> void
 Rask.Outbox.OutboxMessageRead.Type.get -> string!
 Rask.Outbox.OutboxMessageRead.Type.init -> void
 Rask.Outbox.OutboxMessageRead.UserId.get -> System.Guid?
 Rask.Outbox.OutboxMessageRead.UserId.init -> void
-Rask.Outbox.OutboxMessageRead.UpdatedAt.get -> System.DateTime
+Rask.Outbox.OutboxMessageRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Outbox.OutboxMessageRead.UpdatedAt.init -> void
 Rask.Outbox.OutboxMessageReadAccess
 Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)

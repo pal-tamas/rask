@@ -36,9 +36,9 @@ internal sealed class MailQueuePanel<TContext>(
         m.Id,
         m.Subject,
         m.To,
-        m.CreatedAt.Instant.UtcDateTime,
-        m.RunAt.Instant.UtcDateTime,
-        m.ProcessedAt == null ? null : m.ProcessedAt.Instant.UtcDateTime,
+        m.CreatedAt.Utc.UtcDateTime,
+        m.RunAt.Utc.UtcDateTime,
+        m.ProcessedAt == null ? null : m.ProcessedAt.Utc.UtcDateTime,
         m.Attempts,
         m.Error,
         m.To);

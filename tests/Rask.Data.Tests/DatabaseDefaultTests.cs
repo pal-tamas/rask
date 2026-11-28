@@ -120,23 +120,23 @@ public sealed class DatabaseDefaultTests
     }
 
     [Fact]
-    public void The_wall_clock_is_the_database_s_local_time_for_a_date_time_and_a_value_object_over_one()
+    public void A_clock_default_is_the_database_s_UTC_clock_for_a_date_time_and_a_value_object_over_one()
     {
         using var context = new NeutralContext(Options());
 
         var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("\"sent\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now', 'localtime'))", script, StringComparison.Ordinal);
-        Assert.Contains("\"seen_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now', 'localtime'))", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("'localtime'", script, StringComparison.Ordinal);
+        Assert.Contains("\"seen_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))", script, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_row_written_without_a_number_reads_back_the_legacy_zero_and_the_local_time()
+    public async Task A_row_written_without_a_number_reads_back_the_legacy_zero_and_the_UTC_time()
     {
         await using var connection = await Open();
         await using var context = new NeutralContext(Options(connection));
         await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-        var before = DateTime.Now.AddMinutes(-1);
+        var before = TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(-1);
 
         await context.Database.ExecuteSqlRawAsync(
             "INSERT INTO \"pump_nozzles\" (\"id\") VALUES ('7d3f4b1e-0000-0000-0000-000000000002')", TestContext.Current.CancellationToken);
@@ -146,17 +146,7 @@ public sealed class DatabaseDefaultTests
         var sent = await context.Database.SqlQueryRaw<DateTime>("SELECT \"seen_at\" AS \"Value\" FROM \"pump_nozzles\"")
             .SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, row);
-        Assert.InRange(sent, before, DateTime.Now.AddMinutes(1));
-    }
-
-    [Fact]
-    public void The_wall_clock_is_refused_for_a_moment_with_an_offset()
-    {
-        using var context = RefusedContext.Declaring(m => m.Entity<StorageTank>().Default(t => t.CreatedAt, () => Clock.Wall));
-
-        var refused = Assert.Throws<InvalidOperationException>(() => context.Model);
-
-        Assert.Contains("a wall-clock time has no offset", refused.Message, StringComparison.Ordinal);
+        Assert.InRange(sent, before, TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(1));
     }
 
     [Fact]
@@ -166,7 +156,7 @@ public sealed class DatabaseDefaultTests
 
         var refused = Assert.Throws<ArgumentException>(() => tank.Default(t => t.CountedAt, () => Clock.Today));
 
-        Assert.Contains("() => Clock.Wall", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("() => Clock.Now", refused.Message, StringComparison.Ordinal);
     }
 
     private static async Task<SqliteConnection> Open()

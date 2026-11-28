@@ -39,7 +39,7 @@ public sealed partial class SystemPage(
              $"{_replication?.IsReplicating}:{_replication?.RestartCount}:{_replication?.LastError}",
              $"{_verification?.Outcome}:{_verification?.LastVerifiedAt?.Ticks ?? 0}:{_verification?.LastError}",
              $"{_snapshots.Count}:{(_snapshots.Count > 0 ? _snapshots[0].Name : null)}",
-             .. _recurring.Select(r => $"{r.Name}:{r.LastEnqueuedAt?.Instant.UtcTicks ?? 0}")]);
+             .. _recurring.Select(r => $"{r.Name}:{r.LastEnqueuedAt?.Utc.UtcTicks ?? 0}")]);
     }
 
     /// <inheritdoc />
@@ -189,7 +189,7 @@ public sealed partial class SystemPage(
                     _snapshots.Take(10).Select(s => Ui.TableRow.Key(s.Name)[
                         Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(s.Name)[s.Name],
                         Ui.TableCell[DashboardParts.Bytes(s.SizeBytes)],
-                        Ui.TableCell[Span.Title(s.CreatedAt.ToString("u"))[DashboardParts.Ago(s.CreatedAt, now)]]
+                        Ui.TableCell[Span.Title(Format.Moment(s.CreatedAt))[DashboardParts.Ago(s.CreatedAt, now)]]
                     ])
                 ]
             ];
@@ -213,8 +213,8 @@ public sealed partial class SystemPage(
                         Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(r.Name)[r.Name],
                         Ui.TableCell.Class("truncate font-mono").Title(r.Schedule)[r.Schedule],
                         Ui.TableCell[
-                            r.LastEnqueuedAt?.Instant.UtcDateTime is { } last
-                                ? Span.Title(last.ToString("u"))[DashboardParts.Ago(last, now)]
+                            r.LastEnqueuedAt?.Utc.UtcDateTime is { } last
+                                ? Span.Title(Format.Moment(last))[DashboardParts.Ago(last, now)]
                                 // Declared but never fired: either the app just started, or this one is stuck.
                                 : Ui.Badge.Sm["never"]
                         ]

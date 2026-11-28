@@ -26,5 +26,5 @@ internal static class Stamps
     /// <typeparam name="TId">The entity's key.</typeparam>
     /// <param name="entity">The entity.</param>
     /// <returns>The instant.</returns>
-    internal static DateTimeOffset CreatedOf<TId>(Entity<TId> entity) => entity.CreatedAt.Instant;
+    internal static DateTimeOffset CreatedOf<TId>(Entity<TId> entity) => entity.CreatedAt.Utc;
 }

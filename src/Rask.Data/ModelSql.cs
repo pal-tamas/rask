@@ -105,23 +105,6 @@ internal sealed class ModelSql
     }
 
     /// <summary>
-    ///     The database's wall clock — its current local time, in the zone the database server runs in — as a
-    ///     <see cref="DateTime" /> column holds it.
-    /// </summary>
-    /// <remarks>
-    ///     <c>CURRENT_TIMESTAMP</c> on SQL Server (the server's local time, as a legacy schema's default writes it),
-    ///     <c>LOCALTIMESTAMP</c> on PostgreSQL (the session's zone), and SQLite's local time in the text a
-    ///     <see cref="DateTime" /> is stored as there.
-    /// </remarks>
-    internal string Wall() =>
-        Provider switch
-        {
-            ProviderNames.SqlServer => "CURRENT_TIMESTAMP",
-            ProviderNames.Sqlite => "strftime('%Y-%m-%d %H:%M:%f', 'now', 'localtime')",
-            _ => "LOCALTIMESTAMP",
-        };
-
-    /// <summary>
     ///     How <paramref name="property" />'s column stores a value — its converter included, so a value object or a
     ///     strongly-typed id beside it is written as the column holds it — or null where the provider has no mapping.
     /// </summary>

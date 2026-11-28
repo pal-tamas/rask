@@ -94,7 +94,7 @@ internal sealed class UiTableMember
         Number number => number.Value,
         Integer whole => long.Parse(whole.ToString(), CultureInfo.InvariantCulture), // its derived record declares the Value
         Day day => day.Value,
-        Moment moment => moment.Value,
+        Moment moment => moment.Utc,
         _ => value,
     };
 

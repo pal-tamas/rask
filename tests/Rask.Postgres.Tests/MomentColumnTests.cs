@@ -46,7 +46,7 @@ namespace Shop.Deliveries
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            ValueObjectColumn.Map<DeliveredAt, DateTime>(modelBuilder.Entity<Delivery>().Property(d => d.At), v => v.Value);
+            ValueObjectColumn.Map<DeliveredAt, DateTime>(modelBuilder.Entity<Delivery>().Property(d => d.At), v => v.Utc.UtcDateTime);
             modelBuilder.Entity<StagedRow>();
         }
     }
@@ -56,7 +56,7 @@ namespace Shop.Deliveries
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            ValueObjectColumn.Map<DeliveredAt, DateTime>(modelBuilder.Entity<Delivery>().Property(d => d.At), v => v.Value);
+            ValueObjectColumn.Map<DeliveredAt, DateTime>(modelBuilder.Entity<Delivery>().Property(d => d.At), v => v.Utc.UtcDateTime);
             modelBuilder.Entity<Delivery>().ToTable("Deliveries");
             modelBuilder.Entity<StagedRow>().ToTable("StagedRow");
         }

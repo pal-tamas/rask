@@ -562,7 +562,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
     private void AssertSameMoment(DateTime expected, Timestamp? actual)
     {
         Assert.NotNull(actual);
-        var instant = actual.Instant.UtcDateTime;
+        var instant = actual.Utc.UtcDateTime;
         var lost = (expected - instant).Duration();
         Assert.True(lost < Precision, $"{instant:O} is {lost} away from {expected:O}; the provider keeps {Precision}.");
     }

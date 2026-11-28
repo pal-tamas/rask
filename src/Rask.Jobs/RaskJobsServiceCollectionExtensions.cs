@@ -85,7 +85,7 @@ public static class RaskJobsServiceCollectionExtensions
         {
             throw new InvalidOperationException(
                 $"Rask:Jobs:TimeZone is '{id}', which this machine has no time zone for. Use an IANA id such "
-                + "as 'Europe/Budapest', or leave it unset for UTC.",
+                + "as 'Europe/Budapest', or leave it unset for the app's own zone (Clock.Zone).",
                 ex);
         }
     }

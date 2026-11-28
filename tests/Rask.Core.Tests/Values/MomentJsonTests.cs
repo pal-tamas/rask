@@ -26,8 +26,8 @@ public sealed class MomentJsonTests
         var back = JsonSerializer.Deserialize<ShiftLogged>(json, Web)!;
 
         Assert.Equal("""{"driver":"Anna","start":"2026-10-25T00:30:00Z","end":"2026-10-25T01:30:00Z"}""", json);
-        Assert.Equal(logged.Start.Instant, back.Start.Instant);
-        Assert.Equal(logged.End!.Instant, back.End!.Instant);
+        Assert.Equal(logged.Start.Utc, back.Start.Utc);
+        Assert.Equal(logged.End!.Utc, back.End!.Utc);
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class MomentJsonTests
 
         var back = JsonSerializer.Deserialize<ShiftLogged>(json, Web)!;
 
-        Assert.Equal(new DateTimeOffset(Utc(hour, 30)), back.Start.Instant);
+        Assert.Equal(new DateTimeOffset(Utc(hour, 30)), back.Start.Utc);
         Assert.Null(back.End);
     }
 
@@ -54,7 +54,7 @@ public sealed class MomentJsonTests
 
         var back = JsonSerializer.Deserialize<ShiftStart>("\"" + future + "Z\"", Web)!;
 
-        Assert.True(back.Instant > Clock.Now);
+        Assert.True(back.Utc > Clock.Now);
     }
 
     private static DateTime Utc(int hour, int minute) => new(2026, 10, 25, hour, minute, 0, DateTimeKind.Utc);

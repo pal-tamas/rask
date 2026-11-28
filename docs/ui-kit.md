@@ -947,7 +947,11 @@ Ui.DayAndTime.Bind(() => _form.From).Validate(ChipRules.NotBefore).Live()
   first day is its first minute.
 - **Seconds** — the rule: a new day keeps the moment's time to the tick. The time field writes hours and minutes, so a
   time left at the hour and the minute the value already shows keeps the value whole, seconds and all (a save never
-  loses seconds nobody changed); any other time has none. A moment kept in UTC or local time keeps its `Kind`.
+  loses seconds nobody changed); any other time has none.
+- **UTC held, local shown**: the bound moment is UTC — a `DateTime` (an unspecified one is UTC too) or an app's `Moment`
+  record (`Ui.DayAndTime.Bind(() => shop.Opening)` over `OpeningMoment : Moment`) — and the pair shows and takes it on
+  the clocks of `Clock.Zone`, by the rule `FromWall` follows (`02:30` on the autumn night is its first occurrence). A
+  record is made through its generated `TryCreate`: what its rules refuse is said under the pair and not written.
 - **Required-ness is the member's**, as for `.Choices`: a `DateTime?` the model does not require has the day's × and
   empties to `null`; a required one has none and, emptied, says "The … field is required." at the save; a `DateTime`
   cannot be empty, and an emptied day says "This field is required." at once and keeps its moment.

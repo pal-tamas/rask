@@ -260,7 +260,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                var singleValue = AggregateShape.HoldsOneValue(type) ? AggregateShape.StoredProperties(type).First().Name : null;
+                var singleValue = SingleValueOf(type);
 
                 var path = prefix.Add(property.Name);
                 var pathTypes = types.Add(typeName);
@@ -943,6 +943,20 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
     // A child collection's navigation and the field behind it, for a field EF Core cannot find by name.
     private readonly record struct ChildFieldSpec(string Navigation, string Field);
+
+    // The member a one-value type's column reads, or null for one of several: a moment's is its UTC instant, read through
+    // the public Utc (the positional Value is the record's own), any other's its one stored property.
+    private static string? SingleValueOf(INamedTypeSymbol type)
+    {
+        if (!AggregateShape.HoldsOneValue(type))
+        {
+            return null;
+        }
+
+        return string.Equals(AggregateShape.DeclaredValueBaseOf(type), "Moment", StringComparison.Ordinal)
+            ? "Utc.UtcDateTime"
+            : AggregateShape.StoredProperties(type).First().Name;
+    }
 
     // Segments and Types run in step, root first. SingleValue names the one stored property of a one-value type,
     // and ColumnPrefix is the owning path's column name once a path has been re-rooted under a nested builder.

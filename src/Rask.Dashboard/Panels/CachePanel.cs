@@ -62,7 +62,7 @@ internal sealed class CachePanel<TContext>(
             .OrderBy(e => e.ExpiresAt)
             .Skip(skip)
             .Take(take)
-            .Select(e => new CacheKeyRow(e.Key, e.Value.Length, e.CreatedAt.Instant.UtcDateTime, e.ExpiresAt.Instant.UtcDateTime, e.SlidingSeconds))
+            .Select(e => new CacheKeyRow(e.Key, e.Value.Length, e.CreatedAt.Utc.UtcDateTime, e.ExpiresAt.Utc.UtcDateTime, e.SlidingSeconds))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

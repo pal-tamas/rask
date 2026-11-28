@@ -82,9 +82,9 @@ public sealed class OutboxRetentionTests : IDisposable
         await RunCycleAsync();
 
         var survivor = Assert.Single(await AllAsync());
-        Assert.Equal(new DateTimeOffset(second), survivor.OccurredAt.Instant);
-        Assert.Equal(new DateTimeOffset(second), survivor.ProcessedAt!.Instant);
-        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), survivor.ProcessedAt.Value);
+        Assert.Equal(new DateTimeOffset(second), survivor.OccurredAt.Utc);
+        Assert.Equal(new DateTimeOffset(second), survivor.ProcessedAt!.Utc);
+        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), survivor.ProcessedAt.WallIn(Clock.Zone));
         Assert.Equal(["2026-10-25 01:30:00"], await StoredProcessedAtAsync());
     }
 

@@ -86,9 +86,9 @@ Rask.Background.JobRead.Attempts.get -> int
 Rask.Background.JobRead.Attempts.init -> void
 Rask.Background.JobRead.ClaimToken.get -> System.Guid?
 Rask.Background.JobRead.ClaimToken.init -> void
-Rask.Background.JobRead.ClaimedUntil.get -> System.DateTime?
+Rask.Background.JobRead.ClaimedUntil.get -> System.DateTimeOffset?
 Rask.Background.JobRead.ClaimedUntil.init -> void
-Rask.Background.JobRead.CreatedAt.get -> System.DateTime
+Rask.Background.JobRead.CreatedAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.CreatedAt.init -> void
 Rask.Background.JobRead.Done.get -> int?
 Rask.Background.JobRead.Done.init -> void
@@ -105,15 +105,15 @@ Rask.Background.JobRead.Of.get -> int?
 Rask.Background.JobRead.Of.init -> void
 Rask.Background.JobRead.Payload.get -> string!
 Rask.Background.JobRead.Payload.init -> void
-Rask.Background.JobRead.ProcessedAt.get -> System.DateTime?
+Rask.Background.JobRead.ProcessedAt.get -> System.DateTimeOffset?
 Rask.Background.JobRead.ProcessedAt.init -> void
 Rask.Background.JobRead.Progress.get -> string?
 Rask.Background.JobRead.Progress.init -> void
-Rask.Background.JobRead.RunAt.get -> System.DateTime
+Rask.Background.JobRead.RunAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.RunAt.init -> void
 Rask.Background.JobRead.Type.get -> string!
 Rask.Background.JobRead.Type.init -> void
-Rask.Background.JobRead.UpdatedAt.get -> System.DateTime
+Rask.Background.JobRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.UpdatedAt.init -> void
 Rask.Background.JobRead.UserId.get -> System.Guid?
 Rask.Background.JobRead.UserId.init -> void
@@ -195,16 +195,16 @@ Rask.Background.RecurringJobStateConfiguration
 Rask.Background.RecurringJobStateConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Background.RecurringJobState!>! builder) -> void
 Rask.Background.RecurringJobStateConfiguration.RecurringJobStateConfiguration() -> void
 Rask.Background.RecurringJobStateRead
-Rask.Background.RecurringJobStateRead.CreatedAt.get -> System.DateTime
+Rask.Background.RecurringJobStateRead.CreatedAt.get -> System.DateTimeOffset
 Rask.Background.RecurringJobStateRead.CreatedAt.init -> void
 Rask.Background.RecurringJobStateRead.Id.get -> System.Guid
 Rask.Background.RecurringJobStateRead.Id.init -> void
-Rask.Background.RecurringJobStateRead.LastEnqueuedAt.get -> System.DateTime?
+Rask.Background.RecurringJobStateRead.LastEnqueuedAt.get -> System.DateTimeOffset?
 Rask.Background.RecurringJobStateRead.LastEnqueuedAt.init -> void
 Rask.Background.RecurringJobStateRead.Name.get -> string!
 Rask.Background.RecurringJobStateRead.Name.init -> void
 Rask.Background.RecurringJobStateRead.RecurringJobStateRead() -> void
-Rask.Background.RecurringJobStateRead.UpdatedAt.get -> System.DateTime
+Rask.Background.RecurringJobStateRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Background.RecurringJobStateRead.UpdatedAt.init -> void
 Rask.Background.RecurringJobStateReadAccess
 Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!)
@@ -433,7 +433,7 @@ Rask.Background.JobLane.Running.init -> void
 Rask.Background.JobLane.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rask.Background.LaneJob!>!
 Rask.Background.JobLane.Waiting.init -> void
 Rask.Background.JobMetrics.Stopped(string! jobType, Rask.Background.JobStop reason) -> void
-Rask.Background.JobRead.StartedAt.get -> System.DateTime?
+Rask.Background.JobRead.StartedAt.get -> System.DateTimeOffset?
 Rask.Background.JobRead.StartedAt.init -> void
 Rask.Background.JobRead.Stopped.get -> Rask.Background.JobStop?
 Rask.Background.JobRead.Stopped.init -> void

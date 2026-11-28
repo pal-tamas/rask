@@ -11,8 +11,8 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK140 — the machine's clock becomes Rask's: <c>DateTime.Now</c> → <c>Clock.Wall</c>, <c>DateTime.Today</c> →
-///     <c>Clock.Wall.Date</c> (and <c>DateOnly.FromDateTime(DateTime.Today)</c> → <c>Clock.Today</c>),
+///     RASK140 — the machine's clock becomes Rask's: <c>DateTime.Now</c> → <c>Clock.Now.UtcDateTime</c> (time is always
+///     UTC), <c>DateTime.Today</c> → <c>Clock.Today.ToDateTime(TimeOnly.MinValue)</c> (and <c>DateOnly.FromDateTime(DateTime.Today)</c> → <c>Clock.Today</c>),
 ///     <c>DateTime.UtcNow</c> → <c>Clock.Now.UtcDateTime</c>, <c>DateTimeOffset.Now</c>/<c>UtcNow</c> →
 ///     <c>Clock.Now</c>, and <c>x.ToLocalTime()</c> → <c>TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)</c> (a
 ///     <c>DateTimeOffset</c>: <c>TimeZoneInfo.ConvertTime(x, Clock.Zone)</c>).
@@ -66,13 +66,19 @@ public sealed class SystemClockCodeFixProvider : RaskCodeFixProvider<ExpressionS
         SemanticModel model, ExpressionSyntax node, ExpressionSyntax clock, string type, string name, CancellationToken cancellationToken) =>
         (type, name) switch
         {
-            ("DateTime", "Now") => (node, Member(clock, "Wall")),
+            ("DateTime", "Now") => (node, Member(Member(clock, "Now"), "UtcDateTime")),
             ("DateTime", "Today") when TodayAsDay(model, node, cancellationToken) is { } day => (day, Member(clock, "Today")),
-            ("DateTime", "Today") => (node, Member(Member(clock, "Wall"), "Date")),
+            ("DateTime", "Today") => (node, TodayAtMidnight(model, node.SpanStart, clock)),
             ("DateTime", "UtcNow") => (node, Member(Member(clock, "Now"), "UtcDateTime")),
             ("DateTimeOffset", "Now" or "UtcNow") => (node, Member(clock, "Now")),
             _ => null,
         };
+
+    // `Clock.Today.ToDateTime(TimeOnly.MinValue)`: the day of the app's zone, as the DateTime a caller of DateTime.Today wants.
+    private static InvocationExpressionSyntax TodayAtMidnight(SemanticModel model, int position, ExpressionSyntax clock) =>
+        InvocationExpression(
+            Member(Member(clock, "Today"), "ToDateTime"),
+            ArgumentList(SeparatedList([Argument(Member(TypeName(model, position, "System", "TimeOnly"), "MinValue"))])));
 
     // `DateOnly.FromDateTime(DateTime.Today)`: the whole call is `Clock.Today`.
     private static InvocationExpressionSyntax? TodayAsDay(SemanticModel model, ExpressionSyntax node, CancellationToken cancellationToken) =>

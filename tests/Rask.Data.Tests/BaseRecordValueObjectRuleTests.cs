@@ -91,9 +91,9 @@ public sealed class BaseRecordValueObjectRuleTests
     }
 
     [Fact]
-    public void A_moment_that_may_not_be_after_now_refuses_one_after_the_wall_clock()
+    public void A_moment_that_may_not_be_after_now_refuses_one_after_Clock_Now()
     {
-        var now = Clock.Wall;
+        var now = Clock.Now.UtcDateTime;
 
         var later = RigFueled.__Problems(now.AddHours(1));
         var earlier = RigFueled.__Problems(now.AddMinutes(-1));
@@ -103,27 +103,26 @@ public sealed class BaseRecordValueObjectRuleTests
     }
 
     [Fact]
-    public void A_utc_moment_is_kept_on_the_wall_clock_of_the_apps_zone()
+    public void A_utc_moment_is_kept_as_its_instant_and_its_day_is_the_apps_zone_s()
     {
         var utc = new DateTime(2024, 3, 31, 0, 30, 0, DateTimeKind.Utc);
 
         var fueled = RigFueled.Create(utc);
 
-        Assert.Equal(TimeZoneInfo.ConvertTimeFromUtc(utc, Clock.Zone), fueled.Value);
-        Assert.Equal(DateTimeKind.Unspecified, fueled.Value.Kind);
-        Assert.Equal(DateOnly.FromDateTime(fueled.Value), fueled.Day);
+        Assert.Equal(new DateTimeOffset(utc), fueled.Utc);
+        Assert.Equal(TimeSpan.Zero, fueled.Utc.Offset);
+        Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Clock.Zone)), fueled.Day);
     }
 
     [Fact]
-    public void A_wall_clock_moment_is_kept_as_given()
+    public void An_unspecified_moment_is_read_as_UTC()
     {
-        var wall = new DateTime(2024, 3, 31, 12, 30, 0, DateTimeKind.Unspecified);
+        var unspecified = new DateTime(2024, 3, 31, 12, 30, 0, DateTimeKind.Unspecified);
 
-        var fueled = RigFueled.Create(wall);
+        var fueled = RigFueled.Create(unspecified);
 
-        Assert.Equal(wall, fueled.Value);
-        Assert.Equal(new DateOnly(2024, 3, 31), fueled.Day);
-        Assert.Equal(RigFueled.Create(wall), fueled);
+        Assert.Equal(new DateTimeOffset(2024, 3, 31, 12, 30, 0, TimeSpan.Zero), fueled.Utc);
+        Assert.Equal(RigFueled.Create(DateTime.SpecifyKind(unspecified, DateTimeKind.Utc)), fueled);
     }
 
     [Fact]
@@ -323,7 +322,7 @@ public sealed class BaseRecordValueObjectRuleTests
         Assert.Equal([RigWords.Count], RigCount.__Problems(0));
         Assert.Equal([RigWords.Share], RigShare.__Problems(100.5m));
         Assert.Equal([RigWords.Due], RigDue.__Problems(today.AddDays(1)));
-        Assert.Equal([RigWords.Read], RigMeterRead.__Problems(Clock.Wall.AddHours(1)));
+        Assert.Equal([RigWords.Read], RigMeterRead.__Problems(Clock.Now.UtcDateTime.AddHours(1)));
     }
 
     [Fact]

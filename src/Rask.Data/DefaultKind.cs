@@ -14,7 +14,4 @@ internal enum DefaultKind
 
     /// <summary>The database's clock in UTC, as a <see cref="DateTimeOffset" />: <c>() =&gt; Clock.Now</c>.</summary>
     NowOffset,
-
-    /// <summary>The database's wall clock, in the zone its server runs in: <c>() =&gt; Clock.Wall</c>.</summary>
-    Wall,
 }

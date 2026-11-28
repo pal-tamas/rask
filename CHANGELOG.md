@@ -182,6 +182,33 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: time is always UTC — in storage AND in code.** A `Moment` holds one value, `.Utc` (a `DateTimeOffset` at
+  offset 0, renamed from `.Instant`), which it is equal, ordered and subtracted by; the wall-clock `.Value` is gone from
+  the public surface (the positional `DateTime Value` stays the declaration's parameter, now the UTC instant, readable
+  only inside the record). The `DateTime` a moment is made from is read as UTC — an unspecified one too (a column's),
+  one of `DateTimeKind.Local` converted from the machine's zone — so a wall-clock time comes in only through
+  `X.FromWall(local[, zone])` or `X.Parse` of a text without an offset. `.Day` is the day in `Clock.Zone`, `.WallIn(zone)`
+  the one local `DateTime` (for a device protocol), `ToString()` the instant with its Z (`2026-10-25T00:30:00Z`).
+  `Clock.Wall` and `Clock.WallAt(moment)` are removed; `Clock.Now` (UTC) is the one source of now and `Clock.Today` the
+  day in `Clock.Zone`. `Format.Moment(m)` / `Format.Day(m)` take a moment and show it in `Clock.Zone`, and an
+  unspecified `DateTime` handed to them, to a datetime-local input or to a `Ui` table is UTC now, not a wall time.
+  `Ui.DayAndTime`, `Ui.DatetimePicker` (and its range) and `Ui.DatePicker` over a moment hold UTC and show and take the
+  time in `Clock.Zone`; their `Min`/`Max` are UTC. A read face holds every moment — Rask's stamps and an aggregate's
+  `Moment` members — as the UTC `DateTimeOffset` (offset 0) it is (`JobRead.CreatedAt`, `JobRead.RunAt`,
+  `SessionRead.LastSeenAt`), never a wall-clock `DateTime`; it names no Rask.Core type. The database's
+  wall-clock default `b.Default(x => x.At, () => Clock.Wall)` is gone: `() => Clock.Now`. A jobs calendar schedule
+  (`.Daily.At(3, 0)`) is read in `Clock.Zone` unless `JobsOptions.TimeZone` says another (it was UTC). An Excel cell
+  given a raw `DateTime`/`DateTimeOffset` is written in `Clock.Zone`, the reader's view (`Rask.Xlsx` now references
+  `Rask.Wire`). Upgrade: `m.Instant` → `m.Utc`; `m.Value` for logic → `m.Utc`, for display → `Format.Moment(m)`, for a
+  day → `m.Day`; `Clock.Wall` → `Clock.Now` (or `Clock.Now.UtcDateTime`), `Clock.Wall.Date` → `Clock.Today`;
+  `Clock.WallAt(x)` → `Format.Moment(x)` to show it; `X.Create(localDateTime)` → `X.FromWall(localDateTime)`.
+- **Time has one fakeable source across Rask.** `DateTime.UtcNow`/`DateTimeOffset.UtcNow` and `ToLocalTime()` are
+  banned in `src/` (`BannedSymbols.txt`): the data-change announcement, Web Push's VAPID expiry, the push fake, a SQLite
+  snapshot's name, a mail's `Date` header (MimeKit stamped the machine's local time), the durable log's stamps, the work
+  bell and the jobs fake read `Clock.Now`/`Clock.TimeProvider`; a deadline (the quiescent render, the dashboard's
+  polling, the sticky validation indicator, `rask dev`'s browser wait) is elapsed time on the `Stopwatch`; the dashboard
+  and DevTools show times in `Clock.Zone` (`Format.Moment`), not UTC or the machine's zone. RASK140's quick-fix writes
+  `Clock.Now.UtcDateTime` for `DateTime.Now` and `Clock.Today.ToDateTime(TimeOnly.MinValue)` for `DateTime.Today`.
 - **BREAKING (auth): Rask.Auth's stored times are `Timestamp`s.** `Session.LastSeenAt`/`ExpiresAt`, `Passkey.LastUsedAt`,
   `Authenticatable.EmailConfirmedAt`/`PasswordChangedAt` and `AuthInstanceClaim.ClaimedUtc` were `DateTime`/`DateTime?`
   and are now `Timestamp`/`Timestamp?` (`Rask.Values`): read `.Instant` for the UTC instant, `.Value` for the wall clock
@@ -493,6 +520,15 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A migration that rewrites a column of moments to UTC rewrote nothing when applied on a UTC box.** The `UPDATE`
+  read the zone of the process applying it, so `TZ=UTC dotnet ef migrations script` (or a UTC container) emitted none.
+  The zone is now fixed into the step as the migration is added (`[dbo].[Fueling].[At].[Europe/Budapest]`) and the
+  `UPDATE` is written in it whatever the applying process's zone; an app naming another zone is refused with both
+  named, and a step from an older Rask (no zone) is refused where the app names none and the machine runs on UTC.
+- **`Ui.DayAndTime` binds an app's `Moment` record** (`Bind(() => m.Opening)` over `OpeningMoment : Moment`), which
+  threw: it shows it in `Clock.Zone`, makes it again through its generated `TryCreate` from the local time typed (the
+  rule `FromWall` follows), says a refusal under the pair, and empties a nullable one to null. `Ui.Field` over such a
+  member draws it too, rather than the browser's own input.
 - **A serializable save that loses on PostgreSQL is retried, not refused as stale.** Npgsql files `40001` (could not
   serialize access) as a `DbUpdateConcurrencyException`, and a generated write turned every one of those into the "someone
   else changed this" validation failure, so the retrying strategy never saw it and a `Db.Transaction` at `Serializable`

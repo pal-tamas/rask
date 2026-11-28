@@ -63,8 +63,8 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
             .Locale(Locale)
             .Live(Live)
             .Clearable(UiChoices.MayBeEmpty(parts.Day, typeof(DateOnly?)))
-            .Min(UiDayAndTimeValue.Day(Min))
-            .Max(UiDayAndTimeValue.Day(Max))
+            .Min(UiDayAndTimeValue.Day(UiDayAndTimeValue.Shown(Min)))
+            .Max(UiDayAndTimeValue.Day(UiDayAndTimeValue.Shown(Max)))
             .Disabled(locked)
             .Invalid(Invalid == true || IsInvalid(context, dayAt))
             .Class(Fill);
@@ -76,8 +76,8 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
             .Id(timeId)
             .Locale(Locale)
             .Live(Live)
-            .Min(UiDayAndTimeValue.TimeOnBoundDay(day, Min))
-            .Max(UiDayAndTimeValue.TimeOnBoundDay(day, Max))
+            .Min(UiDayAndTimeValue.TimeOnBoundDay(day, UiDayAndTimeValue.Shown(Min)))
+            .Max(UiDayAndTimeValue.TimeOnBoundDay(day, UiDayAndTimeValue.Shown(Max)))
             .Disabled(locked || day is null)
             .Invalid(Invalid == true || IsInvalid(context, timeAt))
             .Class(Fill);

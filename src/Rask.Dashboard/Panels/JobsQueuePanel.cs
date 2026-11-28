@@ -32,12 +32,12 @@ internal sealed class JobsQueuePanel<TContext>(
     protected override bool ShowsRunning => true;
 
     protected override Expression<Func<Job, QueueRow>> Projection => j => new QueueRow(
-        j.Id, j.Type, j.Payload, j.CreatedAt.Instant.UtcDateTime, j.RunAt.Instant.UtcDateTime,
-        j.ProcessedAt == null ? null : j.ProcessedAt.Instant.UtcDateTime, j.Attempts, j.Error, j.Payload)
+        j.Id, j.Type, j.Payload, j.CreatedAt.Utc.UtcDateTime, j.RunAt.Utc.UtcDateTime,
+        j.ProcessedAt == null ? null : j.ProcessedAt.Utc.UtcDateTime, j.Attempts, j.Error, j.Payload)
     {
         Lane = j.Lane,
-        StartedAt = j.StartedAt == null ? null : j.StartedAt.Instant.UtcDateTime,
-        ClaimedUntil = j.ClaimedUntil == null ? null : j.ClaimedUntil.Instant.UtcDateTime,
+        StartedAt = j.StartedAt == null ? null : j.StartedAt.Utc.UtcDateTime,
+        ClaimedUntil = j.ClaimedUntil == null ? null : j.ClaimedUntil.Utc.UtcDateTime,
         Stopped = j.Stopped,
     };
 

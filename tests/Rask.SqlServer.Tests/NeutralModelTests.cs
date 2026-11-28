@@ -94,7 +94,7 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
             b.Default(v => v.CreatedAt, () => Clock.Now);
             b.Default(v => v.CountedAt, () => Clock.Now.UtcDateTime);
             b.Default(v => v.Sealed, false);
-            b.Default(v => v.SeenAt, () => Clock.Wall);
+            b.Default(v => v.SeenAt, () => Clock.Now.UtcDateTime);
         });
     }
 }
@@ -198,14 +198,14 @@ public sealed class NeutralModelTests
     }
 
     [Fact]
-    public void A_bit_default_is_written_bare_and_the_wall_clock_as_CURRENT_TIMESTAMP_as_a_legacy_schema_has_them()
+    public void A_bit_default_is_written_bare_and_a_clock_default_as_the_UTC_clock()
     {
         using var context = new NeutralContext(Options());
 
         var vessel = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Vessel))!;
 
         Assert.Equal("0", vessel.FindProperty(nameof(Vessel.Sealed))!.GetDefaultValueSql());
-        Assert.Equal("CURRENT_TIMESTAMP", vessel.FindProperty(nameof(Vessel.SeenAt))!.GetDefaultValueSql());
+        Assert.Equal("SYSUTCDATETIME()", vessel.FindProperty(nameof(Vessel.SeenAt))!.GetDefaultValueSql());
         Assert.Equal("1000", vessel.FindProperty(nameof(Vessel.Size))!.GetDefaultValueSql());
     }
 

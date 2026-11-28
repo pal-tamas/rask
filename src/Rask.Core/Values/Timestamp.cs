@@ -7,10 +7,10 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     An app's own moments are its own types — <c>FuelingMoment</c>, with the bounds its domain says. A timestamp has
-///     none: Rask writes it from <see cref="Clock.Now" />, <c>Timestamp.Now</c>. Read its <see cref="Moment.Instant" />
-///     for the instant and its <see cref="Moment.Value" /> for the app's wall clock.
+///     none: Rask writes it from <see cref="Clock.Now" />, <c>Timestamp.Now</c>. Read its <see cref="Moment.Utc" />;
+///     show it with <c>Format.Moment(stamp)</c>, in <see cref="Clock.Zone" />.
 /// </remarks>
-/// <param name="Value">The moment: a UTC <see cref="DateTime" /> is the instant, an unspecified one the app's wall clock.</param>
+/// <param name="Value">The moment, in UTC: an unspecified <see cref="DateTime" /> is read as UTC too.</param>
 public sealed partial record Timestamp(DateTime Value) : Moment(Value)
 {
     /// <summary>Now, as <see cref="Clock.Now" /> reads it.</summary>

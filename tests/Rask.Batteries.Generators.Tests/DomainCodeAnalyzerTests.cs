@@ -55,7 +55,7 @@ public class DomainCodeAnalyzerTests
             flagged);
         Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Info, d.Severity));
         Assert.Contains("'DateTime.Now' in 'Delivery' reads the machine's clock", diagnostics[0].GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("use 'Clock.Wall'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("use 'Clock.Now.UtcDateTime'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

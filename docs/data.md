@@ -977,7 +977,6 @@ static void Configure(EntityTypeBuilder<Fueling> b)
     b.Computed(f => f.Period, f => f.Year + "." + f.Month);
     b.Default(f => f.Size, 1000);                                       // what a row written without it gets
     b.Default(f => f.CreatedAt, () => Clock.Now);                       // the database's clock, UTC
-    b.Default(f => f.SentAt, () => Clock.Wall);                         // its wall clock, in the server's zone
     b.StoredDefault(f => f.HardwareNumber, 0);                          // as the column stores it, past the value object
     b.HasIndex(f => f.Partner).IsUnique("This partner has a live grant.").Where(f => f.RevokedAt == null);
 }
@@ -1026,12 +1025,8 @@ PostgreSQL, `strftime('%Y-%m-%d %H:%M:%f', 'now')` on SQLite — the text a `Dat
 moment the database writes the row, on the database server; `Clock.Fake` does not move it. A row Rask writes takes
 its moment from the entity, which reads `Clock.Now` — an aggregate's `IHasTimestamps` are stamped that way.
 
-`Default(x => x.SentAt, () => Clock.Wall)` is **the database's wall clock**, for a `DateTime` column (or a value object
-over one, `WallMoment(DateTime Value)`) that keeps moments as the clock showed them: `CURRENT_TIMESTAMP` on SQL Server
-(what a legacy schema's default usually says), `LOCALTIMESTAMP` on PostgreSQL, `strftime(…, 'now', 'localtime')` on
-SQLite. It is the local time **of the zone the database server runs in** — the database does not know the app's
-`Clock.Zone`, so it is the app's wall clock only when the server runs in that zone (`TZ=Europe/Budapest`). A
-`DateTimeOffset` refuses it, as the model is built. Any other lambda is refused where it is written; `Clock.Today` too.
+There is no wall-clock default: time is always UTC in storage, so a column of moments defaults to `() => Clock.Now`
+(or `() => Clock.Now.UtcDateTime` for a `DateTime`). Any other lambda is refused where it is written; `Clock.Today` too.
 
 **`HasIndex(…).Where(rows)`** is a filtered index on SQL Server and a partial one on PostgreSQL and SQLite; a unique
 one holds among the rows the filter keeps — one live grant per partner, however many revoked. The filter is the
@@ -1201,7 +1196,7 @@ PostgreSQL differs in three ways it cannot be made not to. The parity suite (`Da
 | A unique index on a `DateTimeOffset` | refuses the same instant in another offset | refuses it too | refuses it too |
 | A `Moment` value object | the UTC instant, kept to the tick, in a `datetime2` | the UTC instant, kept to the tick, as text | the UTC instant, kept to the microsecond, in a `timestamptz` |
 | Order, `=`, `<`, `Min`/`Max` on a `Moment` | by instant | by instant | by instant |
-| `GroupBy(f => f.At.Day)`, `f.At.Day == day` | the day on the app's wall calendar (`AT TIME ZONE`) | the same (`rask_moment_wall_day`) | the same (`timezone(zone, …)::date`) |
+| `GroupBy(f => f.At.Day)`, `f.At.Day == day` | the day in the app's `Clock.Zone` (`AT TIME ZONE`) | the same (`rask_moment_wall_day`) | the same (`timezone(zone, …)::date`) |
 
 SQLite has no date type, and EF Core's provider stores a `DateTimeOffset` as text with its offset — then refuses
 `OrderBy`, `<`, `>` and `Max` over it, because the text's order is not the time's. `UseRaskSqlite` keeps the text as
@@ -1212,17 +1207,19 @@ Unix time) keeps that column. A `DateTime` needs nothing: its text, written to t
 time does. An existing SQLite database with `DateTimeOffset` columns gets the collation through one migration
 (`rask db add MomentOrder`); the stored values do not change.
 
-A `Moment` value object is the same instant on all three, **stored as UTC**: the column holds `.Instant` — every
-tick of it, the two `02:30`s of an October night kept apart — and the row comes back as that instant, shown on the
-wall clock of `Clock.Zone` (`.Value`). The value object and every query still speak the wall clock:
-`Where(f => f.At.Value > since)` compares the column with `since` made an instant by the rule a moment follows (a time
-shown twice is its first occurrence, a skipped one moves forward — [Moment and Day](domain.md#moment-and-day)), and
-stays an index seek. A moment's day reads the wall calendar in SQL on every provider: `GroupBy(f => f.At.Day)` and
+A `Moment` value object is the same instant on all three, **stored as UTC**: the column holds `.Utc` — every
+tick of it, the two `02:30`s of an October night kept apart — and the row comes back as that instant, `.Utc`: time is
+always UTC, in the column and in the code. A query compares moments — `Where(f => f.At > since)` with a moment
+`since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Timestamp.At(Clock.Now)`), or its `.Utc` with an instant —
+`Where(f => f.At.Utc > Clock.Now.AddDays(-7))`, `MinAsync(f => f.At.Utc)` — the column itself either way, an index
+seek; a local time typed by a
+person is made one first with `FromWall` ([Moment and Day](domain.md#moment-and-day)). A moment's day reads the
+calendar of `Clock.Zone` in SQL on every provider: `GroupBy(f => f.At.Day)` and
 `f.At.Day == day` group and filter by the day the app shows, in `Clock.Zone` as the query runs — a query run again
 after the zone changed (a test under a zone of its own) is compiled again for the new zone.
-A part of the time read off `.Value` of the column — `f.At.Value.Date`, `.Year`, `.Hour` — would be the UTC
-instant's, an hour or two off near midnight, so the query is refused with the way to say it: `.Day` for the day, a
-comparison of moments for a stretch of time.
+A part of the time — `.Date`, `.Year`, `.Hour` of the UTC instant — would be an hour or two off the day of
+`Clock.Zone` near midnight, so it is not read in SQL: `.Day` for the day, a comparison of moments for a stretch of time,
+`.Utc` in memory once the rows are read.
 
 **A moment inside a JSON document** (`b.Json(…)`, a `ToJson()` complex or owned type) holds its instant too, with its
 `Z`: `"2026-10-25T00:30:00Z"`. SQL Server and SQLite keep it as that text — SQLite's own JSON writer of a `DateTime`
@@ -1238,18 +1235,23 @@ instant: filter and order by a moment column, not a moment in a document.
 SQL Server and SQLite kept a moment as the wall clock. Each of their moment columns is now marked in the model, the
 marking is in the migration snapshot, and a model whose snapshot lacks it has changes pending — so the app refuses to
 start over rows it would read an hour or two off, saying to add a migration. `rask db add MomentsInUtc` then writes one
-step per column:
+step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added (`Clock.Zone` then —
+add it where the app's zone is set, or on a machine in that zone):
 
 ```csharp
-migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: [dbo].[Fueling].[At]");
+migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: [dbo].[Fueling].[At].[Europe/Budapest]");
 ```
 
-As the migration applies, Rask's SQL generator writes it as the `UPDATE` it is, in the app's zone at that moment —
+As the migration applies, Rask's SQL generator writes it as the `UPDATE` it is, in that fixed zone —
 `CAST(([At] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)` on SQL Server,
-`rask_moment_utc("At")` on SQLite — inside the migration's transaction, with its history row, so it runs once and
-whole. The step marks the migration exclusive (`rask db pending` says so): an older release beside it would go on
-writing wall-clock times into the UTC column, so stop it first. Run it where the app's zone is set (`c.TimeZone`, `AddRask(timeZone: …)`): the app's start, or
-`dotnet App.dll rask db migrate` ([a one-off migration](deployment.md#migrations-as-a-one-off-step)). PostgreSQL kept
+`rask_moment_utc("At", 'Europe/Budapest')` on SQLite — inside the migration's transaction, with its history row, so it
+runs once and whole. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
+UTC container write the same `UPDATE`s as the laptop that added it. An app that names a zone of its own
+(`c.TimeZone`, `AddRask(timeZone: …)`) other than the migration's is refused, naming both, rather than rewritten an
+hour off; a step added by an older Rask, which names no zone, is rewritten in the app's named zone and refused where
+none is named and the machine runs on UTC. The step marks the migration exclusive (`rask db pending` says so): an older
+release beside it would go on writing wall-clock times into the UTC column, so stop it first. Apply it at the app's
+start, or with `dotnet App.dll rask db migrate` ([a one-off migration](deployment.md#migrations-as-a-one-off-step)). PostgreSQL kept
 moments as UTC from the start and owes nothing.
 
 One migration may do both moves at once — a database still under EF Core's names (`Fuelings`, `At`) taking
@@ -1265,12 +1267,12 @@ name and no namespace is exempt: Rask's own tables hold their times as moments t
 
 **Rask's own times are moments.** `CreatedAt`, `UpdatedAt` and `DeletedAt` on every entity, and the times of Rask's
 own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Timestamp`, the
-framework's own `Moment` (`Rask.Values.Timestamp`), stored as the UTC instant on every database: `.Instant` is the
-instant, `.Value` the app's wall clock, `.Day` its day. Rask always wrote these columns as UTC, so the upgrade changes
+framework's own `Moment` (`Rask.Values.Timestamp`), stored as the UTC instant on every database: `.Utc` is the
+instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person reads. Rask always wrote these columns as UTC, so the upgrade changes
 the CLR type only: the next migration has no operation for them, and no row is rewritten. In a query they are moments
 like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Timestamp since`,
-`EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the wall-calendar day (`.Value.Month`
-of a UTC column is refused). A read face shows one as its wall-clock `DateTime`, as it shows any moment.
+`EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
+one — and any `Moment` member — as the UTC `DateTimeOffset` (offset 0) it is, never a wall-clock `DateTime`.
 
 ### Decimals: what each database keeps
 

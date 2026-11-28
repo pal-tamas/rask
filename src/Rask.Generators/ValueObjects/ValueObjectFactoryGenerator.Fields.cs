@@ -35,7 +35,7 @@ public sealed partial class ValueObjectFactoryGenerator
         {
             var member = value.Parameters[0];
             s.Append("        ").Append(Rules).Append(".Field<").Append(value.FullyQualifiedName).Append(", ").Append(member.Type)
-                .Append(">(static v => v.").Append(member.Name).Append(", ").Append(value.FullyQualifiedName).Append(".TryCreate, ")
+                .Append(">(static v => v.").Append(string.Equals(value.ValueBase, "Moment", System.StringComparison.Ordinal) ? "Utc.UtcDateTime" : member.Name).Append(", ").Append(value.FullyQualifiedName).Append(".TryCreate, ")
                 .Append(HasField(value) ? "static () => " + value.FullyQualifiedName + ".__Field" : "null").AppendLine(");");
         }
 

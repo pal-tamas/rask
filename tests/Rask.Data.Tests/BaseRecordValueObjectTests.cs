@@ -30,7 +30,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         Assert.Equal(120.5m, stored.Tank.Value);
         Assert.Equal(3, stored.Axles.Value);
         Assert.Equal(inspected, stored.Inspected!.Value);
-        Assert.Equal((fueled, DateTimeKind.Unspecified), (stored.Fueled!.Value, stored.Fueled.Value.Kind));
+        Assert.Equal(RigFueled.Create(fueled), stored.Fueled);
         var type = database.Context.Model.FindEntityType(typeof(Rig))!;
         Assert.Equal(typeof(string), type.FindProperty(nameof(Rig.Driver))!.GetValueConverter()!.ProviderClrType);
         Assert.DoesNotContain(type.GetComplexProperties(), p => p.Name == nameof(Rig.Driver));

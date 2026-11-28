@@ -156,7 +156,7 @@ internal sealed class WireCodecEmitter
             // The instant, with its Z: the wall clock names the hour it shows twice in autumn only once. Read, a Z (or an
             // offset) is that instant and a bare time — what a page loaded before the change still sends — a wall-clock
             // time of Clock.Zone, both of which the moment's constructor takes as they are.
-            write.AppendLine("        writer.WriteStringValue(value.Instant.UtcDateTime);");
+            write.AppendLine("        writer.WriteStringValue(value.Utc.UtcDateTime);");
             read.AppendLine("        var held = global::Rask.Wire.WireJson.ReadMoment(ref reader, property);");
         }
         else

@@ -15,9 +15,9 @@ namespace Rask;
 ///         on it, as <c>Culture</c> does, so a language switch repaints what it wrote.
 ///     </para>
 ///     <para>
-///         A moment in UTC (a <see cref="DateTimeOffset" />, or a <see cref="DateTime" /> of kind
-///         <see cref="DateTimeKind.Utc" />) is written as the wall clock showed it, in <see cref="Clock.Zone" />; an
-///         unspecified <see cref="DateTime" /> is a wall-clock time already and is written as it is.
+///         Time is always UTC in Rask, and this is where it becomes local: a moment — a <see cref="Values.Moment" />, a
+///         <see cref="DateTimeOffset" />, or a <see cref="DateTime" />, which is read as UTC unless it is of
+///         <see cref="DateTimeKind.Local" /> — is written as the clocks of <see cref="Clock.Zone" /> show it.
 ///     </para>
 ///     <para>
 ///         These are display formats. A value sent somewhere — a route value, a file another program reads — is written
@@ -31,25 +31,39 @@ public static partial class Format
     /// <returns>The day as the visitor writes one.</returns>
     public static string Day(DateOnly day) => day.ToString("d", Culture);
 
-    /// <summary>The day a moment falls on, on the wall clock, in the culture's short date: <c>2026. 10. 09.</c>.</summary>
-    /// <param name="moment">The moment — a UTC one is first put on the wall clock.</param>
+    /// <summary>The day a moment falls on in <see cref="Clock.Zone" />, in the culture's short date: <c>2026. 10. 09.</c>.</summary>
+    /// <param name="moment">The moment, in UTC.</param>
     /// <returns>The day as the visitor writes one.</returns>
     public static string Day(DateTime moment) => Day(DateOnly.FromDateTime(AmbientClock.OnTheWall(moment)));
 
     /// <inheritdoc cref="Day(DateTime)" />
     public static string Day(DateTimeOffset moment) => Day(DateOnly.FromDateTime(AmbientClock.OnTheWall(moment)));
 
+    /// <inheritdoc cref="Day(DateTime)" />
+    public static string Day(Values.Moment moment)
+    {
+        ArgumentNullException.ThrowIfNull(moment);
+        return Day(moment.Day);
+    }
+
     /// <summary>
     ///     A day and a time to the minute, in the culture's short date and time with a 24-hour clock's hour always in two
     ///     digits, so moments line up in a column: <c>2026. 10. 09. 09:05</c> in Hungarian, <c>10/9/2026 9:05 AM</c> in
     ///     English (a 12-hour clock is written as the culture writes it).
     /// </summary>
-    /// <param name="moment">The moment — a UTC one is first put on the wall clock.</param>
+    /// <param name="moment">The moment, in UTC; it is written as the clocks of <see cref="Clock.Zone" /> show it.</param>
     /// <returns>The moment as the visitor writes one.</returns>
     public static string Moment(DateTime moment) => AmbientClock.OnTheWall(moment).ToString(MomentPattern(Culture), Culture);
 
     /// <inheritdoc cref="Moment(DateTime)" />
     public static string Moment(DateTimeOffset moment) => AmbientClock.OnTheWall(moment).ToString(MomentPattern(Culture), Culture);
+
+    /// <inheritdoc cref="Moment(DateTime)" />
+    public static string Moment(Values.Moment moment)
+    {
+        ArgumentNullException.ThrowIfNull(moment);
+        return Moment(moment.Utc);
+    }
 
     /// <summary>A whole number with its thousands apart: <c>24 000</c> in Hungarian, <c>24,000</c> in English.</summary>
     /// <param name="value">The number.</param>

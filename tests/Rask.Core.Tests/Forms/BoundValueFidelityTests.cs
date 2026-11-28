@@ -10,20 +10,23 @@ namespace Rask.Core.Tests.Forms;
 public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
 {
     [Fact]
-    public async Task A_moment_edited_in_a_datetime_local_field_keeps_its_own_offset()
+    public async Task A_moment_edited_in_a_datetime_local_field_is_shown_and_read_in_the_app_s_zone_and_held_in_UTC()
     {
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
         var model = new Holder { At = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.FromHours(5)) };
         var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.At)]);
 
-        Assert.Contains("value=\"2026-11-19T10:00\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("value=\"2026-11-19T06:00\"", page.Html, StringComparison.Ordinal);
         await page.On("input").Change("2026-11-19T11:30");
 
-        Assert.Equal(new DateTimeOffset(2026, 11, 19, 11, 30, 0, TimeSpan.FromHours(5)), model.At);
+        Assert.Equal(new DateTimeOffset(2026, 11, 19, 10, 30, 0, TimeSpan.Zero), model.At);
+        Assert.Equal(TimeSpan.Zero, model.At.Offset);
     }
 
     [Fact]
-    public async Task A_moment_with_none_before_is_read_as_utc()
+    public async Task A_moment_with_none_before_is_read_as_utc_in_a_utc_app()
     {
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc);
         var model = new Holder();
         var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Since)]);
 

@@ -69,7 +69,7 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasF
             UserAgent = Truncate(userAgent, UserAgentLength),
             Persistent = persistent,
             LastSeenAt = now,
-            ExpiresAt = Timestamp.At(now.Instant + lifetime),
+            ExpiresAt = Timestamp.At(now.Utc + lifetime),
         };
 
         session.Raise(new SignedIn(userId, session.Id));

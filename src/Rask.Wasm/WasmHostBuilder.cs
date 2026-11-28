@@ -168,7 +168,7 @@ public sealed class WasmHostBuilder
     /// <param name="timeZone">An IANA zone id, such as <c>"Europe/Budapest"</c>.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
-    ///     <see cref="Clock.Wall" /> and <see cref="Clock.Today" /> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a
+    ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a
     ///     UTC moment on it — so a visitor abroad sees the times the app's own users see.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="timeZone" /> names no zone the runtime knows.</exception>

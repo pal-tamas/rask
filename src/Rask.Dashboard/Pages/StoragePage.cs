@@ -169,7 +169,7 @@ public sealed partial class StoragePage(
                     Ui.TableCell.Class("hidden md:table-cell")[r.Provider.ToString()],
                     Ui.TableCell.Class("hidden truncate font-mono md:table-cell").Title(r.Id.ToString("N"))[r.Id.ToString("N")],
                     Ui.TableCell[
-                        Span.Title(r.CreatedAt.ToString("u", CultureInfo.InvariantCulture))[DashboardParts.Ago(r.CreatedAt, now)]
+                        Span.Title(Format.Moment(r.CreatedAt))[DashboardParts.Ago(r.CreatedAt, now)]
                     ]
                 ])
             ]

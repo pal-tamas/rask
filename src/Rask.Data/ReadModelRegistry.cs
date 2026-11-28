@@ -287,6 +287,7 @@ public static class ReadModelRegistry
         if (source is null)
         {
             property.HasColumnName(column.ColumnName);
+            ReadAsUtcOffset(property, source);
             return;
         }
 
@@ -299,7 +300,10 @@ public static class ReadModelRegistry
             property.HasColumnType(columnType);
         }
 
-        MirrorConversion(property, source);
+        if (!ReadAsUtcOffset(property, source))
+        {
+            MirrorConversion(property, source);
+        }
 
         if (source.GetMaxLength() is { } maxLength)
         {
@@ -310,6 +314,22 @@ public static class ReadModelRegistry
         {
             property.IsUnicode(unicode);
         }
+    }
+
+    // A face holds Rask's own stamps as the UTC instants they are, a DateTimeOffset at offset zero, over the UTC column
+    // of a moment (a Timestamp), of a DateTime a class declared its stamp as, or of no write model at all.
+    private static bool ReadAsUtcOffset(PropertyBuilder property, IProperty? source)
+    {
+        var face = Nullable.GetUnderlyingType(property.Metadata.ClrType) ?? property.Metadata.ClrType;
+        var written = source is null ? null : Nullable.GetUnderlyingType(source.ClrType) ?? source.ClrType;
+        if (face != typeof(DateTimeOffset) ||
+            (written is not null && written != typeof(DateTime) && !typeof(Rask.Values.Moment).IsAssignableFrom(written)))
+        {
+            return false;
+        }
+
+        property.HasConversion(UtcOffsetConverter.Instance);
+        return true;
     }
 
     // Every conversion the write side reads a column through, the face reads it through too — one that keeps the type

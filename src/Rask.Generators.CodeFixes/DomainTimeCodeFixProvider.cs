@@ -22,8 +22,8 @@ namespace Rask.Generators.CodeFixes;
 /// </summary>
 /// <remarks>
 ///     Conservative on purpose: it changes the declaration and adds the record, and leaves every read and write of the
-///     member to the compiler, which then names each one (<c>FueledAt = Clock.Wall</c> becomes
-///     <c>FueledAt = DeliveryFueledAt.Create(Clock.Wall)</c> by hand). No fix where a type of that name exists already,
+///     member to the compiler, which then names each one (<c>FueledAt = Clock.Now.UtcDateTime</c> becomes
+///     <c>FueledAt = DeliveryFueledAt.Create(Clock.Now.UtcDateTime)</c> by hand). No fix where a type of that name exists already,
 ///     for a field declared beside others, or for a value object's own positional member, which its base is handed.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DomainTimeCodeFixProvider))]
@@ -55,7 +55,7 @@ public sealed class DomainTimeCodeFixProvider : CodeFixProvider
             return;
         }
 
-        var moment = Action("Hold it as a Moment (an instant, stored as UTC)", "RASK147_Moment", "DateTime", "Moment");
+        var moment = Action("Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)", "RASK147_Moment", "DateTime", "Moment");
         var day = Action("Hold it as a Day (a calendar day)", "RASK147_Day", "DateOnly", "Day");
         var dayFirst = diagnostic.Properties.ContainsKey(ReadsAsDay);
         context.RegisterCodeFix(dayFirst ? day : moment, diagnostic);

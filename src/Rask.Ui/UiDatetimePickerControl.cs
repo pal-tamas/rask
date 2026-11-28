@@ -77,11 +77,22 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     /// <summary>12-hour or 24-hour. The locale's own unless set.</summary>
     public Ui.DatetimePickerTimeFormat? TimeFormat { get; set; }
 
-    /// <summary>The earliest moment that can be picked: days before it are disabled, and so are the earlier times of its day.</summary>
+    /// <summary>
+    ///     The earliest moment that can be picked, in UTC as every moment is: days before it (in <see cref="Clock.Zone" />)
+    ///     are disabled, and so are the earlier times of its day.
+    /// </summary>
     public DateTime? Min { get; set; }
 
-    /// <summary>The latest moment that can be picked: days after it are disabled, and so are the later times of its day.</summary>
+    /// <summary>
+    ///     The latest moment that can be picked, in UTC: days after it (in <see cref="Clock.Zone" />) are disabled, and so
+    ///     are the later times of its day.
+    /// </summary>
     public DateTime? Max { get; set; }
+
+    // The limits as the clocks of Clock.Zone show them, which is how the calendar draws and the browser reads them.
+    private DateTime? ShownMin => UiZone.Shown(Min);
+
+    private DateTime? ShownMax => UiZone.Shown(Max);
 
     /// <summary>The earliest time of day listed, on every day.</summary>
     public TimeOnly? MinTime { get; set; }
@@ -214,7 +225,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         var field = UiWithField.For(this);
         UiDatetimePickerModes.Check(Mode, Bound);
         var (acc, ctx, bound) = UiFormCommit.Resolve<T>(this);
-        var committed = Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound;
+        // The model holds the moment in UTC; the picker draws and reads it on the clocks of Clock.Zone.
+        var committed = Shown(Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound);
         var culture = Locale is { } locale ? CultureInfo.GetCultureInfo(locale) : CultureInfo.CurrentCulture;
         var options = Options(culture);
         var times = Times(culture);
@@ -228,8 +240,9 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
                 return Task.CompletedTask;
             }
 
-            _own = (Bind is null, value, Value);
-            return UiFormCommit.CommitAsync(this, acc, ctx, value);
+            var held = Held(value);
+            _own = (Bind is null, held, Value);
+            return UiFormCommit.CommitAsync(this, acc, ctx, held);
         }
 
         var scope = new UiDatetimePickerScope
@@ -307,7 +320,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         }
 
         var drawn = Latest;
-        var value = Kinded(read, drawn.Committed);
+        var value = read;
         var picks = Picks(value);
         if (!picks.DrawnBy(drawn.Options))
         {
@@ -318,7 +331,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         // A time typed outside the picker's time limits, or a range outside MinRange/MaxRange, can be the reader's:
         // neither is taken, and the field says why (#1273).
         return (TimeRefusal(value, drawn.Times) ?? picks.LengthRefusal(drawn.Options)) is { } said
-            ? UiFormCommit.UnreadAsync(this, drawn.Accessor, drawn.Context, drawn.Committed, said)
+            ? UiFormCommit.UnreadAsync(this, drawn.Accessor, drawn.Context, Held(drawn.Committed!), said)
             : drawn.Commit(value);
     }
 
@@ -333,8 +346,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
                 continue;
             }
 
-            var earliest = Min is { } min && DateOnly.FromDateTime(min) == on ? Later(MinTime, TimeOnly.FromDateTime(min)) : MinTime;
-            var latest = Max is { } max && DateOnly.FromDateTime(max) == on ? Earlier(MaxTime, TimeOnly.FromDateTime(max)) : MaxTime;
+            var earliest = ShownMin is { } min && DateOnly.FromDateTime(min) == on ? Later(MinTime, TimeOnly.FromDateTime(min)) : MinTime;
+            var latest = ShownMax is { } max && DateOnly.FromDateTime(max) == on ? Earlier(MaxTime, TimeOnly.FromDateTime(max)) : MaxTime;
             if (UiPickerLimits.Time(at, earliest, latest, times.Off(on, at), times.Written) is { } said)
             {
                 return said;
@@ -443,12 +456,12 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         json.WriteString("monthDay", UiDatetimePickerText.MonthDayPattern(culture));
         json.WriteString("comma", UiDatetimePickerText.Comma);
         json.WriteString("placeholder", RaskStrings.Get(RaskString.DatetimePickerTime, "Time"));
-        if (Min is { } min)
+        if (ShownMin is { } min)
         {
             json.WriteString("min", UiDatetimePickerValue.Moment(min));
         }
 
-        if (Max is { } max)
+        if (ShownMax is { } max)
         {
             json.WriteString("max", UiDatetimePickerValue.Moment(max));
         }
@@ -483,8 +496,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         culture,
         Time == Ui.DatetimePickerTime.Input,
         Disabled == true,
-        Min,
-        Max,
+        ShownMin,
+        ShownMax,
         Unavailable ?? [],
         OpenTo?.From,
         Now ?? UiCalendarOptions.TimeNow());
@@ -497,8 +510,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
             UiDatetimePickerLook.Cells(Size),
             Math.Max(1, Months ?? DefaultMonths))
         {
-            Min = Min is { } min ? DateOnly.FromDateTime(min) : null,
-            Max = Max is { } max ? DateOnly.FromDateTime(max) : null,
+            Min = ShownMin is { } min ? DateOnly.FromDateTime(min) : null,
+            Max = ShownMax is { } max ? DateOnly.FromDateTime(max) : null,
             Unavailable = Unavailable?.Where(slot => slot is { Date: not null, From: null }).Select(slot => slot.Date!.Value).ToList(),
             MinRange = MinRange,
             MaxRange = MaxRange,
@@ -521,11 +534,11 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     /// <summary>Reads what the browser announced; false for text that is no value of this picker.</summary>
     private protected abstract bool TryRead(string text, out T value);
 
-    /// <summary>
-    ///     <paramref name="read" /> (a wall-clock time, of no <see cref="DateTimeKind" />) with the kind of what the model
-    ///     held: a UTC moment picked again stays a UTC moment.
-    /// </summary>
-    private protected abstract T Kinded(T read, T? held);
+    /// <summary>What the model holds (in UTC) as the clocks of <see cref="Clock.Zone" /> show it: what the picker draws.</summary>
+    private protected abstract T? Shown(T? held);
+
+    /// <summary>What the picker drew or read (a wall-clock time of <see cref="Clock.Zone" />) as the model holds it, in UTC.</summary>
+    private protected abstract T Held(T shown);
 
     /// <summary>What the button shows for <paramref name="current" />; nothing while it is unset.</summary>
     private protected abstract (string Before, string Between, string After)? Text(T? current, UiDatetimeTimes times, DateOnly today);

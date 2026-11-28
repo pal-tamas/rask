@@ -271,8 +271,9 @@ cannot see that you read it.
 
 Three things every page of a one-language app writes the same way, each said once.
 
-**The clock on the wall.** A server usually runs on UTC; the people using the app do not. Name their zone once and
-`Clock.Wall` is what their clock shows:
+**The clock on the wall.** Time in Rask is always UTC — `Clock.Now`, every `Moment`, every column. The people using the
+app read it in their own zone: name it once, and it is where a moment is shown (`Format.Moment`, the `Ui` tables,
+facts, pickers, an Excel export), taken in (`FromWall`, a picker's input) and given its day (`Clock.Today`, `moment.Day`):
 
 ```csharp
 builder.Services.AddRask(culture: "hu", timeZone: "Europe/Budapest");   // a hand-wired host
@@ -282,14 +283,15 @@ host.UseTimeZone("Europe/Budapest");                                    // a bro
 
 | Before | After |
 | --- | --- |
-| `TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"))` | `Clock.Wall` |
+| `DateTime.Now`, `TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone)` to compute with | `Clock.Now` (UTC) |
 | `DateOnly.FromDateTime(…that…)` | `Clock.Today` |
-| `TimeZoneInfo.ConvertTime(moment, zone).DateTime` | `Clock.WallAt(moment)` |
+| `TimeZoneInfo.ConvertTime(moment, zone).ToString(…)` to show it | `Format.Moment(moment)` |
+| a local time typed or read from a device | `FuelingMoment.FromWall(local)` (or `FromWall(local, deviceZone)`) |
 | `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](domain.md#declared-from-a-base-record)) |
 
-`Clock.Wall` is a `DateTime` of kind `Unspecified` — a wall-clock time — and follows `Clock.Now`, so a test's
-`Clock.Fake(at: …)` freezes it too, across a change to or from summer time. `Clock.Zone` is the zone itself. Without a
-zone named, the wall clock is the machine's (in a browser app, the browser's). A zone the machine does not know fails
+There is no "wall-clock now" to compute with: `Clock.Today` and everything shown follow `Clock.Now`, so a test's
+`Clock.Fake(at: …)` freezes them too, across a change to or from summer time. `Clock.Zone` is the zone itself. Without a
+zone named, it is the machine's (in a browser app, the browser's). A zone the machine does not know fails
 the line that named it; a container image needs its `tzdata` package (the template images have it).
 
 **The reader's own clock, and where they connect from.** One app zone is right when everyone is in one country. When

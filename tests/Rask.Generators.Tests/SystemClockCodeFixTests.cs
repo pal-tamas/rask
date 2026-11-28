@@ -25,8 +25,8 @@ public class SystemClockCodeFixTests
             new SystemClockAnalyzer(), new SystemClockCodeFixProvider(), "RASK140", source, "Rask.Data", "Rask.Cqrs", "Rask.Wire");
 
     [Theory]
-    [InlineData("public void Stamp() => Stamped = DateTime.Now;", "Stamped = Clock.Wall;")]
-    [InlineData("public DateTime Day() => DateTime.Today;", "=> Clock.Wall.Date;")]
+    [InlineData("public void Stamp() => Stamped = DateTime.Now;", "Stamped = Clock.Now.UtcDateTime;")]
+    [InlineData("public DateTime Day() => DateTime.Today;", "=> Clock.Today.ToDateTime(")]
     [InlineData("public DateOnly Day() => DateOnly.FromDateTime(DateTime.Today);", "=> Clock.Today;")]
     [InlineData("public void Stamp() => Stamped = DateTime.UtcNow;", "Stamped = Clock.Now.UtcDateTime;")]
     [InlineData("public void Stamp() => At = DateTimeOffset.Now;", "At = Clock.Now;")]
@@ -49,7 +49,7 @@ public class SystemClockCodeFixTests
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("Stamped = global::Rask.Clock.Wall;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("Stamped = global::Rask.Clock.Now.UtcDateTime;", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -35,6 +35,8 @@
     <!-- FieldFailureMap: the endpoint writes a refusal's failures as the wire's errors dictionary. -->
     <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Data"/>
+    <!-- MomentsInUtc, source-linked: a migration's zone is checked against the one the app names. -->
+    <InternalsVisibleTo Include="Rask.SqlServer"/>
     <InternalsVisibleTo Include="Rask.Query"/>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Wire.Tests"/>
@@ -44,6 +46,9 @@
     <!-- Uuid.Of: the ids SqliteLogKeyTests expects a numbered log row to read back as. -->
     <InternalsVisibleTo Include="Rask.Logging.Tests"/>
     <InternalsVisibleTo Include="Rask.Server"/>
+    <InternalsVisibleTo Include="Rask.Ui"/>
+    <InternalsVisibleTo Include="Rask.Ui.Tests"/>
+    <InternalsVisibleTo Include="Rask.Xlsx.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
     <InternalsVisibleTo Include="Rask.Wasm"/>
     <!-- AmbientClock.UseZone: a moment stored as UTC, read in another zone. -->

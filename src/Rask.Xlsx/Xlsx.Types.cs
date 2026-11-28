@@ -4,7 +4,11 @@ namespace Rask.Workbooks;
 
 public static partial class Xlsx
 {
-    /// <summary>A moment shown as <c>yyyy.mm.dd hh:mm</c>; what it holds is the clock on the wall.</summary>
+    /// <summary>
+    ///     A moment shown as <c>yyyy.mm.dd hh:mm</c>; what it holds is the clock on the wall, written as it is. A UTC
+    ///     instant (a <see cref="DateTimeOffset" />, a <see cref="DateTime" />) given to a cell as itself is written in
+    ///     <see cref="Clock.Zone" /> instead.
+    /// </summary>
     public readonly struct Moment(DateTime wallClock)
     {
         /// <summary>The clock on the wall.</summary>

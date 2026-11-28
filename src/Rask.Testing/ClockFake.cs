@@ -10,12 +10,14 @@ public sealed class ClockFake : TimeProvider, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly IDisposable _scope;
+    private readonly IDisposable? _zone;
     private DateTimeOffset _now;
 
-    internal ClockFake(DateTimeOffset at)
+    internal ClockFake(DateTimeOffset at, TimeZoneInfo? zone = null)
     {
         _now = at;
         _scope = AmbientClock.Use(this);
+        _zone = zone is null ? null : AmbientClock.UseZone(zone);
     }
 
     /// <summary>The frozen time.</summary>
@@ -46,5 +48,9 @@ public sealed class ClockFake : TimeProvider, IDisposable
     }
 
     /// <summary>Puts real time back.</summary>
-    public void Dispose() => _scope.Dispose();
+    public void Dispose()
+    {
+        _zone?.Dispose();
+        _scope.Dispose();
+    }
 }
