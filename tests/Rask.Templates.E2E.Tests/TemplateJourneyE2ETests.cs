@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.Cli.Commands;
 using Rask.Testing;
@@ -130,7 +131,8 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
             var page = await site.SignedOut();
 
             await page.GotoAsync("/devices");
-            await page.WaitForURLAsync("**/login?returnUrl=%2Fdevices");
+            // The cookie handler's challenge writes ?ReturnUrl=, Rask's ?returnUrl=: the sign-in card reads either.
+            await page.WaitForURLAsync(new Regex("/login\\?returnurl=%2Fdevices$", RegexOptions.IgnoreCase));
             await page.WaitForRask();
             await page.Locator("#email").FillAsync(site.Admin);
             await page.Locator("#password").FillAsync(site.Password + "-wrong");
