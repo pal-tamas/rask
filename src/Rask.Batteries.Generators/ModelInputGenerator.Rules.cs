@@ -318,11 +318,11 @@ public sealed partial class ModelInputGenerator
         s.Append("    private static object? ValueOf(").Append(model).AppendLine(" model, string property) =>");
         s.AppendLine("        property switch");
         s.AppendLine("        {");
-        foreach (var name in entity.Members
-                     .Where(static m => m.Role == ModelMemberRole.Value && m.ValueObject is null or { SingleValue: true })
-                     .Select(static m => m.Name))
+        // A BelongsTo's value is asked for by its key's name, VehicleId, and held under the reference's, Vehicle.
+        foreach (var member in entity.Members
+                     .Where(static m => m.Role == ModelMemberRole.Value && m.ValueObject is null or { SingleValue: true }))
         {
-            s.Append("            \"").Append(name).Append("\" => model.").Append(name).AppendLine(",");
+            s.Append("            \"").Append(member.EntityMember).Append("\" => model.").Append(member.Name).AppendLine(",");
         }
 
         s.AppendLine("            _ => null,");

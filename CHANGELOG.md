@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`Ui.SignIn` — the sign-in card an app's `/login` page places.** The whole sign-in form on `IAuth`, on both hosts:
+  `protected override Component? Render() => Ui.SignIn.Title("PPTA");`. A centred `Ui.Card` with the app's name
+  (`.Title`) and optional mark (`.Logo("/logo.svg")`), the address — or, with `.NameLabel("Felhasználónév")`, the
+  `[SignInName]` name — and the password, the refusal under the form in the string catalog's words (new `SignIn*`
+  keys, Hungarian shipped; the throttle's "Too many attempts"), `.Remember()` and `.Passkey()` on request, and
+  whatever the page puts inside drawn under the form. `?returnUrl=` is followed only when it is an address of this
+  site. Rask still serves no page at `/login`: the app's own page is what is shown. `rask new` now writes a one-line
+  `LoginPage` on `Ui.SignIn` instead of the full form; `/register` and the recovery pages stay the app's.
 - **BREAKING: Rask's own times are moments — `Timestamp`, the framework's `Moment`.** `Entity<TId>.CreatedAt` /
   `UpdatedAt` and `Aggregate<TId>.DeletedAt` are a `Rask.Values.Timestamp` (`Timestamp?` for `DeletedAt`), stored as the
   UTC instant on every database, and so are the times of Rask's own tables (jobs, recurring jobs, the outbox, queued
@@ -40,8 +48,16 @@ them until tagged releases begin.
   it through the id inside the aggregate. A hand-written id (with or without a navigation or a configured `HasOne`) moves
   to it with no migration — the differ finds nothing on SQLite, SQL Server and PostgreSQL. RASK194 (error) refuses a
   declaration Rask cannot complete (not partial, not to an aggregate, to the tenant, a child to its own root, a key name
-  taken, an aggregate with a form); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
+  taken); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
   RASK196 (suggestion, quick-fix) another aggregate's id held by hand. `docs/domain.md#relationships-hasmany-and-belongsto`.
+- **A form model carries a `BelongsTo` as the id it holds.** An `IHasForm` aggregate may now declare
+  `public partial BelongsTo<Vehicle>? Vehicle { get; }` (RASK194 no longer refuses it): `XModel` gets
+  `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a typed id is carried — so
+  `Ui.Select.Bind(() => m.Vehicle).Choices(Vehicle.Choices(v => v.Plate))` and the paged pickers bind it directly and a
+  query string parses it through its `IParsable`. `ToModel()` fills it from the generated `VehicleId` and the save writes
+  it back through that key; a required reference is a required field with the usual message and starts empty on a
+  `new XModel()`, an optional one left empty is cleared. The store's checks as a field is left (a unique rule over the key, a tenant's reference) and the save's
+  refusals name the field `Vehicle`, not `VehicleId`. `docs/domain.md#another-aggregate-belongsto`.
 - **`ThenInclude` on the read face.** `Order.Include(o => o.Lines).ThenInclude(l => l.Product)`,
   `Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner)`: `Include` now returns `ModelQuery<T, TIncluded>`, which
   `ThenInclude` continues — a reference, a child list or the rows that point here.
@@ -206,6 +222,15 @@ them until tagged releases begin.
   another program reads, an API field), and show it through `Format`/`Ui.TableCell.For`/the markup conversion;
   `row.CreatedAt` is a `Timestamp` (`.Instant`, `.Day`); a `Choices(c => c.Name)` over a `Text` value object needs no
   `.Value` any more; a projection `Select(r => r.PriceAmount)` → `Select(r => r.Price.Amount)`.
+- **BREAKING: a one-value value object's System.Text.Json form is its bare value.** A record declared from `Text`
+  (and `Email`, `Phone`, `Url`, `Multiline`), `Number`, `Integer`, `Day`, or `Value` over one member is written as
+  `"Ada"`, `12.5`, `"2026-11-28"` — no longer `{"Value":"Ada"}` — through a `[JsonConverter]` the value object
+  generator nests in each record (`ValueJsonConverter<TValue, THeld>`; no reflection, trims and runs AOT), matching the
+  CQRS wire. Read, the value is made through the record's constructor (its rules asked), and the old object form
+  `{"Value":…}` in any casing is still read, so stored JSON keeps reading. The generated API client's codec now carries
+  exactly these value objects bare too, so it agrees with a System.Text.Json server. A `Password`, a generic record, one
+  over a nullable member and one naming its own `[JsonConverter]` are unchanged. **Upgrade:** a consumer that parsed
+  `{"value":…}` out of an endpoint's JSON reads the bare value instead.
 - **BREAKING (auth): Rask.Auth's stored times are `Timestamp`s.** `Session.LastSeenAt`/`ExpiresAt`, `Passkey.LastUsedAt`,
   `Authenticatable.EmailConfirmedAt`/`PasswordChangedAt` and `AuthInstanceClaim.ClaimedUtc` were `DateTime`/`DateTime?`
   and are now `Timestamp`/`Timestamp?` (`Rask.Values`): read `.Instant` for the UTC instant, `.Value` for the wall clock

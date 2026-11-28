@@ -28,7 +28,12 @@ namespace Rask.Data;
 /// </remarks>
 internal static class BelongsToRelationships
 {
+    private const string KeySuffix = "Id";
+
     private static readonly ConcurrentDictionary<Type, ConcurrentQueue<Action<ModelBuilder>>> Declared = new();
+
+    // The form field of each generated key, by the entity declaring it and the key's name.
+    private static readonly ConcurrentDictionary<(Type Entity, string Key), string> Fields = new();
 
     /// <summary>Records the relationship of one <c>BelongsTo</c>, by its entity and the aggregate it names.</summary>
     /// <typeparam name="TEntity">The entity declaring the reference.</typeparam>
@@ -38,9 +43,40 @@ internal static class BelongsToRelationships
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(string foreignKey)
         where TEntity : class
-        where TAggregate : class =>
+        where TAggregate : class
+    {
         Declared.GetOrAdd(typeof(TEntity), static _ => new ConcurrentQueue<Action<ModelBuilder>>())
             .Enqueue(modelBuilder => Map<TEntity, TAggregate>(modelBuilder, foreignKey));
+
+        // The generator names the key after the reference — Vehicle → VehicleId — and the form model holds it under the
+        // reference's own name.
+        if (foreignKey.EndsWith(KeySuffix, StringComparison.Ordinal) && foreignKey.Length > KeySuffix.Length)
+        {
+            Fields[(typeof(TEntity), foreignKey)] = foreignKey[..^KeySuffix.Length];
+        }
+    }
+
+    /// <summary>
+    ///     The field a generated form model holds <paramref name="property" /> under: a <c>BelongsTo</c>'s key
+    ///     <c>VehicleId</c> is its <c>Vehicle</c>, anything else its own name.
+    /// </summary>
+    /// <param name="property">A property of a mapped entity.</param>
+    /// <returns>The model's name for it.</returns>
+    public static string FieldOf(IReadOnlyPropertyBase property)
+    {
+        if (!Fields.IsEmpty && property.DeclaringType is IReadOnlyEntityType)
+        {
+            for (var type = property.DeclaringType.ClrType; type is not null; type = type.BaseType)
+            {
+                if (Fields.TryGetValue((type, property.Name), out var field))
+                {
+                    return field;
+                }
+            }
+        }
+
+        return property.Name;
+    }
 
     /// <summary>Maps the relationship of every <c>BelongsTo</c> of the entities <paramref name="entityTypes" /> lists.</summary>
     /// <param name="modelBuilder">The model being built.</param>

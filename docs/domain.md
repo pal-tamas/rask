@@ -343,6 +343,16 @@ given a value they refuse: the request is answered `400` with each refusal under
 browser rebuilds what the server answers as a loaded row is, unchecked, so a value stored before a rule was
 tightened still reaches the page. See [the wire codecs](cqrs.md#wire-codecs-and-rask053).
 
+**In System.Text.Json it is its value too.** A read row an endpoint returns, an API body, a job's stored command or
+an outbox message writes a one-value value object — declared from `Text` or one of its kinds (`Email`, `Phone`,
+`Url`, `Multiline`), `Number`, `Integer`, `Day`, or `Value` over one member — as the value it holds: `"Ada"`,
+`12.5`, `"2026-11-28"`, never `{"Value":"Ada"}`, the same as the wire codecs and the generated API client. The value
+object generator gives each record its own `[JsonConverter]` (System.Text.Json reads none off a base type) — no
+reflection, so it trims and runs AOT. Read, the value is made through the record's constructor, so its rules are
+asked; the object form written before, `{"Value":"Ada"}` in any casing, is still read. A `Password` (input only),
+a generic record, one over a nullable member and one that names its own `[JsonConverter]` keep their object form;
+a `Moment` is [its instant](#moment-and-day).
+
 **The column takes what the value object declares**, read from its base arguments when the app is compiled —
 constants included (`Text(Value, MaxLength: Limits.Name)`), and without building an instance: a `Text(Value,
 MaxLength: 1000)` is `HasMaxLength(1000)`, a `Number(Value, Scale: 2, Precision: 9)` is `HasPrecision(9, 2)` (a
@@ -811,9 +821,21 @@ navigation and making the class `partial`.
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is not `partial … { get; }`,
 on a class that is not `partial` or is no entity; to something that is not an aggregate (a child is reached through its
 root, or by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child —
-to the root that holds it, which reaches it already; a key name the entity already uses; and on an aggregate with a
-generated [form model](#a-form-model-for-data-shaped-aggregates), which does not carry a reference yet: write the id
-through an operation (`Form.For(Fueling.Assign, id)`) instead.
+to the root that holds it, which reaches it already; and a key name the entity already uses.
+
+**On a form it is the id it holds.** An aggregate that says `IHasForm` carries `BelongsTo<Vehicle>? Vehicle` on its
+[form model](#what-the-model-carries) as `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a
+[typed id](#what-the-model-carries) is — so a picker binds it with nothing in between:
+
+```csharp
+Ui.Select.Bind(() => model.Vehicle).Choices(Vehicle.Choices(v => v.Plate))
+```
+
+`ToModel()` fills it from `VehicleId`, and the save writes it back through `VehicleId` — the key, never an object. A
+required reference (`BelongsTo<Driver> FilledBy`) is a required field with the same message as any other, and a
+`new FuelingModel()` starts with nothing picked (never the key type's default, an id no row has); an optional one left
+empty clears the key. A query string parses it through the key's own `IParsable`, and a check the store asks as the
+field is left — a unique rule over the key, or a tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
 ## Children
 
@@ -2388,6 +2410,10 @@ generated one stays reachable as `ProductModelExtensions.Create(…)` for an ove
   is `CompanyId? Company` on the model, never the `int?` it holds, so `Ui.Select.Bind(() => m.Company).Choices(Company.Choices(c
   => c.Name))` binds it with nothing in between, a query string parses it through its own `IParsable`, and the save hands
   it to the aggregate as it is. A list of them (`List<TagId>`) stays a list of them. A non-nullable one is still required.
+- **A `BelongsTo` as the id it holds:** `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model — the
+  vehicle's key type, under the reference's name — filled from the generated `VehicleId` and written back through it, so
+  a `Ui.Select` or a paged picker over `Vehicle.Choices(…)` binds it directly. A required one is a required field
+  ([`BelongsTo`](#another-aggregate-belongsto)).
 - **Children keyed by several columns:** a link table as a list of ids (`List<int> ActivityIds`), a row with fields of
   its own as a list of rows (`List<CompanyColumnModel> Columns`) — see
   [Link tables and child rows on the form](#link-tables-and-child-rows-on-the-form).

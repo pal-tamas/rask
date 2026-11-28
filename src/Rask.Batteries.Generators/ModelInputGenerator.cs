@@ -332,7 +332,12 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         string? Named = null,
         string? Shape = null,
         bool KeepsEmpty = false,
-        string? Stated = null);
+        string? Stated = null,
+        string? Stored = null)
+    {
+        /// <summary>The entity member it is read from and written to: its own name, or a BelongsTo's generated key.</summary>
+        public string EntityMember => Stored ?? Name;
+    }
 
     private sealed record Write(
         ModelWriteKind Kind,
