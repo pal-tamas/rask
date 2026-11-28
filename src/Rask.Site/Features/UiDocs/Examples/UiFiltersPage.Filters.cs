@@ -6,7 +6,7 @@ namespace Rask.Site.Features.UiDocs;
 
 public sealed partial class UiFiltersPage
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime);
+    private static readonly DateOnly Today = Clock.Today;
 
     private static readonly Order[] Orders =
     [

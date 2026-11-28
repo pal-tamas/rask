@@ -2,7 +2,7 @@ namespace Rask.Site.Features.UiDocs.Examples;
 
 public sealed partial class DatetimePickerUnavailableExample : Component
 {
-    private readonly DateOnly _today = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().Date);
+    private readonly DateOnly _today = Clock.Today;
 
     protected override Component? Render() =>
         Div.Class("max-w-xs")[

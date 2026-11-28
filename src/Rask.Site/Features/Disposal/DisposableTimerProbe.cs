@@ -8,17 +8,17 @@ public sealed partial class DisposableTimerProbe : Component, IDisposable
     public required int InstanceId { get; set; }
 
     public void Dispose() =>
-        _ = Log.Invoke($"#{InstanceId} disposed (lived {(TimeProvider.System.GetLocalNow() - _mountedAt).TotalMilliseconds:F0} ms)").AsTask();
+        _ = Log.Invoke($"#{InstanceId} disposed (lived {(Clock.Now - _mountedAt).TotalMilliseconds:F0} ms)").AsTask();
 
     protected override async Task OnMount()
     {
-        _mountedAt = TimeProvider.System.GetLocalNow();
+        _mountedAt = Clock.Now;
         await Log.Invoke($"#{InstanceId} mounted");
     }
 
     protected override Component? Render() =>
         Div.Class("flex gap-2 items-center flex-wrap items-center")[
             Ui.Badge.Color(Ui.Color.Yellow).Class("dispose-probe-pill")[$"#{InstanceId} alive"],
-            Span.Class("text-zinc-500 dark:text-white/70 text-sm")[$"Mounted at {_mountedAt:HH:mm:ss.fff}. Unmount me to fire Dispose()."]
+            Span.Class("text-zinc-500 dark:text-white/70 text-sm")[$"Mounted at {TimeZoneInfo.ConvertTime(_mountedAt, Clock.Zone):HH:mm:ss.fff}. Unmount me to fire Dispose()."]
         ];
 }

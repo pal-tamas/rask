@@ -141,7 +141,7 @@ internal sealed partial class DevHostStore(string root)
         string.IsNullOrWhiteSpace(rawBootTime)
             // Unknown: fall back to a value that changes every day, so a machine we cannot read the
             // boot time on reloads at most once a day rather than on every run.
-            ? DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? TimeProvider.System.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : rawBootTime.Trim();
 
     /// <summary>

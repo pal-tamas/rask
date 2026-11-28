@@ -14,8 +14,11 @@ internal sealed partial class SqliteSnapshotter : ISqliteSnapshotter
     private readonly SqliteSnapshotOptions _options;
     private readonly ISqliteSnapshotStore _store;
     private readonly ILogger<SqliteSnapshotter> _logger;
+    private readonly TimeProvider _clock;
 
-    public SqliteSnapshotter(SqliteSnapshotOptions options, ISqliteSnapshotStore store, ILogger<SqliteSnapshotter> logger)
+    // The clock a snapshot is named by: the app's (Rask registers Clock.TimeProvider), else the system's.
+    public SqliteSnapshotter(
+        SqliteSnapshotOptions options, ISqliteSnapshotStore store, ILogger<SqliteSnapshotter> logger, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(store);
@@ -23,6 +26,7 @@ internal sealed partial class SqliteSnapshotter : ISqliteSnapshotter
         _options = options;
         _store = store;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<string> Snapshot(CancellationToken cancellationToken = default)
@@ -31,7 +35,7 @@ internal sealed partial class SqliteSnapshotter : ISqliteSnapshotter
             ?? throw new InvalidOperationException($"{nameof(SqliteSnapshotOptions.DatabasePath)} is not set.");
 
         var stem = Path.GetFileNameWithoutExtension(databasePath);
-        var snapshotName = SnapshotNames.For(stem, DateTimeOffset.UtcNow);
+        var snapshotName = SnapshotNames.For(stem, _clock.GetUtcNow());
         var tempPath = Path.Combine(Path.GetTempPath(), $"rask-snapshot-{Guid.NewGuid():N}.db");
 
         try

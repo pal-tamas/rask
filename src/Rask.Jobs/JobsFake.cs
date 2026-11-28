@@ -217,7 +217,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
         var said = new List<WorkReported>();
         var run = new JobRun(
             Uuid.Create(), JobSerializerRegistry.TypeName(job.Job.GetType()), job.Lane, job.Notice, job.User, job.Tenant,
-            TimeProvider.System, cancellationToken)
+            Clock.TimeProvider, cancellationToken)
         {
             Shared = job.Shared,
             Batch = job.Batch,

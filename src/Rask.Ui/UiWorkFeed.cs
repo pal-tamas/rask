@@ -25,7 +25,7 @@ internal static class UiWorkFeed
     private const int Kept = 64;
 
     /// <summary>The clock the bell counts news by. Moved in tests.</summary>
-    internal static TimeProvider Clock { get; set; } = TimeProvider.System;
+    internal static TimeProvider Clock { get; set; } = Rask.Clock.TimeProvider;
 
     /// <summary>
     ///     What runs or waits — newest first — then what ended lately, newest first. Called in <c>Render</c>: the query and

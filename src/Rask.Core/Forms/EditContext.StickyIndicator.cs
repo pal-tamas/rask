@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Rask.Core.Forms;
 
 public sealed partial class EditContext
@@ -14,11 +16,11 @@ public sealed partial class EditContext
         var sticky = ValidatingStickyMs;
         if (sticky <= 0)
         {
-            state.StickyUntilUtc = null;
+            state.StickyUntil = null;
             return;
         }
 
-        state.StickyUntilUtc = DateTimeOffset.UtcNow.AddMilliseconds(sticky);
+        state.StickyUntil = Stopwatch.GetTimestamp() + (sticky * Stopwatch.Frequency / 1000);
         state.StickyTimer?.Dispose();
         state.StickyTimer = new Timer(static s =>
         {
@@ -31,14 +33,14 @@ public sealed partial class EditContext
             }
 
             // Only clear if we're still in the same sticky window: a fresh
-            // PendingCount > 0 in the meantime resets StickyUntilUtc and the
+            // PendingCount > 0 in the meantime resets StickyUntil and the
             // new cycle owns the dismissal.
             if (inner.PendingCount > 0)
             {
                 return;
             }
 
-            inner.StickyUntilUtc = null;
+            inner.StickyUntil = null;
             ctx.ValidationStateChanged?.Invoke(ctx, EventArgs.Empty);
             // Drive the sticky-dismissal render through the host so the
             // indicator actually leaves the DOM. ValidationStateChanged is a

@@ -130,7 +130,7 @@ internal static class OwnWorkJson
             Count(work, "done"),
             Count(work, "of"),
             State(Text(Required(work, "state"))),
-            Required(work, "at").GetDateTime().ToUniversalTime())
+            InUtc(Required(work, "at").GetDateTime()))
         {
             Batch = work.TryGetProperty("batch", out var batch) && batch.ValueKind == JsonValueKind.String ? batch.GetGuid() : null,
             Detail = work.TryGetProperty("detail", out var detail) ? Text(detail) : null,
@@ -169,6 +169,10 @@ internal static class OwnWorkJson
 
     private static JsonElement Required(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value : throw new JsonException($"'{name}' is missing.");
+
+    // Time is UTC: a value without an offset is UTC too, never the machine's local time; one with an offset is its instant.
+    private static DateTime InUtc(DateTime at) =>
+        at.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : at.ToUniversalTime();
 
     private static string? Text(JsonElement element) => element.ValueKind switch
     {

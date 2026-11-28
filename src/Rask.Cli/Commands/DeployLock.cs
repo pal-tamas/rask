@@ -53,7 +53,7 @@ internal sealed class DeployLock
     /// <summary>Take the lock for <paramref name="slug"/>'s deploy, waiting while another deploy holds it; <c>null</c> (said why) when it can't be had.</summary>
     internal async Task<HeldLock?> AcquireAsync(string host, string slug, CancellationToken cancellationToken)
     {
-        var owner = $"{slug} from {Environment.MachineName} at {DateTimeOffset.UtcNow.ToString("u", CultureInfo.InvariantCulture)}";
+        var owner = $"{slug} from {Environment.MachineName} at {TimeProvider.System.GetUtcNow().ToString("u", CultureInfo.InvariantCulture)}";
         var holder = string.Empty;
         for (var attempt = 0; attempt < _timing.Attempts; attempt++)
         {

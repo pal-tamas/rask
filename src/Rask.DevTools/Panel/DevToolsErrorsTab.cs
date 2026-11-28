@@ -154,7 +154,7 @@ internal sealed partial class DevToolsErrorsTab : Component
                         error.Count > 1 ? Ui.Badge.Sm["×" + error.Count.ToString(CultureInfo.InvariantCulture)] : null,
                         error.AppWide ? Ui.Badge.Sm["app-wide"] : null,
                         CaughtLabel(error) is { } caught ? Span.Class("text-xs opacity-60")[caught] : null,
-                        Span.Class("text-xs opacity-60 tabular-nums")[error.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture)]
+                        Span.Class("text-xs opacity-60 tabular-nums")[TimeZoneInfo.ConvertTime(error.At, Clock.Zone).ToString("HH:mm:ss", CultureInfo.InvariantCulture)]
                     ],
                     P.Class("text-sm whitespace-pre-wrap")[error.Message],
                     error.Path.Count == 0

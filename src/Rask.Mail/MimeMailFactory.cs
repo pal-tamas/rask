@@ -7,7 +7,8 @@ internal static class MimeMailFactory
 {
     internal static MimeMessage Build(OutgoingMail mail)
     {
-        var message = new MimeMessage();
+        // The Date header is Clock.Now, not the machine's DateTimeOffset.Now MimeKit stamps by default.
+        var message = new MimeMessage { Date = Clock.Now };
         message.From.Add(ToMailbox(mail.From));
         AddAll(message.To, mail.To);
         AddAll(message.Cc, mail.Cc);

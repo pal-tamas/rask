@@ -158,7 +158,7 @@ public static partial class RaskEndpointExtensions
     ///     <code>
     ///     services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
     ///     </code>
-    ///     <see cref="Clock.Wall" /> and <see cref="Clock.Today" /> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
+    ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
     ///     show a UTC moment on it. Unset, the wall clock is the machine's. A zone the machine does not know fails here.
     /// </param>
     /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
@@ -296,6 +296,10 @@ public static partial class RaskEndpointExtensions
 
     private static void AddSessionHosting(IServiceCollection services)
     {
+        // Rask's clock is the host's TimeProvider unless the app registered its own: one source of now (Clock.Now), so a
+        // ticket's and a cookie's expiry, a session's stamps and a hibernation's age follow Clock.Fake as the batteries do.
+        services.TryAddSingleton(Clock.TimeProvider);
+
         // Stop the hosted services CONCURRENTLY, inside a budget that fits under the deploy's SIGKILL.
         // Sequentially — .NET's default — each pillar's shutdown grace sums to 30s against a window that
         // closes at 20s, so whichever one stops last is killed mid-write, decided by the order of the

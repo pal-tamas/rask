@@ -194,11 +194,11 @@ public sealed partial class WebPushSender : IWebPush
     private string VapidAuthorization(Uri endpoint)
     {
         string audience = endpoint.GetLeftPart(UriPartial.Authority);
-        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long now = Clock.Now.ToUnixTimeSeconds();
         if (_vapidHeaders.TryGetValue(audience, out var cached) && cached.ExpiresAtUnix - now > VapidRefreshMarginSeconds)
             return cached.Header;
 
-        var expires = DateTimeOffset.UtcNow.AddHours(VapidLifetimeHours);
+        var expires = Clock.Now.AddHours(VapidLifetimeHours);
         string header = Vapid.BuildAuthorizationHeader(endpoint.ToString(), _options.VapidKeys!, _options.Subject!, expires);
         _vapidHeaders[audience] = (header, expires.ToUnixTimeSeconds());
         return header;

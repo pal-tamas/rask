@@ -70,8 +70,8 @@ internal sealed partial class DevToolsPageErrorReceiver : Component
 
         var at = report.TryGetProperty("at", out var ms) && ms.TryGetInt64(out var millis)
                  && millis is > 0 and < 253402300800000
-            ? DateTimeOffset.FromUnixTimeMilliseconds(millis).ToLocalTime()
-            : TimeProvider.System.GetLocalNow();
+            ? DateTimeOffset.FromUnixTimeMilliseconds(millis)
+            : Clock.Now;
 
         var stack = Text(report, "stack", DevToolsErrorLog.DetailLimit);
         feed.Errors.Record(

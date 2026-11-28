@@ -14,6 +14,6 @@ public sealed partial class CalendarBoundExample : Component
 
     public sealed class Appointment
     {
-        public DateOnly Date { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().Date);
+        public DateOnly Date { get; set; } = Clock.Today;
     }
 }

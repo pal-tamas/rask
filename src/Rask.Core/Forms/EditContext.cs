@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Rask.Core.Forms;
@@ -350,7 +351,7 @@ public sealed partial class EditContext : IDisposable
             return true;
         }
 
-        return s.StickyUntilUtc is { } until && until > DateTimeOffset.UtcNow;
+        return s.StickyUntil is { } until && until > Stopwatch.GetTimestamp();
     }
 
     /// <summary>
@@ -600,7 +601,7 @@ public sealed partial class EditContext : IDisposable
         // can reliably observe. StickyTimer schedules the dismissal render
         // and gets disposed when the next PendingCount > 0 starts or when
         // the field is no longer alive.
-        public DateTimeOffset? StickyUntilUtc;
+        public long? StickyUntil; // a Stopwatch timestamp: elapsed time, which no clock change moves
         public bool Touched;
     }
 

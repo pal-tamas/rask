@@ -277,7 +277,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
             {
                 // Not awaited: the save is done and its caller is not waiting on anyone's screen. Subscribers are
                 // told inside the publish itself, before any handler runs, so nothing is lost by letting go here.
-                _ = Announced(new Cqrs.DataChanged(type.FullName ?? type.Name, DateTimeOffset.UtcNow))
+                _ = Announced(new Cqrs.DataChanged(type.FullName ?? type.Name, Clock.Now))
                     .ContinueWith(
                         static completed => _ = completed.Exception,
                         CancellationToken.None,

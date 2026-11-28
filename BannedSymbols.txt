@@ -1,6 +1,10 @@
 P:System.DateTime.Now;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
 P:System.DateTime.Today;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
 P:System.DateTimeOffset.Now;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
+P:System.DateTime.UtcNow;Time has ONE source: Clock.Now (or the injected TimeProvider where there is no Rask.Wire), so a test can fake it; Stopwatch.GetTimestamp for elapsed time
+P:System.DateTimeOffset.UtcNow;Time has ONE source: Clock.Now (or the injected TimeProvider where there is no Rask.Wire), so a test can fake it; Stopwatch.GetTimestamp for elapsed time
+M:System.DateTime.ToLocalTime;The machine's zone is not the app's: show a moment with Format.Moment (Clock.Zone), never the server's local time
+M:System.DateTimeOffset.ToLocalTime;The machine's zone is not the app's: show a moment with Format.Moment (Clock.Zone), never the server's local time
 M:System.Threading.Thread.Sleep(System.Int32);Blocks a thread-pool thread; await Task.Delay (or TimeProvider.Delay) instead
 M:System.Threading.Thread.Sleep(System.TimeSpan);Blocks a thread-pool thread; await Task.Delay (or TimeProvider.Delay) instead
 M:System.Environment.Exit(System.Int32);A library never ends the process; throw, or return an exit code to the caller

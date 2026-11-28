@@ -227,7 +227,7 @@ internal sealed class DevToolsProbe(DevToolsFeeds feeds) : IRaskDevToolsProbe
             var recorded = log.Record(
                 DevToolsErrorKind.Render, isWarning: false, title, message, exception.ToString(),
                 DevToolsNames.Of(component.GetType()), _snapshots.IdOf(component), caught: false, appWide,
-                TimeProvider.System.GetLocalNow(), Verdict(exception, component));
+                Clock.Now, Verdict(exception, component));
             Unwinding(exception, recorded, log);
         }
 
@@ -261,7 +261,7 @@ internal sealed class DevToolsProbe(DevToolsFeeds feeds) : IRaskDevToolsProbe
         log.Record(
             DevToolsErrorKind.Diagnostic, diagnostic.Level == RaskLogLevel.Warning, diagnostic.Category, message,
             diagnostic.Exception?.ToString(), component: null, componentId: null, caught: false, appWide,
-            TimeProvider.System.GetLocalNow(), diagnostic.Exception is { } reported ? Verdict(reported, null) : null);
+            Clock.Now, diagnostic.Exception is { } reported ? Verdict(reported, null) : null);
     }
 
     private void RecordFault(Component component, Exception exception, DevToolsErrorKind kind, bool caught)
@@ -274,7 +274,7 @@ internal sealed class DevToolsProbe(DevToolsFeeds feeds) : IRaskDevToolsProbe
         var (title, message) = Describe(exception);
         var entry = log.Record(
             kind, isWarning: false, title, message, exception.ToString(), DevToolsNames.Of(component.GetType()),
-            _snapshots.IdOf(component), caught, appWide, TimeProvider.System.GetLocalNow(), Verdict(exception, component));
+            _snapshots.IdOf(component), caught, appWide, Clock.Now, Verdict(exception, component));
 
         // The components around it, from the page's last render: a handler or a hook is not inside a walk to unwind.
         if (!appWide && s_dispatching.Value is { } feed && !ReferenceEquals(feed, PanelDispatch))

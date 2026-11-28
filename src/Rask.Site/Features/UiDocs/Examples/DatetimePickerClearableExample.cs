@@ -2,7 +2,7 @@ namespace Rask.Site.Features.UiDocs.Examples;
 
 public sealed partial class DatetimePickerClearableExample : Component
 {
-    private DateTime? _at = TimeProvider.System.GetLocalNow().Date.AddDays(3).AddHours(9);
+    private DateTime? _at = Clock.Now.UtcDateTime.Date.AddDays(3).AddHours(9);
 
     protected override Component? Render() =>
         Div.Class("max-w-xs space-y-3")[

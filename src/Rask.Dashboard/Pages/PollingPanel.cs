@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Rask.Dashboard.Pages;
 
 /// <summary>
@@ -88,9 +90,8 @@ public abstract partial class PollingPanel : Component
 
     private async Task PollAsync(CancellationToken cancellationToken)
     {
-        var deadline = Options.MaxPollDuration > TimeSpan.Zero
-            ? DateTimeOffset.UtcNow + Options.MaxPollDuration
-            : DateTimeOffset.MaxValue;
+        // Elapsed time, on the monotonic Stopwatch: no clock change (or Clock.Fake) parks the panel early or late.
+        var started = Stopwatch.GetTimestamp();
 
         try
         {
@@ -110,7 +111,7 @@ public abstract partial class PollingPanel : Component
                     return; // cancelled mid-read: the component is gone
                 }
 
-                if (DateTimeOffset.UtcNow >= deadline)
+                if (Options.MaxPollDuration > TimeSpan.Zero && Stopwatch.GetElapsedTime(started) >= Options.MaxPollDuration)
                 {
                     IsParked = true;
                     StateHasChanged();

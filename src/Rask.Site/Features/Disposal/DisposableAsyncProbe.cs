@@ -8,11 +8,11 @@ public sealed partial class DisposableAsyncProbe : Component, IAsyncDisposable
     public required int InstanceId { get; set; }
 
     public ValueTask DisposeAsync() =>
-        Log.Invoke($"#{InstanceId} async-disposed (lived {(TimeProvider.System.GetLocalNow() - _mountedAt).TotalMilliseconds:F0} ms)");
+        Log.Invoke($"#{InstanceId} async-disposed (lived {(Clock.Now - _mountedAt).TotalMilliseconds:F0} ms)");
 
     protected override async Task OnMount()
     {
-        _mountedAt = TimeProvider.System.GetLocalNow();
+        _mountedAt = Clock.Now;
         await Log.Invoke($"#{InstanceId} async-mounted");
     }
 
@@ -20,6 +20,6 @@ public sealed partial class DisposableAsyncProbe : Component, IAsyncDisposable
         Div.Class("flex gap-2 items-center flex-wrap items-center")[
             Ui.Badge.Color(Ui.Color.Blue).Class("dispose-async-pill")[$"#{InstanceId} alive"],
             Span.Class("text-zinc-500 dark:text-white/70 text-sm")[
-                $"Mounted at {_mountedAt:HH:mm:ss.fff}. Unmount me to fire DisposeAsync()."]
+                $"Mounted at {TimeZoneInfo.ConvertTime(_mountedAt, Clock.Zone):HH:mm:ss.fff}. Unmount me to fire DisposeAsync()."]
         ];
 }

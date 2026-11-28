@@ -106,9 +106,9 @@ internal static partial class UiWorkRow
             ? (batch.Sum(w => w.HasEnded ? w.Of!.Value : Math.Min(w.Done ?? 0, w.Of!.Value)), batch.Sum(w => w.Of!.Value))
             : (batch.Count(w => w.HasEnded), batch.Count);
 
-    // When its first job was started, in the reader's own words for a date and time.
+    // When its first job was started, in the reader's own words for a date and time, on the clocks of Clock.Zone.
     private static string Started(IReadOnlyList<WorkReported> batch) =>
-        batch.Min(w => w.At).ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+        Format.Moment(batch.Min(w => w.At));
 
     private static Component? Count(int? done, int? of) =>
         done is { } d && of is > 0 and int total

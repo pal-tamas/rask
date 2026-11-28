@@ -14,6 +14,6 @@ public sealed partial class DatePickerBoundExample : Component
 
     public sealed class Post
     {
-        public DateOnly? PublishedAt { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().Date);
+        public DateOnly? PublishedAt { get; set; } = Clock.Today;
     }
 }

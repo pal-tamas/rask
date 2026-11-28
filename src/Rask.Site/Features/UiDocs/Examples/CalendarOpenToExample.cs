@@ -2,7 +2,7 @@ namespace Rask.Site.Features.UiDocs.Examples;
 
 public sealed partial class CalendarOpenToExample : Component
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().Date);
+    private static readonly DateOnly Today = Clock.Today;
 
     // The first of next month, a year on.
     private static readonly DateOnly NextYear = new DateOnly(Today.Year, Today.Month, 1).AddMonths(1).AddYears(1);

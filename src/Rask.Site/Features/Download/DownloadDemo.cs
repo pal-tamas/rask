@@ -14,7 +14,7 @@ public sealed partial class DownloadDemo : Component
     {
         _reportCount++;
         var report =
-            $"Rask download demo\nGenerated at {DateTimeOffset.UtcNow.ToString("u", CultureInfo.InvariantCulture)}\nCount: {_reportCount}\n";
+            $"Rask download demo\nGenerated at {Format.Moment(Clock.Now)}\nCount: {_reportCount}\n";
         Download.File("report.txt", Encoding.UTF8.GetBytes(report), "text/plain");
     }
 

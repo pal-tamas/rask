@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Rask.Core.Live;
 
 /// <summary>
@@ -109,7 +111,8 @@ public static class QuiescentRender
         Func<bool>? renderRequested = null,
         CancellationToken cancellationToken = default)
     {
-        var deadline = DateTime.UtcNow + budget;
+        // Elapsed time, not a moment: the monotonic Stopwatch, which no clock change or Clock.Fake moves.
+        var started = Stopwatch.GetTimestamp();
         var waves = 0;
         var requestedWaves = 0;
 
@@ -118,7 +121,7 @@ public static class QuiescentRender
             if (quiescence.TrySnapshotPending(out var batch))
             {
                 if (isBlocked?.Invoke() == true
-                    || !await Settled(batch, quiescence, deadline, waves < maxWaves, cancellationToken).ConfigureAwait(false))
+                    || !await Settled(batch, quiescence, budget - Stopwatch.GetElapsedTime(started), waves < maxWaves, cancellationToken).ConfigureAwait(false))
                 {
                     break;
                 }
@@ -138,9 +141,8 @@ public static class QuiescentRender
 
     // Waits for one wave's work. False, with the scope marked timed out, when the budget or the wave cap is spent.
     private static async Task<bool> Settled(
-        Task[] batch, QuiescenceScope quiescence, DateTime deadline, bool wavesLeft, CancellationToken cancellationToken)
+        Task[] batch, QuiescenceScope quiescence, TimeSpan remaining, bool wavesLeft, CancellationToken cancellationToken)
     {
-        var remaining = deadline - DateTime.UtcNow;
         if (remaining <= TimeSpan.Zero || !wavesLeft)
         {
             quiescence.MarkTimedOut(batch);

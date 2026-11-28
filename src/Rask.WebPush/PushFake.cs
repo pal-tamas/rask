@@ -64,7 +64,7 @@ public sealed class PushFake : IPush, IDisposable
             _subscribed.Add(subscription);
         }
 
-        return Task.FromResult(PushSubscriber.For(subscription, Rask.Data.CurrentUser.Id, DateTime.UtcNow));
+        return Task.FromResult(PushSubscriber.For(subscription, Rask.Data.CurrentUser.Id, Clock.Now.UtcDateTime));
     }
 
     Task<bool> IPush.Unsubscribe(string endpoint, CancellationToken cancellationToken)

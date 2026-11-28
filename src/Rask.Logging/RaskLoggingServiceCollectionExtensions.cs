@@ -100,7 +100,8 @@ public static class RaskLoggingServiceCollectionExtensions
             "Rask:Logs", static (section, o) => section.Bind(o), configure, validate: null);
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<LogsOptions>, LogsOptionsValidator>());
-        services.TryAddSingleton(TimeProvider.System);
+        // The app's clock, so a log entry's stamp is Clock.Now and follows a test's Clock.Fake as LogsFake does.
+        services.TryAddSingleton(Clock.TimeProvider);
         services.TryAddSingleton<LogMetrics>();
         services.TryAddSingleton<LogChannel>();
 

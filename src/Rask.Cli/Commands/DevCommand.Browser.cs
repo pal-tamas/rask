@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using static Rask.Cli.Commands.DotnetWatchInvocation;
 
 namespace Rask.Cli.Commands;
@@ -51,9 +52,9 @@ internal sealed partial class DevCommand
     {
         // Poll until something answers, then open exactly once. Never fails the run.
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        var started = Stopwatch.GetTimestamp();
 
-        while (DateTime.UtcNow < deadline && !cancellationToken.IsCancellationRequested)
+        while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(30) && !cancellationToken.IsCancellationRequested)
         {
             try
             {

@@ -2,7 +2,7 @@ namespace Rask.Site.Features.UiDocs.Examples;
 
 public sealed partial class DatePickerClearableExample : Component
 {
-    private DateOnly _day = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().Date);
+    private DateOnly _day = Clock.Today;
     private TimeOnly? _time = new TimeOnly(9, 30);
 
     protected override Component? Render() =>
