@@ -46,7 +46,7 @@ internal sealed class UniqueStoreRules<[DynamicallyAccessedMembers(DataTrimming.
 
     // The submit asks about every rule, a committed field about the rules that name it.
     private static bool About(IIndex rule, string? field) =>
-        field is null || rule.Properties.Any(p => string.Equals(p.Name, field, StringComparison.Ordinal));
+        field is null || rule.Properties.Any(p => string.Equals(BelongsToRelationships.FieldOf(p), field, StringComparison.Ordinal));
 
     private async Task<bool> TakenAsync(
         DbContext context,

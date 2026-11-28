@@ -325,6 +325,11 @@ public sealed partial class ModelInputGenerator
 
     private static Member ToMember(ModelMember member, int index, Dictionary<ModelValueObject, ValueObjectShape> converted)
     {
+        if (member.IsReference)
+        {
+            return ToReference(member, index);
+        }
+
         var property = member.Property;
         var valueObject = member.ValueObject is null ? null : ToShape(member.ValueObject, converted);
 
@@ -344,6 +349,47 @@ public sealed partial class ModelInputGenerator
             Named: ValidationAttributeSource.NameOf(property),
             Shape: AnnotatedShapeOf(property, HeldType(member.ValueObject, property.Type), valueObject),
             Stated: valueObject is null && member.Role == ModelMemberRole.Value ? StatedStep(property.Type) : null);
+    }
+
+    // `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model: the vehicle's key, another row's id whatever
+    // type it is, required as a non-nullable reference, read from and written to the VehicleId generated beside it —
+    // never an object. That key is invisible here (BelongsToGenerator writes it), so its setter is named outright.
+    private static Member ToReference(ModelMember member, int index)
+    {
+        var property = member.Property;
+        var declaring = property.ContainingType;
+        // The key as generated: nullable as the reference is.
+        var held = member.Nullable
+            ? NullableDisplay(member.Type)
+            : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(TypeFormat);
+        var kind = member.Write ?? ModelWriteKind.Setter;
+        var accessor = "__" + kind + index.ToString(CultureInfo.InvariantCulture) + "_" + member.Stored;
+        var write = declaring.IsGenericType
+            ? new Write(
+                kind,
+                accessor,
+                declaring.OriginalDefinition.ToDisplayString(TypeFormat),
+                held,
+                string.Join(", ", declaring.OriginalDefinition.TypeParameters.Select(static t => t.Name)),
+                string.Join(", ", declaring.TypeArguments.Select(static t => t.ToDisplayString(TypeFormat))),
+                TypeConstraints.Clauses(declaring.OriginalDefinition.TypeParameters),
+                false)
+            : new Write(kind, accessor, declaring.ToDisplayString(TypeFormat), held, null, null, "", false);
+
+        return new Member(
+            property.Name,
+            member.Role,
+            NullableDisplay(member.Type),
+            member.Nullable,
+            null,
+            write,
+            new EquatableArray<string>(property.GetAttributes().Where(IsCopiedAttribute).Select(RenderAttribute)),
+            new EquatableArray<string>(property.GetAttributes().Where(IsSyncValidation).Select(ValidationAttributeSource.Construction)),
+            IsRequiredByType(member.Nullable, null, property),
+            DeclaredOn: CrefTypeOf(declaring),
+            Named: ValidationAttributeSource.NameOf(property),
+            Shape: FieldShapeHints.Annotated(property, "new " + FieldShapeType + "(" + FieldKindType + ".Id)"),
+            Stored: member.Stored);
     }
 
     // What a control is bound to: the one value a value object of one value holds — the enum of `FuelKind(Fuel Value)` —
