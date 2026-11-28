@@ -510,6 +510,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A select's rows are never another select's.** A `Ui.Select` over `.Choices(…)` or `.Search(…)` asks for its first
+  rows as it mounts, and a source that answers at once (a SQLite read) built those rows inside the render walk, filed
+  under the parent by position — so the parent's next render handed the same instances to the next options of their type,
+  another select's, and the first select's list held that select's values: a form's `VehicleGroupId?` select beside chip
+  rows whose `CompanyId?` selects crashed with "Ui.SelectOption … holds CompanyId, and its Ui.Select holds
+  VehicleGroupId?" (TA). The answer is now built outside the walk, as one that arrives after an await always was.
 - **A serializable save that loses on PostgreSQL is retried, not refused as stale.** Npgsql files `40001` (could not
   serialize access) as a `DbUpdateConcurrencyException`, and a generated write turned every one of those into the "someone
   else changed this" validation failure, so the retrying strategy never saw it and a `Db.Transaction` at `Serializable`
