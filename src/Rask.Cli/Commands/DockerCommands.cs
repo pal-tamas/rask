@@ -144,9 +144,36 @@ internal static class DockerCommands
     /// nothing else of a running app (no port, no labels, no restart). Named, so a deploy that gives up on an image that
     /// never answers can remove it.
     /// </summary>
-    internal static IReadOnlyList<string> BuildPendingMigrationsArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string tag = CurrentTag, string? envFilePath = null)
+    internal static IReadOnlyList<string> BuildPendingMigrationsArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string tag = CurrentTag, string? envFilePath = null) =>
+        BuildAppCommandArguments(host, slug, PendingMigrationsContainer(slug), domain, env, $"{slug}:{tag}", envFilePath, ["rask", "db", "pending"]);
+
+    /// <summary>
+    /// The image of the RUNNING version asked <c>rask jobs busy</c> (<c>dotnet App.dll rask jobs busy</c>) in a one-off
+    /// container, as <see cref="BuildPendingMigrationsArguments"/> asks the new one: the running version's model is the one
+    /// the database has, so it reads the jobs table as it stands.
+    /// </summary>
+    /// <param name="host">The box.</param>
+    /// <param name="slug">The app.</param>
+    /// <param name="domain">The domain in domain mode — the one-off joins the app's network — or null.</param>
+    /// <param name="env">The app's environment.</param>
+    /// <param name="image">The running container's image id (<see cref="BuildImageOfArguments"/>).</param>
+    /// <param name="envFilePath">The env file carrying the values, when there is one.</param>
+    internal static IReadOnlyList<string> BuildJobsBusyArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string image, string? envFilePath = null) =>
+        BuildAppCommandArguments(host, slug, JobsBusyContainer(slug), domain, env, image, envFilePath, ["rask", "jobs", "busy"]);
+
+    /// <summary>The one-off container <see cref="BuildJobsBusyArguments"/> runs.</summary>
+    internal static string JobsBusyContainer(string slug) => $"{slug}-jobs-busy";
+
+    /// <summary>The image <paramref name="container"/> runs, by id — fails for a container that is not there.</summary>
+    internal static IReadOnlyList<string> BuildImageOfArguments(string host, string container) =>
+        [.. Prefix(host), "inspect", "--format", "{{.Image}}", container];
+
+    // One of the app's own commands (AppCommand) in a one-off container of `image`: the app's environment, data volume and
+    // — in domain mode — network, and nothing else of a running app (no port, no labels, no restart).
+    private static List<string> BuildAppCommandArguments(
+        string host, string slug, string container, string? domain, IReadOnlyList<string> env, string image, string? envFilePath, IReadOnlyList<string> command)
     {
-        var args = new List<string>(Prefix(host)) { "run", "--rm", "--name", PendingMigrationsContainer(slug) };
+        var args = new List<string>(Prefix(host)) { "run", "--rm", "--name", container };
         if (domain is not null)
         {
             args.AddRange(["--network", Network]);
@@ -164,7 +191,8 @@ internal static class DockerCommands
             args.AddRange(["-e", entry]);
         }
 
-        args.AddRange([$"{slug}:{tag}", "rask", "db", "pending"]);
+        args.Add(image);
+        args.AddRange(command);
         return args;
     }
 

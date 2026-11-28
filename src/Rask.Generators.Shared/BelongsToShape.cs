@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rask.Batteries.Generators;
 
 namespace Rask.Generators.Shared;
 
@@ -23,6 +22,9 @@ internal static class BelongsToShape
 
     /// <summary>The suffix of the generated foreign key: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
     public const string KeySuffix = "Id";
+
+    /// <summary>The end of the name of the file the key is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
+    public const string GeneratedFileSuffix = ".BelongsTo.g.cs";
 
     /// <summary>The aggregate <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
@@ -115,12 +117,6 @@ internal static class BelongsToShape
             problems.Add($"'{entity.Name}' already has a '{KeyName(property)}' — remove it: the BelongsTo generates it");
         }
 
-        if (AggregateShape.IsAggregate(entity) &&
-            (AggregateShape.TraitsOf(entity) & (AggregateShape.CreateModel | AggregateShape.UpdateModel)) != 0)
-        {
-            problems.Add($"'{entity.Name}' has a form, which does not carry a BelongsTo yet — write '{KeyName(property)}' through an operation instead");
-        }
-
         return problems;
     }
 
@@ -145,7 +141,9 @@ internal static class BelongsToShape
     {
         for (var type = entity; type is not null; type = type.BaseType)
         {
-            if (type.GetMembers(name).Length > 0)
+            // The key this generator wrote, in a compilation that can see its output, is no member of the author's.
+            if (type.GetMembers(name).Any(static m => !m.DeclaringSyntaxReferences.Any() ||
+                                                      m.DeclaringSyntaxReferences.Any(static r => !r.SyntaxTree.FilePath.EndsWith(GeneratedFileSuffix, StringComparison.Ordinal))))
             {
                 return true;
             }

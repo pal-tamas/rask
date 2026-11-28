@@ -187,6 +187,8 @@ internal sealed partial class DeployCommand : CliCommand
             .MultiOption("env", 'e', "KEY=VALUE", "Environment variable to pass (repeatable).")
             .Option("health-path", valueHint: "path", description: "HTTP path probed for readiness before traffic moves to the new version (default: /health).")
             .Flag("no-health-check", description: "Skip the post-deploy HTTP health check.")
+            .Option("wait-for-work", valueHint: "minutes", description: "How long to wait for the running version's uninterruptible jobs to end before stopping it (default: 30; '1h' works too; remembered).")
+            .Flag("force", description: "Deploy even while uninterruptible jobs run, cutting them, instead of waiting for them.")
             .Flag("no-prune", description: "Skip this deploy's clean-up of old images and build cache (`rask host clean` runs it on demand).")
             .Flag("github-actions", description: "Write a .github/workflows/deploy.yml that runs this deploy once CI passes on main, and print how to set its deploy-only key.")
             .Flag("dry-run", description: "Print the docker commands that would run without changing anything.")
@@ -344,6 +346,7 @@ internal sealed partial class DeployCommand : CliCommand
             // Written only when turned: the defaults suit a build that prints as it goes.
             BuildTimeout = Deadlines.Build == DeployDeadlines.DefaultBuild ? null : Cli.StopTimeout.Format(Deadlines.Build),
             BuildIdleTimeout = Deadlines.BuildIdle == DeployDeadlines.DefaultBuildIdle ? null : Cli.StopTimeout.Format(Deadlines.BuildIdle),
+            WaitForWork = WorkWait == DefaultWorkWait ? null : Cli.StopTimeout.Format(WorkWait),
         };
 
         // The disk settings are the app's own words, kept as written: a deploy never adds them.
@@ -371,6 +374,9 @@ internal sealed partial class DeployCommand : CliCommand
         Line(BuildAppLockArguments(host, slug, slug));
         writer.WriteLine($"  # check over ssh that the box has room to build (stops below {DiskSpace.Format(DiskPolicy.MinFree)} free, warns below {DiskPolicy.DescribeWarn()})");
         var release = PrintBuildPlan(writer, host, slug, dockerfile, contextDir, env);
+        writer.WriteLine($"  # before the running version is stopped or switched, ask it for uninterruptible jobs, waiting up to {Cli.StopTimeout.Format(WorkWait)} while any runs{(ForceOverWork ? " (--force: cut them instead)" : "")}:");
+        Line(BuildImageOfArguments(host, domain is null ? slug : $"{slug}-<running colour>"));
+        Line(BuildJobsBusyArguments(host, slug, domain, redacted, "<its image>"));
         if (domain is null)
         {
             Line(BuildStopArguments(host, slug, ShutdownBudget.PortModeStopTimeout));

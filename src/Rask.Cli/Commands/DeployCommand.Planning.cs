@@ -231,9 +231,9 @@ internal sealed partial class DeployCommand
         return null;
     }
 
-    /// <summary>The knobs <c>.rask/deploy.json</c> alone sets — the stop budget, the build's deadlines, the disk settings.</summary>
+    /// <summary>The knobs <c>.rask/deploy.json</c> sets — the stop budget, the build's deadlines, the disk settings, the wait for work.</summary>
     private int? ResolveAppSettings(DeployPlan plan) =>
-        ResolveStopBudget(plan) ?? ResolveBuildDeadlines(plan) ?? ResolveDiskPolicy(plan);
+        ResolveStopBudget(plan) ?? ResolveBuildDeadlines(plan) ?? ResolveDiskPolicy(plan) ?? ResolveWorkWait(plan);
 
     /// <summary>The app's stop budget from <c>.rask/deploy.json</c>, or the default when it names none.</summary>
     private int? ResolveStopBudget(DeployPlan plan)

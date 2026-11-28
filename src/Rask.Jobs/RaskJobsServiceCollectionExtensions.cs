@@ -37,6 +37,8 @@ public static class RaskJobsServiceCollectionExtensions
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
         services.TryAddSingleton<JobMetrics>();
         services.TryAddSingleton<IJobs, JobBacklog<TContext>>();
+        // What `dotnet App.dll rask jobs busy` answers, for the deploy that must not cut it.
+        services.TryAddSingleton<IUninterruptibleWork, UninterruptibleWork<TContext>>();
 
         // What a user's bell reads (Ui.WorkNotices): their watched rows, per session, and who may hear their work live.
         services.TryAddScoped<IWorkBoard, JobWorkBoard<TContext>>();

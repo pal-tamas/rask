@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
+  cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
+  mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
+  exit 0 none, 3 busy, 1 could not read) in a one-off container of the running container's image, and waits while any
+  runs, saying which. Past `--wait-for-work <minutes>` (`"waitForWork"` in `.rask/deploy.json`, default `30m`) it stops
+  with nothing changed and exits 1; `--force` deploys over the work and names what it cuts. A version from before the
+  command is deployed over as before. **Migration:** an `Uninterruptible` column on the jobs table (default false):
+  `rask db add AddJobUninterruptible && rask db update`, logged by the processor until applied.
 - **`Ui.SignIn` — the sign-in card an app's `/login` page places.** The whole sign-in form on `IAuth`, on both hosts:
   `protected override Component? Render() => Ui.SignIn.Title("PPTA");`. A centred `Ui.Card` with the app's name
   (`.Title`) and optional mark (`.Logo("/logo.svg")`), the address — or, with `.NameLabel("Felhasználónév")`, the
@@ -48,8 +56,16 @@ them until tagged releases begin.
   it through the id inside the aggregate. A hand-written id (with or without a navigation or a configured `HasOne`) moves
   to it with no migration — the differ finds nothing on SQLite, SQL Server and PostgreSQL. RASK194 (error) refuses a
   declaration Rask cannot complete (not partial, not to an aggregate, to the tenant, a child to its own root, a key name
-  taken, an aggregate with a form); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
+  taken); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
   RASK196 (suggestion, quick-fix) another aggregate's id held by hand. `docs/domain.md#relationships-hasmany-and-belongsto`.
+- **A form model carries a `BelongsTo` as the id it holds.** An `IHasForm` aggregate may now declare
+  `public partial BelongsTo<Vehicle>? Vehicle { get; }` (RASK194 no longer refuses it): `XModel` gets
+  `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a typed id is carried — so
+  `Ui.Select.Bind(() => m.Vehicle).Choices(Vehicle.Choices(v => v.Plate))` and the paged pickers bind it directly and a
+  query string parses it through its `IParsable`. `ToModel()` fills it from the generated `VehicleId` and the save writes
+  it back through that key; a required reference is a required field with the usual message and starts empty on a
+  `new XModel()`, an optional one left empty is cleared. The store's checks as a field is left (a unique rule over the key, a tenant's reference) and the save's
+  refusals name the field `Vehicle`, not `VehicleId`. `docs/domain.md#another-aggregate-belongsto`.
 - **`ThenInclude` on the read face.** `Order.Include(o => o.Lines).ThenInclude(l => l.Product)`,
   `Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner)`: `Include` now returns `ModelQuery<T, TIncluded>`, which
   `ThenInclude` continues — a reference, a child list or the rows that point here.

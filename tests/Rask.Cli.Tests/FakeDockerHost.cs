@@ -122,6 +122,8 @@ internal sealed class FakeDockerHost
                 "ps" => Ok(Listing()),
                 // The new image asked `rask db pending` in a one-off container: it answers and leaves nothing running.
                 "run" when args[^3..] is ["rask", "db", "pending"] => Ok(PendingMigrations),
+                // The running version asked `rask jobs busy` the same way: no uninterruptible work runs on this box.
+                "run" when args[^3..] is ["rask", "jobs", "busy"] => Ok(),
                 "run" => RunContainer(args),
                 "rm" => _containers.RemoveAll(c => c.Name == args[^1] || c.Id == args[^1]) > 0 ? Ok() : Fail("No such container"),
                 "inspect" => Inspect(args),
@@ -227,6 +229,7 @@ internal sealed class FakeDockerHost
 
         var format = args[2];
         return format.Contains("State.Running", StringComparison.Ordinal) ? Ok("true\n")
+            : format.Contains("{{.Image}}", StringComparison.Ordinal) ? Ok($"sha256:{container.Id}\n")
             : format.Contains(ProxyCommands.LockOwnerLabel, StringComparison.Ordinal) ? Ok(Label(container, ProxyCommands.LockOwnerLabel) + "\n")
             : Ok(Label(container, "rask.dns") + "\n");
     }
