@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data;
 
 /// <summary>
-///     A picker's rows read from a query: what <see cref="ModelQuery{TEntity}.Choices{TKey}" /> hands out, and what the
+///     A picker's rows read from a query: what <c>ModelQuery.Choices(…)</c> hands out, and what the
 ///     generated <c>X.Choice(id, …)</c>, <c>X.Choices(…)</c> and <c>X.ChoicePage(…)</c> read through.
 /// </summary>
 /// <remarks>

@@ -1,6 +1,9 @@
 namespace Rask.Generators.Shared;
 
-/// <summary>One column on a read face: a primitive, named for C# and mapped to the column the write model uses.</summary>
+/// <summary>
+///     One member of a read face: a column, or a value object kept as itself, named for C# and mapped to the column or
+///     columns the write model uses.
+/// </summary>
 /// <param name="Name">The member's name — <c>TotalAmount</c>.</param>
 /// <param name="ColumnName">The column it maps to — <c>Total_Amount</c>, which the write model already owns.</param>
 /// <param name="Path">
@@ -21,10 +24,14 @@ namespace Rask.Generators.Shared;
 ///     for one whose type says all there is.
 /// </param>
 /// <param name="AsKey">
-///     The same column in the type the property declares — <c>ProductId Product</c> — for a one-value type that may be
-///     another entity's key, or null. Which one the face takes is settled once every entity is known
-///     (<see cref="ReadModelShape.KeepKeysTyped" />): an entity's key type is a converted column on the write model, so
-///     the face keeps it as declared; any other one-value type is the value it holds.
+///     The same column taken as another entity's key — <c>ProductId Product</c>, shaped by its attributes alone — for a
+///     one-value type that may be one, or null. Which one the face takes is settled once every entity is known
+///     (<see cref="ReadModelShape.KeepKeysTyped" />): a key is a reference candidate; any other one-value type is a value
+///     object.
+/// </param>
+/// <param name="Whole">
+///     Whether it is a value object of several values kept as itself — <c>Money Price</c> — which the read context maps as
+///     the complex property the write model maps it to, rather than one column.
 /// </param>
 internal sealed record ReadMember(
     string Name,
@@ -35,4 +42,5 @@ internal sealed record ReadMember(
     bool IsReferenceType,
     string? Shown = null,
     string? Shape = null,
-    ReadMember? AsKey = null);
+    ReadMember? AsKey = null,
+    bool Whole = false);

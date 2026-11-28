@@ -128,7 +128,7 @@ public sealed class ReadFaceConverterTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Coffer.Holding("inner.bin", Original, "pin"));
 
-        var content = await Coffer.Where(v => v.Id == id).Select(v => v.AttachmentContent).First(TestContext.Current.CancellationToken);
+        var content = await Coffer.Where(v => v.Id == id).Select(v => v.Attachment.Content).First(TestContext.Current.CancellationToken);
 
         Assert.Equal(Original, content);
     }
@@ -140,9 +140,9 @@ public sealed class ReadFaceConverterTests : IDisposable
         await SaveAsync(Coffer.Holding("a.txt", Original, "pin", code: "AB-1"));
         await SaveAsync(Coffer.Holding("b.txt", Original, "pin", code: "CD-2"));
 
-        var codes = await Coffer.Where(v => v.Code == "AB-1").Select(v => v.Code);
+        var codes = await Coffer.Where(v => v.Code == new CofferCode("AB-1")).Select(v => v.Code);
 
-        Assert.Equal(["AB-1"], codes);
+        Assert.Equal([new CofferCode("AB-1")], codes);
     }
 
     [Fact]

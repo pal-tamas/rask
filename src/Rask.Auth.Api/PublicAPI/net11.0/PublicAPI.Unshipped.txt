@@ -134,20 +134,17 @@ Rask.Auth.PasskeyAdded.UserId.init -> void
 Rask.Auth.PasskeyRead
 Rask.Auth.PasskeyRead.BackedUp.get -> bool
 Rask.Auth.PasskeyRead.BackedUp.init -> void
-Rask.Auth.PasskeyRead.CreatedAt.get -> System.DateTime
 Rask.Auth.PasskeyRead.CreatedAt.init -> void
 Rask.Auth.PasskeyRead.CredentialId.get -> byte[]!
 Rask.Auth.PasskeyRead.CredentialId.init -> void
 Rask.Auth.PasskeyRead.Id.get -> System.Guid
 Rask.Auth.PasskeyRead.Id.init -> void
-Rask.Auth.PasskeyRead.LastUsedAt.get -> System.DateTime?
 Rask.Auth.PasskeyRead.LastUsedAt.init -> void
 Rask.Auth.PasskeyRead.Name.get -> string!
 Rask.Auth.PasskeyRead.Name.init -> void
 Rask.Auth.PasskeyRead.PasskeyRead() -> void
 Rask.Auth.PasskeyRead.Transports.get -> string?
 Rask.Auth.PasskeyRead.Transports.init -> void
-Rask.Auth.PasskeyRead.UpdatedAt.get -> System.DateTime
 Rask.Auth.PasskeyRead.UpdatedAt.init -> void
 Rask.Auth.PasskeyRead.UserId.get -> System.Guid
 Rask.Auth.PasskeyRead.UserId.init -> void
@@ -189,22 +186,17 @@ Rask.Auth.Session.Session() -> void
 Rask.Auth.Session.UserAgent.get -> string?
 Rask.Auth.Session.UserId.get -> System.Guid
 Rask.Auth.SessionRead
-Rask.Auth.SessionRead.CreatedAt.get -> System.DateTime
 Rask.Auth.SessionRead.CreatedAt.init -> void
-Rask.Auth.SessionRead.DeletedAt.get -> System.DateTime?
 Rask.Auth.SessionRead.DeletedAt.init -> void
-Rask.Auth.SessionRead.ExpiresAt.get -> System.DateTime
 Rask.Auth.SessionRead.ExpiresAt.init -> void
 Rask.Auth.SessionRead.Id.get -> System.Guid
 Rask.Auth.SessionRead.Id.init -> void
 Rask.Auth.SessionRead.IpAddress.get -> string?
 Rask.Auth.SessionRead.IpAddress.init -> void
-Rask.Auth.SessionRead.LastSeenAt.get -> System.DateTime
 Rask.Auth.SessionRead.LastSeenAt.init -> void
 Rask.Auth.SessionRead.Persistent.get -> bool
 Rask.Auth.SessionRead.Persistent.init -> void
 Rask.Auth.SessionRead.SessionRead() -> void
-Rask.Auth.SessionRead.UpdatedAt.get -> System.DateTime
 Rask.Auth.SessionRead.UpdatedAt.init -> void
 Rask.Auth.SessionRead.UserAgent.get -> string?
 Rask.Auth.SessionRead.UserAgent.init -> void
@@ -473,3 +465,11 @@ static Rask.Auth.BearerIssue.operator !=(Rask.Auth.BearerIssue? left, Rask.Auth.
 static Rask.Auth.BearerIssue.operator ==(Rask.Auth.BearerIssue? left, Rask.Auth.BearerIssue? right) -> bool
 Rask.Auth.BearerIssue.<Clone>$() -> Rask.Auth.BearerIssue!
 static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<System.Guid, TKey>! wrap, System.Func<TKey, System.Guid>! unwrap) -> void
+Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Timestamp?
+Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Timestamp!
+Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Timestamp!

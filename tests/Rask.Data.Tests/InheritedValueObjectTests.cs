@@ -166,20 +166,20 @@ public sealed class InheritedValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task The_read_face_of_each_derived_aggregate_shows_the_bases_values_as_the_primitives_they_hold()
+    public async Task The_read_face_of_each_derived_aggregate_holds_the_bases_value_objects_as_themselves()
     {
         await using var database = await StartDatabaseAsync();
         await GasFiling.Of("Ada", "Budapest", barcode: "B-1", receipt: "R-1").Save(cancellationToken: TestContext.Current.CancellationToken);
         await GasFiling.Of("Bob", "Győr").Save(cancellationToken: TestContext.Current.CancellationToken);
         await ForeignFiling.Of("Cy", "Wien", barcode: "F-1").Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var coded = await GasFiling.Where(f => f.Barcode == "B-1").Select(f => f.Receipt);
+        var coded = await GasFiling.Where(f => f.Barcode == new FilingBarcode("B-1")).Select(f => f.Receipt);
         var uncoded = await GasFiling.Where(f => f.Barcode == null).Select(f => f.Office);
-        var abroad = await ForeignFiling.Where(f => f.Office == "Wien").Select(f => f.Barcode);
+        var abroad = await ForeignFiling.Where(f => f.Office == new FilingOffice("Wien")).Select(f => f.Barcode);
 
-        Assert.Equal(["R-1"], coded);
-        Assert.Equal(["Győr"], uncoded);
-        Assert.Equal(["F-1"], abroad);
+        Assert.Equal([new FilingOffice("R-1")], coded);
+        Assert.Equal([new FilingOffice("Győr")], uncoded);
+        Assert.Equal([new FilingBarcode("F-1")], abroad);
     }
 
     [Fact]

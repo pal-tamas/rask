@@ -377,13 +377,13 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var storedEmpty = await database.Load<Tankyard>(empty.Id, TestContext.Current.CancellationToken);
         var storedOpened = await database.Load<Tankyard>(opened.Id, TestContext.Current.CancellationToken);
         var rows = await Tankyard.OrderBy(d => d.Name);
-        var withStart = await Tankyard.Count(d => d.StartQuantity > 1000m, TestContext.Current.CancellationToken);
+        var withStart = await Tankyard.Count(d => d.Start!.Quantity.Value > 1000m, TestContext.Current.CancellationToken);
 
         Assert.Null(storedEmpty!.Start);
         Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(1234.5678901234567891m)), storedOpened!.Start);
         Assert.Equal(["Empty", "Opened"], rows.Select(r => r.Name));
-        Assert.Equal((null, null), (rows[0].StartDate, rows[0].StartQuantity));
-        Assert.Equal((new DateTime(2026, 3, 1), 1234.5678901234567891m), (rows[1].StartDate, rows[1].StartQuantity));
+        Assert.Null(rows[0].Start);
+        Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(1234.5678901234567891m)), rows[1].Start);
         Assert.Equal(1, withStart);
     }
 
@@ -402,7 +402,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         Assert.Null(created.Start);
         Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), opened.Start);
         Assert.Null(closed.Start);
-        Assert.Equal((null, null), (row.StartDate, row.StartQuantity));
+        Assert.Null(row.Start);
     }
 
     [Fact]

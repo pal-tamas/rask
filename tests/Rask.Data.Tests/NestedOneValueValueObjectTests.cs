@@ -168,13 +168,13 @@ public sealed class NestedOneValueValueObjectTests : IDisposable
         await SaveAsync(Gondola.Packed("AB-1", alias: "ALT", tare: 3));
         await SaveAsync(Gondola.Packed("CD-2"));
 
-        var aliases = await Gondola.OrderBy(s => s.LabelCode).Select(s => s.LabelAlias);
-        var tares = await Gondola.OrderBy(s => s.LabelCode).Select(s => s.CrateTare);
-        var without = await Gondola.Where(s => s.LabelAlias == null && s.CrateTare == null).Select(s => s.SpotCode);
+        var aliases = await Gondola.OrderBy(s => s.Label.Code).Select(s => s.Label.Alias);
+        var tares = await Gondola.OrderBy(s => s.Label.Code).Select(s => s.Crate.Tare);
+        var without = await Gondola.Where(s => s.Label.Alias == null && s.Crate.Tare == null).Select(s => s.Spot.Code);
 
-        Assert.Equal(["ALT", null], aliases);
-        Assert.Equal([3, null], tares);
-        Assert.Equal(["CD-2"], without);
+        Assert.Equal(["ALT", null], aliases.Select(a => a?.Value));
+        Assert.Equal([3, null], tares.Select(t => t?.Value));
+        Assert.Equal([GondolaCode.Create("CD-2")], without);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class NestedOneValueValueObjectTests : IDisposable
         var id = await SaveAsync(Gondola.Packed("AB-1", alias: "ALT", weight: 12));
 
         var stored = (await database.Load<Gondola>(id, TestContext.Current.CancellationToken))!;
-        var faces = await Gondola.Where(s => s.RouteLabelCode == "AB-1" && s.RouteLabelWeight > 10).Select(s => s.RouteLabelAlias);
+        var faces = await Gondola.Where(s => s.Route.Label.Code.Value == "AB-1" && s.Route.Label.Weight.Value > 10).Select(s => s.Route.Label.Alias!.Value);
 
         Assert.Equal((new GondolaLabel(GondolaCode.Create("AB-1"), GondolaCode.Create("ALT"), new(12), null, 2), "DHL"), (stored.Route.Label, stored.Route.Carrier));
         Assert.Equal(["ALT"], faces);

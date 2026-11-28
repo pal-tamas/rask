@@ -116,14 +116,15 @@ public class InheritedValueObjectTests
     }
 
     [Fact]
-    public void The_read_face_of_a_derived_aggregate_shows_the_bases_values_as_the_primitives_they_hold()
+    public void The_read_face_of_a_derived_aggregate_holds_the_bases_value_objects_as_themselves()
     {
         var run = Run();
 
         var face = run.GeneratedSource("Tax_GasFilingRead");
 
-        Assert.Contains("public string? Barcode { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public string Office { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public string? Receipt { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Tax.Barcode? Barcode { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Tax.Office Office { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Tax.Office? Receipt { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Tax.Period Period { get; init; } = null!;", face, StringComparison.Ordinal);
     }
 }

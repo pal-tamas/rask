@@ -10,12 +10,9 @@ Rask.Caching.CacheEntry.Value.get -> byte[]!
 Rask.Caching.CacheEntryConfiguration
 Rask.Caching.CacheEntryConfiguration.CacheEntryConfiguration() -> void
 Rask.Caching.CacheEntryRead
-Rask.Caching.CacheEntryRead.AbsoluteExpiration.get -> System.DateTime?
 Rask.Caching.CacheEntryRead.AbsoluteExpiration.init -> void
 Rask.Caching.CacheEntryRead.CacheEntryRead() -> void
-Rask.Caching.CacheEntryRead.CreatedAt.get -> System.DateTime
 Rask.Caching.CacheEntryRead.CreatedAt.init -> void
-Rask.Caching.CacheEntryRead.ExpiresAt.get -> System.DateTime
 Rask.Caching.CacheEntryRead.ExpiresAt.init -> void
 Rask.Caching.CacheEntryRead.Id.get -> System.Guid
 Rask.Caching.CacheEntryRead.Id.init -> void
@@ -23,7 +20,6 @@ Rask.Caching.CacheEntryRead.Key.get -> string!
 Rask.Caching.CacheEntryRead.Key.init -> void
 Rask.Caching.CacheEntryRead.SlidingSeconds.get -> double?
 Rask.Caching.CacheEntryRead.SlidingSeconds.init -> void
-Rask.Caching.CacheEntryRead.UpdatedAt.get -> System.DateTime
 Rask.Caching.CacheEntryRead.UpdatedAt.init -> void
 Rask.Caching.CacheEntryRead.Value.get -> byte[]!
 Rask.Caching.CacheEntryRead.Value.init -> void
@@ -212,3 +208,7 @@ Rask.Caching.CacheTestDatabase
 Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!).Cache.get -> Rask.Caching.CacheFake!
 static Rask.Caching.CacheTestDatabase.get_Cache(Rask.Data.TestDatabase! database) -> Rask.Caching.CacheFake!
+Rask.Caching.CacheEntryRead.AbsoluteExpiration.get -> Rask.Values.Timestamp?
+Rask.Caching.CacheEntryRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Caching.CacheEntryRead.ExpiresAt.get -> Rask.Values.Timestamp!
+Rask.Caching.CacheEntryRead.UpdatedAt.get -> Rask.Values.Timestamp!

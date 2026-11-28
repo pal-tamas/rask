@@ -66,7 +66,7 @@ is `partial` — a static entry per operation that runs it as one write:
 ProductId id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m));   // the factory, saved
 await Product.Reprice(id, version, UnitPrice.Create(12.50m));                             // Find(id, version) → Reprice → Save()
 
-var cheap = await Product.Where(p => p.Price < 10).OrderBy(p => p.Name);                  // the read face, in SQL
+var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
 ```
 
 A page binds a form to the operation itself — its fields are the parameters, checked by `UnitPrice`'s rule and by
@@ -100,8 +100,9 @@ public async Task A_discontinued_product_keeps_its_price()
 `TestDatabase.Start()` is a SQLite database in memory for this test alone (`TestDatabase.Start<AppDbContext>()` for an
 app with a context of its own), so tests run side by side; [testing a model](#testing-a-model) has the rest.
 
-Note `p.Price < 10`: the read face is **primitives**, so a one-value value object is the value it holds, and a value
-object of several values arrives as the columns it is stored in ([the read face](data.md#what-the-read-face-is)).
+Note `p.Price.Value < 10`: the read face holds **the value objects the aggregate holds** — `p.Price` is the
+`UnitPrice` itself, and a value object of several values is itself too — and a query reads what one holds straight
+from its column ([the read face](data.md#what-the-read-face-is)).
 
 **Generated, never reflected.** A source generator finds every aggregate at build time and hands it to
 `RaskAppDbContext`; no assembly is scanned and no method is found by name, so a trimmed publish cannot quietly drop
@@ -361,8 +362,7 @@ it keeps EF Core's default.
 
 **An optional complex value is null when its row has none.** `public Opening? Start { get; private set; }` is an EF
 Core optional complex property: every column under it is nullable, a row with no opening holds `NULL` in all of
-them and loads `Start` as `null`, and the read face's `StartDate` and `StartQuantity` are `DateTime?` and
-`decimal?` however `Opening`'s own members are declared. When a member is not nullable, that one column tells a
+them and loads `Start` as `null`, and the read face's `Start` is the same `Opening?`, `null` for such a row. When a member is not nullable, that one column tells a
 row with an opening from one without. **When every member is optional** — `Opening(DateTime? Date, decimal? Quantity)`
 held as `Opening?`, the shape a legacy table with two nullable columns has — every column `NULL` is none: a row
 holding only a date, or only a quantity, loads as that `Opening`, a row holding neither loads as `null`, and
@@ -407,9 +407,8 @@ public static void Configure(EntityTypeBuilder<DeliveryNote> b) =>
 ```
 
 `{Member}` is each member of the value object; a value object nested inside it keeps EF Core's naming below the
-pattern (`ReadingKm_Value`). The read face follows the same names — `DeliveryNote.Where(n => n.StartKm >= 100)`, not
-`KmStart` — because the generator reads the call from `Configure`, so write it there with the pattern as a constant
-(a pattern that makes no C# name, `"Km {Member}"`, names the columns only and leaves the face's `KmStart`). A
+pattern (`ReadingKm_Value`). The read face holds the value object itself and reads it from the same columns —
+`DeliveryNote.Where(n => n.Km.Start >= 100)` — because it mirrors what the write model decided. A
 pattern without `{Member}`, or a member that is not a value object of several members, throws as the model is built.
 The form model is unchanged: `Km.Start` and `Km.End`.
 
@@ -496,7 +495,7 @@ public Grade? Rank { get; private set; }          // nullable column Rank,     f
 ```
 
 An empty field is stored as `NULL` and is not put to the rule; a filled one is asked `Percent`'s rules by the form
-and by `Create`/`Update`, and the read face shows `decimal? Discount`. A value object that checks a rule is a
+and by `Create`/`Update`, and the read face holds `Percent? Discount`. A value object that checks a rule is a
 `sealed record`: a struct has a `default` that no constructor checked, so `Grade` holds no rule. A nullable struct of **several**
 values (`Money?` over a `record struct`) is not unwrapped: the form model carries the struct as it is, and its
 mapping is yours to write in `Configure`.
@@ -523,8 +522,8 @@ a text) is generated `IComparable` with `<`, `>`, `<=` and `>=` against its own 
 sorts too, in the database and in a list:
 
 ```csharp
-// on the read face the value IS the primitive
-await Customer.Where(c => c.Email.StartsWith("ada@")).OrderBy(c => c.Email);
+// on the read face the value object is itself, and its value reads the column as it does here
+await Customer.Where(c => c.Email.Value.StartsWith("ada@")).OrderBy(c => c.Email);
 
 // on the write model (plain EF Core over the aggregate) the value inside translates…
 await db.Set<Transaction>().Where(t => t.Quantity.Value > 0).SumAsync(t => t.Quantity.Value, ct);
@@ -660,8 +659,8 @@ at model build. Ids that need no converter — `Guid`, `int`, `long`, `string` �
 
 **On the read face** a column of a type some entity is keyed by keeps that type, nullable as declared: an order line's
 `ProductId Product` reads back as a `ProductId`, and a `ProductId? ProductId` as a `ProductId?` beside its inferred
-`Product` navigation ([what the face holds](data.md#what-the-read-face-is)). A one-value type no entity is keyed by reads as
-the value it holds, like any other one-value value object.
+`Product` navigation ([what the face holds](data.md#what-the-read-face-is)). A one-value type no entity is keyed by is
+kept as itself too, like every value object — only it is no reference, so it gets no navigation.
 
 ### Choosing the key: a typed id over a `Guid`
 
@@ -1342,7 +1341,7 @@ nullable member is a `NULL` column while it holds nothing. It is EF Core's own J
 on SQLite, `nvarchar(max)` (or `json`) on SQL Server and `jsonb` on PostgreSQL, a filter on what is inside runs in
 the database on all three (`Tenant.Where(t => t.LocalWell!.Provider == provider)`, `….Tanks.Any(p => p.DbId == id)`),
 and the conformance suite proves it on each (`JsonValueParityTests`). `b.Json(…)` on a collection of value objects
-renames its JSON column. The read face leaves a value object kept as JSON out; read it through the aggregate.
+renames its JSON column. The read face holds a value object kept as JSON as itself, on the same column.
 
 EF Core builds a value object that holds another, or a list, through its members rather than its constructor — so
 such a holder has a private parameterless constructor and `private init` members, as above.

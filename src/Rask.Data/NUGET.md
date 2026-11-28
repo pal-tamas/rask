@@ -15,8 +15,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with
   nothing declared; mapping rules live in a plain `public static void Configure(EntityTypeBuilder<T>)` on the type.
 - **Queries off the type, rows from a generated read face**: `Product.Where(...)`, `Product.Count()`,
-  `Product.Search(text)`, `Product.AsQueryable()` return `ProductRead` rows — primitives plus the joins its ids
-  imply. C# 14 static extension members, so an aggregate that compiles today has them.
+  `Product.Search(text)`, `Product.AsQueryable()` return `ProductRead` rows — its columns and value objects, as the
+  aggregate holds them, plus the joins its ids imply. C# 14 static extension members, so an aggregate that compiles today has them.
   **Every read is untracked and opens and disposes its own context**, which is what makes them safe on a
   page that lives as long as a browser's socket. `AsQueryable()` is a standard `IQueryable<T>` that opens a
   context per execution: hand it to a data grid and it sorts and pages in the database.

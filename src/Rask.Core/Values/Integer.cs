@@ -64,6 +64,12 @@ public abstract record Integer : Value
         }
     }
 
+    /// <summary>The number it holds, as the base keeps it — whatever width the derived record declares its <c>Value</c> in.</summary>
+    internal long Whole => _number;
+
+    /// <inheritdoc />
+    private protected sealed override IConvertible Held => _number;
+
     /// <summary>The number it holds, written culture-invariant: a value's text, not its display (that is the UI's).</summary>
     /// <returns>The number as text.</returns>
     public sealed override string ToString() => _number.ToString(CultureInfo.InvariantCulture);

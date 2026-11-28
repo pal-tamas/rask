@@ -75,7 +75,6 @@ Rask.Storage.StoredFile.TenantId.get -> System.Guid?
 Rask.Storage.StoredFileRead
 Rask.Storage.StoredFileRead.ContentType.get -> string!
 Rask.Storage.StoredFileRead.ContentType.init -> void
-Rask.Storage.StoredFileRead.CreatedAt.get -> System.DateTime
 Rask.Storage.StoredFileRead.CreatedAt.init -> void
 Rask.Storage.StoredFileRead.Id.get -> System.Guid
 Rask.Storage.StoredFileRead.Id.init -> void
@@ -92,7 +91,6 @@ Rask.Storage.StoredFileRead.Sha256.init -> void
 Rask.Storage.StoredFileRead.Size.get -> long
 Rask.Storage.StoredFileRead.Size.init -> void
 Rask.Storage.StoredFileRead.StoredFileRead() -> void
-Rask.Storage.StoredFileRead.UpdatedAt.get -> System.DateTime
 Rask.Storage.StoredFileRead.UpdatedAt.init -> void
 Rask.Storage.StoredFileReadAccess
 Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!)
@@ -275,3 +273,5 @@ Rask.Storage.FilesTestDatabase
 Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!).Files.get -> Rask.Storage.FilesFake!
 static Rask.Storage.FilesTestDatabase.get_Files(Rask.Data.TestDatabase! database) -> Rask.Storage.FilesFake!
+Rask.Storage.StoredFileRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Storage.StoredFileRead.UpdatedAt.get -> Rask.Values.Timestamp!
