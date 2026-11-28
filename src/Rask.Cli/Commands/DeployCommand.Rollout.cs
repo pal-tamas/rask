@@ -295,9 +295,16 @@ internal sealed partial class DeployCommand
                 ConsoleStyle.Warning);
         }
 
+        // The old container is stopped next, and what it runs with it: never uninterruptible work, which is waited out first.
+        var deploying = fallBack && string.Equals(tag, CurrentTag, StringComparison.Ordinal);
+        if (deploying && !await WaitOutWorkAsync(host, slug, domain: null, env, slug, cancellationToken).ConfigureAwait(false))
+        {
+            return 1;
+        }
+
         // Port mode stops the old container first anyway; what an exclusive migration changes is the way back — once it
         // has run, `:previous` would misread the rewritten rows, so a failed start is not rolled back onto it.
-        var exclusive = fallBack && string.Equals(tag, CurrentTag, StringComparison.Ordinal)
+        var exclusive = deploying
             ? await StoppingForExclusiveAsync(host, slug, domain: null, env, tag, cancellationToken).ConfigureAwait(false)
             : [];
         Task<int> FailedStart(string reason) => exclusive.Count > 0
@@ -463,16 +470,14 @@ internal sealed partial class DeployCommand
         // Which proxy this deploy needs — decided before anything starts, so a wildcard nobody can prove fails here
         // rather than after the new container is up.
         var proxy = await PlanProxyAsync(slug, domain, redirects, apps, await proxyLabel.ConfigureAwait(false), dns, dnsEnvFile).ConfigureAwait(false);
-        if (proxy is null)
-        {
-            return 1;
-        }
-
         var current = apps.FirstOrDefault(a => string.Equals(a.App, slug, StringComparison.Ordinal)).Color;
         var newColor = NextColor(string.IsNullOrEmpty(current) ? null : current);
         var newContainer = $"{slug}-{newColor}";
 
-        if (!await EnsureNetworkAsync(host, slug, await network.ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
+        // Then the network, and the running colour's uninterruptible work waited out before anything of it is stopped or switched.
+        if (proxy is null
+            || !await EnsureNetworkAsync(host, slug, await network.ConfigureAwait(false), cancellationToken).ConfigureAwait(false)
+            || !await WaitOutColourWorkAsync(host, slug, domain, env, tag, current, cancellationToken).ConfigureAwait(false))
         {
             return 1;
         }

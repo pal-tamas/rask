@@ -41,14 +41,14 @@ internal sealed partial class DeployCommand
         }
 
         // Everything below changes what would be deployed, which none of these verbs do.
-        if (Array.Find(["domain", "redirect", "dns", "dns-env-file", "port", "container-port", "dockerfile", "health-path"], name => parsed.Option(name) is not null || parsed.MultiOption(name).Count > 0)
+        if (Array.Find(["domain", "redirect", "dns", "dns-env-file", "port", "container-port", "dockerfile", "health-path", "wait-for-work"], name => parsed.Option(name) is not null || parsed.MultiOption(name).Count > 0)
             is { } option)
         {
             error = $"--{option} doesn't apply to `rask deploy {action}` — it operates on what's already deployed.";
             return false;
         }
 
-        if (Array.Find(["github-actions", "dry-run", "setup-host", "no-prune"], parsed.HasFlag) is { } flag)
+        if (Array.Find(["github-actions", "dry-run", "setup-host", "no-prune", "force"], parsed.HasFlag) is { } flag)
         {
             error = $"--{flag} doesn't apply to `rask deploy {action}`.";
             return false;

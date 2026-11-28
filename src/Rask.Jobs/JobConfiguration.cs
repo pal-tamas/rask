@@ -105,5 +105,8 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(x => x.Outcome);
         builder.Property(x => x.Detail).HasMaxLength(JobNotice.MaxDetail);
         builder.HasIndex(x => new { x.TenantId, x.ProcessedAt });
+
+        // What a deploy waits out (.Uninterruptible()): defaulted, so a host from before it inserts rows a deploy may cut.
+        builder.Property(x => x.Uninterruptible).HasDefaultValue(false);
     }
 }

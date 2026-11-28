@@ -928,6 +928,8 @@ writable `/data`; a custom Dockerfile needs `RUN mkdir -p /data && chown $APP_UI
 | `--env KEY=VALUE` · `--env-file <path>` | Runtime environment for the app container (repeat `--env`). |
 | `--health-path <path>` | The path the readiness probe hits before switching traffic (default `/health`). Remembered in `.rask/deploy.json`. |
 | `--no-health-check` | Gate only on the container running (skip the HTTP probe) — for apps without a health endpoint. Remembered. |
+| `--wait-for-work <minutes>` | How long to wait for the running version's [uninterruptible jobs](jobs.md#work-a-deploy-must-not-cut-uninterruptible) to end before stopping or switching it (default 30; `1h`, `90s` work too; `0` asks once). Past it the deploy changes nothing and exits 1. Remembered as `"waitForWork"`. |
+| `--force` | Deploy even while uninterruptible jobs run — they are cut, and named. Not remembered. |
 | `--no-prune` | Skip this deploy's clean-up of old images and build cache (not remembered). `rask host clean` runs it when you choose. |
 | `--github-actions` | Write `.github/workflows/deploy.yml` (deploy main once CI passes) and print how to make its deploy-only key and set the secrets. Touches no host. |
 | `--dry-run` | Print the exact docker commands without running them. |
