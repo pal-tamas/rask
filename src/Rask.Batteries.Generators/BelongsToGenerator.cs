@@ -34,8 +34,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         description: "public partial BelongsTo<Vehicle>? Vehicle { get; } on a partial entity is completed with the stored "
                      + "VehicleId, of Vehicle's key type, and maps it as a relationship that never cascades. That needs a "
                      + "partial property and class Rask can add to, an aggregate to refer to that is neither the tenant "
-                     + "nor the root holding this row, a free name for the key, and no form model, which does not carry "
-                     + "a reference yet.",
+                     + "nor the root holding this row, and a free name for the key. A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 
     /// <inheritdoc />
@@ -126,7 +125,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             if (generated.Count > 0)
             {
                 context.AddSource(
-                    entity.Key.Replace("global::", "") + ".BelongsTo.g.cs",
+                    entity.Key.Replace("global::", "") + BelongsToShape.GeneratedFileSuffix,
                     SourceText.From(Render(generated), Encoding.UTF8));
             }
         }

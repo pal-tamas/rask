@@ -214,7 +214,6 @@ public class BelongsToGeneratorTests
     [Theory]
     [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Vehicle>", "'Fueling' is not partial")]
     [InlineData("public sealed partial class Fueling", "BelongsTo<Vehicle>", "'Fueling' is no entity")]
-    [InlineData("public sealed partial class Fueling : Aggregate<Guid>, IHasForm", "BelongsTo<Vehicle>", "'Fueling' has a form, which does not carry a BelongsTo yet")]
     [InlineData("public sealed partial class Fueling : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which IBelongsTo<Depot> keeps")]
     [InlineData("public sealed partial class Fueling : Aggregate<Guid>", "BelongsTo<Nozzle>", "'Nozzle' is a child of another aggregate")]
     public void A_reference_its_type_or_target_cannot_carry_is_RASK194(string declaration, string type, string reason)

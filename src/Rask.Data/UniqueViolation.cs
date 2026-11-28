@@ -174,7 +174,7 @@ internal static class UniqueViolation
     // A member of a complex property is the form's `Km.Start`, not its bare `Start`.
     private static string PathOf(IReadOnlyPropertyBase property)
     {
-        var path = new List<string> { property.Name };
+        var path = new List<string> { BelongsToRelationships.FieldOf(property) };
         for (var type = property.DeclaringType; type is IReadOnlyComplexType complex; type = complex.ComplexProperty.DeclaringType)
         {
             path.Insert(0, complex.ComplexProperty.Name);

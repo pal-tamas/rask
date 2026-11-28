@@ -300,18 +300,8 @@ internal static class GeneratedModelShape
         TryGetIdType(entity, out var idType);
 
         var valueObjects = new ValueObjectCollector(ModelName(entity));
-        var members = new List<ModelMember>();
+        var members = MembersOf(entity, valueObjects, cancellationToken);
         var key = AggregateShape.KeyProperty(entity);
-
-        foreach (var property in Properties(entity))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (DescribeMember(property, valueObjects) is { } member)
-            {
-                members.Add(member);
-            }
-        }
 
         // The one framework column a form carries: the aggregate's Version, read into the model and sent back so a
         // stale save is refused. CreatedAt, UpdatedAt and DeletedAt are the framework's and never on the model.
@@ -669,6 +659,73 @@ internal static class GeneratedModelShape
         return new ModelMember(
             property, ModelMemberRole.Value, write, valueObjects.Of(property.Type, 0, ImmutableHashSet<string>.Empty));
     }
+
+    // The plain members, in declaration order. A BelongsTo is carried as the id it holds, under its own name; the key
+    // generated beside it, where a compilation can see it (an aggregate compiled into a referenced assembly), is that
+    // same member and is not carried twice.
+    private static List<ModelMember> MembersOf(
+        INamedTypeSymbol entity, ValueObjectCollector valueObjects, CancellationToken cancellationToken)
+    {
+        var members = new List<ModelMember>();
+        var references = ReferencesOf(entity);
+        var keys = new HashSet<string>(references.Values.Select(static r => r.Stored), StringComparer.Ordinal);
+
+        foreach (var property in Properties(entity))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (references.TryGetValue(property.Name, out var reference))
+            {
+                members.Add(reference);
+            }
+            else if (!BelongsToShape.Is(property) && !keys.Contains(property.Name) &&
+                     DescribeMember(property, valueObjects) is { } member)
+            {
+                members.Add(member);
+            }
+        }
+
+        return members;
+    }
+
+    // Every BelongsTo the model carries, by the reference's name: one Rask completes, so its key exists to be read and
+    // written. One RASK194 refuses has no key, and the model leaves it out rather than add errors to that one.
+    private static Dictionary<string, ModelMember> ReferencesOf(INamedTypeSymbol entity)
+    {
+        var references = new Dictionary<string, ModelMember>(StringComparer.Ordinal);
+        foreach (var property in BelongsToShape.Of(entity))
+        {
+            if (ReferenceOf(entity, property) is { } reference)
+            {
+                references[property.Name] = reference;
+            }
+        }
+
+        return references;
+    }
+
+    private static ModelMember? ReferenceOf(INamedTypeSymbol entity, IPropertySymbol property)
+    {
+        if (property.DeclaredAccessibility != Accessibility.Public ||
+            !IsNameableFromGeneratedCode(property.ContainingType) ||
+            BelongsToShape.KeyTypeOf(property) is not { } key ||
+            Refused(property))
+        {
+            return null;
+        }
+
+        // The key is generated with a private setter. Invisible to a generator beside it, it is written by that setter —
+        // compiled into a referenced assembly, it is a symbol and says so itself.
+        var stored = Properties(entity).FirstOrDefault(p => string.Equals(p.Name, BelongsToShape.KeyName(property), StringComparison.Ordinal));
+        var write = stored is null ? ModelWriteKind.Setter : WriteKindOf(stored);
+        return write is { } kind ? ModelMember.Reference(property, key, kind) : null;
+    }
+
+    // What RASK194 refuses, asked of the declaration where there is one: a reference compiled elsewhere was completed there.
+    private static bool Refused(IPropertySymbol property) =>
+        property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault()
+            is { } declaration &&
+        BelongsToShape.ProblemsOf(property, declaration).Count > 0;
 
     // Aggregate<TId>.Version as the aggregate inherits it.
     private static IPropertySymbol? VersionProperty(INamedTypeSymbol entity)

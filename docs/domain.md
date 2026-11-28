@@ -822,9 +822,21 @@ navigation and making the class `partial`.
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is not `partial … { get; }`,
 on a class that is not `partial` or is no entity; to something that is not an aggregate (a child is reached through its
 root, or by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child —
-to the root that holds it, which reaches it already; a key name the entity already uses; and on an aggregate with a
-generated [form model](#a-form-model-for-data-shaped-aggregates), which does not carry a reference yet: write the id
-through an operation (`Form.For(Fueling.Assign, id)`) instead.
+to the root that holds it, which reaches it already; and a key name the entity already uses.
+
+**On a form it is the id it holds.** An aggregate that says `IHasForm` carries `BelongsTo<Vehicle>? Vehicle` on its
+[form model](#what-the-model-carries) as `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a
+[typed id](#what-the-model-carries) is — so a picker binds it with nothing in between:
+
+```csharp
+Ui.Select.Bind(() => model.Vehicle).Choices(Vehicle.Choices(v => v.Plate))
+```
+
+`ToModel()` fills it from `VehicleId`, and the save writes it back through `VehicleId` — the key, never an object. A
+required reference (`BelongsTo<Driver> FilledBy`) is a required field with the same message as any other, and a
+`new FuelingModel()` starts with nothing picked (never the key type's default, an id no row has); an optional one left
+empty clears the key. A query string parses it through the key's own `IParsable`, and a check the store asks as the
+field is left — a unique rule over the key, or a tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
 ## Children
 
@@ -2399,6 +2411,10 @@ generated one stays reachable as `ProductModelExtensions.Create(…)` for an ove
   is `CompanyId? Company` on the model, never the `int?` it holds, so `Ui.Select.Bind(() => m.Company).Choices(Company.Choices(c
   => c.Name))` binds it with nothing in between, a query string parses it through its own `IParsable`, and the save hands
   it to the aggregate as it is. A list of them (`List<TagId>`) stays a list of them. A non-nullable one is still required.
+- **A `BelongsTo` as the id it holds:** `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model — the
+  vehicle's key type, under the reference's name — filled from the generated `VehicleId` and written back through it, so
+  a `Ui.Select` or a paged picker over `Vehicle.Choices(…)` binds it directly. A required one is a required field
+  ([`BelongsTo`](#another-aggregate-belongsto)).
 - **Children keyed by several columns:** a link table as a list of ids (`List<int> ActivityIds`), a row with fields of
   its own as a list of rows (`List<CompanyColumnModel> Columns`) — see
   [Link tables and child rows on the form](#link-tables-and-child-rows-on-the-form).

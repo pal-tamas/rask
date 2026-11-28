@@ -519,7 +519,8 @@ internal static class WireShape
 
             foreach (var member in shape.Members)
             {
-                var wire = ClassifyModelMember(member.Property.Type, member.ValueObject, modelFqn, stack, compilation, unwrapValues);
+                // A BelongsTo travels as the id it holds, which is what the model declares it as.
+                var wire = ClassifyModelMember(member.Type, member.ValueObject, modelFqn, stack, compilation, unwrapValues);
 
                 if (wire.Kind == WireKind.Unsupported)
                 {
