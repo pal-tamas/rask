@@ -12,9 +12,13 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         In the migration it is a <see cref="SqlOperation" /> whose SQL is a comment naming the column — what
-///         <c>dotnet ef migrations add</c> writes as <c>migrationBuilder.Sql("-- Rask: …")</c>. The provider's Rask migration
-///         SQL generator turns it into the <c>UPDATE</c> as the migration applies, with the app's zone (<c>Clock.Zone</c>)
-///         as it is then, so the rows are rewritten in the migration's own transaction, once, with its history row.
+///         <c>dotnet ef migrations add</c> writes as <c>migrationBuilder.Sql("-- Rask: …")</c>. The ZONE the column's
+///         wall clock was kept in is fixed into it as the migration is ADDED — <c>Clock.Zone</c> then,
+///         <c>[dbo].[fuelings].[at].[Europe/Budapest]</c> — so applying it never depends on the zone of the process that
+///         applies it: <c>TZ=UTC dotnet ef migrations script</c> writes the same <c>UPDATE</c>s as a Budapest laptop. The
+///         provider's Rask migration SQL generator turns it into the <c>UPDATE</c> as the migration applies, so the rows are
+///         rewritten in the migration's own transaction, once, with its history row. An app whose configured zone
+///         (<c>AddRask(timeZone: …)</c>) is not the migration's is refused rather than rewritten in the wrong one.
 ///     </para>
 ///     <para>
 ///         The rule is the one a <c>Moment</c> follows: a wall time the clock showed twice is
@@ -34,24 +38,67 @@ internal static class MomentsInUtc
     // column that now holds UTC, so `rask db pending` marks the migration exclusive.
     private const string Prefix = "-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: ";
 
-    /// <summary>The step that rewrites one column, as it sits in a migration.</summary>
-    internal static SqlOperation Rewriting(string table, string? schema, string column) =>
-        new() { Sql = Prefix + Quoted(schema ?? "") + "." + Quoted(table) + "." + Quoted(column) };
+    /// <summary>The step that rewrites one column from the wall clock of <paramref name="zone" />, as it sits in a migration.</summary>
+    internal static SqlOperation Rewriting(string table, string? schema, string column, TimeZoneInfo zone) =>
+        new() { Sql = Prefix + Quoted(schema ?? "") + "." + Quoted(table) + "." + Quoted(column) + "." + Quoted(zone.Id) };
 
-    /// <summary>The column <paramref name="operation" /> rewrites, or null for any other operation.</summary>
-    internal static (string Table, string? Schema, string Column)? Of(MigrationOperation operation)
+    /// <summary>
+    ///     The column <paramref name="operation" /> rewrites and the id of the zone its wall clock was kept in — null for a
+    ///     step written before the zone was fixed into it — or null for any other operation.
+    /// </summary>
+    internal static (string Table, string? Schema, string Column, string? Zone)? Of(MigrationOperation operation)
     {
         if (operation is not SqlOperation { Sql: { } sql } || !sql.StartsWith(Prefix, StringComparison.Ordinal))
         {
             return null;
         }
 
-        if (Unquoted(sql[Prefix.Length..]) is not [var schema, var table, var column])
+        return Unquoted(sql[Prefix.Length..]) switch
         {
-            return null;
+            [var schema, var table, var column] => (table, schema.Length == 0 ? null : schema, column, null),
+            [var schema, var table, var column, var zone] => (table, schema.Length == 0 ? null : schema, column, zone),
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    ///     The zone a rewrite reads its column's wall clock in: the one fixed into the migration, never the applying
+    ///     process's own.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The app names a zone (<c>AddRask(timeZone: …)</c>) other than the migration's; or the step names none (it was
+    ///     added before Rask fixed the zone into it) and the app names none either, so only the machine's zone is left.
+    /// </exception>
+    internal static TimeZoneInfo ZoneOf(string? id, string table, string column)
+    {
+        var configured = AmbientClock.ConfiguredZone;
+        if (id is null)
+        {
+            return configured ?? (Clock.Zone is var current && current.BaseUtcOffset == TimeSpan.Zero && !current.SupportsDaylightSavingTime
+                ? throw new InvalidOperationException(
+                    $"The migration rewriting {table}.{column} from the wall clock to UTC names no zone (it was added before Rask "
+                    + "wrote the zone into it), and the app names none: only this machine's UTC is left, which would rewrite "
+                    + "nothing. Name the app's zone — AddRask(timeZone: \"Europe/Budapest\"), c.TimeZone on a RaskApp — or add the "
+                    + "migration again with this Rask.")
+                : current);
         }
 
-        return (table, schema.Length == 0 ? null : schema, column);
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
+        {
+            throw new InvalidOperationException(
+                $"The migration rewriting {table}.{column} from the wall clock to UTC was added in the zone '{id}', which this "
+                + "machine does not know. A container image needs its tzdata package.");
+        }
+
+        if (configured is not null && !configured.HasSameRules(zone))
+        {
+            throw new InvalidOperationException(
+                $"The migration rewriting {table}.{column} from the wall clock to UTC was added in the zone '{id}', and the app "
+                + $"names '{configured.Id}'. Rewriting in either could be an hour or two off: add the migration again in the "
+                + "app's zone, or name the zone the rows were written in.");
+        }
+
+        return zone;
     }
 
     /// <summary>
@@ -59,7 +106,7 @@ internal static class MomentsInUtc
     ///     column — or by nothing, where it writes none.
     /// </summary>
     internal static IReadOnlyList<MigrationOperation> Written(
-        IReadOnlyList<MigrationOperation> operations, Func<string, string?, string, string?> rewrite)
+        IReadOnlyList<MigrationOperation> operations, Func<string, string?, string, TimeZoneInfo, string?> rewrite)
     {
         if (!operations.Any(static o => Of(o) is not null))
         {
@@ -73,7 +120,7 @@ internal static class MomentsInUtc
             {
                 written.Add(operation);
             }
-            else if (rewrite(column.Table, column.Schema, column.Column) is { } sql)
+            else if (rewrite(column.Table, column.Schema, column.Column, ZoneOf(column.Zone, column.Table, column.Column)) is { } sql)
             {
                 written.Add(new SqlOperation { Sql = sql });
             }
@@ -111,7 +158,7 @@ internal static class MomentsInUtc
 
             foreach (var column in table.Columns.Where(c => Marked(c) && Before(before, table, c, operations) is { } was && !Marked(was)).Select(static c => c.Name))
             {
-                yield return Rewriting(table.Name, table.Schema, column);
+                yield return Rewriting(table.Name, table.Schema, column, Clock.Zone);
             }
         }
     }

@@ -27,7 +27,7 @@ public sealed class RefuellingContext(DbContextOptions<RefuellingContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        ValueObjectColumn.Map<RefuelledAt, DateTime>(modelBuilder.Entity<Refuelling>().Property(r => r.At), v => v.Value);
+        ValueObjectColumn.Map<RefuelledAt, DateTime>(modelBuilder.Entity<Refuelling>().Property(r => r.At), v => v.Utc.UtcDateTime);
     }
 }
 
@@ -82,7 +82,7 @@ public sealed class NotedRefuellingContext(DbContextOptions<NotedRefuellingConte
         modelBuilder.Entity<NotedRefuelling>().ComplexProperty(r => r.Note, note =>
         {
             note.ToJson();
-            ValueObjectColumn.Map<RefuelledAt, DateTime>(note.Property(n => n.At), v => v.Value);
+            ValueObjectColumn.Map<RefuelledAt, DateTime>(note.Property(n => n.At), v => v.Utc.UtcDateTime);
         });
     }
 }
@@ -165,6 +165,47 @@ public sealed class MomentUtcTests
     }
 
     [Fact]
+    public void A_migration_added_in_Budapest_rewrites_in_Budapest_when_a_UTC_process_scripts_it()
+    {
+        IReadOnlyList<MigrationOperation> operations;
+        using (AmbientClock.UseZone(Budapest))
+        {
+            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
+            using var adding = new RefuellingContext(On<RefuellingContext>());
+            operations = adding.GetService<IMigrationsModelDiffer>().GetDifferences(
+                wall.GetService<IDesignTimeModel>().Model.GetRelationalModel(), adding.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+        }
+
+        using var utc = AmbientClock.UseZone(TimeZoneInfo.Utc);
+        using var today = new RefuellingContext(On<RefuellingContext>());
+        var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.Model);
+
+        Assert.Contains(Budapest.Id, operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
+        Assert.Contains(commands, c => c.CommandText.Contains("UPDATE [refuellings] SET [at] = CAST(([at] AT TIME ZONE N'Central Europe Standard Time')", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_migration_added_in_another_zone_than_the_app_names_is_refused()
+    {
+        var rewrite = MomentsInUtc.Rewriting("refuellings", null, "at", Budapest);
+        var previous = AmbientClock.ConfiguredZone;
+        AmbientClock.ConfiguredZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+        try
+        {
+            using var today = new RefuellingContext(On<RefuellingContext>());
+
+            var refused = Assert.Throws<InvalidOperationException>(() => today.GetService<IMigrationsSqlGenerator>().Generate([rewrite], today.Model));
+
+            Assert.Contains("was added in the zone 'Europe/Budapest'", refused.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredZone = previous;
+        }
+    }
+
+    [Fact]
     public void In_an_app_whose_zone_is_utc_nothing_is_rewritten()
     {
         using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc);
@@ -196,8 +237,8 @@ public sealed class MomentUtcTests
         var old = (RefuelledAt)converter.ConvertFromProvider("2026-10-25T02:30:00")!;
 
         Assert.Equal("2026-10-25T01:30:00Z", stored);
-        Assert.Equal(second.Instant, back.Instant);
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), old.Instant);
+        Assert.Equal(second.Utc, back.Utc);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), old.Utc);
         Assert.Null(at.FindAnnotation("Rask:MomentInUtc"));
     }
 

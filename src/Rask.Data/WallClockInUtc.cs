@@ -36,6 +36,12 @@ internal static class WallClockInUtc
     /// <returns>The instant, of <see cref="DateTimeKind.Utc" />.</returns>
     public static DateTime ToUtc(DateTime wall) => WallClock.ToUtc(wall, Clock.Zone);
 
+    /// <summary>The UTC instant a wall-clock time of <paramref name="zone" /> is, by the rule a <c>Moment</c> follows.</summary>
+    /// <param name="wall">The wall-clock time; a UTC one is kept as it is.</param>
+    /// <param name="zone">The zone whose clocks showed it: the one a migration was added in.</param>
+    /// <returns>The instant, of <see cref="DateTimeKind.Utc" />.</returns>
+    public static DateTime ToUtc(DateTime wall, TimeZoneInfo zone) => WallClock.ToUtc(wall, zone);
+
     /// <summary>The wall-clock time of <see cref="Clock.Zone" /> a UTC instant shows.</summary>
     /// <param name="utc">The instant, as the database hands it back.</param>
     /// <returns>The wall-clock time, of <see cref="DateTimeKind.Unspecified" />.</returns>

@@ -30,15 +30,25 @@ internal static class SqliteMoments
     internal static void Apply(SqliteConnection connection)
     {
         connection.CreateFunction<string?, string?>(ToUtc, static wall => Convert(wall, WallClockInUtc.ToUtc, Format), isDeterministic: false);
+        connection.CreateFunction<string?, string?, string?>(
+            ToUtc, static (wall, zone) => Convert(wall, at => WallClockInUtc.ToUtc(at, TimeZoneInfo.FindSystemTimeZoneById(zone!)), Format), isDeterministic: true);
         connection.CreateFunction<string?, string?>(WallDay, static utc => Convert(utc, WallClockInUtc.ToWall, "yyyy-MM-dd"), isDeterministic: false);
     }
 
     /// <summary><paramref name="operations" />, each rewrite of a column of moments written as the <c>UPDATE</c> that calls <see cref="ToUtc" />.</summary>
     internal static IReadOnlyList<MigrationOperation> Written(IReadOnlyList<MigrationOperation> operations, ISqlGenerationHelper sql) =>
-        MomentsInUtc.Written(operations, (table, schema, column) =>
+        MomentsInUtc.Written(operations, (table, schema, column, zone) =>
         {
+            if (zone.BaseUtcOffset == TimeSpan.Zero && !zone.SupportsDaylightSavingTime)
+            {
+                return null;
+            }
+
+            // The zone goes into the SQL: the rewrite reads the wall clock the migration was added in, whatever the zone
+            // of the process applying it.
             var quoted = sql.DelimitIdentifier(column);
-            return $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {quoted} = {ToUtc}({quoted}) WHERE {quoted} IS NOT NULL{sql.StatementTerminator}";
+            var named = "'" + zone.Id.Replace("'", "''", StringComparison.Ordinal) + "'";
+            return $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {quoted} = {ToUtc}({quoted}, {named}) WHERE {quoted} IS NOT NULL{sql.StatementTerminator}";
         });
 
     // Text a function cannot read is handed back as it is: a collation or function runs inside SQLite, where a managed
