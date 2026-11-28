@@ -42,6 +42,12 @@ internal static class ReadColumnMirror
 
         Conversion(face, source);
 
+        // The mark a column keeping a moment as UTC carries, which a provider reads a moment's day off (SQL Server's).
+        if (source.FindAnnotation(MomentsInUtc.Annotation) is { Value: { } utc })
+        {
+            face.SetAnnotation(MomentsInUtc.Annotation, utc);
+        }
+
         if (source.GetMaxLength() is { } maxLength)
         {
             face.SetMaxLength(maxLength);

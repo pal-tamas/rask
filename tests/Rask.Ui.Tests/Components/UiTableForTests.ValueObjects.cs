@@ -49,9 +49,13 @@ public partial class UiTableForTests
         var filled = FilledOn.Create(new DateOnly(2026, 3, 14));
         var name = TankName.Create("Main");
 
+        var fueled = FueledAt.Create(new DateTime(2026, 3, 14, 9, 30, 0));
+
         var converted = (Convert.ToDecimal(size, null), Convert.ToDateTime(filled, null), Convert.ToString(name, null), ((IConvertible)size).GetTypeCode());
+        var wall = Convert.ToDateTime(fueled, null);
 
         Assert.Equal((24000m, new DateTime(2026, 3, 14), "Main", TypeCode.Int64), converted);
+        Assert.Equal((new DateTime(2026, 3, 14, 9, 30, 0), DateTimeKind.Unspecified), (wall, wall.Kind));
     }
 
     private sealed class TankFace

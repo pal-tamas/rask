@@ -62,7 +62,10 @@ public sealed class FuelboatTrip : Aggregate<Guid>
 /// </summary>
 public static class ReadFaceColumns
 {
-    /// <summary>Every column a read face of <paramref name="read" /> reads that its table does not have as written.</summary>
+    /// <summary>
+    ///     Every column a read face of <paramref name="read" /> reads that its table does not have as written — of each table
+    ///     both models map (a face of an entity the write context does not hold reads nothing).
+    /// </summary>
     public static IReadOnlyList<string> Differences(DbContext write, DbContext read)
     {
         var written = write.GetService<IDesignTimeModel>().Model.GetRelationalModel();
@@ -70,7 +73,7 @@ public static class ReadFaceColumns
 
         return
         [
-            .. faced.Tables.SelectMany(table => table.Columns.Select(column => (Read: Of(column), Written: WrittenAs(written, table, column), Name: $"{table.Name}.{column.Name}")))
+            .. faced.Tables.Where(table => written.FindTable(table.Name, table.Schema) is not null).SelectMany(table => table.Columns.Select(column => (Read: Of(column), Written: WrittenAs(written, table, column), Name: $"{table.Name}.{column.Name}")))
                 .Where(static c => c.Read != c.Written)
                 .Select(static c => $"{c.Name}: read {c.Read}, written {c.Written}"),
         ];

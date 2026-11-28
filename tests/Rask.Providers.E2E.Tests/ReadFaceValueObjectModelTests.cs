@@ -3,8 +3,25 @@ using Rask.Data.Tests.ReadFaces;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>The app's own context, for a read face to mirror: every aggregate this assembly declares.</summary>
-public sealed class ReadFaceAppContext(DbContextOptions<ReadFaceAppContext> options) : RaskDbContext(options);
+/// <summary>
+///     The app's own context, for a read face to mirror, holding the two aggregates these tests are about: the others of
+///     this assembly are each another test's, and one of them a bare DateTime PostgreSQL refuses by design.
+/// </summary>
+public sealed class ReadFaceAppContext(DbContextOptions<ReadFaceAppContext> options) : RaskDbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        foreach (var other in modelBuilder.Model.GetEntityTypes()
+                     .Where(static e => !e.IsOwned() && e.ClrType != typeof(Fuelboat) && e.ClrType != typeof(FuelboatTrip))
+                     .Select(static e => e.ClrType)
+                     .ToList())
+        {
+            modelBuilder.Ignore(other);
+        }
+    }
+}
 
 /// <summary>
 ///     A read face that keeps its value objects as themselves, on the two server databases and SQLite: it reads exactly

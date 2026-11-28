@@ -72,6 +72,9 @@ public abstract record Moment : Value
     /// <summary>The instant it holds, in UTC: what a database keeps, and what two moments are compared by.</summary>
     public DateTimeOffset Instant { get; }
 
+    /// <summary>What it converts as: the moment on the wall clock of <see cref="Clock.Zone" />, as a page shows it.</summary>
+    private protected sealed override IConvertible Held => WallIn(Clock.Zone);
+
     /// <summary>The day of the moment, as the calendar on the wall shows it.</summary>
     public DateOnly Day => DateOnly.FromDateTime(Value);
 
