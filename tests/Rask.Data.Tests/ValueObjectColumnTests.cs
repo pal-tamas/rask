@@ -225,20 +225,20 @@ public sealed class ValueObjectColumnTests : IDisposable
     }
 
     [Fact]
-    public async Task The_read_face_filters_and_sorts_by_the_value_as_the_primitive_it_is()
+    public async Task The_read_face_filters_and_sorts_by_the_value_object_and_the_value_it_holds()
     {
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Contact.Named("Adam", rank: 2));
         await SaveAsync(Acme, Contact.Named("Ada", rank: 9));
         await SaveAsync(Acme, Contact.Named("Bob", rank: 5));
 
-        List<string> names;
+        List<ContactName> names;
         using (Tenant.Use(Acme))
         {
-            names = await Contact.Where(c => c.Name.StartsWith("Ada") && c.Rank > 1).OrderBy(c => c.Name).Select(c => c.Name);
+            names = await Contact.Where(c => c.Name.Value.StartsWith("Ada") && c.Rank.Value > 1).OrderBy(c => c.Name).Select(c => c.Name);
         }
 
-        Assert.Equal(["Ada", "Adam"], names);
+        Assert.Equal(["Ada", "Adam"], names.Select(n => n.Value));
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class ValueObjectColumnTests : IDisposable
             await Contact.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
             await Contact.Update(id, c => c.Rename("Adeline"), cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Adeline"], await Contact.Select(c => c.Name));
+            Assert.Equal([ContactName.Create("Adeline")], await Contact.Select(c => c.Name));
         }
     }
 

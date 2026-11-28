@@ -558,7 +558,40 @@ picks the same job up a second time, however long it runs.
 > rather than waiting out its lease after a redeploy; a processor that dies mid-job releases it when the lease
 > runs out.
 
-### A job its host died with on its last attempt
+### Work a deploy must not cut: `.Uninterruptible()`
+
+Some work must never be cut in the middle — programming a fuel pump, a long download from a device that has to start
+over when the line drops. Mark it when you enqueue it:
+
+```csharp
+await Jobs.Enqueue(new AtPump(tenant, pump.Id, PumpTask.SendChips)).InLane(pump.Id).Uninterruptible();
+```
+
+`rask deploy` then asks the **running** version before it stops or switches it — `dotnet App.dll rask jobs busy`, in a
+one-off container of the running version's image, on the app's network and volume — and **waits while any marked job
+runs** (claimed, its lease still held, not yet ended), saying which:
+
+```text
+  Waiting for ta's uninterruptible work to end before it is stopped (up to 30m):
+    Ta.Features.Pumps.AtPump 0193… in lane pump-7, started 2026-11-28T09:14:03Z
+```
+
+Nothing is stopped, started or switched while it waits. Once none runs the deploy goes on; past the wait — 30 minutes,
+or `--wait-for-work <minutes>` / `"waitForWork": "1h"` in `.rask/deploy.json` — it stops with nothing changed and exits
+1, so a CI deploy fails loudly and the running version keeps serving. `--force` deploys at once and names what it cuts.
+A job that only waits its turn does not hold a deploy up — the new version runs it — and an unmarked job is the
+ordinary kind: it finishes within the [stop budget](#shutdown), or is cut and run again on the new version. Mark only
+what is long and must not restart; mark every enqueue of it — a job that enqueues its own next step (the next pistol of
+a full download) marks that one too.
+
+`rask jobs busy` exits 0 when nothing marked runs, 3 while something does (one line a job), and 1 when it could not read
+the jobs — which a deploy never takes for "nothing runs". A running version from before the command (it answers
+`Unknown command`) is deployed over as before: it could not have marked anything.
+
+Upgrading adds the `Uninterruptible` column (default false): `rask db add AddJobUninterruptible && rask db update`.
+Until the migration runs, the processor logs exactly that command.
+
+
 
 The claim counts an attempt before the handler runs, so a job that takes its host down every time still reaches
 `MaxAttempts` instead of looping for ever. But the host that died on the **last** attempt wrote nothing, and nobody

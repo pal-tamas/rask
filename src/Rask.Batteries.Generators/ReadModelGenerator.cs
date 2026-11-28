@@ -567,7 +567,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     {
         foreach (var member in shape.Members)
         {
-            s.Append("    /// <summary>The <c>").Append(member.ColumnName).AppendLine("</c> column.</summary>");
+            s.Append("    /// <summary>The <c>").Append(member.ColumnName)
+                .AppendLine(member.Whole ? "</c> value object, as the columns the write model maps it to.</summary>" : "</c> column.</summary>");
             if (member.Shown is { } shown)
             {
                 s.Append("    ").AppendLine(shown);
@@ -681,7 +682,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // A picker's rows (IChoiceSource), by the read face's own Id: an aggregate's, and a child's — read, as every read of
-    // a child is, through its parent's tenant and soft delete.
+    // a child is, through its parent's tenant and soft delete. Shown as a string, or as the text a value object holds.
     private static void AppendChoices(StringBuilder s, ReadShape shape, string read, string open)
     {
         if (!HasId(shape))
@@ -689,9 +690,14 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             return;
         }
 
-        var id = shape.IdTypeName;
-        var text = "global::System.Linq.Expressions.Expression<global::System.Func<" + read + ", string>> text";
-        var detail = "global::System.Linq.Expressions.Expression<global::System.Func<" + read + ", string?>>? detail = null";
+        AppendChoices(s, shape.IdTypeName, read, open, "string", "string?");
+        AppendChoices(s, shape.IdTypeName, read, open, "global::Rask.Values.Text", "global::Rask.Values.Text?");
+    }
+
+    private static void AppendChoices(StringBuilder s, string id, string read, string open, string textType, string detailType)
+    {
+        var text = "global::System.Linq.Expressions.Expression<global::System.Func<" + read + ", " + textType + ">> text";
+        var detail = "global::System.Linq.Expressions.Expression<global::System.Func<" + read + ", " + detailType + ">>? detail = null";
         var row = "global::Rask.ChoiceRow<" + id + ">";
         var source = open + ".Choices(static row => row.Id, text";
 
@@ -758,7 +764,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             s.Append("                new global::Rask.Data.ReadColumnMapping(")
                 .Append(Literal(member.Name)).Append(", ")
                 .Append(Literal(member.Path)).Append(", ")
-                .Append(Literal(member.ColumnName)).AppendLine("),");
+                .Append(Literal(member.ColumnName))
+                .Append(member.Whole ? ", whole: true" : string.Empty).AppendLine("),");
         }
 
         s.AppendLine("            ],");

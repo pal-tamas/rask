@@ -430,6 +430,25 @@ public class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntit
     }
 
     /// <summary>
+    ///     The rows as a picker's choices, shown as the text a value object holds — <c>c =&gt; c.Name</c>, a
+    ///     <c>DriverName</c> — read straight from its column.
+    /// </summary>
+    /// <typeparam name="TKey">The id's type.</typeparam>
+    /// <param name="id">The id each row stands for: <c>c =&gt; c.Id</c>.</param>
+    /// <param name="text">The value object of text a row shows and is found by: <c>c =&gt; c.Name</c>.</param>
+    /// <param name="detail">The value object of text under the words, found by too; null for none.</param>
+    /// <returns>The source, which reads nothing until it is asked.</returns>
+    /// <remarks>A plain string beside a value object is read by its own <c>.Value</c>: <c>c =&gt; c.Name.Value</c>.</remarks>
+    public IChoiceSource<TKey> Choices<TKey>(
+        Expression<Func<TEntity, TKey>> id, Expression<Func<TEntity, Text>> text, Expression<Func<TEntity, Text?>>? detail = null)
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(text);
+        return new ModelChoices<TEntity, TKey>(this, id, ChoiceTexts.Held(text), ChoiceTexts.HeldOrNone(detail));
+    }
+
+    /// <summary>
     ///     Runs <paramref name="read" /> over the query on one context of its own, which it is handed too — for reads that
     ///     ask what its model knows.
     /// </summary>

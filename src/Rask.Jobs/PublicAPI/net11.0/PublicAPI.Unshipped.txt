@@ -36,6 +36,7 @@ Rask.Background.Enqueuing.GetAwaiter() -> System.Runtime.CompilerServices.TaskAw
 Rask.Background.Enqueuing.In(System.TimeSpan delay) -> Rask.Background.Enqueuing
 Rask.Background.Enqueuing.InLane(string! lane) -> Rask.Background.Enqueuing
 Rask.Background.Enqueuing.Noticed(string! title) -> Rask.Background.Enqueuing
+Rask.Background.Enqueuing.Uninterruptible() -> Rask.Background.Enqueuing
 Rask.Background.Enqueuing.UnlessWaiting() -> Rask.Background.Enqueuing
 Rask.Background.IJob
 Rask.Background.IJobHandler<TJob>
@@ -86,9 +87,7 @@ Rask.Background.JobRead.Attempts.get -> int
 Rask.Background.JobRead.Attempts.init -> void
 Rask.Background.JobRead.ClaimToken.get -> System.Guid?
 Rask.Background.JobRead.ClaimToken.init -> void
-Rask.Background.JobRead.ClaimedUntil.get -> System.DateTimeOffset?
 Rask.Background.JobRead.ClaimedUntil.init -> void
-Rask.Background.JobRead.CreatedAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.CreatedAt.init -> void
 Rask.Background.JobRead.Done.get -> int?
 Rask.Background.JobRead.Done.init -> void
@@ -105,15 +104,12 @@ Rask.Background.JobRead.Of.get -> int?
 Rask.Background.JobRead.Of.init -> void
 Rask.Background.JobRead.Payload.get -> string!
 Rask.Background.JobRead.Payload.init -> void
-Rask.Background.JobRead.ProcessedAt.get -> System.DateTimeOffset?
 Rask.Background.JobRead.ProcessedAt.init -> void
 Rask.Background.JobRead.Progress.get -> string?
 Rask.Background.JobRead.Progress.init -> void
-Rask.Background.JobRead.RunAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.RunAt.init -> void
 Rask.Background.JobRead.Type.get -> string!
 Rask.Background.JobRead.Type.init -> void
-Rask.Background.JobRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Background.JobRead.UpdatedAt.init -> void
 Rask.Background.JobRead.UserId.get -> System.Guid?
 Rask.Background.JobRead.UserId.init -> void
@@ -195,16 +191,13 @@ Rask.Background.RecurringJobStateConfiguration
 Rask.Background.RecurringJobStateConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Background.RecurringJobState!>! builder) -> void
 Rask.Background.RecurringJobStateConfiguration.RecurringJobStateConfiguration() -> void
 Rask.Background.RecurringJobStateRead
-Rask.Background.RecurringJobStateRead.CreatedAt.get -> System.DateTimeOffset
 Rask.Background.RecurringJobStateRead.CreatedAt.init -> void
 Rask.Background.RecurringJobStateRead.Id.get -> System.Guid
 Rask.Background.RecurringJobStateRead.Id.init -> void
-Rask.Background.RecurringJobStateRead.LastEnqueuedAt.get -> System.DateTimeOffset?
 Rask.Background.RecurringJobStateRead.LastEnqueuedAt.init -> void
 Rask.Background.RecurringJobStateRead.Name.get -> string!
 Rask.Background.RecurringJobStateRead.Name.init -> void
 Rask.Background.RecurringJobStateRead.RecurringJobStateRead() -> void
-Rask.Background.RecurringJobStateRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Background.RecurringJobStateRead.UpdatedAt.init -> void
 Rask.Background.RecurringJobStateReadAccess
 Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!)
@@ -433,7 +426,6 @@ Rask.Background.JobLane.Running.init -> void
 Rask.Background.JobLane.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rask.Background.LaneJob!>!
 Rask.Background.JobLane.Waiting.init -> void
 Rask.Background.JobMetrics.Stopped(string! jobType, Rask.Background.JobStop reason) -> void
-Rask.Background.JobRead.StartedAt.get -> System.DateTimeOffset?
 Rask.Background.JobRead.StartedAt.init -> void
 Rask.Background.JobRead.Stopped.get -> Rask.Background.JobStop?
 Rask.Background.JobRead.Stopped.init -> void
@@ -499,6 +491,7 @@ Rask.Background.Job.Shared.get -> bool
 Rask.Background.Job.Batch.get -> System.Guid?
 Rask.Background.Job.Outcome.get -> Rask.Background.WorkState?
 Rask.Background.Job.Detail.get -> string?
+Rask.Background.Job.Uninterruptible.get -> bool
 Rask.Background.Enqueuing<TJob>.In(System.TimeSpan delay) -> Rask.Background.Enqueuing<TJob>
 Rask.Background.Enqueuing<TJob>.At(System.DateTimeOffset moment) -> Rask.Background.Enqueuing<TJob>
 Rask.Background.Enqueuing<TJob>.InLane(string! lane) -> Rask.Background.Enqueuing<TJob>
@@ -519,6 +512,8 @@ Rask.Background.JobRead.Outcome.get -> Rask.Background.WorkState?
 Rask.Background.JobRead.Outcome.init -> void
 Rask.Background.JobRead.Detail.get -> string?
 Rask.Background.JobRead.Detail.init -> void
+Rask.Background.JobRead.Uninterruptible.get -> bool
+Rask.Background.JobRead.Uninterruptible.init -> void
 Rask.Background.Running<TResult>.ByTenant() -> Rask.Background.Running<TResult>
 Rask.Background.Running.ByTenant() -> Rask.Background.Running
 Rask.Background.RecurringJob.RunOnFirstStart() -> Rask.Background.RecurringJob!
@@ -546,3 +541,32 @@ Rask.Background.JobsTestDatabase
 Rask.Background.JobsTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Background.JobsTestDatabase.extension(Rask.Data.TestDatabase!).Jobs.get -> Rask.Background.JobsFake!
 static Rask.Background.JobsTestDatabase.get_Jobs(Rask.Data.TestDatabase! database) -> Rask.Background.JobsFake!
+Rask.Background.JobRead.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Background.JobRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Background.JobRead.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Background.JobRead.RunAt.get -> Rask.Values.Timestamp!
+Rask.Background.JobRead.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Background.JobRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Background.RecurringJobStateRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Background.RecurringJobStateRead.LastEnqueuedAt.get -> Rask.Values.Timestamp?
+Rask.Background.RecurringJobStateRead.UpdatedAt.get -> Rask.Values.Timestamp!
+override Rask.Background.UninterruptibleRun.Equals(object? obj) -> bool
+override Rask.Background.UninterruptibleRun.GetHashCode() -> int
+override Rask.Background.UninterruptibleRun.ToString() -> string!
+Rask.Background.IUninterruptibleWork
+Rask.Background.IUninterruptibleWork.Running(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Background.UninterruptibleRun!>!>!
+Rask.Background.UninterruptibleRun
+Rask.Background.UninterruptibleRun.<Clone>$() -> Rask.Background.UninterruptibleRun!
+Rask.Background.UninterruptibleRun.Deconstruct(out System.Guid Id, out string! Type, out string? Lane, out Rask.Values.Timestamp? StartedAt) -> void
+Rask.Background.UninterruptibleRun.Equals(Rask.Background.UninterruptibleRun? other) -> bool
+Rask.Background.UninterruptibleRun.Id.get -> System.Guid
+Rask.Background.UninterruptibleRun.Id.init -> void
+Rask.Background.UninterruptibleRun.Lane.get -> string?
+Rask.Background.UninterruptibleRun.Lane.init -> void
+Rask.Background.UninterruptibleRun.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Background.UninterruptibleRun.StartedAt.init -> void
+Rask.Background.UninterruptibleRun.Type.get -> string!
+Rask.Background.UninterruptibleRun.Type.init -> void
+Rask.Background.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Timestamp? StartedAt) -> void
+static Rask.Background.UninterruptibleRun.operator !=(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool
+static Rask.Background.UninterruptibleRun.operator ==(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool

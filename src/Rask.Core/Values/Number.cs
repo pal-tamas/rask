@@ -79,6 +79,9 @@ public abstract record Number : Value
     /// <summary>The number it holds.</summary>
     public decimal Value { get; }
 
+    /// <inheritdoc />
+    private protected sealed override IConvertible Held => Value;
+
     /// <summary>The number it holds, written culture-invariant: a value's text, not its display (that is the UI's).</summary>
     /// <returns>The number as text.</returns>
     public sealed override string ToString() => Value.ToString(CultureInfo.InvariantCulture);

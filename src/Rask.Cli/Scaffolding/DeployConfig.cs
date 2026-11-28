@@ -94,6 +94,13 @@ internal sealed class DeployConfig
     public string? BuildTimeout { get; set; }
 
     /// <summary>
+    /// How long a deploy waits for the running version's uninterruptible jobs (<c>Jobs.Enqueue(job).Uninterruptible()</c>)
+    /// to end before it stops or replaces it — <c>"30m"</c> by default, written like <c>"1h"</c>, or <c>"0s"</c> not to wait.
+    /// Past it the deploy changes nothing and fails, unless <c>--force</c>. Absent unless an app needs another.
+    /// </summary>
+    public string? WaitForWork { get; set; }
+
+    /// <summary>
     /// How long the build may print nothing (default <c>15m</c>) — a download stalled inside it, or a dead connection.
     /// Raise it only for a step that is silent that long by design.
     /// </summary>

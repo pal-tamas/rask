@@ -12,7 +12,7 @@ to tables, and how one model runs on SQLite, SQL Server and PostgreSQL alike.
 **Why two faces and not one.** An aggregate is a consistency boundary, and it holds another aggregate's *id*
 and never a navigation to it — that is what stops a write crossing a boundary by accident, and
 [RASK087](diagnostics.md#rask087) enforces it. A query that reached across a boundary from the write side
-would be that border failing. So reading moves to a generated **read face** — primitives, no behaviour, not in
+would be that border failing. So reading moves to a generated **read face** — columns and value objects, no behaviour, not in
 the write context — which carries the navigations the aggregate is not allowed to have. **The border is on
 the write side only; the read side has none.**
 
@@ -55,13 +55,13 @@ There are three doors on the aggregate type, one per need:
 | change one | `Product.Find(id)` → its methods → `product.Save()` | the aggregate itself |
 | fill an edit form | `Product.Model(id)` | a `ProductModel` |
 
-A query is called on `Product`, but its rows are the generated **read face**, `ProductRead` — primitives and
-navigations, no behaviour:
+A query is called on `Product`, but its rows are the generated **read face**, `ProductRead` — its columns, its
+value objects as themselves, and navigations, no behaviour:
 
 ```csharp
 await Product.All;
 await Product.Where(p => p.Active).OrderBy(p => p.Name);
-await Product.Where(p => p.PriceAmount > 10).OrderByDescending(p => p.PriceAmount).Skip(20).Take(20);
+await Product.Where(p => p.Price.Amount > 10).OrderByDescending(p => p.Price.Amount).Skip(20).Take(20);
 await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
 await Product.IgnoreQueryFilters();                       // soft-deleted rows too
 await Product.Where(p => p.Id == id).First();             // by id — throws when there is no such row
@@ -130,20 +130,37 @@ from a form.
 | On the aggregate | On the read face |
 |---|---|
 | `string Name` | `string Name` — unchanged |
-| `Money Price` (value object) | `decimal PriceAmount`, `string PriceCurrency` — **flattened to its columns** |
+| `Money Price` (a value object of several values) | `Money Price` — **kept as itself**, on its `Price_Amount` and `Price_Currency` columns |
+| `Plate Plate`, `Litres? Litres`, `FuelingMoment Moment` (a [one-value value object](domain.md#value-objects)) | the same type, nullable as declared — **kept as itself**, on its one column |
 | `OrderStatus Status` (enum) | `OrderStatus Status` — one column, unchanged |
 | `Guid CustomerId` | `Guid CustomerId`, **and** `CustomerRead Customer` — the navigation, inferred |
 | `ProductId? ProductId` (a [typed id](domain.md#strongly-typed-ids) some entity is keyed by) | `ProductId? ProductId` — **kept typed**, nullable as declared, with its `ProductRead? Product` navigation |
 | `partial BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — the generated key — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
-| `Quantity Quantity` (a one-value value object) | `long Quantity` — the value it holds |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
 | `bool IsShipped => …` (computed) | *dropped* — no column behind it |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
-**Member names are C#-shaped; the columns are untouched.** `PriceAmount` maps to the existing `Price_Amount`
-column, so no migration is involved in any of this.
+**The face holds what the aggregate holds; the columns are untouched.** `Price` is the same complex property on the
+same `Price_Amount` and `Price_Currency` columns, `Plate` the same converted column, so no migration is involved in any of
+this. A value object kept whole as JSON (`b.Json(…)`) is its JSON column; only one holding a
+[`Secret<T>`](domain.md#secrets) is still its columns, the secret left out.
+
+A query reads a value object where the aggregate would: compared whole, ordered, or by what it holds, and every one of
+these runs in the database, on SQLite, SQL Server and PostgreSQL alike:
+
+```csharp
+await Vehicle.Where(v => v.Plate == plate);                       // compared as the value object
+await Fueling.OrderByDescending(f => f.Moment).Take(20);          // ordered by its column
+await Fueling.Where(f => f.Moment.Day == today);                  // the moment's day, on the wall clock
+await Product.Where(p => p.Price.Amount > 10 && p.Price.Currency == "EUR");
+await Driver.Where(d => d.Name.Value.StartsWith("Ko"));           // the text a Text value holds, by .Value
+await Driver.Choices(d => d.Name);                                // a picker's words: the text the value holds
+```
+
+Show one through `Format` or a `Ui.TableCell.For(() => row.Moment)` — a moment on the wall clock of `Clock.Zone`, a day,
+a number with its scale, a text as its text — and reach for `.Value` only where a protocol needs the bare value.
 
 **The navigations are inferred from the ids**, which is what gives the read side its freedom: you write the
 DDD-correct id on the aggregate and the join appears on the read face, having declared nothing. A relationship you
@@ -171,10 +188,10 @@ collide. (`CategoryId` on `Category` — the exact name of its own type — stay
 await Order
     .Where(o => o.Customer.Country == "HU"
              && o.ShippedByUser!.Name == "ada"
-             && o.TotalAmount > 100
+             && o.Total.Amount > 100
              && o.Lines.Any(l => l.Product.Sku == "ANVIL"))
     .OrderByDescending(o => o.ShippedAt)
-    .Select(o => new { o.Reference, Customer = o.Customer.Name, o.TotalAmount });
+    .Select(o => new { o.Reference, Customer = o.Customer.Name, o.Total });
 ```
 
 Four aggregates in one statement, from a write model that holds nothing but ids. An id may name another
@@ -319,7 +336,7 @@ For a shape this does not wrap — a group-by, a join, an aggregate — `Query` 
 ```csharp
 var byMonth = await Product.Query((q, ct) =>
     q.GroupBy(p => p.CreatedAt.Day.Month)
-     .Select(g => new { Month = g.Key, Total = g.Sum(p => p.PriceAmount) })
+     .Select(g => new { Month = g.Key, Total = g.Sum(p => p.Price.Amount) })
      .ToListAsync(ct));
 ```
 
@@ -409,7 +426,7 @@ and disposed after it.** So it is safe to keep in a field for as long as the pag
 [Route("/products")]
 public sealed partial class ProductsPage : Component
 {
-    private readonly IQueryable<ProductRead> _products = Product.Where(p => p.PriceAmount > 0).AsQueryable();
+    private readonly IQueryable<ProductRead> _products = Product.Where(p => p.Price.Amount > 0).AsQueryable();
     private int _page = 1;
 
     protected override Component Render() =>
@@ -420,7 +437,7 @@ public sealed partial class ProductsPage : Component
             Ui.TableRows[
                 _products.OrderBy(p => p.Name).Skip((_page - 1) * 25).Take(25).ToList().Select(p => Ui.TableRow.Key(p.Id)[
                     Ui.TableCell[p.Name],
-                    Ui.TableCell.End[$"{p.PriceAmount:C}"]
+                    Ui.TableCell.End[Format.Money(p.Price.Amount, p.Price.Currency)]
                 ])
             ]
         ];
@@ -1272,7 +1289,7 @@ instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person re
 the CLR type only: the next migration has no operation for them, and no row is rewritten. In a query they are moments
 like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Timestamp since`,
 `EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
-one — and any `Moment` member — as the UTC `DateTimeOffset` (offset 0) it is, never a wall-clock `DateTime`.
+one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
 
 ### Decimals: what each database keeps
 
@@ -1383,7 +1400,7 @@ Every mapped entity also gets an accessor on `DbContext`, beside the `Set<T>()` 
 await using var db = await contexts.CreateDbContextAsync(ct);
 
 var order = await db.Orders.FindAsync([id], ct);   // children come with it
-if (order!.TotalAmount > limit) { order.Hold(); }
+if (order!.Total.Amount > limit) { order.Hold(); }
 
 await db.SaveChangesAsync(ct);
 ```

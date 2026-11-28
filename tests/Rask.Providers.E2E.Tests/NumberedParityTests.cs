@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Providers.E2E.Tests;
 
@@ -32,11 +33,16 @@ public sealed class NumberedFueling : Aggregate<string>
 
     public void Merge() => Merged = true;
 
+    // The moment is a bare DateTime only so the numbering's ORDER BY is a plain column on every provider: stored as the UTC
+    // instant it already is, which UseRaskPostgres accepts once the column says how it is stored.
+    internal static readonly ValueConverter<DateTime, DateTime> AsUtc = new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
     internal static void Number(EntityTypeBuilder<NumberedFueling> builder)
     {
         builder.Property(f => f.Id).HasMaxLength(36);
         builder.Property(f => f.Pistol).HasMaxLength(20);
         builder.Property(f => f.FillId).HasMaxLength(36);
+        builder.Property(f => f.Moment).HasConversion(AsUtc);
         builder.HasIndex(f => new { f.Pistol, f.Moment });
         builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Moment, f.Pump, f.Id }, skip: f => f.Merged)
             .Same(f => f.FillId)
@@ -70,6 +76,7 @@ public sealed class CorrectedNumberedFueling : Aggregate<string>
         builder.Property(f => f.Pistol).HasMaxLength(20);
         builder.Property(f => f.ModifiedPistol).HasMaxLength(20);
         builder.Property(f => f.CountedAt).HasMaxLength(20);
+        builder.Property(f => f.Moment).HasConversion(NumberedFueling.AsUtc);
         builder.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
         builder.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Id });
     }

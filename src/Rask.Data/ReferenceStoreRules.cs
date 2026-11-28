@@ -34,7 +34,7 @@ internal sealed class ReferenceStoreRules<[DynamicallyAccessedMembers(DataTrimmi
         foreach (var key in ReferencedTenantCheck.KeysOf(entityType))
         {
             if (key.Properties is not [var property] ||
-                (field is not null && !string.Equals(property.Name, field, StringComparison.Ordinal)) ||
+                (field is not null && !string.Equals(BelongsToRelationships.FieldOf(property), field, StringComparison.Ordinal)) ||
                 valueOf(model, property.Name) is not { } held)
             {
                 continue;
@@ -56,7 +56,7 @@ internal sealed class ReferenceStoreRules<[DynamicallyAccessedMembers(DataTrimmi
 
             if (answer.Taken)
             {
-                (failures ??= []).Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(key), [property.Name], Source: key.GetConstraintName()));
+                (failures ??= []).Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(key), [BelongsToRelationships.FieldOf(property)], Source: key.GetConstraintName()));
             }
         }
 

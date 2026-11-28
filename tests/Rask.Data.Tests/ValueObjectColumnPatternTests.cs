@@ -99,9 +99,9 @@ public sealed class ValueObjectColumnPatternTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_read_face_filters_and_sorts_by_the_patterns_names()
+    public async Task The_read_face_holds_the_value_object_and_reads_it_from_the_patterns_columns()
     {
-        var ends = await OdometerNote.Where(n => n.StartKm >= 5).OrderBy(n => n.StartKm).Select(n => n.EndKm);
+        var ends = await OdometerNote.Where(n => n.Km.Start >= 5).OrderBy(n => n.Km.Start).Select(n => n.Km.End);
 
         Assert.Equal([9, 180], ends);
     }

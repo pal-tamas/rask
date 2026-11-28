@@ -145,18 +145,15 @@ Rask.WebPush.PushSubscriber.UserId.get -> System.Guid?
 Rask.WebPush.PushSubscriberRead
 Rask.WebPush.PushSubscriberRead.Auth.get -> string!
 Rask.WebPush.PushSubscriberRead.Auth.init -> void
-Rask.WebPush.PushSubscriberRead.CreatedAt.get -> System.DateTimeOffset
 Rask.WebPush.PushSubscriberRead.CreatedAt.init -> void
 Rask.WebPush.PushSubscriberRead.Endpoint.get -> string!
 Rask.WebPush.PushSubscriberRead.Endpoint.init -> void
-Rask.WebPush.PushSubscriberRead.ExpiresAt.get -> System.DateTimeOffset?
 Rask.WebPush.PushSubscriberRead.ExpiresAt.init -> void
 Rask.WebPush.PushSubscriberRead.Id.get -> System.Guid
 Rask.WebPush.PushSubscriberRead.Id.init -> void
 Rask.WebPush.PushSubscriberRead.P256dh.get -> string!
 Rask.WebPush.PushSubscriberRead.P256dh.init -> void
 Rask.WebPush.PushSubscriberRead.PushSubscriberRead() -> void
-Rask.WebPush.PushSubscriberRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.WebPush.PushSubscriberRead.UpdatedAt.init -> void
 Rask.WebPush.PushSubscriberRead.UserId.get -> System.Guid?
 Rask.WebPush.PushSubscriberRead.UserId.init -> void
@@ -284,3 +281,6 @@ Rask.WebPush.PushTestDatabase
 Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!).Push.get -> Rask.WebPush.PushFake!
 static Rask.WebPush.PushTestDatabase.get_Push(Rask.Data.TestDatabase! database) -> Rask.WebPush.PushFake!
+Rask.WebPush.PushSubscriberRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.WebPush.PushSubscriberRead.ExpiresAt.get -> Rask.Values.Timestamp?
+Rask.WebPush.PushSubscriberRead.UpdatedAt.get -> Rask.Values.Timestamp!

@@ -8,6 +8,22 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
+  cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
+  mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
+  exit 0 none, 3 busy, 1 could not read) in a one-off container of the running container's image, and waits while any
+  runs, saying which. Past `--wait-for-work <minutes>` (`"waitForWork"` in `.rask/deploy.json`, default `30m`) it stops
+  with nothing changed and exits 1; `--force` deploys over the work and names what it cuts. A version from before the
+  command is deployed over as before. **Migration:** an `Uninterruptible` column on the jobs table (default false):
+  `rask db add AddJobUninterruptible && rask db update`, logged by the processor until applied.
+- **`Ui.SignIn` — the sign-in card an app's `/login` page places.** The whole sign-in form on `IAuth`, on both hosts:
+  `protected override Component? Render() => Ui.SignIn.Title("PPTA");`. A centred `Ui.Card` with the app's name
+  (`.Title`) and optional mark (`.Logo("/logo.svg")`), the address — or, with `.NameLabel("Felhasználónév")`, the
+  `[SignInName]` name — and the password, the refusal under the form in the string catalog's words (new `SignIn*`
+  keys, Hungarian shipped; the throttle's "Too many attempts"), `.Remember()` and `.Passkey()` on request, and
+  whatever the page puts inside drawn under the form. `?returnUrl=` is followed only when it is an address of this
+  site. Rask still serves no page at `/login`: the app's own page is what is shown. `rask new` now writes a one-line
+  `LoginPage` on `Ui.SignIn` instead of the full form; `/register` and the recovery pages stay the app's.
 - **BREAKING: Rask's own times are moments — `Timestamp`, the framework's `Moment`.** `Entity<TId>.CreatedAt` /
   `UpdatedAt` and `Aggregate<TId>.DeletedAt` are a `Rask.Values.Timestamp` (`Timestamp?` for `DeletedAt`), stored as the
   UTC instant on every database, and so are the times of Rask's own tables (jobs, recurring jobs, the outbox, queued
@@ -17,7 +33,7 @@ them until tagged releases begin.
   asked for a `Timestamp`). **Upgrade:** `x.CreatedAt` → `x.CreatedAt.Instant` (UTC `DateTimeOffset`), `.Value` (the
   app's wall clock) or `.Day`; `EF.Property<DateTime>(e, Columns.CreatedAt)` → `EF.Property<Timestamp>(…)`; a comparison
   against a `DateTime` → against `Timestamp.Create(utc)` / `Timestamp.At(offset)`; `.CreatedAt.Month` in a query →
-  `.CreatedAt.Day.Month`. A read face shows a stamp as its wall-clock `DateTime`, as it shows any moment. The stamps are
+  `.CreatedAt.Day.Month`. A read face holds a stamp as the `Timestamp` it is, as it holds any value object. The stamps are
   `[NotMapped]` for EF Core's own conventions: `ApplyRaskConventions` maps them where the class's traits ask, so a context
   that skips it has no stamp columns. `UseRaskPostgres` refuses a bare `DateTime` on Rask's own tables too.
 - **RASK192 reports the other defaults a configuration restates, not only names.** An `OnDelete(…)` equal to Rask's
@@ -40,8 +56,16 @@ them until tagged releases begin.
   it through the id inside the aggregate. A hand-written id (with or without a navigation or a configured `HasOne`) moves
   to it with no migration — the differ finds nothing on SQLite, SQL Server and PostgreSQL. RASK194 (error) refuses a
   declaration Rask cannot complete (not partial, not to an aggregate, to the tenant, a child to its own root, a key name
-  taken, an aggregate with a form); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
+  taken); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
   RASK196 (suggestion, quick-fix) another aggregate's id held by hand. `docs/domain.md#relationships-hasmany-and-belongsto`.
+- **A form model carries a `BelongsTo` as the id it holds.** An `IHasForm` aggregate may now declare
+  `public partial BelongsTo<Vehicle>? Vehicle { get; }` (RASK194 no longer refuses it): `XModel` gets
+  `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a typed id is carried — so
+  `Ui.Select.Bind(() => m.Vehicle).Choices(Vehicle.Choices(v => v.Plate))` and the paged pickers bind it directly and a
+  query string parses it through its `IParsable`. `ToModel()` fills it from the generated `VehicleId` and the save writes
+  it back through that key; a required reference is a required field with the usual message and starts empty on a
+  `new XModel()`, an optional one left empty is cleared. The store's checks as a field is left (a unique rule over the key, a tenant's reference) and the save's
+  refusals name the field `Vehicle`, not `VehicleId`. `docs/domain.md#another-aggregate-belongsto`.
 - **`ThenInclude` on the read face.** `Order.Include(o => o.Lines).ThenInclude(l => l.Product)`,
   `Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner)`: `Include` now returns `ModelQuery<T, TIncluded>`, which
   `ThenInclude` continues — a reference, a child list or the rows that point here.
@@ -193,9 +217,8 @@ them until tagged releases begin.
   day in `Clock.Zone`. `Format.Moment(m)` / `Format.Day(m)` take a moment and show it in `Clock.Zone`, and an
   unspecified `DateTime` handed to them, to a datetime-local input or to a `Ui` table is UTC now, not a wall time.
   `Ui.DayAndTime`, `Ui.DatetimePicker` (and its range) and `Ui.DatePicker` over a moment hold UTC and show and take the
-  time in `Clock.Zone`; their `Min`/`Max` are UTC. A read face holds every moment — Rask's stamps and an aggregate's
-  `Moment` members — as the UTC `DateTimeOffset` (offset 0) it is (`JobRead.CreatedAt`, `JobRead.RunAt`,
-  `SessionRead.LastSeenAt`), never a wall-clock `DateTime`; it names no Rask.Core type. The database's
+  time in `Clock.Zone`; their `Min`/`Max` are UTC. A read face holds every moment as the moment it is (a `Timestamp`,
+  an app's `Moment`), never a wall-clock `DateTime`. The database's
   wall-clock default `b.Default(x => x.At, () => Clock.Wall)` is gone: `() => Clock.Now`. A jobs calendar schedule
   (`.Daily.At(3, 0)`) is read in `Clock.Zone` unless `JobsOptions.TimeZone` says another (it was UTC). An Excel cell
   given a raw `DateTime`/`DateTimeOffset` is written in `Clock.Zone`, the reader's view (`Rask.Xlsx` now references
@@ -209,18 +232,51 @@ them until tagged releases begin.
   polling, the sticky validation indicator, `rask dev`'s browser wait) is elapsed time on the `Stopwatch`; the dashboard
   and DevTools show times in `Clock.Zone` (`Format.Moment`), not UTC or the machine's zone. RASK140's quick-fix writes
   `Clock.Now.UtcDateTime` for `DateTime.Now` and `Clock.Today.ToDateTime(TimeOnly.MinValue)` for `DateTime.Today`.
+- **BREAKING (data): a read face keeps its value objects as themselves.** A generated `XRead` used to flatten every value
+  object: `Money Price` became `decimal PriceAmount` + `string PriceCurrency`, a one-value `Plate Plate` became
+  `string Plate`, and `CreatedAt`/`UpdatedAt`/`DeletedAt` a wall-clock `DateTime`. Now each member has the type the
+  aggregate declares, nullable as declared: `Money Price` (a complex property on the same `Price_Amount`/`Price_Currency`
+  columns), `Plate Plate` (the same converted column), `FuelingMoment Moment`, a `b.Json(…)` value object on its JSON
+  column (it used to be left out), and Rask's own times as `Timestamp`/`Timestamp?` — on the battery faces too (`JobRead`,
+  `QueuedMailRead`, `OutboxMessageRead`, `SessionRead`, `PasskeyRead`, …). Typed ids, enums, navigations and collections
+  are unchanged; only a value object holding a `Secret<T>` is still its columns, the secret left out. The read context
+  mirrors the write model's columns, converters and complex properties member by member, so **no migration** — the read
+  model reads exactly the columns the write model maps, proved column for column on SQLite, SQL Server and PostgreSQL
+  (`ReadFaceValueObjectModelTests`). Queries read a value object where the aggregate would, in the database:
+  `Where(r => r.Plate == plate)`, `OrderBy(r => r.Moment)`, `r.Tank >= least`, `r.Moment.Day == day`,
+  `r.Price.Amount > 10`, `r.Name.Value.StartsWith("Ko")`, and `X.Choices(c => c.Name)` / `ModelQuery.Choices(c => c.Id,
+  c => c.Name, c => c.City)` take a `Text` value object as a picker's words. Shown: any value object converts to markup
+  written for the reader (`Ui.Fact("Plate", row.Plate)`, `Ui.TableCell[row.Moment]`), with `Format.Day(Day)`,
+  `Format.Moment(Moment)`, `Format.Number(Number)`, `Format.Number(Integer)` and `Format.Value(Value?)` beside the
+  primitive overloads; and every one-value value object is .NET's `IConvertible` (`Convert.ToDecimal(litres)`), which
+  `Rask.Xlsx` writes as the cell of what it holds — a number as a number, a day as a date, a moment as a date and time
+  on the wall clock of `Clock.Zone`, a text as a text. **Upgrade (TA, Eszaf):** `row.PriceAmount` → `row.Price.Amount`,
+  `row.PriceCurrency` → `row.Price.Currency`; `row.Plate` is now a `Plate` — compare it with a `Plate`
+  (`r.Plate == plate`), read what it holds with `.Value` only at a display or protocol boundary (a route value, a file
+  another program reads, an API field), and show it through `Format`/`Ui.TableCell.For`/the markup conversion;
+  `row.CreatedAt` is a `Timestamp` (`.Instant`, `.Day`); a `Choices(c => c.Name)` over a `Text` value object needs no
+  `.Value` any more; a projection `Select(r => r.PriceAmount)` → `Select(r => r.Price.Amount)`.
+- **BREAKING: a one-value value object's System.Text.Json form is its bare value.** A record declared from `Text`
+  (and `Email`, `Phone`, `Url`, `Multiline`), `Number`, `Integer`, `Day`, or `Value` over one member is written as
+  `"Ada"`, `12.5`, `"2026-11-28"` — no longer `{"Value":"Ada"}` — through a `[JsonConverter]` the value object
+  generator nests in each record (`ValueJsonConverter<TValue, THeld>`; no reflection, trims and runs AOT), matching the
+  CQRS wire. Read, the value is made through the record's constructor (its rules asked), and the old object form
+  `{"Value":…}` in any casing is still read, so stored JSON keeps reading. The generated API client's codec now carries
+  exactly these value objects bare too, so it agrees with a System.Text.Json server. A `Password`, a generic record, one
+  over a nullable member and one naming its own `[JsonConverter]` are unchanged. **Upgrade:** a consumer that parsed
+  `{"value":…}` out of an endpoint's JSON reads the bare value instead.
 - **BREAKING (auth): Rask.Auth's stored times are `Timestamp`s.** `Session.LastSeenAt`/`ExpiresAt`, `Passkey.LastUsedAt`,
   `Authenticatable.EmailConfirmedAt`/`PasswordChangedAt` and `AuthInstanceClaim.ClaimedUtc` were `DateTime`/`DateTime?`
   and are now `Timestamp`/`Timestamp?` (`Rask.Values`): read `.Instant` for the UTC instant, `.Value` for the wall clock
   of `Clock.Zone`. The columns still hold the UTC instant they always did, so no migration rewrites them; the read faces
-  (`SessionRead.LastSeenAt`, `PasskeyRead.LastUsedAt`) stay `DateTime`, now the wall clock rather than UTC.
+  (`SessionRead.LastSeenAt`, `PasskeyRead.LastUsedAt`) hold the same `Timestamp`s.
 - **BREAKING: a job's times are `Timestamp`s.** `Job.RunAt` is a `Timestamp`, and `Job.ProcessedAt`, `ClaimedUntil` and
   `StartedAt` are `Timestamp?`; `Job.For(type, payload, Timestamp runAt, lane)`, `Job.Completed(Timestamp at)` and
   `Job.Failed(error, Timestamp retryAt)` take one; `LaneJob.Due` is a `Timestamp` and `LaneJob.Started` a `Timestamp?`;
   the dashboard's `RecurringJobRow.LastEnqueuedAt` is a `Timestamp?`. Each column still holds the UTC instant it always
   did — mapped so on any context, a plain `DbContext` included, so no migration and no rewrite of the rows — and a query
   compares `Timestamp`s (`j.RunAt <= Timestamp.At(now)`). `IJobs`/`Enqueue(…).At(DateTimeOffset)` are unchanged. The read
-  face `JobRead` keeps `DateTime` members, now the wall clock of `Clock.Zone` as every moment's read face is. Write
+  face `JobRead` holds the same `Timestamp`s, as every read face holds its value objects. Write
   `Timestamp.Create(utc)` or `Timestamp.At(instant)` where a `DateTime` went in, and `.Instant` where one came out.
 - **BREAKING: the outbox's, mail queue's, cache's and Web Push's own times are `Timestamp`s, not bare `DateTime`s.**
   Time is one way everywhere: `OutboxMessage.OccurredAt`/`ProcessedAt`/`ClaimedUntil`, `QueuedMail.RunAt`/
@@ -230,8 +286,8 @@ them until tagged releases begin.
   `CacheEntry.Never` is the deadline of an entry that never expires. The columns are unchanged: each is stored as the UTC
   instant it was always written as, on any context — a plain `DbContext` on a provider Rask does not configure included —
   so no migration rewrites them, and the autumn hour the clock shows twice is two moments, not one. Their read faces
-  (`OutboxMessageRead`, `QueuedMailRead`, `CacheEntryRead`, `PushSubscriberRead`) show the wall clock, as every
-  moment's does; the dashboard's queue and cache rows still show UTC. The interfaces Rask implements keep the platform's
+  (`OutboxMessageRead`, `QueuedMailRead`, `CacheEntryRead`, `PushSubscriberRead`) hold the same `Timestamp`s, as every
+  read face holds its value objects; the dashboard's queue and cache rows still show UTC. The interfaces Rask implements keep the platform's
   types: `IDistributedCache`'s `DistributedCacheEntryOptions`, `IMail.Add(…, DateTimeOffset? at, …)`.
 - **BREAKING: typed ids: `New()` → `Create()`; one verb, as .NET's `Guid.CreateVersion7()`.** The generated
   `OrderId.New()` is now `OrderId.Create()` (a version-7 id from `Uuid.Create()`); a typed id that declares its own
@@ -529,6 +585,12 @@ them until tagged releases begin.
   threw: it shows it in `Clock.Zone`, makes it again through its generated `TryCreate` from the local time typed (the
   rule `FromWall` follows), says a refusal under the pair, and empties a nullable one to null. `Ui.Field` over such a
   member draws it too, rather than the browser's own input.
+- **A select's rows are never another select's.** A `Ui.Select` over `.Choices(…)` or `.Search(…)` asks for its first
+  rows as it mounts, and a source that answers at once (a SQLite read) built those rows inside the render walk, filed
+  under the parent by position — so the parent's next render handed the same instances to the next options of their type,
+  another select's, and the first select's list held that select's values: a form's `VehicleGroupId?` select beside chip
+  rows whose `CompanyId?` selects crashed with "Ui.SelectOption … holds CompanyId, and its Ui.Select holds
+  VehicleGroupId?" (TA). The answer is now built outside the walk, as one that arrives after an await always was.
 - **A serializable save that loses on PostgreSQL is retried, not refused as stale.** Npgsql files `40001` (could not
   serialize access) as a `DbUpdateConcurrencyException`, and a generated write turned every one of those into the "someone
   else changed this" validation failure, so the retrying strategy never saw it and a `Db.Transaction` at `Serializable`

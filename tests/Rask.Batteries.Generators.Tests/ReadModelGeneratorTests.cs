@@ -7,7 +7,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// Drives <see cref="ReadModelGenerator"/> over hand-written entities.
 /// </summary>
 /// <remarks>
-/// What the read face IS — primitives, flattened value objects, inferred navigations — is decided here, from
+/// What the read face IS — columns, value objects kept as themselves, inferred navigations — is decided here, from
 /// symbols alone. Where it LANDS is mirrored from the built EF model at runtime, so the column names asserted
 /// here are the convention's answer and <c>Rask.Data.Tests</c> is what proves both halves agree.
 /// </remarks>
@@ -58,7 +58,7 @@ public class ReadModelGeneratorTests
             source, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
     [Fact]
-    public void A_read_face_is_primitives_and_carries_no_behaviour()
+    public void A_read_face_is_its_columns_and_carries_no_behaviour()
     {
         var run = Run(Shop);
         var source = run.GeneratedSource("Shop_OrderRead");
@@ -78,17 +78,16 @@ public class ReadModelGeneratorTests
     }
 
     [Fact]
-    public void A_value_object_is_flattened_to_the_columns_it_maps_to()
+    public void A_value_object_is_kept_as_itself_on_the_columns_it_maps_to()
     {
-        var source = Run(Shop).GeneratedSource("Shop_OrderRead");
+        var run = Run(Shop);
 
-        Assert.Contains("public decimal TotalAmount { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public string TotalCurrency { get; init; } = null!;", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("Money Total", source, StringComparison.Ordinal);
+        var source = run.GeneratedSource("Shop_OrderRead");
+        var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
-        // The column, not the member name: Total_Amount is what the write model already owns.
-        var registry = Run(Shop).GeneratedSource("__RaskReadModelRegistry");
-        Assert.Contains("\"TotalAmount\", \"Total.Amount\", \"Total_Amount\"", registry, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.Money Total { get; init; } = null!;", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("TotalAmount", source, StringComparison.Ordinal);
+        Assert.Contains("\"Total\", \"Total\", \"Total\", whole: true", registry, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -226,7 +225,7 @@ public class ReadModelGeneratorTests
         var face = run.GeneratedSource("Fuel_StockMoveRead");
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK089");
-        Assert.Contains("public global::System.Guid ReadOnTankId { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Fuel.GaugeId ReadOnTankId { get; init; }", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" ReadOnTank {", face, StringComparison.Ordinal);
     }
 
@@ -338,7 +337,7 @@ public class ReadModelGeneratorTests
     }
 
     [Fact]
-    public void A_reference_to_an_aggregate_keyed_by_a_Guid_and_a_one_value_type_no_entity_is_keyed_by_stay_their_values()
+    public void A_reference_to_an_aggregate_keyed_by_a_Guid_stays_a_Guid_and_a_one_value_type_no_entity_is_keyed_by_stays_itself()
     {
         var run = Run(TypedShop);
 
@@ -346,8 +345,8 @@ public class ReadModelGeneratorTests
 
         Assert.Contains("public global::System.Guid? SupplierId { get; init; }", order, StringComparison.Ordinal);
         Assert.Contains("public global::Shop.SupplierRead? Supplier { get; init; }", order, StringComparison.Ordinal);
-        Assert.Contains("public global::System.Guid? Account { get; init; }", order, StringComparison.Ordinal);
-        Assert.DoesNotContain("AccountId", order, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.AccountId? Account { get; init; }", order, StringComparison.Ordinal);
+        Assert.DoesNotContain("AccountRead", order, StringComparison.Ordinal);
     }
 
     [Fact]

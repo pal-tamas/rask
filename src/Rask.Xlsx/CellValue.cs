@@ -9,19 +9,43 @@ internal static class CellValue
     ///     A raw <see cref="DateTime" /> or <see cref="DateTimeOffset" /> is an instant - in UTC, as time always is in Rask (an
     ///     unspecified <see cref="DateTime" /> too) - written as the clocks of <see cref="Clock.Zone" /> show it, the reader's
     ///     view: a day where that is midnight, else a moment. A <see cref="DateOnly" /> is its day; an <see cref="Xlsx.Moment" />
-    ///     or <see cref="Xlsx.Day" /> is a wall-clock time already. Anything else is as it came.
+    ///     or <see cref="Xlsx.Day" /> is a wall-clock time already. A value of the app's own that converts as one value
+    ///     (<see cref="IConvertible" />: a value object of one value) is the value it converts as - a number, a text, a day
+    ///     or a moment (its UTC instant, written in <see cref="Clock.Zone" /> too). Anything else is as it came.
     /// </summary>
     public static object? Normalize(object? value) => value switch
     {
         DateTime moment => Shown(OnTheWall(new DateTimeOffset(moment.Kind == DateTimeKind.Local ? moment : DateTime.SpecifyKind(moment, DateTimeKind.Utc)))),
         DateOnly day => new Xlsx.Day(day.ToDateTime(TimeOnly.MinValue)),
         DateTimeOffset offset => Shown(OnTheWall(offset)),
+        IConvertible held when IsOwn(value) => Held(held),
         _ => value,
     };
 
     private static DateTime OnTheWall(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, Clock.Zone).DateTime;
 
     private static object Shown(DateTime wallClock) => wallClock.TimeOfDay == TimeSpan.Zero ? new Xlsx.Day(wallClock) : new Xlsx.Moment(wallClock);
+
+    // A type of the app's own, not .NET's (a string, a number, an enum: each already a cell, or refused as one).
+    private static bool IsOwn(object value) => value is not Enum && value.GetType().Assembly != typeof(object).Assembly;
+
+    // The one value it converts as, as a cell holds it; one that holds several (TypeCode.Object) is refused as it came.
+    private static object? Held(IConvertible held) => held.GetTypeCode() switch
+    {
+        TypeCode.Empty or TypeCode.DBNull => null,
+        TypeCode.Boolean => held.ToBoolean(CultureInfo.InvariantCulture),
+        TypeCode.Decimal => held.ToDecimal(CultureInfo.InvariantCulture),
+        TypeCode.Double or TypeCode.Single => held.ToDouble(CultureInfo.InvariantCulture),
+        TypeCode.SByte or TypeCode.Byte or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Int64 =>
+            held.ToInt64(CultureInfo.InvariantCulture),
+        TypeCode.UInt64 => held.ToUInt64(CultureInfo.InvariantCulture),
+        TypeCode.DateTime => Dated(held.ToDateTime(CultureInfo.InvariantCulture)),
+        TypeCode.Char or TypeCode.String => held.ToString(CultureInfo.InvariantCulture),
+        _ => held,
+    };
+
+    // A moment converts as its UTC instant, written in Clock.Zone; a day as its midnight, a date with no zone.
+    private static object? Dated(DateTime held) => held.Kind == DateTimeKind.Utc ? Normalize(held) : Shown(held);
 
     /// <summary>Whether Excel can hold this as a number; a finite float or an integer, never a <see cref="Guid" /> or a <see cref="TimeSpan" />.</summary>
     public static bool IsNumber(object value) => value switch

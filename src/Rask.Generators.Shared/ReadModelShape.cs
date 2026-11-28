@@ -29,6 +29,9 @@ internal static class ReadModelShape
 {
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
+    // Rask's own moment, which every framework time column is.
+    private const string Timestamp = "global::Rask.Values.Timestamp";
+
     /// <summary>Whether a read face is generated for <paramref name="symbol" />.</summary>
     /// <remarks>
     /// Every mapped entity gets one, children included: reads have no borders, so a part is queryable on its
@@ -93,9 +96,15 @@ internal static class ReadModelShape
             {
                 var configured = columns.FirstOrDefault(c => string.Equals(c.Property, property.Name, StringComparison.Ordinal));
 
-                // A value object kept whole as JSON (b.Json(…)) has no columns to flatten into: the face leaves it out.
+                // A value object kept whole as JSON (b.Json(…)) is the JSON column the write model maps it to, as itself —
+                // unless it holds a secret, which no column of the face may carry.
                 if (configured is { Json: true })
                 {
+                    if (!AggregateShape.HoldsSecret(property.Type))
+                    {
+                        members.Add(Shown(Kept(property) with { Whole = true }, property, null));
+                    }
+
                     continue;
                 }
 
@@ -115,8 +124,8 @@ internal static class ReadModelShape
         return Shape(entity, idType, members, references, children, valueCollections, relationships);
     }
 
-    // A collection of values, the columns of a value object (named after its pattern, when Configure gives one), or one
-    // plain column.
+    // A collection of values, a value object kept as itself (or the columns of one holding a secret, named after its
+    // pattern when Configure gives one), or one plain column.
     private static void AddMember(
         INamedTypeSymbol entity,
         IPropertySymbol property,
@@ -147,37 +156,48 @@ internal static class ReadModelShape
             return;
         }
 
-        // A value object is not a member of its own: it is the columns it maps to.
+        // A value object is kept as itself, as the write model holds it: a value of one is its converted column, one of
+        // several the complex property its columns are. Only one holding a secret is still the columns it maps to, so the
+        // secret is left out of the face and nothing else is.
         if (AggregateShape.ValueObjectTypeOf(property.Type) is { } valueObject)
         {
-            var before = members.Count;
-            Flatten(property.Type, new Prefixes(property.Name, property.Name, property.Name, pattern), members, 0, cancellationToken);
-
-            // One value is one column under the property's own name: it is shown as the property says, and shaped as
-            // the value object declares — a base record's own `__Field`; one declared straight from Value has none.
-            if (members.Count == before + 1 && AggregateShape.HoldsOneValue(valueObject))
+            if (AggregateShape.HoldsSecret(property.Type))
             {
-                var shown = Shown(members[before], property, AggregateShape.ValueBaseOf(valueObject) is "Text" or "Number" or "Integer" or "Day" or "Moment"
-                    ? valueObject.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".__Field"
-                    : null);
-
-                // ProductId Product: whether ProductId is another entity's key is known only once every entity is.
-                members[before] = shown with
-                {
-                    AsKey = shown with
-                    {
-                        Path = property.Name,
-                        TypeName = TypeOf(property.Type),
-                        IsReferenceType = IsReferenceType(property.Type),
-                        Shape = FieldShapeHints.Annotated(property, null),
-                    },
-                };
+                Flatten(property.Type, new Prefixes(property.Name, property.Name, property.Name, pattern), members, 0, cancellationToken);
+                return;
             }
 
+            members.Add(AggregateShape.HoldsOneValue(valueObject)
+                ? OneValue(property, valueObject)
+                : Shown(Kept(property) with { Whole = true }, property, null));
             return;
         }
 
         AddColumn(property, members, references);
+    }
+
+    // The property as declared — `Plate Plate`, `Money? Price` — on the column or columns the write model maps it to.
+    private static ReadMember Kept(IPropertySymbol property) =>
+        new(
+            property.Name,
+            property.Name,
+            property.Name,
+            TypeOf(property.Type),
+            IsNullable(property.Type),
+            IsReferenceType(property.Type));
+
+    // One value is one column under the property's own name, in the value object's type: shown as the property says, and
+    // shaped as the value object declares — a base record's own `__Field`; one declared straight from Value has none.
+    // `ProductId Product`: whether ProductId is another entity's key is known only once every entity is, and a key is
+    // shaped by its attributes alone.
+    private static ReadMember OneValue(IPropertySymbol property, INamedTypeSymbol valueObject)
+    {
+        var kept = Kept(property);
+        var shown = Shown(kept, property, AggregateShape.ValueBaseOf(valueObject) is "Text" or "Number" or "Integer" or "Day" or "Moment"
+            ? valueObject.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".__Field"
+            : null);
+
+        return shown with { AsKey = shown with { Shape = FieldShapeHints.Annotated(property, null) } };
     }
 
     // Id — or the parts of a key of several columns, first and in the declaration's order, which the runtime keys the
@@ -246,13 +266,14 @@ internal static class ReadModelShape
             : null;
 
     /// <summary>
-    ///     <paramref name="shape" /> with every column whose declared type is one of <paramref name="keyTypes" /> kept in
-    ///     that type — <c>ProductId Product</c>, <c>ProductId? ProductId</c> — rather than the value it holds.
+    ///     <paramref name="shape" /> with every column whose declared type is one of <paramref name="keyTypes" /> taken as
+    ///     the key it is — <c>ProductId Product</c>, <c>ProductId? ProductId</c> — shaped by its attributes alone, and a
+    ///     reference candidate.
     /// </summary>
     /// <remarks>
     ///     The write model draws the same line: a type an entity is keyed by is a converted column wherever it appears,
-    ///     never a value object. Kept typed, a <c>{X}Id</c> is a reference candidate like a plain <c>Guid</c> one, so its
-    ///     navigation is inferred too. A one-value type no entity is keyed by stays the value it holds.
+    ///     never a value object. As a key, a <c>{X}Id</c> is a reference candidate like a plain <c>Guid</c> one, so its
+    ///     navigation is inferred too. A one-value type no entity is keyed by is a value object, and never a reference.
     /// </remarks>
     /// <param name="shape">The face as <see cref="Describe" /> left it.</param>
     /// <param name="keyTypes">The fully-qualified key type of every entity the faces are emitted for.</param>
@@ -535,12 +556,6 @@ internal static class ReadModelShape
         // none as NULLs in all of them.
         var optional = prefixes.Optional || IsNullable(valueObject);
 
-        if (IsMoment(named))
-        {
-            members.Add(new ReadMember(prefixes.Member, prefixes.Column, prefixes.Path, Stamp, optional, IsReferenceType: false));
-            return;
-        }
-
         // A value object holding one value takes the owner's own column name rather than a compound one.
         if (AggregateShape.HoldsOneValue(named))
         {
@@ -604,23 +619,20 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, string? Pattern, bool Optional = false);
 
-    // Rask's own stamps are read as the UTC instants they are (offset zero), never a wall-clock DateTime — and as a
-    // DateTimeOffset, so a face names no Rask.Core type (Storage's may not reference it).
-    private const string Stamp = "global::System.DateTimeOffset";
-
-    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt.
+    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Timestamp, as the
+    // entity holds it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
         // Only the columns the table has. A face that showed one the consts ruled out would compile —
         // OrderBy(d => d.CreatedAt) — and fail at the first query, on a column that was never there.
         if (AggregateShape.StampsCreated(entity))
         {
-            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Stamp, false, false));
+            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Timestamp, false, true));
         }
 
         if (AggregateShape.StampsUpdated(entity))
         {
-            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Stamp, false, false));
+            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Timestamp, false, true));
         }
 
         if (AggregateShape.HasVersion(entity))
@@ -630,7 +642,7 @@ internal static class ReadModelShape
 
         if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))
         {
-            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Stamp, true, false));
+            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Timestamp, true, true));
         }
     }
 
@@ -722,11 +734,6 @@ internal static class ReadModelShape
 
     private static bool IsReferenceType(ITypeSymbol type) =>
         Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)).IsReferenceType;
-
-    // A moment is read as the moment it is — its UTC instant, never a bare DateTime a reader could take for the wall
-    // clock: the face holds the UTC instant at offset zero, a DateTimeOffset, as it holds Rask's own stamps.
-    private static bool IsMoment(INamedTypeSymbol valueObject) =>
-        string.Equals(AggregateShape.DeclaredValueBaseOf(valueObject), "Moment", StringComparison.Ordinal) && AggregateShape.HoldsOneValue(valueObject);
 
     private static string TypeOf(ITypeSymbol type) =>
         Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))

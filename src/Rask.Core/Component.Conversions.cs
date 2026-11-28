@@ -51,6 +51,15 @@ public abstract partial class Component
 
     public static implicit operator Component(TimeSpan value) => Format(value);
 
+    /// <summary>
+    ///     A value object, written for the reader as <see cref="Rask.Format" /> writes what it holds — a moment on the wall
+    ///     clock of <see cref="Clock.Zone" />, a day, a number in the visitor's culture, a text as its text — so a read
+    ///     face's row is markup as it is: <c>Ui.Fact("Plate", vehicle.Plate)</c>, <c>Ui.TableCell[fueling.Moment]</c>.
+    /// </summary>
+    /// <remarks>A value object of several values is written as its own <see cref="object.ToString" />; none is an empty text.</remarks>
+    /// <param name="value">The value object, or null.</param>
+    public static implicit operator Component(Rask.Values.Value? value) => new Text { Value = Rask.Format.Value(value) };
+
     private static Text Format<T>(T value)
         where T : IFormattable =>
         new Text { Value = value.ToString(null, CultureInfo.InvariantCulture) };

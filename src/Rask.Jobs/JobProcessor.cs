@@ -463,6 +463,12 @@ public sealed partial class JobProcessor<TContext>(
             return true;
         }
 
+        if (IsMissingQuotedColumn(ex, nameof(Job.Uninterruptible)))
+        {
+            UninterruptibleColumnMissing(logger, ex);
+            return true;
+        }
+
         return false;
     }
 
@@ -1262,6 +1268,12 @@ public sealed partial class JobProcessor<TContext>(
         Message = "Rask.Jobs added Shared, Batch, Outcome and Detail columns (who else sees a job, the batch it came in, and how its handler said it ended) that this database does not have. "
             + "Run: rask db add AddJobOutcomes && rask db update.")]
     private static partial void OutcomeColumnsMissing(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Rask.Jobs added an Uninterruptible column (the work a deploy waits out before it stops the running version) that this database does not have. "
+            + "Run: rask db add AddJobUninterruptible && rask db update.")]
+    private static partial void UninterruptibleColumnMissing(ILogger logger, Exception exception);
 
     [LoggerMessage(
         EventName = "JobStopped",

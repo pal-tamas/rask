@@ -84,6 +84,9 @@ public abstract record Moment : Value
     /// </summary>
     protected DateTime Value { get; }
 
+    /// <summary>What it converts as: its UTC instant, a <see cref="DateTime" /> of <see cref="DateTimeKind.Utc" />.</summary>
+    private protected sealed override IConvertible Held => Value;
+
     /// <summary>The day of the moment on the calendar of <see cref="Clock.Zone" />: what a report groups moments by.</summary>
     public DateOnly Day => DateOnly.FromDateTime(WallClock.ToWall(Value, Clock.Zone));
 

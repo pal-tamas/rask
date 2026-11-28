@@ -123,9 +123,7 @@ Rask.Mailing.QueuedMailRead.Cc.get -> string?
 Rask.Mailing.QueuedMailRead.Cc.init -> void
 Rask.Mailing.QueuedMailRead.ClaimToken.get -> System.Guid?
 Rask.Mailing.QueuedMailRead.ClaimToken.init -> void
-Rask.Mailing.QueuedMailRead.ClaimedUntil.get -> System.DateTimeOffset?
 Rask.Mailing.QueuedMailRead.ClaimedUntil.init -> void
-Rask.Mailing.QueuedMailRead.CreatedAt.get -> System.DateTimeOffset
 Rask.Mailing.QueuedMailRead.CreatedAt.init -> void
 Rask.Mailing.QueuedMailRead.Error.get -> string?
 Rask.Mailing.QueuedMailRead.Error.init -> void
@@ -135,12 +133,10 @@ Rask.Mailing.QueuedMailRead.HtmlBody.get -> string?
 Rask.Mailing.QueuedMailRead.HtmlBody.init -> void
 Rask.Mailing.QueuedMailRead.Id.get -> System.Guid
 Rask.Mailing.QueuedMailRead.Id.init -> void
-Rask.Mailing.QueuedMailRead.ProcessedAt.get -> System.DateTimeOffset?
 Rask.Mailing.QueuedMailRead.ProcessedAt.init -> void
 Rask.Mailing.QueuedMailRead.QueuedMailRead() -> void
 Rask.Mailing.QueuedMailRead.ReplyTo.get -> string?
 Rask.Mailing.QueuedMailRead.ReplyTo.init -> void
-Rask.Mailing.QueuedMailRead.RunAt.get -> System.DateTimeOffset
 Rask.Mailing.QueuedMailRead.RunAt.init -> void
 Rask.Mailing.QueuedMailRead.Subject.get -> string!
 Rask.Mailing.QueuedMailRead.Subject.init -> void
@@ -148,7 +144,6 @@ Rask.Mailing.QueuedMailRead.TextBody.get -> string?
 Rask.Mailing.QueuedMailRead.TextBody.init -> void
 Rask.Mailing.QueuedMailRead.To.get -> string!
 Rask.Mailing.QueuedMailRead.To.init -> void
-Rask.Mailing.QueuedMailRead.UpdatedAt.get -> System.DateTimeOffset
 Rask.Mailing.QueuedMailRead.UpdatedAt.init -> void
 Rask.Mailing.QueuedMailRead.UserId.get -> System.Guid?
 Rask.Mailing.QueuedMailRead.UserId.init -> void
@@ -334,3 +329,8 @@ Rask.Mailing.MailTestDatabase
 Rask.Mailing.MailTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Mailing.MailTestDatabase.extension(Rask.Data.TestDatabase!).Mail.get -> Rask.Mailing.MailFake!
 static Rask.Mailing.MailTestDatabase.get_Mail(Rask.Data.TestDatabase! database) -> Rask.Mailing.MailFake!
+Rask.Mailing.QueuedMailRead.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Mailing.QueuedMailRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Mailing.QueuedMailRead.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Mailing.QueuedMailRead.RunAt.get -> Rask.Values.Timestamp!
+Rask.Mailing.QueuedMailRead.UpdatedAt.get -> Rask.Values.Timestamp!

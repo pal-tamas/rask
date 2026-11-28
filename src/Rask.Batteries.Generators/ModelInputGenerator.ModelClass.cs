@@ -372,7 +372,7 @@ public sealed partial class ModelInputGenerator
             s.Append("        if (").Append(read).Append(" is { } ").Append(given)
                 .Append(member.ValueObject is { } held ? AndNotEmpty(given, held, member.Nullable) : "").AppendLine(")");
             s.AppendLine("        {");
-            s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.Name, value));
+            s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.EntityMember, value));
             s.AppendLine("        }");
 
             if (member.Nullable)
@@ -381,7 +381,7 @@ public sealed partial class ModelInputGenerator
                 s.AppendLine("        {");
                 s.Append("            ").AppendLine(Assignment(
                     member.Write!, "entity", member.Name,
-                    member.ValueObject is { SingleValue: false } absent ? KeptMethod(absent) + "(entity." + member.Name + ")" : "null"));
+                    member.ValueObject is { SingleValue: false } absent ? KeptMethod(absent) + "(entity." + member.EntityMember + ")" : "null"));
                 s.AppendLine("        }");
             }
         }
@@ -413,7 +413,7 @@ public sealed partial class ModelInputGenerator
             null => given,
             { SingleValue: true } single => BuildExpression(single, _ => given, member.Nullable, field: member.Name),
             { } valueObject => FromModelExpression(
-                given, valueObject, ref local, stored: "entity." + member.Name, storedMayBeNull: member.Nullable || !valueObject.IsValueType),
+                given, valueObject, ref local, stored: "entity." + member.EntityMember, storedMayBeNull: member.Nullable || !valueObject.IsValueType),
         };
 
         // A value object that checks itself as it is made (Range, Value) refuses under its own members: `End`
@@ -482,8 +482,8 @@ public sealed partial class ModelInputGenerator
         foreach (var member in entity.Members)
         {
             var value = member.ValueObject is null
-                ? "entity." + member.Name
-                : ToModelExpression("entity." + member.Name, member.ValueObject, member.Nullable, modelType);
+                ? ReadOf(member)
+                : ToModelExpression("entity." + member.EntityMember, member.ValueObject, member.Nullable, modelType);
             if (HeldWhole(member) && !member.ValueObject!.IsValueType)
             {
                 value += " ?? new " + modelType + "." + member.ValueObject.ModelName + "()";
@@ -492,6 +492,14 @@ public sealed partial class ModelInputGenerator
             s.Append("        model.").Append(member.Name).Append(" = ").Append(value).AppendLine(";");
         }
     }
+
+    // A required BelongsTo of a new aggregate holds its key type's default, an id no row has: the model starts with
+    // nothing picked, so a fresh form shows an empty picker and a save left at it is refused as required.
+    private static string ReadOf(Member member) =>
+        member is { Stored: not null, Nullable: false }
+            ? "global::System.Collections.Generic.EqualityComparer<" + member.ModelType.TrimEnd('?') + ">.Default.Equals(entity."
+              + member.EntityMember + ", default!) ? null : entity." + member.EntityMember
+            : "entity." + member.EntityMember;
 
     // Each link's other part, in the order the aggregate holds them.
     private static void AppendIdListFill(StringBuilder s, Entity entity)
@@ -583,7 +591,7 @@ public sealed partial class ModelInputGenerator
         {
             if (member.Write is { Kind: not ModelWriteKind.Public } write)
             {
-                EmitAccessor(s, write, member.Name);
+                EmitAccessor(s, write, member.EntityMember);
             }
         }
 

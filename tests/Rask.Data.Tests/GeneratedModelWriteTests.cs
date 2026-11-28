@@ -226,8 +226,8 @@ public sealed class GeneratedModelWriteTests : IDisposable
 
         var stored = await Widget.IgnoreQueryFilters().First(w => w.Id == widget.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(stored);
-        // A read face holds a stamp as the UTC instant it is, at offset zero.
-        Assert.Equal(Start.AddHours(1), stored.DeletedAt);
+        // A read face holds a stamp as the Timestamp it is, as it holds any value object.
+        Assert.Equal(Rask.Values.Timestamp.At(Start.AddHours(1)), stored.DeletedAt);
         Assert.Equal(1, stored.Version);
     }
 

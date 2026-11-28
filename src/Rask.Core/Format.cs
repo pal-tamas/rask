@@ -58,13 +58,6 @@ public static partial class Format
     /// <inheritdoc cref="Moment(DateTime)" />
     public static string Moment(DateTimeOffset moment) => AmbientClock.OnTheWall(moment).ToString(MomentPattern(Culture), Culture);
 
-    /// <inheritdoc cref="Moment(DateTime)" />
-    public static string Moment(Values.Moment moment)
-    {
-        ArgumentNullException.ThrowIfNull(moment);
-        return Moment(moment.Utc);
-    }
-
     /// <summary>A whole number with its thousands apart: <c>24 000</c> in Hungarian, <c>24,000</c> in English.</summary>
     /// <param name="value">The number.</param>
     /// <returns>The number as the visitor writes one.</returns>

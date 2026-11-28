@@ -60,7 +60,7 @@ public sealed partial class ModelInputGenerator
     {
         foreach (var member in entity.Members.Where(static m => m.KeepsEmpty))
         {
-            s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.Name, EmptyValue(member)));
+            s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.EntityMember, EmptyValue(member)));
         }
     }
 
@@ -71,12 +71,12 @@ public sealed partial class ModelInputGenerator
 
         s.Append("        if (model.").Append(member.Name).Append(" is { } ").Append(given).Append(filled).AppendLine(")");
         s.AppendLine("        {");
-        s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.Name, value));
+        s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.EntityMember, value));
         s.AppendLine("        }");
         s.AppendLine("        else");
         s.AppendLine("        {");
         s.Append("            ").AppendLine(Assignment(
-            member.Write!, "entity", member.Name, "entity." + member.Name + " is null ? null : " + EmptyValue(member)));
+            member.Write!, "entity", member.EntityMember, "entity." + member.EntityMember + " is null ? null : " + EmptyValue(member)));
         s.AppendLine("        }");
     }
 }

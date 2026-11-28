@@ -156,6 +156,12 @@ public static class ReadModelRegistry
 
         foreach (var column in mapping.Columns)
         {
+            if (column.Whole)
+            {
+                ReadComplexProperties.Map(builder, column, write, store);
+                continue;
+            }
+
             MapColumn(builder, column, write, store);
         }
 
@@ -286,79 +292,19 @@ public static class ReadModelRegistry
 
         if (source is null)
         {
+            // No write model to read a value object's converter from — the entity is not in the context the faces are
+            // mirrored from — so one with no converter of its own by convention (a typed id has one) is left out.
+            if (ReadColumnMirror.NeedsWrittenConverter(property.Metadata))
+            {
+                builder.Ignore(column.Member);
+                return;
+            }
+
             property.HasColumnName(column.ColumnName);
-            ReadAsUtcOffset(property, source);
             return;
         }
 
-        property.HasColumnName(
-            (store is { } table ? source.GetColumnName(table) : source.GetColumnName()) ?? column.ColumnName);
-        property.IsRequired(!HoldsNull(source));
-
-        if (source.GetColumnType() is { Length: > 0 } columnType)
-        {
-            property.HasColumnType(columnType);
-        }
-
-        if (!ReadAsUtcOffset(property, source))
-        {
-            MirrorConversion(property, source);
-        }
-
-        if (source.GetMaxLength() is { } maxLength)
-        {
-            property.HasMaxLength(maxLength);
-        }
-
-        if (source.IsUnicode() is { } unicode)
-        {
-            property.IsUnicode(unicode);
-        }
-    }
-
-    // A face holds Rask's own stamps as the UTC instants they are, a DateTimeOffset at offset zero, over the UTC column
-    // of a moment (a Timestamp), of a DateTime a class declared its stamp as, or of no write model at all.
-    private static bool ReadAsUtcOffset(PropertyBuilder property, IProperty? source)
-    {
-        var face = Nullable.GetUnderlyingType(property.Metadata.ClrType) ?? property.Metadata.ClrType;
-        var written = source is null ? null : Nullable.GetUnderlyingType(source.ClrType) ?? source.ClrType;
-        if (face != typeof(DateTimeOffset) ||
-            (written is not null && written != typeof(DateTime) && !typeof(Rask.Values.Moment).IsAssignableFrom(written)))
-        {
-            return false;
-        }
-
-        property.HasConversion(UtcOffsetConverter.Instance);
-        return true;
-    }
-
-    // Every conversion the write side reads a column through, the face reads it through too — one that keeps the type
-    // (bytes compressed to bytes, a string sealed to a string) included, or the face hands back what is stored. A face
-    // holding the value inside a one-value value object reads Rask's own column as it is, and an app's converter
-    // through the value object it was written for.
-    private static void MirrorConversion(PropertyBuilder property, IProperty source)
-    {
-        // A converter written out, or only the type it is stored as (HasConversion<string>()), which EF Core builds
-        // the converter from: the write model's type mapping holds the one in force.
-        var converter = source.GetValueConverter() ??
-                        (source.GetProviderClrType() is null ? null : source.FindTypeMapping()?.Converter);
-        if (converter is null)
-        {
-            return;
-        }
-
-        var face = property.Metadata.ClrType;
-        if ((Nullable.GetUnderlyingType(face) ?? face) == (Nullable.GetUnderlyingType(converter.ModelClrType) ?? converter.ModelClrType))
-        {
-            var comparer = source.GetValueComparer();
-            property.HasConversion(converter, comparer.Type == face ? comparer : null);
-            return;
-        }
-
-        if (OneValueConverters.ForValue(converter) is { } throughValueObject)
-        {
-            property.HasConversion(throughValueObject);
-        }
+        ReadColumnMirror.Copy(property.Metadata, source, store, column.ColumnName, HoldsNull(source));
     }
 
     // Rask's own annotations and the write side's query filters, mirrored onto the face.

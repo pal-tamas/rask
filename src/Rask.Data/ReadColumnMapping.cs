@@ -1,15 +1,19 @@
 namespace Rask.Data;
 
-/// <summary>One column on a read face, and where it comes from on the write model.</summary>
-/// <param name="member">The property on the read face — <c>TotalAmount</c>.</param>
+/// <summary>One member of a read face — a column, or a value object kept as itself — and where it comes from on the write model.</summary>
+/// <param name="member">The property on the read face — <c>Total</c>.</param>
 /// <param name="path">
-///     The dotted path to it on the write model — <c>Total.Amount</c> — used to find what EF actually decided.
+///     The dotted path to it on the write model — <c>Total</c> — used to find what EF actually decided.
 /// </param>
 /// <param name="columnName">
 ///     The column the convention says it lands on. The mirror overrides this wherever the write model
 ///     disagrees, so it only decides for a property the write model has nothing to say about.
 /// </param>
-public sealed class ReadColumnMapping(string member, string path, string columnName)
+/// <param name="whole">
+///     Whether it is a value object of several values — <c>Money Total</c> — mapped as the complex property the write model
+///     maps it to, its columns and conversions mirrored one by one.
+/// </param>
+public sealed class ReadColumnMapping(string member, string path, string columnName, bool whole = false)
 {
     /// <summary>The property on the read face.</summary>
     public string Member { get; } = member;
@@ -19,4 +23,7 @@ public sealed class ReadColumnMapping(string member, string path, string columnN
 
     /// <summary>The column name the convention derives.</summary>
     public string ColumnName { get; } = columnName;
+
+    /// <summary>Whether it is a value object of several values, mapped as a complex property.</summary>
+    public bool Whole { get; } = whole;
 }

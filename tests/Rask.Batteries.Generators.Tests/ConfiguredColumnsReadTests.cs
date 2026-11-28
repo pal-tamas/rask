@@ -2,7 +2,8 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 /// A value object's columns named after a pattern in the entity's own <c>Configure</c> —
-/// <c>b.Columns(n =&gt; n.Km, "{Member}Km")</c> — name the read face's members too: <c>StartKm</c>, not <c>KmStart</c>.
+/// <c>b.Columns(n =&gt; n.Km, "{Member}Km")</c> — leave the read face holding the value object itself: its columns are the
+/// write model's, mirrored at run time.
 /// </summary>
 public class ConfiguredColumnsReadTests
 {
@@ -36,7 +37,7 @@ public class ConfiguredColumnsReadTests
         GeneratorHarness.Run(Notes, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
     [Fact]
-    public void A_patterned_value_object_names_its_read_members_and_columns_after_the_pattern()
+    public void A_patterned_value_object_is_kept_whole_and_its_columns_are_the_write_models()
     {
         var run = Run();
 
@@ -44,36 +45,21 @@ public class ConfiguredColumnsReadTests
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public int StartKm { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public int EndTrip { get; init; }", face, StringComparison.Ordinal);
-        Assert.DoesNotContain("KmStart", face, StringComparison.Ordinal);
-        Assert.Contains("\"StartKm\", \"Km.Start\", \"StartKm\"", registry, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.KmRange Km { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.Money Price { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("StartKm", face, StringComparison.Ordinal);
+        Assert.Contains("\"Km\", \"Km\", \"Km\", whole: true", registry, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_pattern_that_makes_no_member_name_keeps_the_member_and_names_only_the_column()
+    public void A_pattern_that_makes_a_csharp_keyword_leaves_the_value_object_whole_on_the_face()
     {
         var run = Run();
 
         var face = run.GeneratedSource("Fleet_DeliveryNoteRead");
-        var registry = run.GeneratedSource("__RaskReadModelRegistry");
-
-        Assert.Contains("public decimal PriceAmount { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("\"PriceAmount\", \"Price.Amount\", \"Price Amount\"", registry, StringComparison.Ordinal);
-        Assert.Contains("\"TollAmount\", \"Toll.Amount\", \"Toll_Amount\"", registry, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_pattern_that_makes_a_csharp_keyword_keeps_the_member_and_names_only_the_column()
-    {
-        var run = Run();
-
-        var face = run.GeneratedSource("Fleet_DeliveryNoteRead");
-        var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public int Doorin { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("\"Doorin\", \"Door.in\", \"in\"", registry, StringComparison.Ordinal);
-        Assert.DoesNotContain("public int in ", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.Gate Door { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("Doorin", face, StringComparison.Ordinal);
     }
 }

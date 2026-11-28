@@ -133,6 +133,34 @@ public sealed class LiveRenderContext : IDisposable
     internal static LiveRenderContext? Walking =>
         _syncCurrent is { IsActive: true } walk && ReferenceEquals(walk, _current.Value) ? walk : null;
 
+    /// <summary>
+    ///     Runs <paramref name="build" /> as if no walk were under way on this thread: what its chains build is a fresh
+    ///     instance filed nowhere, as it is when built after an await.
+    /// </summary>
+    /// <remarks>
+    ///     For what a component builds in a hook and keeps past the render it was built in — a select's answer, asked as
+    ///     it mounts and answered at once by a SQLite read. Filed under the walk's parent by position, those rows were the
+    ///     instances that parent's next render handed to the next chains of their type: another select's options, whose
+    ///     values the first select's list then held (TA, 2026-11-28). The walk's context (<see cref="Current" />) still
+    ///     answers, so the services a chain takes are there.
+    /// </remarks>
+    /// <param name="build">What to build; for an async one, only its part before the first await runs here.</param>
+    /// <typeparam name="T">What it hands back.</typeparam>
+    /// <returns>What <paramref name="build" /> handed back.</returns>
+    internal static T OutsideTheWalk<T>(Func<T> build)
+    {
+        var walk = _syncCurrent;
+        InstallSync(null);
+        try
+        {
+            return build();
+        }
+        finally
+        {
+            InstallSync(walk);
+        }
+    }
+
     // Test-only: clears this thread's sync mirror. xUnit reuses pool threads across tests; an
     // async render can release a thread at an await with _syncCurrent still set, so a later
     // synchronous test on that thread would otherwise observe a leftover context. Tests call

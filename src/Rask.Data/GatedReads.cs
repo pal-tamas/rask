@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
@@ -29,10 +30,12 @@ internal static class GatedReads
             return;
         }
 
+        // A column, or a value object of several values kept as itself (a complex property): either one the face can empty.
+        var face = context.Model.FindEntityType(typeof(TRead));
         var shut = gated
             .Where(static g => GeneratedGates.IsShut(g.Entity, g.Gated))
-            .Select(g => context.Model.FindEntityType(typeof(TRead))?.FindProperty(g.Member))
-            .Where(static p => p is { IsNullable: true })
+            .Select(g => Emptiable(face, g.Member))
+            .Where(static p => p is not null)
             .ToList();
         if (shut.Count == 0)
         {
@@ -64,6 +67,17 @@ internal static class GatedReads
                 }
             }
         }
+    }
+
+    // The face's member that can hold nothing: a nullable column, or a nullable complex property.
+    private static IPropertyBase? Emptiable(IEntityType? face, string member)
+    {
+        if (face?.FindProperty(member) is { IsNullable: true } column)
+        {
+            return column;
+        }
+
+        return face?.FindComplexProperty(member) is { IsNullable: true } complex ? complex : null;
     }
 
     // The read face's members whose write path starts at a gated member: `Card`, or `Card.Value` held as `Card`.

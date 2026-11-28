@@ -1,3 +1,5 @@
+using Rask.Core.Live;
+
 namespace Rask;
 
 // A search the page answers through `Search` (#1284): the select asks, holds the answer, and draws it.
@@ -36,7 +38,7 @@ public abstract partial class UiSelectControl<T>
     /// <inheritdoc />
     // Before anything is typed the list offers what an empty search finds. A server page waits for it, so the first
     // HTML already carries the rows.
-    protected override Task OnMount() => Asks ? AnswerAsync(string.Empty) : Task.CompletedTask;
+    protected override Task OnMount() => Asks ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
 
     /// <inheritdoc />
     // A search the page hands over in a later render is asked again what the last one was asked. The page builds the
@@ -45,7 +47,12 @@ public abstract partial class UiSelectControl<T>
     // something was typed (TA, 2026-11-10). The same search (a method, a lambda over nothing that changed) is not
     // asked again.
     protected override Task OnUpdated() =>
-        Asks && !UiAskedSearch.Same(Asked, _askedOf) ? AnswerAsync(_question) : Task.CompletedTask;
+        Asks && !UiAskedSearch.Same(Asked, _askedOf) ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+
+    // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
+    // the walk's parent by position, they were the instances its next render handed to another select's options, and
+    // this list then held that select's values (TA, 2026-11-28). Built outside the walk, they are this select's alone.
+    private Task AnswerOutsideTheWalk(string typed) => LiveRenderContext.OutsideTheWalk(() => AnswerAsync(typed));
 
     // Asks the page, and keeps the answer if no later question has been asked meanwhile. What is typed is trimmed: a
     // space typed after a word asks nothing new.

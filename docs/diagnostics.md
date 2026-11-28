@@ -4293,8 +4293,10 @@ type, nullable exactly when the reference is — and mapped as a relationship th
 - the target is not an aggregate — a child is reached through its root, or held by its id;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
 - a child refers to the root that holds it, which reaches it already;
-- the entity already has a member named like the key (`VehicleId`) — remove it, the `BelongsTo` generates it;
-- the aggregate has a generated form model (`IHasForm`), which does not carry a reference yet.
+- the entity already has a member named like the key (`VehicleId`) — remove it, the `BelongsTo` generates it.
+
+An aggregate with a generated form model (`IHasForm`) may declare one: the model carries it as the id it holds,
+`VehicleId? Vehicle` ([what the model carries](domain.md#what-the-model-carries)).
 
 ```csharp
 public sealed partial class Fueling : Aggregate<FuelingId>
@@ -4304,7 +4306,7 @@ public sealed partial class Fueling : Aggregate<FuelingId>
 }
 ```
 
-**Fix:** declare it as the message says; on an aggregate with a form, keep the id and write it through an operation.
+**Fix:** declare it as the message says.
 
 ## RASK195
 

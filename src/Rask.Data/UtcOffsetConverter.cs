@@ -4,7 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     A column of UTC <see cref="DateTime" />s read as the <see cref="DateTimeOffset" /> at offset zero each one is: how a
-///     read face holds Rask's own stamps, and how a query reads a moment's <c>.Utc</c>.
+///     query reads a moment's <c>.Utc</c> — <c>Where(f =&gt; f.At.Utc &gt; cutoff)</c>.
 /// </summary>
 internal static class UtcOffsetConverter
 {

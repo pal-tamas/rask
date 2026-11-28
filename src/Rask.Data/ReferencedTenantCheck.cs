@@ -264,7 +264,7 @@ internal static class ReferencedTenantCheck
     private static List<string> FieldsOf(DbContext context, EntityEntry entry, IForeignKey key)
     {
         var row = RowPath.Of(context, entry);
-        return [.. key.Properties.Select(p => row + p.Name)];
+        return [.. key.Properties.Select(p => row + BelongsToRelationships.FieldOf(p))];
     }
 
     internal static string SentenceOf(IForeignKey key) =>
