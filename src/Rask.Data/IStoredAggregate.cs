@@ -16,4 +16,10 @@ internal interface IStoredAggregate
 
     /// <summary>Records that the aggregate has, or is being given, a row.</summary>
     void MarkStored();
+
+    /// <summary>Whether <c>x.Delete()</c> was called on it: its next <c>Save()</c> deletes it.</summary>
+    bool DeleteMarked { get; }
+
+    /// <summary>Records that its next <c>Save()</c> deletes it.</summary>
+    void MarkDeleted();
 }

@@ -33,6 +33,9 @@ public sealed record Papers
     public Attachment? Scan { get; private init; }
 }
 
+/// <summary>A file value object: a picture, checked as it is made (no generator runs on this project, so it is made with <c>new</c>).</summary>
+public sealed record PngScan(Rask.Values.Upload File) : Rask.Values.FileValue(File, Types: [".png"]);
+
 /// <summary>A child row that holds a file.</summary>
 public sealed class Tyre
 {
@@ -93,6 +96,27 @@ public sealed class AttachmentTests
         Assert.Equal("image/png", stored.Document.ContentType);
         Assert.Equal(256, stored.Document.Size);
         Assert.NotNull(await harness.Files.Get(stored.Document.Id, Cancel));
+        Assert.Single(harness.StoredPaths());
+    }
+
+    [Fact]
+    public async Task A_file_value_object_is_stored_as_the_row_that_holds_it_is_saved()
+    {
+        await using var harness = new StorageHarness<AttachmentDbContext>();
+        using var work = Ambient.Enter(harness.Services);
+        var scan = new PngScan(Rask.Values.Upload.Of("photo.png", Samples.Png(), "image/png"));
+
+        await using (var db = harness.NewContext())
+        {
+            db.Add(new Vehicle { Plate = "ABC-123", Document = Attachment.Of(scan) });
+            await db.SaveChangesAsync(Cancel);
+        }
+
+        await using var read = harness.NewContext();
+        var stored = (await read.Set<Vehicle>().SingleAsync(Cancel)).Document!;
+        Assert.Equal("photo.png", stored.Name);
+        Assert.Equal("image/png", stored.ContentType);
+        Assert.Equal(Samples.Png().Length, stored.Size);
         Assert.Single(harness.StoredPaths());
     }
 

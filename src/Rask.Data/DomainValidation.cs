@@ -20,7 +20,7 @@ namespace Rask.Data;
 ///         and its <see cref="IValidatableObject" /> (or <see cref="IAsyncValidatableObject" />), then its
 ///         <c>Validate()</c>. The root of an aggregate is asked whenever anything in it changes, a child removed
 ///         included, because a rule over the rows is the root's. An aggregate the save deletes is asked its
-///         <c>ValidateDelete()</c> instead. Last, each declared lock (<see cref="LockedByBuilderExtensions" />) of a row
+///         <c>DeletionRules()</c> instead. Last, each declared lock (<see cref="LockedByBuilderExtensions" />) of a row
 ///         the save writes, or of an aggregate whose child it writes, asks the store for the row's old and new parent.
 ///     </para>
 ///     <para>
@@ -258,7 +258,7 @@ internal static class DomainValidation
             }
         }
 
-        // The rules about the row as a whole: its type's attributes, its IValidatableObject, then its Validate().
+        // The rules about the row as a whole: its type's attributes, its IValidatableObject, then its Rules().
         private async Task Whole(object entity, DomainRules rules, string path)
         {
             var validation = new ValidationContext(entity, entity.GetType().Name, services, null);

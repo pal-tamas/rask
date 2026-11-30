@@ -103,7 +103,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Status == OrderStatus.Shipped)
         {
@@ -252,7 +252,7 @@ public sealed class OrderPlacedTests
         ProductId anvil;
         using (Signed.As("admin"))
         {
-            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5));
+            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
         }
 
         var order = await Order.Place(

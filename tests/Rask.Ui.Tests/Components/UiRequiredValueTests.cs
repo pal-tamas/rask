@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Core.Forms;
 using Rask.Testing;
+using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
@@ -199,6 +200,6 @@ public sealed class UiRequiredValueTests
     private sealed class Registration
     {
         [Required]
-        public PickedFile? Scan { get; set; }
+        public Upload? Scan { get; set; }
     }
 }

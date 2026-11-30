@@ -365,6 +365,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationRangeNotBefore), nameof(RaskString.ValidationRangeAfter),
         // A value object declared from Url: Core's value words say it.
         nameof(RaskString.ValidationWebAddress),
+        // A value object declared from FileValue: Core's value words say what it refuses.
+        nameof(RaskString.ValidationFileEmpty), nameof(RaskString.ValidationFileTooLarge), nameof(RaskString.ValidationFileContent),
         // FluentValidation's GreaterThan, LessThan, Length(n) and PrecisionScale: Rask.Validation.FluentValidation words them.
         nameof(RaskString.ValidationAbove), nameof(RaskString.ValidationBelow), nameof(RaskString.ValidationExactLength),
         nameof(RaskString.ValidationDigits),

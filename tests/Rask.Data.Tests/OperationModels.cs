@@ -36,7 +36,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     }
 
     // Every save takes the expeditions' lock without waiting, so a test that holds it sees whether a run took it.
-    private async IAsyncEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         await using var turn = await Db.Lock(Lock).For(TimeSpan.Zero);
         if (Sealed && Seats > 50)
@@ -48,7 +48,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     internal const string Lock = "expeditions";
 
     // A sealed expedition is kept: what its delete, and the editor's Delete before it asks, refuse.
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Sealed)
         {

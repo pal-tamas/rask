@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using Rask.Cqrs;
 
 namespace Rask.Data;
@@ -33,13 +34,16 @@ namespace Rask.Data;
 /// </example>
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
-public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents, IStoredAggregate, IAttemptState, IProjectionCarrier, IRuledAggregate
+public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents, IStoredAggregate, IAttemptState, IProjectionCarrier, IDeletionRuled, IRuledAggregate
 {
     // Made on the first Raise: a row that is only read never raises one, and a queue or a list page reads thousands.
     private List<IEvent>? _domainEvents;
 
     // False while only code has held it: see IStoredAggregate.
     private bool _stored;
+
+    // Set by x.Delete(): the next Save() deletes it rather than writing it.
+    private bool _deleteMarked;
 
     /// <summary>Initializes the base.</summary>
     protected Aggregate()
@@ -77,7 +81,23 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     public void ClearDomainEvents() => _domainEvents?.Clear();
 
     /// <summary>
-    ///     Inside its rules (<c>Validate()</c>, <c>ValidateDelete()</c>): whether the save asking them inserts the aggregate.
+    ///     Whether the aggregate may go, asked by every delete — <c>X.Delete(id, version)</c>, <c>x.Delete()</c> and the
+    ///     <c>Save()</c> after it, and an editor's Delete before it asks: every problem at once, as <c>Rules()</c> tells
+    ///     them, and async as they are. A row that still points at it is the store's to refuse
+    ///     (<c>WhenReferenced("…")</c> in <c>Configure</c>).
+    /// </summary>
+    /// <returns>Why it may not go; nothing by default.</returns>
+#pragma warning disable CS1998 // the default asks nothing
+    protected virtual async IAsyncEnumerable<Problem> DeletionRules()
+#pragma warning restore CS1998
+    {
+        yield break;
+    }
+
+    IAsyncEnumerable<Problem> IDeletionRuled.DeletionRules() => DeletionRules();
+
+    /// <summary>
+    ///     Inside its rules (<c>Rules()</c>, <c>DeletionRules()</c>): whether the save asking them inserts the aggregate.
     /// </summary>
     /// <exception cref="InvalidOperationException">Read outside the rules a save asks.</exception>
     protected bool IsNew => Asked.IsNew;
@@ -116,14 +136,18 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     private RulesAsked Asked => ((IRuledAggregate)this).Asked ?? throw new InvalidOperationException(
         $"{GetType().Name}.IsNew and IsChanged(…) tell what a save writes, so they are read inside the rules it asks — " +
-        "Validate() and ValidateDelete() — and nowhere else.");
+        "Rules() and DeletionRules() — and nowhere else.");
 
-    // What the save asking its rules writes of it: set only while its Validate() or ValidateDelete() runs.
+    // What the save asking its rules writes of it: set only while its Rules() or DeletionRules() runs.
     RulesAsked? IRuledAggregate.Asked { get; set; }
 
     bool IStoredAggregate.IsStored => _stored;
 
     void IStoredAggregate.MarkStored() => _stored = true;
+
+    bool IStoredAggregate.DeleteMarked => _deleteMarked;
+
+    void IStoredAggregate.MarkDeleted() => _deleteMarked = true;
 
     AttemptState IAttemptState.Before() => new(_stored, Version);
 
