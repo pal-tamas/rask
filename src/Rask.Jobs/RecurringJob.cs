@@ -31,6 +31,13 @@ public sealed class RecurringJob
     /// <summary>When it is due. Null until a cadence step is taken, which the host refuses to start without.</summary>
     public Schedule? Schedule { get; private set; }
 
+    /// <summary>
+    ///     For the job a <c>b.Prune(…)</c> runs as: how long its rows are kept, as the app was configured when it started
+    ///     (<see cref="PruneSettings.Keep" /> over the declaration's <c>keep</c>). <see langword="null" /> for every other job,
+    ///     and for a prune whose predicate reads no <c>keep</c>.
+    /// </summary>
+    public TimeSpan? Keep { get; internal init; }
+
     /// <summary>Builds the job to enqueue on each tick. Call it to run one off-schedule.</summary>
     public Func<IJob> Factory { get; }
 

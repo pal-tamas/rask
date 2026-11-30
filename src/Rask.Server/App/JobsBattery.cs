@@ -11,9 +11,9 @@ public static class JobsBattery
 {
     // The jobs a battery has declared, held until the battery is applied: the options they belong to do not exist
     // while Program.cs is still describing the app. Keyed weakly, so a battery nobody holds takes its jobs with it.
-    private static readonly ConditionalWeakTable<Battery<JobsOptions>, JobsOptions> Declared = new();
+    private static readonly ConditionalWeakTable<Settings<JobsOptions>, JobsOptions> Declared = new();
 
-    extension(Battery<JobsOptions> jobs)
+    extension(Settings<JobsOptions> jobs)
     {
         /// <summary>Runs <typeparamref name="TJob" /> on the schedule the next step names.</summary>
         /// <typeparam name="TJob">The job to enqueue on each tick. A fresh one is built per run.</typeparam>
@@ -44,7 +44,7 @@ public static class JobsBattery
 
     // One Configure per battery, however many jobs and limits it declares: it copies each into the options being applied, so
     // the duplicate-name rule sees them beside any declared inside Configure(o => o.Run<…>()), and a limit wins over config.
-    private static JobsOptions Stage(Battery<JobsOptions> jobs)
+    private static JobsOptions Stage(Settings<JobsOptions> jobs)
     {
         var declared = new JobsOptions();
         jobs.Configure(options =>

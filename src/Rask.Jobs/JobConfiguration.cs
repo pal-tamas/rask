@@ -1,12 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.Background;
 
 /// <summary>The EF Core mapping for <see cref="Job"/>.</summary>
 public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
+    /// <summary>How long a job that ran is kept, unless <c>Rask:Jobs:Prune:Job:Keep</c> says otherwise.</summary>
+    internal static readonly TimeSpan Retention = TimeSpan.FromDays(7);
+
     /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<Job> builder)
     {
@@ -37,6 +41,10 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         // an instance whose lease expired mid-job gets a concurrency exception instead of overwriting the
         // outcome of whichever instance now owns the row.
         builder.Property(x => x.ClaimToken).IsConcurrencyToken();
+
+        // A job that ran is history: kept a week, then pruned (Prune:Job, daily at 03:00; Rask:Jobs:Prune:Job:Keep|At|Off).
+        // A dead letter has no ProcessedAt, so it stays until an operator retries or deletes it.
+        builder.Prune((j, keep) => j.ProcessedAt != null && j.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
 
         // Mapped EXPLICITLY, and the table is deliberately not IBelongsTo<Tenant>. A partitioned table takes a
         // query filter, and a filter here would hide other tenants' rows from the drain — the runner has to

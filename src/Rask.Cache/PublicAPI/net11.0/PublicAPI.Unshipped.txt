@@ -30,10 +30,6 @@ Rask.Caching.CacheOptions
 Rask.Caching.CacheOptions.CacheOptions() -> void
 Rask.Caching.CacheOptions.DefaultSlidingExpiration.get -> System.TimeSpan?
 Rask.Caching.CacheOptions.DefaultSlidingExpiration.set -> void
-Rask.Caching.CacheOptions.SweepInterval.get -> System.TimeSpan
-Rask.Caching.CacheOptions.SweepInterval.set -> void
-Rask.Caching.CachePurger<TContext>
-Rask.Caching.CachePurger<TContext>.CachePurger(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Rask.Caching.CacheOptions! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rask.Caching.CachePurger<TContext!>!>! logger) -> void
 Rask.Caching.ICache
 Rask.Caching.RaskCacheServiceCollectionExtensions
 Rask.Caching.RaskDistributedCache<TContext>
@@ -105,17 +101,6 @@ static Rask.Caching.CacheLifetime.operator ==(Rask.Caching.CacheLifetime left, R
 static Rask.Caching.RaskCacheServiceCollectionExtensions.AddRaskCache(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Caching.CacheOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 ~override Rask.Caching.CacheLifetime.Equals(object obj) -> bool
 ~override Rask.Caching.CacheLifetime.ToString() -> string
-Rask.Batteries.Counting<T>
-Rask.Batteries.Counting<T>.Count.get -> int
-Rask.Batteries.Counting<T>.Counting() -> void
-Rask.Batteries.Counting<T>.Counting(System.Collections.Generic.IReadOnlyList<T>! all, string! noun, string! verb, System.Func<T, string!>! describe, string? whenNoneAtAll = null) -> void
-Rask.Batteries.Counting<T>.Exactly(int times) -> void
-Rask.Batteries.Counting<T>.None() -> void
-Rask.Batteries.Counting<T>.Once() -> void
-Rask.Batteries.Counting<T>.Twice() -> void
-Rask.Batteries.Counting<T>.Where(System.Func<T, bool>! predicate, string! said) -> Rask.Batteries.Counting<T>
-Rask.Batteries.CountingException
-Rask.Batteries.CountingException.CountingException(string! message) -> void
 Rask.Caching.CacheFake
 Rask.Caching.CacheFake.Clear() -> void
 Rask.Caching.CacheFake.Dispose() -> void
@@ -160,9 +145,6 @@ static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Sel
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Take(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
 static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
-Rask.Batteries.Counting<T>.Only() -> T
-Rask.Batteries.CountingException.CountingException() -> void
-Rask.Batteries.CountingException.CountingException(string! message, System.Exception! innerException) -> void
 Rask.Caching.CacheEntryConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Caching.CacheEntry!>! builder) -> void
 static Rask.Caching.CacheEntryReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static Rask.Caching.CacheEntryReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

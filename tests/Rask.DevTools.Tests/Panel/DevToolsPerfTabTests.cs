@@ -103,12 +103,14 @@ public sealed class DevToolsPerfTabTests
     public async Task The_page_patch_times_reach_the_frames_waiting_for_them_and_garbage_is_ignored()
     {
         var feed = new DevToolsFeed();
+        // The receiver is drawn first: its first render can outlast the patch window on a busy runner, and a frame
+        // sent before it would have expired by the time the page reports it.
+        var page = Receiver(feed);
         var now = Stopwatch.GetTimestamp();
         feed.PerfWalk(now, now);
         feed.PerfFrameSent(10, now);
         feed.PerfWalk(now, now);
         feed.PerfFrameSent(20, now);
-        var page = Receiver(feed);
 
         await page.On("[data-rask-devtools-patch]")
             .Raise("keydown", "{\"key\":\"patch:nope@20,-3@20,1e9@20,2@x,2@-7,2,4.25@20\"}");

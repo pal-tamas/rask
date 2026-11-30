@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rask.Data;
@@ -31,7 +32,7 @@ public sealed class PruneTests : IDisposable
         await using var database = await Start();
         await Add(database, Login.Until(Noon.UtcDateTime.AddHours(-2)), Login.Until(Noon.UtcDateTime.AddHours(-1)), Login.Until(Noon.UtcDateTime.AddHours(1)));
 
-        var deleted = await Declared<Login>().Run(Ct);
+        var deleted = await Declared<Login>().Run(null, Ct);
 
         Assert.Equal(2, deleted);
         Assert.Equal([Noon.UtcDateTime.AddHours(1)], await database.Context.Set<Login>().Select(l => l.ExpiresAt).ToListAsync(Ct));
@@ -46,9 +47,9 @@ public sealed class PruneTests : IDisposable
         await Add(database, Login.Until(Noon.UtcDateTime.AddHours(1)), Login.Until(Noon.UtcDateTime.AddDays(1)));
         var prune = Declared<Login>();
 
-        var before = await prune.Run(Ct);
+        var before = await prune.Run(null, Ct);
         manual.Advance(TimeSpan.FromHours(2));
-        var after = await prune.Run(Ct);
+        var after = await prune.Run(null, Ct);
 
         Assert.Equal((0, 1), (before, after));
         Assert.Equal(1, await database.Context.Set<Login>().CountAsync(Ct));
@@ -62,7 +63,7 @@ public sealed class PruneTests : IDisposable
         await Add(database, [.. Enumerable.Range(1, 5).Select(i => Login.Until(Noon.UtcDateTime.AddMinutes(-i)))]);
 
         var batch = await BulkPrune.Batch<Login>(l => l.ExpiresAt < Clock.Now.UtcDateTime, 2, Ct);
-        var rest = await Declared<Login>().Run(Ct);
+        var rest = await Declared<Login>().Run(null, Ct);
 
         Assert.Equal((2, 3), (batch, rest));
         Assert.Equal(0, await database.Context.Set<Login>().CountAsync(Ct));
@@ -83,7 +84,7 @@ public sealed class PruneTests : IDisposable
             }
         }
 
-        var deleted = await Declared<Visit>().Run(Ct);
+        var deleted = await Declared<Visit>().Run(null, Ct);
 
         Assert.Equal(2, deleted);
         using (Tenant.Across())
@@ -100,7 +101,7 @@ public sealed class PruneTests : IDisposable
         await Add(database, Draft.Named("kept"), Draft.Named("retired"));
         await Draft.DeleteWhere(d => d.Name == "retired", Ct);
 
-        var deleted = await Declared<Draft>().Run(Ct);
+        var deleted = await Declared<Draft>().Run(null, Ct);
 
         Assert.Equal(1, deleted);
         Assert.Equal(["kept"], await database.Context.Set<Draft>().IgnoreQueryFilters().Select(d => d.Name).ToListAsync(Ct));
@@ -171,13 +172,125 @@ public sealed class PruneTests : IDisposable
     }
 
     [Fact]
-    public async Task A_prune_with_no_schedule_fails_the_boot()
+    public async Task A_prune_with_no_schedule_runs_daily_at_three()
     {
         await using var app = App<UnscheduledPruneContext>();
 
+        await Start(app);
+
+        Assert.Equal("daily at 03:00", Schedules(app)["Prune:Login"]);
+    }
+
+    [Fact]
+    public async Task A_kept_prune_deletes_the_rows_older_than_its_keep_and_a_configured_keep_wins()
+    {
+        using var clock = AmbientClock.Use(new ManualClock(Noon));
+        await using var database = await Start();
+        await Add(database, Receipt.Issued(Noon.UtcDateTime.AddDays(-40)), Receipt.Issued(Noon.UtcDateTime.AddDays(-20)), Receipt.Issued(Noon.UtcDateTime.AddDays(-5)));
+        var prune = Declared<Receipt>();
+
+        var byDefault = await prune.Run(null, Ct);
+        var configured = await prune.Run(TimeSpan.FromDays(10), Ct);
+
+        Assert.Equal((1, 1), (byDefault, configured));
+        Assert.Equal([Noon.UtcDateTime.AddDays(-5)], await database.Context.Set<Receipt>().Select(r => r.IssuedAt).ToListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task The_keep_reaches_the_database_as_a_parameter_so_every_value_reads_the_same_statement()
+    {
+        await using var database = await Start();
+        var prune = (PruneDeclaration<Receipt>)Declared<Receipt>();
+
+        var month = BulkPrune.Rows(database.Context, prune.Which(TimeSpan.FromDays(30)), 1000).ToQueryString();
+        var week = BulkPrune.Rows(database.Context, prune.Which(TimeSpan.FromDays(7)), 1000).ToQueryString();
+
+        Assert.Equal(StatementOf(month), StatementOf(week));
+        Assert.NotEqual(month, week);
+    }
+
+    [Fact]
+    public async Task Settings_move_a_prune_s_schedule_turn_one_off_and_show_the_keep_it_runs_with()
+    {
+        await using var app = App<PruneContext>(o =>
+        {
+            o.Prune["Login"].At = new TimeOnly(4, 30);
+            o.Prune["visit"].Every = TimeSpan.FromMinutes(10);
+            o.Prune["Draft"].Off = true;
+            o.Prune["Receipt"].Keep = TimeSpan.FromDays(60);
+        });
+
+        await Start(app);
+
+        var schedules = Schedules(app);
+        Assert.Equal("daily at 04:30", schedules["Prune:Login"]);
+        Assert.Equal("every 10m", schedules["Prune:Visit"]);
+        Assert.False(schedules.ContainsKey("Prune:Draft"));
+        Assert.Equal("daily at 03:00", schedules["Prune:Receipt"]);
+        Assert.Equal(TimeSpan.FromDays(60), app.GetRequiredService<JobsOptions>().RecurringJobs.Single(r => r.Name == "Prune:Receipt").Keep);
+    }
+
+    [Fact]
+    public async Task Configuration_sets_a_prune_by_its_aggregate_s_name()
+    {
+        await using var app = App<PruneContext>(configuration: new Dictionary<string, string?>
+        {
+            ["Rask:Jobs:Prune:Receipt:Keep"] = "60.00:00:00",
+            ["Rask:Jobs:Prune:Login:At"] = "04:00",
+            ["Rask:Jobs:Prune:Visit:Every"] = "00:30:00",
+            ["Rask:Jobs:Prune:Draft:Off"] = "true",
+        });
+
+        await Start(app);
+
+        var schedules = Schedules(app);
+        Assert.Equal("daily at 04:00", schedules["Prune:Login"]);
+        Assert.Equal("every 30m", schedules["Prune:Visit"]);
+        Assert.False(schedules.ContainsKey("Prune:Draft"));
+        Assert.Equal(TimeSpan.FromDays(60), app.GetRequiredService<JobsOptions>().Prune["Receipt"].Keep);
+    }
+
+    [Fact]
+    public async Task A_run_reads_the_keep_the_configuration_says_now_not_at_start()
+    {
+        using var clock = AmbientClock.Use(new ManualClock(Noon));
+        var settings = new Dictionary<string, string?> { ["Rask:Jobs:Prune:Receipt:Keep"] = "60.00:00:00" };
+        await using var app = App<PruneContext>(configuration: settings);
+        await using var database = await Start();
+        await Add(database, Receipt.Issued(Noon.UtcDateTime.AddDays(-40)));
+        await Start(app);
+        var configuration = (IConfigurationRoot)app.GetRequiredService<IConfiguration>();
+        var job = new PruneJob(typeof(Receipt).FullName!);
+
+        await job.Run(app, Ct);
+        var kept = await database.Context.Set<Receipt>().CountAsync(Ct);
+        configuration["Rask:Jobs:Prune:Receipt:Keep"] = "30.00:00:00";
+        configuration.Reload();
+        await job.Run(app, Ct);
+
+        Assert.Equal(1, kept);
+        Assert.Equal(0, await database.Context.Set<Receipt>().CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_setting_for_a_prune_no_aggregate_declares_fails_the_boot()
+    {
+        await using var app = App<PruneContext>(o => o.Prune["Recipt"].Keep = TimeSpan.FromDays(1));
+
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
-        Assert.Contains("Login's b.Prune(…) has no schedule", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Rask:Jobs:Prune:Recipt configures a prune", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Draft, Job, Login, Receipt, Visit", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_keep_for_a_prune_that_reads_none_fails_the_boot()
+    {
+        await using var app = App<PruneContext>(o => o.Prune["Login"].Keep = TimeSpan.FromDays(1));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
+
+        Assert.Contains("Login's b.Prune(…) reads no keep", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -214,8 +327,15 @@ public sealed class PruneTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
         Assert.Contains("AddRaskJobs<PruneContext>()", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Draft, Login, Visit declare b.Prune(…)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Draft, Login, Receipt, Visit declare b.Prune(…)", refused.Message, StringComparison.Ordinal);
     }
+
+    private static Dictionary<string, string> Schedules(IServiceProvider app) =>
+        app.GetRequiredService<JobsOptions>().RecurringJobs.ToDictionary(r => r.Name, r => r.Schedule!.ToString()!);
+
+    // The statement without the parameter values EF's ToQueryString writes ahead of it.
+    private static string StatementOf(string query) =>
+        string.Join('\n', query.Split('\n').Where(l => !l.StartsWith(".param", StringComparison.Ordinal) && !l.StartsWith("--", StringComparison.Ordinal)));
 
     private static PruneDeclaration Declared<T>() =>
         new PruneJob(typeof(T).FullName!).Declared() ?? throw new InvalidOperationException($"{typeof(T).Name} declares no prune.");
@@ -229,10 +349,11 @@ public sealed class PruneTests : IDisposable
     private Task<TestDatabase<PruneContext>> Start() =>
         TestDatabase.Start<PruneContext>(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
 
-    private ServiceProvider App<TContext>(Action<JobsOptions>? configure = null)
+    private ServiceProvider App<TContext>(Action<JobsOptions>? configure = null, Dictionary<string, string?>? configuration = null)
         where TContext : DbContext
     {
         var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(configuration ?? []).Build());
         services.AddLogging();
         services.AddRaskCqrs();
         services.AddRaskData<TContext>();

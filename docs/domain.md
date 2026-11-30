@@ -42,8 +42,8 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Sc
 
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public ProductName Name { get; private set; } = null!;
-    public UnitPrice Price { get; private set; } = null!;
+    public ProductName Name { get; private set; }
+    public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
     private static Product Add(ProductName name, UnitPrice price) =>        // a factory: its entry is Product.Add(…)
@@ -199,9 +199,9 @@ public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
 
 public sealed class Delivery : Aggregate<Guid>, IHasForm
 {
-    public DriverName Driver { get; private set; } = null!;   // no made-up value: a new form starts it empty (RASK150)
-    public Litres Fuel { get; private set; } = null!;
-    public KmRange Km { get; private set; } = null!;
+    public DriverName Driver { get; private set; }   // no made-up value, no null!: a new form starts it empty (RASK150), Start sets it (RASK198)
+    public Litres Fuel { get; private set; }
+    public KmRange Km { get; private set; }
 
     public static Delivery Start(string driver) => new() { Driver = DriverName.Create(driver, nameof(Driver)), Fuel = Litres.Create(1), Km = KmRange.Create(0, 1) };
 
@@ -443,7 +443,7 @@ A table whose columns were already `StartKm` and `EndKm` — read by reports and
 the entity's `Configure`:
 
 ```csharp
-public KmRange Km { get; private set; } = null!;
+public KmRange Km { get; private set; }
 
 public static void Configure(EntityTypeBuilder<DeliveryNote> b) =>
     b.Columns(n => n.Km, "{Member}Km").Columns(n => n.Trip, "{Member}Date");   // StartKm, EndKm; StartDate, EndDate
@@ -770,7 +770,7 @@ they read as the Rails and Laravel ones do:
 
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
-| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = new();` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
+| `has_many :lines` | `hasMany(Line::class)` | `public partial HasMany<OrderLine> Lines { get; }` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public partial BelongsTo<Vehicle>? Vehicle { get; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
@@ -879,15 +879,16 @@ field is left — a unique rule over the key, or a tenant's reference — is tol
 
 ## Children
 
-An aggregate holds its parts. Declare them as `Entity<TId>` and hold them in one `HasMany<TChild>` — nothing else is
-configured, and no EF `HasMany(…)` call, no foreign key and no key generation is written anywhere:
+An aggregate holds its parts. Declare them as `Entity<TId>` and hold them in one `HasMany<TChild>`, declared `partial`
+on a `partial` aggregate as a `BelongsTo` is — nothing else is configured, and no EF `HasMany(…)` call, no foreign key
+and no key generation is written anywhere:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed partial class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
     public string Reference { get; private set; } = "";
 
-    public HasMany<OrderLine> Lines { get; } = new();
+    public partial HasMany<OrderLine> Lines { get; }   // Rask writes the `= new()`
 
     public static Order Place(string reference) =>
         new() { Id = Uuid.Create(), Reference = reference };
@@ -913,6 +914,15 @@ public sealed class OrderLine : Entity<Guid>
 }
 ```
 
+Rask completes the declaration with the empty collection it starts as — `public partial HasMany<OrderLine> Lines
+{ get => field; } = new();`, generated beside it — so there is nothing to forget and one way to write it. A declaration
+Rask cannot complete — a setter, a body, `static`, `HasMany<X>?`, or a class (or a type it is nested in) that is not
+`partial` — is [RASK194](diagnostics.md#rask194), whose quick-fix makes the class `partial`. The older
+`public HasMany<OrderLine> Lines { get; } = new();` still compiles, for one release: it is the same property over the
+same backing field, so EF Core maps both alike and the move is **no migration**. [RASK201](diagnostics.md#rask201)
+suggests it (an error under `<RaskStrict>`), and its quick-fix — Fix all does a document, a project or the solution —
+makes it.
+
 **Only the aggregate changes them.** Everyone reads `Lines` — it is an `IReadOnlyList<OrderLine>` — and only `Order`
 changes it: `Add` (one child, or several),
 `Remove`, `RemoveAll(match)`, `Clear()` and `Sync` called from any other type, or on the children held in a local, or
@@ -923,7 +933,7 @@ one let go is deleted, all in the aggregate's save, and `Find` loads them with t
 Moving from the hand-written pair — `private readonly List<OrderLine> _lines = [];` and
 `public IReadOnlyList<OrderLine> Lines => _lines;` — is **no migration**: the navigation keeps its name and the child
 its foreign key (`OrderId`), and the schema EF Core creates is the same to the byte. [RASK193](diagnostics.md#rask193)
-suggests the move (an error under `<RaskStrict>`) and its quick-fix makes it, `_lines.Add(line)` becoming
+suggests the move (an error under `<RaskStrict>`) and its quick-fix makes it — the partial `HasMany`, the class made `partial`, `_lines.Add(line)` becoming
 `Lines.Add(line)`. A read-only auto-property refilled whole — `IReadOnlyList<OrderLine> Lines { get; private set; } = [];`
 with `Lines = [.. Lines, line]` — still works too: Rask hands EF Core a collection it can add to as it loads or saves.
 
@@ -948,9 +958,9 @@ a driver's chips — let `Sync` do the add/change/remove loop:
 ```csharp
 public sealed record SupplyPartSpec(SupplyPartId? Id, TankId Tank, decimal Quantity);   // a row of the form
 
-public sealed class Supply : Aggregate<SupplyId>
+public sealed partial class Supply : Aggregate<SupplyId>
 {
-    public HasMany<SupplyPart> Parts { get; } = new();
+    public partial HasMany<SupplyPart> Parts { get; }
 
     public void Change(IReadOnlyList<SupplyPartSpec> parts)
     {
@@ -1754,7 +1764,7 @@ public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLengt
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // no IHasForm, no IDeletable: operations only
 {
-    public OrderReference Reference { get; private set; } = null!;
+    public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
 
@@ -1829,8 +1839,8 @@ time of day and no zone. An aggregate, an entity, a value object, a domain event
 public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);
 public sealed partial record DueDay(DateOnly Value) : Day(Value);
 
-public FuelingMoment FueledAt { get; private set; } = null!;
-public DueDay Due { get; private set; } = null!;
+public FuelingMoment FueledAt { get; private set; }
+public DueDay Due { get; private set; }
 ```
 
 **A moment is UTC; local time is for people and devices only.** Compute with `.Utc` (`b.At.Utc - a.At.Utc`, `<`, `>`),
@@ -2497,7 +2507,7 @@ says only that it is required; a problem about the whole value (`Problem.Whole`)
 ```csharp
 // before                                               // after
 [Required(ErrorMessage = "A destination needs a name.")]
-public DestinationName Name { get; private set; }       public DestinationName Name { get; private set; } = null!;
+public DestinationName Name { get; private set; }       public DestinationName Name { get; private set; }   // its factory sets it (RASK198)
 ```
 
 - a **text** value object is asked about `""` when the field holds nothing, and `Text` answers that it is
@@ -2627,7 +2637,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
    public sealed partial class Order : Aggregate<OrderId>, IVersioned
    {
        public StockItemId Stock { get; private set; }
-       public Quantity Quantity { get; private set; } = null!;
+       public Quantity Quantity { get; private set; }
 
        public void Confirm() => Raise(new OrderPlaced(Id, Stock, Quantity));   // what happened, said once
    }

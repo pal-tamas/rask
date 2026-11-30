@@ -10,7 +10,7 @@ public sealed class Member : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public PasswordHash Password { get; private set; } = null!;
+    public PasswordHash Password { get; private set; }
 
     public static Member Join(string name, string password) => new() { Id = Guid.NewGuid(), Name = name, Password = PasswordHash.Of(password) };
 
@@ -41,7 +41,7 @@ public sealed class ApiKey : Aggregate<Guid>
 
     public string Label { get; private set; } = "";
 
-    public SecretToken Token { get; private set; } = null!;
+    public SecretToken Token { get; private set; }
 
     public static (ApiKey Key, string Token) Issue(string label)
     {

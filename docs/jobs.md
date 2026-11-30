@@ -7,11 +7,12 @@ broker, no Redis. Enqueue a job and a hosted worker runs it later, **at-least-on
 retries; it also runs **delayed** and durable **interval-recurring** jobs. [Tutorial chapter
 4](tutorial/04-background-jobs.md) builds one end to end.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Jobs.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> every `b.Prune(…)`, Rask's own retention among them, is one of its recurring jobs, so there is no `c.Jobs.Off()`.
+> `c.Jobs` configures it (`c.Jobs.Run<T>()`, `c.Jobs.Configure(o => …)`); only `c.Data.Off()` leaves it out.
+> `RaskAppDbContext` maps its `Job` and `RecurringJobState` tables; an app's own context calls
+> `modelBuilder.AddRaskJobs()`. A hand-wired host — or the browser's SQLite — registers it with
+> `AddRaskJobs<AppDbContext>()`, the one call that names the context.
 
 ## Why background jobs
 
@@ -208,13 +209,58 @@ An aggregate's `Configure` can also declare which of its rows go, and when — a
 ```csharp
 public static void Configure(EntityTypeBuilder<LoginSession> b) =>
     b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0);
+
+public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
+    b.Prune((f, keep) => f.Done && f.DoneAt < Clock.Now - keep, keep: 30.Days);   // daily at 03:00
 ```
 
 At boot every `b.Prune(…)` of the model is put on the recurring schedule as `Prune:{Aggregate}`, beside the
 `o.Run<T>()` ones — the same steps, the same `TimeZone`, the same row in `RecurringJobState`, the same line on the
-dashboard. Each run deletes the matching rows across every tenant, `batchSize` (1000) to a `DELETE`, re-reading
-`Clock.Now` in the predicate. What it deletes, what it refuses at boot (`ValidateDelete()`, `OnDelete()`, `LockedBy`, no
-schedule) and what it does to a soft-deleted aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
+dashboard, which also says how long it keeps its rows. Without a schedule step it runs daily at 03:00. Each run deletes
+the matching rows across every tenant, `batchSize` (1000) to a `DELETE`, re-reading `Clock.Now` — and `keep` — in the
+predicate.
+
+Every prune is configured in one place, by its aggregate's name, over what the code declared:
+
+```csharp
+app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedMail"].Keep = 60.Days));
+```
+
+or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:Every` (`00:30:00`) and `…:Off`
+(`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
+are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
+deletes, what it refuses at boot (`ValidateDelete()`, `OnDelete()`, `LockedBy`) and what it does to a soft-deleted
+aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
+
+### Rask's own retention
+
+Rask's batteries keep their tables short with the same prunes, so they are configured, listed and tested the same way.
+Most apps configure none of it:
+
+| Prune | Deletes | Keeps by default | Runs by default |
+|---|---|---|---|
+| `Prune:Job` | a job that ran — done, refused or stopped; a dead letter never | 7 days | daily at 03:00 |
+| `Prune:OutboxMessage` | a published message; a dead letter never | 7 days | daily at 03:00 |
+| `Prune:QueuedMail` | a sent mail; a dead letter never | 30 days | daily at 03:00 |
+| `Prune:Session` | a session that ended or expired | 1 day after that | every hour |
+| `Prune:CacheEntry` | an entry past its expiry | nothing past it | every 5 minutes |
+| an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
+
+All of them delete 1000 rows to a statement, in a transaction each. They replace the old `JobsOptions.Retention`,
+`OutboxOptions.Retention`, `MailOptions.Retention`, `CacheOptions.SweepInterval`, `CachePurger` and the auth session
+sweep: `Rask:Jobs:Prune:<Aggregate>:Keep` (or `Every` for the cache) is the one knob, and `Off=true` is what a
+retention of zero used to mean. A hand-wired host runs a battery's own prunes only when it registers
+`AddRaskJobs<TContext>()`; without it, those rows are kept, and the boot says nothing.
+
+### What still sweeps on its own
+
+A few housekeeping loops are not prunes, because a prune deletes rows of the app's own model:
+
+- **The log store's `LogEntry`** (14 days and at most 100,000 rows, swept hourly; `Rask:Logs:Retention`, `MaxRows`) — Rask.Logging has no Rask.Data
+  reference, and a row cap is not a predicate. On SQLite it trims `logs.db`, a file of its own outside the app's model.
+- **Storage's orphan sweep** deletes bytes in a store (disk, S3, Azure), not rows.
+- **Upload sessions** in progress live in memory, not in the database.
+- **The job queue's own sweep** dead-letters a job whose host died during its last attempt; it never deletes one.
 
 ### Await a job's answer: `Jobs.Run`
 
@@ -251,7 +297,7 @@ ones for that pump take turns, on every host.
   its row.
 - **`.Within(2.Minutes)` bounds the wait the same way** and throws `TimeoutException`; the job still runs. There is no
   default bound: the wait ends with the work it runs in.
-- **If the awaiting process dies, the job still runs**, its answer kept on its row until `Retention` purges it. Nobody
+- **If the awaiting process dies, the job still runs**, its answer kept on its row until `Prune:Job` deletes it. Nobody
   hears it; design the job so that is fine, as you would any job.
 - **It cannot wait for itself.** A job awaiting a job of its own lane would wait forever — the lane runs one at a time —
   so it throws `InvalidOperationException` instead; so does `Jobs.Run` inside `Db.Transaction`, whose row nobody could
@@ -472,8 +518,9 @@ write a job for work that may roll back.
   `MaxAttempts` — after which the job is left as a **dead letter** for inspection. A failing job never crashes
   the app, and neither does a failing poll — a transient database error is logged and retried on the next one.
   Each job's outcome is saved on its own, so a row edited or deleted underneath the drain costs that one row
-  rather than re-running everything the batch had already executed. Completed jobs are purged after
-  `Retention` (default 7 days; `TimeSpan.Zero` keeps them).
+  rather than re-running everything the batch had already executed. A job that ran is pruned a week later by `Job`'s
+  own `b.Prune(…)` (`Prune:Job`, daily at 03:00; `Rask:Jobs:Prune:Job:Keep` moves the week, `…:Off` keeps them); a
+  dead letter is never pruned.
 - **Recurring** — `o.Run<T>()` plus a cadence (`.Every(1.Hour)`, `.Daily.At(3, 0)`,
   `.Weekly.On(DayOfWeek.Monday).At(9, 0)`, `.Monthly.On(1).At(6, 0)`) enqueues a fresh job on each tick,
   tracked durably in `RecurringJobState` under the job's type name — `.Named("purge-carts")` overrides that,

@@ -142,9 +142,9 @@ public enum OrderStatus
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public CustomerEmail Customer { get; private set; } = null!;
+    public CustomerEmail Customer { get; private set; }
 
-    public ShippingAddress ShipTo { get; private set; } = null!;
+    public ShippingAddress ShipTo { get; private set; }
 
     public GiftNote? Gift { get; private set; }
 
@@ -154,7 +154,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public UserId? Account { get; private set; }
 
-    public HasMany<OrderLine> Lines { get; } = new();
+    public partial HasMany<OrderLine> Lines { get; }
 
     private static Order Place(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {

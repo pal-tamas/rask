@@ -218,24 +218,4 @@ public sealed partial class MailProcessorTests
             await harness.Processor.StopAsync(CancellationToken.None);
         }
     }
-
-    [Fact]
-    public async Task Sent_email_is_purged_after_the_retention_period()
-    {
-        await using var harness = new MailHarness(o => o.Retention = TimeSpan.FromMinutes(1));
-        await harness.Processor.StartAsync(CancellationToken.None);
-        try
-        {
-            await harness.Queue.Send(SampleEmail(), TestContext.Current.CancellationToken);
-            await harness.WaitUntilAsync(async () => harness.Sender.Sent.Count == 1);
-
-            // Advance past retention + the 1h purge throttle so the next purge tick removes the sent row.
-            harness.Clock.Advance(TimeSpan.FromHours(2));
-            await harness.WaitUntilAsync(async () => await harness.CountMailAsync() == 0);
-        }
-        finally
-        {
-            await harness.Processor.StopAsync(CancellationToken.None);
-        }
-    }
 }

@@ -14,7 +14,8 @@ public static class RaskCacheServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IDistributedCache"/> (as <see cref="RaskDistributedCache{TContext}"/>), the typed
-    /// <see cref="ICache"/>, and the background <see cref="CachePurger{TContext}"/>. Map the table with
+    /// <see cref="ICache"/>; expired entries are pruned by <c>CacheEntry</c>'s own <c>b.Prune(…)</c> (<c>Prune:CacheEntry</c>,
+    /// every 5 minutes), which Rask.Jobs runs. Map the table with
     /// <c>modelBuilder.AddRaskCache()</c> in <c>OnModelCreating</c> and register your context as an
     /// <see cref="IDbContextFactory{TContext}"/>. <see cref="CacheOptions"/> reads the <c>Rask:Cache</c>
     /// configuration section first and then <paramref name="configure"/>, so code wins. Idempotent.
@@ -30,16 +31,9 @@ public static class RaskCacheServiceCollectionExtensions
         services.TryAddSingleton<IDistributedCache, RaskDistributedCache<TContext>>();
         services.TryAddSingleton<ICache, TypedCache>();
 
-        // Before the purger, so an app whose model never mapped CacheEntry fails the boot with the line
-        // to type rather than on the first cache read. The purger itself tolerates a missing table — it
-        // has to, because a freshly scaffolded app boots before its first migration has run — so it is
-        // the wrong place to notice. See BatteryModelCheck: this reads the MODEL, never the database.
+        // So an app whose model never mapped CacheEntry fails the boot with the line to type rather than on the first
+        // cache read. See BatteryModelCheck: this reads the MODEL, never the database.
         services.AddHostedService<CacheModelCheck<TContext>>();
-
-        // The poll is Rask's bookkeeping, not the application's query log, so it runs on a context
-        // whose SQL logs at Debug — see HousekeepingContextFactory. Deduplicates on repeat, as
-        // AddHostedService does.
-        services.AddHousekeepingService<CachePurger<TContext>, TContext>();
         return services;
     }
 
@@ -54,8 +48,8 @@ public static class RaskCacheServiceCollectionExtensions
     /// other reasons, or when several instances need a cache the database shouldn't carry.
     /// </para>
     /// <para>
-    /// Of <see cref="CacheOptions"/> only <see cref="CacheOptions.Json"/> applies here. The other two —
-    /// <see cref="CacheOptions.SweepInterval"/> and <see cref="CacheOptions.DefaultSlidingExpiration"/> — are
+    /// Of <see cref="CacheOptions"/> only <see cref="CacheOptions.Json"/> applies here. The default expirations —
+    /// <see cref="CacheOptions.DefaultSlidingExpiration"/> and <see cref="CacheOptions.DefaultLifetime"/> — are
     /// implemented by <see cref="RaskDistributedCache{TContext}"/>, which this overload does not register.
     /// Expiry is the store's own business: Redis evicts on its own schedule, and a default expiration belongs in
     /// its configuration or in the per-call <c>.For(…)</c>/<c>.Sliding(…)</c>.
@@ -71,10 +65,10 @@ public static class RaskCacheServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // No IDistributedCache and no purger: this overload's whole point is that the store is somebody
-        // else's. Nothing here needs a DbContext, so an app using it never maps the CacheEntry table and
-        // never runs a migration for it. Of the options only Json applies — the purge and the default
-        // expiry are the database store's, which this overload does not register.
+        // No IDistributedCache and no table: this overload's whole point is that the store is somebody
+        // else's. Nothing here needs a DbContext, so an app using it never maps the CacheEntry table (nor its
+        // prune) and never runs a migration for it. Of the options only Json applies — the default expiry is the
+        // database store's, which this overload does not register.
         AddOptions(services, configure);
         services.TryAddSingleton<ICache, TypedCache>();
         return services;
@@ -87,17 +81,14 @@ public static class RaskCacheServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CacheOptions>, CacheOptionsValidator>());
         services.AddRaskOptions<CacheOptions>("Rask:Cache", static (section, o) =>
         {
-            var bound = new FromConfiguration { SweepInterval = o.SweepInterval, DefaultSlidingExpiration = o.DefaultSlidingExpiration };
+            var bound = new FromConfiguration { DefaultSlidingExpiration = o.DefaultSlidingExpiration };
             section.Bind(bound);
-            o.SweepInterval = bound.SweepInterval;
             o.DefaultSlidingExpiration = bound.DefaultSlidingExpiration;
         }, configure, validate: null);
     }
 
     internal sealed class FromConfiguration
     {
-        public TimeSpan SweepInterval { get; set; }
-
         public TimeSpan? DefaultSlidingExpiration { get; set; }
     }
 }

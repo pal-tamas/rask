@@ -251,7 +251,7 @@ internal sealed class SplitStoreScenario : LoadScenario
     }
 
     /// <summary>
-    /// CachePurger's sweep: one unbounded DELETE across the expiry index. This is the long lock hold the
+    /// The cache's old sweep (now a batched prune): one unbounded DELETE across the expiry index. This is the long lock hold the
     /// whole workload exists to price.
     /// </summary>
     private static void PurgeCache(SqliteConnection connection)

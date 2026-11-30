@@ -117,15 +117,15 @@ public sealed class Rig : Aggregate<int>, IHasForm, IDeletable
 {
     private Rig() { }
 
-    public RigDriver Driver { get; private set; } = null!;
+    public RigDriver Driver { get; private set; }
 
     public RigChip? Chip { get; private set; }
 
-    public RigPlate Plate { get; private set; } = null!;
+    public RigPlate Plate { get; private set; }
 
-    public RigLitres Tank { get; private set; } = null!;
+    public RigLitres Tank { get; private set; }
 
-    public RigAxles Axles { get; private set; } = null!;
+    public RigAxles Axles { get; private set; }
 
     public RigInspected? Inspected { get; private set; }
 
@@ -168,9 +168,9 @@ public sealed class Ladder : Aggregate<int>, IHasForm
 {
     private Ladder() { }
 
-    public RigRank Rank { get; private set; } = null!;
+    public RigRank Rank { get; private set; }
 
-    public RigSeats Seats { get; private set; } = null!;
+    public RigSeats Seats { get; private set; }
 }
 
 /// <summary>An aggregate written through its generated model, holding a value of several members with its own rule.</summary>
@@ -178,7 +178,7 @@ public sealed class Bunker : Aggregate<int>, IHasForm
 {
     private Bunker() { }
 
-    public RigOpening Opening { get; private set; } = null!;
+    public RigOpening Opening { get; private set; }
 }
 
 /// <summary>An aggregate holding a text that may be left empty, written through its generated model.</summary>
@@ -186,7 +186,7 @@ public sealed class Notebook : Aggregate<int>, IHasForm
 {
     private Notebook() { }
 
-    public RigNote Note { get; private set; } = null!;
+    public RigNote Note { get; private set; }
 }
 
 /// <summary>An aggregate written through its generated model, holding a range that checks itself.</summary>
@@ -194,18 +194,18 @@ public sealed class Leg : Aggregate<int>, IHasForm
 {
     private Leg() { }
 
-    public RigKm Km { get; private set; } = null!;
+    public RigKm Km { get; private set; }
 }
 
 public sealed class Haul : Aggregate<int>
 {
     private Haul() { }
 
-    public RigDriver Driver { get; private set; } = null!;
+    public RigDriver Driver { get; private set; }
 
-    public RigKm Km { get; private set; } = null!;
+    public RigKm Km { get; private set; }
 
-    public RigOpening Opening { get; private set; } = null!;
+    public RigOpening Opening { get; private set; }
 
     public static Haul Of(string driver, int start, int end) =>
         new()
@@ -223,7 +223,7 @@ public sealed class Sealed : Aggregate<int>
 {
     private Sealed() { }
 
-    public RigSeal Seal { get; private set; } = null!;
+    public RigSeal Seal { get; private set; }
 
     public static Sealed Of(int count) => new() { Seal = RigSeal.Create(count, "A") };
 }

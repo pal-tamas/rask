@@ -34,7 +34,7 @@ public sealed class Pump : Aggregate<int>, IHasForm
 {
     private Pump() { }
 
-    public PumpFuelKind Fuel { get; private set; } = null!;
+    public PumpFuelKind Fuel { get; private set; }
 
     public PumpFuelKind? Spare { get; private set; }
 

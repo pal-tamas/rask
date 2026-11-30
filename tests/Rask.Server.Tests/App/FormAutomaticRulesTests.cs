@@ -54,7 +54,7 @@ public sealed class Berth : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<Moo
 
     public int? TenantId { get; private set; }
 
-    public BerthName Name { get; private set; } = null!;
+    public BerthName Name { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Berth> builder)
     {

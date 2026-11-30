@@ -78,8 +78,23 @@ internal sealed class SystemPanel<TContext>(
             .ConfigureAwait(false);
 
         return [.. _jobOptions.RecurringJobs.Select(r =>
-            new RecurringJobRow(r.Name, r.Schedule?.ToString() ?? "", state.GetValueOrDefault(r.Name)))];
+            new RecurringJobRow(r.Name, ScheduleOf(r), state.GetValueOrDefault(r.Name)))];
     }
+
+    // A prune says how long it keeps its rows beside when it runs, as the app runs it: "daily at 03:00, keeps 7 days".
+    private static string ScheduleOf(RecurringJob job)
+    {
+        var schedule = job.Schedule?.ToString() ?? "";
+        return job.Keep is not { } keep ? schedule : $"{schedule}, keeps {Kept(keep)}";
+    }
+
+    private static string Kept(TimeSpan keep) => keep switch
+    {
+        { Ticks: 0 } => "nothing past its time",
+        _ when keep.Ticks % TimeSpan.TicksPerDay == 0 => keep.Days == 1 ? "1 day" : $"{keep.Days} days",
+        _ when keep.Ticks % TimeSpan.TicksPerHour == 0 => keep.Ticks == TimeSpan.TicksPerHour ? "1 hour" : $"{(int)keep.TotalHours} hours",
+        _ => keep.ToString("c", System.Globalization.CultureInfo.InvariantCulture),
+    };
 
     public Task<BackupReplicationInfo?> Replication(CancellationToken cancellationToken) =>
         _backup?.Replication(cancellationToken) ?? Task.FromResult<BackupReplicationInfo?>(null);

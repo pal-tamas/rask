@@ -6,7 +6,8 @@ namespace Rask.Background;
 
 /// <summary>
 ///     Puts every <c>b.Prune(…)</c> of the app's model on the recurring schedule at boot — before the processor's first poll —
-///     and refuses to start over one a <c>DELETE</c> statement cannot carry out.
+///     under the app's settings for it, and refuses to start over one a <c>DELETE</c> statement cannot carry out, or a
+///     setting no prune answers to.
 /// </summary>
 /// <remarks>
 ///     A prune whose rows each need a rule asked in C# — <c>ValidateDelete()</c>, <c>OnDelete()</c>, a <c>LockedBy</c> — is
@@ -26,14 +27,18 @@ internal sealed class PruneSchedules<TContext>(IDbContextFactory<TContext> conte
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Adds each declared prune to the options' recurring jobs, refusing one that cannot run.</summary>
-    /// <exception cref="InvalidOperationException">A prune has no schedule, or its rows need a rule asked of each.</exception>
+    /// <summary>Adds each declared prune that is not off to the options' recurring jobs, refusing one that cannot run.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     A prune's rows need a rule asked of each, a setting names no prune, or gives a <c>Keep</c> to one that reads none.
+    /// </exception>
     internal void Adopt()
     {
         using var db = contextFactory.CreateDbContext();
-        foreach (var type in BulkPrune.Declaring(db.Model))
+        var declared = BulkPrune.Declaring(db.Model).Select(static type => (type, (PruneDeclaration)BulkPrune.Of(type)!)).ToList();
+        RefuseUnknownSettings(declared.Select(static d => d.Item2));
+
+        foreach (var (type, prune) in declared)
         {
-            var declared = (PruneDeclaration)BulkPrune.Of(type)!;
             var name = type.ClrType.Name;
             if (BulkPrune.WhyNot(type) is { } why)
             {
@@ -42,14 +47,30 @@ internal sealed class PruneSchedules<TContext>(IDbContextFactory<TContext> conte
                     + $"those rows through {name}.Delete(id) in a job of your own, which asks it, or remove the prune.");
             }
 
-            if (declared.Schedule.Schedule is null)
+            var settings = options.Prune.Find(prune.Aggregate);
+            if (settings is { Keep: not null } && prune.Keep is null)
             {
                 throw new InvalidOperationException(
-                    $"{name}'s b.Prune(…) has no schedule. Finish it with .Daily.At(3, 0), .Every(1.Hour), "
-                    + ".Weekly.On(DayOfWeek.Monday).At(9, 0) or .Monthly.On(1).At(6, 0).");
+                    $"Rask:Jobs:Prune:{prune.Aggregate}:Keep is set, but {name}'s b.Prune(…) reads no keep. Declare it as "
+                    + $"b.Prune(({char.ToLowerInvariant(name[0])}, keep) => …, keep: 30.Days), or remove the setting.");
             }
 
-            options.Adopt(declared.Schedule);
+            if (settings is not { Off: true })
+            {
+                options.Adopt(prune.ScheduleUnder(settings));
+            }
+        }
+    }
+
+    // A setting for a prune the model does not declare would do nothing, quietly — the typo that keeps rows forever.
+    private void RefuseUnknownSettings(IEnumerable<PruneDeclaration> declared)
+    {
+        var known = declared.Select(static d => d.Aggregate).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (options.Prune.Names.FirstOrDefault(n => !known.Contains(n)) is { } unknown)
+        {
+            throw new InvalidOperationException(
+                $"Rask:Jobs:Prune:{unknown} configures a prune, but no aggregate of {typeof(TContext).Name} named {unknown} "
+                + $"declares b.Prune(…). The prunes there are: {(known.Count == 0 ? "none" : string.Join(", ", known.Order(StringComparer.Ordinal)))}.");
         }
     }
 }

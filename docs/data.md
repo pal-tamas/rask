@@ -668,7 +668,7 @@ itself. No attribute, no interface, no separate class. (A length, a scale or a r
 ```csharp
 public sealed class Product : Aggregate<ProductId>
 {
-    public Sku Sku { get; private set; } = null!;
+    public Sku Sku { get; private set; }
     public CategoryId Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
@@ -1894,7 +1894,7 @@ How EF gets the context depends on whose it is:
 
 - **`RaskAppDbContext`** — an app with no context of its own. EF runs Program.cs up to `Build()` and takes the
   context from the container. That is on purpose: its tables follow the batteries Program.cs switches on and off
-  (`c.Jobs.Off()`), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
+  (`c.Mail.Off()`), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
 - **A context of your own** — Rask generates an internal `IDesignTimeDbContextFactory<YourContext>` beside it, and EF
   uses that **without running Program.cs**. A host that cannot start on a developer's machine — a vault it reads, a
   database it migrates as it starts — still gets migrations.
