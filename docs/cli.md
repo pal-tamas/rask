@@ -111,16 +111,22 @@ rask                                 # the wizard, from a blank slate
 rask new                             # the same wizard
 rask new MyApp                       # everything: a server app with the whole stack wired
 rask new MyApp -t wasm-hosted        # a WebAssembly app in Client/, served by an ASP.NET host
-rask new Blog --no-push --no-ops     # everything except those two
-rask new Tiny --no-data --no-docker  # a lean project, one --no- at a time
+rask new Tiny --no-data --no-docker  # no database, no Dockerfile: every other battery stays on
 rask new Shop --no-tests             # no Shop.Tests project beside the app
 rask new Spa --template wasm         # an installable browser-WASM PWA
+rask new Pad -t wasm --no-pwa        # the same browser app, not installable
 ```
 
 **Batteries are included.** `rask new MyApp` gives you everything the template carries as standard — a
 SQLite database, CQRS, background jobs, transactional email, a cache, a transactional outbox, file
 storage for uploads, scheduled backups, a durable log store, the operator dashboard, an installable PWA with Web Push, a Dockerfile,
 and the localization machinery. Not a sample page to delete: the wiring, ready for your first feature.
+
+**Every server battery is always on**, so `rask new` has no flag to leave one out: the only choices are
+`--no-data`, `--no-docker` and `--no-tests` (and `--no-pwa` for the browser app of a `wasm` or `wasm-hosted`
+project). A battery whose external piece is not configured — an SMTP server, a bucket's keys, a VAPID pair —
+stays inert instead of failing the start, and the dashboard's System page lists it as **not configured**.
+Each one is configured in one place, under `Rask` in `appsettings.json` (or in code, in `app.Configure`):
 
 **One thing is left to you**, because it changes what the app *is* rather than what it can do:
 **where the UI runs** — that is the **template**, not a flag. `server` renders pages live; `wasm-hosted`
@@ -132,22 +138,19 @@ type and again as a yes/no afterwards.
 ```csharp
 var app = RaskApp.Create(args);
 
-// Every other battery is on, and every setting lives in appsettings.json under "Rask" (docs/configuration.md).
-app.Configure(c =>
-{
-    c.Mail.Off();
-    c.Push.Off();
-});
+// Every battery is on, and every setting lives in appsettings.json under "Rask" (docs/configuration.md).
+app.Configure(c => c.Mail.Configure(o => o.FromName = "Shop"));
 
 app.Run<App>();
 ```
 
-Turning a battery back on is deleting its line.
+`--no-data` is the one off-switch a scaffold writes: `app.Configure(c => c.Data.Off());`, which takes every battery
+that keeps its rows in the database with it. Turning the database back on is deleting that line.
 
 Run `rask` (or `rask new`) with no project name and — on a terminal — it walks you through a short
 wizard: the project name and an arrow-key **project type** picker. That is all it asks — styling is not
-a choice (below), an app with a database has accounts, and every battery the template supports is on, so
-leaving one out is its `--no-` flag on the command line. It prints a summary of what you are getting,
+a choice (below), an app with a database has accounts, and every server battery is always on — leaving out
+the database is `--no-data` on the command line. It prints a summary of what you are getting,
 then scaffolds exactly as if you'd passed the flags; pressing enter through it gives you the same project
 a bare `rask new` does.
 
@@ -275,16 +278,8 @@ failing: the files on disk are correct either way.
 |--------|---------|
 | `<name>` (or `--name`) | The project name. Required. |
 | `--template`, `-t` | `server` (default), `wasm` or `wasm-hosted`. |
-| `--no-pwa` | Leave out the web app manifest, service worker, icon and the wiring to serve them. Takes Web Push with it. |
-| `--no-cqrs` | Leave out [`Rask.Cqrs`](cqrs.md), the mediator. Your pages read through the [model surface](data.md) without it, but they write through it: a save is a command whose handler loads the entity and calls `SaveChangesAsync`. The scaffold's plumbing needs it too — background jobs run through their command handlers, the outbox and `Rask.Data`'s domain events are published through it, and a `wasm-hosted` template's client messages arrive through it (so they refuse the flag). So it still takes the database with it, and every battery that maps onto a `DbContext` (below). It also takes [`Rask.Query`](query.md), which rides along with the dispatcher: a dispatcher without a cache refetches on every render, so the cache is not a separate decision and has no flag of its own. |
-| `--no-data` | Leave out the SQLite database (`c.Data.Off()`): no `RaskAppDbContext`, no WAL + `busy_timeout` connection, and no **continuous backup** ([Litestream](sqlite.md#continuous-backup-with-litestream) — otherwise inert until you set `Rask:Litestream:ReplicaUrl`, so turning it on is one env var at deploy time: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://bucket/app"`). Takes every battery that maps onto a `DbContext` with it. |
-| `--no-mail` | Leave out transactional email, delivered off the request thread; the dev default writes `.eml` files to `./mail-pickup` instead of needing SMTP. |
-| `--no-cache` | Leave out the database-backed cache — the standard `IDistributedCache` plus a typed `ICache`. |
-| `--no-storage` | Leave out [file storage](file-storage.md) for uploads — a `StoredFile` row per file on the database, the bytes on disk (or in S3 or Azure, by configuration), and the routes that serve public and temporary links. |
-| `--no-push` | Leave out server-sent [Web Push](webpush.md) (`c.Push.Off()`): the subscriber table, `Push.Send(…)`, and the `/_rask/push/key`, `/_rask/push/subscribe` and `/_rask/push/unsubscribe` endpoints. The PWA stays. |
-| `--no-snapshots` | Leave out scheduled point-in-time SQLite backups via the Online Backup API — a second line of defence alongside the continuous backup the database already wires. |
-| `--no-logs` | Leave out the [durable log store](logging.md) in a SQLite file of its own, which keeps the application log across a restart — buffered off the request thread, with retention by age and row count. The **only** battery unaffected by `--no-data`: it takes a connection string rather than a `DbContext`, so it needs no migration and works on an app with no database. |
-| `--no-ops` | Leave out the [operator dashboard](dashboard.md) at `/_rask` over every battery's table — queue depth, dead letters and the error behind each, the log, the live SQLite pragmas. It is gated on the `admin` role — the one the first account to register holds — because it shows job payloads, stored email bodies and log lines. |
+| `--no-data` | Leave out the SQLite database (`c.Data.Off()`): no `RaskAppDbContext`, no WAL + `busy_timeout` connection, and no **continuous backup** ([Litestream](sqlite.md#continuous-backup-with-litestream) — otherwise inert until you set `Rask:Litestream:ReplicaUrl`, so turning it on is one env var at deploy time: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://bucket/app"`). Takes every battery that keeps its rows in the database with it — jobs, mail, cache, storage, the outbox, snapshots and the dashboard — and with them the accounts. The log store stays: it keeps a file of its own. |
+| `--no-pwa` | `wasm` and `wasm-hosted` only: leave the browser app's web app manifest, service worker and icon out (`host.UsePwa` in its `Program.cs`). On `wasm-hosted` it takes the host's development VAPID pair with it, since a browser subscribes to Web Push through that service worker. A server's PWA is one of its batteries, so `server` has no such flag. |
 | `--no-docker` | Leave out the production `Dockerfile` and `.dockerignore`. |
 | `--no-tests` | Leave out the `<Name>.Tests` project — on `server` and `wasm`, the templates that scaffold one. It references the app and [`Rask.Testing`](testing.md) and carries one passing test, `Home_page_greets_the_visitor`, so `dotnet test` works before you have written anything. |
 | `--output`, `-o` | Target directory (defaults to a folder named after the project). |
@@ -296,16 +291,20 @@ failing: the files on disk are correct either way.
 
 The batteries wire a feature up; they don't scaffold sample pages for you to delete.
 
-**The positive flags are gone.** `--data`, `--ops`, `--all-batteries` and the rest turned
-something on that is now already on, so they'd be flags the CLI accepts and disregards — the most
-expensive kind to discover. They're rejected instead, with the answer:
+**The battery flags are gone.** `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`,
+`--no-logs`, `--no-ops`, `--no-cqrs` and, on `server`, `--no-pwa` switched a battery that is always on now; the
+positive `--data`, `--mail`, `--all-batteries` and the rest turned on something that is already on. A flag the CLI
+accepted and then disregarded would be the most expensive kind to discover, so each is rejected, with the answer:
 
 ```console
+$ rask new Shop --no-mail
+--no-mail is gone: every server battery is always on, and one whose external piece is not configured (an SMTP server, a bucket's keys, a VAPID pair) stays inert and the dashboard's System page says so. Configure it under Rask:Mail in appsettings.json, or with c.Mail in Program.cs's app.Configure.
+
 $ rask new Shop --data
 --data is on by default now, so there is nothing to turn on. Pass --no-data to leave it out.
 
 $ rask new Shop --all-batteries
---all-batteries is gone: every battery is on by default now. Pass --no-<battery> to leave one out, e.g. --no-push.
+--all-batteries is gone: every server battery is always on now, and one whose external piece is not configured stays inert. The only one a project can leave out is the database: --no-data.
 ```
 
 **Background jobs have no flag at all**: they come with the database, so every app that has one has them, and
@@ -320,15 +319,17 @@ useful than a page designed to reveal nothing.
 
 ### Which template supports which flag
 
-A template gets every battery in its column, and nothing outside it. Nobody maintains a per-template
-default list: the default set *is* the column.
+A template gets every battery in its column, and nothing outside it. The only rows with a flag are the
+database (`--no-data`), the browser app's PWA (`--no-pwa`, `wasm` and `wasm-hosted`), Docker and tests; every other
+server battery is always on.
 
 | Battery | `server` | `wasm` | `wasm-hosted` |
 | --- | :-: | :-: | :-: |
 | database, CQRS | ✅ | — | ✅ |
 | jobs, mail, cache, storage, outbox, snapshots, logs | ✅ | — | ✅ |
 | ops *(the operator dashboard)* | ✅ | — | ✅¹ |
-| PWA | ✅ | ✅ | ✅ |
+| PWA *(the server's, a battery)* | ✅ | — | ✅ |
+| PWA *(the browser app's, `--no-pwa`)* | — | ✅ | ✅ |
 | Web Push | ✅ | — | ✅ |
 | Docker | ✅ | ✅ | ✅ |
 | tests *(the `<Name>.Tests` project)* | ✅ | ✅ | — |
@@ -360,20 +361,17 @@ Template 'wasm' has nothing to change for: --no-data. It supports: docker, pwa, 
 The database-backed batteries need an ASP.NET host to put a database in, which `server` and `wasm-hosted`
 are — a pure browser-WASM app has none.
 
-Turning one off takes its dependents with it, so you never end up with a battery whose database isn't there:
+Turning the database off takes its dependents with it, so you never end up with a battery whose database isn't there:
 
 ```bash
-rask new Shop --no-data     # …and no jobs, mail, cache, storage, outbox, snapshots or dashboard
-rask new Shop --no-cqrs     # …and no database either — writes, jobs, the outbox and domain events run through the mediator
-rask new Shop --no-pwa      # …and no Web Push, which subscribes through the service worker
-rask new Shop --no-logs     # …and nothing else: the log store owns a database of its own
+rask new Shop --no-data     # …and no jobs, mail, cache, storage, outbox, snapshots, dashboard or accounts
 ```
 
 On `server`, the order they are wired in — load-bearing rather than stylistic, like the Litestream restore
 before anything opens the database, or authentication before `MapRask` — lives in `RaskApp`, not in your
 `Program.cs`, and is pinned by tests rather than left to chance.
 
-Turning off a battery a template doesn't have (for example `--no-cqrs` on `wasm`) fails fast with the
+Turning off a battery a template doesn't have (for example `--no-data` on `wasm`) fails fast with the
 list of what that template *does* support, rather than passing an unknown option through.
 
 ## Writing code — by hand, from the guides

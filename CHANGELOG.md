@@ -371,6 +371,17 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (cli): `rask new` has no battery flags but `--no-data`, `--no-docker` and `--no-tests`.** Every server
+  battery is always on and configured in one place (`Rask:<Area>` in appsettings.json, or `app.Configure`), and one
+  whose external piece is not configured stays inert while the dashboard's System page says so, so there is nothing
+  for `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`, `--no-logs`, `--no-ops`, `--no-cqrs` or
+  the server template's `--no-pwa` to switch: each is refused with a "--no-X is gone" message naming where to
+  configure the battery. `--no-pwa` stays on `wasm` and `wasm-hosted`, where it is the browser app's `host.UsePwa`.
+  A scaffold writes one off-switch at most, `app.Configure(c => c.Data.Off())` from `--no-data`; a server scaffold
+  always ships the PWA's icon and offline page and a development VAPID pair, and the templates' battery conditions
+  ride on the database alone. The `--auth is gone` and `--all-batteries is gone` messages no longer point at
+  switches that do not exist. **Migration:** a script that calls `rask new --no-mail …` (or any flag above) drops the
+  flag; configure the battery under `Rask` in appsettings.json instead, or leave it unconfigured and inert.
 - **BREAKING (push): Web Push is always on in a RaskApp — `c.Push.Off()` is gone.** `RaskAppOptions.Push` is a
   `Settings<PushOptions>` (`c.Push.Configure(o => …)` and `Rask:Push` read as before). Without a VAPID key pair it is
   inert: the subscriptions and the `/_rask/push` endpoints work, `Push.Send` reaches nobody, answers 0 and logs a warning

@@ -70,8 +70,8 @@ app.MapRaskStorage();
 
 Add a migration for the new table before running — `rask db add AddStorage && rask db update`.
 
-`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike; `--no-storage`
-leaves it out. The wiring mistakes are loud rather than
+`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike, always on while the
+app has a database. The wiring mistakes are loud rather than
 silent: a missing `modelBuilder.AddRaskStorage()` stops the boot and names the line to add, a configuration
 value that can't work (a negative size, a storage directory inside `wwwroot`) stops the boot and names what
 to change, and a host that never calls `MapRaskStorage()` logs a warning at startup — its public and

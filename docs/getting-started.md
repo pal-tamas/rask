@@ -75,8 +75,10 @@ culture-sensitive should not pay by default. See [localization](localization.md)
 
 Almost nothing is left to you. Sign-in comes with the app — register, sign in and sign out work out of
 the box, and the first account you create is the administrator (see [authentication](authentication.md)).
-Styling is not a flag either: every project is Tailwind. To leave a battery out, name it:
-`rask new MyApp --no-push --no-ops`. The full flag list is in [the CLI reference](cli.md).
+Styling is not a flag either: every project is Tailwind. Every server battery is always on — one whose
+external piece (an SMTP server, a bucket's keys) is not configured stays inert, and the dashboard says so — so the
+only one to leave out is the database: `rask new MyApp --no-data`. The full flag list is in
+[the CLI reference](cli.md).
 
 ## 2. Run it
 
@@ -121,14 +123,14 @@ WASM templates differ mainly in `Program.cs`):
   work every app repeats: health checks at `/health`, the exception handler and HSTS outside Development,
   HTTPS redirection, static assets, authentication, `App` mounted as the whole site, and the document
   around it — charset, viewport, the UI kit's stylesheet and theme, your `Styles/app.css` — so `App.cs` is a
-  title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and an editor's Delete ask in). An app that does
-  without a battery says so here, and a scaffold made with `--no-<battery>`
-  ([`rask new`](cli.md#rask-new--scaffold-a-project)) has that line written for it:
+  title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and an editor's Delete ask in). A battery
+  is configured here or in `appsettings.json`, and the database is the one an app can do without: a scaffold
+  made with `--no-data` ([`rask new`](cli.md#rask-new--scaffold-a-project)) has that line written for it:
 
   ```csharp
   var app = RaskApp.Create(args);
 
-  app.Configure(c => c.Mail.Off());
+  app.Configure(c => c.Data.Off());
 
   app.Run<App>();
   ```

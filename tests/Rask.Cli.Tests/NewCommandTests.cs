@@ -306,11 +306,11 @@ public sealed class NewCommandTests
     {
         var (console, _, runner, command) = Build();
 
-        var exit = await command.ExecuteAsync(["MyApp", "--template", "wasm", "--no-cqrs"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["MyApp", "--template", "wasm", "--no-data"], CancellationToken.None);
 
         Assert.Equal(CliCommand.UsageExitCode, exit);
         Assert.Empty(runner.Invocations);
-        Assert.Contains("nothing to change for: --no-cqrs", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("nothing to change for: --no-data", console.ErrorText, StringComparison.Ordinal);
         // localization is no longer listed, because it is no longer a flag (#854). Listing it here would
         // name something the user cannot then pass.
         Assert.Contains("It supports: docker, pwa, tests.", console.ErrorText, StringComparison.Ordinal);
@@ -450,11 +450,11 @@ public sealed class NewCommandTests
             .Press(ConsoleKey.Enter)
             .Type("n");
 
-        var exit = await command.ExecuteAsync(["--no-ops", "--no-restore"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["--no-data", "--no-restore"], CancellationToken.None);
 
         Assert.Equal(0, exit);
         var program = fs.ReadAllText("/proj/Shop/Program.cs");
-        Assert.Contains("app.Configure(c => c.Ops.Off());", program, StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Data.Off());", program, StringComparison.Ordinal);
     }
 
     /// <summary>The wizard asks nothing about styling, because there is nothing to ask.</summary>
@@ -548,15 +548,92 @@ public sealed class NewCommandTests
     }
 
     [Fact]
-    public async Task A_battery_turned_off_is_the_only_one_that_goes()
+    public async Task A_default_scaffold_writes_no_off_switch()
     {
         var (_, fs, _, command) = Build();
 
-        var exit = await command.ExecuteAsync(["MyApp", "--no-snapshots", "--no-restore"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["MyApp", "--no-restore"], CancellationToken.None);
 
         Assert.Equal(0, exit);
         var program = fs.ReadAllText("/proj/MyApp/Program.cs");
-        Assert.Contains("app.Configure(c => c.Snapshots.Off());", program, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Off()", program, StringComparison.Ordinal);
+        Assert.Contains("RaskApp.Create(args).Run<App>();", program, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string, string> AlwaysOnFlags => new()
+    {
+        { "--no-mail", "Rask:Mail" },
+        { "--no-cache", "Rask:Cache" },
+        { "--no-storage", "Rask:Storage" },
+        { "--no-push", "Rask:Push" },
+        { "--no-snapshots", "Rask:Snapshots" },
+        { "--no-logs", "Rask:Logs" },
+        { "--no-ops", "Rask:Ops" },
+        { "--no-cqrs", "Rask:Cqrs" },
+        { "--mail", "Rask:Mail" },
+        { "--ops", "Rask:Ops" },
+    };
+
+    /// <summary>
+    /// Every server battery is always on, and one whose external piece is not configured stays inert, so a flag that
+    /// switched one is refused by name, with where to configure the battery instead.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AlwaysOnFlags))]
+    public async Task A_flag_for_an_always_on_battery_says_it_is_gone(string flag, string section)
+    {
+        var (console, fs, runner, command) = Build();
+
+        var exit = await command.ExecuteAsync(["MyApp", flag], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.Empty(runner.Invocations);
+        Assert.Empty(fs.Files);
+        Assert.Contains($"{flag} is gone: every server battery is always on", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("the dashboard's System page says so", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains($"Configure it under {section} in appsettings.json", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("server")]
+    [InlineData("wasm-hosted")]
+    public async Task No_cqrs_is_gone_on_every_template_with_a_host(string template)
+    {
+        var (console, fs, _, command) = Build();
+
+        var exit = await command.ExecuteAsync(["MyApp", "--template", template, "--no-cqrs"], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.Empty(fs.Files);
+        Assert.Contains("--no-cqrs is gone", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task No_pwa_is_gone_on_the_server_because_its_pwa_is_a_battery()
+    {
+        var (console, fs, runner, command) = Build();
+
+        var exit = await command.ExecuteAsync(["MyApp", "--no-pwa"], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.Empty(runner.Invocations);
+        Assert.Empty(fs.Files);
+        Assert.Contains("--no-pwa is gone: every server battery is always on", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Rask:Pwa", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("wasm")]
+    [InlineData("wasm-hosted")]
+    public async Task No_pwa_still_leaves_the_browser_apps_pwa_out_on_a_wasm_template(string template)
+    {
+        var (console, fs, _, command) = Build();
+
+        var exit = await command.ExecuteAsync(["MyApp", "--template", template, "--no-pwa", "--no-restore"], CancellationToken.None);
+
+        Assert.True(exit == 0, console.ErrorText);
+        Assert.False(fs.FileExists("/proj/MyApp/Client/wwwroot/icon.svg"));
+        Assert.DoesNotContain(fs.Files.Keys, path => path.EndsWith("icon.svg", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -582,8 +659,7 @@ public sealed class NewCommandTests
     /// </summary>
     [Theory]
     [InlineData("--data", "--no-data")]
-    [InlineData("--mail", "--no-mail")]
-    [InlineData("--ops", "--no-ops")]
+    [InlineData("--docker", "--no-docker")]
     public async Task A_retired_battery_flag_names_its_replacement(string retired, string replacement)
     {
         var (console, fs, runner, command) = Build();
@@ -627,21 +703,6 @@ public sealed class NewCommandTests
         Assert.Equal(0, exit);
         Assert.Contains("rask db add Init", console.OutText, StringComparison.Ordinal);
         Assert.DoesNotContain("rask db update", console.OutText, StringComparison.Ordinal);
-    }
-
-    // #1106: a template that forces CQRS back on used to accept --no-cqrs, keep the mediator, and drop the database.
-    [Fact]
-    public async Task No_cqrs_is_refused_on_a_front_end_with_a_host()
-    {
-        var (console, fs, runner, command) = Build();
-
-        var exit = await command.ExecuteAsync(["MyApp", "--template", "wasm-hosted", "--no-cqrs"], CancellationToken.None);
-
-        Assert.Equal(CliCommand.UsageExitCode, exit);
-        Assert.Empty(runner.Invocations);
-        Assert.Empty(fs.Files);
-        Assert.Contains("can't drop CQRS", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("Rask.Cqrs.Client", console.ErrorText, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -753,7 +814,7 @@ public sealed class NewCommandTests
         Assert.False(fs.FileExists("/proj/MyApp/MyApp.csproj"));
 
         Assert.Contains("--auth is gone", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("c.Auth.Off()", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("delete Features/Shared/User.cs", console.ErrorText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -766,6 +827,8 @@ public sealed class NewCommandTests
         Assert.Equal(CliCommand.UsageExitCode, exit);
         Assert.Empty(runner.Invocations);
         Assert.Contains("--all-batteries is gone", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("--no-data", console.ErrorText, StringComparison.Ordinal);
+        Assert.DoesNotContain("--no-<battery>", console.ErrorText, StringComparison.Ordinal);
     }
 
     /// <summary>

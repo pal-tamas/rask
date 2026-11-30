@@ -10,7 +10,6 @@
       "docker"
     ],
     "Features/Shared/User.cs": [
-      "cqrs",
       "data"
     ],
     "wwwroot/icon.svg": [

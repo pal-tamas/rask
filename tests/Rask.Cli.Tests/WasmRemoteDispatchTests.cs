@@ -75,7 +75,7 @@ public sealed class WasmRemoteDispatchTests
     [Fact]
     public void The_server_template_keeps_its_pages_and_writes_no_client()
     {
-        var files = Server("cqrs");
+        var files = Server();
 
         Assert.Contains("Features/Home/HomePage.cs", files.Keys);
         Assert.Contains("Features/Shared/App.cs", files.Keys);
@@ -112,13 +112,13 @@ public sealed class WasmRemoteDispatchTests
     }
 
     [Fact]
-    public void Asking_for_no_mediator_still_wires_both_halves()
+    public void The_mediator_wires_both_halves_whatever_else_is_left_out()
     {
         // There is no such thing as a wasm-hosted app without the mediator: the wire between the halves IS
-        // the template, so the generator forces CQRS back on and NewCommand refuses --no-cqrs outright
-        // (NewCommandTests holds the refusal). This pins the generator's half — a template that quietly
-        // honoured the flag would scaffold a browser app with no way to reach its own server.
-        var files = Hosted([.. BatterySelection.BatteryFlags.Where(f => f != "cqrs")]);
+        // the template, and CQRS is a server battery, so always on.
+        var lean = BatterySelection.BatteriesOf([]);
+
+        var files = Index(ProjectGenerator.GenerateWasmHosted(Root, "App", lean, Version));
 
         Assert.Contains("AddRaskCqrsClient", files["Client/Program.cs"], StringComparison.Ordinal);
         Assert.Contains("Rask.Cqrs.Client", files["App.csproj"], StringComparison.Ordinal);
@@ -151,26 +151,30 @@ public sealed class WasmRemoteDispatchTests
     }
 
     [Fact]
-    public void A_battery_left_out_is_a_line_in_Program_cs()
+    public void With_the_database_the_host_switches_nothing_off()
     {
-        // Where the endpoints and the console are mapped is RaskApp.Serve's business now (RaskAppServeTests);
-        // what the scaffold still decides is which batteries this app does without.
-        var program = Hosted("data")["Program.cs"];
+        // Where the endpoints and the console are mapped is RaskApp.Serve's business (RaskAppServeTests), and every
+        // server battery is always on, so the database is all the scaffold still decides.
+        var files = Hosted("data");
 
-        Assert.Contains("c.Ops.Off();", program, StringComparison.Ordinal);
-        Assert.DoesNotContain("c.Data.Off();", program, StringComparison.Ordinal);
-        Assert.Contains("app.Serve();", program, StringComparison.Ordinal);
+        var program = files["Program.cs"];
+
+        Assert.DoesNotContain(".Off()", program, StringComparison.Ordinal);
+        Assert.Contains("RaskApp.Create(args).Serve();", program, StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_pwa_is_the_browser_apps_so_the_server_never_switches_it()
     {
-        // Serve wires no server-side PWA — Client/Program.cs's UsePwa is the app's — so an app without one
-        // says so by leaving push out, which is the part the server does run.
-        var program = Hosted("data")["Program.cs"];
+        // Serve's PWA is a server battery, always on; Client/Program.cs's UsePwa is the browser app's, and
+        // --no-pwa leaves only that one out.
+        var files = Hosted("data");
 
-        Assert.DoesNotContain("c.Pwa.Off();", program, StringComparison.Ordinal);
-        Assert.Contains("c.Push.Off();", program, StringComparison.Ordinal);
+        var program = files["Program.cs"];
+
+        Assert.DoesNotContain("c.Pwa.Off()", program, StringComparison.Ordinal);
+        Assert.DoesNotContain("c.Push.Off()", program, StringComparison.Ordinal);
+        Assert.DoesNotContain("UsePwa", files["Client/Program.cs"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -182,7 +186,7 @@ public sealed class WasmRemoteDispatchTests
         // server. It is a setting, so it lives in appsettings.json beside the note on when to turn it back on.
         var files = Hosted();
 
-        Assert.Contains("c.Data.Off();", files["Program.cs"], StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Data.Off());", files["Program.cs"], StringComparison.Ordinal);
         Assert.Contains("\"RequireAuthenticatedUser\": false", files["appsettings.json"], StringComparison.Ordinal);
     }
 
@@ -194,7 +198,7 @@ public sealed class WasmRemoteDispatchTests
         // A database means accounts, so there is something to authenticate — and the scaffold must not
         // hand the app a loosening it never asked for, in either file. A message reachable by anyone is a
         // decision worth making per app.
-        Assert.DoesNotContain("c.Data.Off();", files["Program.cs"], StringComparison.Ordinal);
+        Assert.DoesNotContain("c.Data.Off()", files["Program.cs"], StringComparison.Ordinal);
         Assert.DoesNotContain("RequireAuthenticatedUser", files["Program.cs"], StringComparison.Ordinal);
         Assert.DoesNotContain("RequireAuthenticatedUser", files["appsettings.json"], StringComparison.Ordinal);
     }

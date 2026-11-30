@@ -59,9 +59,9 @@ public sealed class WebPushScaffoldTests
     }
 
     [Fact]
-    public void A_push_app_gets_a_development_key_pair()
+    public void Every_server_app_gets_a_development_key_pair_because_push_is_always_on()
     {
-        var files = Generate("push");
+        var files = Generate();
 
         Assert.True(files.ContainsKey(WebPushAssembly.DevelopmentSettingsFile));
     }
@@ -69,7 +69,7 @@ public sealed class WebPushScaffoldTests
     [Fact]
     public void Only_the_key_file_is_marked_secret()
     {
-        var files = ProjectGenerator.GenerateServer(Root, "App", BatterySelection.BatteriesOf(["push"]), Version).Files;
+        var files = ProjectGenerator.GenerateServer(Root, "App", BatterySelection.BatteriesOf([]), Version).Files;
 
         var secret = Assert.Single(files, f => f.Secret);
         Assert.Equal(WebPushAssembly.DevelopmentSettingsFile, Path.GetFileName(secret.Path));
@@ -107,7 +107,7 @@ public sealed class WebPushScaffoldTests
     [Fact]
     public void The_generated_pair_is_a_real_P256_key_pair()
     {
-        (var publicKey, var privateKey) = Pair(Generate("push"));
+        (var publicKey, var privateKey) = Pair(Generate());
 
         var point = Base64Url.DecodeFromChars(publicKey);
         var scalar = Base64Url.DecodeFromChars(privateKey);
@@ -135,8 +135,8 @@ public sealed class WebPushScaffoldTests
     {
         // The failure this rules out is a pair committed to the template or cached across calls, which
         // would hand every app on earth the same signing key — a key that is public is not a key.
-        (var firstPublic, var firstPrivate) = Pair(Generate("push"));
-        (var secondPublic, var secondPrivate) = Pair(Generate("push"));
+        (var firstPublic, var firstPrivate) = Pair(Generate());
+        (var secondPublic, var secondPrivate) = Pair(Generate());
 
         Assert.NotEqual(firstPublic, secondPublic);
         Assert.NotEqual(firstPrivate, secondPrivate);
@@ -146,7 +146,7 @@ public sealed class WebPushScaffoldTests
     public void The_public_key_is_padding_free_base64url()
     {
         // It is handed to pushManager.subscribe as-is; '+', '/' and '=' decode to the wrong bytes there.
-        (var publicKey, _) = Pair(Generate("push"));
+        (var publicKey, _) = Pair(Generate());
 
         Assert.DoesNotContain('+', publicKey);
         Assert.DoesNotContain('/', publicKey);
@@ -159,7 +159,7 @@ public sealed class WebPushScaffoldTests
         // The whole point of the gitignored file. Asserted against every other file the scaffold writes,
         // rather than against appsettings.json alone, so a future template that echoes the pair somewhere
         // else — a client config, a README, a deploy manifest — fails here.
-        var files = Generate("push");
+        var files = Generate();
         (_, var privateKey) = Pair(files);
 
         var leaks = files
@@ -176,7 +176,7 @@ public sealed class WebPushScaffoldTests
     {
         // The half that stays tracked. Guards the cheap way to pass the test above — moving the whole
         // WebPush section out of appsettings.json — which would leave the sender with no contact address.
-        var files = Generate("push");
+        var files = Generate();
 
         Assert.Contains("\"Subject\"", files["appsettings.json"], StringComparison.Ordinal);
         Assert.Contains("appsettings.Development.json", files["appsettings.json"], StringComparison.Ordinal);
@@ -190,7 +190,7 @@ public sealed class WebPushScaffoldTests
         // exact key paths the template's Program.cs and RaskBatteryWiring test before they register the
         // sender. A file that parses but nests the keys one level off would pass every test above, wire
         // nothing, and look like a Web Push bug rather than a scaffolding one.
-        var files = Generate("push");
+        var files = Generate();
 
         using var stream = new MemoryStream(
             Encoding.UTF8.GetBytes(files[WebPushAssembly.DevelopmentSettingsFile]));
@@ -211,7 +211,7 @@ public sealed class WebPushScaffoldTests
         // copies every appsettings*.json into the publish output, and the final stage copies that output
         // — so without an entry here, `rask deploy` builds the developer's VAPID private key into the
         // image it pushes. Verified against a real `dotnet publish`, which does copy the file.
-        var result = ProjectGenerator.GenerateServer(Root, "App", BatterySelection.BatteriesOf(["push", "docker"]), Version);
+        var result = ProjectGenerator.GenerateServer(Root, "App", BatterySelection.BatteriesOf(["docker"]), Version);
 
         var dockerignore = result.Files.SingleOrDefault(f =>
             Path.GetFileName(f.Path).Equals(".dockerignore", StringComparison.Ordinal));
@@ -221,11 +221,16 @@ public sealed class WebPushScaffoldTests
     }
 
     [Fact]
-    public void An_app_without_push_gets_no_key_file_and_no_push_section()
+    public void A_hosted_app_without_the_browser_pwa_gets_no_key_file_and_no_push_section()
     {
-        var files = Generate();
+        // On wasm-hosted a browser subscribes through the browser app's service worker, so without its PWA there is
+        // nothing for a key pair to sign for.
+        var withoutPwa = new ServerBatteries();
+
+        var files = ProjectGenerator.GenerateWasmHosted(Root, "App", withoutPwa, Version).Files
+            .ToDictionary(f => Path.GetRelativePath(Root, f.Path).Replace('\\', '/'), f => f.Content, StringComparer.Ordinal);
 
         Assert.False(files.ContainsKey(WebPushAssembly.DevelopmentSettingsFile));
-        Assert.DoesNotContain("\"WebPush\"", files["appsettings.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Push\"", files["appsettings.json"], StringComparison.Ordinal);
     }
 }

@@ -15,9 +15,7 @@ internal static partial class ProjectGenerator
         ArgumentNullException.ThrowIfNull(batteries);
 
         // Apply the flags' implications once, up front, so the template's conditions are evaluated
-        // against the resolved set (--mail means --data means --cqrs, --push means --pwa, …). See
-        // ServerBatteries.Normalized. The template tree marks each region with the WEAKEST condition
-        // that describes it, which is only correct if implications have already been applied here.
+        // against the resolved set. See ServerBatteries.Normalized.
         batteries = batteries.Normalized();
 
         var files = TemplateMaterializer.Files(
@@ -25,7 +23,7 @@ internal static partial class ProjectGenerator
             vsCode: VsCodeSetup.Host);
 
         files = WithProgramCs(
-            files, targetDirectory, ConfiguredProgramCs($"using {name}.Features.Shared;\n\n", OffSwitches(batteries), "app.Run<App>();"));
+            files, targetDirectory, ConfiguredProgramCs($"using {name}.Features.Shared;\n\n", batteries.Data, "app.Run<App>();"));
 
         return new ScaffoldResult(files, ServerNextSteps(name, batteries))
         {
@@ -33,56 +31,8 @@ internal static partial class ProjectGenerator
         };
     }
 
-    /// <summary>
-    ///     The <c>c.X.Off()</c> lines for the batteries this app does without, outermost first: turning the
-    ///     database off takes every table-backed battery with it, and turning the PWA off takes push, so
-    ///     neither lists what it already implies.
-    /// </summary>
-    internal static List<string> OffSwitches(ServerBatteries batteries)
-    {
-        var off = new List<string>();
-        if (!batteries.Cqrs)
-        {
-            off.Add("Cqrs");
-        }
-
-        if (!batteries.Data)
-        {
-            off.Add("Data");
-        }
-        else
-        {
-            AddIfOff(batteries.Mail, "Mail");
-            AddIfOff(batteries.Cache, "Cache");
-            AddIfOff(batteries.Storage, "Storage");
-            AddIfOff(batteries.Snapshots, "Snapshots");
-            AddIfOff(batteries.Ops, "Ops");
-        }
-
-        AddIfOff(batteries.Logs, "Logs");
-
-        if (!batteries.Pwa)
-        {
-            off.Add("Pwa");
-        }
-        else
-        {
-            AddIfOff(batteries.Push, "Push");
-        }
-
-        return off;
-
-        void AddIfOff(bool on, string battery)
-        {
-            if (!on)
-            {
-                off.Add(battery);
-            }
-        }
-    }
-
-    // The committed Program.cs is the default app — every battery on, one line. A battery turned off is a line in it
-    // rather than a missing package, so the file is rewritten when there is one to say; text is null otherwise.
+    // The committed Program.cs is the default app — every battery on, one line. The database turned off is a line in
+    // it rather than a missing package, so the file is rewritten when there is one to say; text is null otherwise.
     private static IReadOnlyList<ScaffoldFile> WithProgramCs(IReadOnlyList<ScaffoldFile> files, string targetDirectory, string? text)
     {
         if (text is null)
@@ -94,32 +44,29 @@ internal static partial class ProjectGenerator
         return [.. files.Select(f => string.Equals(f.Path, program, StringComparison.Ordinal) ? f with { Content = text } : f)];
     }
 
-    // Null when every battery is on: the committed file is then the file. `prefix` is what precedes the app
-    // (a using, or nothing), `services` what the app registers of its own, and `run` the line that starts it.
-    private static string? ConfiguredProgramCs(string prefix, List<string> off, string run, string services = "")
+    // Null when the database is on: the committed file is then the file, because every other battery is always on. `prefix`
+    // is what precedes the app (a using, or nothing), and `run` the line that starts it. The database is the one battery
+    // with an off-switch (--no-data), and it takes every table-backed one with it.
+    private static string? ConfiguredProgramCs(string prefix, bool data, string run)
     {
-        if (off.Count == 0)
+        if (data)
         {
             return null;
         }
-
-        var configure = off.Count == 1
-            ? $"app.Configure(c => c.{off[0]}.Off());"
-            : "app.Configure(c =>\n{\n" + string.Concat(off.Select(b => $"    c.{b}.Off();\n")) + "});";
 
         return $$"""
             {{prefix}}var app = RaskApp.Create(args);
 
             // Every other battery is on, and every setting lives in appsettings.json under "Rask" (docs/configuration.md).
-            {{configure}}
+            app.Configure(c => c.Data.Off());
 
-            {{services}}{{run}}
+            {{run}}
 
             """;
     }
 
     // The package list, in the same order the csproj emits them, so `rask new`'s summary matches the file.
-    // Rask.Server carries every battery; one turned off is a line in Program.cs, never a missing reference.
+    // Rask.Server carries every battery; the database turned off is a line in Program.cs, never a missing reference.
     // Rask.DevTools is named directly because its build/ hooks are what keep it out of a Release publish.
     // Rask.Testing and Rask.Testing.Data are the test project's, listed so the summary names every package the scaffold pins.
     private static List<string> ServerPackages(ServerBatteries batteries) =>
@@ -139,7 +86,8 @@ internal static partial class ProjectGenerator
             steps.Append("  docker build -t ").Append(name.ToLowerInvariant()).Append(" .   # then: docker run -p 8080:8080 …\n");
         }
 
-        AppendBatteryNextSteps(steps, batteries);
+        // The server's Web Push is always on, so its keys were minted with every scaffold.
+        AppendBatteryNextSteps(steps, batteries, push: true);
 
         return steps.ToString();
     }
@@ -165,7 +113,7 @@ internal static partial class ProjectGenerator
     ///     <c>dotnet user-secrets set</c> lines that fail on every scaffold, because no scaffolded csproj
     ///     carries a <c>UserSecretsId</c>.
     /// </remarks>
-    private static void AppendBatteryNextSteps(StringBuilder steps, ServerBatteries batteries)
+    private static void AppendBatteryNextSteps(StringBuilder steps, ServerBatteries batteries, bool push)
     {
         // Nothing about whether migrations ran: this text is written before `rask new` restores, builds and
         // migrates, so it cannot know. It used to say "The first migration is already applied to app.db" here,
@@ -189,7 +137,7 @@ internal static partial class ProjectGenerator
             steps.Append("Product.Update(id, model), Product.Delete(id).\n");
         }
 
-        if (batteries.Push)
+        if (push)
         {
             // It used to say "Web Push needs a VAPID key pair, generate one and save it to user-secrets",
             // and then printed two `dotnet user-secrets set` lines that could not work: no scaffolded

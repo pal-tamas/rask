@@ -229,7 +229,7 @@ table you can `SELECT` from, and now you've proved it.
 For the parts you'd rather not hand-roll, `Rask.Dashboard` ships the same idea finished: `/_rask` with the
 queue rows behind each counter, the error that caused each dead letter, a one-click retry, a log tail, and
 the pragmas you read above. It is a battery like the others, so your Shop already has it — nothing in
-`Program.cs`, and `app.Configure(c => c.Ops.Off())` (or `--no-ops`) leaves it out.
+`Program.cs`, and `app.Configure(c => c.Ops.Off())` leaves it out.
 
 The dashboard shows job payloads, stored email bodies and log lines, so it is gated on the **admin** role — the one the first account to register holds — rather than on
 merely being signed in, which on an app with open registration would mean everyone. Sign in as that first

@@ -14,8 +14,7 @@ internal sealed partial class NewCommand
     /// <para>
     /// The wizard <b>fills gaps, it does not re-ask</b>: whatever the command line already answered is
     /// kept verbatim and its question is skipped, so <c>rask new --template wasm</c> asks for a name and
-    /// nothing else. Questions are also skipped when they cannot apply — no snapshots question on a
-    /// template with no database.
+    /// nothing else.
     /// </para>
     /// </summary>
     private List<string> RunWizard(Prompt prompt, IReadOnlyList<string> args, ParsedArguments parsed)
@@ -61,11 +60,10 @@ internal sealed partial class NewCommand
         // and mixing something you ADD into a list of things you remove read as the opposite of what it did.
         // Authentication used to be asked here and is not any more: an app with a database has accounts.
 
-        // The batteries are NOT asked about. Batteries are included: every one the template supports is on,
-        // and the wizard's job is the handful of answers that decide what the app is, not a menu over
-        // thirteen things that are all already the right answer. Anyone who wants one gone says so on the
-        // command line — `rask new Shop --no-ops` — and the summary below still prints the full list, so
-        // what you are getting is stated either way.
+        // The batteries are NOT asked about. Every server battery is always on, and one whose external piece
+        // is not configured stays inert, so the wizard's job is the handful of answers that decide what the app
+        // is. The database is the one a project can leave out, on the command line — `rask new Shop --no-data` —
+        // and the summary below states what you are getting either way.
         //
         // The checklist that used to stand here arrived fully ticked, which made it a question whose
         // answer was "yes" every time: thirteen rows to read past before the scaffold could start.
@@ -91,8 +89,6 @@ internal sealed partial class NewCommand
         var off = BatteryFlags.Where(f => args.Contains("--" + OffFlag(f), StringComparer.Ordinal)).ToArray();
         var batteries = ToBatteries(template, off);
 
-        var on = BatteryFlags.Where(f => f is not ("docker" or "tests") && Includes(batteries, f)).ToArray();
-
         var grid = new Grid();
         grid.AddColumn(new GridColumn().NoWrap().PadRight(2));
         grid.AddColumn();
@@ -117,9 +113,7 @@ internal sealed partial class NewCommand
             grid.AddRow(Label("🧪", "Tests"), new Text(batteries.Tests ? "yes — one passing, run with dotnet test" : "no"));
         }
 
-        grid.AddRow(
-            Label("🔋", "Batteries"),
-            new Text(on.Length > 0 ? string.Join(", ", on) : "none"));
+        grid.AddRow(Label("🔋", "Batteries"), new Text(BatteriesSummary(template, batteries)));
 
         var ansi = Console.Ansi;
         ansi.WriteLine();
@@ -127,5 +121,18 @@ internal sealed partial class NewCommand
 
         Text Label(string emoji, string text) =>
             new(Branding.Label(Console, emoji, text), ConsoleStyling.Of(ConsoleStyle.Dim));
+    }
+
+    /// <summary>The summary's batteries row: every server battery on a template with an ASP.NET host, and the browser app's PWA.</summary>
+    internal static string BatteriesSummary(TemplateInfo template, ServerBatteries batteries)
+    {
+        var host = template.SupportedFlags.Contains("data");
+        return (host, batteries.Pwa) switch
+        {
+            (true, true) => "every server battery (configured under \"Rask\" in appsettings.json), and the browser app's PWA",
+            (true, false) => "every server battery (configured under \"Rask\" in appsettings.json)",
+            (false, true) => "pwa",
+            (false, false) => "none",
+        };
     }
 }

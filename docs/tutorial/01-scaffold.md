@@ -28,7 +28,7 @@ Two things you might expect to choose are not choices:
 - The pages are styled with **Tailwind**, which every project gets — the compiler ships inside the host
   package, so there is no flag, no package to add, and nothing to turn on or off.
 
-> **Want less?** Every battery has a `--no-` — `rask new Shop --no-push --no-ops` leaves those two out.
+> **Want less?** Every server battery is always on, and one you do not configure stays inert — `rask new Shop --no-data` leaves out the database, the one battery a project can do without.
 > It doesn't drop a package: it writes the off-switch into `Program.cs` (`app.Configure(c => c.Ops.Off())`),
 > so turning one back on later is deleting a line. Turning one off takes its dependents with it
 > (`--no-data` also drops jobs, mail, cache, outbox, snapshots and the dashboard). See [the CLI guide](../cli.md).

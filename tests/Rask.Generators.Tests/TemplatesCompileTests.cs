@@ -24,15 +24,7 @@ public class TemplatesCompileTests
     private static readonly ServerBatteries Everything = new()
     {
         Pwa = true,
-        Cqrs = true,
         Data = true,
-        Mail = true,
-        Cache = true,
-        Storage = true,
-        Push = true,
-        Snapshots = true,
-        Logs = true,
-        Ops = true,
     };
 
     [Fact]

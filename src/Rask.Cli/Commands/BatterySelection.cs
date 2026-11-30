@@ -12,12 +12,15 @@ internal static class BatterySelection
     /// what the app <em>is</em> rather than what it can do, so it is a TEMPLATE — <c>wasm-hosted</c>,
     /// beside <c>react</c> and the rest of the front-end-plus-host lane — and the flag that turned the
     /// server template into a different kind of app is gone. <c>server</c> is just a server.
+    ///
+    /// <para>
+    /// The server batteries are not here either. Every one is always on in a RaskApp, configured under <c>Rask</c> in
+    /// appsettings.json, and inert while its external piece (an SMTP server, a bucket's keys) is not configured, so
+    /// there is nothing to leave out but the database. <c>pwa</c> stays for the browser-WASM templates, where it is
+    /// the browser app's <c>host.UsePwa</c>.
+    /// </para>
     /// </remarks>
-    internal static readonly string[] FeatureFlags =
-    [
-        "pwa", "cqrs", "data", "docker",
-        "mail", "cache", "storage", "push", "snapshots", "logs", "ops", "tests",
-    ];
+    internal static readonly string[] FeatureFlags = ["pwa", "data", "docker", "tests"];
 
     /// <summary>
     /// The batteries — exactly what a bare <c>rask new</c> turns on.
@@ -40,28 +43,6 @@ internal static class BatterySelection
     internal static string OffFlag(string battery) => "no-" + battery;
 
     /// <summary>
-    /// The batteries a project gets: everything <paramref name="template"/> supports, minus whatever
-    /// <paramref name="off"/> names, with auth asked for separately.
-    /// </summary>
-    /// <remarks>
-    /// <b>This is where "batteries included" is decided</b>, and it is decided here rather than on
-    /// <see cref="ServerBatteries"/> because this is the only layer that knows the template. A default set
-    /// baked into the record would have to be the same for a server app and a browser-WASM SPA, which have
-    /// almost nothing in common, and would silently change what every generator test means.
-    ///
-    /// <para>
-    /// Deriving the set from <c>template.SupportedFlags</c> means there is no per-template default list to
-    /// maintain: a template that cannot host a database does not advertise <c>data</c>, so it does not get
-    /// one. Adding a battery to a template's flag set is all it takes to put it on the golden path.
-    /// </para>
-    ///
-    /// <para>
-    /// <see cref="ServerBatteries.Reduced"/> runs before <see cref="ServerBatteries.Normalized"/>, and the
-    /// order is load-bearing — normalizing first would turn <c>Data</c> back on for any pillar still
-    /// standing and undo every <c>--no-*</c> the user typed.
-    /// </para>
-    /// </remarks>
-    /// <summary>
     /// A battery set with exactly the named batteries on, and nothing else.
     /// </summary>
     /// <remarks>
@@ -82,19 +63,27 @@ internal static class BatterySelection
         {
             Localization = on.Contains("localization", StringComparer.Ordinal),
             Pwa = on.Contains("pwa", StringComparer.Ordinal),
-            Cqrs = on.Contains("cqrs", StringComparer.Ordinal),
             Data = on.Contains("data", StringComparer.Ordinal),
             Docker = on.Contains("docker", StringComparer.Ordinal),
-            Mail = on.Contains("mail", StringComparer.Ordinal),
-            Cache = on.Contains("cache", StringComparer.Ordinal),
-            Storage = on.Contains("storage", StringComparer.Ordinal),
-            Push = on.Contains("push", StringComparer.Ordinal),
-            Snapshots = on.Contains("snapshots", StringComparer.Ordinal),
-            Logs = on.Contains("logs", StringComparer.Ordinal),
-            Ops = on.Contains("ops", StringComparer.Ordinal),
             Tests = on.Contains("tests", StringComparer.Ordinal),
         };
 
+    /// <summary>
+    /// The batteries a project gets: everything <paramref name="template"/> supports, minus whatever
+    /// <paramref name="off"/> names, with auth asked for separately.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is where "batteries included" is decided</b>, and it is decided here rather than on
+    /// <see cref="ServerBatteries"/> because this is the only layer that knows the template. A default set
+    /// baked into the record would have to be the same for a server app and a browser-WASM SPA, which have
+    /// almost nothing in common, and would silently change what every generator test means.
+    ///
+    /// <para>
+    /// Deriving the set from <c>template.SupportedFlags</c> means there is no per-template default list to
+    /// maintain: a template that cannot host a database does not advertise <c>data</c>, so it does not get
+    /// one. Adding a battery to a template's flag set is all it takes to put it on the golden path.
+    /// </para>
+    /// </remarks>
     internal static ServerBatteries ToBatteries(
         TemplateInfo template,
         IReadOnlyCollection<string> off)
@@ -111,18 +100,10 @@ internal static class BatterySelection
             // here — Normalized() fills in "en", the default a scaffolded app starts from and edits.
             Localization = template.ShipsLocalization,
             Pwa = On("pwa"),
-            Cqrs = On("cqrs"),
             Data = On("data"),
             Docker = On("docker"),
-            Mail = On("mail"),
-            Cache = On("cache"),
-            Storage = On("storage"),
-            Push = On("push"),
-            Snapshots = On("snapshots"),
-            Logs = On("logs"),
-            Ops = On("ops"),
             Tests = On("tests"),
-        }.Reduced().Normalized();
+        }.Normalized();
     }
 
     /// <summary>Whether a resolved set includes <paramref name="battery"/>, addressed by its flag name.</summary>
@@ -133,17 +114,9 @@ internal static class BatterySelection
     internal static bool Includes(ServerBatteries batteries, string battery) => battery switch
     {
         "pwa" => batteries.Pwa,
-        "cqrs" => batteries.Cqrs,
         "data" => batteries.Data,
         "docker" => batteries.Docker,
         "localization" => batteries.Localization,
-        "mail" => batteries.Mail,
-        "cache" => batteries.Cache,
-        "storage" => batteries.Storage,
-        "push" => batteries.Push,
-        "snapshots" => batteries.Snapshots,
-        "logs" => batteries.Logs,
-        "ops" => batteries.Ops,
         "tests" => batteries.Tests,
         _ => false,
     };
