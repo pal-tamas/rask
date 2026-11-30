@@ -46,7 +46,7 @@ public partial class SelectTests : global::Rask.Core.RaskMarkup
     [Fact]
     public async Task Bound_select_nullable_string_empty_change_sets_property_to_null()
     {
-        // `string?` is nullable per the C# NRT annotation; BindingHelpers reads it via
+        // `string?` is nullable per the C# NRT annotation; BoundFieldHandlers reads it via
         // NullabilityInfoContext and treats empty input as null — matching Nullable<T>
         // value-type behavior. A non-nullable `string` property would set "" instead
         // (see OnInput_NonNullableString_EmptyInput_SetsEmptyString in FormBindingTests).

@@ -93,7 +93,7 @@ public static class RaskValidation
     /// </summary>
     /// <param name="modelType">The form model's type.</param>
     /// <returns><see langword="true" /> when some source can supply a validator.</returns>
-    public static bool HasValidatorFor(Type modelType)
+    internal static bool HasValidatorFor(Type modelType)
     {
         ArgumentNullException.ThrowIfNull(modelType);
 

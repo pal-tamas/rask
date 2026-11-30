@@ -4,7 +4,6 @@ using Rask.Core.Browser;
 using Rask.Core.Messaging;
 using Rask.Core.Routing;
 using Rask.Site.Features;
-using Rask.Wasm.Browser;
 using Navigator = Rask.Core.Routing.Navigator;
 
 namespace Rask.Site.Tests.Infrastructure;
@@ -34,15 +33,6 @@ internal static class TestServices
         // ctor-inject IIntersectionObserver, IBrowserStorage, IToaster, …. The browser wrappers are
         // TryAdd fallbacks, so they never displace anything registered here.
         sc.AddCoreBrowserApis(ServiceLifetime.Singleton);
-        // And the WASM-ONLY half, which was missing. Half the showcase — every device and PWA demo,
-        // fourteen pages — ctor-injects one of these, so without it no unit test could render any of
-        // them: the render faulted on "Unable to resolve service for type 'IEyeDropper'", the root
-        // boundary caught it, and what came back was a perfectly ordinary error document.
-        //
-        // Registering them is safe off a browser. Each wrapper reaches JS lazily, inside the call, so
-        // constructing one costs nothing; a page that only RENDERS never touches the interop, which is
-        // exactly what these tests do and exactly what the prerender pass does.
-        sc.AddWasmBrowserApis(ServiceLifetime.Singleton);
         sc.AddSingleton<IToaster, Toaster>();
         // The query cache the Rask.Query demo reads through QueryClient. The site gets it from the Rask meta project's
         // WASM host wiring, which this hand-composed container does not run.

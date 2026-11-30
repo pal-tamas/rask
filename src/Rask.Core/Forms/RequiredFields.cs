@@ -127,7 +127,7 @@ internal sealed class RequiredFields
     private static bool HoldsValue(Type owner, string name) =>
         Property(owner, name) is { } property
         && Rask.Values.ValueFields.Of(property.PropertyType) is not null
-        && !BindingHelpers.IsNullableProperty(property, null, property.PropertyType);
+        && !BoundFieldHandlers.IsNullableProperty(property, null, property.PropertyType);
 
     // The type that declares the property speaks for every type derived from it.
     private bool Registered(Type owner, string name)

@@ -40,8 +40,8 @@ internal sealed class DraftBinding
         _group = group;
         _change = group.IsChange(property.PropertyType);
         _mayBeEmpty = _change
-            ? BindingHelpers.IsNullableTypeArgument(property)
-            : BindingHelpers.IsNullableProperty(property, null, property.PropertyType);
+            ? BoundFieldHandlers.IsNullableTypeArgument(property)
+            : BoundFieldHandlers.IsNullableProperty(property, null, property.PropertyType);
         Show(Shown());
     }
 

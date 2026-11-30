@@ -396,7 +396,7 @@ public partial class FormBindingTests : global::Rask.Core.RaskMarkup
     [Fact]
     public async Task Empty_input_sets_a_nullable_string_to_null()
     {
-        // For `string?`, BindingHelpers.TrySetTyped reads the NRT annotation off the
+        // For `string?`, BoundFieldHandlers.TrySetTyped reads the NRT annotation off the
         // PropertyInfo via NullabilityInfoContext and treats empty input as null. The
         // sibling test below pins the inverse for non-nullable `string`.
         var p = new Person { Name = "Ada", Age = 30, Nickname = "Bea" };
@@ -433,7 +433,7 @@ public partial class FormBindingTests : global::Rask.Core.RaskMarkup
     [Fact]
     public async Task A_bool_checkbox_takes_the_reported_checked_state_and_is_self_correcting()
     {
-        // BoolSetHandler (BindingHelpers.cs) sets the model to the checkbox's actual
+        // BoolSetHandler (BoundFieldHandlers.cs) sets the model to the checkbox's actual
         // reported state ("true"/"false" from rask.js) rather than flipping a captured
         // prior. This makes the binding self-correcting: sending the SAME state twice is
         // idempotent (it does not flip), so a one-step desync between el.checked and the

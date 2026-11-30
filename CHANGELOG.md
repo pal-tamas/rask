@@ -331,6 +331,31 @@ them until tagged releases begin.
   `.Multiple(true)` → `.Mode(Ui.CalendarMode.Multiple)` (or `.Multiple`).
 - **BREAKING — `ISqlite.CreateOpen()` is gone.** Nothing called it; `await sqlite.CreateOpenAsync(ct)` is the one way to
   get an open connection with the pragmas applied, and `Create()` still hands back a closed one.
+- **BREAKING: `IBackgroundSync` removed, and Rask.Web no longer generates WebGL, WebGPU or WebXR.** Rask.Wasm's
+  `IBackgroundSync`, `BackgroundSync`, `BackgroundSyncEvent`, `BackgroundSyncInterop` and the now-empty
+  `RaskWasmBrowserApis.AddWasmBrowserApis` are gone, with the default `rask-sw.js`'s `sync`/`periodicsync`
+  forwarding: a sync is MDN's own `SyncManager` from Rask.Web (`await using var w = await Navigator.ServiceWorker.Ready;
+  await w.Sync.Register("flush-drafts")`), and the `sync` event is handled by the app's own service worker, where it
+  fires (no .NET runs there, so the wrapper could only ever reach an open tab). The browser-API generator leaves out
+  the WebGL (1, 2 and its `OES_`/`EXT_`/`WEBGL_` extension objects), WebGPU (`GPU*`, `Navigator.Gpu`) and WebXR
+  (`XR*`, `Navigator.Xr`) families — about 2,800 public members a frame-by-frame renderer cannot use one round trip
+  per call; draw in the component's scoped TypeScript against the canvas instead. The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`: deleting a family's line generates it again. The `/docs/guides/background-sync/`
+  page now answers with the PWA guide's [Background sync](docs/pwa.md#background-sync). **Migration:** inject nothing;
+  `sync.RequestSync(tag)` → `worker.Sync.Register(tag)`, `RequestPeriodicSync(tag, 12.Hours)` →
+  `worker.PeriodicSync.Register(tag, new() { MinInterval = (long)12.Hours.TotalMilliseconds })`, `OnSync` → a
+  `sync` listener in your own service worker; drop `AddWasmBrowserApis(…)` from a hand-built container.
+- **BREAKING: `BindingHelpers` is `Binding`, and the runtime's plumbing is internal.** The public binding API a
+  hand-written form control uses is `Rask.Core.Forms.Binding`: `ResolveBindingContext`, `FormatValue`, `TryParseValue`,
+  `SetCollectionMembership`, `NotifyAndValidateField`, `StringSetHandler`, `MultiSelectSetHandler<T>`,
+  `IsBindableSelectionType<T>` and `DefaultInputType`. The handlers only the built-in Input/Textarea/Select bind with —
+  `DefaultStep`, `IsImmediateUpdateType`, `BuildAfterBind`, `TouchAndValidateHandler`, `BoolSetHandler` — are internal.
+  Also internal now, as nothing outside Rask calls them: `LiveRenderContext.CurrentScopeId`/`RegisterEditContext`,
+  `EditContext.HasAsyncDelegateValidators`, `RaskValidation.HasValidatorFor`, `QuiescentRender.DefaultMaxWaves`,
+  `RenderFrame.ComponentRef`, `KeyForwardScope`, `FrameSinkScope`, `NullCulturePersistence`, `RaskMetrics`' recording
+  methods (the type and its meter stay — subscribe to `RaskTelemetry.MeterName`), `LiveSessionStore.AtCapacity` and
+  `LogMetrics.ObserveStored`/`WantsStoredCount`. **Migration:** `BindingHelpers.X(…)` → `Binding.X(…)` for the members
+  above; a call to one of the others has no replacement — bind through the element's `.Bind(…)` instead.
 - **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
   unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
   `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides

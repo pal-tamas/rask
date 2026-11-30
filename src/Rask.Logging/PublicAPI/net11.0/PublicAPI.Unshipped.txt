@@ -5,9 +5,7 @@ Rask.Logging.LogMetrics
 Rask.Logging.LogMetrics.Dispose() -> void
 Rask.Logging.LogMetrics.Dropped(int count = 1) -> void
 Rask.Logging.LogMetrics.LogMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
-Rask.Logging.LogMetrics.ObserveStored(long stored) -> void
 Rask.Logging.LogMetrics.Purged(int count) -> void
-Rask.Logging.LogMetrics.WantsStoredCount.get -> bool
 Rask.Logging.LogMetrics.Written(int count) -> void
 Rask.Logging.LogPage
 Rask.Logging.LogPage.<Clone>$() -> Rask.Logging.LogPage!

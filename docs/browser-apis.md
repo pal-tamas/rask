@@ -14,19 +14,18 @@ of *where each wrapper works* (Server / WASM), see the
 per API under [`docs/apis/`](apis/). For the deeper "why" — user activation, the transport seam, element
 refs — see [JS interop → Typed browser APIs](js-interop-runtime.md#typed-browser-apis); for the mobile/PWA
 angle see the [Mobile & PWA guide](pwa.md). Every wrapper has a runnable demo in the
-[showcase](https://rask.sh/docs/), under **Browser APIs** — except the WASM-only tier, which gets its own page under
-**PWA** because it needs something the Server transport can't give it. (The activation-gated ones appear in both: as gesture components
-under Browser APIs, and as injectable services or Rask.Web calls under PWA.)
+[showcase](https://rask.sh/docs/), under **Browser APIs**. (The activation-gated calls appear twice: as gesture
+components under Browser APIs, and as Rask.Web calls under PWA.)
 
 ## Two homes, one rule
 
-- **`Rask.Core.Browser`** — APIs that work on **every host** (Server + WASM). Registered by both.
-- **`Rask.Wasm.Browser`** — APIs only the WASM host can run: they need the installed-PWA instance, a live
-  document, a device chooser, or *transient* user activation — preserved only when the interop call runs
-  inside the click's own call stack, which the Server's WebSocket round-trip loses.
+- **`Rask.Core.Browser`** — the typed wrappers, which work on **every host** (Server + WASM). Registered by both.
+- **`Rask.Web` members generated into `Rask.Wasm`** — calls only the WASM host can run: they need the
+  installed-PWA instance, a device chooser, or *transient* user activation — preserved only when the interop call
+  runs inside the click's own call stack, which the Server's WebSocket round-trip loses.
 
-> **The rule:** shared-everywhere APIs live in `Rask.Core.Browser`, WASM-only ones in
-> `Rask.Wasm.Browser`. A host simply doesn't register a service it can't provide.
+> **The rule:** a wrapper works everywhere; a browser call that can't run on Server is a `Rask.Wasm` extension
+> member, so a server app does not compile it.
 
 Call from an **event handler or lifecycle hook**, never from `Render()`. A typed wrapper is injected
 through the **constructor** (not a settable property — that would become a required chain parameter):
@@ -122,9 +121,9 @@ the capability needs one; the optional ones follow.
 All six ship: `Trigger.Fullscreen`, `Trigger.ScreenOrientation`, `Trigger.EyeDropper`, `Trigger.Install`,
 `Trigger.MediaCapture`, and `Trigger.PictureInPicture`. See the [capability table](browser-apis-reference.md#where-each-wrapper-works).
 
-## WASM-only APIs — `Rask.Wasm.Browser`
+## WASM-only APIs
 
-Registered only by the WASM host. Each needs something the Server transport cannot provide — the
+Generated into `Rask.Wasm` only. Each needs something the Server transport cannot provide — the
 installed-PWA instance / live document, or a browser-only device API. WebUSB, WebHID, Web Serial and Web Bluetooth are
 `Navigator.Usb`, `Navigator.Hid`, `Navigator.Serial` and `Navigator.Bluetooth` in
 [`Rask.Web`](web-apis.md#what-only-webassembly-runs). Fullscreen and Picture-in-Picture are
@@ -135,8 +134,9 @@ A custom "Install app" button is `Window.OnBeforeInstallPrompt(e => _prompt = e)
 click (WASM); `Trigger.Install` is the declarative one that also works on Server. See
 [Where a browser falls short](web-apis.md#where-a-browser-falls-short).
 
-The one wrapper here is `IBackgroundSync` — ask the browser to wake the app when connectivity returns, or on a
-schedule, to drain an offline queue. It needs a service-worker registration, which only the WASM host has.
+Background sync is MDN's own `SyncManager` off the service-worker registration
+(`await worker.Sync.Register("flush-drafts")`), handled by your own service worker — see
+[Background sync](pwa.md#background-sync).
 
 PWA infrastructure (the typed `WebAppManifest`, the default service worker, what the templates scaffold) is
 covered separately in the [Mobile & PWA guide](pwa.md).
