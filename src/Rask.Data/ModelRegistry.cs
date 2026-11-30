@@ -112,6 +112,9 @@ public static class ModelRegistry
         // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
 
+        // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.
+        configurationBuilder.Conventions.Add(static services => new GetOnlyPropertyConvention(services.GetService<ITypeMappingSource>()));
+
         // An index's Covering(…) becomes the provider's own included columns as the model is finalized.
         configurationBuilder.Conventions.Add(static services =>
             new CoveringIndexConvention(services.GetService<IDatabaseProvider>()?.Name));

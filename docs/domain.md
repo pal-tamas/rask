@@ -158,6 +158,32 @@ mutable field on an aggregate, an entity or a value object one of them holds is 
 ([RASK084](diagnostics.md#rask084)). EF Core and the generated writes both work through private setters, so
 nothing needs a public one.
 
+**`{ get; }` or `{ get; private set; }` says who changes it.** `{ get; private set; }` is a value a business step of
+the type changes — `Price` above, which `Reprice` sets, or `Name`, which the factory's initializer sets. `{ get; }` is
+a value nothing in the type ever assigns after it is built: the fields of a [data-shaped aggregate](#a-form-model-for-data-shaped-aggregates)
+that only its form writes, a reference a constructor of a child sets once. Rask maps the two the same — EF Core
+loads, saves and change-tracks a `{ get; }` auto-property through the compiler's backing field, a generated form
+write reaches the field through an `[UnsafeAccessor]`, and the column, its name and its type are the ones
+`{ get; private set; }` had, so moving between them is no migration. That holds for a string, a number, an enum, a
+nullable one, a typed id, a value object, a `BelongsTo` and a `HasMany` alike; an expression-bodied property
+(`Display => …`) stays computed, never a column.
+
+```csharp
+public sealed class Destination : Aggregate<DestinationId>, IHasForm, IDeletable
+{
+    public DestinationName Name { get; }          // only the form writes it: { get; }
+    public CountryCode Country { get; }
+    public bool Closed { get; private set; }      // Close() changes it: { get; private set; }
+
+    public void Close() => Closed = true;
+}
+```
+
+A `{ get; private set; }` that nothing in the type assigns outside its constructors is a suggestion to drop the setter
+([RASK166](diagnostics.md#rask166)), whose Fix all converts a whole project. The other way round is the compiler's:
+assigning a `{ get; }` property in a method or a factory's initializer is CS0200 — give it `private set`, since a
+step of the type now changes it.
+
 ## Value objects
 
 A value object is **its values**: two with the same values are the same. Any composite an entity holds that is
@@ -876,7 +902,7 @@ or a column name the reference's, the form model's `VehicleId` its `Vehicle`, an
 or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itself (an `OnDelete` other than `NoAction`).
 
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
-form) or has no setter (both have a quick-fix to `{ get; private set; }`), on a type that is no entity, is generic or is
+form, with a quick-fix to `{ get; private set; }`) or has neither a setter nor a backing field (`{ get; }` set by a constructor is fine), on a type that is no entity, is generic or is
 nested where generated code cannot see it; to something that is not an aggregate (a child is reached through its root, or
 by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child — to the
 root that holds it, which reaches it already; and a column name the entity already uses for a member of its own.

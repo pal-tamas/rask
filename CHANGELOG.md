@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`{ get; }` on an aggregate or an entity is a column, the same one `{ get; private set; }` is.** The two now say who
+  changes a value: `{ get; private set; }` a step of the type, `{ get; }` nothing after it is built (a data-shaped
+  aggregate's fields, a value only its constructors set). EF Core maps a `{ get; }` auto-property of an entity — and of a
+  value object stored in one — through the compiler's backing field (a convention `ModelRegistry.ApplyConventions`
+  registers: a string, a number, an enum, a nullable one, a typed id; value objects, `BelongsTo` and `HasMany` already
+  were), loading, saving and change-tracking it there; a generated form write reaches the field through an
+  `[UnsafeAccessor]` (`readonly` is no obstacle, and only the changed column is written); a `{ get; }` `BelongsTo` is
+  accepted (RASK194 now refuses only one with neither a setter nor a backing field) and written back through its field;
+  RASKSUP004 answers CS8618 on one. The migration differ finds nothing between the two forms on SQLite, SQL Server and
+  PostgreSQL. **RASK166** (info, also under `<RaskStrict>`) suggests `{ get; }` for a `{ get; private set; }` nothing in
+  the type assigns outside its constructors, and its Fix all converts a project; assigning a `{ get; }` property in a
+  method is the compiler's CS0200 — give it `private set`. A `{ get; }` auto-property of an entity that was left unmapped
+  before is a column now: an app with one meant as a constant adds `[NotMapped]`.
 - **BREAKING: `Test.Make<T>()` is retired, in both forms — a test makes its data the way the app does.** The
   value-object sampler (`Test.Make<Vin>()`, Rask.Testing) and the stored-aggregate maker (`await Test.Make<Supply>(o =>
   o.Use(acme).With("parts", parts))`, `MakeOptions`, Rask.Testing.Data) are gone: there is one way to make data, the

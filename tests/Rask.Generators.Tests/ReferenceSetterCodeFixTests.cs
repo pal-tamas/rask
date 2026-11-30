@@ -4,7 +4,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK194 quick-fix: a partial <c>BelongsTo</c> — the retired form — or one with no setter becomes
+///     The RASK194 quick-fix: a partial <c>BelongsTo</c> — the retired form — becomes
 ///     <c>{ get; private set; }</c>.
 /// </summary>
 public class ReferenceSetterCodeFixTests
@@ -19,7 +19,7 @@ public class ReferenceSetterCodeFixTests
 
     [Theory]
     [InlineData("public partial BelongsTo<Dealer>? Dealer { get; }", "public sealed partial class Shift : Aggregate<Guid>")]
-    [InlineData("public BelongsTo<Dealer>? Dealer { get; }", "public sealed class Shift : Aggregate<Guid>")]
+    [InlineData("public partial BelongsTo<Dealer>? Dealer { get; }", "public partial class Shift : Aggregate<Guid>")]
     public async Task The_RASK194_fix_declares_the_reference_with_a_private_setter(string member, string shift)
     {
         var source = Casino + shift + "\n{\n    " + member + "\n}\n";
