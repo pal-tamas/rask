@@ -79,9 +79,12 @@ public sealed class ListQuerySqlTests
         Assert.Matches(@"(?i)sum\(.*avg\(.*min\(.*max\(", sql);
     }
 
-    // `ORDER BY [f].[axles], [f].[id]` in any database's quoting: the columns named, in order, and nothing after them.
+    // `ORDER BY [f].[axles], [f].[id]` in any database's quoting: the columns named, in order, and nothing after them. A
+    // text column may carry the app culture's collation (SQL Server's `[f].[plate] COLLATE Hungarian_100_CI_AS_SC DESC`).
     private static string Ordered(params string[] columns) =>
-        "ORDER BY " + string.Join(", ", columns.Select(c => @"\W?f\W?\.\W?" + (c.Contains(' ', StringComparison.Ordinal) ? c.Replace(" ", @"\W? ", StringComparison.Ordinal) : c + @"\W?")))
+        "ORDER BY " + string.Join(", ", columns.Select(static c => @"\W?f\W?\.\W?" + (c.Contains(' ', StringComparison.Ordinal)
+            ? c.Replace(" ", @"\W?( COLLATE \S+)? ", StringComparison.Ordinal)
+            : c + @"\W?( COLLATE \S+)?")))
         + "( LIMIT| OFFSET|$)";
 
     // The SQL on one line, its parameter declarations left out.

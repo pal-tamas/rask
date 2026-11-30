@@ -19,7 +19,9 @@ dotnet_diagnostic.IDE0005.severity = warning
 
 # Language style
 csharp_style_namespace_declarations = file_scoped:warning
-csharp_using_directive_placement = outside_namespace:warning
+# A using goes at the top, save `using static <Root>.Markup;`, which goes below the namespace line so the namespace's
+# own types do not take its names first (docs/testing.md): a suggestion, never a build error.
+csharp_using_directive_placement = outside_namespace:suggestion
 csharp_prefer_braces = true:warning
 csharp_style_var_for_built_in_types = false:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion

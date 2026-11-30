@@ -103,12 +103,13 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
     }
 
     // A column the model gave a collation of its own keeps it; a JSON document's members are no columns at all. A key — the
-    // row's own, an alternate one, or a foreign key to another's — takes the provider's key collation where it names one.
+    // row's own, an alternate one, a foreign key to another's, or the tenant column, which the tenant's foreign key refers
+    // to its key by (TenantReference, outside EF Core's model) — takes the provider's key collation where it names one.
     private void Collate(IEnumerable<IConventionProperty> properties, IEnumerable<IConventionComplexProperty> complexProperties)
     {
         foreach (var property in properties.Where(static p => IsText(p) && p.GetCollation() is null))
         {
-            property.Builder.UseCollation(_keys is not null && (property.IsKey() || property.IsForeignKey()) ? _keys : _columns);
+            property.Builder.UseCollation(_keys is not null && IsKeyColumn(property) ? _keys : _columns);
         }
 
         foreach (var type in complexProperties.Select(static c => c.ComplexType).Where(static t => !t.IsMappedToJson()))
@@ -116,6 +117,11 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
             Collate(type.GetDeclaredProperties(), type.GetDeclaredComplexProperties());
         }
     }
+
+    private static bool IsKeyColumn(IConventionProperty property) =>
+        property.IsKey()
+        || property.IsForeignKey()
+        || (property.DeclaringType is IConventionEntityType && string.Equals(property.Name, Columns.TenantId, StringComparison.Ordinal));
 
     private static bool IsText(IReadOnlyProperty property) =>
         (property.GetValueConverter()?.ProviderClrType ?? property.GetProviderClrType() ?? property.ClrType) == typeof(string);

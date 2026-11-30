@@ -868,7 +868,7 @@ public sealed class AppModel : IRaskModel
   own; a `Distinct()` followed by an `OrderBy` is pushed into a subquery by EF Core and ordered in the language.
 
   On SQLite every connection Rask opens registers the language's comparison as
-  [`RASK_TEXT`](sqlite.md#text-in-the-app-s-language), every text column but a key is created with it, and `instr` and
+  [`RASK_TEXT`](sqlite.md#text-in-the-apps-language), every text column but a key is created with it, and `instr` and
   `LIKE` — what EF writes `Contains`, `StartsWith` and `EndsWith` as — compare the same way. So a test on SQLite finds
   `Csaba` for `"csaba"`, `Árvíztűrő` for `Contains("árv")`, and a unique index refuses `CSABA` beside `Csaba`. A column
   given a collation of its own (`UseCollation`) keeps it. **An existing SQLite database** gets the collations through

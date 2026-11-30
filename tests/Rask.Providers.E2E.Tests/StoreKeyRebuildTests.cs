@@ -232,12 +232,13 @@ public sealed class StoreKeyRebuildModelTests
     private const string PostgresOffline = "Host=localhost;Database=rask_model_only";
 
     [Fact]
-    public void On_SQL_Server_the_guard_throws_and_the_kept_rows_wait_beside_the_table_in_the_stored_form()
+    public void On_SQL_Server_a_waiting_row_is_carried_without_its_claim_and_the_rows_wait_beside_the_table_in_the_stored_form()
     {
         var sql = Script(o => o.UseRaskSqlServerAt(SqlServerOffline), ordered: true);
 
         Assert.StartsWith(ExclusiveMigrations.Prefix + ": rebuilds the key of [rask_key_rebuild].[QueueRows]", sql, StringComparison.Ordinal);
-        Assert.Contains("THROW 50000", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("THROW", sql, StringComparison.Ordinal);
+        Assert.Contains("CASE WHEN rask_rows.[processed_at] IS NULL THEN NULL ELSE rask_rows.[claim_token] END", sql, StringComparison.Ordinal);
         Assert.Contains("INTO [rask_key_rebuild].[QueueRows_rask_rebuild]", sql, StringComparison.Ordinal);
         Assert.Contains("DATEDIFF_BIG(millisecond", sql, StringComparison.Ordinal);
         Assert.Contains("DROP TABLE [rask_key_rebuild].[QueueRows]", sql, StringComparison.Ordinal);
@@ -256,13 +257,14 @@ public sealed class StoreKeyRebuildModelTests
     }
 
     [Fact]
-    public void On_PostgreSQL_the_guard_raises_and_the_new_id_is_cast_to_uuid()
+    public void On_PostgreSQL_a_waiting_row_is_carried_without_its_claim_and_the_new_id_is_cast_to_uuid()
     {
         var sql = Script(o => o.UseRaskPostgresAt(PostgresOffline), ordered: true);
 
         // After the model's own collation, which Rask's PostgreSQL provider creates first in every migration.
         Assert.Contains(ExclusiveMigrations.Prefix + ": rebuilds the key of rask_key_rebuild.\"QueueRows\"", sql, StringComparison.Ordinal);
-        Assert.Contains("RAISE EXCEPTION", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("are still waiting", sql, StringComparison.Ordinal);
+        Assert.Contains("CASE WHEN rask_rows.processed_at IS NULL THEN NULL ELSE rask_rows.claim_token END", sql, StringComparison.Ordinal);
         Assert.Contains("CREATE TABLE rask_key_rebuild.\"QueueRows_rask_rebuild\" AS SELECT", sql, StringComparison.Ordinal);
         Assert.Contains("AS uuid)", sql, StringComparison.Ordinal);
         Assert.Contains("id uuid NOT NULL", sql, StringComparison.Ordinal);

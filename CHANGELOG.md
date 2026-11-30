@@ -1000,6 +1000,15 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A tenant keyed by text can be referred to on PostgreSQL again.** The app culture's text order gave every text column
+  the language's collation and a key or foreign key the binary one, but the tenant column (`TenantId`), which Rask's
+  tenant reference points at the tenant's key outside EF Core's model, got the language's: PostgreSQL refused the
+  foreign key (`42P21`, it "cannot be implemented"). The tenant column now takes the key collation (`"C"`, SQLite's
+  `BINARY`), as a foreign key does.
+- **A test project `rask new` writes builds under `<RaskStrict>` again.** Its `HomePageTests.cs` imports
+  `using static <Root>.Markup;` below the namespace line, as it must, and the scaffold's `.editorconfig` made that
+  IDE0065 a warning, so an error in a strict build. The rule is a suggestion now, in the server, WASM and WASM-hosted
+  templates.
 - **A SQLite migration that rebuilds a tenant's table keeps its foreign key to the tenant.** The provider rebuilds a
   table (`ef_temp_…`, copy, drop, rename) from EF Core's model, which does not hold the tenant reference Rask writes
   (`IBelongsTo<Tenant>`), so a change SQLite makes only by rebuilding — a column made required, say — dropped the
