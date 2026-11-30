@@ -148,7 +148,10 @@ the same transaction ([below](data.md#what-the-interceptors-do)).
 **Aggregates declare no constructor.** The implicit parameterless one is what EF Core materialises rows
 through, what `Product.Create(model)` starts from, and what gives `new ProductModel()` the aggregate's
 defaults. Domain creation goes in a static factory, as `Product.Create` does above; a constructor that takes
-arguments turns off the generated creates ([RASK086](diagnostics.md#rask086)).
+arguments turns off the generated creates ([RASK086](diagnostics.md#rask086)). Nor is a `private Product() { }`
+needed to keep `new` out: `new Product()` anywhere outside `Product` is an error that names its factories
+([RASK107](diagnostics.md#rask107)), and the empty private constructor is reported as one Rask does not need,
+with a quick-fix that deletes it ([RASK149](diagnostics.md#rask149)).
 
 **State changes through the type's own methods.** A public `set`, a hand-written public `init` or a public
 mutable field on an aggregate, an entity or a value object one of them holds is a build error
@@ -196,8 +199,6 @@ public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
 
 public sealed class Delivery : Aggregate<Guid>, IHasForm
 {
-    private Delivery() { }
-
     public DriverName Driver { get; private set; } = null!;   // no made-up value: a new form starts it empty (RASK150)
     public Litres Fuel { get; private set; } = null!;
     public KmRange Km { get; private set; } = null!;
@@ -211,7 +212,7 @@ public sealed class Delivery : Aggregate<Guid>, IHasForm
 
 | Base | Holds | Rules |
 |---|---|---|
-| `Text` | `string Value` | filled (`Required: false`: an empty text is the value `""`), `MaxLength`, `MinLength`, `Pattern`, `Trim` (on by default), `Upper` (kept in capitals) |
+| `Text` | `string Value` | filled (`Required: false`: an empty text is the value `""`), `MaxLength`, `MinLength`, `Pattern`, `Trim` (on by default), `Upper` (kept in capitals) or `Lower` (in small letters), its own `Normalize` (tidies the text) |
 | `Number` | `decimal Value` | `Min`, `Max`, `Scale` (most decimal places), `Precision` (most digits), `Round` (to the scale instead of refusing) |
 | `Integer` | its own `int` or `long Value` | `Min`, `Max` |
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
@@ -226,7 +227,7 @@ framework's sentence for each, from Rask's strings catalog. A text left blank is
 #### Kinds of text: Email, Phone, Url, Password, Multiline
 
 Five bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
-Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Required`; `Password` and
+Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Lower`, `Required`; `Password` and
 `Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it on the
 generated model what the matching DataAnnotations attribute would give a plain `string`:
 
@@ -298,8 +299,41 @@ refused nor announced as required when left empty, and saves `""`; `CreateOption
 
 **`Upper: true` keeps the text in capitals**, culture-invariant (`"wvwzzz1jzxw000001"` → `"WVWZZZ1JZXW000001"`,
 `"árvíztűrő"` → `"ÁRVÍZTŰRŐ"`): after the trim and before the lengths and the pattern, so a `Pattern` is written
-for the capitals. A stored value is loaded as it was stored. The input is not drawn in capitals yet — the text is
-put in capitals when it is made.
+for the capitals. A stored value is loaded as it was stored. A bound input draws what is typed in capitals (the
+text-transform only); the text is put in capitals when it is made. **`Lower: true`** is the same in small letters
+(`"Ada@Example.COM"` → `"ada@example.com"`, an `Email(Value, Lower: true)`); a text is kept in one case, so declaring
+both throws as the value is made.
+
+#### A text that tidies itself: Normalize
+
+A text that arrives with marks around it — a card number a fuel card file writes as `="AB12"`, a tax number with its
+spaces — tidies itself: the record overrides `Normalize`, and every way the value is made keeps the same text. Like
+Rails' `normalizes`, it is the value's own rule, written once beside its other rules:
+
+```csharp
+public sealed partial record CardNumber(string Value) : Text(Value, MaxLength: 50, Upper: true)
+{
+    protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", "");
+}
+
+CardNumber.Create(" ='ab12' ");   // "AB12"
+```
+
+- **The order is fixed: trim → `Normalize` → `Upper`/`Lower` → the lengths and the pattern.** `Normalize` is given the
+  trimmed text (as given with `Trim: false`), so the rules check what is kept: `MaxLength: 4` takes `"='ab12'"`.
+- **A text it leaves blank is no text:** `CreateOptional("''")` is null, `Create("''")` is refused as required, and a
+  `Required: false` text is `""`.
+- **Every door tidies it:** `Create`, `TryCreate`, `CreateOptional`, `Check`, a form's rule and a JSON read (the bare
+  value goes through the constructor). A stored value is loaded as it was stored, never tidied again.
+- **A lookup tidies its parameter the same way:** `cards.Where(c => c.Number == CardNumber.Create(raw))` finds the row
+  stored from `="AB12"` — there is no hand-written `NumberOf(raw)` helper beside the type to keep in step.
+- **A form shows the kept text once the reader leaves the field.** No browser can run the record's C#, so a bound
+  field is tidied where its handler runs (the server, or the WASM app): on the change — never at a keystroke — a field
+  holding the value object holds the made value, and a text field of a generated model holds the tidied text, and the
+  next render shows it. `Upper` and `Lower` are also drawn as the reader types; a `Pattern` is not told to the browser
+  for a tidied (or cased) text, since the browser would check the text as typed.
+
+It is called from the constructor, so it reads only the text it is given, never a member of the record.
 
 **`Round: true` rounds a number to its `Scale` instead of refusing its extra digits** — half away from zero, as SQL
 Server rounds what it stores — before the bounds and the precision are checked. It is for a number nobody typed: a
@@ -448,10 +482,12 @@ that make it the same:
 ```csharp
 public sealed class Address : ValueObject
 {
-    private Address() { }
+    private Address() { }                     // a value object's own guard: no rule keeps `new Address()` out
 
     public string Street { get; private set; } = "";
     public string City { get; private set; } = "";
+
+    public static Address At(string street, string city) => new() { Street = street, City = city };
 
     protected override IEnumerable<object?> EqualityComponents()
     {
@@ -460,6 +496,11 @@ public sealed class Address : ValueObject
     }
 }
 ```
+
+Unlike an aggregate, a plain-class value object keeps its `private` parameterless constructor when it has a factory:
+EF Core builds it through that constructor either way, but [RASK107](diagnostics.md#rask107) guards only aggregates
+and entities, so the constructor is what keeps an empty `new Address()` out. A record declared from one of Rask's
+bases needs neither — [RASK127](diagnostics.md#rask127) guards its `new`.
 
 A record that compares some other way says so in its own `Equals` — the language uses it for `==` too:
 
@@ -844,8 +885,6 @@ configured, and no EF `HasMany(…)` call, no foreign key and no key generation 
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
-    private Order() { }                                  // EF materialization
-
     public string Reference { get; private set; } = "";
 
     public HasMany<OrderLine> Lines { get; } = new();
@@ -863,8 +902,6 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasFor
 
 public sealed class OrderLine : Entity<Guid>
 {
-    private OrderLine() { }
-
     public string Product { get; private set; } = "";
 
     public int Quantity { get; private set; }
@@ -1224,8 +1261,6 @@ public sealed class Trip : Aggregate<Guid>, IHasForm
 {
     private readonly List<string> _tags = [];
     private readonly List<Stop> _stops = [];
-
-    private Trip() { }
 
     public IReadOnlyList<string> Tags => _tags;        // one column of plain values
     public IReadOnlyList<Stop> Stops => _stops;        // one JSON column of value objects

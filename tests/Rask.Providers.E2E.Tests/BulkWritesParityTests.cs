@@ -137,6 +137,46 @@ public abstract class ImportViolationParityTests(ProviderLeg leg) : SlipParityTe
     }
 }
 
+/// <summary>
+///     <c>FindOrCreate</c> that loses the race to create: the unique index refuses its insert, and the caller is handed the
+///     row that won — on every provider, because the refusal is each server's own error and PostgreSQL ends a transaction
+///     at it, so the match is read again in a fresh one.
+/// </summary>
+public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests(leg)
+{
+    [Fact]
+    public async Task Two_callers_that_create_at_once_both_get_the_slip_that_won()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        Slip? rival = null;
+
+        var mine = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", async () =>
+        {
+            rival = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
+            return Slip.Into(open, "a1", 2);
+        }, Ct));
+
+        await using var db = Open();
+        Assert.Equal((rival!.Id, 1), (mine.Id, mine.Litres));
+        Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_found_slip_is_handed_back_and_none_is_written()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        await SlipsAsync(Slip.Into(open, "a1", 1));
+
+        var found = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
+
+        await using var db = Open();
+        Assert.Equal((1, 0), (found.Litres, found.Version));
+        Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
+    }
+}
+
 /// <summary>The slips and their months on one leg, and the writes on the type pointed at it.</summary>
 public abstract class SlipParityTests(ProviderLeg leg) : ParityTests<SlipDbContext>(leg)
 {
@@ -182,3 +222,12 @@ public sealed class SqlServerImportViolationParityTests() : ImportViolationParit
 
 [Collection(PostgresCollection.Name)]
 public sealed class PostgresImportViolationParityTests() : ImportViolationParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.Sqlite("find-or-create"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.SqlServer("rask_e2e_find_or_create"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));

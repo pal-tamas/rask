@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The writes over many rows of one aggregate type, on the type itself: <c>Pairing.DeleteWhere(…)</c>,
-///     <c>Period.UpdateWhere(…)</c>, <c>Fueling.UpdateEach(…)</c>, <c>Fueling.Upsert(…)</c>, <c>Transaction.Import(…)</c>.
+///     <c>Period.UpdateWhere(…)</c>, <c>Fueling.UpdateEach(…)</c>, <c>Card.FindOrCreate(…)</c>, <c>Transaction.Import(…)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -16,7 +16,7 @@ namespace Rask.Data;
 ///         run, and it is for what no rule is about (a flag, a stamp, a session row). It still keeps what a save keeps:
 ///         the tenant and soft-delete filters, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
 ///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>UpdateEach</c>,
-///         <c>Upsert</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
+///         <c>FindOrCreate</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
 ///     </para>
 ///     <para>
 ///         Every one runs in a <c>Db.Transaction</c> of its own, or joins the one in progress. A set write counts as one
@@ -104,43 +104,42 @@ public static class BulkWrites
             BulkEach.Update(where, apply, batchSize, cancellationToken);
 
         /// <summary>
-        ///     Changes the one aggregate <paramref name="match" /> finds through <paramref name="change" />, or saves a new one
-        ///     <paramref name="create" /> builds when none matches — in one transaction, its rules asked:
-        ///     <c>await Fueling.Upsert(f =&gt; f.Pump == r.Pump &amp;&amp; f.Number == r.Number, () =&gt; Fueling.Taken(r), f =&gt; f.AsThePumpHoldsIt(r.Moment))</c>.
+        ///     The one aggregate <paramref name="match" /> finds, as it is stored — or, when none does, a new one
+        ///     <paramref name="create" /> builds, saved through its rules:
+        ///     <c>var card = await Card.FindOrCreate(c =&gt; c.Number == number, () =&gt; Card.FromFile(number))</c>.
+        ///     A change to it is the aggregate's own operation, then <c>Save()</c>.
         /// </summary>
-        /// <param name="match">What makes one unique — back it with a unique index, so two at once cannot both make one.</param>
-        /// <param name="create">Builds the new one, through the aggregate's factory.</param>
-        /// <param name="change">Changes the stored one, through its own method.</param>
+        /// <param name="match">
+        ///     What makes one unique — back it with a unique index: when two callers create at once, the index refuses the
+        ///     second insert and that caller is handed the row that won. A soft-deleted row is filtered out, so it never matches.
+        /// </param>
+        /// <param name="create">Builds the new one, through the aggregate's factory; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate as saved, and whether it was made new.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
-        /// <exception cref="RaskValidationException">Its rules refused it, or the unique index did.</exception>
-        public static Task<Upserted<T>> Upsert(
-            Expression<Func<T, bool>> match, Func<T> create, Action<T> change, CancellationToken cancellationToken = default)
+        /// <exception cref="RaskValidationException">
+        ///     The new one's rules refused it, or a unique index the match does not pin down did (inside a <c>Db.Transaction</c>,
+        ///     the one behind the match too).
+        /// </exception>
+        public static Task<T> FindOrCreate(Expression<Func<T, bool>> match, Func<T> create, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(create);
-            ArgumentNullException.ThrowIfNull(change);
-            return BulkUpsert.Run<T>(match, () => Task.FromResult(create()), aggregate =>
-            {
-                change(aggregate);
-                return Task.CompletedTask;
-            }, cancellationToken);
+            return BulkFindOrCreate.Run(match, () => Task.FromResult(create()), cancellationToken);
         }
 
         /// <summary>
-        ///     Changes the one aggregate <paramref name="match" /> finds, or saves a new one, as the synchronous overload does —
-        ///     through an asynchronous factory and method.
+        ///     The one aggregate <paramref name="match" /> finds, or a new one saved, as the synchronous overload does —
+        ///     through an asynchronous factory.
         /// </summary>
         /// <param name="match">What makes one unique — back it with a unique index.</param>
-        /// <param name="create">Builds the new one.</param>
-        /// <param name="change">Changes the stored one.</param>
+        /// <param name="create">Builds the new one; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate as saved, and whether it was made new.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
-        /// <exception cref="RaskValidationException">Its rules refused it, or the unique index did.</exception>
-        public static Task<Upserted<T>> Upsert(
-            Expression<Func<T, bool>> match, Func<Task<T>> create, Func<T, Task> change, CancellationToken cancellationToken = default) =>
-            BulkUpsert.Run(match, create, change, cancellationToken);
+        /// <exception cref="RaskValidationException">The new one's rules refused it, or a unique index the match does not pin down did.</exception>
+        public static Task<T> FindOrCreate(
+            Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken = default) =>
+            BulkFindOrCreate.Run(match, create, cancellationToken);
 
         /// <summary>
         ///     Imports <paramref name="rows" />: each made by <paramref name="make" /> — the aggregate's factory — and saved
@@ -151,15 +150,14 @@ public static class BulkWrites
         /// <param name="rows">The rows, read once, a batch at a time.</param>
         /// <param name="make">Builds the aggregate of one row; a <see cref="RaskValidationException" /> from it refuses the row.</param>
         /// <param name="configure">
-        ///     <see cref="ImportOptions{T, TRow}.BatchSize" />, <see cref="ImportOptions{T, TRow}.OnInvalid" />, and
-        ///     <see cref="ImportOptions{T, TRow}.Upsert{TKey}" /> for rows that may meet what an earlier import stored.
+        ///     <see cref="ImportOptions.BatchSize" /> and <see cref="ImportOptions.OnInvalid" />.
         /// </param>
         /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
-        /// <returns>How many were inserted and updated, and the rows set aside with why.</returns>
-        /// <exception cref="RaskValidationException">A row was refused, and <see cref="ImportOptions{T, TRow}.OnInvalid" /> is <see cref="ImportFailure.Stop" />.</exception>
+        /// <returns>How many were inserted, and the rows set aside with why.</returns>
+        /// <exception cref="RaskValidationException">A row was refused, and <see cref="ImportOptions.OnInvalid" /> is <see cref="ImportFailure.Stop" />.</exception>
         /// <exception cref="InvalidOperationException"><see cref="ImportFailure.Collect" /> asked inside a <c>Db.Transaction</c>.</exception>
         public static Task<ImportResult<TRow>> Import<TRow>(
-            IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions<T, TRow>>? configure = null,
+            IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions>? configure = null,
             CancellationToken cancellationToken = default) =>
             BulkImport.Run(rows, make, configure, cancellationToken);
 #pragma warning restore CA1000

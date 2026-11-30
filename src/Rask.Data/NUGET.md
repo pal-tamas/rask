@@ -74,6 +74,11 @@ public sealed record Money(decimal Amount, string Currency);
 // read: no context in scope, nothing left open, nothing tracked
 var products = await Product.OrderBy(p => p.Name);
 
+// a list page: the filter only when typed, the order the address names, one page and the total, a total under it
+var page = await Product.When(search, (q, s) => q.Where(p => p.Name.Contains(s)))
+    .OrderBy(p => p.Name, SortDirection.Of(dir)).Page(number, 15);      // RowPage: Rows, Total, Number, Size
+var stock = await Product.Sum(p => p.Stock);
+
 // write: off the type too; the form model carries the values, the id is yours
 var product = await Product.Create(model);
 await Product.Update(product.Id, edit);        // only changed columns; a stale Version throws

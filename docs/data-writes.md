@@ -15,13 +15,9 @@ Five writes on every aggregate type, for when one row at a time is the wrong sha
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.UpdateEach(f => codes.Contains(f.DriverChip), f => f.Match(plan));         // each loaded, changed, saved
-var kept = await Fueling.Upsert(f => f.Pump == r.Pump && f.Number == r.Number,
-    () => Taken(r), f => f.AsThePumpHoldsIt(r.Moment));                                  // the one, or a new one
-var loaded = await Transaction.Import(lines, line => Loaded(file, line), o =>
-{
-    o.OnInvalid = ImportFailure.Collect;                                                 // set aside, not stopped
-    o.Upsert(t => t.SourceId, (t, line) => t.Follow(line));                              // met again: changed
-});
+var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
+var loaded = await Transaction.Import(lines, line => Loaded(file, line),
+    o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
 ```
 
 **A set write — `UpdateWhere`, `DeleteWhere` — is one statement**, so no row is loaded and the aggregate's methods
@@ -61,10 +57,31 @@ transaction, each batch saved in one go. A batch says why it writes many aggrega
 `OneAggregatePerTransaction` lets it through. A refused batch rolls back alone and the refusal is thrown; the batches
 before it stay committed, so the change should be one that can run twice — which an event handler's is anyway.
 
-**`Upsert` is the static, one-root "make it or change it"**: the one aggregate the predicate matches is changed
-through its method, or the factory makes a new one, in one transaction; `Upserted<T>` says which. A predicate that
-matches two is refused. Back the predicate with a unique index — two upserts at once would otherwise both make one;
-with it, the second is refused under its field.
+**`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
+one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
+factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change is the
+aggregate's own operation and `Save()` after it, so there is no "make it or change it" write beside it:
+
+```csharp
+var fueling = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number == r.Number, () => Fueling.Taken(r));
+fueling.AsThePumpHoldsIt(r.Moment);
+await fueling.Save();
+```
+
+| Rails | Laravel | Rask |
+|---|---|---|
+| `Card.find_or_create_by(number: n)` | `Card::firstOrCreate(['number' => $n])` | `await Card.FindOrCreate(c => c.Number == n, () => Card.FromFile(n))` |
+
+Back the predicate with a unique index. Two callers that both find none both build one; the index lets the first insert
+through and refuses the second — and FindOrCreate takes that refusal as the race lost, reads the match again and hands
+the second caller the row that won, so both get the same one and no error. Only a refusal by a unique index whose
+columns the predicate names is taken so (the tenant aside, which the filter already pins); another index, `Validate()`
+or any other rule surfaces as from any save. Inside a `Db.Transaction` the refusal surfaces too — the database has
+refused that transaction, and PostgreSQL has ended it.
+
+The tenant and soft-delete filters apply to the match: another tenant's row, or a soft-deleted one, never matches. A
+unique index that still holds the soft-deleted row then refuses the new one under its field; filter the index to the
+rows not deleted when a deleted one may be made again.
 
 **`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
 by the aggregate's factory and saved through its rules — `Validate()`, the unique checks, `LockedBy`, events —
@@ -72,9 +89,8 @@ by the aggregate's factory and saved through its rules — `Validate()`, the uni
 its factory or its rules stops the import by default (the batches before stay committed); `ImportFailure.Collect`
 sets it aside in `result.Failures` — its `Index` among the rows, the row, the `RaskValidationException` — and saves
 the rest: the refused batch is run again a row at a time, each in a transaction of its own, which holds on every
-database alike (a unique violation ends PostgreSQL's transaction). `o.Upsert(key, update)` matches each row to the
-stored aggregate with the same natural key, and to an earlier row of the same import, and changes that one;
-`result.Inserted` and `result.Updated` count them. A factory may be called again for a retried batch: it builds, it
+database alike (a unique violation ends PostgreSQL's transaction). `result.Inserted` counts what was saved; a loader whose rows may meet what an earlier one stored
+takes each through `FindOrCreate` and the aggregate's operation instead. A factory may be called again for a retried batch: it builds, it
 does not write. `Collect` commits a batch at a time, so inside a `Db.Transaction` it is refused; `Stop` there makes
 the import part of that transaction.
 

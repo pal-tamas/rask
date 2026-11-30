@@ -50,6 +50,12 @@ dotnet_diagnostic.RASK147.severity = error
 # writes the typed id's New() or Uuid.Create().
 dotnet_diagnostic.RASK148.severity = error
 
+# A unique index, alternate key or NoOverlap rule on a tenant's aggregate whose columns leave the tenant out (RASK197):
+# Rask adds nothing to an index, so it holds across every tenant and one tenant's value refuses another's. A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix puts TenantId first, and .AcrossTenants("why") states a
+# crossing that is the rule.
+dotnet_diagnostic.RASK197.severity = error
+
 # Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, raw SQL (FromSql*,
 # ExecuteSql*, SqlQuery*), SQL in the model (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql,
 # HasFilter, ToSqlQuery). The app's tests run on SQLite in memory; Rask proves only what it translates on all three

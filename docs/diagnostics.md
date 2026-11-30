@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK148, RASK150, RASK165, RASK170–RASK196, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK197, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -35,6 +35,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
+| **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
 | **RASK150** | starts the required value object as `= null!` instead of a made-up value |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
@@ -43,6 +44,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = new();`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
+| **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -173,6 +175,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
 | [RASK148](#rask148) | Info (Error under `<RaskStrict>`) | An entity is keyed by a Guid that is not strictly increasing |
+| [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK170](#rask170) | Warning | An aggregate calls an operation's generated entry by its bare name |
@@ -201,6 +204,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be generated |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's id held by hand |
+| [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2182,6 +2186,14 @@ var order = new Order();                       // ✗ RASK107
 var order = Order.Place("A-1");                // ✓ then: await order.Save();
 ```
 
+> 'Order' is an aggregate, so it is made only inside 'Order' — make it through 'Order.Place(…)' instead of 'new'
+
+The message names the static factories the call site can reach — every static method of the type that returns it,
+or a `Task` or `ValueTask` of it, the generated `Create` included — or, with none, says one belongs on the type.
+Inside the type every `new` is allowed: its members, its other `partial` parts, the types nested in it. Tests are
+analyzed too: a test makes an aggregate through its factory, or with `Test.Make<Order>()`, which calls it.
+The empty private constructor that used to say this is [RASK149](#rask149)'s, and can go.
+
 Generated code is not analyzed — the generated writes start from `new Order()` on purpose — and EF Core builds a
 row through reflection, so loading is never affected.
 
@@ -3634,6 +3646,35 @@ public static Note Write(string text) => new() { Id = Uuid.Create(), Text = text
 A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
 stamps them, counting within its millisecond on a sequence of its own.
 
+## RASK149
+
+**A constructor Rask does not need** · Info
+
+An aggregate or an entity [declares no constructor](domain.md#aggregates-entities-and-value-objects). The empty `private X() { }` that used to
+keep `new X()` out of the code outside the type is [RASK107](#rask107)'s job now — `new Chip()` outside `Chip` is an
+error — and EF Core materialises a row through the implicit parameterless constructor just as it did through the
+private one.
+
+```csharp
+public sealed class Chip : Aggregate<Guid>
+{
+    private Chip() { }                             // ℹ RASK149 — delete it
+
+    public string Name { get; private set; } = "";
+
+    public static Chip For(string name) => new() { Id = Uuid.Create(), Name = name };
+}
+```
+
+> 'Chip' is an aggregate, and its empty private constructor is one Rask does not need — 'new Chip()' outside it is RASK107 already, and EF Core builds it without one; delete it
+
+**Fix:** delete the line (**quick-fix available**, Fix all included — a comment on the line goes with it).
+
+Only the constructor that does nothing is reported: no parameters, an empty body, no `: this(…)` or `: base(…)`, no
+attribute, and no other constructor beside it — deleting the parameterless one next to one that takes arguments
+would leave the type with none EF Core can use ([RASK086](#rask086) is that case). A value object is not an
+entity: a plain-class one keeps its private constructor, since no rule guards its `new`.
+
 ## RASK150
 
 **A required value object starts from a placeholder** · Warning
@@ -4362,3 +4403,47 @@ when the id carries attributes, an initializer, a body or a non-private setter, 
 or when the class is partial across files). The move is no migration: the column, its index and its foreign key stay; a
 required relationship that cascaded by EF Core's default becomes `NoAction` unless `Configure` says `OnDelete(Cascade)`, and an
 `OnDelete(Restrict)` the hand-written one stated is kept by keeping that `Configure` line.
+
+## RASK197
+
+**A unique index on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
+
+An aggregate says `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), and its configuration declares a unique
+index — `HasIndex(…).IsUnique()`, `IsUnique(true)` or Rask's `IsUnique("…")` — a `HasAlternateKey(…)`, or a
+`NoOverlap(…)` rule whose columns leave the tenant out. Rask adds nothing to an index
+([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so the uniqueness holds across **all** tenants:
+one partner's user name refuses another's, and the refusal tells the second partner the name exists elsewhere. The
+tenant column is `TenantId`; on an `IBelongsToTenantThrough<T>` aggregate it is the key the tenant is read through
+(the property typed as `T`'s id).
+
+```csharp
+public sealed class User : Aggregate<UserId>, IBelongsTo<Partner>
+{
+    public static void Configure(EntityTypeBuilder<User> b) =>
+        b.HasIndex(u => u.Username).IsUnique("This name is taken.");   // ⚠ RASK197
+}
+```
+
+> The unique index on 'User' leaves out TenantId, so it holds across all tenants — put TenantId first, or say
+> .AcrossTenants("why")
+
+**Fix:** put the tenant column first, where the tenant-filtered query reads it from (**quick-fix available**, Fix all
+included; withheld for a lambda over a shadow `TenantId`, which no member names — write
+`HasIndex(Columns.TenantId, "Username")`):
+
+```csharp
+b.HasIndex(u => new { u.TenantId, u.Username }).IsUnique("This name is taken.");   // ✓ one tenant's rows
+```
+
+When a uniqueness across every tenant IS the rule — a sign-in name, an external reference — say so on the index,
+with the reason: `.AcrossTenants("why")`, on an index, an alternate key or a `NoOverlap` rule. The reason is required
+and never empty, as [`X.Across(reason)`](multi-tenancy.md#one-read-across-tenants-xacrossreason)'s is. It changes
+nothing in the model or the migration; it is the line that says the crossing is meant, and RASK197 is silent with it:
+
+```csharp
+b.HasIndex(u => u.Username).IsUnique("This name is taken.")
+    .AcrossTenants("a sign-in name is unique across every partner");   // ✓ every tenant's rows, on purpose
+```
+
+An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
+an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.

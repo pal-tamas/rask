@@ -31,4 +31,23 @@ public sealed class NoOverlapBuilder<TEntity>
         _declaration.Rows = new DeclaredExpression(rows, $"NoOverlap(…).Where({rows})");
         return this;
     }
+
+    /// <summary>
+    ///     Says the rule holds across every tenant on purpose, and why: its key leaves the tenant out, so one tenant's row
+    ///     conflicts with another's.
+    /// </summary>
+    /// <param name="reason">Why the rule spans every tenant, in a few words — required, so the crossing says what it is for.</param>
+    /// <returns>The same rule.</returns>
+    /// <remarks>
+    ///     A declaration and nothing else — the rule is exactly what it was — read by RASK197, which reports a rule on a
+    ///     tenant's aggregate whose key leaves the tenant out. An index says the same with
+    ///     <see cref="AcrossTenantsBuilderExtensions" />.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="reason" /> is null, empty or white space.</exception>
+    public NoOverlapBuilder<TEntity> AcrossTenants(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        return this;
+    }
 }
