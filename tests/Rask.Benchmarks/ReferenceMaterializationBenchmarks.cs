@@ -11,8 +11,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class ReferenceMaterializationBenchmarks
 {
-    private SqliteConnection? _connection;
-    private DbContextOptions<HaulContext>? _options;
+    private SqliteConnection _connection;
+    private DbContextOptions<HaulContext> _options;
 
     [Params(1000)]
     public int Rows { get; set; }
