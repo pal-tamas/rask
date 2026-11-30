@@ -715,7 +715,9 @@ internal static class ReadModelShape
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()
             .Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
 
+    // [NotMapped], or a BelongsTo: the face holds its column and its navigation (AddBelongsToKeys), never the reference.
     private static bool IsIgnored(IPropertySymbol property) =>
+        BelongsToShape.Is(property) ||
         property.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.ToDisplayString(), NotMappedAttribute, StringComparison.Ordinal));
 
     private static bool IsCollectionOfEntities(ITypeSymbol type) =>

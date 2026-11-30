@@ -109,6 +109,9 @@ public static class ModelRegistry
         // ConstraintNames below may replace.
         StoreNameConvention.Defaults(configurationBuilder);
 
+        // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
+        configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
+
         // An index's Covering(…) becomes the provider's own included columns as the model is finalized.
         configurationBuilder.Conventions.Add(static services =>
             new CoveringIndexConvention(services.GetService<IDatabaseProvider>()?.Name));

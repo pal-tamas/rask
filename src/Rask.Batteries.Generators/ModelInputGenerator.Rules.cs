@@ -322,7 +322,7 @@ public sealed partial class ModelInputGenerator
         foreach (var member in entity.Members
                      .Where(static m => m.Role == ModelMemberRole.Value && m.ValueObject is null or { SingleValue: true }))
         {
-            s.Append("            \"").Append(member.EntityMember).Append("\" => model.").Append(member.Name).AppendLine(",");
+            s.Append("            \"").Append(member.StoreName).Append("\" => model.").Append(member.Name).AppendLine(",");
         }
 
         s.AppendLine("            _ => null,");

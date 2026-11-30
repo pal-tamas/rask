@@ -1,0 +1,97 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+namespace Rask.Data;
+
+/// <summary>
+///     Reads a <see cref="BelongsTo{TAggregate}" /> in a query of its aggregate as the column it is mapped to:
+///     <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare <c>VehicleId</c>.
+/// </summary>
+/// <remarks>
+///     A reference is held through its entity's indexer, so EF Core knows the column and not the property. Compared with an
+///     id — the typed id's generated <c>==</c> keeps the id an id, so EF Core takes it as a parameter of the column's type —
+///     it is the column compared with that id. Compared with another reference it is left as written, which EF Core cannot
+///     translate: RASK135 says to compare the id.
+/// </remarks>
+internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressionInterceptor
+{
+    /// <summary>The one instance: it holds nothing.</summary>
+    public static readonly BelongsToQueryRewrite Instance = new();
+
+    // EF.Property<object?>(e, ""), captured from a real expression and opened to its definition, so the trimmer can follow it.
+    private static readonly MethodInfo EfProperty =
+        ((MethodCallExpression)((Expression<Func<object, object?>>)(e => EF.Property<object?>(e, ""))).Body)
+        .Method.GetGenericMethodDefinition();
+
+    private BelongsToQueryRewrite()
+    {
+    }
+
+    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData) =>
+        BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
+
+    protected override Expression VisitBinary(BinaryExpression node)
+    {
+        if (node.NodeType is ExpressionType.Equal or ExpressionType.NotEqual &&
+            (Compared(node.Left, node.Right) ?? Compared(node.Right, node.Left)) is var (key, id))
+        {
+            return node.NodeType == ExpressionType.Equal ? Expression.Equal(key, id) : Expression.NotEqual(key, id);
+        }
+
+        return base.VisitBinary(node);
+    }
+
+    // The reference's column and the id it is compared with, both of the column's nullable type — or null when one side is
+    // no reference, or the other no id.
+    private (Expression Key, Expression Id)? Compared(Expression reference, Expression other)
+    {
+        if (Column(reference) is not var (row, declaration))
+        {
+            return null;
+        }
+
+        var type = Nullable(declaration.Key);
+        var id = Stripped(other) switch
+        {
+            ConstantExpression { Value: null } or DefaultExpression => Expression.Constant(null, type),
+            var e when e.Type == declaration.Key || e.Type == type || Nullable(e.Type) == type => Lift(Visit(e), type),
+            _ => null,
+        };
+
+        return id is null ? null : (Lift(Key(row, declaration), type), id);
+    }
+
+    // `f.Vehicle`, a reference of a row of the query: the row and the reference's declaration.
+    private static (Expression Row, BelongsToDeclaration Declaration)? Column(Expression expression) =>
+        Stripped(expression) is MemberExpression { Expression: { } row, Member: PropertyInfo property } &&
+        BelongsToKeys.Find(row.Type, property.Name) is { } declaration
+            ? (row, declaration)
+            : null;
+
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "EF.Property<T> is closed over a mapped column's own type, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "As above: the type argument is a mapped column's type.")]
+    private static MethodCallExpression Key(Expression row, BelongsToDeclaration declaration) =>
+        Expression.Call(EfProperty.MakeGenericMethod(declaration.Key), row, Expression.Constant(declaration.KeyName));
+
+    private static Expression Stripped(Expression expression)
+    {
+        while (expression is UnaryExpression { NodeType: ExpressionType.Convert, Method: null } convert)
+        {
+            expression = convert.Operand;
+        }
+
+        return expression;
+    }
+
+    private static Expression Lift(Expression expression, Type type) => expression.Type == type ? expression : Expression.Convert(expression, type);
+
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "Nullable<T> over a key type of the model, a value type the model already holds.")]
+    private static Type Nullable(Type type) =>
+        type.IsValueType && System.Nullable.GetUnderlyingType(type) is null ? typeof(Nullable<>).MakeGenericType(type) : type;
+}

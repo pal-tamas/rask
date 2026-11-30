@@ -5,8 +5,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK201 quick-fix (children declared another way become <c>{ get; } = [];</c>) and the RASK194 one that makes
-///     the class around a partial BelongsTo partial.
+///     The RASK201 quick-fix: children declared another way become <c>{ get; } = [];</c>.
 /// </summary>
 public class InitializedHasManyCodeFixTests
 {
@@ -92,37 +91,5 @@ public class InitializedHasManyCodeFixTests
         Assert.Equal(2, fixed_.Split("public HasMany<Card> Cards { get; } = [];").Length - 1);
         Assert.DoesNotContain("partial HasMany", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("new", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_RASK194_fix_makes_the_class_around_a_partial_BelongsTo_partial()
-    {
-        var source = Casino + """
-            public sealed class Dealer : Aggregate<Guid>;
-            public sealed class Shift : Aggregate<Guid>
-            {
-                public partial BelongsTo<Dealer>? Dealer { get; }
-            }
-            """;
-
-        var fixed_ = await CodeFixHarness.ApplyGeneratorFixAsync(new BelongsToGenerator(), new PartialHolderCodeFixProvider(), "RASK194", source, "Rask.Data");
-
-        Assert.Contains("public sealed partial class Shift : Aggregate<Guid>", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_RASK194_fix_is_withheld_where_the_class_is_partial_already()
-    {
-        var source = Casino + """
-            public sealed class Dealer : Aggregate<Guid>;
-            public sealed partial class Shift : Aggregate<Guid>
-            {
-                public partial BelongsTo<Dealer>? Dealer { get; set; }
-            }
-            """;
-
-        var offered = await CodeFixHarness.IsGeneratorFixOfferedAsync(new BelongsToGenerator(), new PartialHolderCodeFixProvider(), "RASK194", source, "Rask.Data");
-
-        Assert.False(offered);
     }
 }

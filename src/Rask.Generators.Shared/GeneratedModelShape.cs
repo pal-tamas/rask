@@ -662,9 +662,8 @@ internal static class GeneratedModelShape
             property, ModelMemberRole.Value, write, valueObjects.Of(property.Type, 0, ImmutableHashSet<string>.Empty));
     }
 
-    // The plain members, in declaration order. A BelongsTo is carried as the id it holds, under its own name; the key
-    // generated beside it, where a compilation can see it (an aggregate compiled into a referenced assembly), is that
-    // same member and is not carried twice.
+    // The plain members, in declaration order. A BelongsTo is carried as the id it holds, under its own name; a member
+    // named like its column (RASK194 refuses one) is that same field and is not carried twice.
     private static List<ModelMember> MembersOf(
         INamedTypeSymbol entity, ValueObjectCollector valueObjects, CancellationToken cancellationToken)
     {
@@ -690,14 +689,14 @@ internal static class GeneratedModelShape
         return members;
     }
 
-    // Every BelongsTo the model carries, by the reference's name: one Rask completes, so its key exists to be read and
-    // written. One RASK194 refuses has no key, and the model leaves it out rather than add errors to that one.
+    // Every BelongsTo the model carries, by the reference's name: one Rask maps, so its id can be read and written. One
+    // RASK194 refuses is not mapped, and the model leaves it out rather than add errors to that one.
     private static Dictionary<string, ModelMember> ReferencesOf(INamedTypeSymbol entity)
     {
         var references = new Dictionary<string, ModelMember>(StringComparer.Ordinal);
         foreach (var property in BelongsToShape.Of(entity))
         {
-            if (ReferenceOf(entity, property) is { } reference)
+            if (ReferenceOf(property) is { } reference)
             {
                 references[property.Name] = reference;
             }
@@ -706,7 +705,7 @@ internal static class GeneratedModelShape
         return references;
     }
 
-    private static ModelMember? ReferenceOf(INamedTypeSymbol entity, IPropertySymbol property)
+    private static ModelMember? ReferenceOf(IPropertySymbol property)
     {
         if (property.DeclaredAccessibility != Accessibility.Public ||
             !IsNameableFromGeneratedCode(property.ContainingType) ||
@@ -716,14 +715,10 @@ internal static class GeneratedModelShape
             return null;
         }
 
-        // The key is generated with a private setter. Invisible to a generator beside it, it is written by that setter —
-        // compiled into a referenced assembly, it is a symbol and says so itself.
-        var stored = Properties(entity).FirstOrDefault(p => string.Equals(p.Name, BelongsToShape.KeyName(property), StringComparison.Ordinal));
-        var write = stored is null ? ModelWriteKind.Setter : WriteKindOf(stored);
-        return write is { } kind ? ModelMember.Reference(property, key, kind) : null;
+        return WriteKindOf(property) is { } kind ? ModelMember.Reference(property, key, kind) : null;
     }
 
-    // What RASK194 refuses, asked of the declaration where there is one: a reference compiled elsewhere was completed there.
+    // What RASK194 refuses, asked of the declaration where there is one: a reference compiled elsewhere was mapped there.
     private static bool Refused(IPropertySymbol property) =>
         property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault()
             is { } declaration &&

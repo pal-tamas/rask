@@ -22,15 +22,15 @@ public sealed class Anchorage : Aggregate<int>, IHasForm, IDeletable
 }
 
 /// <summary>An aggregate with a form whose references are <c>BelongsTo</c>s: one required, one optional.</summary>
-public sealed partial class Lighter : Aggregate<Guid>, IHasForm, IDeletable
+public sealed class Lighter : Aggregate<Guid>, IHasForm, IDeletable
 {
     private Lighter() { }
 
     public string Name { get; private set; } = "";
 
-    public partial BelongsTo<Tugboat> Tugboat { get; }
+    public BelongsTo<Tugboat> Tugboat { get; private set; }
 
-    public partial BelongsTo<Anchorage>? Anchorage { get; }
+    public BelongsTo<Anchorage>? Anchorage { get; private set; }
 }
 
 /// <summary>
@@ -53,7 +53,7 @@ public sealed class BelongsToFormTests : IDisposable
         var created = await Lighter.Create(model, cancellationToken: TestContext.Current.CancellationToken);
         var stored = (await database.Load<Lighter>(created.Id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal((tugboat, (int?)anchorage), (stored.TugboatId, stored.AnchorageId));
+        Assert.Equal((tugboat, (int?)anchorage), (stored.Tugboat.Id, stored.Anchorage?.Id));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class BelongsToFormTests : IDisposable
         var stored = (await database.Load<Lighter>(created.Id, TestContext.Current.CancellationToken))!;
 
         Assert.Equal(((TugboatId?)first, (int?)anchorage), carried);
-        Assert.Equal((second, (int?)null), (stored.TugboatId, stored.AnchorageId));
+        Assert.Equal((second, (int?)null), (stored.Tugboat.Id, stored.Anchorage?.Id));
     }
 
     [Fact]

@@ -18,33 +18,33 @@ public sealed class Quarry : Aggregate<Guid>
 }
 
 /// <summary>An excavator, kept at one quarry or none.</summary>
-public sealed partial class Excavator : Aggregate<ExcavatorId>
+public sealed class Excavator : Aggregate<ExcavatorId>
 {
     private Excavator() { } // EF materialization
 
     public string Make { get; private set; } = "";
 
-    public partial BelongsTo<Quarry>? Quarry { get; }
+    public BelongsTo<Quarry>? Quarry { get; private set; }
 
-    internal static Excavator Made(string make, Guid? quarry) =>
-        new() { Id = ExcavatorId.Create(), Make = make, QuarryId = quarry };
+    internal static Excavator Made(string make, Quarry? quarry) =>
+        new() { Id = ExcavatorId.Create(), Make = make, Quarry = quarry };
 }
 
 /// <summary>A dig: always by one excavator, its spoil dumped at a quarry or not yet.</summary>
-public sealed partial class Dig : Aggregate<Guid>
+public sealed class Dig : Aggregate<Guid>
 {
     private Dig() { } // EF materialization
 
     public decimal Tonnes { get; private set; }
 
-    public partial BelongsTo<Excavator> Excavator { get; }
+    public BelongsTo<Excavator> Excavator { get; private set; }
 
-    public partial BelongsTo<Quarry>? DumpedAt { get; }
+    public BelongsTo<Quarry>? DumpedAt { get; private set; }
 
     internal static Dig By(ExcavatorId excavator, decimal tonnes) =>
-        new() { Id = Uuid.Create(), ExcavatorId = excavator, Tonnes = tonnes };
+        new() { Id = Uuid.Create(), Excavator = excavator, Tonnes = tonnes };
 
-    public void Dump(Guid quarry) => DumpedAtId = quarry;
+    public void Dump(Quarry quarry) => DumpedAt = quarry;
 }
 
 /// <summary>
@@ -62,6 +62,6 @@ public sealed class ReferencedQuarryContext(DbContextOptions<ReferencedQuarryCon
         modelBuilder.Entity<Excavator>();
         var dig = modelBuilder.Entity<Dig>();
         modelBuilder.ApplyRaskConventions();
-        dig.HasOne<Excavator>().WithMany().HasForeignKey(d => d.ExcavatorId).OnDelete(DeleteBehavior.Restrict);
+        dig.Reference(d => d.Excavator).OnDelete(DeleteBehavior.Restrict);
     }
 }

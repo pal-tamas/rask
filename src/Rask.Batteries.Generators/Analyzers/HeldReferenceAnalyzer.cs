@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK196 — an entity holds another aggregate's id by hand — <c>public VehicleId? VehicleId { get; private set; }</c>,
-///     perhaps beside a <c>Vehicle</c> navigation — where one <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c>
+///     perhaps beside a <c>Vehicle</c> navigation — where one <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>
 ///     says the same.
 /// </summary>
 /// <remarks>
@@ -22,9 +22,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         leaves the read face as it was: the navigation keeps the name the id gives it, the key its column.
 ///     </para>
 ///     <para>
-///         Not for the row's own id, a part of a key of several columns, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), a
-///         child's way back to the root holding it, or an entity with a form, which does not carry a <c>BelongsTo</c> yet.
-///         A suggestion: the quick-fix makes the move.
+///         Not for the row's own id, a part of a key of several columns, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), or a
+///         child's way back to the root holding it. A suggestion: the quick-fix makes the move, Fix all for a whole app.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -39,15 +38,16 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask196 = new(
         "RASK196",
         "Another aggregate's id held by hand",
-        "'{0}.{1}' holds the id of a '{2}' by hand — declare 'public partial {3} {4} {{ get; }}', which generates '{1}' and "
-        + "reads the '{2}' it names",
+        "'{0}.{1}' holds the id of a '{2}' by hand — declare 'public {3} {4} {{ get; private set; }}', mapped to the same "
+        + "column and to the relationship it stands for",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "An id of another aggregate, written by hand, is a reference no one can read but by hand. "
-                     + "public partial BelongsTo<X>? X { get; } generates the same id — same name, type and column, so the "
-                     + "move is no migration — maps it as a relationship that never cascades, and reads the X through its read "
-                     + "face: x.X.Read(), or Include(x => x.X) on a query. A hand-written X navigation beside the id goes too.",
+                     + "public BelongsTo<X>? X { get; private set; } is mapped to the same column — same name, type and "
+                     + "constraint, so the move is no migration — as a relationship that never cascades, with no "
+                     + "HasOne/WithMany/HasForeignKey to write; the X is read through its read face: Include(x => x.X). "
+                     + "A hand-written X navigation beside the id goes too.",
         helpLinkUri: DiagnosticHelp.Link("RASK196"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask196);
@@ -71,9 +71,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context, Aggregates aggregates)
     {
         var entity = (INamedTypeSymbol)context.Symbol;
-        if (!AggregateShape.IsMappedEntity(entity) ||
-            (AggregateShape.IsAggregate(entity) &&
-             (AggregateShape.TraitsOf(entity) & (AggregateShape.CreateModel | AggregateShape.UpdateModel)) != 0))
+        if (!AggregateShape.IsMappedEntity(entity))
         {
             return;
         }

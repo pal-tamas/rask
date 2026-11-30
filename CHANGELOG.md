@@ -16,8 +16,7 @@ them until tagged releases begin.
   so the move is **no migration** (SQLite differ and round-trip tests). RASK193's quick-fix now writes `= []`, and
   RASK180 also refuses a non-empty `[…]` that starts a `HasMany` property from another type (an `init`). The generated
   partial form (`public partial HasMany<Chip> Chips { get; }`, completed by a `HasManyGenerator`) was **replaced before
-  release**: no generator, no `partial`, and RASK194 is again the `BelongsTo`'s alone (with a new quick-fix that makes the class, and each type it is nested in,
-  `partial`). **Migration:** none in the
+  release**: no generator, no `partial`, and RASK194 is again the `BelongsTo`'s alone. **Migration:** none in the
   schema; run the RASK201 Fix all once (an app that took the partial form from a nightly gets the same fix).
 - **RASK199 reports every `= null!`, and RASKSUP004/RASK198 reach the value-object classes.** A value object that is
   a class — derived from `ValueObject`, or a plain class an entity holds as a complex type — gets what an aggregate
@@ -212,24 +211,42 @@ them until tagged releases begin.
   the rule (an attribute, another size, a delete rule it cannot read). A project that restates the naming pattern still
   hears about these. A `HasOne<T>().WithMany().HasForeignKey(…)` is not reported: Rask infers that navigation for the
   read face only, so in the write model the line is the foreign key. The kinds are tabled in `docs/diagnostics.md#rask192`.
-- **`BelongsTo<T>`: a reference to another aggregate, Rails' `belongs_to` across the border.** `public partial
-  BelongsTo<Vehicle>? Vehicle { get; }` on a partial entity generates the stored `VehicleId` (the vehicle's key type,
-  nullable as the reference is, `private set`) and maps it as `HasOne<Vehicle>().WithMany().HasForeignKey(…)` with
+- **`BelongsTo<T>`: a reference to another aggregate, Rails' `belongs_to` across the border.** `public
+  BelongsTo<Vehicle>? Vehicle { get; private set; }` on an entity — a plain property, no `partial`, nothing to configure —
+  is mapped as ONE column, `VehicleId` (the vehicle's key type, nullable as the reference is), read and written through
+  the entity's own indexer so the reference is the one place the id is held (a load, a save, `Reload()` and
+  `CurrentValues.SetValues(…)` all go through it), and as `HasOne<Vehicle>().WithMany()` over that column with
   `OnDelete(NoAction)` below an explicit one — no navigation, so the vehicle is never loaded, tracked or saved with the
-  fueling. Read it through the read face: `await f.Vehicle.Read()`, `Read(v => v.Plate)`, the batched
-  `fuelings.Select(f => f.Vehicle).Read()` (one query, a dictionary by id), or `Fueling.Include(f => f.Vehicle)`; assign
-  it through the id inside the aggregate. A hand-written id (with or without a navigation or a configured `HasOne`) moves
-  to it with no migration — the differ finds nothing on SQLite, SQL Server and PostgreSQL. RASK194 (error) refuses a
-  declaration Rask cannot complete (not partial, not to an aggregate, to the tenant, a child to its own root, a key name
-  taken); RASK195 (error) an EF Core `Include`/`ThenInclude`/`Reference` over a `BelongsTo`;
-  RASK196 (suggestion, quick-fix) another aggregate's id held by hand. `docs/domain.md#relationships-hasmany-and-belongsto`.
-- **A form model carries a `BelongsTo` as the id it holds.** An `IHasForm` aggregate may now declare
-  `public partial BelongsTo<Vehicle>? Vehicle { get; }` (RASK194 no longer refuses it): `XModel` gets
-  `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a typed id is carried — so
+  fueling. **It holds only the id and never queries:** set it from the typed id (`Vehicle = vehicleId`, a `VehicleId?`
+  too), from the aggregate (`Vehicle = vehicle`, its id only) or `null`; a plain-keyed aggregate's with
+  `BelongsTo.Of<Quarry, Guid>(id)`; another aggregate's id does not convert (CS0029). `f.Vehicle?.Id` is the id, typed —
+  generated with the conversion for every aggregate a reference in the project names. A write-side query compares it with
+  an id, `Where(f => f.Vehicle == vehicleId)` / `== null`, as its column (the typed id's generated `==` and a query
+  rewrite Rask's options extensions register). Its configuration goes through the reference, never a string:
+  `b.Reference(f => f.Vehicle).OnDelete(…)` (with the `OnDelete(NoAction, message)` overload),
+  `b.Property(f => f.Vehicle).HasColumnName("vehicleId")`, `b.HasIndex(f => new { f.Pump, f.Vehicle })`, a `NoOverlap`
+  key — all moved onto the column. The other aggregate is read through the read face: `Fueling.Include(f => f.Vehicle)`.
+  A hand-written id (with or without a navigation or a configured `HasOne`) moves to it with no migration — the differ
+  finds nothing on SQLite, SQL Server and PostgreSQL. RASK194 (error, quick-fix) refuses a declaration Rask cannot map (a
+  `partial` or setter-less one, a generic entity, not to an aggregate, to the tenant, a child to its own root, a column
+  name taken); RASK195 (error) an EF Core `Include`/`ThenInclude` over a `BelongsTo`; **new RASK135** (warning) a query
+  comparing two references; RASK196 (suggestion) another aggregate's id held by hand, whose quick-fix **converts a whole
+  app with Fix all** — the property, its assignments, reads (`x.Vehicle?.Id`), comparisons and write-side `Where`s, the
+  index and column name, the form model's field, and the `HasOne…HasForeignKey`/`HasIndex(x => x.VehicleId)` lines (gone,
+  or `Reference(x => x.Vehicle).OnDelete(…)` where they said more). A context that never calls `ApplyRaskConventions()`
+  is refused with that line. **BREAKING for an app on a nightly** that took the generated form
+  (`public partial BelongsTo<Vehicle>? Vehicle { get; }` + a generated `VehicleId`, `Read()`, `Read(selector)`, the
+  batched `Read()`): it was **replaced before release** — the RASK194 quick-fix (Fix all) declares each `{ get; private
+  set; }`; `VehicleId = id` becomes `Vehicle = id`, `x.VehicleId` `x.Vehicle?.Id`, a configured
+  `HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId)` `b.Reference(x => x.Vehicle)`, and a `Read()` a read-face
+  query (`Vehicle.Where(v => v.Id == id)`); the schema is unchanged. `docs/domain.md#relationships-hasmany-and-belongsto`.
+- **A form model carries a `BelongsTo` as the id it holds.** An `IHasForm` aggregate may declare
+  `public BelongsTo<Vehicle>? Vehicle { get; private set; }`: `XModel` gets `VehicleId? Vehicle` — the vehicle's key
+  type, under the reference's name, as a typed id is carried — so
   `Ui.Select.Bind(() => m.Vehicle).Choices(Vehicle.Choices(v => v.Plate))` and the paged pickers bind it directly and a
-  query string parses it through its `IParsable`. `ToModel()` fills it from the generated `VehicleId` and the save writes
-  it back through that key; a required reference is a required field with the usual message and starts empty on a
-  `new XModel()`, an optional one left empty is cleared. The store's checks as a field is left (a unique rule over the key, a tenant's reference) and the save's
+  query string parses it through its `IParsable`. `ToModel()` reads the id off the reference and the save writes back the
+  reference it makes; a required reference is a required field with the usual message and starts empty on a
+  `new XModel()`, an optional one left empty is cleared. The store's checks as a field is left (a unique rule over the column, a tenant's reference) and the save's
   refusals name the field `Vehicle`, not `VehicleId`. `docs/domain.md#another-aggregate-belongsto`.
 - **`ThenInclude` on the read face.** `Order.Include(o => o.Lines).ThenInclude(l => l.Product)`,
   `Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner)`: `Include` now returns `ModelQuery<T, TIncluded>`, which

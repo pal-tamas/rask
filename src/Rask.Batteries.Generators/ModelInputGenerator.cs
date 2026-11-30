@@ -333,10 +333,14 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         string? Shape = null,
         bool KeepsEmpty = false,
         string? Stated = null,
-        string? Stored = null)
+        string? Stored = null,
+        string? Reference = null)
     {
-        /// <summary>The entity member it is read from and written to: its own name, or a BelongsTo's generated key.</summary>
-        public string EntityMember => Stored ?? Name;
+        /// <summary>The entity member it is read from and written to: its own name, a BelongsTo's too.</summary>
+        public string EntityMember => Reference is null ? Stored ?? Name : Name;
+
+        /// <summary>The name the store knows it by: its own, or a BelongsTo's column — <c>VehicleId</c>.</summary>
+        public string StoreName => Stored ?? Name;
     }
 
     private sealed record Write(

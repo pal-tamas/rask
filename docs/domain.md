@@ -770,7 +770,11 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
-| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public partial BelongsTo<Vehicle>? Vehicle { get; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
+| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
+| `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
+| `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
+| `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
+| `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Sync(ids, …)` ([Children](#children)) | the other side reads it on its read face |
@@ -783,84 +787,100 @@ that an aggregate holds exactly one of has not come up in an app yet.
 
 ### Another aggregate: `BelongsTo`
 
-Declare the reference, `partial`, on a `partial` entity — an aggregate or one of its children:
+Declare the reference as a plain property with a private setter, on an entity — an aggregate or one of its children:
 
 ```csharp
-public sealed partial class Fueling : Aggregate<FuelingId>, IVersioned
+public sealed class Fueling : Aggregate<FuelingId>, IVersioned
 {
-    public partial BelongsTo<Vehicle>? Vehicle { get; }   // optional: the fueling may name no vehicle
-    public partial BelongsTo<Driver> FilledBy { get; }   // required
+    public BelongsTo<Vehicle>? Vehicle { get; private set; }   // optional: the fueling may name no vehicle
+    public BelongsTo<Driver> FilledBy { get; private set; }    // required
 
-    public void Assign(VehicleId vehicle) => VehicleId = vehicle;   // through the id, from the aggregate itself
+    public void Assign(VehicleId vehicle) => Vehicle = vehicle;   // from its typed id
+    public void Assign(Vehicle vehicle) => Vehicle = vehicle;     // from the aggregate: only its id is kept
+    public void Unassign() => Vehicle = null;
 }
 ```
 
-Rask generates the rest beside it:
+**It holds the id and nothing else.** Set it from the other aggregate's typed id (`Vehicle = vehicleId`, a `VehicleId?`
+too) or from the aggregate itself (`Vehicle = vehicle` — its id only; a new one has its id from its factory already), clear
+it with `null`, and read the id back typed, with no query: `fueling.Vehicle?.Id` is a `VehicleId?`, a required one's
+`fueling.FilledBy.Id` a `DriverId`. Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
+`Guid`, `int` or `string` has no type to carry the conversion, so its reference is made with
+`BelongsTo.Of<Quarry, Guid>(id)` — or from the aggregate. Nothing is added to the entity: Rask registers each reference as
+the assembly loads, and generates the typed `Id` and the typed id's conversion for every aggregate a reference in the same
+project names.
+
+**It is one column**, the reference's name plus `Id` — `VehicleId`, of the other aggregate's key type, nullable exactly
+when the reference is — the column a hand-written `VehicleId` had. EF Core reads and writes it through the entity's own
+indexer, so the reference is the one place the id is held: a load fills it, a save writes it, and a `Reload()` or a
+`CurrentValues.SetValues(…)` puts the row's id back into it. Configure the column through the reference, never by a
+string: `b.Property(f => f.Vehicle).HasColumnName("vehicleId")`, `b.HasIndex(f => new { f.Pump, f.Vehicle })` — Rask moves
+both onto the column. `ApplyRaskConventions()` (which `RaskDbContext` calls) maps it; a context that never calls it is
+refused with that line rather than EF Core's "could not be mapped".
+
+**A query of the aggregate compares it with an id**, and the database compares the column:
 
 ```csharp
-// generated
-public VehicleId? VehicleId { get; private set; }     // the stored foreign key, of Vehicle's own key type
-public int FilledById { get; private set; }           // required: not nullable; Driver : Aggregate<int>
-public partial BelongsTo<Vehicle>? Vehicle => VehicleId is { } id ? BelongsTo.Of<Vehicle, VehicleId>(id) : null;
+var fuelings = await db.Set<Fueling>().Where(f => f.Vehicle == vehicleId).ToListAsync();   // WHERE vehicle_id = @vehicleId
+var loose = await db.Set<Fueling>().Where(f => f.Vehicle == null).ToListAsync();           // WHERE vehicle_id IS NULL
 ```
 
-**The key is the reference's name plus `Id`**, of the other aggregate's key type, nullable exactly when the reference is.
-It is assigned like any of the aggregate's state, inside the aggregate: `VehicleId = vehicle` (Rails' `vehicle_id =`). A
-`BelongsTo` has no setter, so there is no object to assign — and nothing to reach the other aggregate's behaviour through.
+Compared with another reference instead (`f.Vehicle == other.Vehicle`), the other side reaches the query as an object no
+database holds: [RASK135](diagnostics.md#rask135) says so — compare with `other.Vehicle?.Id`, read before the query.
 
-**Reading the other aggregate is the read face's**, on purpose and out loud:
+**Reading the other aggregate is the read face's**, on purpose and out loud — the reference itself never queries:
 
 ```csharp
-VehicleRead? vehicle = await fueling.Vehicle.Read();           // its row, by the id — null for none, or one gone or another tenant's
-string? plate = await fueling.Vehicle.Read(v => v.Plate);      // one column of it
-VehicleId? id = fueling.Vehicle?.Id;                            // the id alone, no query — or fueling.VehicleId
-
-// many references, one query: a dictionary by id, with no entry for a null reference
-IReadOnlyDictionary<VehicleId, VehicleRead> vehicles = await fuelings.Select(f => f.Vehicle).Read();
-
 // on a query, the read face's navigation of the same name
 var rows = await Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner);
 var plates = await Fueling.Where(f => f.Vehicle!.Plate.StartsWith("AB")).Select(f => f.Vehicle!.Plate);
+var id = fueling.Vehicle?.Id;                                    // one row, by the id it holds
+VehicleRead? vehicle = await Vehicle.Where(v => v.Id == id).FirstOrDefault();
 ```
 
-`Read()` is generated for every aggregate a `BelongsTo` in the same project names. `ThenInclude` continues an `Include`
-on any read face — a reference, a child list (`Order.Include(o => o.Lines).ThenInclude(l => l.Product)`) or the rows that
-point here — and, as in EF Core, only right after the `Include` it continues. On the target the reference works backwards
-like any inferred one: `VehicleRead.Fuelings`, the fuelings whose `VehicleId` is the vehicle's ([the rows that point
+`ThenInclude` continues an `Include` on any read face — a reference, a child list
+(`Order.Include(o => o.Lines).ThenInclude(l => l.Product)`) or the rows that point here — and, as in EF Core, only right
+after the `Include` it continues. On the target the reference works backwards like any inferred one:
+`VehicleRead.Fuelings`, the fuelings whose `VehicleId` is the vehicle's ([the rows that point
 here](data.md#the-rows-that-point-here)).
 
 **Nothing about it is part of this aggregate's load or save.** `Fueling.Find(id)` loads the fueling and its children, not
 the vehicle; a save writes the `VehicleId` column and nothing of the vehicle's. Asking EF Core to load one anyway —
-`db.Fuelings.Include(f => f.Vehicle)` on the write context, a `ThenInclude` onto one, `Entry(f).Reference(f => f.Vehicle)`
-— is [RASK195](diagnostics.md#rask195), an error: EF Core maps the id and no navigation, which is the border.
+`db.Fuelings.Include(f => f.Vehicle)` on the write context, or a `ThenInclude` onto one — is
+[RASK195](diagnostics.md#rask195), an error: EF Core maps the id and no navigation, which is the border.
 
-**It is a foreign key that never cascades.** The relationship is mapped as
-`b.HasOne<Vehicle>().WithMany().HasForeignKey(f => f.VehicleId)` with `OnDelete(DeleteBehavior.NoAction)` — a vehicle a
-fueling still names cannot be deleted, the database says so, and a context holding both never nulls the fueling's id ([what deleting a referenced row
-says](data.md#what-deleting-a-referenced-row-says)). The entity's own `Configure` may still state the relationship, to give
-it another `OnDelete` or a `WhenReferenced` sentence; that is the same relationship, and what it says wins:
+**It is a foreign key that never cascades.** The relationship is mapped as `HasOne<Vehicle>().WithMany()` over the
+column, with `OnDelete(DeleteBehavior.NoAction)` — a vehicle a fueling still names cannot be deleted, the database says
+so, and a context holding both never nulls the fueling's id ([what deleting a referenced row
+says](data.md#what-deleting-a-referenced-row-says)). There is nothing to write for that; to say another `OnDelete`, or the
+sentence a refused delete fails with, name the relationship through the reference:
 
 ```csharp
-public static void Configure(EntityTypeBuilder<Fueling> b) =>
-    b.HasOne<Vehicle>().WithMany().HasForeignKey(f => f.VehicleId)
-     .OnDelete(DeleteBehavior.Restrict, "The vehicle has fuelings and cannot be deleted.");
+public static void Configure(EntityTypeBuilder<Fueling> b)
+{
+    b.Reference(f => f.Vehicle).OnDelete(DeleteBehavior.SetNull);
+    b.Reference(f => f.FilledBy).OnDelete(DeleteBehavior.NoAction, "The driver has fuelings and cannot be deleted.");
+}
 ```
 
 **Moving to it is no migration.** A hand-written id — `public VehicleId? VehicleId { get; private set; }`, with or without
 a `Vehicle` navigation beside it, with or without the `HasOne<Vehicle>().WithMany().HasForeignKey(…)` that configured it —
-is the same column, the same index and the same constraint as the generated one, so EF Core's migration differ finds
-nothing between them on SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required** reference whose
-relationship was left to EF Core's default deletes in cascade, and becomes `NoAction` (state the `OnDelete` in `Configure`
-to keep the cascade, or `Restrict` where that is what the hand-written one said); an id that had no relationship at all gains its foreign key and index. The read face keeps its
-`Vehicle` navigation and its `VehicleId` column as they were. [RASK196](diagnostics.md#rask196) suggests the move where it
-changes nothing — the aggregate an id names is found as the read face finds it: a typed id by its type, a configured
-relationship by its `HasOne<T>()`, any other id by its name — and its quick-fix makes it, dropping a hand-written
-navigation and making the class `partial`.
+is the same column, the same index and the same constraint, so EF Core's migration differ finds nothing between them on
+SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required** reference whose relationship was left to
+EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
+it); an id that had no relationship at all gains its foreign key and index. The read face keeps its `Vehicle` navigation
+and its `VehicleId` column as they were. [RASK196](diagnostics.md#rask196) suggests the move — the aggregate an id names is
+found as the read face finds it: a typed id by its type, a configured relationship by its `HasOne<T>()`, any other id by
+its name — and its quick-fix makes it, **Fix all for a whole app in one pass**: the property becomes the reference,
+`VehicleId = id` becomes `Vehicle = id`, a read `x.Vehicle?.Id`, a comparison `x.Vehicle == id` (in a query too), an index
+or a column name the reference's, the form model's `VehicleId` its `Vehicle`, and the `HasOne…HasForeignKey` line goes —
+or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itself (an `OnDelete` other than `NoAction`).
 
-**What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is not `partial … { get; }`,
-on a class that is not `partial` or is no entity; to something that is not an aggregate (a child is reached through its
-root, or by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child —
-to the root that holds it, which reaches it already; and a key name the entity already uses.
+**What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
+form) or has no setter (both have a quick-fix to `{ get; private set; }`), on a type that is no entity, is generic or is
+nested where generated code cannot see it; to something that is not an aggregate (a child is reached through its root, or
+by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child — to the
+root that holds it, which reaches it already; and a column name the entity already uses for a member of its own.
 
 **On a form it is the id it holds.** An aggregate that says `IHasForm` carries `BelongsTo<Vehicle>? Vehicle` on its
 [form model](#what-the-model-carries) as `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a
@@ -870,11 +890,11 @@ to the root that holds it, which reaches it already; and a key name the entity a
 Ui.Select.Bind(() => model.Vehicle).Choices(Vehicle.Choices(v => v.Plate))
 ```
 
-`ToModel()` fills it from `VehicleId`, and the save writes it back through `VehicleId` — the key, never an object. A
+`ToModel()` reads the id off the reference, and the save writes back the reference that id makes — never an object. A
 required reference (`BelongsTo<Driver> FilledBy`) is a required field with the same message as any other, and a
-`new FuelingModel()` starts with nothing picked (never the key type's default, an id no row has); an optional one left
-empty clears the key. A query string parses it through the key's own `IParsable`, and a check the store asks as the
-field is left — a unique rule over the key, or a tenant's reference — is told under `Vehicle`, not `VehicleId`.
+`new FuelingModel()` starts with nothing picked; an optional one left empty clears the reference. A query string parses it
+through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
+tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
 ## Children
 
@@ -2464,7 +2484,7 @@ generated one stays reachable as `ProductModelExtensions.Create(…)` for an ove
   => c.Name))` binds it with nothing in between, a query string parses it through its own `IParsable`, and the save hands
   it to the aggregate as it is. A list of them (`List<TagId>`) stays a list of them. A non-nullable one is still required.
 - **A `BelongsTo` as the id it holds:** `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model — the
-  vehicle's key type, under the reference's name — filled from the generated `VehicleId` and written back through it, so
+  vehicle's key type, under the reference's name — read off the reference and written back as the reference it makes, so
   a `Ui.Select` or a paged picker over `Vehicle.Choices(…)` binds it directly. A required one is a required field
   ([`BelongsTo`](#another-aggregate-belongsto)).
 - **Children keyed by several columns:** a link table as a list of ids (`List<int> ActivityIds`), a row with fields of
