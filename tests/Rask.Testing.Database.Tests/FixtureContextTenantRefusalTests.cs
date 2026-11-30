@@ -26,7 +26,7 @@ public sealed class FixtureContextTenantRefusalTests
         }
 
         using var acme = Tenant.Use(Acme);
-        var north = await Wharf.Build("North", Ct);
+        var north = (await Wharf.Build("North", Ct)).Id;
         var tracked = await database.Context.Set<Wharf>().SingleAsync(w => w.Id == north, Ct);
 
         tracked.RunBy(theirs.Id);

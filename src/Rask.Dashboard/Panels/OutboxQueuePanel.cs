@@ -35,7 +35,7 @@ internal sealed class OutboxQueuePanel<TContext>(
         m.Type,
         m.Payload,
         m.OccurredAt.Utc.UtcDateTime,
-        m.OccurredAt.Utc.UtcDateTime,
+        m.NextAttemptAt == null ? m.OccurredAt.Utc.UtcDateTime : m.NextAttemptAt.Utc.UtcDateTime,
         m.ProcessedAt == null ? null : m.ProcessedAt.Utc.UtcDateTime,
         m.Attempts,
         m.Error,
@@ -47,21 +47,20 @@ internal sealed class OutboxQueuePanel<TContext>(
         return m => m.ProcessedAt != null && m.ProcessedAt < before;
     }
 
-    // The outbox has no scheduled-run column: an event is eligible the moment it is written, and a retry
-    // is immediate rather than backed off. OccurredAt stands in for both so the shared projection holds —
-    // which correctly leaves the Delayed count permanently zero for this queue.
+    // An event is eligible the moment it is written; a failed one waits out its backoff (NextAttemptAt), and is Delayed
+    // until then.
     protected override Expression<Func<OutboxMessage, bool>> RunsBy(DateTime now)
     {
         var at = Timestamp.Create(now);
-        return m => m.OccurredAt <= at;
+        return m => m.NextAttemptAt == null || m.NextAttemptAt <= at;
     }
 
     protected override IOrderedQueryable<OutboxMessage> InRunOrder(IQueryable<OutboxMessage> rows) =>
         rows.OrderBy(m => m.OccurredAt).ThenBy(m => m.Id);
 
-    // OccurredAt is when the event happened, which a retry does not change: rewritten, the dashboard and the purge's
-    // retention would date a months-old event to the moment someone pressed Retry.
-    protected override void Reschedule(UpdateSettersBuilder<OutboxMessage> setters, DateTime now)
-    {
-    }
+    // A replay runs at once: the backoff its last failure set is gone. OccurredAt is when the event happened, which a
+    // retry does not change: rewritten, the dashboard and the purge's retention would date a months-old event to the
+    // moment someone pressed Retry.
+    protected override void Reschedule(UpdateSettersBuilder<OutboxMessage> setters, DateTime now) =>
+        setters.SetProperty(m => m.NextAttemptAt, (Timestamp?)null);
 }

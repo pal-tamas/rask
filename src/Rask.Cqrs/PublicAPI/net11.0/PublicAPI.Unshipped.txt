@@ -341,3 +341,7 @@ static Rask.Cqrs.Events.Deliver(System.Threading.CancellationToken cancellationT
 Rask.Cqrs.LiveQueries
 static Rask.Cqrs.LiveQueries.IsWatched(string! entity) -> bool
 static Rask.Cqrs.LiveQueries.Watch(string! entity) -> System.IDisposable!
+Rask.Cqrs.EventAttribute
+Rask.Cqrs.EventAttribute.EventAttribute(string! name) -> void
+Rask.Cqrs.EventAttribute.Name.get -> string!
+static Rask.Cqrs.CqrsRegistry.EventNameOf(System.Type! eventType) -> string!

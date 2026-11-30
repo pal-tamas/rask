@@ -21,7 +21,7 @@ namespace Rask.Batteries.Generators;
 /// <remarks>
 /// <para>
 /// The names are the CRUD ones Rails and Laravel use: the factory is <c>private static Supply Create(…)</c> and its entry
-/// <c>Supply.Create(…)</c> builds, checks and saves it, handing back its id; the main edit is the aggregate's own public
+/// <c>Supply.Create(…)</c> builds, checks and saves it, handing it back; the main edit is the aggregate's own public
 /// <c>Update(…)</c>, whose entry <c>Supply.Update(id, version, …)</c> exists only for an <c>IUpdatable</c> aggregate; and
 /// <c>Supply.Delete(id, version)</c> only for an <c>IDeletable</c> one. Every other public step keeps its own name. What
 /// the aggregate does not write has no entry, so a call to it does not compile.
@@ -60,6 +60,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string Self = "__aggregate";
     private const string DeleteName = "Delete";
     private const string UpdateName = "Update";
+    private const string CreateName = "Create";
     private const string EditorDialogType = "Rask.UiEditorDialog";
     private const string RolesParameter = "roles";
     private const string ManyAggregatesParameter = "manyAggregates";
@@ -111,7 +112,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         true,
         description: "A static method of an aggregate that returns it is its factory, and gets a public static extension "
                      + "entry of the same name that builds it, asks its roles and rules, saves it in one transaction and "
-                     + "returns its id. A member the caller can see wins over an extension, so a factory that is not "
+                     + "hands it back. A member the caller can see wins over an extension, so a factory that is not "
                      + "private would take every call and the entry would never run; the entry reaches a private one "
                      + "through an [UnsafeAccessor].",
         helpLinkUri: DiagnosticHelp.Link("RASK173"));
@@ -471,6 +472,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine(Indented(EntryMembers(aggregate)));
         s.AppendLine("    }");
         AppendFactoryAccessors(s, aggregate);
+        AppendCreateRoles(s, aggregate);
         s.AppendLine("}");
         return s.ToString();
     }
@@ -490,10 +492,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 var accessor = AccessorName(operation, factories++);
                 AppendFactoryEntry(s, aggregate, operation, accessor);
                 AppendFactoryDryRun(s, aggregate, operation, accessor);
+                if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
+                {
+                    AppendNew(s, aggregate, operation, accessor);
+                }
             }
             else
             {
                 AppendEntry(s, aggregate, operation);
+                AppendAggregateEntry(s, aggregate, operation);
                 if (operation.Unversioned)
                 {
                     AppendUnversionedEntry(s, aggregate, operation);
@@ -506,6 +513,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         if (aggregate.Delete is { } delete)
         {
             AppendDelete(s, aggregate, delete);
+            AppendAggregateDelete(s, aggregate);
         }
 
         // One answer per name: overloads of an operation share its roles.
@@ -532,6 +540,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         return s.ToString().TrimEnd();
+    }
+
+    // The roles Create names, told to the save as well: `Supply.New(…)` then `Save()` is a Create, and asks them too.
+    private static void AppendCreateRoles(StringBuilder s, OperatedAggregate aggregate)
+    {
+        if (aggregate.Operations.FirstOrDefault(static o => o.Factory && string.Equals(o.Name, CreateName, StringComparison.Ordinal))?.Roles is not { } roles)
+        {
+            return;
+        }
+
+        s.AppendLine();
+        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        s.Append("    internal static void __CreatedBy() => global::Rask.Data.GeneratedOperations.CreatedBy<").Append(aggregate.FullyQualifiedName)
+            .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
     }
 
     // `__Create0`: what reaches the private factory, one per factory, so overloads stay apart.
@@ -617,6 +639,75 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendMay(s, new Operation(DeleteName, "", delete.Roles, new EquatableArray<OperationParameter>([]), Factory: false));
     }
 
+    // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
+    private static void AppendNew(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
+    {
+        s.Append("    /// <summary>Builds a new <c>").Append(aggregate.Name)
+            .AppendLine("</c> with <c>Create(…)</c> and saves nothing: its steps run on it in memory, and <c>Save()</c> inserts it — its roles and rules asked then.</summary>");
+        AppendParameterDocs(s, operation);
+        s.AppendLine("    /// <returns>The new aggregate, not yet stored.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(operation.ReturnType).Append(" New(")
+            .Append(string.Join(", ", operation.Parameters.Select(static p => p.Type + " " + p.Name))).Append(") =>");
+        s.AppendLine();
+        s.Append("        ").Append(OperationsClass(aggregate)).Append('.').Append(accessor).Append("(null")
+            .Append(string.Concat(operation.Parameters.Select(static p => ", " + p.Name))).AppendLine(");");
+        s.AppendLine();
+    }
+
+    // What the aggregate-taking overload names the aggregate: `supply`, unless a parameter of the step already is.
+    private static string AggregateParameter(OperatedAggregate aggregate, Operation? operation)
+    {
+        var name = char.ToLowerInvariant(aggregate.Name[0]) + aggregate.Name.Substring(1);
+        name = SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+        return operation is not null && operation.Parameters.Any(p => string.Equals(p.Name, name, StringComparison.Ordinal)) ? "__" + aggregate.Name : name;
+    }
+
+    // `Supply.Close(supply, …)`: the step on the aggregate in hand, by its id at the version it was read at — loaded,
+    // run and saved in one write as `Supply.Close(supply.Id, supply.Version, …)` is; a save since is refused.
+    private static void AppendAggregateEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var self = AggregateParameter(aggregate, operation);
+        var arguments = string.Concat(operation.Parameters.Select(static p => p.Name + ", "));
+        s.Append("    /// <summary>Runs <c>").Append(operation.Name).Append("(…)</c> as one write on the <c>").Append(aggregate.Name)
+            .AppendLine("</c> given, by its id at the version it was read at: loaded, the method called, and saved.</summary>");
+        s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read; it is not changed — the stored one is.</param>");
+        AppendParameterDocs(s, operation);
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(').Append(aggregate.FullyQualifiedName)
+            .Append(' ').Append(self).Append(", ");
+        AppendParameters(s, operation);
+        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).Append("((").Append(self)
+            .Append(" ?? throw new global::System.ArgumentNullException(nameof(").Append(self).Append("))).Id, ");
+        if (aggregate.Versioned)
+        {
+            s.Append(self).Append(".Version, ");
+        }
+
+        s.Append(arguments).AppendLine("cancellationToken);");
+        s.AppendLine();
+    }
+
+    // `Supply.Delete(supply)`: the aggregate in hand deleted by its id, at the version it was read at.
+    private static void AppendAggregateDelete(StringBuilder s, OperatedAggregate aggregate)
+    {
+        var self = AggregateParameter(aggregate, null);
+        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+            .AppendLine("</c> given as one write, by its id at the version it was read at.</summary>");
+        s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.FullyQualifiedName).Append(' ').Append(self)
+            .AppendLine(", global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).Append(".Delete(").Append(self).Append(".Id, ")
+            .Append(aggregate.Versioned ? self + ".Version, " : "").AppendLine("cancellationToken);");
+        s.AppendLine();
+    }
+
     private static void AppendEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
@@ -699,14 +790,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .AppendLine("(…)</c> and saves it — its rules asked — in one transaction.</summary>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>The id of the saved aggregate, once committed.</returns>");
+        s.AppendLine("    /// <returns>The saved aggregate, its id and version set, once committed: <c>Save()</c> it again after a step of its own.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.IdType).Append("> ").Append(operation.Name).Append('(');
+        s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(operation.Name).Append('(');
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName).Append(", ")
-            .Append(aggregate.IdType).Append(">(\"").Append(operation.Name).Append("\", ").Append(RolesLiteral(operation))
-            .Append(operation.ManyAggregates is null ? "" : ", " + CodeText.LiteralOrNull(operation.ManyAggregates))
+        s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName)
+            .Append(">(\"").Append(operation.Name).Append("\", ").Append(RolesLiteral(operation))
+            .Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates))
             .Append(", () => ").Append(call).AppendLine(", cancellationToken);");
         s.AppendLine();
     }

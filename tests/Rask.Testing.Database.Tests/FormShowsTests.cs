@@ -12,7 +12,7 @@ public sealed class FormShowsTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
 
-        var shows = Test.FormShows<MemoWriteInput>(m => m.Title, "", Memo.NeedsATitle);
+        var shows = Test.FormShows<MemoCreateInput>(m => m.Title, "", Memo.NeedsATitle);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -23,7 +23,7 @@ public sealed class FormShowsTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
 
-        var shows = Test.FormShows<MemoWriteInput>(m => m.Lines[0].Quantity, 150m, given: m => m.Title = "Diesel", Memo.TooMuch);
+        var shows = Test.FormShows<MemoCreateInput>(m => m.Lines[0].Quantity, 150m, given: m => m.Title = "Diesel", Memo.TooMuch);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -71,7 +71,7 @@ public sealed class FormShowsTests
     // A memo written through its generated entry, as the app writes one.
     private static async Task<Memo> Written()
     {
-        var id = await Memo.Write("Petrol", [new MemoLineSpec(Litres.Create(5m))], Ct);
+        var id = (await Memo.Create("Petrol", [new MemoLineSpec(Litres.Create(5m))], Ct)).Id;
         return (await Memo.Find(id, Ct))!;
     }
 }

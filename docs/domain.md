@@ -63,8 +63,8 @@ That is the whole declaration — no `partial`. The build turns it into a mapped
 static entry per operation that runs it as one write:
 
 ```csharp
-ProductId id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
-await Product.Reprice(id, version, UnitPrice.Create(12.50m));                             // Find(id, version) → Reprice → Save()
+var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
+await Product.Reprice(product, UnitPrice.Create(12.50m));                                // Find(id, version) → Reprice → Save()
 
 var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
 ```
@@ -1481,18 +1481,39 @@ it.
 
 ### CRUD names: Create, Update, Delete
 
-An aggregate's writes carry the names Rails and Laravel give them, and each has two shapes: the **entry**, called by
-the type's name, that loads, runs and saves in one call (what a form and an API call), and the **aggregate in hand**,
-for code that reads it first and saves it itself.
+An aggregate's writes carry the names Rails and Laravel give them. **The rule: an entry is ONE step** — the load, the
+step and the save in one call, called by the type's name — and **several steps in one save are the aggregate flow**:
+`Find` (or `New`), the steps on the aggregate in hand, then `Save()`.
 
-| Rails | Laravel | Rask: the entry (one write) | Rask: the aggregate in hand |
+| What | Rails | Laravel | Rask |
 |---|---|---|---|
-| `Supply.create(attrs)` | `Supply::create($attrs)` | `SupplyId id = await Supply.Create(…)` | — (the factory is private: its entry builds and saves) |
-| `s = Supply.find(id)` | `$s = Supply::find($id)` | — | `var s = await Supply.Find(id, version)` |
-| `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` | `s.Update(…); await s.Save();` |
-| `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` | `await s.Delete();` |
-| `s.distribute!(…)` | `$s->distribute(…)` | `await Supply.Distribute(id, version, …)` | `s.Distribute(…); await s.Save();` |
+| make and save | `Supply.create(attrs)` | `Supply::create($attrs)` | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
+| make, save later | `Supply.new(attrs)` | `new Supply($attrs)` | `var s = Supply.New(…)` — in memory; `await s.Save()` inserts it |
+| read | `s = Supply.find(id)` | `$s = Supply::find($id)` | `var s = await Supply.Find(id, version)` |
+| edit, one call | `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
+| a step, one call | `s.close!` | `$s->close()` | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
+| delete, one call | `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` or `await Supply.Delete(s)` |
+| several steps, one save | `s.assign_attributes(…); s.close; s.save` | `$s->fill(…); $s->close(); $s->save()` | `s.Update(…); s.Close(); await s.Save();` |
 
+- **Every step entry also takes the aggregate** in place of `(id, version)`: `Supply.Close(supply)` is
+  `Supply.Close(supply.Id, supply.Version)` — the stored aggregate is loaded at the version the one in hand was read
+  at, so a save somebody made since is refused as stale. The one in hand is not changed; read it again for what was
+  saved.
+- **`Supply.Create(…)` hands back the saved aggregate** (as Rails' `create` does): its id and version set and its state
+  remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
+  s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
+- **`Supply.New(…)`** runs the same private `Create` and saves nothing (Rails' `new`): the value objects' rules, the
+  tenant and the id are there at once; `Validate()` and the roles of `Create` are asked when `Save()` inserts it, so
+  a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
+  `Create`.
+- **Several `Create`s.** An aggregate may write several `private static Create(…)` overloads — the form's, and a
+  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
+  needs no cast: the form is made over the first declared overload (a later one is told so by
+  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
+  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
+  roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
+  the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
+  path no `Validate()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
@@ -1510,6 +1531,20 @@ for code that reads it first and saves it itself.
   another name (`Register`, `For`, `New`) and a main edit named `Change` are
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
   its entries and every call (Fix all).
+
+### Where each rule lives
+
+Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
+
+| The rule | Where it is written | When it is asked | Where its refusal lands |
+|---|---|---|---|
+| A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
+| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)) | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
+| Whether it may go | its `ValidateDelete()` | by every delete, and an editor's Delete before it asks | the whole form |
+| What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
+| What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
+| Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
+| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
 
 ### An operation, run as one write
 
@@ -1533,7 +1568,7 @@ public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDelet
     }
 }
 
-SupplyId id = await Supply.Create(company, details, parts);  // generated: Create → Save(), the id handed back
+var supply = await Supply.Create(company, details, parts);   // generated: Create → Save(), the aggregate handed back
 await Supply.Update(id, version, details, parts);           // generated: Find(id, version) → Update → Save()
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
 await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
@@ -1547,7 +1582,7 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
 - **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
   its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its roles, builds the
-  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands back its id. A factory the caller can see —
+  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands it back. A factory the caller can see —
   `public` or `internal` — would win every call over its entry, so it gets none
   ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Its roles are named with `nameof(Create)`, which
   names the private method.
@@ -1744,8 +1779,9 @@ What they refuse is ONE `RaskValidationException`, with every failure under the 
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
-request, live session, handler or job in progress (`validationContext.GetService<T>()`). Bulk insert asks nothing — it
-runs no interceptor ([bulk insert](data-writes.md#bulk-insert)).
+request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
+`Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
+`Validate()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
 ### A row closed by its parent: `LockedBy`
 
@@ -2030,8 +2066,8 @@ public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
 - **It calls the entry without a version** (a job's or a handler's call: the aggregate as it now stands), so a
   refusal is the second aggregate's to give, and a retry runs the operation again — write it so a second run is
   harmless.
-- **Exactly once for the database:** `o.HandlerInTransaction = true` in the outbox's options commits the handler's
-  writes with the mark that says it ran ([outbox](outbox.md#exactly-once-for-the-database-handlerintransaction)); a
+- **Exactly once for the database, by default:** the outbox commits the handler's writes with the mark that says it
+  ran ([outbox](outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)); a
   call outside the database names `DurableEvent.Current.MessageId` as its idempotency key.
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and

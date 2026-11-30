@@ -87,12 +87,11 @@ public sealed class SupplierTests
     public async Task A_blocked_supplier_keeps_its_name()
     {
         await using var database = await TestDatabase.Start<AppDbContext>();
-        var id = await Supplier.Register(SupplierName.Create("Acme"));
-        var supplier = (await Supplier.Find(id))!;
+        var supplier = await Supplier.Create(SupplierName.Create("Acme"));
         supplier.Block();
         await supplier.Save();
 
-        var refusal = await Test.Refuses(() => Supplier.Rename(id, supplier.Version, SupplierName.Create("Acme Kft.")));
+        var refusal = await Test.Refuses(() => Supplier.Rename(supplier, SupplierName.Create("Acme Kft.")));
 
         refusal.Only("Name");
     }
@@ -194,7 +193,7 @@ public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IV
     public SupplierName Name { get; private set; }
     public bool Blocked { get; private set; }
 
-    private static Supplier Register(SupplierName name) => new() { Name = name };   // a factory: Supplier.Register(…)
+    private static Supplier Create(SupplierName name) => new() { Name = name };     // the factory: Supplier.Create(…)
 
     public void Block() => Blocked = true;
 
@@ -215,7 +214,7 @@ The service class, its interface and its DI registration are deleted. A page rea
 |---|---|
 | [RASK184](diagnostics.md#rask184) | `if (c) throw new InvalidOperationException(m)` → `Refuse.When(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)` |
 | [RASK186](diagnostics.md#rask186) | `Supplier.Update(id, s => s.Rename(n), version: v)` → `Supplier.Rename(id, v, n)` |
-| [RASK133](diagnostics.md#rask133) | `db.Add(Supplier.Register(n)); await db.SaveChangesAsync()` → `await Supplier.Register(n)` |
+| [RASK133](diagnostics.md#rask133) | `db.Add(Supplier.Create(n)); await db.SaveChangesAsync()` → `await Supplier.Create(n)` |
 | [RASK187](diagnostics.md#rask187) | `db.Pairings.Where(…).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(…)`, `ExecuteUpdateAsync` → `UpdateWhere` |
 | [RASK185](diagnostics.md#rask185) | a load outside a `Db.Transaction` moved in, as its first statement |
 

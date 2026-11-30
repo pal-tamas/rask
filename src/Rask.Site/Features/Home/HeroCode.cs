@@ -100,15 +100,15 @@ public sealed partial class HeroCode : Component
             : Number(Value, Min: 0, Scale: 2);
 
         // The aggregate is the table, and each method is one write.
-        public sealed partial class Product
+        public sealed class Product
             : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
         {
             public ProductName Name { get; private set; }
             public UnitPrice Price { get; private set; }
             public bool Discontinued { get; private set; }
 
-            // A factory: Product.Add(…) saves what it makes.
-            private static Product Add(ProductName n, UnitPrice p) =>
+            // The factory: Product.Create(…) saves what it makes.
+            private static Product Create(ProductName n, UnitPrice p) =>
                 new() { Id = ProductId.Create(), Name = n, Price = p };
 
             public void Reprice(UnitPrice price)
@@ -144,15 +144,14 @@ public sealed partial class HeroCode : Component
             public async Task A_discontinued_product_keeps_its_price()
             {
                 await using var db = await TestDatabase.Start();
-                var id = await Product.Add(ProductName.Create("Tea"),
+                var product = await Product.Create(ProductName.Create("Tea"),
                     UnitPrice.Create(9.90m));
-                var product = (await Product.Find(id))!;
                 product.Discontinue();
                 await product.Save();
 
                 var cheaper = UnitPrice.Create(5m);
                 var refused = await Test.Refuses(() =>
-                    Product.Reprice(id, product.Version, cheaper));
+                    Product.Reprice(product, cheaper));
 
                 refused.Only("Price");
             }

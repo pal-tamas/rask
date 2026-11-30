@@ -8,6 +8,23 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: the outbox delivers by the best practices, with nothing to configure.** An **inbox** by default:
+  `OutboxOptions.HandlerInTransaction` now defaults to `true`, so a durable handler's database writes commit with the
+  mark that its row is done and a retry after a crash never applies them twice (it needs the model database, which a
+  `RaskApp` has; a hand-wired host without one runs as before). **One aggregate's events reach a handler in the order
+  raised**: each row records its aggregate (`OutboxMessage.Stream`), and the processor takes no row while an older one of
+  the same aggregate and handler is running or backing off — other aggregates run in parallel. **Retries back off**:
+  `RetryDelay` (1 s) doubled after each failure with ±20% jitter, up to `MaxRetryDelay` (5 min), the row's
+  `NextAttemptAt` shown as *Delayed* on the dashboard, whose **Retry** replays a dead letter at once. **Stable event
+  names**: `[Event("supply.closed")]` (Rask.Cqrs) is the name the outbox stores in place of the full type name, so a
+  type can be renamed or moved; a row stored under the old full name still reads. An `events.manifest` beside the
+  `.csproj` lists the names a project has stored: a listed name no event answers to any more is **RASK210** (rows may
+  still wait — keep a no-op handler until the outbox is empty, then delete the line), an event not listed is **RASK211**
+  (the line to add). **RASK212** warns on an event that carries an aggregate or an entity (an error under
+  `<RaskStrict>`): an event carries ids and small facts. **Migration:** `rask db add AddOutboxStream && rask db update`
+  (adds `Stream`, `NextAttemptAt` and an index; the processor logs that line until it runs); set
+  `o.HandlerInTransaction = false` to keep handlers' writes committing on their own; a test that runs a failed row
+  again in the next cycle sets `o.RetryDelay = TimeSpan.Zero`.
 - **BREAKING: `Test.Make<T>()` is retired, in both forms — a test makes its data the way the app does.** The
   value-object sampler (`Test.Make<Vin>()`, Rask.Testing) and the stored-aggregate maker (`await Test.Make<Supply>(o =>
   o.Use(acme).With("parts", parts))`, `MakeOptions`, Rask.Testing.Data) are gone: there is one way to make data, the
@@ -17,8 +34,21 @@ them until tagged releases begin.
   `await Test.Make<Supply>(…)` with `await Supply.Create(…)` (then `Supply.Find(id)` for the aggregate), making what it
   refers to first the same way; data many tests share goes in a helper of the test project's own that calls the same
   entries.
+- **BREAKING: an entry is one step, `Create` hands back the aggregate, and `New` builds one unsaved.** `var s = await
+  Supply.Create(…)` now returns the saved aggregate (its `Id` and `Version` set, its state remembered), as Rails'
+  `create` does, so `s.Close(); await s.Save();` continues it; a form over it gets the aggregate, its id by `.Id`.
+  Every step entry also takes the aggregate in place of `(id, version)`: `await Supply.Close(s)`,
+  `await Supply.Update(s, …)`, `await Supply.Delete(s)` — loaded at the version it was read at, a stale one refused.
+  `Supply.New(…)` (for the factory named `Create`) runs it without saving; `Save()` inserts it, asking `Create`'s
+  roles as the entry does (a save that inserts any aggregate now does). Several steps in one save are the aggregate
+  flow: `Find` or `New`, the steps, `Save()`. The rask.sh hero and the tutorials show it. **Migration:**
+  `var id = await X.Create(…)` → `var id = (await X.Create(…)).Id`, or keep the aggregate;
+  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only). Several
+  `private static Create(…)` overloads (a form's and a loader's) each get `X.Create(…)` and `X.New(…)`; `Form.For` takes
+  the first declared, and a later overload of any operation now says so (RASK188) instead of generating a form that
+  did not compile. domain.md gains "Where each rule lives".
 - **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
-  (`await Supply.Distribute(id, version, …)`, `SupplyId id = await Supply.Create(…)`, `Supply.MayX`, the hidden
+  (`await Supply.Distribute(id, version, …)`, `var supply = await Supply.Create(…)`, `Supply.MayX`, the hidden
   `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets
   them — `partial` is no longer needed or the signal — and an `IInfrastructure` table gets none. The names follow Rails
   and Laravel: the factory is `private static Supply Create(…)` (the entry reaches it through `[UnsafeAccessor]`), the
@@ -958,6 +988,13 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **What a loader's batch and `BulkInsert` ask, side by side.** `Supply.New(row)` + `Save()` inside one
+  `Db.Transaction` (and `Supply.Import`) asks exactly what `Supply.Create(row)` asks — the tenant, `Create`'s roles, the
+  value objects' rules, `Validate()`, the events after the commit — and a refusal of any row rolls the whole load back
+  (now pinned by tests). `db.BulkInsert` is not a `Create`: it never asks `Create`'s roles, and its `SkipChangeTracking`
+  fast path asks no `Validate()` either (data-writes.md "What it asks — and what it does not", the XML docs of
+  `BulkInsert`/`SkipChangeTracking`). multi-tenancy.md no longer says the fast path writes rows with no tenant stamp:
+  it stamps and checks the tenant as a save does.
 - **The tutorial reads its value objects as themselves again.** Chapters 2, 3, 5, 6 and 7 still treated the read face
   as primitives after it began keeping value objects whole, and their typed-in tests failed to compile
   (`Assert.Equal("Anvil", stored.Name)`). They now compare `.Value` where a test or an API wants the bare value
@@ -1009,6 +1046,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A new aggregate whose first save was refused still asks `Create`'s roles when it is saved again.** `Supply.New(…)`
+  then `Save()` asks the roles of `b.Operation(nameof(Create), roles: …)`, but a save refused by `Validate()` had
+  already marked the aggregate as stored, so its next `Save()` — under any principal — looked for the row, found none
+  and inserted it without asking them. That insert is a `Create` too now, and is refused as one.
 - **Identifiers compare binary, text in the app's language — by type.** The app culture's text order gave a key or
   foreign key column the binary collation and every other text column the language's. A typed id held without a
   foreign key, and the tenant column Rask's tenant reference ties to the tenant's key outside EF Core's model, got the

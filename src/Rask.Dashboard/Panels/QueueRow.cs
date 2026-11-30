@@ -9,7 +9,7 @@ namespace Rask.Dashboard.Panels;
 /// <param name="Type">The registered type name (or, for mail, the subject).</param>
 /// <param name="Summary">A one-line description — the recipient list for mail, the payload preview otherwise.</param>
 /// <param name="CreatedAt">When the row was enqueued (UTC).</param>
-/// <param name="RunAt">When it next becomes eligible (UTC). Equal to <paramref name="CreatedAt"/> for the outbox, which has no delay.</param>
+/// <param name="RunAt">When it next becomes eligible (UTC): for the outbox, <paramref name="CreatedAt"/> until a failure backs it off.</param>
 /// <param name="ProcessedAt">When it completed (UTC), or <c>null</c> while outstanding.</param>
 /// <param name="Attempts">How many times it has been tried.</param>
 /// <param name="Error">The last failure message.</param>

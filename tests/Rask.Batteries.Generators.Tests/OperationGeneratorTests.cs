@@ -160,7 +160,16 @@ public class OperationGeneratorTests
             {
                 public static async Task Run(Guid id, int version)
                 {
-                    Guid made = await Supply.Create("first");
+                    Supply made = await Supply.Create("first");
+                    made.Distribute(2);
+                    await made.Save();
+                    await Supply.Distribute(made.Id, made.Version, 1);
+                    await Supply.Distribute(made, 4);
+                    await Supply.Update(made, "third");
+                    await Supply.Delete(made);
+                    var fresh = Supply.New("fourth");
+                    fresh.Distribute(5);
+                    await fresh.Save();
                     await Supply.Update(id, version, "second");
                     await Supply.Distribute(id, version, 3);
                     await Supply.Delete(id, version);
@@ -181,10 +190,13 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task<global::System.Guid> Create(string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Supply> Create(string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::System.Guid id, int version, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Distribute(global::System.Guid id, int version, int parts,", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::Shop.Supply New(string note) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::Shop.Supply supply, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::Shop.Supply supply, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -224,6 +236,70 @@ public class OperationGeneratorTests
         Assert.DoesNotContain(" " + missing + "(global::System.Guid id", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" May" + missing + " =>", generated, StringComparison.Ordinal);
         Assert.NotEmpty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void Several_private_Create_overloads_each_get_an_entry_and_a_New()
+    {
+        var run = Run("""
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            namespace Shop
+            {
+                public sealed class Supply : Aggregate<Guid>, IVersioned
+                {
+                    public string Note { get; private set; } = "";
+                    private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
+                    private static Supply Create(string file, int line) => new() { Id = Guid.CreateVersion7(), Note = file + line };
+                }
+
+                public static class Page
+                {
+                    public static async Task Run()
+                    {
+                        Supply typed = await Supply.Create("typed");
+                        Supply loaded = await Supply.Create("a.csv", 3);
+                        Supply fresh = Supply.New("a.csv", 4);
+                        Supply other = Supply.New("typed");
+                    }
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Supply.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("private static extern global::Shop.Supply __Create0(global::Shop.Supply? __type, string note);", generated, StringComparison.Ordinal);
+        Assert.Contains("private static extern global::Shop.Supply __Create1(global::Shop.Supply? __type, string file, int line);", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_form_over_overloaded_Create_entries_takes_the_first_declared_without_a_cast()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            namespace Shop
+            {
+                public sealed record FuelFileRow(string Note);
+
+                public sealed class Supply : Aggregate<Guid>, IVersioned
+                {
+                    public string Note { get; private set; } = "";
+                    private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
+                    private static Supply Create(FuelFileRow row) => new() { Id = Guid.CreateVersion7(), Note = row.Note };
+                    public static object Open(Rask.Core.RaskSeed_Form form) => form.For(Supply.Create);
+                    public static Supply Loaded(FuelFileRow row) => Supply.New(row);
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Supply.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public sealed class SupplyCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
     }
 
     [Fact]
@@ -376,7 +452,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_private_factory_gets_a_public_entry_that_reaches_it_saves_it_and_hands_back_its_id()
+    public void A_private_factory_gets_a_public_entry_that_reaches_it_saves_it_and_hands_it_back()
     {
         var run = Run(Tagged("""
             public int Level { get; private set; }
@@ -388,9 +464,9 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static global::System.Threading.Tasks.Task<global::System.Guid> Open(int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag, global::System.Guid>(\"Open\", \"Admin\", () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag, global::System.Guid>(\"Later\", null, () => TagOperations.__Later1(null, level), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Tag> Open(int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Open\", \"Admin\", null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Later\", null, null, () => TagOperations.__Later1(null, level), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"Open\")]", generated, StringComparison.Ordinal);
         Assert.Contains("private static extern global::Shop.Tag __Open0(global::Shop.Tag? __type, int level);", generated, StringComparison.Ordinal);
     }
@@ -582,7 +658,7 @@ public class OperationGeneratorTests
 
         var forms = run.GeneratedSource("Shop.Driver.OperationForms");
 
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::Shop.DriverName, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::System.Guid>> operation)", forms, StringComparison.Ordinal);
+        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::Shop.DriverName, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Shop.Driver>> operation)", forms, StringComparison.Ordinal);
         Assert.Contains("Task.FromResult<DriverHireInput?>(new DriverHireInput())", forms, StringComparison.Ordinal);
     }
 
@@ -724,7 +800,7 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
         Assert.Contains("public sealed class TagRegisterInput", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::System.Guid>> operation)", forms, StringComparison.Ordinal);
+        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Shop.Tag>> operation)", forms, StringComparison.Ordinal);
     }
 
     [Fact]

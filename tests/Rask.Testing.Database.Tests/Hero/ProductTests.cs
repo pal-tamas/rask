@@ -11,15 +11,14 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var db = await TestDatabase.Start();
-        var id = await Product.Add(ProductName.Create("Tea"),
+        var product = await Product.Create(ProductName.Create("Tea"),
             UnitPrice.Create(9.90m));
-        var product = (await Product.Find(id))!;
         product.Discontinue();
         await product.Save();
 
         var cheaper = UnitPrice.Create(5m);
         var refused = await Test.Refuses(() =>
-            Product.Reprice(id, product.Version, cheaper));
+            Product.Reprice(product, cheaper));
 
         refused.Only("Price");
     }

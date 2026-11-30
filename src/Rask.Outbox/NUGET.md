@@ -8,8 +8,10 @@ durably, on the app's own database, with no broker or Redis.
   Plain `IEventHandler<T>`s of the same event keep running in memory; each handler chooses.
 - An aggregate's **`static Task On(E e)`** is a durable handler too — one line on the aggregate the event changes, no
   class to write — run in a transaction of its own.
-- **`HandlerInTransaction = true`** commits a handler's writes and its processed-mark together, so a retry never
-  meets half its work; `DurableEvent.Current.MessageId` keys a call outside the database.
+- **An inbox by default**: a handler's writes and its processed-mark commit together, so a retry never meets half its
+  work; `DurableEvent.Current.MessageId` keys a call outside the database.
+- **One aggregate's events in the order raised**, per handler; failures **back off** (exponential, with jitter) to a
+  dead letter the dashboard replays; **`[Event("supply.closed")]`** stores an event under a stable name.
 - A background **`OutboxProcessor`** is woken by every save that wrote rows and runs each row's handler, **at
   least once**, with retries and an attempt count. Each durable handler is its own row, retried on its own.
 - Published messages are **pruned after a week** by `OutboxMessage`'s own `b.Prune(…)` (`Prune:OutboxMessage`, daily

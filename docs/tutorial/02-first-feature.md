@@ -376,7 +376,7 @@ public sealed class ProductTests
         await Product.Discontinue(product.Id, product.Version);
 
         await Test.FormShows(
-            await ProductChangeInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
+            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
     }
 
     [Fact]
@@ -397,11 +397,8 @@ public sealed class ProductTests
     }
 
     // An anvil, made as the app makes one: through its generated entry, the values written out.
-    private static async Task<Product> Anvil()
-    {
-        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
-        return (await Product.Find(id))!;
-    }
+    private static Task<Product> Anvil() =>
+        Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 }
 ```
 
@@ -416,7 +413,7 @@ Each test is named as a sentence and shaped in three blocks — setup, action, c
 - **`Test.Refuses(…)`** asserts that something was refused, and `.Only("Price")` that it was refused under *Price*
   alone — the field the reader would see the message under.
 - **`Test.FormShows(…)`** proves the reader is told: it puts the value in a real form over the operation, leaves the
-  field, and checks the message under it. `ProductChangeInput.Of(product.Id)` fills the form exactly as
+  field, and checks the message under it. `ProductUpdateInput.Of(product.Id)` fills the form exactly as
   `Form.For(Product.Update, id)` does on the page — read from the stored product, at its version — so only the field
   under test changes. A factory's input (`ProductCreateInput`) starts empty, as its form does.
 - **`Test.Concurrently(…)`** starts two saves of the same version at the same moment and checks that exactly one

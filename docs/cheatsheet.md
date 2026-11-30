@@ -165,7 +165,7 @@ public void Reprice(UnitPrice price) { Refuse.When(Discontinued, () => Price, "D
 
 // Read and write it — no context injected, no service, one aggregate per transaction:
 var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
-ProductId id = await Product.Create(name, price);            // a private factory's generated entry
+Product product = await Product.Create(name, price);      // the private factory, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
 Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
 await Product.Delete(id, version);                        // its ValidateDelete() asked

@@ -172,7 +172,7 @@ public sealed class DurableHandlerTests : IDisposable
     [Fact]
     public async Task A_failing_durable_handler_is_retried_alone()
     {
-        var provider = Build(Outbox);
+        var provider = Build(static services => services.AddRaskOutbox<OutboxDbContext>(static o => o.RetryDelay = TimeSpan.Zero));
         await Save(provider, new Shipped(Guid.NewGuid()));
         _log.ChargeFails = true;
         await Processor(provider).RunCycleAsync(CancellationToken.None);

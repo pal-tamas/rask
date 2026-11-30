@@ -71,23 +71,27 @@ public sealed partial class Vehicle : Aggregate<int, …>
   ([RASK191](diagnostics.md#rask188)). One `On` per event; an aggregate may handle several.
 - A long one — an import, a pull from a partner — runs as a job instead: [`b.Job<E>()`](jobs.md#an-aggregates-handler-as-a-job).
 
-### Exactly once for the database: `HandlerInTransaction`
+### Exactly once for the database: the inbox, on by default
 
-By default a durable handler's own writes commit on their own, and the mark that says its row is done follows. A crash
-between the two runs the handler again, so its writes must be safe to make twice. Turn the window off:
+A durable handler runs inside one `Db.Transaction` **with the mark** that says its row is done: they commit together,
+or neither does. That is the outbox's inbox — a retry after a crash never applies a handler's writes twice:
 
-```csharp
-app.Configure(c => c.Outbox.Configure(o => o.HandlerInTransaction = true));
-```
-
-- The handler runs inside one `Db.Transaction` **with the mark**: they commit together, or neither does. A handler
-  that throws, a mark that fails, a lease another instance took over — each rolls the handler's writes back with the
-  mark, and the next run starts from where the last one was. For what goes to the database, that is exactly once.
+- A handler that throws, a mark that fails, a lease another instance took over — each rolls the handler's writes back
+  with the mark, and the next run starts from where the last one was. For what goes to the database, that is exactly
+  once.
 - Everything the handler writes joins — `X.Update`, `Save`, a context of the app's own, even one from
   `IDbContextFactory` — as it does inside any [`Db.Transaction`](domain.md#a-check-and-the-writes-it-guards-dbtransaction).
-  It needs the model database the app registers (`AddRaskData<AppDbContext>()`, which `RaskApp` does).
+  It needs the model database the app registers (`AddRaskData<AppDbContext>()`, which `RaskApp` does); a hand-wired
+  host without one runs its handlers as below.
 - The transaction stays open while the handler runs: keep a slow call outside the database out of it — or make the
   handler a [job](jobs.md#an-aggregates-handler-as-a-job).
+
+Turned off, a handler's own writes commit on their own and the mark follows; a crash between the two runs the handler
+again, so its writes must be safe to make twice:
+
+```csharp
+app.Configure(c => c.Outbox.Configure(o => o.HandlerInTransaction = false));
+```
 
 **A call outside the database** (a mail, a payment, a partner's API) is still at-least-once. `DurableEvent.Current`
 names the stored row the handler runs for — the same `MessageId` on every attempt, and which `Attempt` this is — so
@@ -98,6 +102,42 @@ await partner.Charge(e.Order, idempotencyKey: $"charge-{DurableEvent.Current?.Me
 ```
 
 It is `null` outside a durable handler run by the outbox (an `IEventHandler`, or an app with no outbox).
+
+### One aggregate's events, in the order raised
+
+Each row remembers the aggregate that raised its event — its `Stream`, `{type}:{key}`. A handler is handed one
+aggregate's events in the order they were raised: the processor takes no row while an older row of the same aggregate
+**and the same handler** is running or waiting out a retry. A failure holds that aggregate's later events back for
+that handler until it succeeds or dead-letters; every other aggregate, and every other handler, carries on in
+parallel. An event published straight through the dispatcher belongs to no aggregate and waits for nothing.
+
+### Retries back off
+
+A failed row is tried again after `RetryDelay` (1 second), twice as long after each further failure, up to
+`MaxRetryDelay` (5 minutes) — each wait moved by up to a fifth either way, so rows that failed together (a partner down
+for a minute) do not all come back at once. After `MaxAttempts` (10) it is a dead letter: the dashboard's outbox page
+shows it with its error, and **Retry** replays it at once (one row, or all of them). While it waits its row is
+*Delayed* on that page, with the moment of its next attempt.
+
+### Stable event names
+
+An event is stored under a name, and read back by it. Without a word it is the full type name
+(`Supplies.SupplyClosed`); `[Event("…")]` gives it one of its own, so the type can be renamed or moved freely:
+
+```csharp
+[Event("supply.closed")]
+public sealed record SupplyClosed(SupplyId Id) : IEvent;
+```
+
+- **A rename keeps its rows** when the new type carries the old name: `[Event("Supplies.SupplyClosed")]`. A row stored
+  under the full type name before the type took an `[Event]` name still reads.
+- **`events.manifest`** — one stored name per line, committed beside the `.csproj` — is the project's memory of what it
+  stored. With one in the project, deleting an event whose name it lists is a build warning,
+  [RASK210](diagnostics.md#rask210): rows may still wait, so keep an event of that name with a no-op handler until the
+  outbox holds none, then delete the type and the line. An event it does not list yet is [RASK211](diagnostics.md#rask211)
+  (an IDE suggestion naming the line to add). Start one with an empty file; no manifest, no check.
+- **An event carries ids and small facts**, never an aggregate or an entity ([RASK212](diagnostics.md#rask212)): it is
+  JSON, stored once per handler and read after the row has moved on.
 
 ## Configure
 
@@ -114,7 +154,10 @@ app.Configure(c => c.Outbox.Configure(o => o.PollInterval = 1.Second));
     "Outbox": {
       "PollInterval": "00:00:05",        // the safety-net poll; a save wakes the processor at once
       "BatchSize": 100,
-      "MaxAttempts": 10
+      "MaxAttempts": 10,
+      "RetryDelay": "00:00:01",          // doubled after each failure, with jitter…
+      "MaxRetryDelay": "00:05:00",       // …up to this
+      "HandlerInTransaction": true       // the inbox: a handler's writes commit with its mark
     },
     "Jobs": {
       "Prune": {
@@ -166,6 +209,11 @@ Two changes arrive together.
   poll. A row stored before the upgrade has no handler, and runs every handler of its event once, as it would have
   then. The processor drains only while the app has a durable handler, so keep at least one until those rows are
   gone.
+
+**Per-aggregate order and retry backoff added two columns**, `Stream` and `NextAttemptAt` (and an index over
+`Stream`). Add them with `rask db add AddOutboxStream && rask db update`; the processor logs that line until you do.
+A row stored before has no stream and waits for nothing, as before. The same release turned the inbox on
+(`HandlerInTransaction` now defaults to `true`); set it to `false` to keep the old behaviour.
 
 A later release added a `UserId` column, the user a handler runs for. Add it with
 `rask db add AddOutboxUser && rask db update`; the processor logs that line until you do.
@@ -237,9 +285,10 @@ for hosted services, so a longer grace silently does not happen. `TimeSpan.Zero`
   timeout (see [Rask.SQLite](sqlite.md)) keep reads flowing while it writes.
 - **`Attempts` counts attempts *started*, not failures.** The claim increments it, so a handler that takes
   the process down with it still counts toward `MaxAttempts` instead of being retried forever.
-- **Ordering is per-poll, not globally strict.** Each cycle runs the oldest unprocessed batch in insertion order,
-  but because delivery is **at-least-once** with retries, a message that fails and is retried can land after later
-  ones. Make durable handlers **idempotent** and don't rely on strict cross-message ordering.
+- **Ordering is per aggregate and handler, not global.** One aggregate's events reach each handler in the order raised
+  ([above](#one-aggregates-events-in-the-order-raised)); events of different aggregates run in parallel and in no
+  promised order. An aggregate whose key the database makes on insert has a temporary key when its first events are
+  stored, so key it on the client ([RASK145](diagnostics.md#rask145)) for its first events to share its stream.
 - **Outbox vs. jobs.** A durable handler reacts to an event *derived from a transaction*, atomic with the data
   change; [`Rask.Jobs`](jobs.md) runs work you *explicitly enqueue*. Reach for a durable handler when a reaction
   must commit with its change, and for a job when you're scheduling work.
