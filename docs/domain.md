@@ -1506,6 +1506,14 @@ step and the save in one call, called by the type's name — and **several steps
   tenant and the id are there at once; `Validate()` and the roles of `Create` are asked when `Save()` inserts it, so
   a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
   `Create`.
+- **Several `Create`s.** An aggregate may write several `private static Create(…)` overloads — the form's, and a
+  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
+  needs no cast: the form is made over the first declared overload (a later one is told so by
+  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
+  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
+  roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
+  the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
+  path no `Validate()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
@@ -1523,6 +1531,20 @@ step and the save in one call, called by the type's name — and **several steps
   another name (`Register`, `For`, `New`) and a main edit named `Change` are
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
   its entries and every call (Fix all).
+
+### Where each rule lives
+
+Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
+
+| The rule | Where it is written | When it is asked | Where its refusal lands |
+|---|---|---|---|
+| A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
+| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)) | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
+| Whether it may go | its `ValidateDelete()` | by every delete, and an editor's Delete before it asks | the whole form |
+| What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
+| What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
+| Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
+| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
 
 ### An operation, run as one write
 
@@ -1757,8 +1779,9 @@ What they refuse is ONE `RaskValidationException`, with every failure under the 
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
-request, live session, handler or job in progress (`validationContext.GetService<T>()`). Bulk insert asks nothing — it
-runs no interceptor ([bulk insert](data-writes.md#bulk-insert)).
+request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
+`Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
+`Validate()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
 ### A row closed by its parent: `LockedBy`
 

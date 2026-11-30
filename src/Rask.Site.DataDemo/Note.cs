@@ -41,8 +41,10 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm
     }
 
     /// <summary>A note written by code rather than by the form — the seed rows, saved by its entry <c>Note.Write(…)</c>.</summary>
+#pragma warning disable S1144 // reached by its generated entry Note.Write(…) through an [UnsafeAccessor], which Sonar does not see
     private static Note Write(string title, string body) =>
         new() { Id = Uuid.Create(), Title = title, Body = body };
+#pragma warning restore S1144
 
     /// <summary>
     ///     An operation: its generated entry <c>Note.Rename(id, version, title)</c> saves it, and

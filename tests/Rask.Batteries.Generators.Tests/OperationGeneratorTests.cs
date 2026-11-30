@@ -239,6 +239,70 @@ public class OperationGeneratorTests
     }
 
     [Fact]
+    public void Several_private_Create_overloads_each_get_an_entry_and_a_New()
+    {
+        var run = Run("""
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            namespace Shop
+            {
+                public sealed class Supply : Aggregate<Guid>, IVersioned
+                {
+                    public string Note { get; private set; } = "";
+                    private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
+                    private static Supply Create(string file, int line) => new() { Id = Guid.CreateVersion7(), Note = file + line };
+                }
+
+                public static class Page
+                {
+                    public static async Task Run()
+                    {
+                        Supply typed = await Supply.Create("typed");
+                        Supply loaded = await Supply.Create("a.csv", 3);
+                        Supply fresh = Supply.New("a.csv", 4);
+                        Supply other = Supply.New("typed");
+                    }
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.Supply.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("private static extern global::Shop.Supply __Create0(global::Shop.Supply? __type, string note);", generated, StringComparison.Ordinal);
+        Assert.Contains("private static extern global::Shop.Supply __Create1(global::Shop.Supply? __type, string file, int line);", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_form_over_overloaded_Create_entries_takes_the_first_declared_without_a_cast()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            namespace Shop
+            {
+                public sealed record FuelFileRow(string Note);
+
+                public sealed class Supply : Aggregate<Guid>, IVersioned
+                {
+                    public string Note { get; private set; } = "";
+                    private static Supply Create(string note) => new() { Id = Guid.CreateVersion7(), Note = note };
+                    private static Supply Create(FuelFileRow row) => new() { Id = Guid.CreateVersion7(), Note = row.Note };
+                    public static object Open(Rask.Core.RaskSeed_Form form) => form.For(Supply.Create);
+                    public static Supply Loaded(FuelFileRow row) => Supply.New(row);
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Supply.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public sealed class SupplyCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
+    }
+
+    [Fact]
     public void A_step_of_an_aggregate_without_IUpdatable_still_gets_its_entry()
     {
         var run = Run("""

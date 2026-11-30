@@ -205,6 +205,35 @@ wrote. Over 100,000 rows on SQLite:
 
 The last row is [the fast path](#the-fast-path) below; the rest is what batching alone buys.
 
+### What it asks — and what it does not
+
+`BulkInsert` is for a seed, a migration, a copy of rows already checked: **it is not a `Create`, and it does not
+ask the domain as one does.**
+
+| Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction`, `Supply.Import(…)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
+|---|---|---|---|
+| the roles of `Create` (`b.Operation(nameof(Create), roles: …)`) | asked | **not asked** | **not asked** |
+| the tenant — stamped, another tenant's row refused | asked | asked | asked |
+| a value object's rules | asked as it is made, by the factory | the caller's: whatever made the row | the caller's |
+| `Validate()` and the validation attributes | asked | asked | **not asked** |
+| the domain events | published after the commit | published after the commit | refused: a row carrying one throws |
+
+A loader that must hold to every rule — an import a person starts, rows from a partner — builds each row with the
+aggregate's factory and saves it through the aggregate:
+
+```csharp
+await Db.Transaction(async () =>
+{
+    foreach (var row in rows)
+    {
+        await Supply.New(row).Save();      // Create's roles, the tenant, Validate(), the events — as Supply.Create(row)
+    }
+}, manyAggregates: "One file's supplies are loaded together");
+```
+
+or `Supply.Import(rows, row => Supply.New(row))` above, which does the same a batch to a transaction. A refusal
+anywhere in the block rolls the whole load back, and its events are published once each after the commit.
+
 ### Where the transaction sits
 
 Each batch commits on its own by default. That is deliberate: SQLite has exactly one write lock, so wrapping

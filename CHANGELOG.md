@@ -43,7 +43,10 @@ them until tagged releases begin.
   roles as the entry does (a save that inserts any aggregate now does). Several steps in one save are the aggregate
   flow: `Find` or `New`, the steps, `Save()`. The rask.sh hero and the tutorials show it. **Migration:**
   `var id = await X.Create(…)` → `var id = (await X.Create(…)).Id`, or keep the aggregate;
-  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only).
+  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only). Several
+  `private static Create(…)` overloads (a form's and a loader's) each get `X.Create(…)` and `X.New(…)`; `Form.For` takes
+  the first declared, and a later overload of any operation now says so (RASK188) instead of generating a form that
+  did not compile. domain.md gains "Where each rule lives".
 - **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
   (`await Supply.Distribute(id, version, …)`, `var supply = await Supply.Create(…)`, `Supply.MayX`, the hidden
   `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets
@@ -985,6 +988,13 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **What a loader's batch and `BulkInsert` ask, side by side.** `Supply.New(row)` + `Save()` inside one
+  `Db.Transaction` (and `Supply.Import`) asks exactly what `Supply.Create(row)` asks — the tenant, `Create`'s roles, the
+  value objects' rules, `Validate()`, the events after the commit — and a refusal of any row rolls the whole load back
+  (now pinned by tests). `db.BulkInsert` is not a `Create`: it never asks `Create`'s roles, and its `SkipChangeTracking`
+  fast path asks no `Validate()` either (data-writes.md "What it asks — and what it does not", the XML docs of
+  `BulkInsert`/`SkipChangeTracking`). multi-tenancy.md no longer says the fast path writes rows with no tenant stamp:
+  it stamps and checks the tenant as a save does.
 - **The tutorial reads its value objects as themselves again.** Chapters 2, 3, 5, 6 and 7 still treated the read face
   as primitives after it began keeping value objects whole, and their typed-in tests failed to compile
   (`Assert.Equal("Anvil", stored.Name)`). They now compare `.Value` where a test or an API wants the bare value
@@ -1036,6 +1046,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A new aggregate whose first save was refused still asks `Create`'s roles when it is saved again.** `Supply.New(…)`
+  then `Save()` asks the roles of `b.Operation(nameof(Create), roles: …)`, but a save refused by `Validate()` had
+  already marked the aggregate as stored, so its next `Save()` — under any principal — looked for the row, found none
+  and inserted it without asking them. That insert is a `Create` too now, and is refused as one.
 - **Identifiers compare binary, text in the app's language — by type.** The app culture's text order gave a key or
   foreign key column the binary collation and every other text column the language's. A typed id held without a
   foreign key, and the tenant column Rask's tenant reference ties to the tenant's key outside EF Core's model, got the

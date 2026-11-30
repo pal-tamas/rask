@@ -369,14 +369,25 @@ public sealed partial class OperationGenerator
         OperatedAggregate aggregate, Dictionary<string, int> signatures, List<Unformed> unformed)
     {
         var formed = new List<(Operation Operation, bool Marked)>();
+        var named = new HashSet<string>(StringComparer.Ordinal);
         foreach (var operation in aggregate.Operations)
         {
+            // Overloads share a form's names (its input, its rules): the first declared has it, a later one says so.
+            if (named.Contains(operation.Name))
+            {
+                unformed.Add(new Unformed(aggregate.Name, operation.Name,
+                    "an earlier overload of '" + operation.Name + "' has the form — Form.For takes the first declared; call this one by its entry",
+                    operation.Location));
+                continue;
+            }
+
             if (EntryDelegate(aggregate, operation) is not { } entry)
             {
                 unformed.Add(new Unformed(aggregate.Name, operation.Name, WhyUnformed(operation), operation.Location));
                 continue;
             }
 
+            named.Add(operation.Name);
             formed.Add((operation, signatures[entry] > 1));
         }
 

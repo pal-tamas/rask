@@ -30,6 +30,15 @@ namespace Rask.Data;
 /// The context must have no pending changes: the load clears the change tracker as it goes, so unsaved work
 /// would be discarded rather than silently swept into the first batch. Save or discard it first.
 /// </para>
+/// <para>
+/// <b>It is not a Create, and it does not ask the domain's rules as one does.</b> The roles of an aggregate's
+/// <c>Create</c> (<c>b.Operation(nameof(Create), roles: …)</c>) are never asked — a seed or a migration has no
+/// principal. Through the change tracker the save's interceptors still stamp the tenant, ask <c>Validate()</c> and
+/// the validation attributes, and publish the events; <see cref="BulkInsertOptions.SkipChangeTracking"/> keeps only
+/// the tenant and audit stamps. A loader that must hold to every rule a <c>Supply.Create(…)</c> asks builds its rows
+/// with <c>Supply.New(…)</c> and calls <c>Save()</c> on each inside one <c>Db.Transaction</c>, or uses
+/// <c>Supply.Import(…)</c>.
+/// </para>
 /// </remarks>
 public static class BulkInsertExtensions
 {
