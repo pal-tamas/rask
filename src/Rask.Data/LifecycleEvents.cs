@@ -43,6 +43,14 @@ public static class LifecycleEvents
         ByAggregate[aggregate] = new Lifecycle(created, create, updated, update, deleted, delete);
     }
 
+    /// <summary>The aggregate whose lifecycle event <paramref name="eventType" /> is, or null for any other event.</summary>
+    /// <param name="eventType">An event type.</param>
+    public static Type? AggregateOf(Type eventType)
+    {
+        ArgumentNullException.ThrowIfNull(eventType);
+        return ByAggregate.FirstOrDefault(pair => pair.Value.Created == eventType || pair.Value.Updated == eventType || pair.Value.Deleted == eventType).Key;
+    }
+
     /// <summary>The lifecycle of <paramref name="aggregate" />, or null when none is generated for it.</summary>
     internal static Lifecycle? Of(Type aggregate) => ByAggregate.TryGetValue(aggregate, out var lifecycle) ? lifecycle : null;
 

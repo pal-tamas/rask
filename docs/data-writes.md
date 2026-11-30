@@ -167,7 +167,7 @@ own](jobs.md#what-still-sweeps-on-its-own).
   `b.Prune(d => d.DeletedAt < Clock.Now - 90.Days)` clears only what was retired long enough ago, and
   `b.Prune(d => d.SavedAt < cutoff)` would remove live rows too.
 - **What one statement cannot keep, the boot refuses**: an aggregate — or a child a cascade deletes — that declares
-  `ValidateDelete()`, `OnDelete()` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
+  `ValidateDelete()`, a heard `XDeleted` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
   to loading each row through `X.Delete(id)`: a rule that may refuse a row makes the delete a decision of the domain's,
   which a [job](jobs.md) of your own that calls `X.Delete(id)` words better, and a prune that loaded every row would
   cost what its one line does not read as.

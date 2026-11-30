@@ -131,7 +131,7 @@ public sealed class RetiredHandlerCodeFixProvider : RaskCodeFixProvider<TypeDecl
     // `private readonly IMailer _mail = mail;` over a primary constructor.
     private static bool IsPrimaryCapture(VariableDeclaratorSyntax variable, List<ParameterSyntax> parameters) =>
         variable.Initializer?.Value is IdentifierNameSyntax { Identifier.ValueText: var from } &&
-        parameters.Exists(p => p.Identifier.ValueText == from);
+        parameters.Exists(p => string.Equals(p.Identifier.ValueText, from, System.StringComparison.Ordinal));
 
     private static ClassDeclarationSyntax? Static(TypeDeclarationSyntax node)
     {

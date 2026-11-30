@@ -156,9 +156,9 @@ public sealed partial class Product
 }
 ```
 
-- **`static Task On(OrderPlaced e)`** is a durable handler, exactly as a handler class would be: an outbox row in the
-  transaction that placed the order, run from there after the commit, retried alone. No class, no registration, and
-  it stays private ([a handler on the aggregate](../outbox.md#a-handler-on-the-aggregate)). The build checks its shape
+- **`static Task On(OrderPlaced e)`** is a durable handler: an outbox row in the transaction that placed the order, run
+  from there after the commit, retried alone. No class, no registration, and it stays private
+  ([a handler on the aggregate](../outbox.md#a-handler-on-the-aggregate)). The build checks its shape
   ([RASK179](../diagnostics.md#rask179)).
 - **It runs in a transaction of its own**, never the order's: one aggregate per transaction, and the event is how a
   change reaches the next one ([the transaction boundary](../domain.md#the-transaction-boundary)).
@@ -170,14 +170,15 @@ public sealed partial class Product
 
 ## 4. The receipt: a durable handler
 
-Queuing a receipt changes no aggregate, so it is a handler class, `Features/Orders/OrderPlacedHandler.cs`:
+Queuing a receipt changes no aggregate, so its handler sits on a static class, `Features/Orders/OrderPlacedHandler.cs`,
+taking the services it needs as parameters:
 
 ```csharp
 namespace Shop.Features.Orders;
 
-public sealed partial class OrderPlacedHandler(ILogger<OrderPlacedHandler> logger) : IDurableHandler<OrderPlaced>
+public static partial class OrderPlacedHandler
 {
-    public async Task Handle(OrderPlaced e)
+    static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
     {
         Placed(logger, e.Order);
         await Jobs.Enqueue(new SendOrderReceipt(e.Order));
@@ -190,10 +191,10 @@ public sealed partial class OrderPlacedHandler(ILogger<OrderPlacedHandler> logge
 
 An event can have any number of handlers, and **each chooses** how it is run:
 
-- `IEventHandler<OrderPlaced>` runs in memory straight after the commit — fast, but gone if the process dies at that
-  moment. That suits a cache or a dashboard counter.
-- `IDurableHandler<OrderPlaced>` — and an aggregate's `On` — gets its own outbox row in the order's transaction, and
-  runs from there after the commit, retried until it succeeds. That suits stock and receipts.
+- A `static Task On(OrderPlaced e, …)` — on an aggregate or a static class — gets its own outbox row in the order's
+  transaction, and runs from there after the commit, retried until it succeeds. That suits stock and receipts.
+- `[Immediate]` on it runs it in memory straight after the commit — fast, but gone if the process dies at that moment.
+  That suits a cache or a dashboard counter.
 
 The log line is a `[LoggerMessage]` method, .NET's own way to log without formatting a message nobody reads (CA1848
 asks for it over `logger.LogInformation(…)`).
@@ -206,8 +207,8 @@ side as an idempotency key.
 
 > **Outbox or job?** Both end in a background worker. The outbox delivers what is *derived from* a transaction (the
 > order committed, so take its stock), and [jobs](04-background-jobs.md) run what you *schedule* or what is long (send
-> this receipt, rebuild that report). A handler on the aggregate that runs long becomes a job with one line in its
-> `Configure`: `b.Job<OrderPlaced>()` ([an aggregate's handler as a job](../jobs.md#an-aggregates-handler-as-a-job)).
+> this receipt, rebuild that report). A handler that runs long becomes a job with one attribute:
+> `[Job(Lane = "stock")]` ([an event handler as a job](../jobs.md#an-event-handler-as-a-job)).
 
 ## 5. Prove it
 

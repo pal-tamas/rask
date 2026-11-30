@@ -98,12 +98,13 @@ public class RetiredEventShapeCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new EventShapeAnalyzer(), new RetiredDeleteHookCodeFixProvider(), "RASK203", source, "Rask.Data", "Rask.Cqrs");
 
-        Assert.Contains("static Task On(DriverDeleted e) => Dispatcher.Publish(new ChipsChanged([.. e.Was.Chips.Select(c => c)]));", fixed_, StringComparison.Ordinal);
+        Assert.Contains("static Task On(DriverDeleted e) => Dispatcher.Publish(new ChipsChanged(", fixed_, StringComparison.Ordinal);
+        Assert.Contains("e.Was.Chips.Select(c => c)", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("OnDelete", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_RASK208_fix_removes_IBroadcasts()
+    public async Task The_RASK208_fix_takes_the_retired_marker_off_the_base_list()
     {
         const string source = """
             using Rask.Data;

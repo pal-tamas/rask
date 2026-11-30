@@ -228,6 +228,28 @@ public static class CqrsRegistry
         }
     }
 
+    /// <summary>
+    ///     Every handler of every event the loaded assemblies registered — durable, job, immediate and page — for the
+    ///     dashboard's event catalogue.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static IReadOnlyList<EventSubscriber> Subscribers()
+    {
+        List<EventSubscriber> all;
+        lock (_lock)
+        {
+            all =
+            [
+                .. _durableGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(
+                    i.Type, i.Invoker.Handler, _jobs.ContainsKey((i.Invoker.Handler, i.Type)) ? "job" : "durable", DurableNameOf(i.Invoker.Handler, i.Type))),
+                .. _immediateGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(i.Type, i.Invoker.Handler, "immediate", null)),
+            ];
+        }
+
+        all.AddRange(LiveEvents.All().Select(static l => new EventSubscriber(l.Event, l.Component, "page", null)));
+        return [.. all.OrderBy(static s => NameOf(s.Event), StringComparer.Ordinal).ThenBy(static s => NameOf(s.Handler), StringComparer.Ordinal)];
+    }
+
     /// <summary>The <see cref="ImmediateAttribute" /> handlers of <paramref name="eventType" />, none when it has none.</summary>
     internal static EventInvoker[] ImmediateHandlersOf(Type eventType) =>
         _immediate.TryGetValue(eventType, out var handlers) ? handlers : [];

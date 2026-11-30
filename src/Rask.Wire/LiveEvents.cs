@@ -22,6 +22,10 @@ internal static class LiveEvents
     /// <summary>Whether any component of the app handles an event: false, and mounting one asks nothing more.</summary>
     internal static bool Any => _byComponent.Count > 0;
 
+    /// <summary>Every component of the app and each event it handles.</summary>
+    internal static IEnumerable<(Type Component, Type Event)> All() =>
+        _byComponent.SelectMany(static pair => pair.Value.Select(listener => (pair.Key, listener.Event)));
+
     /// <summary>Whether a component of the app handles <paramref name="eventType" />.</summary>
     internal static bool Handles(Type eventType) => _events.Contains(eventType);
 

@@ -177,30 +177,25 @@ The column is nullable and every existing row leaves it empty, so adding it rewr
 index is filtered to rows that carry a key, so it starts empty, and on SQLite and PostgreSQL the build is one
 pass over the table. Until the migration runs, the processor logs exactly that command.
 
-### An aggregate's handler as a job
+### An event handler as a job
 
-An aggregate's [`static Task On(E e)`](outbox.md#a-handler-on-the-aggregate) runs where the outbox runs it, right
-after the commit. When it runs long — a file import, a pull from a partner — or one tenant's must run one at a time,
-declare it a job in the aggregate's `Configure`:
+A [`static Task On(E e)`](outbox.md#one-event-one-way-to-hear-it) runs where the outbox runs it, right after the commit.
+One that runs long — an import, a pull from a partner — or that one lane must run one at a time says `[Job(…)]`:
 
 ```csharp
-public sealed partial class QueuedFile : Aggregate<int>, IBelongsTo<Tenant>
+public static class Loads
 {
-    static Task On(FileQueued e) => QueuedFile.Update(e.File, f => f.Load());
-
-    public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
-        b.Job<FileQueued>().InTenantLane("loads").UnlessWaiting(e => e.File.ToString());
+    [Job(Lane = "loads", TenantLane = true, UnlessWaiting = nameof(FileQueued.File))]
+    static Task On(FileQueued e, ILoader loader, CancellationToken ct) => loader.Load(e.File, ct);
 }
 ```
 
-- The outbox's row for the handler then only **enqueues a job**, and the job runs `On` — with everything a job has:
-  its lane, its lease renewed while it runs (so a long one is never picked up twice), a dead letter when its host
-  died on its last attempt, the dashboard's Retry.
-- The steps are the enqueue's, read off the event: **`.InTenantLane(lane?)`** — the lane of the tenant the event was
-  raised for — or **`.InLane(e => …)`**, and **`.UnlessWaiting(e => key)`**: a second event for work that already
-  waits enqueues nothing. The key is the handler's own, so two aggregates' handlers never share one.
-- Without the step the handler is not a job, and `b.Job<E>()` for an event the aggregate has no `On` for is
-  [RASK189](diagnostics.md#rask189). The job runs as the tenant and user the event was raised for, as the handler would.
+- The outbox's row only **enqueues** the job; the job runs the handler, with a job's lease, progress, retries and dead
+  letter. A handler without the attribute is not a job.
+- **`Lane`** names the lane it runs in, one at a time with the lane's other jobs; **`TenantLane`** makes it the lane of
+  the tenant the event was raised for; **`LaneOf = nameof(E.Member)`** reads the lane off the event.
+- **`UnlessWaiting = nameof(E.Member)`** enqueues nothing while work of the same key already waits in its lane.
+- **`Uninterruptible`** makes `rask deploy` wait for a running one before it stops the version running it.
 
 ### Pruning old rows
 
@@ -230,7 +225,7 @@ app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedMail"].Keep = 60.Days));
 or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:Every` (`00:30:00`) and `…:Off`
 (`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
 are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
-deletes, what it refuses at boot (`ValidateDelete()`, `OnDelete()`, `LockedBy`) and what it does to a soft-deleted
+deletes, what it refuses at boot (`ValidateDelete()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
 aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
 
 ### Rask's own retention
@@ -431,7 +426,7 @@ could only say words nobody else saw. Now the job's row carries its title and it
   storage). Lately ended means the last day, the newest ten. A job they saw running that ends is announced politely to
   a screen reader: *Import of prices.csv is done.*
 - **`WorkReported` is an ordinary event** — `(Id, Title, Progress, Done, Of, State, At)` with `WorkState` `Running`,
-  `Done`, `Failed` or `Stopped` — so an `IEventHandler<WorkReported>` can mail "your import is done". Who it is for
+  `Done`, `Failed` or `Stopped` — so a `static Task On(WorkReported e, …)` can mail "your import is done". Who it is for
   travels with it and never across the wire. A board of your own reads the count from a lane: `LaneJob.Progress`,
   `.Done` and `.Of`.
 - **In a test**, `Jobs.Fake()` runs a noticed job as the processor would: it publishes running, its latest report and

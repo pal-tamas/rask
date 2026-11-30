@@ -9,7 +9,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
   `Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
   (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IHasForm` (or `IHasCreateForm` / `IHasUpdateForm`), `IDeletable` or `ISoftDeletes`,
-  `IBelongsTo<Tenant>`, `IBroadcasts`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
+  `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with

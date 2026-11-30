@@ -40,7 +40,7 @@ public sealed class RetiredDeleteHookCodeFixProvider : RaskCodeFixProvider<Metho
             return document;
         }
 
-        var published = Raises(node).Select(raised => (ExpressionSyntax)Was(raised, aggregate, model, cancellationToken)).ToList();
+        var published = Raises(node).Select(raised => Was(raised, aggregate, model, cancellationToken)).ToList();
         var deleted = SyntaxFactory.ParseTypeName(aggregate.Name + "Deleted");
         var on = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName("Task"), "On")
             .WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.StaticKeyword)))
@@ -56,22 +56,27 @@ public sealed class RetiredDeleteHookCodeFixProvider : RaskCodeFixProvider<Metho
         return await ReplaceNodeAsync(document, node, replacement, cancellationToken).ConfigureAwait(false);
     }
 
-    private static ExpressionSyntax Publish(ExpressionSyntax e) =>
+    private static InvocationExpressionSyntax Publish(ExpressionSyntax e) =>
         SyntaxFactory.InvocationExpression(SyntaxFactory.ParseExpression("Dispatcher.Publish"),
             SyntaxFactory.ArgumentList(SyntaxFactory.SingletonSeparatedList(SyntaxFactory.Argument(e))));
 
     // The events the hook raises, in order.
-    private static ExpressionSyntax[] Raises(MethodDeclarationSyntax node) =>
-        node.ExpressionBody is { Expression: var expression }
-            ? Raised(expression) is { } one ? [one] : []
-            : [.. node.Body?.Statements.Select(Raise).OfType<ExpressionSyntax>() ?? []];
+    private static ExpressionSyntax[] Raises(MethodDeclarationSyntax node)
+    {
+        if (node.ExpressionBody is { Expression: var expression })
+        {
+            return Raised(expression) is { } one ? [one] : [];
+        }
+
+        return [.. node.Body?.Statements.Select(Raise).OfType<ExpressionSyntax>() ?? []];
+    }
 
     private static ExpressionSyntax? Raise(StatementSyntax statement) =>
         statement is ExpressionStatementSyntax { Expression: var expression } ? Raised(expression) : null;
 
     private static ExpressionSyntax? Raised(ExpressionSyntax expression) =>
-        expression is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Raise" }, ArgumentList.Arguments: [var argument] }
-            ? argument.Expression
+        expression is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Raise" }, ArgumentList.Arguments: { Count: 1 } arguments }
+            ? arguments[0].Expression
             : null;
 
     private static bool DeclaredOn(INamedTypeSymbol aggregate, IPropertySymbol property)
@@ -88,7 +93,7 @@ public sealed class RetiredDeleteHookCodeFixProvider : RaskCodeFixProvider<Metho
     }
 
     // The aggregate's own members, read off the row as it was: Chips → e.Was.Chips, Id → e.Id.
-    private static SyntaxNode Was(ExpressionSyntax raised, INamedTypeSymbol aggregate, SemanticModel model, CancellationToken cancellationToken)
+    private static ExpressionSyntax Was(ExpressionSyntax raised, INamedTypeSymbol aggregate, SemanticModel model, CancellationToken cancellationToken)
     {
         var own = raised.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Where(id => id.Parent is not MemberAccessExpressionSyntax access || access.Expression == id)
@@ -96,6 +101,6 @@ public sealed class RetiredDeleteHookCodeFixProvider : RaskCodeFixProvider<Metho
                          DeclaredOn(aggregate, property))
             .ToList();
         return raised.ReplaceNodes(own, static (id, _) => SyntaxFactory.ParseExpression(
-            id.Identifier.ValueText == "Id" ? "e.Id" : "e.Was." + id.Identifier.ValueText).WithTriviaFrom(id));
+            string.Equals(id.Identifier.ValueText, "Id", System.StringComparison.Ordinal) ? "e.Id" : "e.Was." + id.Identifier.ValueText).WithTriviaFrom(id));
     }
 }

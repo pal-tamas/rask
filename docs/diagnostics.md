@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK201, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK205, RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -201,16 +201,14 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK176](#rask176) | Error | A password is sent back |
 | [RASK177](#rask177) | Info | Code written for one database |
 | [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
-| [RASK179](#rask179) | Error | An aggregate's `On` is not an event handler |
+| [RASK179](#rask179) | Error | An `On` is not an event handler |
 | [RASK180](#rask180) | Error | Children are changed outside their aggregate |
 | [RASK184](#rask184) | Info | An aggregate refuses with an exception no form can show |
 | [RASK185](#rask185) | Info | An aggregate is loaded outside the transaction that changes it |
 | [RASK186](#rask186) | Info | An update runs an operation that has a generated entry |
 | [RASK187](#rask187) | Info | A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows |
 | [RASK188](#rask188) | Info | An operation gets no Form.For, as one of its parameters is no field a form holds |
-| [RASK189](#rask189) | Warning | A job is declared for an event the aggregate does not handle |
-| [RASK190](#rask190) | Error | An aggregate's `OnDelete` is not a delete hook |
-| [RASK191](#rask191) | Error | An aggregate's event handler cannot be registered |
+| [RASK191](#rask191) | Error | An event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
@@ -221,6 +219,11 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
+| [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
+| [RASK203](#rask203) | Error | `OnDelete()` is retired |
+| [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
+| [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
+| [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
@@ -229,7 +232,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK091, RASK100, RASK102, RASK170 and RASK174, the islands build's
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
+RASK190, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -4120,27 +4124,30 @@ counts them by key — and a write in a method the work calls, which the analyze
 
 ## RASK179
 
-**An aggregate's `On` is not an event handler** · Error
+**An `On` is not an event handler** · Error
 
-A method named `On` on an aggregate is its [durable handler](outbox.md#a-handler-on-the-aggregate) of the event
-it takes: Rask stores an outbox row for it in the transaction that raised the event and runs it from there, in a
-transaction of its own. So it has one shape — `static`, returning `Task`, taking one parameter whose type is an
-`IEvent`:
+A method named `On` is how an event is heard ([domain events](domain.md#domain-events)). On an aggregate or a static class
+it is `static`, returns `Task`, and takes the event first; any parameters after it are services, resolved per call, and
+a `CancellationToken`. On a component it is an instance `On(E e)` returning `void` or `Task`.
 
 ```csharp
-Task On(DriverChipsChanged e) => …;              // ✗ RASK179: is not static
-static void On(DriverChipsChanged e) { … }       // ✗ RASK179: returns 'void', not Task
-static Task On(string code) => …;                // ✗ RASK179: takes 'string', which is not an IEvent
-static Task On(DriverChipsChanged e) => Fueling.UpdateEach(…);   // ✓
+Task On(DriverChipsChanged e) => …;                          // ✗ RASK179: is not static
+static void On(DriverChipsChanged e) { … }                   // ✗ RASK179: returns 'void', not Task
+static Task On(string code) => …;                            // ✗ RASK179: takes 'string', which is not an IEvent
+static Task On(DriverChipsChanged e, int n) => …;            // ✗ RASK179: takes 'int' after the event, which no service is
+[Immediate, Job] static Task On(DriverChipsChanged e) => …;  // ✗ RASK179: is both [Immediate] and [Job]
+static Task On(DriverChipsChanged e, IMatcher m) => m.Rematch(e.Driver);   // ✓
 ```
 
-It is static because no aggregate is loaded when it runs: it loads — or updates — the ones the event names.
+It is static because nothing is loaded when it runs: it loads — or updates — what the event names.
 
 It answers `Task` even when its body is one write that answers more — `=> Fueling.UpdateEach(…)` is a `Task<int>` —
 so CA1859 ("use the concrete return type") would ask for the very return type this rule refuses. Rask's analyzers
 suppress CA1859 on a handler of exactly this shape (`RASKSUP003`), and on nothing else.
 
-**Fix:** give it that shape, or name a method that is not an event handler something else. An `On(…)` that takes no event and answers no `Task` — a factory `static Firkin On(string shelf, …)` — is not taken for a handler.
+**Fix:** give it that shape, or name a method that is not an event handler something else. An `On(…)` on an aggregate
+that takes no event and answers no `Task` — a factory `static Firkin On(string shelf, …)` — is not taken for a handler,
+nor is an `On` of anything but an event on a static class or a component.
 
 ## RASK180
 
@@ -4314,45 +4321,13 @@ public void Resize(TankSize size) { … }        // ✓ a field held as its int,
 
 **Fix:** take a value object of what the parameter means, or a value; the operation's entry is generated either way.
 
-## RASK189
-
-**A job is declared for an event the aggregate does not handle** · Warning
-
-[`b.Job<E>()`](jobs.md#an-aggregates-handler-as-a-job) in an aggregate's `Configure` runs the aggregate's own
-`static Task On(E e)` as a job. With no such `On`, nothing ever enqueues that job: the line says something that never
-happens.
-
-```csharp
-public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
-    b.Job<FileQueued>().InTenantLane("loads");    // ⚠ RASK189 — QueuedFile has no On(FileQueued)
-```
-
-**Fix:** declare `static Task On(FileQueued e)` on the aggregate, or remove the line.
-
-## RASK190
-
-**An aggregate's `OnDelete` is not a delete hook** · Error
-
-A method named `OnDelete` on an aggregate is what every save that deletes it calls, so the events it raises go out with
-the delete ([what a delete raises](domain.md#what-a-delete-raises-ondelete)). It has one shape: `private void
-OnDelete()` — an instance method, no parameters, private (a public method of an aggregate is an operation of its own) —
-on a non-generic aggregate declared in a namespace. Rask reaches it through an `[UnsafeAccessor]`, so the aggregate
-needs no `partial`.
-
-```csharp
-public void OnDelete() => Raise(…);            // ✗ RASK190: is not private
-private void OnDelete() => Raise(…);           // ✓
-```
-
-**Fix:** give it that shape, or name the method something else.
-
 ## RASK191
 
-**An aggregate's event handler cannot be registered** · Error
+**An event handler cannot be registered** · Error
 
-Rask registers an aggregate's `static Task On(E e)` from a `file` class beside it, reaching the method through an
-`[UnsafeAccessor]`, which is what lets it stay private — the aggregate needs no `partial`. That needs a non-generic
-aggregate declared directly in a namespace.
+Rask registers an `On(E e)` from a `file` class beside its type, reaching the method through an `[UnsafeAccessor]`,
+which is what lets it stay private — nothing needs `partial`. That needs a non-generic type declared directly in a
+namespace.
 
 ```csharp
 public sealed class Fleet
@@ -4733,6 +4708,86 @@ public sealed class Table : Aggregate<TableId>
 **Fix:** declare it `{ get; } = [];` (**quick-fix available**: it writes `= []` in place of the initializer, or after
 `{ get; }` with `partial` taken off; **Fix all** does a document, a project or the solution).
 
+## RASK202
+
+**A type takes the name of an aggregate's lifecycle event** · Info
+
+Rask generates `XCreated(XId Id)`, `XUpdated(XId Id, Changes<X> Changed)` and `XDeleted(XId Id, XRead Was)` beside every
+aggregate `X` ([domain events](domain.md#domain-events)). A type the app declares under one of those names in the same
+namespace keeps it, and that lifecycle event is not generated — so no save raises it, and the app's own type is raised
+only where the app raises it.
+
+**Fix:** rename the app's type, or keep it knowingly.
+
+## RASK203
+
+**`OnDelete()` is retired** · Error
+
+Every save that deletes an aggregate raises its generated `XDeleted`, carrying its row as it was (`e.Was`), stored and
+published with the delete — so there is no hook to write. What `OnDelete()` raised is said by a handler of the delete:
+
+```csharp
+private void OnDelete() => Raise(new DriverChipsChanged([.. Chips.Select(c => c.Code)]));          // ✗ RASK203
+static Task On(DriverDeleted e) => Dispatcher.Publish(new DriverChipsChanged([.. e.Was.Chips.Select(c => c.Code)]));   // ✓
+```
+
+Better still, the handler of `DriverChipsChanged` hears `DriverDeleted` itself.
+
+**Fix:** **quick-fix available** for a hook that only raises: it writes `static Task On(XDeleted e)` publishing what the
+hook raised, reading the aggregate's members off `e.Was` and its id off `e.Id`.
+
+## RASK204
+
+**`IEventHandler` and `IDurableHandler` are retired** · Error
+
+There is one way to hear an event: `static Task On(E e, …services)` on the aggregate it changes or on a static class —
+durable, through the outbox, by default; `[Immediate]` for in-memory work after the commit; `[Job(…)]` for long work —
+and on a component an instance `On(E e)`, heard on every open page that has it mounted.
+
+```csharp
+public sealed class SendReceipt(IMailer mail) : IDurableHandler<OrderPlaced>       // ✗ RASK204
+{
+    public Task Handle(OrderPlaced e) => mail.Send(e.Order);
+}
+
+public static class SendReceipt                                                     // ✓
+{
+    static Task On(OrderPlaced e, IMailer mail) => mail.Send(e.Order);
+}
+```
+
+**Fix:** **quick-fix available**: a component's `Handle` becomes `On`; a class that holds only its constructor, the
+fields it fills and its `Handle` methods becomes a static class whose `On` takes the services its body uses
+(`[Immediate]` for a former `IEventHandler`). A durable handler's stored name stays `{Type}:{Event}`, so rows written
+under the class still find it.
+
+## RASK205
+
+**An event handler changes another aggregate itself** · Error
+
+An `On(E)` changes at most its own aggregate; another one is changed by its own operation's entry, which loads it, asks
+its rules and saves it alone, in its own transaction.
+
+```csharp
+static async Task On(SupplyClosed e, …)
+{
+    var tank = await Tank.Find(e.Tank);
+    tank.Refill(e.Quantity);                         // ✗ RASK205
+}
+static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
+```
+
+**Fix:** call the other aggregate's entry, or move the handler onto that aggregate.
+
+## RASK208
+
+**`IBroadcasts` is retired** · Warning
+
+A save announces itself to every page whose live query reads the aggregate it wrote, and to nothing when no page does
+([staying fresh](query.md#staying-fresh)), so there is nothing to declare.
+
+**Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
+
 ## RASK210
 
 **An event in `events.manifest` is gone, and its rows may still wait** · Warning
@@ -4760,9 +4815,9 @@ Tank.FuelingsToNumber        ⚠ RASK210 — no event is stored as 'Tank.Fueling
 [Event("Tank.FuelingsToNumber")]
 public sealed record FuelingsToNumber : IEvent;                 // retired: drains what still waits
 
-public sealed class DrainFuelingsToNumber : IDurableHandler<FuelingsToNumber>
+public static class DrainFuelingsToNumber
 {
-    public Task Handle(FuelingsToNumber e) => Task.CompletedTask;
+    static Task On(FuelingsToNumber e) => Task.CompletedTask;
 }
 ```
 
