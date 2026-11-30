@@ -3183,9 +3183,10 @@ public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1
 
 **An aggregate stores a bare value where a value object would hold its rules** · Info (Warning under `<RaskStrict>`) · quick-fix
 
-A public property of an aggregate or entity typed `string`, a number, `DateTime`, `DateTimeOffset`, `DateOnly`,
-`TimeOnly` or `Guid` (nullable or not) holds whatever it is given, and every place that sets it has to remember the
-rules. A value object declared from a [base record](domain.md#declared-from-a-base-record) checks them as it is made,
+A public property of an aggregate or entity typed `string`, a number, `DateOnly`, `TimeOnly` or `Guid` (nullable or
+not) holds whatever it is given, and every place that sets it has to remember the rules. A `DateTime` or
+`DateTimeOffset` is [RASK147](#rask147)'s instead — one report, one fix, a `Moment` or a `Day` — wherever the app has
+`Rask.Values` to hold it; only a project without them gets RASK130 for one. A value object declared from a [base record](domain.md#declared-from-a-base-record) checks them as it is made,
 gives its column its length and a bound input its `maxlength`. The framework's own members (`Id`, `Version`,
 `CreatedAt`, `UpdatedAt`, `DeletedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
 value object, a collection, or a property computed from others.
