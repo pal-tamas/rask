@@ -14,7 +14,7 @@ public sealed class TenantReferenceContext(DbContextOptions<TenantReferenceConte
 public sealed class TenantReferencesReadModelTests : IAsyncLifetime
 {
     private readonly SqliteConnection _keeper = new($"Data Source=rask-tenant-read-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
-    private TestDatabase<TenantReferenceContext> _database = null!;
+    private TestDatabase<TenantReferenceContext> _database;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

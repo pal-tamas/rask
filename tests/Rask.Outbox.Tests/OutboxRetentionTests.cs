@@ -16,7 +16,7 @@ public sealed class OutboxRetentionTests : IDisposable
 {
     private readonly InMemorySqlite _db = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
-    private ServiceProvider _provider = null!;
+    private ServiceProvider? _provider;
 
     [Fact]
     public async Task Published_messages_older_than_the_retention_period_are_purged()
@@ -168,12 +168,12 @@ public sealed class OutboxRetentionTests : IDisposable
     // clock, so one explicit cycle per step is exactly what these tests mean.
     private Task RunCycleAsync()
     {
-        var processor = _provider.GetServices<IHostedService>().OfType<OutboxProcessor<OutboxDbContext>>().Single();
+        var processor = _provider!.GetServices<IHostedService>().OfType<OutboxProcessor<OutboxDbContext>>().Single();
         return processor.RunCycleAsync(CancellationToken.None);
     }
 
     private OutboxDbContext NewContext() =>
-        _provider.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
+        _provider!.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
 
     private async Task<List<OutboxMessage>> AllAsync()
     {

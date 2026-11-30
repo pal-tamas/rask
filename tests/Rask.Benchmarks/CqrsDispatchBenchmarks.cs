@@ -10,7 +10,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class CqrsDispatchBenchmarks
 {
-    private IDispatcher _dispatcher = null!;
+    private IDispatcher _dispatcher;
 
     [GlobalSetup]
     public void Setup()

@@ -16,7 +16,7 @@ namespace Rask.SQLite.EntityFrameworkCore.Tests;
 public sealed class RaskSqliteDbTransactionJoinTests : IAsyncLifetime
 {
     private readonly InMemorySqlite _database = new();
-    private ServiceProvider _app = null!;
+    private ServiceProvider _app;
 
     public async ValueTask InitializeAsync()
     {

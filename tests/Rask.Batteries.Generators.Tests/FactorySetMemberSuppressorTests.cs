@@ -31,17 +31,39 @@ public class FactorySetMemberSuppressorTests
 
         public sealed class Holder
         {
-            public ChipValidity Valid { get; private set; }
+            public ChipValidity Valid { get; set; }
+            public string Name { get; private set; }
+        }
+
+        public sealed class Money : ValueObject
+        {
+            public string Currency { get; private set; }
+            protected override System.Collections.Generic.IEnumerable<object?> EqualityComponents() { yield return Currency; }
+        }
+
+        public sealed class Route
+        {
+            public string Carrier { get; private set; }
+        }
+
+        public sealed class Delivery : Aggregate<int>
+        {
+            public Route Route { get; private set; }
+            public static Delivery Of(Route route) => new() { Route = route };
+        }
+
+        public sealed class Loose
+        {
+            public string Carrier { get; private set; }
         }
         """;
 
     [Fact]
-    public async Task An_aggregates_private_and_init_members_are_spared_CS8618_and_nothing_else_is()
+    public async Task Rask_domain_members_and_value_records_are_spared_CS8618_and_nothing_else_is()
     {
         var surviving = await SurvivingAsync(Chips);
 
-        Assert.Equal(["Note", "Plate", "Valid"], surviving.Select(static s => s.Member));
-        Assert.Equal(["Chip", "Reading", "Holder"], surviving.Select(static s => s.Type));
+        Assert.Equal(["Chip.Note", "Reading.Plate", "Holder.Name", "Loose.Carrier"], surviving.Select(static s => s.Type + "." + s.Member));
     }
 
     [Fact]

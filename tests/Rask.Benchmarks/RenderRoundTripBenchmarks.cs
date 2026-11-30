@@ -11,7 +11,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class RenderRoundTripBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [GlobalSetup]
     public void Setup() => _tree = BuildTree();

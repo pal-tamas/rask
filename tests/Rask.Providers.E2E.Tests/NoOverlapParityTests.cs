@@ -16,7 +16,7 @@ public sealed class ChipHold
 
     public int? DriverId { get; set; }
 
-    public HoldPeriod Period { get; set; } = null!;
+    public required HoldPeriod Period { get; set; }
 }
 
 /// <summary>A room booked by the hour: its ends are two columns, and a booking with no room is no room's.</summary>

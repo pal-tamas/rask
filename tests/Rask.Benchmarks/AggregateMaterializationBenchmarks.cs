@@ -10,8 +10,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class AggregateMaterializationBenchmarks
 {
-    private SqliteConnection _connection = null!;
-    private DbContextOptions<LedgerReadContext> _options = null!;
+    private SqliteConnection _connection;
+    private DbContextOptions<LedgerReadContext> _options;
 
     [Params(1000)]
     public int Rows { get; set; }

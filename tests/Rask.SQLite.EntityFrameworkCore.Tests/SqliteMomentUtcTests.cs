@@ -18,7 +18,7 @@ public sealed class Duty
 
     public string Code { get; set; } = "";
 
-    public DutyStart Start { get; set; } = null!;
+    public DutyStart Start { get; set; }
 }
 
 /// <summary>A shift's start as a Rask model maps a moment: Rask's own converted column.</summary>

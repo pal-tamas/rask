@@ -73,7 +73,7 @@ public sealed partial record Litres(int Value) : Integer(Value, Min: 100, Max: 5
 
 public sealed class TankForm
 {
-    public TankName Name { get; set; } = null!;   // must be given
+    public TankName Name { get; set; }            // must be given: the form starts it empty (no null!, RASK199)
     public Litres? Size { get; set; }             // may be left empty
 }
 

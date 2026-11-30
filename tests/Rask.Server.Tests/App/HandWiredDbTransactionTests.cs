@@ -15,7 +15,7 @@ namespace Rask.Server.Tests.App;
 public sealed class HandWiredDbTransactionTests : IAsyncLifetime
 {
     private readonly InMemorySqlite _database = new();
-    private ServiceProvider _app = null!;
+    private ServiceProvider _app;
 
     public async ValueTask InitializeAsync()
     {

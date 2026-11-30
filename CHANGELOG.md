@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **RASK199 reports every `= null!`, and RASKSUP004/RASK198 reach the value-object classes.** A value object that is
+  a class — derived from `ValueObject`, or a plain class an entity holds as a complex type — gets what an aggregate
+  got: CS8618 suppressed on its private/init members, its factories checked (RASK198). So does a property typed as one
+  of Rask's value records on any class (a form model's `public TankName Name { get; set; }`): the form starts it empty
+  and never submits it unset. Everywhere else in the app's own code `= null!` (or `= default!`) on a property or a
+  field is RASK199 too, with nothing suppressed, and the lightbulb says what is true instead: *Make it 'required'*
+  (where the setter is as visible as the type), *Make it nullable*, *Make it a positional record* (a plain holder of
+  data whose every `new X { … }` in the solution sets every member — they are rewritten to `new X(…)`), or on an
+  `…Options` class *Start it as ""* / *Start it as []*. A member every constructor sets, or a test's or benchmark's
+  setup sets (`IAsyncLifetime.InitializeAsync`, `[GlobalSetup]`, `[SetUp]`, `[TestInitialize]`), is told to drop it
+  (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
+  reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
+  **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
 - **No more `= null!` on an aggregate's or an entity's members: RASKSUP004, RASK198, RASK199.** A non-nullable
   reference-typed auto-property of an aggregate or an entity with a `private` or `init` setter is declared bare —
   `public ChipValidity Valid { get; private set; }` — since EF Core materializes it and the type's factories set it:

@@ -6,7 +6,7 @@ namespace Rask.SQLite.EntityFrameworkCore.Tests;
 /// <summary>What a shift's log says about it, kept whole in one JSON column.</summary>
 public sealed class DutyLog
 {
-    public DutyStart Opened { get; set; } = null!;
+    public DutyStart Opened { get; set; }
 
     public string Note { get; set; } = "";
 }

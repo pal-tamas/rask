@@ -95,9 +95,9 @@ public sealed class PumpNozzle
 {
     public Guid Id { get; set; }
 
-    public NozzleNumber Number { get; set; } = null!;
+    public NozzleNumber Number { get; set; }
 
-    public NozzleSent Sent { get; set; } = null!;
+    public NozzleSent Sent { get; set; }
 
     public bool Locked { get; set; }
 

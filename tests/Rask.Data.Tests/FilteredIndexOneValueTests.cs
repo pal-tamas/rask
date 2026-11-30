@@ -12,7 +12,7 @@ public sealed class NumberedSlip
 
     public Guid Id { get; set; }
 
-    public RigRank Number { get; set; } = null!;
+    public RigRank Number { get; set; }
 
     public RigRank? Previous { get; set; }
 

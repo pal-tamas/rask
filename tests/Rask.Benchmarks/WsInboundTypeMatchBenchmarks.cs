@@ -12,7 +12,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class WsInboundTypeMatchBenchmarks
 {
-    private JsonDocument _doc = null!;
+    private JsonDocument _doc;
     private JsonElement _type;
 
     [GlobalSetup]

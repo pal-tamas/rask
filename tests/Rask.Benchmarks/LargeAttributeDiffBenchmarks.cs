@@ -15,9 +15,9 @@ public partial class LargeAttributeDiffBenchmarks : global::Rask.Core.RaskMarkup
 {
     private readonly List<EditOp> _ops = new(64);
     private readonly FrameDiffer.DiffScratch _scratch = new();
-    private RenderFrame[] _after = null!;
+    private RenderFrame[] _after;
     private string _afterHtml = "";
-    private RenderFrame[] _before = null!;
+    private RenderFrame[] _before;
 
     [Params(10, 50)] public int AttrCount { get; set; }
 

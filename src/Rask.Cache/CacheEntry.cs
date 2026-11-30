@@ -64,7 +64,7 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     /// read plus the sliding window (<see cref="Never"/> when the entry never expires). Drives both the
     /// read-time freshness check and the purge sweep.
     /// </summary>
-    public Timestamp ExpiresAt { get; internal set; } = null!;
+    public Timestamp ExpiresAt { get; internal set; }
 
     /// <summary>The <see cref="ExpiresAt"/> of an entry that never expires: the last instant a <see cref="DateTime"/> holds, in UTC.</summary>
     public static Timestamp Never => Timestamp.At(DateTimeOffset.MaxValue);
