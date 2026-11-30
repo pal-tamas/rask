@@ -145,7 +145,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     {
         var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
         if (target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal)) ||
-            (!AggregateShape.IsAggregate(entity) && HoldsAsChild(target, entity)))
+            BelongsToShape.HoldsAsChild(target, entity))
         {
             return false;
         }
@@ -154,10 +154,6 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         return entity.GetMembers(navigation).All(m =>
             m is IPropertySymbol held && SymbolEqualityComparer.Default.Equals(NullableShape.Underlying(held.Type), target));
     }
-
-    private static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
-        GeneratedModelShape.Properties(target).Any(p =>
-            GeneratedModelShape.DescribeChild(target, p) is { } child && SymbolEqualityComparer.Default.Equals(child.ChildType, entity));
 
     private static bool IsOwnId(INamedTypeSymbol entity, INamedTypeSymbol target, string navigation) =>
         SymbolEqualityComparer.Default.Equals(entity, target) && string.Equals(navigation, entity.Name, StringComparison.Ordinal);

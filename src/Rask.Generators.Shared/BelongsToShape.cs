@@ -130,9 +130,14 @@ internal static class BelongsToShape
         declaration.AccessorList.Accessors[0] is { Body: null, ExpressionBody: null } get &&
         get.Keyword.IsKind(SyntaxKind.GetKeyword);
 
-    // A child the aggregate holds in a collection reaches it through that collection: the read face's way back.
-    private static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
-        !AggregateShape.IsAggregate(entity) &&
+    /// <summary>
+    ///     Whether <paramref name="target" /> holds <paramref name="entity" /> in a collection of children, which reaches it
+    ///     already: the read face's way back. Never an aggregate, which no collection holds as a child.
+    /// </summary>
+    /// <param name="target">The aggregate a reference names.</param>
+    /// <param name="entity">The entity holding the reference.</param>
+    /// <returns>Whether the entity is one of the target's children.</returns>
+    public static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
         GeneratedModelShape.Properties(target).Any(p =>
             GeneratedModelShape.DescribeChild(target, p) is { } child &&
             SymbolEqualityComparer.Default.Equals(child.ChildType, entity));
