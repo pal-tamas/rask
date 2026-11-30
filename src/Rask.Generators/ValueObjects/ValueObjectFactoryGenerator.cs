@@ -120,7 +120,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
     // A text that tidies itself: the record, or an app's own base between it and the framework's, overrides Normalize.
     private static bool DeclaresNormalize(INamedTypeSymbol type)
     {
-        for (var current = type; current is not null && !IsFrameworkBase(current); current = current.BaseType)
+        for (var current = type; current is not null && !IsRaskValueBase(current); current = current.BaseType)
         {
             if (current.GetMembers("Normalize").OfType<IMethodSymbol>().Any(static m => m is { IsOverride: true, Parameters.Length: 1 }))
             {
