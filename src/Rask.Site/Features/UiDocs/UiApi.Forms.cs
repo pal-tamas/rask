@@ -173,6 +173,7 @@ internal static partial class UiApi
                 "Ui.Choice<T> rows"),
             new("Empty", typeof(string), "What a search that matches nothing says. \"No results found\" when unset."),
             new("Clearable", typeof(bool?), "A button that clears the answer, shown while there is one."),
+            new("NoneMeansAll", typeof(bool?), "A filter whose empty answer is every row: \"All\" while nothing is picked, and a button that clears back to it. A Placeholder or Clearable of your own wins. Not Flux's."),
             new("Prefix", typeof(string), "Words that stay in the button before the chosen option: \"Compare to\"."),
             new("SelectedSuffix", typeof(string), "What follows the count once several are picked. \"selected\" when unset."),
             new("Clear", typeof(Ui.SelectClear?), "When a search empties itself: at every pick, or when the list closes."),

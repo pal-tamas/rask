@@ -64,6 +64,7 @@ internal static partial class UiApi
             new("Live", typeof(bool?), "Writes the model as soon as an answer is picked, not with the next action."),
             new("Variant", typeof(Ui.PillboxVariant?), "The pills alone, or an input among them. The pills when unset."),
             new("Placeholder", typeof(string), "Shown while nothing is picked."),
+            new("NoneMeansAll", typeof(bool?), "A filter whose empty answer is every row: \"All\" while nothing is picked. A Placeholder of your own wins. Not Flux's."),
             new("Label", typeof(string), "Draws a field around it, with this label and the error."),
             new("Description", typeof(string), "Help text between the label and the pillbox."),
             new("Size", typeof(Ui.PillboxSize?), "How tall it is while it holds one line of pills."),
