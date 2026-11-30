@@ -342,7 +342,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   `Rask.Auth` = that plus `IAuth` for components and component email bodies.
   Same `Rask.Auth` namespace and `AddRaskAuth`/`MapRaskAuth` either way — reference ONE (Rask.Auth contains Rask.Auth.Api).
   the wire contract (`AuthApi`, request/response records, `AuthResult`/`AuthError`) lives in `Rask.Wire`.
-  **ALWAYS ON** — quiet when the app declares no `User : Authenticatable`; there is no `c.Auth.Off()`. `Prune:Passkey` deletes a passkey whose (Guid-keyed) account is gone, daily at 03:00.
+  **ALWAYS ON** — quiet when the app declares no `User : Authenticatable`; there is no `c.Auth.Off()`. `Prune:Passkey` deletes a passkey whose account is gone (any key: Guid, typed id, string), daily at 03:00.
   **THE FIRST ACCOUNT TO REGISTER BECOMES `admin`**, the rest `user`, `/_rask` gated on it;
   single winner via a constant-PK row (auth_instance_claims, admin_user_id Guid);
   the FIRST registration alone needs the one-time token from the startup log (`o.RequireFirstRunToken = false` drops it).

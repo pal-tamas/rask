@@ -375,41 +375,13 @@ them until tagged releases begin.
 ### Changed
 - **Auth: `Prune:Passkey` deletes a passkey whose account is gone**, daily at 03:00 (`Rask:Jobs:Prune:Passkey:At|Off`):
   Rask's own account removal took them with it already, so this clears what an app's own `User.Delete(id)` or a hand-run
-  `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
-  `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
-  runs it; one keyed by a typed id or by text keeps its passkeys.
-- **BREAKING (pwa): The PWA is always on in a RaskApp — `c.Pwa.Off()` is gone.** `RaskAppOptions.Pwa` is a
-  `Settings<WebAppManifest>` (`c.Pwa.Configure(m => …)`); `Serve()` still leaves the manifest and the worker to the
-  browser app. **Migration:** delete any server `c.Pwa.Off()` line.
-- **BREAKING (ui): A RaskApp always applies the UI kit — `RaskAppOptions.Ui` and `c.Ui.Off()` are gone.** An `App`
-  that overrides `Shell`, or a host that registers its own `RaskDocument`, still writes its own document; the WASM host's
-  `c.Ui.Off()` is unchanged. **Migration:** delete any server `c.Ui.Off()` line.
-- **BREAKING (validation): Validation is always on in a RaskApp — `RaskAppOptions.Validation` and
-  `c.Validation.Off()` are gone.** The attribute pass and the discovered `AbstractValidator<T>` run on forms, dispatched
-  requests and endpoints; a form opts out with `Form.Model(m).AutoValidate(false)`, dispatch with
-  `Rask:Cqrs:ValidateRequests=false`, and `RaskApp` no longer writes `RaskValidation.AutoValidate`. **Migration:** delete
-  any `c.Validation.Off()` line; set `RaskValidation.AutoValidate = false` in `Program.cs` if every form should skip the pass.
-- **BREAKING (cqrs): The mediator is always on in a RaskApp — `RaskAppOptions.Cqrs` and `c.Cqrs.Off()` are gone.** The
-  dispatcher, the query cache and (under `Serve()`) remote dispatch are always wired; `Rask:Cqrs` still configures them.
-  The WebAssembly host's `host.Configure(c => c.Cqrs.Off())` is unchanged. **Migration:** delete any `c.Cqrs.Off()` line in
-  a server `Program.cs`; an app that used it to have no database says `c.Data.Off()`.
-- **BREAKING (api): The API battery is always on in a RaskApp — `c.Api.Off()` is gone.** `RaskAppOptions.Api` is a
-  `Settings<ApiOptions>` (`c.Api.Configure(o => …)`; `o.Controllers = false` and `o.NotFound = false` still narrow it).
-  **Migration:** delete any `c.Api.Off()` line.
-- **BREAKING (dashboard): The operator dashboard is always on in a RaskApp — `RaskAppOptions.Ops` and `c.Ops.Off()` are
-  gone.** It is configured under `Rask:Ops` as before, and its System page now lists each battery as *configured* or
-  *not configured*. **Migration:** delete any `c.Ops.Off()` line; gate the console with the `RaskDashboard` policy instead.
-- **BREAKING (snapshots): Snapshots are always on in a SQLite RaskApp — `c.Snapshots.Off()` and `On()` are gone.**
-  `RaskAppOptions.Snapshots` is a `Settings<SqliteSnapshotOptions>`. On PostgreSQL or SQL Server a configured snapshot
-  (`Rask:Snapshots`, `c.Snapshots.Configure`) no longer refuses the start: nothing is taken, and the dashboard lists
-  Snapshots as *not configured*. A Litestream replica URL there still refuses it. **Migration:** delete any
-  `c.Snapshots.Off()`/`On()` line.
-- **BREAKING (logging): The log store is always on in a RaskApp — `c.Logs.Off()` is gone — and keeps 30 days.**
-  `RaskAppOptions.Logs` is a `Settings<LogsOptions>` (`c.Logs.Configure(o => …)` and `Rask:Logs` read as before).
-  `LogsOptions.Retention` now defaults to **30 days** (was 14), with `MaxRows` still 100,000; the store keeps its own
-  hourly sweep (`logs.db` on SQLite is outside the app's model, so it is not a `b.Prune`). On PostgreSQL or SQL Server
-  `RaskAppDbContext` always maps `log_entries`. **Migration:** an app that said `c.Logs.Off()` deletes the line (on a
-  server database, add a migration for `log_entries`); set `Rask:Logs:Retention` to `14.00:00:00` to keep the old window.
+  `DELETE` left behind — for an account keyed by a `Guid`, a typed id or a string alike. It never compares the passkey's
+  `user_id` with the account's key column (on SQLite a `Guid` is upper-case text and a typed id lower-case; a text key and
+  a PostgreSQL `uuid` do not compare): before each batch it asks the accounts table for the keys the passkeys name, by
+  the key's own type, and deletes the passkeys of the ones that are not there. Built on a new prune overload whose
+  predicate is worked out before each batch, `b.Prune(async (db, ct) => …)`, beside one that reads another aggregate's
+  rows in the statement, `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))` — that one for a
+  reference stored the same way as the key it names.
 - **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
   a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
   `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning

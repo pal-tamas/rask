@@ -244,7 +244,7 @@ Most apps configure none of it:
 | `Prune:OutboxMessage` | a published message; a dead letter never | 7 days | daily at 03:00 |
 | `Prune:QueuedMail` | a sent mail; a dead letter never | 30 days | daily at 03:00 |
 | `Prune:Session` | a session that ended or expired | 1 day after that | every hour |
-| `Prune:Passkey` | a passkey whose account is gone (deleted by the app's own `User.Delete(id)` or by hand); users keyed by a plain `Guid` only | — | daily at 03:00 |
+| `Prune:Passkey` | a passkey whose account is gone (deleted by the app's own `User.Delete(id)` or by hand), whatever the account is keyed by | — | daily at 03:00 |
 | `Prune:CacheEntry` | an entry past its expiry | nothing past it | every 5 minutes |
 | `Prune:PushSubscriber` | a Web Push subscription past its expiry, or one the push service refused (404/410) | nothing past it | daily at 03:00 |
 | the log store's own sweep (not a prune; see below) | a log entry past its retention, then all but the newest `MaxRows` | 30 days, at most 100,000 rows (`Rask:Logs:Retention`, `MaxRows`) | every hour |

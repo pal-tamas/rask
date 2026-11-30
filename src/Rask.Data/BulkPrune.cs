@@ -36,16 +36,17 @@ internal static class BulkPrune
         where T : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(which);
-        return Batch<T>(_ => which, batchSize, cancellationToken);
+        return Batch<T>((_, _) => Task.FromResult(which), batchSize, cancellationToken);
     }
 
     /// <summary>
-    ///     Deletes at most <paramref name="batchSize" /> rows the predicate <paramref name="which" /> builds over the batch's
-    ///     own context matches, oldest key first — for a predicate that reads another table through that context.
+    ///     Deletes at most <paramref name="batchSize" /> rows the predicate <paramref name="which" /> works out over the
+    ///     batch's own context matches, oldest key first — for a predicate that reads another table through that context,
+    ///     in the batch's transaction and across every tenant.
     /// </summary>
     /// <returns>How many rows were deleted.</returns>
     internal static async Task<int> Batch<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
-        Func<DbContext, Expression<Func<T, bool>>> which, int batchSize, CancellationToken cancellationToken)
+        Func<DbContext, CancellationToken, Task<Expression<Func<T, bool>>>> which, int batchSize, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(which);
@@ -56,7 +57,8 @@ internal static class BulkPrune
         {
             var context = Db.CreateContext();
             await using var contextScope = context.ConfigureAwait(false);
-            var written = await Rows(context, which(context), batchSize).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var rows = await which(context, cancellationToken).ConfigureAwait(false);
+            var written = await Rows(context, rows, batchSize).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             BulkSetWrite.Written(context, context.Model.FindEntityType(typeof(T))!, written);
             return written;
         }, cancellationToken: cancellationToken).ConfigureAwait(false);

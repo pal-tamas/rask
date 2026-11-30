@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
     <Compile Include="..\Shared.DbCollection\SqliteFileGuard.cs" Link="SqliteFileGuard.cs"/>
+    <Compile Include="..\Shared.Prune\ServerProviders.cs" Link="ServerProviders.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -43,6 +44,9 @@
   <!-- Rask.Auth references Core with PrivateAssets="all", so the tests name it themselves to see
        IAuth/AuthResult. -->
   <ItemGroup>
+    <!-- Prune:Passkey's question, translated on the server providers with no server there (PasskeyOrphansTests). -->
+    <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
