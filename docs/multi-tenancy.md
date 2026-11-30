@@ -551,7 +551,42 @@ refuses the request, as for any claim that disagrees with it.
 ### With your own sign-in
 
 An app that signs its users in itself — a refresh-token cookie, a JWT — has no Rask session row to keep the
-choice on, so it says where the choice goes and Rask does the rest. Map the choice before `MapRask`:
+choice on. Rask keeps it in a cookie of its own, or hands it to you to write into your sign-in. Map the choice
+before `MapRask`.
+
+**Kept by Rask.** Say what names the sign-in — the session id, the refresh token's id — and write nothing:
+
+```csharp
+app.MapRaskTenantChoice(
+    find: (Guid id, HttpContext http) => Partners.Find(http, id),          // null: no such tenant (400)
+    configure: o => o.Cookie(signIn: user => user.FindFirst("sid")?.Value));
+```
+
+The choice goes into the `rask-tenant` cookie — protected by ASP.NET Data Protection, `HttpOnly`, `Secure`,
+`SameSite=Lax`, ending with the browser session — holding the tenant and a hash of the sign-in. On every request
+Rask's `IClaimsTransformation` reads it back as the `rask:tenant` claim (`Tenant.ClaimType`), so `Current.Tenant`
+answers it with nothing else to configure, while all of these still hold:
+
+| The cookie is read back only when | otherwise |
+|---|---|
+| it was written in the **same sign-in** (`o.Cookie`'s key) | a new sign-in, another device: no tenant chosen |
+| the user still holds `o.Role` and does not `o.BelongsToTenant` | taking the role away takes the tenant with it |
+| `find` still knows the tenant — asked once per request, only for somebody who may choose | a deleted tenant is no longer acted in |
+| nobody altered it | an altered cookie is ignored |
+
+Leaving deletes the cookie. `Current.MayChooseTenant` answers the same rules for the page that offers the choice —
+show the picker only when it is `true`. Rask's transformation runs every other `IClaimsTransformation` registered
+first; register yours **before** `AddRask`, or mapping with `o.Cookie` refuses to start. Mapping it in an app that
+signs in through Rask.Auth refuses to start too: Rask.Auth keeps the choice on its session.
+
+**Pages already open follow.** With `o.Cookie` — or `o.SignIn = user => …` beside an `onChosen` of your own — Rask
+remembers what each sign-in chose last, and a live page of the same sign-in in another tab acts in it from its
+**next event**: its `rask:tenant` claim is swapped and the page renders again, as with Rask.Auth. An
+`ISessionRevalidator` of yours that builds the principal afresh need not know about the choice — the tenant is put
+back on what it answers. The memory is the process's: on a server farm, another instance's open pages follow at
+their next reload.
+
+**Written by you.** An app that keeps the tenant in its own token passes `onChosen` instead:
 
 ```csharp
 // A cookie tied to the sign-in (read back by your scheme or a resolver)

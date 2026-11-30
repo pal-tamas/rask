@@ -182,6 +182,14 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
     }
 
+    // The app's tenant choice (MapRaskTenantChoice), which an open page follows; held like the revalidator.
+    private TenantChoices? _tenantChoices;
+
+    internal ITenantChoice? TenantChoice =>
+        (_tenantChoices ??= Services.GetService<TenantChoices>() ?? NoTenantChoices).Mapped;
+
+    private static readonly TenantChoices NoTenantChoices = new();
+
     // The app's tenant resolver's answer for this session (AddRaskTenant), or null when it registered none.
     private readonly Rask.Data.ResolvedTenant? _tenant;
     private readonly RouteState? _tenantRoute;

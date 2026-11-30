@@ -108,21 +108,33 @@ public static partial class RaskEndpointExtensions
     private static ValueTask RevalidateUserAsync(LiveSession session, CancellationToken ct)
     {
         var users = session.Users;
-        if (!users.IsSignedIn || EndedIfLapsed(session) || session.Revalidator is not { } revalidator)
+        if (!users.IsSignedIn || EndedIfLapsed(session))
         {
             return default;
         }
 
         var held = users.Current;
+        if (session.Revalidator is not { } revalidator)
+        {
+            // Nothing to ask about the sign-in, but its tenant choice may have moved on another of its pages.
+            TakeAnswer(session, held, Followed(session, held, held));
+            return default;
+        }
+
         var asked = Ask(revalidator, held, ct);
         if (!asked.IsCompletedSuccessfully)
         {
             return TakeLaterAsync(asked, session, held);
         }
 
-        TakeAnswer(session, held, asked.Result);
+        TakeAnswer(session, held, Followed(session, held, asked.Result));
         return default;
     }
+
+    // The answer in the tenant the session's sign-in chose last (MapRaskTenantChoice's SignIn), or the one `held` was in
+    // when it chose nothing since: a revalidator that builds its principal afresh knows nothing of a choice.
+    private static ClaimsPrincipal? Followed(LiveSession session, ClaimsPrincipal held, ClaimsPrincipal? fresh) =>
+        session.TenantChoice is { } choice ? choice.Follow(held, fresh) : fresh;
 
     // Ends the sign-in of a session whose principal has passed its own exp claim, as a revalidator's null would: true
     // when it did. A principal without one never lapses this way, and a check costs a comparison with the clock.
@@ -165,7 +177,7 @@ public static partial class RaskEndpointExtensions
     }
 
     private static async ValueTask TakeLaterAsync(ValueTask<ClaimsPrincipal?> asked, LiveSession session, ClaimsPrincipal held) =>
-        TakeAnswer(session, held, await asked.ConfigureAwait(false));
+        TakeAnswer(session, held, Followed(session, held, await asked.ConfigureAwait(false)));
 
     private static void TakeAnswer(LiveSession session, ClaimsPrincipal held, ClaimsPrincipal? fresh)
     {
@@ -296,9 +308,9 @@ public static partial class RaskEndpointExtensions
             return null;
         }
 
-        return session.Revalidator is { } revalidator
+        return Followed(session, user, session.Revalidator is { } revalidator
             ? AnswerAbout(user, await Ask(revalidator, user, ct).ConfigureAwait(false))
-            : user;
+            : user);
     }
 
     // The held credential's link on the handler chain: behind the dispatch that was running as it arrived, and
