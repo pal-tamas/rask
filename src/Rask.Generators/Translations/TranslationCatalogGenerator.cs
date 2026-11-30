@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using Rask.Generators.Shared;
 
 namespace Rask.Generators.Translations;
 
@@ -792,7 +793,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
             foreach (var key in catalog.Order)
             {
                 sb.AppendLine($"                        case global::Rask.Core.Globalization.RaskString.{key}:");
-                sb.AppendLine($"                            return {Literal(catalog.Entries[key].Value)};");
+                sb.AppendLine($"                            return {CodeText.Literal(catalog.Entries[key].Value)};");
             }
 
             sb.AppendLine("                    }");
@@ -1013,14 +1014,14 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
             {
                 if (localised.Forms.TryGetValue(categories[c], out var form))
                 {
-                    sb.AppendLine($"{pad}            {c} => {Literal(MessageParser.Parse(form).Format)},");
+                    sb.AppendLine($"{pad}            {c} => {CodeText.Literal(MessageParser.Parse(form).Format)},");
                 }
             }
 
             // The residual form is guaranteed present by ValidatePlural, so an unmatched category
             // still has text — and it is the language's own residual rather than a hardcoded "other".
             var residual = PluralRules.ResidualFor(catalog.CultureTag)!;
-            sb.AppendLine($"{pad}            _ => {Literal(MessageParser.Parse(localised.Forms[residual]).Format)},");
+            sb.AppendLine($"{pad}            _ => {CodeText.Literal(MessageParser.Parse(localised.Forms[residual]).Format)},");
             sb.AppendLine($"{pad}        }},");
         }
         sb.AppendLine($"{pad}    return string.Format(");
@@ -1048,7 +1049,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         var message = parsed[key];
         var member = Escape(name);
 
-        sb.AppendLine($"{pad}/// <summary><c>{neutralCatalog.CultureTag}</c>: {Xml(neutralCatalog.Entries[key].Value)}</summary>");
+        sb.AppendLine($"{pad}/// <summary><c>{neutralCatalog.CultureTag}</c>: {CodeText.Escape(neutralCatalog.Entries[key].Value)}</summary>");
 
         if (message.Placeholders.Count == 0)
         {
@@ -1056,7 +1057,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
             // these allocates nothing at all.
             sb.AppendLine($"{pad}public static string {member} => __Index switch");
             sb.AppendLine($"{pad}{{");
-            AppendArms(sb, pad + "    ", catalogs, neutralCatalog, key, static (m) => Literal(m.Format));
+            AppendArms(sb, pad + "    ", catalogs, neutralCatalog, key, static (m) => CodeText.Literal(m.Format));
             sb.AppendLine($"{pad}}};");
             sb.AppendLine();
             return;
@@ -1069,7 +1070,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         sb.AppendLine($"{pad}{{");
         sb.AppendLine($"{pad}    var __format = __Index switch");
         sb.AppendLine($"{pad}    {{");
-        AppendArms(sb, pad + "        ", catalogs, neutralCatalog, key, static (m) => Literal(m.Format));
+        AppendArms(sb, pad + "        ", catalogs, neutralCatalog, key, static (m) => CodeText.Literal(m.Format));
         sb.AppendLine($"{pad}    }};");
         sb.AppendLine($"{pad}    return string.Format(");
         sb.AppendLine($"{pad}        global::Rask.Core.Globalization.RaskCulture.Current, __format, {arguments});");
@@ -1242,12 +1243,6 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
 
     private static bool IsKeyword(string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name)
         != Microsoft.CodeAnalysis.CSharp.SyntaxKind.None;
-
-    private static string Literal(string value) =>
-        Microsoft.CodeAnalysis.CSharp.SyntaxFactory.Literal(value).ToFullString();
-
-    private static string Xml(string value) =>
-        value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     private static void Report(
         SourceProductionContext spc,

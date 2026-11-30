@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Rask.Generators;
+namespace Rask.Generators.Shared;
 
 /// <summary>Author text as it is written into generated source.</summary>
 internal static class CodeText
@@ -13,6 +13,9 @@ internal static class CodeText
     ///     (TypeScript, a doc comment, a prop name) can never break it.
     /// </summary>
     public static string Literal(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+
+    /// <summary>A C# string literal as <see cref="Literal" /> writes it, or <c>null</c> for no value.</summary>
+    public static string LiteralOrNull(string? value) => value is null ? "null" : Literal(value);
 
     /// <summary>
     ///     The author's own literal, but still text in a doc comment: one line, XML-escaped, so it cannot end
