@@ -71,6 +71,7 @@ public class EntityCollectionExposureAnalyzerTests
     [InlineData("public IList<OrderLine> Lines { get; } = [];")]
     [InlineData("public HashSet<OrderLine> Lines { get; } = [];")]
     [InlineData("public Collection<OrderLine> Lines { get; } = [];")]
+    [InlineData("public LineList Lines { get; } = []; public sealed class LineList : List<OrderLine>;")]
     public async Task An_aggregates_own_children_are_left_to_RASK193_and_reported_once(string member)
     {
         var source = Children.Replace("MEMBER", member, StringComparison.Ordinal);

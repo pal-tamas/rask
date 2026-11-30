@@ -79,20 +79,21 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
                     IsStatic: false, IsIndexer: false, IsOverride: false,
                     DeclaredAccessibility: Accessibility.Public,
                     GetMethod.DeclaredAccessibility: Accessibility.Public,
-                    Type: INamedTypeSymbol { TypeArguments.Length: 1 } held,
+                    Type: INamedTypeSymbol held,
                 } property
                 || property.DeclaringSyntaxReferences.Length == 0
                 || property.DeclaringSyntaxReferences[0].GetSyntax(context.CancellationToken) is not PropertyDeclarationSyntax declaration
-                || held.TypeArguments[0] is not INamedTypeSymbol child
+                || (MutableCollection.ElementOf(held) ?? ViewedElement(held)) is not INamedTypeSymbol child
                 || !types.IsChildOfAggregate(type, child))
             {
                 continue;
             }
 
+            // A mutable collection is the hand-held list itself; a view is one only over a private List<X>.
             var properties = ImmutableDictionary<string, string?>.Empty;
-            if (!SymbolEqualityComparer.Default.Equals(MutableCollection.ElementOf(held), child))
+            if (MutableCollection.ElementOf(held) is null)
             {
-                if (!IsView(held) || BackingList(type, declaration, child) is not { } field)
+                if (BackingList(type, declaration, child) is not { } field)
                 {
                     continue;
                 }
@@ -132,8 +133,11 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
         return (SyntaxNode?)get?.ExpressionBody?.Expression ?? get?.Body;
     }
 
-    private static bool IsView(INamedTypeSymbol held) =>
+    // The X of an IReadOnlyList<X>, IReadOnlyCollection<X> or IEnumerable<X> view, or null for any other type.
+    private static ITypeSymbol? ViewedElement(INamedTypeSymbol held) =>
         held.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IReadOnlyList_T
             or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
-            or SpecialType.System_Collections_Generic_IEnumerable_T;
+            or SpecialType.System_Collections_Generic_IEnumerable_T
+            ? held.TypeArguments[0]
+            : null;
 }
