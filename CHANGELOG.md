@@ -8,6 +8,21 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An uploaded file is a value object, declared like a `Text`:** `public sealed partial record InvoiceScan(Upload File) :
+  FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);` (namespace `Rask.Values`, optional
+  `Message:`). Its constructor — synchronous, no I/O, the `Upload`'s bytes are in hand — refuses a missing or empty file,
+  one over `MaxSize`, an extension `Types` does not name, and bytes that are not of the type the name says (the magic
+  numbers of PDF, JPEG, PNG, GIF, WebP, BMP, TIFF, ZIP and the Office/OpenDocument formats, OLE, gzip, 7z, RAR, MP4; a
+  type without one, `.csv`, by its name alone); Rask's catalog words each refusal, in Hungarian too
+  (`ValidationFileEmpty`, `ValidationFileTooLarge`, `ValidationFileContent`, and `ValidationFileType`). The aggregate keeps
+  it with `Scan = Attachment.Of(scan)` (a new `Attachment.Of(FileValue)`), stored through Rask.Storage with the row. An
+  operation that takes one gets a file field (`Upload? Scan`, made through `InvoiceScan.Create`), and `Ui.FilePicker` —
+  which `Ui.Field.Bind` draws for it — is told the rules (`FieldShape` of `FieldKind.File`: `Accept`, `MaxSize`,
+  `FileRefusal`): its `accept` is the types, and a file too large or of another type is refused before a byte of it is
+  read, in the browser, before the upload, with the value object's own message under the field.
+  `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `:Types` override the declared values, read once as the host maps Rask —
+  an app needs no upload-settings class of its own. **BREAKING:** the picked file a form holds, `Rask.Core.Forms.PickedFile`,
+  is `Rask.Values.Upload` (same members), so a file value object reads `InvoiceScan(Upload File)`.
 - **`{ get; }` on an aggregate or an entity is a column, the same one `{ get; private set; }` is.** The two now say who
   changes a value: `{ get; private set; }` a step of the type, `{ get; }` nothing after it is built (a data-shaped
   aggregate's fields, a value only its constructors set). EF Core maps a `{ get; }` auto-property of an entity — and of a

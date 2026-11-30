@@ -244,6 +244,7 @@ public sealed class Delivery : Aggregate<Guid>, IHasForm
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromWall(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
@@ -1491,11 +1492,46 @@ public sealed partial class Partner
 
 ### A file the row holds: `Attachment`
 
-A file that belongs to a row — a registration scan, an invoice's PDF — is a value of the aggregate too:
-`public Attachment? Registration { get; private set; }`, set by an operation that takes one. The bytes are stored by
-the operation's own save, inside its transaction, and a file the save replaces is let go after the commit; a form over
-the operation draws a `Ui.FilePicker` for the parameter. [File storage](file-storage.md#a-file-the-aggregate-holds-attachment)
-has the whole of it.
+A file that belongs to a row — a registration scan, an invoice's PDF — is a value of the aggregate too. It comes in as
+a **file value object**, declared like a `Text` with its rules as the base's arguments, and the aggregate keeps it as an
+`Attachment`:
+
+```csharp
+public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);
+
+public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
+{
+    public Attachment? Scan { get; private set; }
+
+    public void Attach(InvoiceScan scan)
+    {
+        if (Scan is not null) Refuse("Már van feltöltve számla.");
+        Scan = Attachment.Of(scan);   // stored through Rask.Storage when the operation saves
+    }
+
+    public void Detach() => Scan = null;   // the file goes once the save commits
+}
+
+// The page: the operation's form holds the picked file, and its picker is told the rules.
+Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.Scan)
+```
+
+- **Checked as it is made, synchronously.** `InvoiceScan.Create(upload, field)` refuses a missing or empty file, one
+  larger than `MaxSize`, one whose extension `Types` does not name, and one whose bytes are not of the type its name
+  says — a `.pdf` must start `%PDF-`, a `.jpg` `FF D8 FF`, a `.png`, `.gif`, `.webp`, `.zip`, `.docx`/`.xlsx`/`.pptx`,
+  `.doc`/`.xls` their own signatures. A type with no known signature (`.csv`, `.txt`, `.xml`) is checked by its name
+  alone. Every check reads the `Upload` already in hand — its bytes are in memory — so nothing awaits. `Message:` puts
+  every refusal but a missing file in the app's own words; otherwise Rask's catalog says them (in Hungarian too).
+- **In the browser, before it is uploaded.** A form over `Invoice.Attach` holds the file as an `Upload?` field and
+  draws a `Ui.FilePicker` told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
+  large or of another type is refused from its name and size before a byte is read, with the value object's own
+  message under the field. The bytes' signature is asked when the form makes the value object, on submit.
+- **Configured per value object.** `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `Rask:Uploads:InvoiceScan:Types`
+  (a list, or `".pdf,.jpg"`) win over what is declared, which stays the default — read once as the host starts, so
+  an install raises its limit without a build. That is the whole of an app's upload settings: no options class of its own.
+- **Stored with the row.** `Attachment.Of(scan)` is pending: the bytes are written by the operation's own save, inside
+  its transaction, and a file the save replaces is let go after the commit. The store sniffs the type and checks its own
+  `MaxFileSize` again. [File storage](file-storage.md#a-file-the-aggregate-holds-attachment) has the whole of it.
 
 ## Operations: what the aggregate does
 

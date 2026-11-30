@@ -976,11 +976,43 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Vehicle.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public global::Rask.Core.Forms.PickedFile? Registration { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Core.Forms.PickedFile? Photo { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Upload? Registration { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Upload? Photo { get; set; }", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Registration = aggregate", forms, StringComparison.Ordinal);
         Assert.Contains("input.Registration is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
         Assert.Contains("input.Photo is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_value_object_parameter_is_a_file_field_made_through_its_rules_and_told_them()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+
+            namespace Shop
+            {
+                public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10 * 1024 * 1024, Types: [".pdf", ".jpg"]);
+
+                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                {
+                    public string? ScanName { get; private set; }
+
+                    public void Attach(InvoiceScan scan, InvoiceScan? copy) => ScanName = scan.File.Name + copy?.File.Name;
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Invoice.OperationForms");
+        var scan = run.GeneratedSource("InvoiceScan.Value.g.cs");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public global::Rask.Values.Upload? Scan { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Scan is { } __given ? global::Shop.InvoiceScan.Create(__given, \"Scan\")", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.InvoiceScan.CreateOptional(input.Copy, \"Copy\")", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Scan\" => global::Shop.InvoiceScan.__Field", forms, StringComparison.Ordinal);
+        Assert.Contains("__Field => global::Rask.Values.GeneratedValueRules.FileField(static () => _ = new InvoiceScan(default(global::Rask.Values.Upload)!));", scan, StringComparison.Ordinal);
     }
 
     private const string Cargo = """

@@ -148,12 +148,11 @@ public sealed partial class OperationGenerator
         return ValueFieldOf(parameter, parameter.Type, aggregate);
     }
 
-    private const string PickedFileFqn = "global::Rask.Core.Forms.PickedFile";
+    private const string UploadFqn = "global::Rask.Values.Upload";
 
     private const string AttachmentFqn = "global::Rask.Storage.Attachment";
 
-    // The picked file handed on as a save the row stores, a refusal told under `name`. Rask.Storage takes the save rather
-    // than the picked file, so it never names a Rask.Core type (#1086): only the generated form knows both.
+    // The picked file handed on as a save the row stores, a refusal of the store told under `name`.
     private static string AttachmentOf(string picked, string name) =>
         AttachmentFqn + ".Of(global::Rask.Storage.Files.Save(" + picked + ".OpenRead(), " + picked + ".Name), " + name + ")";
 
@@ -171,7 +170,7 @@ public sealed partial class OperationGenerator
         // A file: the field holds what the reader picked, and the operation is given it as an attachment to store.
         if (IsAttachment(parameterType))
         {
-            return new FormField(property, PickedFileFqn + "?", null, optional, Required: !optional, Text: false, Fill: null) { Attachment = true };
+            return new FormField(property, UploadFqn + "?", null, optional, Required: !optional, Text: false, Fill: null) { Attachment = true };
         }
 
         var held = aggregate.GetMembers(property).OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic);
@@ -189,12 +188,12 @@ public sealed partial class OperationGenerator
             : field;
     }
 
-    // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day or
-    // Moment, or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.
+    // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
+    // Moment or FileValue (its Upload), or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.
     private static ITypeSymbol? OneValueOf(INamedTypeSymbol type) =>
         AggregateShape.DeclaredValueBaseOf(type) switch
         {
-            "Text" or "Number" or "Integer" or "Day" or "Moment" => PositionalValueOf(type),
+            "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" => PositionalValueOf(type),
             "Value" when AggregateShape.HoldsOneValue(type) && PositionalValueOf(type) is { } held && IsFormValue(held) => held,
             _ => null,
         };
@@ -207,7 +206,7 @@ public sealed partial class OperationGenerator
 
     // Only the bases a control is drawn for declare what it is told (`__Field`); a `: Value` one declares nothing.
     private static bool DeclaresShape(INamedTypeSymbol type) =>
-        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment";
+        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue";
 
     // A value a field holds as it is: text, a number, a day, a bool, an enum, an id — any value type, and a string.
     private static bool IsFormValue(ITypeSymbol type) =>

@@ -1,9 +1,9 @@
 using System.Globalization;
 
-namespace Rask;
+namespace Rask.Values;
 
-/// <summary>A byte count the way <see cref="UiFileItem" /> shows it: B, KB, MB or GB, in steps of 1024.</summary>
-internal static class UiFileSize
+/// <summary>A byte count the way a reader is shown it: B, KB, MB or GB, in steps of 1024.</summary>
+internal static class FileSize
 {
     private const double Step = 1024;
 
