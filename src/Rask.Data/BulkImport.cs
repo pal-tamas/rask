@@ -10,9 +10,8 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A batch is built, matched to what is stored (<see cref="ImportOptions{T, TRow}.Upsert{TKey}" />), staged on one
-///         context and saved in one go, in a <c>Db.Transaction</c> that says why it writes many aggregates — each row is
-///         its own, batched only for speed. Its guards (<c>LockedBy</c>, the unique checks, <c>Validate()</c>) and
+///         A batch is built, staged on one context and saved in one go, in a <c>Db.Transaction</c> that says why it
+///         writes many aggregates — each row is its own, batched only for speed. Its guards (<c>LockedBy</c>, the unique checks, <c>Validate()</c>) and
 ///         events run as for any save.
 ///     </para>
 ///     <para>
@@ -26,14 +25,14 @@ namespace Rask.Data;
 internal static class BulkImport
 {
     internal static async Task<ImportResult<TRow>> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, TRow>(
-        IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions<T, TRow>>? configure, CancellationToken cancellationToken)
+        IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions>? configure, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(make);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        var options = new ImportOptions<T, TRow>();
+        var options = new ImportOptions();
         configure?.Invoke(options);
         BulkEach.CheckBatchSize(options.BatchSize, nameof(configure));
         if (options.OnInvalid == ImportFailure.Collect && AmbientTransaction.Current is not null)
@@ -47,7 +46,7 @@ internal static class BulkImport
         Tenant.DemandForWrite(typeof(T));
         var reason = $"{typeof(T).Name}.Import: each row is a {typeof(T).Name} of its own, saved {options.BatchSize} to a transaction";
         var failures = new List<RefusedRow<TRow>>();
-        var (inserted, updated) = (0, 0);
+        var inserted = 0;
         var at = 0;
         foreach (var chunk in rows.Chunk(options.BatchSize))
         {
@@ -66,19 +65,18 @@ internal static class BulkImport
             }
 
             inserted += saved.Inserted;
-            updated += saved.Updated;
             failures.AddRange(saved.Refused);
         }
 
-        return new ImportResult<TRow>(inserted, updated, failures);
+        return new ImportResult<TRow>(inserted, failures);
     }
 
     private static async Task<Saved<TRow>> RowByRow<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, TRow>(
-        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions<T, TRow> options, string reason,
+        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions options, string reason,
         CancellationToken cancellationToken)
         where T : class, IAggregate
     {
-        var all = new Saved<TRow>(0, 0, []);
+        var all = new Saved<TRow>(0, []);
         foreach (var item in batch)
         {
             try
@@ -89,81 +87,47 @@ internal static class BulkImport
             }
             catch (RaskValidationException refused)
             {
-                all = all.And(new Saved<TRow>(0, 0, [new RefusedRow<TRow>(item.Index, item.Row, refused)]));
+                all = all.And(new Saved<TRow>(0, [new RefusedRow<TRow>(item.Index, item.Row, refused)]));
             }
         }
 
         return all;
     }
 
-    // One context for the batch: each row built, matched to the stored one or to an earlier row with its key, staged,
-    // and the lot saved once.
+    // One context for the batch: each row built, staged, and the lot saved once.
     private static async Task<Saved<TRow>> Batch<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, TRow>(
-        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions<T, TRow> options, CancellationToken cancellationToken)
+        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions options, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         var refused = new List<RefusedRow<TRow>>();
-        var built = new List<(int Index, TRow Row, T Aggregate)>(batch.Length);
+        var context = Db.CreateContext();
+        await using var contextScope = context.ConfigureAwait(false);
+
+        var inserted = 0;
         foreach (var (index, row) in batch)
         {
+            T aggregate;
             try
             {
-                built.Add((index, row, make(row)));
+                aggregate = make(row);
             }
             catch (RaskValidationException refusal) when (options.OnInvalid == ImportFailure.Collect)
             {
                 refused.Add(new RefusedRow<TRow>(index, row, refusal));
-            }
-        }
-
-        var context = Db.CreateContext();
-        await using var contextScope = context.ConfigureAwait(false);
-
-        var match = options.Match;
-        var stored = match is null
-            ? []
-            : await match.Stored(context, [.. built.Select(static b => b.Aggregate)], cancellationToken).ConfigureAwait(false);
-        var byKey = new Dictionary<object, T>();
-        var (inserted, updated) = (0, 0);
-        foreach (var (_, row, aggregate) in built)
-        {
-            var key = match?.KeyOf(aggregate);
-            if (key is not null && byKey.TryGetValue(key, out var held))
-            {
-                match!.Update(held, row);
-                updated++;
                 continue;
             }
 
-            var saving = aggregate;
-            if (key is not null && stored.TryGetValue(key, out var id))
-            {
-                saving = await GeneratedModelWrites.Find<T>(id, cancellationToken).ConfigureAwait(false)
-                         ?? throw GeneratedModelWrites.Missing<T>(id);
-                match!.Update(saving, row);
-                updated++;
-            }
-            else
-            {
-                inserted++;
-            }
-
-            if (key is not null)
-            {
-                byKey[key] = saving;
-            }
-
-            await GeneratedModelWrites.Save(saving, context, cancellationToken).ConfigureAwait(false);
+            await GeneratedModelWrites.Save(aggregate, context, cancellationToken).ConfigureAwait(false);
+            inserted++;
         }
 
         await StaleWrite.SaveAsync(context, cancellationToken).ConfigureAwait(false);
-        return new Saved<TRow>(inserted, updated, refused);
+        return new Saved<TRow>(inserted, refused);
     }
 
     /// <summary>What a batch saved, and the rows its factory refused.</summary>
-    private sealed record Saved<TRowOf>(int Inserted, int Updated, IReadOnlyList<RefusedRow<TRowOf>> Refused)
+    private sealed record Saved<TRowOf>(int Inserted, IReadOnlyList<RefusedRow<TRowOf>> Refused)
     {
-        internal Saved<TRowOf> And(Saved<TRowOf> other) =>
-            new(Inserted + other.Inserted, Updated + other.Updated, [.. Refused, .. other.Refused]);
+        internal Saved<TRowOf> And(Saved<TRowOf> other) => new(Inserted + other.Inserted, [.. Refused, .. other.Refused]);
     }
 }

@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`X.FindOrCreate(match, create)` — Rails' `find_or_create_by`, Laravel's `firstOrCreate`.** On every aggregate
+  type, beside `UpdateEach`/`Import`: the one aggregate `match` finds is handed back as stored, loaded whole and with
+  nothing written; when none matches, the factory's is saved through its rules. More than one match is refused. Two
+  callers that create at once both get the row that won: the unique index behind the match refuses the second insert,
+  and that refusal — only from a unique index whose columns the match names, with or without a message, and outside a
+  `Db.Transaction` — is taken as the race lost and the match read again; any other refusal surfaces as from any save.
+  The tenant and soft-delete filters apply, so another tenant's row or a soft-deleted one never matches. See
+  `docs/data-writes.md#writes-over-many-rows`.
 - **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
   user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
   (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),
@@ -241,6 +249,12 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
+  change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
+  a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
+  `ImportOptions` is no longer generic (`o => o.OnInvalid = …` compiles as before). **Migration:**
+  `await F.Upsert(m, make, f => f.Op(a))` → `var f = await F.FindOrCreate(m, make); f.Op(a); await f.Save();`; a
+  loader that used `o.Upsert` takes each row through `FindOrCreate` and the operation.
 - **Rask.Storage may name Rask.Core types again.** The rule that kept it off Core (#1086) existed because Core once
   shipped only inside the hosts that render components; Rask.Data has depended on the `Rask` package since the
   value-object bases moved there, so every app with Storage already carries Core. The stored file's read face keeps its

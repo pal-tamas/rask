@@ -47,3 +47,38 @@ public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
 
 // A line a firkin import reads: a label, a shelf and a count, as a file gives them.
 public sealed record FirkinLine(string Shelf, string Label, int Count);
+
+// A keg, labelled once and coded once, each behind a unique index with a message: what FindOrCreate races for.
+public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
+{
+    public const string LabelTaken = "That label is taken.";
+    public const string CodeTaken = "That code is taken.";
+
+    private Keg() { } // EF materialization
+
+    public string Label { get; private set; } = "";
+
+    public string Code { get; private set; } = "";
+
+    public static Keg Labelled(string label, string code) => new() { Label = label, Code = code };
+
+    public static void Configure(EntityTypeBuilder<Keg> builder)
+    {
+        builder.HasIndex(k => k.Label).IsUnique(LabelTaken);
+        builder.HasIndex(k => k.Code).IsUnique(CodeTaken);
+    }
+}
+
+// A bung behind a unique index with no message, whose refusal stays the provider's own error.
+public sealed class Bung : Aggregate<int>, IDeletable
+{
+    private Bung() { } // EF materialization
+
+    public string Label { get; private set; } = "";
+
+    public string Maker { get; private set; } = "";
+
+    public static Bung Labelled(string label, string maker) => new() { Label = label, Maker = maker };
+
+    public static void Configure(EntityTypeBuilder<Bung> builder) => builder.HasIndex(b => b.Label).IsUnique();
+}
