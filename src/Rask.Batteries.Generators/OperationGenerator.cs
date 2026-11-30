@@ -553,7 +553,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(RolesLiteral(operation));
         if (operation.ManyAggregates is not null || operation.ForUpdate is not null)
         {
-            s.Append(", ").Append(Literal(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
+            s.Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
         }
 
         s.Append(", id!, ").Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
@@ -584,7 +584,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(RolesLiteral(operation));
         if (operation.ManyAggregates is not null || operation.ForUpdate is not null)
         {
-            s.Append(", ").Append(Literal(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
+            s.Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
         }
 
         s.Append(", id!, null, ").Append(Self).Append(" => ").Append(call).AppendLine(", cancellationToken);");
@@ -607,7 +607,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName).Append(", ")
             .Append(aggregate.IdType).Append(">(\"").Append(operation.Name).Append("\", ").Append(RolesLiteral(operation))
-            .Append(operation.ManyAggregates is null ? "" : ", " + Literal(operation.ManyAggregates))
+            .Append(operation.ManyAggregates is null ? "" : ", " + CodeText.LiteralOrNull(operation.ManyAggregates))
             .Append(", () => ").Append(call).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
@@ -680,9 +680,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    private static string RolesLiteral(Operation operation) => Literal(operation.Roles);
-
-    private static string Literal(string? text) => text is null ? "null" : SymbolDisplay.FormatLiteral(text, quote: true);
+    private static string RolesLiteral(Operation operation) => CodeText.LiteralOrNull(operation.Roles);
 
     // What locks the rows before the load: the aggregate's own, or one child collection's (GeneratedLocks).
     private static string LockLambda(OperatedAggregate aggregate, RowLock? rowLock) => rowLock switch

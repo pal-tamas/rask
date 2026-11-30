@@ -546,7 +546,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        {");
         foreach (var member in shaped)
         {
-            s.Append("            ").Append(Literal(member.Name)).Append(" => ").Append(member.Shape).AppendLine(",");
+            s.Append("            ").Append(CodeText.Literal(member.Name)).Append(" => ").Append(member.Shape).AppendLine(",");
         }
 
         s.AppendLine("            _ => null,");
@@ -756,15 +756,15 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.Append("            typeof(").Append(shape.FullyQualifiedName).AppendLine("),");
         s.Append("            typeof(").Append(shape.SourceTypeName).AppendLine("),");
         s.Append("            ").Append(shape.IsAggregate ? "true" : "false").AppendLine(",");
-        s.Append("            ").Append(Literal(shape.TableName)).AppendLine(",");
+        s.Append("            ").Append(CodeText.Literal(shape.TableName)).AppendLine(",");
 
         s.AppendLine("            [");
         foreach (var member in shape.Members)
         {
             s.Append("                new global::Rask.Data.ReadColumnMapping(")
-                .Append(Literal(member.Name)).Append(", ")
-                .Append(Literal(member.Path)).Append(", ")
-                .Append(Literal(member.ColumnName))
+                .Append(CodeText.Literal(member.Name)).Append(", ")
+                .Append(CodeText.Literal(member.Path)).Append(", ")
+                .Append(CodeText.Literal(member.ColumnName))
                 .Append(member.Whole ? ", whole: true" : string.Empty).AppendLine("),");
         }
 
@@ -774,10 +774,10 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         foreach (var navigation in navigations)
         {
             s.Append("                new global::Rask.Data.ReadReferenceMapping(")
-                .Append(Literal(navigation.Name)).Append(", typeof(")
+                .Append(CodeText.Literal(navigation.Name)).Append(", typeof(")
                 .Append(navigation.TargetReadType).Append("), ")
-                .Append(Literal(navigation.ForeignKey))
-                .Append(navigation.Inverse is null ? string.Empty : ", " + Literal(navigation.Inverse))
+                .Append(CodeText.Literal(navigation.ForeignKey))
+                .Append(navigation.Inverse is null ? string.Empty : ", " + CodeText.Literal(navigation.Inverse))
                 .AppendLine("),");
         }
 
@@ -787,10 +787,10 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         foreach (var child in shape.Children)
         {
             s.Append("                new global::Rask.Data.ReadChildMapping(")
-                .Append(Literal(child.Name)).Append(", typeof(")
+                .Append(CodeText.Literal(child.Name)).Append(", typeof(")
                 .Append(child.ChildReadType).Append("), typeof(")
                 .Append(child.ChildWriteType).Append("), ")
-                .Append(Literal(child.Inverse)).AppendLine("),");
+                .Append(CodeText.Literal(child.Inverse)).AppendLine("),");
         }
 
         s.AppendLine("            ],");
@@ -799,18 +799,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         foreach (var collection in shape.ValueCollections)
         {
             s.Append("                new global::Rask.Data.ReadValueCollectionMapping(")
-                .Append(Literal(collection.Name))
+                .Append(CodeText.Literal(collection.Name))
                 .Append(collection.IsValueObject ? ", typeof(" + collection.ElementTypeName + ")" : ", null")
                 .AppendLine("),");
         }
 
         s.AppendLine("            ]),");
     }
-
-    // Roslyn's own escaping: a table or column name can come from the user's mapping attributes, and a hand escape
-    // that knew only \ and " let a line break end the literal (CS1010).
-    private static string Literal(string value) =>
-        Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(value, quote: true);
 
     // One file per face, named after the type it reads so a stack trace or a "go to generated" lands
     // somewhere recognisable. The global:: prefix and the dots go, because a hint name is a file name.

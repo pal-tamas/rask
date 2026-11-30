@@ -19,6 +19,41 @@ them until tagged releases begin.
   keeps the text in small letters and draws its input `lowercase` (`FieldShape.Lower`); declaring both `Upper` and
   `Lower` throws as the value is made. **Upgrade:** replace a hand-written `NameOf(raw)`/`NumberOf(raw)` helper beside a
   value object with its `Normalize`, and look rows up with `X.Create(raw)`.
+- **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
+  user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
+  (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),
+  read back on every request as the `rask:tenant` claim by an `IClaimsTransformation` that runs the app's own first. It
+  is read only for the same sign-in, while the user still holds `o.Role` and does not `o.BelongsToTenant`, and while
+  `find` still knows the tenant (asked once per request, only for somebody who may choose); an altered cookie is
+  ignored, leaving deletes it. `o.SignIn` (set by `o.Cookie`, or beside an `onChosen` of your own) makes every open
+  page of the same sign-in follow the choice at its next event, its claim swapped and the page rendered again — an
+  `ISessionRevalidator` that rebuilds the principal keeps the chosen tenant without knowing of it.
+  `Current.MayChooseTenant` answers the same rules for the page that offers the picker. Mapping it in an app that signs
+  in through Rask.Auth refuses to start. **Migration:** an app that wrote its own tenant cookie in `onChosen` (and read
+  it back in its scheme, and compared tenants in its revalidator) drops all three for `o.Cookie(…)`.
+- **Choice helpers for filters: `.NoneMeansAll()`, `.Placeholder()`, `choices.Name(id)` / `Names(ids)`.** `.NoneMeansAll()`
+  on `Ui.Select` and `Ui.Pillbox` says a filter that holds nothing is in force for every row: the catalog's "All" (new
+  `RaskString.SelectAll`, "Mind" in Hungarian) while nothing is picked, and on a select the clear button; an explicit
+  `.Placeholder(…)`/`.Clearable(…)` wins in any order, and a member that cannot hold nothing (`int`) throws. A
+  parameterless `.Placeholder()` on `Ui.Select` is the catalog's "Choose...". C# 14 extension members on
+  `IEnumerable<Ui.Choice<T>>` name rows back by value — `Name(id)` (null for none or an unknown id, struct and class ids)
+  and `Names(ids)` (the ids' order, `?` for an unknown one) — and `Ui.Filter.Shown(choices, ids)` says them on a badge.
+- **`Ui.EditorDialogHeading[text]` — the heading a form draws inside `Ui.EditorDialog`, and the dialog's accessible name.**
+  The dialog's own `.Heading(…)` now draws through it, so the classes (`Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")`,
+  `.Class(…)` joining them) live once; inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`
+  and the dialog's `aria-labelledby` names it — before, no editor dialog had an accessible name. No text draws nothing.
+  An app's own copy (TA's `EditorHeading.Of`, Eszaf's `EditorDialog.Heading`) can go.
+- **`double.ToDecimal()` — a double as the decimal a person means by it.** From .NET 11 `(decimal)d` and
+  `Convert.ToDecimal(d)` are exact: `(decimal)533.01` is `533.00999999999999090505298227`, and an hour and twenty
+  minutes' `TotalHours` is `1.3333333333333332593184650250`. `d.ToDecimal()` (namespace `Rask`, `Rask.Decimals`) rounds
+  to the 15 significant digits a double holds, the way Excel and earlier .NET read one: `533.01m`, `1.33333333333333m`,
+  `0.1 + 0.2` → `0.3m`; `-0.0` and a number too small for 28 places are `0m`; NaN, ±∞ and a number beyond ±7.9e28 throw
+  an `OverflowException` saying which. Culture-independent and allocation-free. The same rule now reads a value
+  object's double bound (`Range(From, To, Max: 533.01)` tells its field `Max: 533.01m`, as do RASK130's fix and a
+  FluentValidation rule's stated bound), and **`Xlsx.Read` rounds a number cell Excel wrote past 15 digits**
+  (`0.30000000000000004` → `0.3m`; a date's serial and a number of 15 digits or fewer keep their exact text, a number
+  beyond a decimal stays a `double`) — a `long` or `decimal` of more than 15 digits written by `Xlsx.Write` now reads
+  back rounded to 15, as Excel itself would show and save it. JSON into a decimal value object stays exact.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
@@ -599,6 +634,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **RASK085 and RASK193 no longer contradict each other on an aggregate's children.** RASK085's quick-fix wrote a
+  private `List<X>` behind an `IReadOnlyCollection<X>` view — the very shape RASK193 reports (an error under
+  `<RaskStrict>`) — and both fired on one `public List<OrderLine> Lines`. An aggregate's own children (entities that are
+  no aggregate) are now RASK193's alone, whose fix declares one `HasMany<X>`; RASK193 covers every mutable collection
+  RASK085 did (`IList<X>`, `HashSet<X>`, `Collection<X>` too), its fix withheld for a set. RASK085 keeps a child
+  entity's own list and a list of other aggregates, where its field-and-view fix is what RASK193 accepts.
 - **A migration that rewrites a column of moments to UTC rewrote nothing when applied on a UTC box.** The `UPDATE`
   read the zone of the process applying it, so `TZ=UTC dotnet ef migrations script` (or a UTC container) emitted none.
   The zone is now fixed into the step as the migration is added (`[dbo].[Fueling].[At].[Europe/Budapest]`) and the

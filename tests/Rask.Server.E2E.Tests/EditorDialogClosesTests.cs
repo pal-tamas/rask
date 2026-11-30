@@ -118,6 +118,23 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
     }
 
+    [Fact]
+    public async Task The_kits_editor_dialog_is_found_by_the_name_its_form_gives_it_and_closes_by_its_cross()
+    {
+        EditorDialogScene.Ticking = "";
+        await using var session = await HookSession.OpenAsync<EditorDialogApp>(playwright, path: "/titled-drivers");
+        await session.HooksLoadedAsync();
+        var page = session.Page;
+
+        await page.ClickAsync("#edit-r1");
+        var dialog = page.GetByRole(Microsoft.Playwright.AriaRole.Dialog, new() { Name = "Edit r1" });
+        await Expect(dialog).ToBeVisibleAsync();
+        await dialog.Locator("button[aria-label='Close modal']").ClickAsync();
+
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(page).ToHaveURLAsync(session.BaseUrl + "/titled-drivers");
+    }
+
     private async Task<HookSession> OpenAsync(string ticking)
     {
         EditorDialogScene.Ticking = ticking;
@@ -323,6 +340,27 @@ public sealed partial class EditorDialogListPage : Component
             .OnClose(() => { if (editing is not null) Go.To(list).Replacing(); })[
             editing is null ? null : content
         ];
+}
+
+/// <summary>The same list with the kit's <c>Ui.EditorDialog</c>, its form naming the record it read.</summary>
+[Route("/titled-drivers")]
+public sealed partial class EditorDialogTitledListPage : Component
+{
+    [QueryParam("edit")] public string? Edit { get; set; }
+
+    protected override Component? Render() =>
+    [
+        Ul[new[] { "r0", "r1", "r2" }.Select(row => Li.Key(row)[Ui.Button.Id("edit-" + row).Href(Routes.EditorDialogTitledListPage().With("edit", row))[row]])],
+        Ui.EditorDialog.In("edit").Flyout()[EditorDialogTitledForm.Editing(Edit ?? "new")]
+    ];
+}
+
+/// <summary>The form's own component, drawing the heading the dialog is named by.</summary>
+public sealed partial class EditorDialogTitledForm : Component
+{
+    public required string Editing { get; set; }
+
+    protected override Component? Render() => [Ui.EditorDialogHeading["Edit " + Editing], P.Id("editing")[Editing]];
 }
 
 /// <summary>Reads the record, a moment after it opens, then shows its form.</summary>

@@ -7,6 +7,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rask.Generators.Shared;
 
 namespace Rask.Generators;
 
@@ -96,10 +97,14 @@ public sealed partial class ValueObjectFactoryGenerator
             _ => shape,
         };
 
-    private static decimal? AsDecimal(object value) =>
-        value is byte or sbyte or short or ushort or int or uint or long or ulong or decimal or double or float
-            ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
-            : null;
+    // A stated `Max = 533.01` is the 533.01 it reads as, not the exact binary value a .NET 11 conversion gives.
+    private static decimal? AsDecimal(object value) => value switch
+    {
+        double number => FifteenDigits.Of(number),
+        float number => FifteenDigits.Of(number),
+        byte or sbyte or short or ushort or int or uint or long or ulong or decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+        _ => null,
+    };
 
     // `__Field`: only for the bases a control is drawn for, and only where the compilation has the seam to name.
     private static void AppendField(StringBuilder s, ValueObject value)

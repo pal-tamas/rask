@@ -3523,6 +3523,9 @@ public static partial class RaskEndpointExtensions
         // which may be registered after AddRask, so asked for when a session is built. So may a tenant choice, mapped
         // once the app is built (MapRaskTenantChoice).
         services.TryAddSingleton<TenantChoices>();
+        services.TryAddSingleton<Rask.Data.ITenantChoiceRules>(static sp => sp.GetRequiredService<TenantChoices>());
+        // The tenant a choice's cookie keeps, read back on every request; it runs every other transformation first.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IClaimsTransformation, TenantChoiceClaims>());
         services.AddScoped(static sp => new AuthSignIn
         {
             KeepsTokens = sp.GetService<CookieSession>() is not null,

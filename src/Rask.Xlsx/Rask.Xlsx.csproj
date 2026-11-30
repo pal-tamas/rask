@@ -29,4 +29,9 @@
     <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
   </ItemGroup>
 
+  <!-- A number cell past a double's 15 digits reads as Rask.Core's double.ToDecimal() would: one rule, source-linked. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
+  </ItemGroup>
+
 </Project>

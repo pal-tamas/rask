@@ -75,6 +75,20 @@ public class HandListedChildrenCodeFixTests
         Assert.DoesNotContain("List<Pistol>", fixed_, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_fix_turns_a_public_IList_into_a_HasMany()
+    {
+        var source = Source("""
+            public IList<Pistol> Pistols { get; } = [];
+            public void Hang(Pistol p) => Pistols.Add(p);
+            """);
+
+        var fixed_ = await Fix(source);
+
+        Assert.Contains("public HasMany<Pistol> Pistols { get; } = new();", fixed_, StringComparison.Ordinal);
+        Assert.Contains("=> Pistols.Add(p);", fixed_, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols; public void First(Pistol p) => _pistols.Insert(0, p);")]
     [InlineData("private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols; public void Swap(Pistol p) => _pistols[0] = p;")]
@@ -83,6 +97,8 @@ public class HandListedChildrenCodeFixTests
     [InlineData("private List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols; public void Reset() => _pistols = [];")]
     [InlineData("private readonly List<Pistol> _pistols = [new()]; public IReadOnlyList<Pistol> Pistols => _pistols;")]
     [InlineData("public List<Pistol> Pistols { get; private set; } = []; public void Reset() => Pistols = [];")]
+    [InlineData("public HashSet<Pistol> Pistols { get; } = [];")]
+    [InlineData("public ISet<Pistol> Pistols { get; } = new HashSet<Pistol>();")]
     public async Task The_fix_is_withheld_where_HasMany_would_not_do_what_the_list_did(string members)
     {
         var source = Source(members);

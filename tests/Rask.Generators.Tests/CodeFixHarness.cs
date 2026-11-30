@@ -185,6 +185,15 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(diagnostics, diagnosticId));
     }
 
+    // What an analyzer reports on a source — run over a fix's output, it proves the fix did not write a shape another rule
+    // reports.
+    public static async Task<ImmutableArray<Diagnostic>> AnalyzerDiagnosticsAsync(
+        DiagnosticAnalyzer analyzer, string source, params string[] extraAssemblies)
+    {
+        var compilation = (await CreateDocument(source, extraAssemblies).Project.GetCompilationAsync())!;
+        return await compilation.WithAnalyzers(ImmutableArray.Create(analyzer)).GetAnalyzerDiagnosticsAsync();
+    }
+
     private static Document CreateDocument(string source, params string[] extraAssemblies) =>
         CreateDocument(
             source,

@@ -52,6 +52,9 @@ public sealed partial class UiSelect<T> : UiSelectControl<T>, IFormControl<T>
     private protected override bool HoldsMany => false;
 
     /// <inheritdoc />
+    private protected override bool MayHoldNothing => UiChoices.MayHoldNothing(Bind, typeof(T));
+
+    /// <inheritdoc />
     private protected override IReadOnlyList<T> Current()
     {
         var (_, context, current) = UiFormCommit.Resolve(this);

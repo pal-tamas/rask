@@ -137,7 +137,7 @@ internal static class ReadModelShape
     {
         // A password is never read back (RASK175 refuses storing one), and a secret is stored but never shown: the face
         // leaves both out.
-        if (AggregateShape.IsPassword(Underlying(property.Type)) || AggregateShape.IsSecret(property.Type))
+        if (AggregateShape.IsPassword(NullableShape.Underlying(property.Type)) || AggregateShape.IsSecret(property.Type))
         {
             return;
         }
@@ -183,7 +183,7 @@ internal static class ReadModelShape
             property.Name,
             property.Name,
             TypeOf(property.Type),
-            IsNullable(property.Type),
+            NullableShape.IsNullable(property.Type),
             IsReferenceType(property.Type));
 
     // One value is one column under the property's own name, in the value object's type: shown as the property says, and
@@ -248,12 +248,12 @@ internal static class ReadModelShape
                 property.Name,
                 property.Name,
                 TypeOf(property.Type),
-                IsNullable(property.Type),
+                NullableShape.IsNullable(property.Type),
                 IsReferenceType(property.Type)),
             property,
             null));
 
-        if (Candidate(property.Name, TypeOf(property.Type), IsNullable(property.Type)) is { } reference)
+        if (Candidate(property.Name, TypeOf(property.Type), NullableShape.IsNullable(property.Type)) is { } reference)
         {
             references.Add(reference);
         }
@@ -530,11 +530,6 @@ internal static class ReadModelShape
         idTypeName.StartsWith("global::", StringComparison.Ordinal) &&
         !idTypeName.StartsWith("global::System.", StringComparison.Ordinal);
 
-    private static ITypeSymbol Underlying(ITypeSymbol type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-            ? nullable.TypeArguments[0]
-            : type;
-
     // Price_Amount, ShipTo_Country_Code — EF's own complex-property naming, which the write model uses — or, under a
     // pattern its Configure gives (`b.Columns(n => n.Km, "{Member}Km")`), StartKm and EndKm for the member and the column
     // alike; below the first level EF's naming again, as Rask.Data's Columns names them.
@@ -554,7 +549,7 @@ internal static class ReadModelShape
 
         // An optional value object makes every column under it nullable, however deep: EF Core reads a row that has
         // none as NULLs in all of them.
-        var optional = prefixes.Optional || IsNullable(valueObject);
+        var optional = prefixes.Optional || NullableShape.IsNullable(valueObject);
 
         // A value object holding one value takes the owner's own column name rather than a compound one.
         if (AggregateShape.HoldsOneValue(named))
@@ -595,7 +590,7 @@ internal static class ReadModelShape
                 column,
                 path,
                 TypeOf(property.Type),
-                IsNullable(property.Type) || optional,
+                NullableShape.IsNullable(property.Type) || optional,
                 IsReferenceType(property.Type)));
         }
     }
@@ -665,7 +660,7 @@ internal static class ReadModelShape
 
     private static string? DeclaredTenantType(INamedTypeSymbol entity)
     {
-        for (var type = entity; type is not null && !IsFrameworkBase(type); type = type.BaseType)
+        for (var type = entity; type is not null && !IsEntityOrAggregateBase(type); type = type.BaseType)
         {
             if (type.GetMembers(AggregateShape.TenantColumn).OfType<IPropertySymbol>().FirstOrDefault() is { } declared)
             {
@@ -683,7 +678,7 @@ internal static class ReadModelShape
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        for (var type = entity; type is not null && !IsFrameworkBase(type); type = type.BaseType)
+        for (var type = entity; type is not null && !IsEntityOrAggregateBase(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
             {
@@ -712,7 +707,7 @@ internal static class ReadModelShape
         }
     }
 
-    private static bool IsFrameworkBase(INamedTypeSymbol type) =>
+    private static bool IsEntityOrAggregateBase(INamedTypeSymbol type) =>
         type is { Name: "Entity" or "Aggregate", TypeArguments.Length: 1 } &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 
@@ -728,14 +723,10 @@ internal static class ReadModelShape
             i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T &&
             AggregateShape.IsEntity(i.TypeArguments[0]));
 
-    private static bool IsNullable(ITypeSymbol type) =>
-        type.NullableAnnotation == NullableAnnotation.Annotated ||
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
-
     private static bool IsReferenceType(ITypeSymbol type) =>
-        Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)).IsReferenceType;
+        NullableShape.Underlying(type).IsReferenceType;
 
     private static string TypeOf(ITypeSymbol type) =>
-        Underlying(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))
+        NullableShape.Underlying(type)
             .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 }

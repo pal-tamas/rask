@@ -708,8 +708,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         foreach (var collection in entity.Collections)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareCollection(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), ").Append(Literal(collection.Property))
-                .Append(", ").Append(Literal(collection.Field)).Append(", ")
+                .Append(entity.FullyQualifiedName).Append("), ").Append(CodeText.LiteralOrNull(collection.Property))
+                .Append(", ").Append(CodeText.LiteralOrNull(collection.Field)).Append(", ")
                 .Append(collection.ElementTypeName is { } element ? "typeof(" + element + ")" : "null")
                 .AppendLine(");");
         }
@@ -717,13 +717,10 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         foreach (var child in entity.ChildFields)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareChildField(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), ").Append(Literal(child.Navigation))
-                .Append(", ").Append(Literal(child.Field)).AppendLine(");");
+                .Append(entity.FullyQualifiedName).Append("), ").Append(CodeText.LiteralOrNull(child.Navigation))
+                .Append(", ").Append(CodeText.LiteralOrNull(child.Field)).AppendLine(");");
         }
     }
-
-    private static string Literal(string? value) =>
-        value is null ? "null" : "\"" + value + "\"";
 
     private static void EmitMapEntities(StringBuilder source, List<Candidate> entities, HashSet<string> idTypes)
     {

@@ -94,7 +94,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
             }
 
             var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
-            var optional = IsNullable(property.Type);
+            var optional = NullableShape.IsNullable(property.Type);
             var type = "BelongsTo<" + target.Name + ">" + (optional ? "?" : "");
             var properties = ImmutableDictionary<string, string?>.Empty
                 .Add(NavigationProperty, navigation)
@@ -117,7 +117,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static INamedTypeSymbol? Target(
         INamedTypeSymbol entity, IPropertySymbol property, IReadOnlyList<ReadRelationship> configured, Aggregates aggregates)
     {
-        var key = Underlying(property.Type);
+        var key = NullableShape.Underlying(property.Type);
         var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
 
         if (aggregates.KeyedBy(key) is { } typed)
@@ -145,34 +145,21 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     {
         var navigation = property.Name.Substring(0, property.Name.Length - BelongsToShape.KeySuffix.Length);
         if (target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal)) ||
-            (!AggregateShape.IsAggregate(entity) && HoldsAsChild(target, entity)))
+            BelongsToShape.HoldsAsChild(target, entity))
         {
             return false;
         }
 
         // A member of that name is only the hand-written navigation to the same aggregate, which the move replaces.
         return entity.GetMembers(navigation).All(m =>
-            m is IPropertySymbol held && SymbolEqualityComparer.Default.Equals(Underlying(held.Type), target));
+            m is IPropertySymbol held && SymbolEqualityComparer.Default.Equals(NullableShape.Underlying(held.Type), target));
     }
-
-    private static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
-        GeneratedModelShape.Properties(target).Any(p =>
-            GeneratedModelShape.DescribeChild(target, p) is { } child && SymbolEqualityComparer.Default.Equals(child.ChildType, entity));
 
     private static bool IsOwnId(INamedTypeSymbol entity, INamedTypeSymbol target, string navigation) =>
         SymbolEqualityComparer.Default.Equals(entity, target) && string.Equals(navigation, entity.Name, StringComparison.Ordinal);
 
     private static bool SameKey(INamedTypeSymbol aggregate, ITypeSymbol key) =>
         AggregateShape.TryGetIdType(aggregate, out var id) && SymbolEqualityComparer.Default.Equals(id, key);
-
-    private static bool IsNullable(ITypeSymbol type) =>
-        type.NullableAnnotation == NullableAnnotation.Annotated ||
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
-
-    private static ITypeSymbol Underlying(ITypeSymbol type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-            ? nullable.TypeArguments[0]
-            : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
     // ForeignTaxCategory -> Category, as ConfiguredReferences settles a configured navigation's name.
     private static string LastWord(string name)

@@ -54,12 +54,12 @@ public sealed class PrimitiveStatePropertyAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(static start =>
         {
             // A DateTime or DateTimeOffset is RASK147's where the app has Moment and Day to hold it: one report, one fix.
-            var timeIsRask146 = start.Compilation.GetTypeByMetadataName("Rask.Values.Moment") is not null;
-            start.RegisterSymbolAction(symbol => Analyze(symbol, timeIsRask146), SymbolKind.Property);
+            var timeIsRask147 = start.Compilation.GetTypeByMetadataName("Rask.Values.Moment") is not null;
+            start.RegisterSymbolAction(symbol => Analyze(symbol, timeIsRask147), SymbolKind.Property);
         });
     }
 
-    private static void Analyze(SymbolAnalysisContext context, bool timeIsRask146)
+    private static void Analyze(SymbolAnalysisContext context, bool timeIsRask147)
     {
         var property = (IPropertySymbol)context.Symbol;
         if (property is not { IsStatic: false, IsIndexer: false, IsOverride: false, DeclaredAccessibility: Accessibility.Public } ||
@@ -67,7 +67,7 @@ public sealed class PrimitiveStatePropertyAnalyzer : DiagnosticAnalyzer
             !property.ExplicitInterfaceImplementations.IsEmpty ||
             !AggregateShape.IsEntity(property.ContainingType) ||
             Bare(property.Type) is not { } bare ||
-            (timeIsRask146 && IsTime(property.Type)) ||
+            (timeIsRask147 && IsTime(property.Type)) ||
             !IsStored(property))
         {
             return;

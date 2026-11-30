@@ -239,7 +239,7 @@ private readonly SupplierForm _form = new();          // a class of its own, a c
 
 Form.Model(_form).OnSubmit(async f =>
 {
-    try { await suppliers.Rename(Id, f.Name!, CancellationToken); Toast.Show("Saved"); }
+    try { await suppliers.Rename(Id, f.Name!, CancellationToken); Toast.Success("Saved"); }
     catch (InvalidOperationException e) { _error = e.Message; }
 })[
     Ui.Input.Bind(() => _form.Name).Label("Name").Validate(v => v?.Length > 200 ? "Too long." : null),

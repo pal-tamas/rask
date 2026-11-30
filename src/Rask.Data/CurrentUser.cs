@@ -103,6 +103,24 @@ public static class CurrentUser
         }
 
         /// <summary>
+        ///     Whether the signed-in user may choose a tenant to act in — what decides whether a page shows its
+        ///     tenant picker; <see langword="false" /> when nobody is signed in.
+        /// </summary>
+        /// <remarks>
+        ///     The rules the app's <c>MapRaskTenantChoice</c> keeps, read from <c>Current.Principal</c>: the user holds
+        ///     its <c>Role</c> (admin) and does not <c>BelongsToTenant</c>. The same answer its endpoint gives, so a
+        ///     picker shown is one whose choice is allowed. <see langword="false" /> in an app that maps no tenant choice,
+        ///     and in a background job, which has no principal.
+        ///     <code>
+        ///     Ui.Select.Bind(...).Hidden(!Current.MayChooseTenant)
+        ///     </code>
+        /// </remarks>
+        public static bool MayChooseTenant =>
+            Current.Principal is { Identity.IsAuthenticated: true } principal
+            && Db.ScopeServices?.GetService(typeof(ITenantChoiceRules)) is ITenantChoiceRules rules
+            && rules.MayChoose(principal);
+
+        /// <summary>
         ///     The id of the user the work in flight is for, or <see langword="null" /> when it is for nobody.
         /// </summary>
         /// <remarks>

@@ -9554,3 +9554,41 @@ static RaskBuilderSettersRask_Ui.Title(this Rask.UiSignIn! __b, string? value) -
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSignIn(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSignIn(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSignIn(Rask.Core.Component! __c0, ulong __p) -> void
+Rask.UiChoiceNames
+Rask.UiChoiceNames.extension<T>(System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T!>>!)
+Rask.UiChoiceNames.extension<T>(System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T!>>!).Name(T? id) -> string?
+Rask.UiChoiceNames.extension<T>(System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>!)
+Rask.UiChoiceNames.extension<T>(System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>!).Name(T? id) -> string?
+Rask.UiChoiceNames.extension<T>(System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>!).Names(System.Collections.Generic.IEnumerable<T>? ids) -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.UiSelectPlaceholder.extension<T>(Rask.UiSelect<T>!)
+Rask.UiSelectPlaceholder.extension<T>(Rask.UiSelect<T>!).Placeholder() -> Rask.UiSelect<T>!
+Rask.UiSelectPlaceholder.extension<T>(Rask.UiSelectMultiple<T>!)
+Rask.UiSelectPlaceholder.extension<T>(Rask.UiSelectMultiple<T>!).Placeholder() -> Rask.UiSelectMultiple<T>!
+static Rask.UiChoiceNames.Name<T>(this System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T!>>! choices, T? id) -> string?
+static Rask.UiChoiceNames.Name<T>(this System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>! choices, T? id) -> string?
+static Rask.UiChoiceNames.Names<T>(this System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>! choices, System.Collections.Generic.IEnumerable<T>? ids) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rask.UiFilterShown.Shown<T>(this Rask.UiFilter! filter, System.Collections.Generic.IEnumerable<Rask.Ui.Choice<T>>! choices, System.Collections.Generic.IEnumerable<T>? ids) -> Rask.UiFilter!
+static Rask.UiSelectPlaceholder.Placeholder<T>(this Rask.UiSelect<T>! select) -> Rask.UiSelect<T>!
+static Rask.UiSelectPlaceholder.Placeholder<T>(this Rask.UiSelectMultiple<T>! select) -> Rask.UiSelectMultiple<T>!
+Rask.UiSelectPlaceholder
+Rask.UiPillbox<T>.NoneMeansAll.get -> bool?
+Rask.UiPillbox<T>.NoneMeansAll.set -> void
+Rask.UiSelectControl<T>.NoneMeansAll.get -> bool?
+Rask.UiSelectControl<T>.NoneMeansAll.set -> void
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiPillbox<T>! __b, bool? value) -> Rask.UiPillbox<T>!
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiPillbox<T>! __b) -> Rask.UiPillbox<T>!
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b, bool? value) -> Rask.UiSelect<T>!
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b) -> Rask.UiSelect<T>!
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b, bool? value) -> Rask.UiSelectMultiple<T>!
+static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b) -> Rask.UiSelectMultiple<T>!
+Rask.UiEditorDialogHeading
+Rask.UiEditorDialogHeading.Class.get -> string?
+Rask.UiEditorDialogHeading.Class.set -> void
+Rask.UiEditorDialogHeading.this[string? text].get -> Rask.UiEditorDialogHeading!
+Rask.UiEditorDialogHeading.UiEditorDialogHeading() -> void
+static Rask.Ui.EditorDialogHeading.get -> Rask.UiEditorDialogHeading!
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiEditorDialogHeading(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiEditorDialogHeading!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, string? value) -> Rask.UiEditorDialogHeading!

@@ -27,6 +27,11 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         <c>HasMany&lt;TChild&gt;</c>, whose mutators only its aggregate may call (RASK180). Arrays
 ///         are not reported — EF Core cannot map one as a navigation, so no entity that works has one.
 ///     </para>
+///     <para>
+///         Not an aggregate's own children: those are RASK193's, which asks for one <c>HasMany&lt;X&gt;</c> — the private
+///         list behind a read-only view this fix would write is the very shape it reports. RASK085 keeps the rest: a child
+///         entity's list, and a list of other aggregates.
+///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
@@ -55,17 +60,16 @@ public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(static start =>
         {
             var types = ModelTypes.Resolve(start.Compilation);
-            var collection = start.Compilation.GetTypeByMetadataName("System.Collections.Generic.ICollection`1");
-            if (types.EntityOfId is null || collection is null)
+            if (types.EntityOfId is null)
             {
                 return;
             }
 
-            start.RegisterSymbolAction(ctx => Analyze(ctx, types, collection), SymbolKind.NamedType);
+            start.RegisterSymbolAction(ctx => Analyze(ctx, types), SymbolKind.NamedType);
         });
     }
 
-    private static void Analyze(SymbolAnalysisContext context, ModelTypes types, INamedTypeSymbol collection)
+    private static void Analyze(SymbolAnalysisContext context, ModelTypes types)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (!types.IsEntity(type))
@@ -81,8 +85,9 @@ public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
                     DeclaredAccessibility: Accessibility.Public,
                     GetMethod.DeclaredAccessibility: Accessibility.Public,
                 } property
-                || MutableElementOf(property.Type, collection) is not { } element
-                || !IsEntityOrModel(types, element))
+                || MutableCollection.ElementOf(property.Type) is not { } element
+                || !IsEntityOrModel(types, element)
+                || types.IsChildOfAggregate(type, element))
             {
                 continue;
             }
@@ -103,37 +108,6 @@ public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // The T of the ICollection<T> the type is or implements, or null when it is not a mutable collection.
-    private static ITypeSymbol? MutableElementOf(ITypeSymbol type, INamedTypeSymbol collection)
-    {
-        if (type is not INamedTypeSymbol named || IsReadOnlyByDesign(named))
-        {
-            return null;
-        }
-
-        if (SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, collection))
-        {
-            return named.TypeArguments[0];
-        }
-
-        return named.AllInterfaces
-            .FirstOrDefault(implemented => SymbolEqualityComparer.Default.Equals(implemented.OriginalDefinition, collection))
-            ?.TypeArguments[0];
-    }
-
-    // Implements ICollection<T> and throws from every mutator — reporting one would ask the author to wrap a
-    // collection that is already read-only.
-    private static bool IsReadOnlyByDesign(INamedTypeSymbol type)
-    {
-        var ns = type.ContainingNamespace?.ToDisplayString();
-
-        // Rask.Data's HasMany<TChild> is changed only by the aggregate that declares it, which RASK180 holds it to.
-        return (ns is "Rask.Data" && type.Name is "HasMany" && type.Arity == 1)
-               || ns is "System.Collections.Immutable" or "System.Collections.Frozen"
-               || (ns is "System.Collections.ObjectModel"
-                   && type.Name is "ReadOnlyCollection" or "ReadOnlyObservableCollection" or "ReadOnlySet");
-    }
-
     private static bool IsEntityOrModel(ModelTypes types, ITypeSymbol element) =>
-        types.IsEntity(element) || types.IsFrameworkBase(element);
+        types.IsEntity(element) || types.IsEntityOrAggregateBase(element);
 }
