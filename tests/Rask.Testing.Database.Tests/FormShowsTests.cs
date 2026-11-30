@@ -33,7 +33,7 @@ public sealed class FormShowsTests
     public async Task An_operation_input_read_with_Of_is_filled_from_the_stored_aggregate_at_its_version()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        var memo = await Test.Make<Memo>();
+        var memo = await Written();
         await Memo.Amend(memo.Id, memo.Version, "Diesel", 0m, Ct);
 
         var input = await MemoAmendInput.Of(memo.Id, Ct);
@@ -48,7 +48,7 @@ public sealed class FormShowsTests
     public async Task A_refusal_that_reads_the_stored_aggregate_is_shown_on_a_form_started_with_Of()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        var memo = await Test.Make<Memo>();
+        var memo = await Written();
 
         var shows = Test.FormShows(await MemoAmendInput.Of(memo.Id, Ct), m => m.Litres, memo.Litres + 1, Memo.CannotGrow);
 
@@ -66,5 +66,12 @@ public sealed class FormShowsTests
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => read);
         Assert.Contains("MemoAmendInput.Of(id)", error.Message, StringComparison.Ordinal);
+    }
+
+    // A memo written through its generated entry, as the app writes one.
+    private static async Task<Memo> Written()
+    {
+        var id = await Memo.Write("Petrol", [new MemoLineSpec(Litres.Create(5m))], Ct);
+        return (await Memo.Find(id, Ct))!;
     }
 }

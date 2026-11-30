@@ -271,9 +271,9 @@ interceptors, the version check, the domain events. Nothing is mocked: not the c
 public async Task An_unpaid_order_does_not_ship()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var order = (await Order.Find(await Order.Place(Test.Make<OrderReference>())))!;
+    var order = (await Order.Find(await Order.Place(OrderReference.Create("PO-1"))))!;
 
-    Test.Refuses(() => order.Ship(Test.Make<TrackingNumber>())).Whole();
+    Test.Refuses(() => order.Ship(TrackingNumber.Create("1Z999"))).Whole();
 }
 ```
 
@@ -283,8 +283,8 @@ public async Task A_company_that_still_has_contacts_is_not_removed()
 {
     using var clock = Clock.Fake(at: monday9am);
     await using var database = await TestDatabase.Start<CrmContext>();   // SQLite in memory, its own
-    var company = await Company.Register(Test.Make<CompanyName>());
-    await Contact.Add(company, Test.Make<ContactName>());
+    var company = await Company.Register(CompanyName.Create("Acme"));
+    await Contact.Add(company, ContactName.Create("Ann"));
 
     (await Test.Refuses(() => Company.Delete(company))).Whole();   // its ValidateDelete() says why
 }
@@ -381,62 +381,22 @@ same name is the same user every time; pass a user row's id when the test reads 
 `admin.Principal` hand them back — `Page.Visit(url).As(admin.Principal)` signs the same user in to a visited page. It
 is scoped to the test's flow, so parallel tests never see each other's user.
 
-### A valid value object: `Test.Make`
+### Test data: written out, through the app's own entries
 
-A test that needs a value object its rules accept, and does not care which, asks for one instead of writing a
-literal that a tightened rule would one day refuse:
-
-```csharp
-var vin = Test.Make<Vin>();        // Text(Value, MinLength: 17, MaxLength: 17, Upper: true) → "ABCDEFGHIJKLMNOPQ"
-var tax = Test.Make<TaxNumber>();  // Text(Value, Pattern: @"^\d{8}-\d-\d{2}$")            → "11111111-1-11"
-var km  = Test.Make<KmRange>();    // Range(Start, End, Strict: true)                       → 1 to 2
-```
-
-It reads the rules the record hands its base and makes the value through the generated `Create`, so the base's rules
-and the record's own `Rules()` both accept it, and every call makes the same one:
-
-| Base | The sample |
-|---|---|
-| `Text` | letters to its `MinLength` (or a few, within its `MaxLength`); a simple `Pattern` — literals, `.`, `\d`, `\w`, `\s`, character classes, groups (the first alternative), counted repeats — is met |
-| `Number`, `Integer` | its `Min` (at its `Scale`), or 1 within its `Max` |
-| `Day`, `Moment` | its `NotBefore`, or `Clock.Today` (`Clock.Now`, in UTC) within its latest |
-| `Range` | from its `Min` (or 1, or today) one step on — a day for dates, an hour for times — within its `Max` |
-| `Value` | a sample of each member: a text, 1, today, an enum's first member, `true`, or another value object made the same way |
-
-A value object it cannot build — a pattern with a lookahead, a member of a type it has no sample for, or a sample
-its own `Rules()` refuse — is an `InvalidOperationException` naming it and saying to make it by hand with
-`X.Create(…)`. A value object has no `with` outside its type ([RASK127](diagnostics.md#rask127)), so there is
-nothing to tweak a made one with: a test that cares about the value writes `Vin.Create("…")`.
-
-### A stored aggregate its rules accept: `await Test.Make<Supply>()`
-
-With **`Rask.Testing.Data`** referenced beside `Rask.Testing` (it brings `Rask.Data`, so a component-only test
-project stays free of EF Core), a test that needs an aggregate to work on, and does not care which, asks for one
-instead of hand-building it and everything it refers to — seeded through the aggregates, as the app seeds them:
+A test makes its data the way the app does — through the aggregate's generated entries and the value objects'
+`Create`, with the values written out:
 
 ```csharp
 await using var database = await TestDatabase.Start<AppDbContext>();
 
-var supply = await Test.Make<Supply>();                              // its company and its part's tank made and stored first
-var acme   = await Test.Make<Company>();
-var other  = await Test.Make<Supply>(o => o.Use(acme));              // Acme's, and so is its tank
-var big    = await Test.Make<Supply>(o => o.With("parts", parts));   // the factory's own parameter, as the test says
-var ticket = await Test.Make<Ticket>(o => o.Factory = nameof(Ticket.Season));   // one of several factories
+var acme   = await Company.Create(CompanyName.Create("Acme"));
+var supply = await Supply.Create(acme, SupplyNumber.Create("S-1"), [new SupplyPartSpec(null, tank, Litres.Create(500))]);
 ```
 
-- **Through its own factory.** The aggregate is made by a static method declared on it that returns it (or a task of
-  it) — the aggregate's private factory, not its generated entry, so no role is asked — and saved as
-  `supply.Save()` saves it, its rules asked.
-- **Every parameter a value its rules take**: a value object made by `Test.Make<Vin>()` (above), a text, 1, today, an
-  enum's first member, a row spec through its public constructor (each member sampled the same way), a list or an
-  array of one row. A nullable parameter is left null, and one with a default keeps it.
-- **What it refers to is made first**, the same way, and stored: a parameter that is an aggregate (`Company company`),
-  a typed id (`TankId tank` — the aggregate keyed by `TankId`), or a plain id named after its aggregate
-  (`Guid companyId`). Each is made **once per call**, so a supply and the tank its part names share one company;
-  `o.Use(acme)` hands over one the test made, for every parameter of its type or naming its id.
-- **What it cannot make says so**: no factory, several and none named, a parameter with no sample, a circle of
-  references, or a made aggregate its rules refuse is an `InvalidOperationException` that names it and the option
-  that helps (`o.With("…", …)`, `o.Factory = "…"`, `o.Use(…)`).
+There is no second, test-only way in — no factory, no sampled defaults — so the rules a test runs into are the ones a
+page runs into, and a value the test cares about is on the line that makes it. A value object has no `with` outside
+its type ([RASK127](diagnostics.md#rask127)): a test that wants another one writes `Vin.Create("…")`. Data many tests
+share belongs in a helper of the test project's own (`Seed.Company()`), which calls the same entries.
 
 ### A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 
@@ -588,8 +548,8 @@ failed) on a laptop, which never starts a container or a server for a test:
 public async Task An_invoice_number_is_never_handed_out_twice()
 {
     await using var database = await TestDatabase.FromEnvironment<ShopContext>("SHOP_TEST_DB", (o, cs) => o.UseSqlServer(cs));
-    var first = await Invoice.Issue(Test.Make<InvoiceDetails>());
-    var second = await Invoice.Issue(Test.Make<InvoiceDetails>());
+    var first = await Invoice.Issue(InvoiceDetails.Create("Acme", Clock.Today));
+    var second = await Invoice.Issue(InvoiceDetails.Create("Acme", Clock.Today));
 
     Assert.NotEqual((await Invoice.Find(first))!.Number, (await Invoice.Find(second))!.Number);
 }

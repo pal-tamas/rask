@@ -148,6 +148,7 @@ A handler is a plain class, so a test runs it the way the worker would — on th
 
 ```csharp
 using Shop.Features.Orders;
+using Shop.Features.Products;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -157,12 +158,27 @@ public sealed class ReceiptTests
     public async Task The_receipt_job_marks_the_order_once_it_has_run()
     {
         await using var database = await TestDatabase.Start();
-        var order = await Test.Make<Order>();
+        var order = await Placed();
 
         await new SendOrderReceiptHandler().Handle(new SendOrderReceipt(order.Id));
 
         var stored = await Order.Where(o => o.Id == order.Id).First();
         Assert.True(stored.ReceiptSent);
+    }
+
+    // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
+    private static async Task<Order> Placed()
+    {
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        }
+
+        var id = await Order.Place(
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+        return (await Order.Find(id))!;
     }
 }
 ```

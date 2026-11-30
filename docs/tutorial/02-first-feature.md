@@ -351,7 +351,7 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Test.Refuses(
@@ -372,7 +372,7 @@ public sealed class ProductTests
     public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         await Test.FormShows(
@@ -387,13 +387,20 @@ public sealed class ProductTests
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
 
         var refusal = await Test.Concurrently(
             () => Product.Update(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
             () => Product.Update(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
 
         refusal.Whole();
+    }
+
+    // An anvil, made as the app makes one: through its generated entry, the values written out.
+    private static async Task<Product> Anvil()
+    {
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        return (await Product.Find(id))!;
     }
 }
 ```
@@ -404,8 +411,8 @@ Each test is named as a sentence and shaped in three blocks — setup, action, c
 - **`TestDatabase.Start()`** is a SQLite database in memory for this test alone, made from the app's own model, so a
   save runs exactly what it runs in production — the value objects' rules, the `Refuse`, the interceptors, the
   version check. Tests run side by side, each on its own database. Nothing is mocked.
-- **`Test.Make<Product>()`** stores a product its rules accept, made through its own factory with a valid value for
-  every parameter. The test says only what it cares about.
+- **`Anvil()`** makes the product the test works on the way the app makes one — through `Product.Create`, the values
+  written out — so the test runs into the same rules a page does.
 - **`Test.Refuses(…)`** asserts that something was refused, and `.Only("Price")` that it was refused under *Price*
   alone — the field the reader would see the message under.
 - **`Test.FormShows(…)`** proves the reader is told: it puts the value in a real form over the operation, leaves the

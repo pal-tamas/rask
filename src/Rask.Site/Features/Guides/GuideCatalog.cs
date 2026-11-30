@@ -444,7 +444,7 @@ public static class GuideCatalog
         new("testing", "Testing", "Domain tests on SQLite in memory, components without a browser, E2E.", "Advanced")
         {
             SearchTitle = "Testing C# domain models and UI components",
-            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Make, Test.Refuses and Test.FormShows; render C# components to HTML and drive handlers.",
+            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Refuses and Test.FormShows; render C# components to HTML and drive handlers.",
         },
         new("devtools", "DevTools", "A panel in the page: wire, component tree, renders, perf and errors, Debug-only.", "Advanced")
         {

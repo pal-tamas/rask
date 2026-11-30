@@ -87,12 +87,12 @@ public sealed class SupplierTests
     public async Task A_blocked_supplier_keeps_its_name()
     {
         await using var database = await TestDatabase.Start<AppDbContext>();
-        var id = await Supplier.Register(Test.Make<SupplierName>());
+        var id = await Supplier.Register(SupplierName.Create("Acme"));
         var supplier = (await Supplier.Find(id))!;
         supplier.Block();
         await supplier.Save();
 
-        var refusal = await Test.Refuses(() => Supplier.Rename(id, supplier.Version, Test.Make<SupplierName>()));
+        var refusal = await Test.Refuses(() => Supplier.Rename(id, supplier.Version, SupplierName.Create("Acme Kft.")));
 
         refusal.Only("Name");
     }
@@ -108,9 +108,9 @@ public sealed class SupplierTests
 - **Why it is safe to trust:** Rask runs one conformance suite on SQLite, SQL Server and PostgreSQL for everything it
   translates (text order, decimals, unique and filtered indexes, locks, JSON columns), and step 1 removed what it
   does not translate. A "reads only" comparison test against the real server is no longer needed.
-- **Test data from the rules:** `Test.Make<T>()` replaces the hand-kept builders — a value object its rules accept, or
-  a stored aggregate made through its own factory with what it refers to made first
-  ([`Test.Make`](testing.md#a-valid-value-object-testmake)).
+- **Test data through the app's own entries:** the hand-kept builders that wrote rows go — a test makes its data with
+  the aggregate's generated entries and the value objects' `Create`, the values written out
+  ([test data](testing.md#test-data-written-out-through-the-apps-own-entries)).
 - A `TestDatabase` runs at `OneAggregatePerTransaction = Throw`, which is how step 7's sites announce themselves.
 
 Only an end-to-end gate before a release still needs the real server

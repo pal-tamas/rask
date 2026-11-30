@@ -269,6 +269,7 @@ have been sent. `Shop.Tests/Features/Orders/OrderShippedTests.cs`:
 ```csharp
 using Rask.WebPush;
 using Shop.Features.Orders;
+using Shop.Features.Products;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -281,11 +282,26 @@ public sealed class OrderShippedTests
         using var batteries = new FakeBatteries();
         using var push = Push.Fake();
         using var customer = Signed.As("shopper");
-        var order = await Test.Make<Order>();
+        var order = await Placed();
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
         push.Sent().To(Current.RequiredUserId.Value).WithTitle("Order shipped").Once();
+    }
+
+    // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
+    private static async Task<Order> Placed()
+    {
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        }
+
+        var id = await Order.Place(
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+        return (await Order.Find(id))!;
     }
 }
 ```
