@@ -145,7 +145,7 @@ public interface IFormControl<T> : IFormControl
     Task InvokeOnChange(T value) => OnChange.Invoke(value).AsTask();
 
     // Bridges a DOM string change to the typed OnChange — parse the raw value to T (identity
-    // for string; enums / IParsable<T> round-trip via BindingHelpers.TryParseValue), then notify. Shared by
+    // for string; enums / IParsable<T> round-trip via Binding.TryParseValue), then notify. Shared by
     // every control's controlled mode; returns null when no controlled change handler is wired. Call it
     // through the interface (`((IFormControl<T>)this).ControlledChangeHandler()`) and register the result as
     // the element's `data-rask-on-change` handler.
@@ -174,7 +174,7 @@ public interface IFormControl<T> : IFormControl
 
         return new Func<string, Task>(async raw =>
         {
-            if (BindingHelpers.TryParseValue(typeof(T), raw, out var parsed) && parsed is T value)
+            if (Binding.TryParseValue(typeof(T), raw, out var parsed) && parsed is T value)
             {
                 await InvokeOnChange(value).ConfigureAwait(false);
                 consumer?.StateHasChanged();

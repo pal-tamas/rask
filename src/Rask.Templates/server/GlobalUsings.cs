@@ -17,7 +17,7 @@ global using Rask.Core.Routing;
 global using Rask.Cqrs;
 global using Rask.Querying;
 // rask:end
-// rask:if jobs
+// rask:if data
 global using Rask.Background;
 // rask:end
 // rask:if mail

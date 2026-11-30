@@ -243,8 +243,7 @@
   </Target>
 
   <!--
-    Resources/rask-sw.ts holds the WASM worker's offline app-shell strategy and background-sync
-    forwarding, and IMPORTS the Core shared push / notificationclick handlers; esbuild bundles the two
+    Resources/rask-sw.ts holds the WASM worker's offline app-shell strategy, and IMPORTS the Core shared push / notificationclick handlers; esbuild bundles the two
     into the served Browser/rask-sw.js. Replaces an MSBuild string-replace over a @@RASK_SW@@ marker,
     so the dependency is stated in the file that has it and checked by the compiler.
 

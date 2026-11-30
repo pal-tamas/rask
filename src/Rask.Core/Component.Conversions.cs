@@ -19,7 +19,7 @@ public abstract partial class Component
     // Heterogeneous-literal children: `Div()["Score: ", 42, Span()]`. These implicit conversions
     // (formerly on the deleted `Component` struct) let strings/primitives/dates flow into a children
     // list as auto-created Text nodes. Value types render with InvariantCulture so the HTML stays
-    // locale-independent and byte-stable for the diff codec — matching Forms/BindingHelpers and
+    // locale-independent and byte-stable for the diff codec — matching Forms/Binding and
     // RouteValueParser. Narrower integer types widen to `int`; `char` renders the character.
     // Accepts string? so a nullable expression (e.g. `entity.Value?.ToString()`) can flow straight into
     // a children list; null becomes an empty text node rather than forcing callers to write `?? ""`.

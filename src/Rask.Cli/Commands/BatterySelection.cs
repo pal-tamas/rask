@@ -16,7 +16,7 @@ internal static class BatterySelection
     internal static readonly string[] FeatureFlags =
     [
         "pwa", "cqrs", "data", "docker",
-        "jobs", "mail", "cache", "storage", "push", "snapshots", "logs", "ops", "tests",
+        "mail", "cache", "storage", "push", "snapshots", "logs", "ops", "tests",
     ];
 
     /// <summary>
@@ -85,7 +85,6 @@ internal static class BatterySelection
             Cqrs = on.Contains("cqrs", StringComparer.Ordinal),
             Data = on.Contains("data", StringComparer.Ordinal),
             Docker = on.Contains("docker", StringComparer.Ordinal),
-            Jobs = on.Contains("jobs", StringComparer.Ordinal),
             Mail = on.Contains("mail", StringComparer.Ordinal),
             Cache = on.Contains("cache", StringComparer.Ordinal),
             Storage = on.Contains("storage", StringComparer.Ordinal),
@@ -115,7 +114,6 @@ internal static class BatterySelection
             Cqrs = On("cqrs"),
             Data = On("data"),
             Docker = On("docker"),
-            Jobs = On("jobs"),
             Mail = On("mail"),
             Cache = On("cache"),
             Storage = On("storage"),
@@ -139,7 +137,6 @@ internal static class BatterySelection
         "data" => batteries.Data,
         "docker" => batteries.Docker,
         "localization" => batteries.Localization,
-        "jobs" => batteries.Jobs,
         "mail" => batteries.Mail,
         "cache" => batteries.Cache,
         "storage" => batteries.Storage,

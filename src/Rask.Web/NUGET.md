@@ -21,8 +21,9 @@ var wide = await mql.Matches;
   call one of those browsers lacks, unless an `IsSupported` check guards it.
 - **Both hosts.** On the server host each chain runs over the page's socket; in WebAssembly, in-process. Call it from
   an event handler or `OnRendered`, where the page is live. What only WebAssembly can run — a call that needs the
-  user's click in progress (`Navigator.Share`, `Notification.RequestPermission`), WebGL, WebGPU — comes with
-  `Rask.Wasm`, so a server app cannot call it by mistake.
+  user's click in progress (`Navigator.Share`, `Notification.RequestPermission`), audio worklets — comes with
+  `Rask.Wasm`, so a server app cannot call it by mistake. WebGL, WebGPU and WebXR are not generated: a scene drawn
+  every frame belongs in the browser, in your own TypeScript.
 - **Imported for you.** The package adds `global using Rask.Web;` and the alias `global using Types = Rask.Web.Types;`
   (`private Types.IntersectionObserver? _io;`), and Rask.Server and Rask.Wasm carry it to every app. A global named
   like a Rask type (`EditContext`, `FormData`) leaves the bare name to Rask's; MDN's is `Rask.Web.FormData`.

@@ -138,7 +138,7 @@ public sealed class WebRootAssetFallbackTests : IDisposable
         Directory.CreateDirectory(webRoot);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
-        builder.Services.AddRaskServer();
+        builder.Services.AddRask();
 
         var app = builder.Build();
         app.UseRouting();
@@ -149,7 +149,7 @@ public sealed class WebRootAssetFallbackTests : IDisposable
         }
         else
         {
-            app.MapRaskServer<DashboardApp>("/_rask/{**path}");
+            app.MapRask<DashboardApp>("/_rask/{**path}");
             app.MapRaskSpa(spaBundle);
         }
 

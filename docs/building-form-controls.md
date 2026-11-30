@@ -128,7 +128,7 @@ public sealed partial class SegmentedControl<TValue> : Component, IFormControl<T
         if (Bind is not null)
         {
             acc = ExpressionAccessor.Parse(Bind);
-            ctx = BindingHelpers.ResolveBindingContext(acc.Target);
+            ctx = Binding.ResolveBindingContext(acc.Target);
             fid = acc.Field;
             ((IFormControl<TValue>)this).RegisterValidator(acc, ctx);   // helper — see §3
             current = acc.Getter() is TValue v ? v : default;
@@ -163,7 +163,7 @@ public sealed partial class SegmentedControl<TValue> : Component, IFormControl<T
         if (acc is not null)
         {
             acc.Setter(value);
-            await BindingHelpers.NotifyAndValidateField(ctx, fid);   // commit: changed + touched + revalidate
+            await Binding.NotifyAndValidateField(ctx, fid);   // commit: changed + touched + revalidate
             await self.InvokeAfterBind(value);                       // helper — runs AfterBind, either shape
         }
         else
@@ -198,7 +198,7 @@ re-implementing it. Call them **through the interface** (`((IFormControl<T>)this
 | `RegisterValidator(accessor, ctx)` | `ctx?.RegisterFieldValidator(acc.Field, Validator, () => acc.Getter())` |
 | `InvokeAfterBind(value)` | `await AfterBind.Invoke(v)` as a `Task` — one hook, either shape |
 | `InvokeOnChange(value)` | `await OnChange.Invoke(v)` as a `Task` — one handler, either shape |
-| `ControlledChangeHandler()` | a DOM change handler (a `Func<string, Task>`, returned as `Delegate?` and `null` when no `OnChange` is set) that parses the raw value to `T` (`BindingHelpers.TryParseValue`) and calls `InvokeOnChange` — for controls that wrap a native `<input>`/`<select>` (identity when `T` is string) |
+| `ControlledChangeHandler()` | a DOM change handler (a `Func<string, Task>`, returned as `Delegate?` and `null` when no `OnChange` is set) that parses the raw value to `T` (`Binding.TryParseValue`) and calls `InvokeOnChange` — for controls that wrap a native `<input>`/`<select>` (identity when `T` is string) |
 
 `RegisterValidator` is safe (and required) to call **every render** — passing the collapsed validator each
 time also clears a stale rule when the consumer drops `Validate`.
@@ -218,7 +218,7 @@ calendar, groups — cannot wait in the browser: the pick is an event the server
 value to Core, which holds it in the session and writes it — model, rules, `AfterBind` — before the next
 handler that is not such a control's own ([bind timing](forms.md#bind-timing)). That list is Core's and
 internal today; a control of yours that commits with `accessor.Setter(value)` and
-`BindingHelpers.NotifyAndValidateField(…)` writes as it is chosen, as before.
+`Binding.NotifyAndValidateField(…)` writes as it is chosen, as before.
 
 ---
 
@@ -229,15 +229,19 @@ The helpers are built on the public `Rask.Core.Forms` API you can also use direc
 - **`ExpressionAccessor.Parse(Expression)` → `Accessor`** — turns `() => model.Prop` into `Target`,
   `Getter()`/`Setter(value)`, `PropertyName`, `PropertyType`, `Field`. Handles nested chains,
   foreach-captured locals, and indexers (`() => model.Items[i].Name`).
-- **`BindingHelpers.ResolveBindingContext(model)` → `EditContext?`** — the surrounding `Form`'s context
+- **`Binding.ResolveBindingContext(model)` → `EditContext?`** — the surrounding `Form`'s context
   (`null` outside a form / live render).
-- **`BindingHelpers.FormatValue(value)` → `string`** — the value→string convention (`<input>` round-trips).
-- **`BindingHelpers.TryParseValue(type, raw, out value)`** — the inverse (string→`T`); identity for string,
+- **`Binding.FormatValue(value)` → `string`** — the value→string convention (`<input>` round-trips).
+- **`Binding.TryParseValue(type, raw, out value)`** — the inverse (string→`T`); identity for string,
   enums/`IParsable<T>` via the same parser the bound setter uses.
-- **`BindingHelpers.SetCollectionMembership(collection, item, include, comparer?)`** — add/remove an item in
+- **`Binding.SetCollectionMembership(collection, item, include, comparer?)`** — add/remove an item in
   a bound `ICollection<T>` (what a checkbox group does per toggle).
-- **`BindingHelpers.NotifyAndValidateField(ctx, field)`** — commit a change: marks the field
+- **`Binding.NotifyAndValidateField(ctx, field)`** — commit a change: marks the field
   changed + touched and re-validates (no-op when `ctx` is `null`).
+- **`Binding.StringSetHandler(acc, ctx, field, validateOnSet)`** / **`Binding.MultiSelectSetHandler<T>(acc, ctx, field)`**
+  — the change handler a bound text field / `<select multiple>` uses: parse, set, notify, validate.
+  `Binding.IsBindableSelectionType<T>()` says whether `T` is a collection the latter can write;
+  `Binding.DefaultInputType(type)` is the `<input type>` a bound property of that type gets.
 - **`Validation.Message.Template(template).For(Bind)`** — render the field's messages inside your control.
 - **`RaskValidation.IsRequired(Bind)` → `bool`** — whether the bound field must be filled: the
   member is `[Required]`, or its model's type registered it with `RaskValidation.RegisterRequiredFields`, and

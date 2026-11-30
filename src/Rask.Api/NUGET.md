@@ -3,11 +3,10 @@
 Ordinary ASP.NET Core **API controllers and minimal API endpoints**, hosted properly inside a Rask app.
 
 ```csharp
-builder.Services.AddRaskApi();
-...
-app.MapRaskApi();
-app.MapRask<App>();
+RaskApp.Create(args).Run<App>();   // the API battery is on: AddRaskApi() and MapRaskApi() are wired for you
 ```
+
+A host assembled by hand writes `builder.Services.AddRaskApi()` and `app.MapRaskApi()` beside its `MapRask<App>()`.
 
 Write the endpoint however you normally would — an `[ApiController]` class, or `app.MapGet(...)`. Nothing
 about it is Rask-specific.

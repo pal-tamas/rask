@@ -319,6 +319,40 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `IBackgroundSync` removed, and Rask.Web no longer generates WebGL, WebGPU or WebXR.** Rask.Wasm's
+  `IBackgroundSync`, `BackgroundSync`, `BackgroundSyncEvent`, `BackgroundSyncInterop` and the now-empty
+  `RaskWasmBrowserApis.AddWasmBrowserApis` are gone, with the default `rask-sw.js`'s `sync`/`periodicsync`
+  forwarding: a sync is MDN's own `SyncManager` from Rask.Web (`await using var w = await Navigator.ServiceWorker.Ready;
+  await w.Sync.Register("flush-drafts")`), and the `sync` event is handled by the app's own service worker, where it
+  fires (no .NET runs there, so the wrapper could only ever reach an open tab). The browser-API generator leaves out
+  the WebGL (1, 2 and its `OES_`/`EXT_`/`WEBGL_` extension objects), WebGPU (`GPU*`, `Navigator.Gpu`) and WebXR
+  (`XR*`, `Navigator.Xr`) families — about 2,800 public members a frame-by-frame renderer cannot use one round trip
+  per call; draw in the component's scoped TypeScript against the canvas instead. The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`: deleting a family's line generates it again. The `/docs/guides/background-sync/`
+  page now answers with the PWA guide's [Background sync](docs/pwa.md#background-sync). **Migration:** inject nothing;
+  `sync.RequestSync(tag)` → `worker.Sync.Register(tag)`, `RequestPeriodicSync(tag, 12.Hours)` →
+  `worker.PeriodicSync.Register(tag, new() { MinInterval = (long)12.Hours.TotalMilliseconds })`, `OnSync` → a
+  `sync` listener in your own service worker; drop `AddWasmBrowserApis(…)` from a hand-built container.
+- **BREAKING: `BindingHelpers` is `Binding`, and the runtime's plumbing is internal.** The public binding API a
+  hand-written form control uses is `Rask.Core.Forms.Binding`: `ResolveBindingContext`, `FormatValue`, `TryParseValue`,
+  `SetCollectionMembership`, `NotifyAndValidateField`, `StringSetHandler`, `MultiSelectSetHandler<T>`,
+  `IsBindableSelectionType<T>` and `DefaultInputType`. The handlers only the built-in Input/Textarea/Select bind with —
+  `DefaultStep`, `IsImmediateUpdateType`, `BuildAfterBind`, `TouchAndValidateHandler`, `BoolSetHandler` — are internal.
+  Also internal now, as nothing outside Rask calls them: `LiveRenderContext.CurrentScopeId`/`RegisterEditContext`,
+  `EditContext.HasAsyncDelegateValidators`, `RaskValidation.HasValidatorFor`, `QuiescentRender.DefaultMaxWaves`,
+  `RenderFrame.ComponentRef`, `KeyForwardScope`, `FrameSinkScope`, `NullCulturePersistence`, `RaskMetrics`' recording
+  methods (the type and its meter stay — subscribe to `RaskTelemetry.MeterName`), `LiveSessionStore.AtCapacity` and
+  `LogMetrics.ObserveStored`/`WantsStoredCount`. **Migration:** `BindingHelpers.X(…)` → `Binding.X(…)` for the members
+  above; a call to one of the others has no replacement — bind through the element's `.Bind(…)` instead.
+- **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
+  unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
+  `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides
+  now start every app with `RaskApp.Create(args).Run<App>()`; the hand-assembled `AddRask`/`MapRask` host is one
+  advanced section, [Assembling the host by hand](docs/configuration.md#assembling-the-host-by-hand).
+- **BREAKING (cli): `rask new` has no `--no-jobs` any more — jobs come with the database.** Rask.Jobs is part of every
+  Rask.Server app with a database, so the scaffold never writes `c.Jobs.Off()`; `--jobs` and `--no-jobs` are rejected
+  with that answer and point at `--no-data` for an app without either. The templates' `Program.cs` header now shows
+  `c.Mail.Off()` as the off-switch example. **Migration:** drop `--no-jobs` from a `rask new` script.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

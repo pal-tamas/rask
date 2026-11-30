@@ -26,11 +26,15 @@ internal static class WebHost
 
     private static readonly string[] Families = { "WebGL", "GPU", "AudioWorklet" };
 
-    // A family's interfaces, and WebGL's extension objects, named VENDOR_name (OES_vertex_array_object), as nothing else is.
-    public static bool IsWasmInterface(string name)
+    // A family's interfaces, and WebGL's extension objects.
+    public static bool IsWasmInterface(string name) =>
+        Families.Any(f => name.StartsWith(f, StringComparison.Ordinal)) || IsWebGlExtension(name);
+
+    // WebGL's extension objects, named VENDOR_name (OES_vertex_array_object), as nothing else is.
+    public static bool IsWebGlExtension(string name)
     {
         var underscore = name.IndexOf('_');
-        return Families.Any(f => name.StartsWith(f, StringComparison.Ordinal)) || (underscore > 0 && name.Take(underscore).All(char.IsUpper));
+        return underscore > 0 && name.Take(underscore).All(char.IsUpper);
     }
 
     public static bool IsWasmMember(string iface, string idl) => Activation.Contains(iface + "." + idl);

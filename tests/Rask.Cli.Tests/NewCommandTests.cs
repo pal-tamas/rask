@@ -582,7 +582,7 @@ public sealed class NewCommandTests
     /// </summary>
     [Theory]
     [InlineData("--data", "--no-data")]
-    [InlineData("--jobs", "--no-jobs")]
+    [InlineData("--mail", "--no-mail")]
     [InlineData("--ops", "--no-ops")]
     public async Task A_retired_battery_flag_names_its_replacement(string retired, string replacement)
     {
@@ -595,6 +595,22 @@ public sealed class NewCommandTests
         Assert.False(fs.FileExists("/proj/MyApp/MyApp.csproj"));
         Assert.Contains("on by default", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains(replacement, console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("--jobs")]
+    [InlineData("--no-jobs")]
+    public async Task A_jobs_flag_says_jobs_come_with_the_database(string flag)
+    {
+        var (console, fs, runner, command) = Build();
+
+        var exit = await command.ExecuteAsync(["MyApp", flag], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.Empty(runner.Invocations);
+        Assert.False(fs.FileExists("/proj/MyApp/MyApp.csproj"));
+        Assert.Contains("come with the database", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("--no-data", console.ErrorText, StringComparison.Ordinal);
     }
 
     /// <summary>

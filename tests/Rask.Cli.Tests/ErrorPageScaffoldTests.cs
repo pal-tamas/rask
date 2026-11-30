@@ -22,7 +22,7 @@ public sealed class ErrorPageScaffoldTests
     [Theory]
     [InlineData]
     [InlineData("auth")]
-    [InlineData("data", "jobs", "ops", "push", "logs")]
+    [InlineData("data", "mail", "ops", "push", "logs")]
     public void Every_server_app_gets_an_error_page(params string[] flags)
     {
         // Not a battery and not opt-in: without it an unhandled exception is a bare 500 with an empty body.
