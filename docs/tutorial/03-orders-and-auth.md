@@ -173,7 +173,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
         var orders = QueryClient.Query(QueryKey.For<Order>("recent"),
             async () => await Order.OrderByDescending(o => o.CreatedAt).Take(50));
         var products = QueryClient.Query(QueryKey.For<Product>("choices"),
-            async () => (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name)).ToList());
+            async () => (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
 
         return
         [
@@ -193,9 +193,9 @@ public sealed partial class OrdersPage(RouteState route) : Component
                 Ui.TableRows[
                     (orders.Data ?? []).Select(o => Ui.TableRow.Key(o.Id)[
                         Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate")[o.Customer],
-                        Ui.TableCell[o.ShipToCity],
+                        Ui.TableCell[o.ShipTo.City],
                         Ui.TableCell[$"{o.Status}"],
-                        Ui.TableCell[$"{o.CreatedAt:g}"],
+                        Ui.TableCell[o.CreatedAt],
                         Ui.RowActions.Edit(route.With("edit", o.Id.ToString()))
                     ])
                 ]
@@ -273,8 +273,10 @@ public sealed partial class OrdersPage(RouteState route) : Component
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
 - **Two operations, two forms.** The edit holds `Form.For(Order.Change, id)` and `Form.For(Order.Ship, id)`. Either
   one saves, says so and closes the dialog.
-- **The read face flattens.** On `OrderRead` a value object of several values is its columns — `o.ShipToCity` — and a
-  one-value one is its value: `o.Customer` is the address as a `string`.
+- **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
+  read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
+  `o.CreatedAt` on the wall clock of `Clock.Zone`. Reach for `.Value` only where an API wants the bare value, as the
+  picker's words do: `p.Name.Value`.
 
 `[Authorize]` on the page sends an anonymous visitor to `/login`: staff take orders here.
 
@@ -404,8 +406,8 @@ public sealed class ProductTests
         var id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
         var stored = await Product.Where(p => p.Id == id).First();
-        Assert.Equal("Anvil", stored.Name);
-        Assert.Equal(9.90m, stored.Price);
+        Assert.Equal("Anvil", stored.Name.Value);
+        Assert.Equal(9.90m, stored.Price.Value);
     }
 
     [Fact]

@@ -920,6 +920,22 @@ aggregate that can be deleted — adds a Delete button for a stored record whose
 in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
 "Deleted" and closes.
 
+**A form that names its record once it has read it draws the heading itself:** `Ui.EditorDialogHeading[text]` is the
+dialog's own `.Heading(…)` — a large second-level `Ui.Heading`, six steps above the form and clear of the cross — with
+`.Class(…)` joining its classes. Inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`,
+which the dialog's `aria-labelledby` names, so a screen reader (and `GetByRole(AriaRole.Dialog, new() { Name = … })`)
+finds the dialog by it; either heading names it. No text, or an empty one, draws nothing.
+
+```csharp
+// Before: each app kept a heading of its own, copying the dialog's classes; the dialog had no accessible name.
+public static Component Of(string title) => Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")[title];
+
+// After
+protected override Component? Render() => _read
+    ? [Ui.EditorDialogHeading[Id is null ? "Új sofőr" : $"{_name} módosítása"], DriverEditor.DriverId(Id)]
+    : null;
+```
+
 Live: **[rask.sh/ui/editor-dialog](https://rask.sh/ui/editor-dialog/)**.
 
 ## A day and a time

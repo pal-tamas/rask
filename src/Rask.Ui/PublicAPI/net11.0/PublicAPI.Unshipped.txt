@@ -9581,3 +9581,14 @@ static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b, boo
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b) -> Rask.UiSelect<T>!
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b, bool? value) -> Rask.UiSelectMultiple<T>!
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b) -> Rask.UiSelectMultiple<T>!
+Rask.UiEditorDialogHeading
+Rask.UiEditorDialogHeading.Class.get -> string?
+Rask.UiEditorDialogHeading.Class.set -> void
+Rask.UiEditorDialogHeading.this[string? text].get -> Rask.UiEditorDialogHeading!
+Rask.UiEditorDialogHeading.UiEditorDialogHeading() -> void
+static Rask.Ui.EditorDialogHeading.get -> Rask.UiEditorDialogHeading!
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiEditorDialogHeading(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiEditorDialogHeading!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, string? value) -> Rask.UiEditorDialogHeading!

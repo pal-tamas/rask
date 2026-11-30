@@ -36,10 +36,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational"/>
   </ItemGroup>
 
-  <!-- No Rask.Core reference, deliberately (#1086). Core is IsPackable=false and travels inside the hosts that
-       render components, so the SPA and meta lanes have none, and an app there died before Main the moment
-       MapRaskStorage named a Core type. The path base arrives through AppContext data instead (see RaskPathBase),
-       and an upload is saved from its opener rather than from Core's IRaskFile. -->
+  <!-- Rask.Core (the `Rask` package) arrives through Rask.Data, which has depended on it since the value-object bases
+       moved there (48ae039a2), so every app with this package has Core too. The rule that kept Storage off Core
+       (#1086: Core once shipped only inside the hosts that render components) went with it. -->
 
   <!-- StorageOptions binds Rask:Storage. The configuration binding source generator writes that bind at compile time,
        so no reflection binder runs; the SDK leaves it off unless a project asks. -->
