@@ -1496,7 +1496,7 @@ period says it is closed already. So when a versioned entry is refused because t
 **same step as a dry run on the aggregate as it now stands** — read afresh, nothing saved, its events discarded — and
 answers with what that says:
 
-- **The step refuses there** — a `Refuse.When(…)` in the method, `Validate()` or `ValidateDelete()`, a store rule
+- **The step refuses there** — a `Refuse.When(…)` in the method, `Rules()` or `DeletionRules()`, a store rule
   (`IsUnique`, a reference) asked as a query: the caller hears that refusal, its sentence under its field — *This
   period is already closed.*
 - **There is no row any more** — deleted, or soft-deleted, meanwhile: *Someone else deleted this in the meantime.*

@@ -98,9 +98,9 @@ public sealed partial class ModelInputGenerator
         var converted = new Dictionary<ModelValueObject, ValueObjectShape>();
         var constructible = symbol.InstanceConstructors.Any(static c => c.Parameters.Length == 0);
         var keyWrite = constructible && shape.Key is { } key && GeneratedModelShape.WriteKindOf(key) is { } kind
-            ? WriteOf(key, kind, "__" + kind + "Key_" + key.Name, byRef: false)
+            ? PropertyWrites.WriteOf(key, kind, "__" + kind + "Key_" + key.Name, byRef: false)
             : null;
-        var (keySource, keyFactory) = KeySourceOf(shape.IdType, KeyConfiguration.ConfiguresNeverGenerated(symbol, cancellationToken));
+        var (keySource, keyFactory) = PropertyWrites.KeySourceOf(shape.IdType, KeyConfiguration.ConfiguresNeverGenerated(symbol, cancellationToken));
 
         return new Entity(
             name,
@@ -167,7 +167,7 @@ public sealed partial class ModelInputGenerator
             ? link.Child.ChildType.GetMembers(part.Name).OfType<IPropertySymbol>().First()
             : null;
         var write = declared is not null
-            ? WriteOf(declared, GeneratedModelShape.WriteKindOf(declared)!.Value, "__Link_" + name, byRef: false)
+            ? PropertyWrites.WriteOf(declared, GeneratedModelShape.WriteKindOf(declared)!.Value, "__Link_" + name, byRef: false)
             : new Write(ModelWriteKind.Setter, "__Link_" + name, link.Child.ChildType.ToDisplayString(TypeFormat),
                 part.Type.ToDisplayString(TypeFormat), null, null, "", false);
 
@@ -226,7 +226,7 @@ public sealed partial class ModelInputGenerator
     // How a collection is written back whole — through its setter or its backing field — or null when it cannot be.
     private static Write? ReplaceOf(IPropertySymbol property, string role) =>
         GeneratedModelShape.WriteKindOf(property) is { } kind
-            ? WriteOf(property, kind, "__" + kind + role + property.Name, byRef: false)
+            ? PropertyWrites.WriteOf(property, kind, "__" + kind + role + property.Name, byRef: false)
             : null;
 
     /// <summary>
@@ -286,43 +286,6 @@ public sealed partial class ModelInputGenerator
             + "|" + kind;
     }
 
-    // Who can produce the key of a row inserted WITHOUT one — which decides whether Create(model) exists.
-    //  * A Guid: this code, as Rask.Uuid.Create() (version 7, time-ordered and strictly increasing, so the
-    //    primary-key index stays append-only), and
-    //    the same inside a strongly-typed id over a Guid.
-    //  * An integer: the store's identity column. Rask.Data's key convention leaves integer keys store-generated
-    //    and marks every other Entity<TId> key never-generated, so EF produces nothing else — unless the
-    //    aggregate's own Configure says the key is never generated, and then it is the caller's like any other.
-    //  * A strongly-typed id over an int or a long — VehicleId(int Value) — is the store's identity too, the same way.
-    //  * Anything else — a string, a strongly-typed id over a string — has no value the row could
-    //    be keyed by that the caller did not choose, so only Create(id, model) is generated for it.
-    private static (KeySource Source, string? Factory) KeySourceOf(ITypeSymbol? idType, bool neverGenerated)
-    {
-        if (idType is null)
-        {
-            return (KeySource.None, null);
-        }
-
-        if (KeyConfiguration.IsInteger(idType))
-        {
-            return (neverGenerated ? KeySource.Caller : KeySource.Store, null);
-        }
-
-        if (idType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is "global::System.Guid")
-        {
-            return (KeySource.Guid, "global::Rask.Uuid.Create()");
-        }
-
-        return ModelRegistryGenerator.StronglyTypedId.For(idType) switch
-        {
-            { Problem: null, TypeName: { } typeName, ValueTypeName: "global::System.Guid" } =>
-                (KeySource.Guid, TypedIdCreate.Has(idType)
-                    ? typeName + ".Create()"
-                    : "new " + typeName + "(global::Rask.Uuid.Create())"),
-            _ => (KeySource.Caller, null),
-        };
-    }
-
     private static Member ToMember(ModelMember member, int index, Dictionary<ModelValueObject, ValueObjectShape> converted)
     {
         if (member.IsReference)
@@ -340,7 +303,7 @@ public sealed partial class ModelInputGenerator
             member.Nullable,
             valueObject,
             member.Write is { } kind
-                ? WriteOf(property, kind, "__" + kind + index.ToString(CultureInfo.InvariantCulture) + "_" + property.Name, byRef: false)
+                ? PropertyWrites.WriteOf(property, kind, "__" + kind + index.ToString(CultureInfo.InvariantCulture) + "_" + property.Name, byRef: false)
                 : null,
             new EquatableArray<string>(property.GetAttributes().Where(IsCopiedAttribute).Select(RenderAttribute)),
             new EquatableArray<string>(property.GetAttributes().Where(IsSyncValidation).Select(ValidationAttributeSource.Construction)),
@@ -419,38 +382,6 @@ public sealed partial class ModelInputGenerator
         !property.GetAttributes().Any(static a =>
             string.Equals(a.AttributeClass?.ToDisplayString(), "System.ComponentModel.DataAnnotations.RequiredAttribute", StringComparison.Ordinal));
 
-    private static Write WriteOf(IPropertySymbol property, ModelWriteKind kind, string accessorName, bool byRef)
-    {
-        var declaring = property.ContainingType;
-
-        // A generic declaring type is matched against its open signature (set_Id(!0), not set_Id(Guid)), so
-        // the accessor has to be declared in a generic context carrying the same type parameters — and their
-        // constraints, or naming `Entity<TId>` inside it is CS0453 / CS8714 for a base that constrains TId.
-        if (declaring.IsGenericType)
-        {
-            var definition = declaring.OriginalDefinition;
-            return new Write(
-                kind,
-                accessorName,
-                definition.ToDisplayString(TypeFormat),
-                property.OriginalDefinition.Type.ToDisplayString(TypeFormat),
-                string.Join(", ", definition.TypeParameters.Select(static t => t.Name)),
-                string.Join(", ", declaring.TypeArguments.Select(static t => t.ToDisplayString(TypeFormat))),
-                TypeConstraints.Clauses(definition.TypeParameters),
-                byRef);
-        }
-
-        return new Write(
-            kind,
-            accessorName,
-            declaring.ToDisplayString(TypeFormat),
-            property.Type.ToDisplayString(TypeFormat),
-            null,
-            null,
-            "",
-            byRef);
-    }
-
     // Converted once per value object, so every use of one shares the same record.
     private static ValueObjectShape ToShape(ModelValueObject valueObject, Dictionary<ModelValueObject, ValueObjectShape> converted)
     {
@@ -470,7 +401,7 @@ public sealed partial class ModelInputGenerator
                 new EquatableArray<string>(m.Property.GetAttributes().Where(IsCopiedAttribute).Select(RenderAttribute)),
                 m.Property.Type.ToDisplayString(TypeFormat),
                 m.Write is { } kind
-                    ? WriteOf(m.Property, kind, "__" + kind + valueObject.ModelName + "_" + m.Property.Name, byRef: valueObject.Type.IsValueType)
+                    ? PropertyWrites.WriteOf(m.Property, kind, "__" + kind + valueObject.ModelName + "_" + m.Property.Name, byRef: valueObject.Type.IsValueType)
                     : null,
                 new EquatableArray<string>(m.Property.GetAttributes().Where(IsSyncValidation).Select(ValidationAttributeSource.Construction)),
                 IsRequiredByType(m.Nullable, nested, m.Property),

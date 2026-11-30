@@ -365,6 +365,9 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("SignInEmailNotConfirmed", 0),
         ("SignInPasskeyRejected", 0),
         ("SelectAll", 0),
+        ("ValidationFileEmpty", 0),
+        ("ValidationFileTooLarge", 1),
+        ("ValidationFileContent", 1),
         ("ValidationDeletedSince", 0),
     ];
 

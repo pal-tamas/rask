@@ -20503,15 +20503,15 @@ Rask.Values.Remainder
 Rask.Values.Remainder.ToFirst = 0 -> Rask.Values.Remainder
 Rask.Values.Remainder.ToLast = 1 -> Rask.Values.Remainder
 Rask.Values.Remainder.ToLargest = 2 -> Rask.Values.Remainder
-Rask.Core.Forms.PickedFile
-Rask.Core.Forms.PickedFile.ContentType.get -> string!
-Rask.Core.Forms.PickedFile.Name.get -> string!
-Rask.Core.Forms.PickedFile.OpenRead() -> System.IO.Stream!
-Rask.Core.Forms.PickedFile.Size.get -> long
-const Rask.Core.Forms.PickedFile.DefaultMaxSize = 52428800 -> long
-override Rask.Core.Forms.PickedFile.ToString() -> string!
-static Rask.Core.Forms.PickedFile.Of(string! name, byte[]! content, string! contentType = "application/octet-stream") -> Rask.Core.Forms.PickedFile!
-static Rask.Core.Forms.PickedFile.Read(Rask.Core.Forms.IRaskFile! file, long maxSize = 52428800, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Core.Forms.PickedFile!>!
+Rask.Values.Upload
+Rask.Values.Upload.ContentType.get -> string!
+Rask.Values.Upload.Name.get -> string!
+Rask.Values.Upload.OpenRead() -> System.IO.Stream!
+Rask.Values.Upload.Size.get -> long
+const Rask.Values.Upload.DefaultMaxSize = 52428800 -> long
+override Rask.Values.Upload.ToString() -> string!
+static Rask.Values.Upload.Of(string! name, byte[]! content, string! contentType = "application/octet-stream") -> Rask.Values.Upload!
+static Rask.Values.Upload.Read(Rask.Core.Forms.IRaskFile! file, long maxSize = 52428800, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Values.Upload!>!
 Rask.Core.Globalization.RaskString.FileTooLarge = 305 -> Rask.Core.Globalization.RaskString
 static Rask.Values.Problem.At<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member, string! message) -> Rask.Values.Problem
 static Rask.Core.Forms.RaskValidation.RegisterHiddenFields(System.Type! modelType, System.Func<string!, bool>! isHidden) -> void
@@ -20608,7 +20608,10 @@ Rask.Core.Forms.FieldShape.Normalize.get -> System.Func<string!, string!>?
 Rask.Core.Forms.FieldShape.Normalize.init -> void
 virtual Rask.Values.Text.Normalize(string! text) -> string!
 Rask.Core.Globalization.RaskString.SelectAll = 319 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationDeletedSince = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileEmpty = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileTooLarge = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationFileContent = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationDeletedSince = 323 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal
@@ -20623,3 +20626,25 @@ static Rask.Core.Forms.Binding.ResolveBindingContext(object! model) -> Rask.Core
 static Rask.Core.Forms.Binding.SetCollectionMembership<T>(System.Collections.Generic.ICollection<T>! collection, T item, bool include, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> bool
 static Rask.Core.Forms.Binding.StringSetHandler(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, bool validateOnSet, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<string!, System.Threading.Tasks.Task!>!
 static Rask.Core.Forms.Binding.TryParseValue(System.Type! targetType, string! raw, out object? value) -> bool
+Rask.Core.Forms.FieldKind.File = 8 -> Rask.Core.Forms.FieldKind
+Rask.Core.Forms.FieldShape.Accept.get -> string?
+Rask.Core.Forms.FieldShape.Accept.init -> void
+Rask.Core.Forms.FieldShape.MaxSize.get -> long?
+Rask.Core.Forms.FieldShape.MaxSize.init -> void
+Rask.Core.Forms.FieldShape.FileRefusal.get -> System.Func<string!, long, string?>?
+Rask.Core.Forms.FieldShape.FileRefusal.init -> void
+static Rask.Values.GeneratedValueRules.FileField(System.Action! make) -> Rask.Core.Forms.FieldShape!
+Rask.Values.FileValue
+Rask.Values.FileValue.File.get -> Rask.Values.Upload!
+Rask.Values.FileValue.FileValue(Rask.Values.Upload! File, long MaxSize = 0, System.Collections.Generic.IReadOnlyList<string!>? Types = null, string? Message = null) -> void
+override sealed Rask.Values.FileValue.ToString() -> string!
+Rask.Values.FileValue.FileValue(Rask.Values.FileValue! original) -> void
+override Rask.Values.FileValue.EqualityContract.get -> System.Type!
+override Rask.Values.FileValue.Equals(object? obj) -> bool
+override Rask.Values.FileValue.GetHashCode() -> int
+override Rask.Values.FileValue.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.FileValue.<Clone>$() -> Rask.Values.FileValue!
+override sealed Rask.Values.FileValue.Equals(Rask.Values.Value? other) -> bool
+static Rask.Values.FileValue.operator !=(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
+static Rask.Values.FileValue.operator ==(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
+virtual Rask.Values.FileValue.Equals(Rask.Values.FileValue? other) -> bool

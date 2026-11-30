@@ -340,9 +340,9 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
 
-        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        var made = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
-        var stored = await Product.Where(p => p.Id == id).First();
+        var stored = await Product.Where(p => p.Id == made.Id).First();
         Assert.Equal("Anvil", stored.Name.Value);
         Assert.Equal(9.90m, stored.Price.Value);
     }

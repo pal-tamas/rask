@@ -28,7 +28,7 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
     public void Plan(int budget) => Budget = budget;
 
     // A rule of the save, not of the step: a closed period's budget stays small.
-    private IEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         if (Closed && Budget > 100)
         {
@@ -36,7 +36,7 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
         }
     }
 
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Closed)
         {

@@ -58,7 +58,7 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm
 
     /// <summary>The welcome note stays: what its generated <c>Note.Delete(id, version)</c>, and the editor's Delete before it asks, refuse.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (string.Equals(Title, Welcome, StringComparison.Ordinal))
         {

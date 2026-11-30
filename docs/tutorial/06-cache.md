@@ -297,8 +297,7 @@ public sealed class CatalogCacheTests
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
         using var admin = Signed.As("admin");
-        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
-        var product = (await Product.Find(id))!;
+        var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
         batteries.Cache.Clear();   // what making the product did
 
         await CatalogCache.Get();

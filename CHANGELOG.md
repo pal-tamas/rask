@@ -12,7 +12,7 @@ them until tagged releases begin.
   (`X.Step(id, version, …)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, the aggregate-taking overloads, a
   `Form.For` saving through them, and the model writes that save on a context of their own) now runs the same step as
   a dry run on the aggregate as it now stands — read afresh, nothing saved, events discarded. When the step refuses
-  there (its `Refuse.When`, `Validate()`/`ValidateDelete()`, a store rule asked as a query) that refusal is the answer,
+  there (its `Refuse.When`, `Rules()`/`DeletionRules()`, a store rule asked as a query) that refusal is the answer,
   under its field: two screens closing one period hear "This period is already closed.", not "reload and try again". A
   row deleted meanwhile says "Someone else deleted this in the meantime." (new `RaskString.ValidationDeletedSince`,
   Hungarian in the kit) — also what a versioned entry over a missing id now throws in place of `KeyNotFoundException`.
@@ -21,6 +21,45 @@ them until tagged releases begin.
   arrives after its question instead of failing. A save tried inside any dry run is refused with an
   `InvalidOperationException` (a step must be pure: it changes its own aggregate and calls nothing outside it).
   ([data.md](docs/data.md#a-stale-save-says-why-when-the-step-itself-would-refuse))
+- **An uploaded file is a value object, declared like a `Text`:** `public sealed partial record InvoiceScan(Upload File) :
+  FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);` (namespace `Rask.Values`, optional
+  `Message:`). Its constructor — synchronous, no I/O, the `Upload`'s bytes are in hand — refuses a missing or empty file,
+  one over `MaxSize`, an extension `Types` does not name, and bytes that are not of the type the name says (the magic
+  numbers of PDF, JPEG, PNG, GIF, WebP, BMP, TIFF, ZIP and the Office/OpenDocument formats, OLE, gzip, 7z, RAR, MP4; a
+  type without one, `.csv`, by its name alone); Rask's catalog words each refusal, in Hungarian too
+  (`ValidationFileEmpty`, `ValidationFileTooLarge`, `ValidationFileContent`, and `ValidationFileType`). The aggregate keeps
+  it with `Scan = Attachment.Of(scan)` (a new `Attachment.Of(FileValue)`), stored through Rask.Storage with the row. An
+  operation that takes one gets a file field (`Upload? Scan`, made through `InvoiceScan.Create`), and `Ui.FilePicker` —
+  which `Ui.Field.Bind` draws for it — is told the rules (`FieldShape` of `FieldKind.File`: `Accept`, `MaxSize`,
+  `FileRefusal`): its `accept` is the types, and a file too large or of another type is refused before a byte of it is
+  read, in the browser, before the upload, with the value object's own message under the field.
+  `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `:Types` override the declared values, read once as the host maps Rask —
+  an app needs no upload-settings class of its own. **BREAKING:** the picked file a form holds, `Rask.Core.Forms.PickedFile`,
+  is `Rask.Values.Upload` (same members), so a file value object reads `InvoiceScan(Upload File)`.
+- **A generated Create and Update for an aggregate that writes none.** An aggregate that declares no factory gets
+  `await X.Create(…)` (and `X.New(…)`), and an `IUpdatable` one that declares no `Update` gets `await X.Update(id,
+  version, …)`, each taking one parameter per stored `{ get; }` / `{ get; private set; }` property — required when it
+  cannot be null, optional (`= null`) when it can; a `BelongsTo<Depot>?` as `DepotId?`; children with fields of their own
+  (`HasMany<Wheel>`) as `IEnumerable<WheelRow>?`, a generated `public sealed record WheelRow(…, WheelId? Id = null)` beside
+  the child, added on a create and synced by id on an update (a refusal under `Wheels[1].Pressure`); links as the list of
+  ids they name. They are entries like any other — New, the dry run, `May…`, roles named `b.Operation("Create", roles:
+  …)`, and `Form.For(X.Create)` / `Form.For(X.Update, id)`, whose edit form fills from the aggregate by name (a
+  `BelongsTo` as its id). A written `Create`/`Update` wins; an aggregate holding a secret, a non-`HasMany` child
+  collection, a grandchild or a caller-keyed child gets none (RASK136 says so for an `IUpdatable` one). The form
+  generator now reads an entry's parameters through one abstraction fed by symbols or synthesized properties, and two
+  file fields on one form no longer clash.
+- **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
+  `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,
+  every delete asks `DeletionRules()` (`X.Delete(id, version)`, `x.Delete(); await x.Save();`, an editor's Delete before it
+  asks), every problem at once. They are async because an aggregate's rule may ask the store — a value object's
+  `Rules()` stays synchronous, being pure — and a body that awaits nothing needs no `await`. A rule that only asks whether a row exists, is taken or is referenced belongs in
+  `Configure` (`IsUnique`, `WhenMissing`, `WhenReferenced`). **Migration:** `Validate()` / `ValidateDelete()` found by
+  name are asked no more — [RASK203](docs/diagnostics.md#rask203), an error whose quick-fix rewrites the signature to the
+  override and keeps the body (Fix all).
+- **BREAKING: `x.Delete()` marks, `Save()` deletes.** The instance `await x.Delete()` is now `x.Delete(); await
+  x.Save();` — the save deletes it from what `Find` read, its `DeletionRules()` asked then. **Migration:** `await
+  x.Delete(db: d, cancellationToken: t)` → `x.Delete(); await x.Save(d, t);`.
+
 - **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
   aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
   inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,

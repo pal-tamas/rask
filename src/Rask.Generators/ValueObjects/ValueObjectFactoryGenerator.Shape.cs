@@ -114,6 +114,12 @@ public sealed partial class ValueObjectFactoryGenerator
             return;
         }
 
+        if (string.Equals(value.ValueBase, "FileValue", StringComparison.Ordinal))
+        {
+            AppendFileField(s, value);
+            return;
+        }
+
         var facets = value.Shape;
         var named = new List<string> { FieldKindType + "." + value.ValueBase };
         AddFacet(named, "MaxLength", facets.MaxLength);
@@ -145,6 +151,17 @@ public sealed partial class ValueObjectFactoryGenerator
         s.Append("    public static ").Append(FieldShapeType).Append(" __Field => global::Rask.Core.Forms.StatedRules.Shape(typeof(")
             .Append(value.Name).Append("), \"Value\", new ").Append(FieldShapeType).Append('(').Append(string.Join(", ", named))
             .AppendLine(init.Count > 0 ? ") { " + string.Join(", ", init) + " });" : "));");
+    }
+
+    // A file's rules are not constants — `MaxSize: 10.Megabytes`, `Types: [".pdf"]`, and what the configuration says over
+    // them — so they are read off a value made from no file, which checks nothing.
+    private static void AppendFileField(StringBuilder s, ValueObject value)
+    {
+        s.AppendLine();
+        s.AppendLine("    /// <summary>What a control bound to it is told: the types it takes, the most it may hold, what a file is told before it is read.</summary>");
+        s.AppendLine(Hidden);
+        s.Append("    public static ").Append(FieldShapeType).Append(" __Field => ").Append(Rules).Append(".FileField(static () => _ = new ")
+            .Append(value.Name).Append("(default(").Append(value.Parameters[0].Type.TrimEnd('?')).AppendLine(")!));");
     }
 
     // What a kind of text tells its input, as the attribute it stands for does ([EmailAddress] an email input), a

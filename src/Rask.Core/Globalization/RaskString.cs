@@ -1026,6 +1026,15 @@ public enum RaskString
     /// </summary>
     SelectAll,
 
+    /// <summary>What an empty file says (<c>FileValue</c>).</summary>
+    ValidationFileEmpty,
+
+    /// <summary>What a file larger than a value object's <c>FileValue(MaxSize: …)</c> says. <c>{0}</c> is the most it may be (<c>10 MB</c>).</summary>
+    ValidationFileTooLarge,
+
+    /// <summary>What a file whose bytes are not of the type its name says says (<c>FileValue</c>). <c>{0}</c> is that type (<c>.pdf</c>).</summary>
+    ValidationFileContent,
+
     /// <summary>
     ///     What a write over a row somebody else deleted since it was read says, about the whole form (an operation's entry
     ///     at a version, the editor dialog's delete).

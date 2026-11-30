@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK201, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK201, RASK203, RASK210–RASK212, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -53,6 +53,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
+| **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -222,6 +223,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
+| [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
@@ -3895,16 +3897,19 @@ Outside a query two references compare as their ids do, and nothing is reported.
 
 ## RASK136
 
-**An aggregate says `IUpdatable` but has no `Update`** · Error
+**An aggregate says `IUpdatable` but has no `Update`, and none can be generated** · Error
 
-`IUpdatable` gives an aggregate's own public `Update(…)` its generated entry, `Supply.Update(id, version, …)` — the edit
-a form makes ([CRUD names](domain.md#crud-names-create-update-delete)). Said with no `Update` to run, it promises an
-entry that cannot exist.
+`IUpdatable` gives an aggregate `Supply.Update(id, version, …)` — the edit a form makes
+([CRUD names](domain.md#crud-names-create-update-delete)): its own public `Update(…)` run as one write, or, when it writes
+none, one [generated from what it stores](domain.md#a-generated-create-and-update). This says neither can be: the
+aggregate holds something a generated Update does not guess at — a secret or a hashed value, a child collection that is
+no `HasMany`, a child that holds children of its own, a child keyed by the caller.
 
 ```csharp
-public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: no public Update(…)
+public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
 {
-    public void Close() => …;
+    public string Name { get; private set; } = "";
+    public Secret<string> ApiKey { get; private set; }
 }
 ```
 
@@ -4760,6 +4765,38 @@ public sealed class Table : Aggregate<TableId>
 
 **Fix:** declare it `{ get; } = [];` (**quick-fix available**: it writes `= []` in place of the initializer, or after
 `{ get; }` with `partial` taken off; **Fix all** does a document, a project or the solution).
+
+## RASK203
+
+**A `Validate()` or `ValidateDelete()` no save asks any more** · Error · quick-fix
+
+An aggregate's and an entity's rules are overrides of Rask's bases — `protected override async IAsyncEnumerable<Problem>
+Rules()`, asked by every save, and an aggregate's `DeletionRules()`, asked by every delete
+([what every save asks](domain.md#what-every-save-asks)). The methods Rask used to find by their name are asked no more,
+so one left behind would be a rule that silently stopped holding; the build stops instead.
+
+```csharp
+public sealed class Voyage : Aggregate<Guid>, IDeletable
+{
+    private IEnumerable<Problem> Validate() { … }                       // ⛔ RASK203
+    private async IAsyncEnumerable<Problem> ValidateDelete() { … }      // ⛔ RASK203
+}
+
+public sealed class Voyage : Aggregate<Guid>, IDeletable
+{
+    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ✓ asked by every save
+    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ✓ asked by every delete
+}
+```
+
+Both are async, sync body or not: an aggregate's rule may ask the store, and one that awaits nothing needs no `await`
+(the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is
+pure. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
+(`IsUnique`, `WhenMissing`, `WhenReferenced`).
+
+**Fix:** make it the override (**quick-fix available**: the signature becomes `protected override async
+IAsyncEnumerable<Problem> Rules()` / `DeletionRules()`, the body kept as written; **Fix all** does a document, a project
+or the solution).
 
 ## RASK210
 

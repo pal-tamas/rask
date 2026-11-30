@@ -32,7 +32,7 @@ internal static class UiBoundControl
             FieldKind.Number or FieldKind.Integer => Number(bind, shape!, look),
             _ when bind is Expression<Func<bool>> flag && Hinted(shape, FieldHints.Switch) => Switched(flag, look),
             _ when type == typeof(bool) => Checked(bind, look),
-            _ when bind is Expression<Func<PickedFile?>> file => FilePicked(file, look),
+            _ when bind is Expression<Func<Rask.Values.Upload?>> file => FilePicked(file, look),
             _ when type == typeof(DateTime) || type == typeof(DateTimeOffset) => Moment(bind, shape, look),
             _ => Text(bind, look),
         };
@@ -133,8 +133,8 @@ internal static class UiBoundControl
             .Disabled(look.Locked)
             .Live(look.Timing.Live);
 
-    // A file the form holds until it is submitted: an operation's Attachment parameter.
-    private static UiFilePicker FilePicked(Expression<Func<PickedFile?>> bind, UiBoundLook look) =>
+    // A file the form holds until it is submitted: an operation's file value object or Attachment parameter.
+    private static UiFilePicker FilePicked(Expression<Func<Rask.Values.Upload?>> bind, UiBoundLook look) =>
         Ui.FilePicker.Bind(bind)
             .Label(look.Label)
             .Description(look.Description)
