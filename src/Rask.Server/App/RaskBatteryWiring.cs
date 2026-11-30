@@ -560,10 +560,8 @@ internal static class RaskBatteryWiring
         // The outbox follows Data: a handler chooses durability, so it is on whenever there is a database to write to.
         services.AddRaskOutbox<TContext>(o => options.Outbox.Apply(o));
 
-        if (options.Jobs.Enabled)
-        {
-            services.AddRaskJobs<TContext>(o => options.Jobs.Apply(o));
-        }
+        // Jobs are always on, like the outbox: every b.Prune(…) — Rask's own retention among them — is a recurring job.
+        services.AddRaskJobs<TContext>(o => options.Jobs.Apply(o));
 
         // Accounts. Wired here rather than beside the host because it needs the application context —
         // Identity's stores live on it — and because AddRaskAuth registers the cookie scheme, which

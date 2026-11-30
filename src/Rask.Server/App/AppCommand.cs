@@ -105,7 +105,7 @@ internal static class AppCommand
     }
 
     // One line a running uninterruptible job: what `rask deploy` reads off the running version before it stops it. An app
-    // with the Jobs battery off runs no job, so it is never busy.
+    // without a database (c.Data.Off()) runs no job, so it is never busy.
     private static async Task<int> BusyAsync(
         IServiceProvider services, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {

@@ -66,7 +66,8 @@ maps them onto `RaskAppDbContext` and applies pending migrations when it starts.
 
 ```csharp
 var app = RaskApp.Create(args);
-app.Configure(c => c.Jobs.Off());                              // no background work in this app
+app.Configure(c => c.Mail.Off());                              // no email in this app
+app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedFile"].Keep = 60.Days)); // or Rask:Jobs:Prune:QueuedFile:Keep
 app.Configure(c => c.Mail.Configure(o => o.From = "hi@shop.example"));   // wins over Rask:Mail
 app.Run<App>();
 ```

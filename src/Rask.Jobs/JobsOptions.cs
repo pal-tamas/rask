@@ -34,9 +34,6 @@ public sealed class JobsOptions
     /// <summary>The cap on the exponential retry backoff. Default 1h.</summary>
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromHours(1);
 
-    /// <summary>How long completed jobs are kept before being purged. <see cref="TimeSpan.Zero"/> keeps them forever. Default 7 days.</summary>
-    public TimeSpan Retention { get; set; } = TimeSpan.FromDays(7);
-
     /// <summary>
     /// How long a job that is already running may keep running after the host is asked to stop.
     /// <para>
@@ -75,6 +72,14 @@ public sealed class JobsOptions
     public TimeZoneInfo TimeZone { get => _timeZone ?? Clock.Zone; set => _timeZone = value; }
 
     private TimeZoneInfo? _timeZone;
+
+    /// <summary>
+    /// The settings of each <c>b.Prune(…)</c>, by the pruned aggregate's name, over what its declaration says:
+    /// <c>o.Prune["QueuedMail"].Keep = 60.Days</c>, <c>o.Prune["CacheEntry"].Every = 1.Minute</c>,
+    /// <c>o.Prune["Visit"].Off = true</c>. Bound from <c>Rask:Jobs:Prune:&lt;Aggregate&gt;:Keep|At|Every|Off</c>; what code
+    /// says wins. <see cref="PruneSettings.Keep" /> is read again at each run, the schedule and <c>Off</c> at start.
+    /// </summary>
+    public PruneSettingsByName Prune { get; } = new();
 
     /// <summary>
     /// What the queue and the processor of this app say to each other about an awaited job. Carried here because these
@@ -151,7 +156,7 @@ public sealed class JobsOptions
     public void Adopt(RecurringJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        var adopted = new RecurringJob(job.Name, job.Factory, Recurring);
+        var adopted = new RecurringJob(job.Name, job.Factory, Recurring) { Keep = job.Keep };
         adopted.RefuseADuplicateName(job.Name);
         if (job.RunsOnFirstStart)
         {

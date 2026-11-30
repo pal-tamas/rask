@@ -371,8 +371,9 @@ await auth.SignIn(username, password);
 when it was last seen, when it expires, whether it is remembered) and the cookie carries only that session's id,
 sealed. Every request loads the session and rebuilds the user's claims from it, so a role granted or removed shows
 up without signing in again. Signing out ends the row — `Session` says `ISoftDeletes`, so an ended
-session is stamped rather than removed, and the device list can still say "signed out yesterday". A sweep removes
-the rows of sessions that ended or expired more than a day ago, once an hour and when the host starts.
+session is stamped rather than removed, and the device list can still say "signed out yesterday". `Session`'s own
+[`b.Prune(…)`](data-writes.md#pruning-old-rows) removes the rows of sessions that ended or expired more than a day ago,
+once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a batch at a time.
 
 ```csharp
 var devices = await Session.Where(s => s.UserId == me)

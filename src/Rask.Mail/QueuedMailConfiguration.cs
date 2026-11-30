@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Rask.Background;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.Mailing;
 
 /// <summary>The EF Core mapping for <see cref="QueuedMail"/>.</summary>
 public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMail>
 {
+    /// <summary>How long a sent mail is kept, unless <c>Rask:Jobs:Prune:QueuedMail:Keep</c> says otherwise.</summary>
+    internal static readonly TimeSpan Retention = TimeSpan.FromDays(30);
+
     /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<QueuedMail> builder)
     {
@@ -49,5 +54,9 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
         // see everybody's work. So the tenant is data on the row, not a partition of the table, and
         // ApplyRaskConventions leaves a tenant somebody mapped themselves alone.
         builder.Property(x => x.TenantId);
+
+        // A sent mail is kept a month — long enough to answer "did it go out?" — then pruned (Prune:QueuedMail, daily at
+        // 03:00). A dead letter has no ProcessedAt, so it stays until an operator retries or deletes it.
+        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
     }
 }

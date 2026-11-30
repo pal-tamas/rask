@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Rask.Background;
+using Rask.Cqrs;
+using Rask.Data;
 using Rask.Wire;
 
 namespace Rask.Auth.Tests;
@@ -136,19 +139,24 @@ public sealed class BearerSignInTests
     }
 
     [Fact]
-    public async Task The_sweep_removes_a_token_s_session_a_day_after_it_expires()
+    public async Task The_prune_removes_a_token_s_session_a_day_after_it_expires()
     {
         var clock = new ManualClock(DateTimeOffset.UtcNow);
-        await using var harness = await ClaimedAsync(o => o.BearerLifetime = TimeSpan.FromHours(1), clock);
+        using var ambient = AmbientClock.Use(clock);
+        await using var harness = await ClaimedAsync(o => o.BearerLifetime = TimeSpan.FromHours(1), clock, s =>
+        {
+            s.AddRaskCqrs();
+            s.AddRaskData<AuthDbContext>();
+            s.AddRaskJobs<AuthDbContext>();
+        });
         await BearerSignIn(harness).SignIn(Owner, Password, "203.0.113.7", Cancel);
         var sessionId = await OnlyTokenSessionAsync(harness);
-        var sweep = harness.Services.GetServices<IHostedService>().OfType<SessionSweep<AuthDbContext>>().Single();
 
         clock.Advance(TimeSpan.FromHours(2));
-        await sweep.SweepAsync(Cancel);
+        await BatteryPrune.Run(harness.Services, "Session", Cancel);
         var keptForADay = await RowExistsAsync(harness, sessionId);
         clock.Advance(TimeSpan.FromDays(1));
-        await sweep.SweepAsync(Cancel);
+        await BatteryPrune.Run(harness.Services, "Session", Cancel);
 
         Assert.True(keptForADay);
         Assert.False(await RowExistsAsync(harness, sessionId));
@@ -222,7 +230,8 @@ public sealed class BearerSignInTests
 
     private static IBearerSignIn BearerSignIn(AuthHarness harness) => harness.Services.GetRequiredService<IBearerSignIn>();
 
-    private static async Task<AuthHarness> ClaimedAsync(Action<AuthOptions>? configure = null, TimeProvider? clock = null)
+    private static async Task<AuthHarness> ClaimedAsync(
+        Action<AuthOptions>? configure = null, TimeProvider? clock = null, Action<IServiceCollection>? extraServices = null)
     {
         var harness = new AuthHarness(
             o =>
@@ -231,7 +240,8 @@ public sealed class BearerSignInTests
                 o.BearerSigningKey = Key;
                 configure?.Invoke(o);
             },
-            clock: clock);
+            clock: clock,
+            extraServices: extraServices);
         await harness.StartAsync();
         var claimed = await harness.Services.GetRequiredService<IAccountFlows>()
             .RegisterAsync(Owner, Password, AuthHarness.FirstRunTokenValue, client: null, Cancel);

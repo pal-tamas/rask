@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Rask.Background;
+using Rask.Cqrs;
+using Rask.Data;
 using Rask.Tests.Shared;
 
 namespace Rask.Caching.Tests;
@@ -16,19 +19,20 @@ public sealed class CacheHarness : IAsyncDisposable
 {
     private readonly ServiceProvider _provider;
     private readonly InMemorySqlite _database = new();
+    private readonly IDisposable _ambient;
 
-    public CacheHarness(Action<CacheOptions>? configure = null, DateTimeOffset? start = null)
+    public CacheHarness(Action<CacheOptions>? configure = null, DateTimeOffset? start = null, Action<JobsOptions>? jobs = null)
     {
         Clock = new ManualClock(start);
+        _ambient = AmbientClock.Use(Clock); // the prune reads Clock.Now, as every b.Prune(…) does
 
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Clock); // registered first so AddRaskCache' TryAddSingleton keeps it
-        services.AddRaskCache<CacheDbContext>(o =>
-        {
-            o.SweepInterval = TimeSpan.FromMilliseconds(20);
-            configure?.Invoke(o);
-        });
+        services.AddRaskCqrs();
+        services.AddRaskData<CacheDbContext>();
+        services.AddRaskCache<CacheDbContext>(configure);
+        services.AddRaskJobs<CacheDbContext>(jobs);
         services.AddDbContextFactory<CacheDbContext>(o => o.UseSqlite(_database.ConnectionString));
 
         _provider = services.BuildServiceProvider();
@@ -43,9 +47,6 @@ public sealed class CacheHarness : IAsyncDisposable
     public ICache Cache => _provider.GetRequiredService<ICache>();
 
     public IServiceProvider Services => _provider;
-
-    public IHostedService Purger =>
-        _provider.GetServices<IHostedService>().OfType<CachePurger<CacheDbContext>>().Single();
 
     public CacheDbContext NewContext() =>
         _provider.GetRequiredService<IDbContextFactory<CacheDbContext>>().CreateDbContext();
@@ -74,5 +75,6 @@ public sealed class CacheHarness : IAsyncDisposable
     {
         await _provider.DisposeAsync();
         await _database.DisposeAsync();
+        _ambient.Dispose();
     }
 }

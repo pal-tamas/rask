@@ -110,12 +110,8 @@ public sealed class OrderLine : Entity<OrderLineId>
 
     public Quantity Quantity { get; private set; }
 
-    internal static OrderLine For(OrderLineSpec spec)
-    {
-        var line = new OrderLine { Id = OrderLineId.Create() };
-        line.Take(spec);
-        return line;
-    }
+    internal static OrderLine For(OrderLineSpec spec) =>
+        new() { Id = OrderLineId.Create(), Product = spec.Product, Quantity = spec.Quantity };
 
     internal void Take(OrderLineSpec spec) => (Product, Quantity) = (spec.Product, spec.Quantity);
 }

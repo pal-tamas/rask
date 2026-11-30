@@ -128,7 +128,7 @@ WASM templates differ mainly in `Program.cs`):
   ```csharp
   var app = RaskApp.Create(args);
 
-  app.Configure(c => c.Jobs.Off());
+  app.Configure(c => c.Mail.Off());
 
   app.Run<App>();
   ```

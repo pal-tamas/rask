@@ -19,7 +19,7 @@ internal static class BatteryTablesDbContextOptionsExtensions
         var tables = BatteryTables.None;
         tables |= options.Auth.Enabled ? BatteryTables.Auth : BatteryTables.None;
         tables |= options.Cache.Enabled ? BatteryTables.Cache : BatteryTables.None;
-        tables |= options.Jobs.Enabled ? BatteryTables.Jobs : BatteryTables.None;
+        tables |= BatteryTables.Jobs; // always on: the queue every other battery's housekeeping runs on
         tables |= options.Mail.Enabled ? BatteryTables.Mail : BatteryTables.None;
         tables |= options.Storage.Enabled ? BatteryTables.Storage : BatteryTables.None;
         tables |= options.Push.Enabled ? BatteryTables.Push : BatteryTables.None;

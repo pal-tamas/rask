@@ -110,16 +110,51 @@ public sealed class LoginSession : Aggregate<Guid>
 public sealed class QueuedFile : Aggregate<int>, IBelongsTo<Company>
 {
     public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
-        b.Prune(f => f.Done && f.DoneAt < Clock.Now - 30.Days, batchSize: 500).Every(1.Hour);
+        b.Prune((f, keep) => f.Done && f.DoneAt < Clock.Now - keep, keep: 30.Days, batchSize: 500);
 }
 ```
 
+The second reads how long a row is kept as `keep`, and the code's `30.Days` is only the default: the app sets it, with
+the schedule and an off switch, in one place, by the aggregate's name.
+
+```csharp
+app.Configure(c => c.Jobs.Configure(o =>
+{
+    o.Prune["QueuedFile"].Keep = 60.Days;         // read at each run
+    o.Prune["QueuedFile"].At = new TimeOnly(4, 0); // daily at 04:00 instead
+    o.Prune["LoginSession"].Every = 30.Minutes;    // or every half hour
+    o.Prune["Visit"].Off = true;                   // not on the schedule at all
+}));
+```
+
+The same from configuration — `Rask:Jobs:Prune:QueuedFile:Keep` is `60.00:00:00`, `…:At` is `04:00`, `…:Every` is
+`00:30:00`, `…:Off` is `true` (`Rask__Jobs__Prune__QueuedFile__Keep=60.00:00:00` in the environment); code wins. Rask's
+own tables are pruned the same way, and configured the same way:
+
+| Prune | Deletes | Keeps by default | Runs by default |
+|---|---|---|---|
+| `Prune:Job` | a job that ran — done, refused or stopped; a dead letter never | 7 days | daily at 03:00 |
+| `Prune:OutboxMessage` | a published message; a dead letter never | 7 days | daily at 03:00 |
+| `Prune:QueuedMail` | a sent mail; a dead letter never | 30 days | daily at 03:00 |
+| `Prune:Session` | a session that ended or expired | 1 day after that | every hour |
+| `Prune:CacheEntry` | an entry past its expiry | nothing past it | every 5 minutes |
+| an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
+
+Every prune deletes 1000 rows to a statement unless its declaration says `batchSize:`. The database log store
+(`LogEntry`, 14 days and at most 100,000 rows, swept hourly) is not a prune: see [what still sweeps on its
+own](jobs.md#what-still-sweeps-on-its-own).
+
 - **The schedule is a recurring job's**: `.Every(1.Hour)`, `.Daily.At(3, 0)`, `.Weekly.On(…).At(…)`,
-  `.Monthly.On(1).At(6, 0)`, `.RunOnFirstStart()`, `.Named("…")` — read in the app's `Clock.Zone`. It runs as
-  `Prune:{Aggregate}`, and the operator console lists it with the other recurring jobs. A prune with no schedule step
-  fails the boot.
+  `.Monthly.On(1).At(6, 0)`, `.RunOnFirstStart()`, `.Named("…")` — read in the app's `Clock.Zone`. Without one it runs
+  daily at 03:00. It runs as `Prune:{Aggregate}`, and the operator console lists it with the other recurring jobs and
+  how long it keeps its rows: `daily at 03:00, keeps 7 days`. A configured `At` or `Every` replaces the declared step,
+  and `Off` leaves it off the schedule; both are read when the app starts.
 - **The predicate is read at every run**, not when the model is built: `Clock.Now` in it is the time of the run, and
-  `Clock.Fake(…)` in a test moves the cutoff.
+  `Clock.Fake(…)` in a test moves the cutoff. `keep` is the setting as it is at that run — an edited appsettings value
+  applies on the next one, no restart — and reaches the database as a parameter, so every value reads the same
+  statement.
+- **A setting that does nothing fails the start**: a name no `b.Prune(…)` of the model answers to (`o.Prune["Recipt"]`),
+  or a `Keep` for a prune whose predicate reads none.
 - **It deletes in batches** of `batchSize` (1000), the first rows by key, each one `DELETE` statement in a transaction of
   its own, until a batch comes back short — so a first run over a million old rows never holds one transaction over
   them all. Each batch is the [set write](#writes-over-many-rows)'s statement: the pages showing the rows hear of it after
@@ -136,8 +171,8 @@ public sealed class QueuedFile : Aggregate<int>, IBelongsTo<Company>
   to loading each row through `X.Delete(id)`: a rule that may refuse a row makes the delete a decision of the domain's,
   which a [job](jobs.md) of your own that calls `X.Delete(id)` words better, and a prune that loaded every row would
   cost what its one line does not read as.
-- **It needs the job queue.** A prune in an app without `AddRaskJobs<TContext>()` (a `RaskApp` has it while its Jobs
-  battery is on) fails the boot, naming the call.
+- **It needs the job queue.** A `RaskApp` always has it. A hand-wired host's prune without `AddRaskJobs<TContext>()`
+  fails the boot, naming the call — except a battery's own (the table above), which is simply not run there.
 
 ## Bulk insert
 

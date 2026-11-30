@@ -40,7 +40,9 @@ public sealed class MigrateOnStartTests
         await app.StartAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(File.Exists(database.Path), "nothing should have opened the database");
+        // The job queue polls from the start (it tolerates a database with no tables yet), so the file may exist: what
+        // must not have happened is the migration.
+        Assert.Empty(await Applied<AccountContext>(app));
     }
 
     [Fact]
@@ -52,7 +54,9 @@ public sealed class MigrateOnStartTests
         await app.StartAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(File.Exists(database.Path), "nothing should have opened the database");
+        // The job queue polls from the start (it tolerates a database with no tables yet), so the file may exist: what
+        // must not have happened is the migration.
+        Assert.Empty(await Applied<AccountContext>(app));
     }
 
     [Fact]
@@ -102,7 +106,8 @@ public sealed class MigrateOnStartTests
 
         Assert.Contains(logs.Messages, m => m.Contains("RaskAppDbContext has no migrations yet", StringComparison.Ordinal)
                                             && m.Contains("rask db add Init", StringComparison.Ordinal));
-        Assert.False(File.Exists(database.Path), "no schema should have been created without a migration");
+        // The job queue may have opened the file; nothing may have made a table in it.
+        Assert.Empty(Tables(database.Path));
     }
 
     [Fact]
@@ -138,13 +143,33 @@ public sealed class MigrateOnStartTests
     private static void BatteriesOff(RaskAppOptions c)
     {
         c.Auth.Off();
-        c.Jobs.Off();
         c.Mail.Off();
         c.Cache.Off();
         c.Storage.Off();
         c.Push.Off();
         c.Ops.Off();
         c.Snapshots.Off();
+    }
+
+    private static List<string> Tables(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
+        using var reader = command.ExecuteReader();
+        var tables = new List<string>();
+        while (reader.Read())
+        {
+            tables.Add(reader.GetString(0));
+        }
+
+        return tables;
     }
 
     private static async Task<List<string>> Applied<TContext>(WebApplication app)
@@ -180,14 +205,14 @@ public sealed class Account
 public sealed class AccountContext(DbContextOptions<AccountContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<Account>().ToTable("Accounts");
+        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Account>().ToTable("Accounts");
 }
 
 /// <summary>The same migration, but the model has since gained an index nobody migrated.</summary>
 public sealed class DriftedAccountContext(DbContextOptions<DriftedAccountContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<Account>(b =>
+        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Account>(b =>
         {
             b.ToTable("Accounts");
             b.HasIndex(l => l.Title);

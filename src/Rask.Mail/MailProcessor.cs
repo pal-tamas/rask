@@ -11,7 +11,7 @@ namespace Rask.Mailing;
 /// Polls the <see cref="QueuedMail"/> table on a schedule and delivers each due message through the registered
 /// <see cref="IMailSender"/>. At-least-once: a message is sent at least once and, on failure, is retried with
 /// exponential backoff up to <see cref="MailOptions.MaxAttempts"/> (after which it is left as a dead letter).
-/// Also purges sent messages past <see cref="MailOptions.Retention"/>. A failing send — or a transient
+/// Sent messages are pruned by <c>QueuedMail</c>'s own <c>b.Prune(…)</c> (<c>Prune:QueuedMail</c>). A failing send — or a transient
 /// database error — never crashes the app. Each processor <b>leases</b> the batch it claims, so several
 /// instances is safe; see <c>docs/scaling.md</c> for what a lease does and does not guarantee.
 /// </summary>
@@ -25,9 +25,6 @@ public sealed partial class MailProcessor<TContext>(
     ILogger<MailProcessor<TContext>> logger) : BackgroundService
     where TContext : DbContext
 {
-    private static TimeSpan PurgeInterval => TimeSpan.FromHours(1);
-    private DateTime _lastPurge;
-
     /// <summary>Identifies this instance in logs — not persisted; the per-batch token is what rows carry.</summary>
     private readonly Guid _instanceId = Guid.NewGuid();
 
@@ -159,7 +156,6 @@ public sealed partial class MailProcessor<TContext>(
         try
         {
             await DrainAsync(cancellationToken).ConfigureAwait(false);
-            await PurgeAsync(cancellationToken).ConfigureAwait(false);
             await SampleQueueDepthAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -433,58 +429,6 @@ public sealed partial class MailProcessor<TContext>(
         }
 
         return false;
-    }
-
-    private async Task PurgeAsync(CancellationToken cancellationToken)
-    {
-        if (options.Retention <= TimeSpan.Zero)
-        {
-            return;
-        }
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (now - _lastPurge < PurgeInterval)
-        {
-            return;
-        }
-
-        _lastPurge = now;
-        var cutoff = Timestamp.Create(now - options.Retention);
-        const int page = 1000;
-
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        await using var dbScope = db.ConfigureAwait(false);
-
-        // Paged rather than one unbounded DELETE. The single statement was correct — a set-based delete is
-        // idempotent, so concurrent sweeps can't corrupt each other — but on the first run of an app that
-        // has been sending for months it holds SQLite's one write lock for the whole sweep, stalling every
-        // request behind it. A page at a time keeps each lock short; looping until drained keeps retention
-        // able to catch up. Same shape as the jobs and outbox sweeps.
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var stale = await db.Set<QueuedMail>()
-                .Where(m => m.ProcessedAt != null && m.ProcessedAt < cutoff)
-                .OrderBy(m => m.Id)
-                .Take(page)
-                .Select(m => m.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count == 0)
-            {
-                break;
-            }
-
-            await db.Set<QueuedMail>()
-                .Where(m => stale.Contains(m.Id))
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count < page)
-            {
-                break;
-            }
-        }
     }
 
     // Only pays for the counts while something is collecting the gauges — see MailMetrics' remarks.
