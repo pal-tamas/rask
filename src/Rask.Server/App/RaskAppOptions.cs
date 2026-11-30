@@ -154,8 +154,9 @@ public sealed class RaskAppOptions
     /// The durable log store. On SQLite it does not need the database — it keeps a SQLite file of its own, so it
     /// survives the restart that hid the log you wanted. On PostgreSQL or SQL Server, with <see cref="Data"/> on, it
     /// keeps the log in the application database's <c>log_entries</c> table instead (unless the app wired a store itself).
+    /// Always on, and configured here or under <c>Rask:Logs</c>: it keeps 30 days and at most 100,000 entries by default.
     /// </summary>
-    public Battery<LogsOptions> Logs { get; } = new();
+    public Settings<LogsOptions> Logs { get; } = new();
 
     /// <summary>
     /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme

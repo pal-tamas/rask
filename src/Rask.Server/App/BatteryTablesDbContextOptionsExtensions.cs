@@ -23,7 +23,7 @@ internal static class BatteryTablesDbContextOptionsExtensions
         tables |= BatteryTables.Mail; // always on: the queue every account email goes out through
         tables |= BatteryTables.Storage; // always on: a bucket without its keys keeps the files on disk
         tables |= BatteryTables.Push; // always on: the subscriptions work before any VAPID key exists
-        tables |= options.Logs.Enabled && provider != RaskDatabaseProvider.Sqlite ? BatteryTables.Logs : BatteryTables.None;
+        tables |= provider != RaskDatabaseProvider.Sqlite ? BatteryTables.Logs : BatteryTables.None;
         return tables;
     }
 }

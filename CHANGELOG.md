@@ -376,6 +376,12 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (logging): The log store is always on in a RaskApp — `c.Logs.Off()` is gone — and keeps 30 days.**
+  `RaskAppOptions.Logs` is a `Settings<LogsOptions>` (`c.Logs.Configure(o => …)` and `Rask:Logs` read as before).
+  `LogsOptions.Retention` now defaults to **30 days** (was 14), with `MaxRows` still 100,000; the store keeps its own
+  hourly sweep (`logs.db` on SQLite is outside the app's model, so it is not a `b.Prune`). On PostgreSQL or SQL Server
+  `RaskAppDbContext` always maps `log_entries`. **Migration:** an app that said `c.Logs.Off()` deletes the line (on a
+  server database, add a migration for `log_entries`); set `Rask:Logs:Retention` to `14.00:00:00` to keep the old window.
 - **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
   a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
   `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning

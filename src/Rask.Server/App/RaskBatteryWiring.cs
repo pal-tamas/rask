@@ -219,7 +219,7 @@ internal static class RaskBatteryWiring
     {
         var services = builder.Services;
 
-        if (options.Logs.Enabled && !serverDatabase)
+        if (!serverDatabase)
         {
             // Its own file, deliberately: log lines arrive at machine rates, and the line you most want is
             // the one written while a transaction is failing — which on the app's context would roll back
@@ -511,7 +511,7 @@ internal static class RaskBatteryWiring
         IServiceCollection services, RaskAppOptions options, RaskDatabaseProvider provider)
         where TContext : DbContext
     {
-        if (options.Logs.Enabled && provider != RaskDatabaseProvider.Sqlite
+        if (provider != RaskDatabaseProvider.Sqlite
             && !services.Any(static d => d.ServiceType == typeof(ILogs)))
         {
             // On PostgreSQL or SQL Server the log goes into the application database. The reasons it keeps a file of its
