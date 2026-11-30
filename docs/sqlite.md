@@ -203,8 +203,9 @@ apart, in its alphabet — so the app's tests on SQLite mean what they would on 
 - every text column of the model is created `COLLATE "RASK_TEXT"`, so `=`, `IN`, a unique index, `GROUP BY`,
   `DISTINCT` and a bare `ORDER BY` compare by it — `"csaba"` finds `Csaba`, a unique index refuses `CSABA` beside it,
   and `OrderBy(d => d.Name)` puts `Cukor` before `Csaba` in Hungarian;
-- **a key is binary**: a primary, alternate or foreign key column of text is created `COLLATE "BINARY"`, so an id
-  compares byte for byte, as on every other database;
+- **an identifier is binary**: a primary, alternate or foreign key column of text, the tenant column and every typed
+  id's column are created `COLLATE "BINARY"` — by type, never by name — so an id compares byte for byte, as on every
+  other database; a bare `string` holding an id is text in the language;
 - a collation does not reach a function, and EF Core writes `Contains` as `instr(…) > 0` and `StartsWith`/`EndsWith`
   as `LIKE` — which SQLite folds for ASCII alone. So the connection replaces `instr` and `like` with the culture's
   (SQLite lets an application redefine both): `Contains("árv")` finds `Árvíztűrő`, `EF.Functions.Like` keeps its

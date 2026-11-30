@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Rask.Data;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
@@ -64,12 +65,23 @@ public sealed class Worn
     public string BadgeId { get; set; } = "";
 }
 
-/// <summary>A row of a tenant keyed by text: its tenant column, which Rask's tenant reference refers to that key by.</summary>
+/// <summary>A lap's typed id over text.</summary>
+public readonly record struct LapId(string Value);
+
+/// <summary>A lap, keyed by its typed id.</summary>
 public sealed class Lap
+{
+    public LapId Id { get; set; }
+}
+
+/// <summary>A pit stop naming its lap by the typed id, with no foreign key: an identifier by its type alone.</summary>
+public sealed class PitStop
 {
     public int Id { get; set; }
 
-    public string? TenantId { get; set; }
+    public LapId? Lap { get; set; }
+
+    public string? Note { get; set; }
 }
 
 /// <summary>Text keys and a foreign key to one.</summary>
@@ -81,8 +93,15 @@ public sealed class BadgeContext(DbContextOptions<BadgeContext> options) : DbCon
 
     public DbSet<Lap> Laps => Set<Lap>();
 
+    public DbSet<PitStop> PitStops => Set<PitStop>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.Properties<LapId>().HaveConversion<LapIdConverter>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Worn>().HasOne<Badge>().WithMany().HasForeignKey(w => w.BadgeId);
+
+    private sealed class LapIdConverter() : ValueConverter<LapId, string>(static id => id.Value, static text => new LapId(text));
 }
 
 // An app whose language is Hungarian, on SQLite: every text column compares in Hungarian, case aside.
@@ -136,14 +155,15 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_tenant_column_is_binary_like_the_key_it_refers_to()
+    public void A_typed_id_column_is_binary_by_its_type_with_no_foreign_key()
     {
         using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
             .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
 
         var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("\"TenantId\" TEXT COLLATE \"BINARY\" NULL", script, StringComparison.Ordinal);
+        Assert.Contains("\"Lap\" TEXT COLLATE \"BINARY\" NULL", script, StringComparison.Ordinal);
+        Assert.Contains("\"Note\" TEXT COLLATE \"RASK_TEXT\" NULL", script, StringComparison.Ordinal);
     }
 
     [Fact]

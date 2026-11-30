@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Providers.E2E.Tests;
 
+/// <summary>A fueling's typed id over the text of a Guid, which its references hold too: identifiers compare binary.</summary>
+public readonly partial record struct NumberedFuelingId(string Value);
+
 /// <summary>A fueling numbered at its pistol by moment, pump number and id; one a share was distributed from is not counted.</summary>
-public sealed class NumberedFueling : Aggregate<string>
+public sealed class NumberedFueling : Aggregate<NumberedFuelingId>
 {
     private NumberedFueling() { } // EF materialization
 
@@ -17,14 +20,14 @@ public sealed class NumberedFueling : Aggregate<string>
 
     public bool Merged { get; private set; }
 
-    public string? FillId { get; private set; }
+    public NumberedFuelingId? FillId { get; private set; }
 
     public int? Sequence { get; private set; }
 
-    public static NumberedFueling At(string pistol, int minute, int pump = 1, string? fill = null) =>
+    public static NumberedFueling At(string pistol, int minute, int pump = 1, NumberedFuelingId? fill = null) =>
         new()
         {
-            Id = Guid.CreateVersion7().ToString(),
+            Id = new NumberedFuelingId(Guid.CreateVersion7().ToString()),
             Pistol = pistol,
             Pump = pump,
             FillId = fill,
@@ -46,7 +49,7 @@ public sealed class NumberedFueling : Aggregate<string>
         builder.HasIndex(f => new { f.Pistol, f.Moment });
         builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Moment, f.Pump, f.Id }, skip: f => f.Merged)
             .Same(f => f.FillId)
-            .SkipWhen<NumberedShare, string>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
+            .SkipWhen<NumberedShare, NumberedFuelingId>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
     }
 }
 
@@ -86,7 +89,7 @@ public sealed class NumberedShare : Aggregate<Guid>
 {
     private NumberedShare() { } // EF materialization
 
-    public string FromId { get; private set; } = "";
+    public NumberedFuelingId FromId { get; private set; }
 
     public static NumberedShare From(NumberedFueling fueling) => new() { Id = Guid.CreateVersion7(), FromId = fueling.Id };
 }
@@ -144,6 +147,27 @@ public abstract class NumberedParityTests(ProviderLeg leg) : ParityTests<Numbere
         await db.SaveChangesAsync(Ct);
 
         Assert.Equal([null, 1, null], await SequencesAsync(fuelings));
+    }
+
+    [Fact]
+    public async Task A_typed_id_column_compared_with_the_key_it_names_finds_its_row()
+    {
+        RequireServer();
+        NumberedFueling[] fuelings = [NumberedFueling.At("a", 10), NumberedFueling.At("a", 20)];
+        await SaveAsync(fuelings);
+        await using (var write = Open())
+        {
+            write.Add(NumberedShare.From(fuelings[1]));
+            await write.SaveChangesAsync(Ct);
+        }
+
+        await using var db = Open();
+        var shared = await db.Set<NumberedFueling>()
+            .Where(f => db.Set<NumberedShare>().Any(s => s.FromId == f.Id))
+            .Select(f => f.Id)
+            .ToListAsync(Ct);
+
+        Assert.Equal([fuelings[1].Id], shared);
     }
 
     [Fact]

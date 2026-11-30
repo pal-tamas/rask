@@ -96,32 +96,51 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
             return;
         }
 
+        var identifiers = TypedIds(modelBuilder.Metadata);
         foreach (var entityType in modelBuilder.Metadata.GetEntityTypes().Where(static e => !e.IsMappedToJson()))
         {
-            Collate(entityType.GetDeclaredProperties(), entityType.GetDeclaredComplexProperties());
+            Collate(entityType.GetDeclaredProperties(), entityType.GetDeclaredComplexProperties(), identifiers);
         }
     }
 
-    // A column the model gave a collation of its own keeps it; a JSON document's members are no columns at all. A key — the
-    // row's own, an alternate one, a foreign key to another's, or the tenant column, which the tenant's foreign key refers
-    // to its key by (TenantReference, outside EF Core's model) — takes the provider's key collation where it names one.
-    private void Collate(IEnumerable<IConventionProperty> properties, IEnumerable<IConventionComplexProperty> complexProperties)
+    // Identifiers compare binary, text in the app's language — decided by the column's TYPE, never its name. A column the
+    // model gave a collation of its own keeps it; a JSON document's members are no columns at all.
+    private void Collate(
+        IEnumerable<IConventionProperty> properties, IEnumerable<IConventionComplexProperty> complexProperties, IReadOnlySet<Type> identifiers)
     {
         foreach (var property in properties.Where(static p => IsText(p) && p.GetCollation() is null))
         {
-            property.Builder.UseCollation(_keys is not null && IsKeyColumn(property) ? _keys : _columns);
+            property.Builder.UseCollation(_keys is not null && IsIdentifier(property, identifiers) ? _keys : _columns);
         }
 
         foreach (var type in complexProperties.Select(static c => c.ComplexType).Where(static t => !t.IsMappedToJson()))
         {
-            Collate(type.GetDeclaredProperties(), type.GetDeclaredComplexProperties());
+            Collate(type.GetDeclaredProperties(), type.GetDeclaredComplexProperties(), identifiers);
         }
     }
 
-    private static bool IsKeyColumn(IConventionProperty property) =>
+    // An identifier: a key (the row's own or an alternate one), a foreign key — a BelongsTo's column among them — the
+    // tenant column Rask's tenant reference ties to the tenant's key outside EF Core's model, or a column of a typed id.
+    private static bool IsIdentifier(IConventionProperty property, IReadOnlySet<Type> identifiers) =>
         property.IsKey()
         || property.IsForeignKey()
-        || (property.DeclaringType is IConventionEntityType && string.Equals(property.Name, Columns.TenantId, StringComparison.Ordinal));
+        || identifiers.Contains(Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
+        || IsTenantColumn(property);
+
+    private static bool IsTenantColumn(IConventionProperty property) =>
+        property.DeclaringType is IConventionEntityType entityType
+        && ConventionRegistry.TenantOf(entityType.ClrType) is not null
+        && string.Equals(property.Name, Columns.TenantId, StringComparison.Ordinal);
+
+    // The typed ids: the types an entity of the model is keyed by that are none of the store's own (a string, a Guid, a
+    // number), so a ProductId held anywhere — key, reference or a plain property — is an identifier wherever it is a column.
+    private static HashSet<Type> TypedIds(IConventionModel model) =>
+        [
+            .. model.GetEntityTypes()
+                .Select(static e => e.FindPrimaryKey()?.Properties is [var key] ? key.ClrType : null)
+                .OfType<Type>()
+                .Where(static t => !t.IsPrimitive && t != typeof(string) && t != typeof(Guid) && t != typeof(decimal)),
+        ];
 
     private static bool IsText(IReadOnlyProperty property) =>
         (property.GetValueConverter()?.ProviderClrType ?? property.GetProviderClrType() ?? property.ClrType) == typeof(string);

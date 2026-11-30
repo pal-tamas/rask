@@ -1019,11 +1019,16 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
-- **A tenant keyed by text can be referred to on PostgreSQL again.** The app culture's text order gave every text column
-  the language's collation and a key or foreign key the binary one, but the tenant column (`TenantId`), which Rask's
-  tenant reference points at the tenant's key outside EF Core's model, got the language's: PostgreSQL refused the
-  foreign key (`42P21`, it "cannot be implemented"). The tenant column now takes the key collation (`"C"`, SQLite's
-  `BINARY`), as a foreign key does.
+- **Identifiers compare binary, text in the app's language — by type.** The app culture's text order gave a key or
+  foreign key column the binary collation and every other text column the language's. A typed id held without a
+  foreign key, and the tenant column Rask's tenant reference ties to the tenant's key outside EF Core's model, got the
+  language's, so PostgreSQL refused to compare them with the key they name (`42P22`, "could not determine which
+  collation to use") and refused the tenant's foreign key (`42P21`). Now every key, foreign key (`BelongsTo` among
+  them), tenant column and typed-id column of text gets the key collation (`"C"` on PostgreSQL, `BINARY` on SQLite);
+  plain text keeps the language's. Decided by the column's type, never its name; no query gets a `COLLATE`. A bare
+  `string` holding an id stays text: make it a typed id (RASK130) or a `BelongsTo`. **Migration:** on SQLite and
+  PostgreSQL a typed-id or tenant column of text that is not a key or foreign key changes collation (SQLite rebuilds
+  the table); SQL Server is untouched — this convention gives no SQL Server column a collation.
 - **A test project `rask new` writes builds under `<RaskStrict>` again.** Its `HomePageTests.cs` imports
   `using static <Root>.Markup;` below the namespace line, as it must, and the scaffold's `.editorconfig` made that
   IDE0065 a warning, so an error in a strict build. The rule is a suggestion now, in the server, WASM and WASM-hosted
