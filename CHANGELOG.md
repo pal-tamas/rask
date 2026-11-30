@@ -21,6 +21,36 @@ them until tagged releases begin.
   in `ToString`, the debugger, JSON and a log line, are never a form's field, and are mapped by the generated model
   (`PasswordHashConverter` / `SecretTokenConverter` for a context of the app's own). **Migration:** an app that hashes
   with BCrypt.Net-Next or BCrypt-Core itself holds a `PasswordHash` over its existing column and drops the package.
+- **A list page in one query: `Page`, a sort direction, `When`, `ToDictionary` and the totals.** A model query (and
+  the read face's type: `Supplier.Page(…)`) now reads what every list page wrote by hand. `await query.Page(number,
+  size)` hands back a `RowPage<T>` (`Rows`, `Total`, `Number`, `Size`, namespace `Rask`), read in the query's order
+  and then by the row's key — unless the order ends with it — so rows that tie are never on two pages; the count is a
+  second short read, skipped when the page is a short last one; a page below one is the first; a projection pages
+  too (`.Select(…).Page(…)`), and `Ui.Pagination.Paginator(page)` draws its pager. `OrderBy(key, direction)` and
+  `ThenBy(key, direction)` take the new `SortDirection` (`Ascending`, `Descending`), and `SortDirection.Of(Dir)` reads
+  the `desc` a table's `SortIn` writes (anything else is ascending) — the `Paging.Descending` helpers apps kept go.
+  `When(value, (q, v) => …)` applies a step only when the value was given: a null, empty or blank text is not, and
+  one that is arrives trimmed; a null struct or reference is not. `ToDictionary(key, value)` reads two columns into an
+  `IReadOnlyDictionary`. `Sum` (0 over no rows), `Average`, `Min` and `Max` (null over no rows) of an `int`, `long`,
+  `decimal` or `double` column — a value object by its `.Value`; `Min`/`Max` of any struct, a `DateOnly` say — run
+  as SQL's `SUM`/`AVG`/`MIN`/`MAX` on SQLite, SQL Server and PostgreSQL, and are refused under `ForUpdate()` as `Count`
+  is. `docs/data.md` gains [Lists: paging, sorting, filters, totals](docs/data.md#lists-paging-sorting-filters-totals),
+  with a Rails/Laravel mapping (paginate, `order(dir)`, `when`, `pluck`, `sum`/`max`, `withCount`, filtered include).
+  **Upgrading an app:** replace each list's `Skip((page - 1) * size).Take(size)` + `Count()` pair with `.Page(page,
+  size)` and read `Rows`/`Total`; each filter's `if (x is not null) q = q.Where(…)` (an app's `Part`/`Matches` helpers)
+  with `.When(x, (q, v) => q.Where(…))`; each `Order`/`Then` helper pair and `Paging.Descending` with
+  `OrderBy(key, SortDirection.Of(Dir))`; then delete the app's own `Shared/Paging.cs`.
+- **A text value object tidies itself: `Normalize`, and `Lower: true`.** As Rails' `normalizes`, a record overrides
+  `protected override string Normalize(string text)` — `CardNumber(string Value) : Text(Value, MaxLength: 50, Upper:
+  true) { protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", ""); }`
+  makes `CardNumber.Create(" ='ab12' ")` hold `"AB12"`. The order is trim → `Normalize` → `Upper`/`Lower` → the lengths
+  and the pattern; `Create`, `TryCreate`, `CreateOptional` (a text tidied blank is null), `Check`, a form's rule and a
+  JSON read all tidy, so `Where(c => c.Number == CardNumber.Create(raw))` finds the stored row. A bound field holds and
+  shows the tidied text once the reader leaves it (the change round trip, never a keystroke; `FieldShape.Normalize`),
+  and no `Pattern` is told to the browser for a tidied or cased text. `Lower: true` (on `Text` and every kind of text)
+  keeps the text in small letters and draws its input `lowercase` (`FieldShape.Lower`); declaring both `Upper` and
+  `Lower` throws as the value is made. **Upgrade:** replace a hand-written `NameOf(raw)`/`NumberOf(raw)` helper beside a
+  value object with its `Normalize`, and look rows up with `X.Create(raw)`.
 - **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
   user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
   (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),

@@ -20353,7 +20353,7 @@ virtual Rask.Values.Value.Rules() -> System.Collections.Generic.IEnumerable<Rask
 ~override Rask.Values.Problem.ToString() -> string
 ~override Rask.Values.ValueFacets.Equals(object obj) -> bool
 ~override Rask.Values.ValueFacets.ToString() -> string
-Rask.Values.Text.Text(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Required = true) -> void
+Rask.Values.Text.Text(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
 Rask.Values.ValueLoading
 Rask.Values.ValueLoading.Dispose() -> void
 Rask.Values.ValueLoading.ValueLoading() -> void
@@ -20399,19 +20399,19 @@ Rask.Core.Forms.FieldShape.InputMode.init -> void
 Rask.Core.Globalization.RaskString.ValidationWebAddress = 294 -> Rask.Core.Globalization.RaskString
 Rask.Values.Email
 Rask.Values.Email.Email(Rask.Values.Email! original) -> void
-Rask.Values.Email.Email(string! Value, int MaxLength = 254, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Required = true) -> void
+Rask.Values.Email.Email(string! Value, int MaxLength = 254, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
 Rask.Values.Multiline
 Rask.Values.Multiline.Multiline(Rask.Values.Multiline! original) -> void
-Rask.Values.Multiline.Multiline(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Required = true) -> void
+Rask.Values.Multiline.Multiline(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
 Rask.Values.Password
 Rask.Values.Password.Password(Rask.Values.Password! original) -> void
-Rask.Values.Password.Password(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = false, bool Upper = false, bool Required = true, bool New = false) -> void
+Rask.Values.Password.Password(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = false, bool Upper = false, bool Lower = false, bool Required = true, bool New = false) -> void
 Rask.Values.Phone
 Rask.Values.Phone.Phone(Rask.Values.Phone! original) -> void
-Rask.Values.Phone.Phone(string! Value, int MaxLength = 32, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Required = true) -> void
+Rask.Values.Phone.Phone(string! Value, int MaxLength = 32, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
 Rask.Values.Url
 Rask.Values.Url.Url(Rask.Values.Url! original) -> void
-Rask.Values.Url.Url(string! Value, int MaxLength = 2048, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Required = true) -> void
+Rask.Values.Url.Url(string! Value, int MaxLength = 2048, int MinLength = 0, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
 override Rask.Values.Email.EqualityContract.get -> System.Type!
 override Rask.Values.Email.Equals(object? obj) -> bool
 override Rask.Values.Email.GetHashCode() -> int
@@ -20627,6 +20627,24 @@ Rask.Core.Globalization.RaskString.SignInTooManyAttempts = 315 -> Rask.Core.Glob
 Rask.Core.Globalization.RaskString.SignInNotAllowed = 316 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInEmailNotConfirmed = 317 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInPasskeyRejected = 318 -> Rask.Core.Globalization.RaskString
+Rask.RowPage<T>
+Rask.RowPage<T>.Number.get -> int
+Rask.RowPage<T>.RowPage(System.Collections.Generic.IReadOnlyList<T>! rows, int total, int number, int size) -> void
+Rask.RowPage<T>.Rows.get -> System.Collections.Generic.IReadOnlyList<T>!
+Rask.RowPage<T>.Size.get -> int
+Rask.RowPage<T>.Total.get -> int
+Rask.SortDirection
+Rask.SortDirection.Ascending = 0 -> Rask.SortDirection
+Rask.SortDirection.Descending = 1 -> Rask.SortDirection
+Rask.SortDirections
+Rask.SortDirections.extension(Rask.SortDirection)
+static Rask.SortDirections.Of(string? direction) -> Rask.SortDirection
+static Rask.SortDirections.extension(Rask.SortDirection).Of(string? direction) -> Rask.SortDirection
+Rask.Core.Forms.FieldShape.Lower.get -> bool
+Rask.Core.Forms.FieldShape.Lower.init -> void
+Rask.Core.Forms.FieldShape.Normalize.get -> System.Func<string!, string!>?
+Rask.Core.Forms.FieldShape.Normalize.init -> void
+virtual Rask.Values.Text.Normalize(string! text) -> string!
 Rask.Core.Globalization.RaskString.SelectAll = 319 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
