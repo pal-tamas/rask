@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class ReconciliationTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ReconciliationTests
 {
     private static readonly IServiceProvider EmptyServices =
         RenderHarness.EmptyServices();

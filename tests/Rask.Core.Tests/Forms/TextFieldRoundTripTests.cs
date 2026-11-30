@@ -5,11 +5,13 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Any value a field can hold, bound to a TEXT field, comes back as it went out: what the field shows, typed back,
 // is the value again. That is what retired RASK025, which warned that a non-string value in a string-only input
 // type "could never round-trip" — numbers have since been shown and read in the reader's culture, and the rest are
 // shown in the spelling their parsers read.
-public partial class TextFieldRoundTripTests : global::Rask.Core.RaskMarkup
+public partial class TextFieldRoundTripTests
 {
     [Theory]
     [InlineData("de-DE")]

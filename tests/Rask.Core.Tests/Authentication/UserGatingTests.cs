@@ -6,10 +6,12 @@ using Rask.Core.Authentication;
 
 namespace Rask.Core.Tests.Authentication;
 
+using static Rask.Core.Tests.Markup;
+
 // Injecting IUserProvider and reading .Current (resolved from the active render scope) is the
 // imperative way to gate content (the declarative counterpart is the Authorize component — see
 // AuthorizeTests). These pin that gating in Render() reflects the provider's principal, incl. roles.
-public partial class UserGatingTests : global::Rask.Core.RaskMarkup
+public partial class UserGatingTests
 {
     [Fact]
     public void An_anonymous_user_sees_the_fallback()

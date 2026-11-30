@@ -2,11 +2,13 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The Web APIs demo, tested the way an app tests its own components: the web object it calls is faked, so the test
 ///     runs with no browser and says what the component asked for.
 /// </summary>
-public sealed partial class WebApiDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class WebApiDemoTests
 {
     [Fact]
     public async Task Round_tripping_local_storage_shows_what_the_browser_holds()

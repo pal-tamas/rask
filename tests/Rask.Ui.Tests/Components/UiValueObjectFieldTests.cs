@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A tank's capacity in litres: a value object of one whole number, as a domain declares it.</summary>
 /// <param name="Value">The litres.</param>
 public sealed partial record TankCapacity(int Value) : Integer(Value, Min: 100, Max: 50000);
@@ -20,7 +22,7 @@ public sealed partial record FilledOn(DateOnly Value) : Day(Value, NotAfterToday
 ///     on the field: the control shows and is typed into the value each holds, and the value object's rules say what is
 ///     wrong, as a field of <c>Form.For</c> does.
 /// </summary>
-public sealed partial class UiValueObjectFieldTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiValueObjectFieldTests
 {
     private sealed class TankForm
     {
@@ -33,7 +35,7 @@ public sealed partial class UiValueObjectFieldTests : global::Rask.Core.RaskMark
 
     private sealed class NewTankForm
     {
-        public TankName Name { get; set; } = null!;
+        public TankName Name { get; set; }
 
         [System.ComponentModel.DataAnnotations.Required]
         public TankCapacity? Size { get; set; }

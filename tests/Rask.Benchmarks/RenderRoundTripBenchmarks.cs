@@ -4,14 +4,16 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // End-to-end-ish: render a representative tree to HTML and build the UTF-8 WS payload —
 // the same two hot operations LiveSession.RenderAndSendAsync chains every frame, minus
 // the actual WS send. The most representative metric for this PR because it compounds
 // the attribute-writer change (RenderHtml) with the payload-build change (BuildPayloadUtf8).
 [MemoryDiagnoser]
-public partial class RenderRoundTripBenchmarks : global::Rask.Core.RaskMarkup
+public partial class RenderRoundTripBenchmarks
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [GlobalSetup]
     public void Setup() => _tree = BuildTree();

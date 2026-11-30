@@ -16,10 +16,16 @@ namespace Rask.SqlServer;
 ///     Server's name for it (<c>Central Europe Standard Time</c> for <c>Europe/Budapest</c>), which SQL Server on Linux
 ///     reads too. It is asked once a day of the column rather than once a row (<see cref="SqlServerMomentRewrite" />), with
 ///     the same rows as the result. A migration added in UTC had the wall clock in UTC already, and nothing is rewritten.
+///     <para>
+///         A database Rask creates — <c>EnsureCreated</c>, the first <c>Migrate</c> — is created in the app's language's
+///         collation (<c>Hungarian_100_CI_AS_SC</c>) unless the model names one, so its text compares and orders in the
+///         language with nothing written into the queries. A database made before is never altered.
+///     </para>
 /// </remarks>
 internal sealed class RaskSqlServerMigrationsSqlGenerator(
     MigrationsSqlGeneratorDependencies dependencies,
-    ICommandBatchPreparer commandBatchPreparer)
+    ICommandBatchPreparer commandBatchPreparer,
+    SqlServerTextOrder textOrder)
     : SqlServerMigrationsSqlGenerator(dependencies, commandBatchPreparer)
 {
     public override IReadOnlyList<MigrationCommand> Generate(
@@ -27,6 +33,13 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
         IModel? model = null,
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default) =>
         base.Generate(MomentsInUtc.Written(operations, Rewrite), model, options);
+
+    protected override void Generate(SqlServerCreateDatabaseOperation operation, IModel? model, MigrationCommandListBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        operation.Collation ??= textOrder.Collation;
+        base.Generate(operation, model, builder);
+    }
 
     private string? Rewrite(string table, string? schema, string column, TimeZoneInfo zone)
     {

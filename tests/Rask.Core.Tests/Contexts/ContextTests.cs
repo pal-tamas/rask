@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Contexts;
 
-public partial class ContextTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ContextTests
 {
     [Fact]
     public void A_descendant_sees_the_provided_value()

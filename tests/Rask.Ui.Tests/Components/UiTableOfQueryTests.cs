@@ -4,6 +4,8 @@ using Rask.Querying;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Table.Of(query)</c>: skeleton rows while the query first loads, the query's own rows once it has
 ///     answered, and the empty row when it found nothing — the headings throughout.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     What the browser does at a later press (the rows on screen turn into skeleton rows until the answer is on the
 ///     page) is <c>rask-skeleton.ts</c>'s, measured frame by frame in <c>TableSkeletonTests</c> (Server E2E).
 /// </remarks>
-public sealed partial class UiTableOfQueryTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiTableOfQueryTests
 {
     private static readonly string[] Names = ["Lindsey", "Hanna", "Kianna"];
 

@@ -2,11 +2,13 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The "database said no" demo, without a browser: a name the store already holds is refused under the
 ///     field, and a different one saves.
 /// </summary>
-public sealed partial class RefusedSaveDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class RefusedSaveDemoTests
 {
     private const string Refusal = "A route with this name already exists.";
 

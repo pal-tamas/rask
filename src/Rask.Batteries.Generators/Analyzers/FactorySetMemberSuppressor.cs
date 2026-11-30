@@ -5,19 +5,21 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASKSUP004 — suppresses "non-nullable member uninitialized" (<b>CS8618</b>) on a member of an aggregate or an
-///     entity that EF Core materializes and the type's factories set: <c>public ChipValidity Valid { get; private set; }</c>,
-///     with no <c>= null!</c>.
+///     RASKSUP004 — suppresses "non-nullable member uninitialized" (<b>CS8618</b>) on a member of an aggregate, an
+///     entity or a value-object class that EF Core materializes and the type's factories set:
+///     <c>public ChipValidity Valid { get; private set; }</c>, with no <c>= null!</c> — and on a property typed as a Rask
+///     value record, which a form starts empty and never submits unset.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Which members are spared is <see cref="FactorySetMembers.IsMember" />: a private or init setter, so nothing
-///         outside the type can leave it unset, and RASK198 checks every factory sets it. A value object, a plain class
-///         and a member with a public setter still hear CS8618.
+///         outside the type can leave it unset, and RASK198 checks every factory sets it. A record, a plain class's
+///         other members and a public setter of anything but a value record still hear CS8618.
 ///     </para>
 ///     <para>
 ///         With no constructor of its own the compiler reports CS8618 on the member; with one it reports it on the
@@ -31,7 +33,7 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
     private static readonly SuppressionDescriptor Uninitialized = new(
         "RASKSUP004",
         "CS8618",
-        "EF Core materializes this member of an aggregate or an entity, and every factory sets it (RASK198).");
+        "EF Core materializes this member of a Rask domain type and every factory sets it (RASK198), a form starts this value object empty, or the test's setup sets it before anything reads it.");
 
     /// <inheritdoc />
     public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } = ImmutableArray.Create(Uninitialized);
@@ -39,13 +41,14 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
     /// <inheritdoc />
     public override void ReportSuppressions(SuppressionAnalysisContext context)
     {
-        foreach (var diagnostic in context.ReportedDiagnostics.Where(d => IsFactorySet(context, d)))
+        var holders = new Holders(context.Compilation);
+        foreach (var diagnostic in context.ReportedDiagnostics.Where(d => IsFactorySet(context, holders, d)))
         {
             context.ReportSuppression(Suppression.Create(Uninitialized, diagnostic));
         }
     }
 
-    private static bool IsFactorySet(SuppressionAnalysisContext context, Diagnostic diagnostic)
+    private static bool IsFactorySet(SuppressionAnalysisContext context, Holders holders, Diagnostic diagnostic)
     {
         if (diagnostic.Location.SourceTree is not { } tree)
         {
@@ -54,16 +57,27 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
 
         var model = context.GetSemanticModel(tree);
         var node = tree.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
-        var property = Property(model, node, diagnostic, context.CancellationToken);
-        return property is not null && FactorySetMembers.IsMember(property, context.CancellationToken);
+        var member = Member(model, node, diagnostic, context.CancellationToken);
+        return (member is IPropertySymbol property &&
+                (FactorySetMembers.IsMember(property, holders, context.CancellationToken) || IsComponentFilled(property, context.Compilation))) ||
+               (member is not null && LifecycleSetMembers.SetBy(member, context.CancellationToken) is not null);
     }
 
-    // The member CS8618 names: the property it is reported on, or the one a parameterless constructor leaves unset.
-    private static IPropertySymbol? Property(SemanticModel model, SyntaxNode node, Diagnostic diagnostic, System.Threading.CancellationToken cancellationToken)
+    // A component's [RouteParam], [QueryParam] or [SkipFactory] property: the router or the component fills it.
+    private static bool IsComponentFilled(IPropertySymbol property, Compilation compilation) =>
+        ComponentFilledProperty.IsFilled(property) && NullForgivenInitializerAnalyzer.IsComponent(property.ContainingType, compilation.GetTypeByMetadataName("Rask.Core.Component"));
+
+    // The member CS8618 names: the property or field it is reported on, or the one a parameterless constructor leaves unset.
+    private static ISymbol? Member(SemanticModel model, SyntaxNode node, Diagnostic diagnostic, System.Threading.CancellationToken cancellationToken)
     {
         if (node.FirstAncestorOrSelf<PropertyDeclarationSyntax>() is { } declaration)
         {
-            return model.GetDeclaredSymbol(declaration, cancellationToken) as IPropertySymbol;
+            return model.GetDeclaredSymbol(declaration, cancellationToken);
+        }
+
+        if (node.FirstAncestorOrSelf<VariableDeclaratorSyntax>() is { Parent.Parent: FieldDeclarationSyntax } variable)
+        {
+            return model.GetDeclaredSymbol(variable, cancellationToken);
         }
 
         return node.FirstAncestorOrSelf<ConstructorDeclarationSyntax>() is { ParameterList.Parameters.Count: 0, Initializer: null } constructor &&
@@ -73,7 +87,7 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
     }
 
     // On a constructor the member is only in the message: "Non-nullable property 'Valid' must contain a non-null value …".
-    private static IPropertySymbol? Named(INamedTypeSymbol type, Diagnostic diagnostic)
+    private static ISymbol? Named(INamedTypeSymbol type, Diagnostic diagnostic)
     {
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         var open = message.IndexOf('\'');
@@ -84,6 +98,6 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
         }
 
         var name = message.Substring(open + 1, close - open - 1);
-        return type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.Ordinal));
+        return type.GetMembers(name).FirstOrDefault(static m => m is IPropertySymbol or IFieldSymbol);
     }
 }

@@ -14,7 +14,6 @@ namespace Rask.Generators;
 public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
 {
     private const string RaskMarkupFullName = "Rask.Core.RaskMarkup";
-    private const string RaskMarkupAttributeFullName = "Rask.Core.RaskMarkupAttribute";
     private const string ElementFullName = "Rask.Core.Element";
     private const string SkipFactoryFullName = "Rask.Core.SkipFactoryAttribute";
     private const string FactoryGenericFullName = "Rask.Core.FactoryGenericAttribute";
@@ -99,13 +98,14 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         IncrementalValueProvider<ImmutableArray<EntryHostDecl>> extraHosts)
     {
         var externalEntries = context.CompilationProvider.Select(static (c, _) => ScanExternalEntries(c));
+        var appMarkup = AppMarkupTargets(context);
 
         context.RegisterSourceOutput(
             grouped.Combine(builderEnabled).Combine(componentHost).Combine(externalEntries)
-                .Combine(extraHosts),
+                .Combine(extraHosts).Combine(appMarkup),
             static (spc, t) =>
-                EmitConsumerEntries(spc, t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries,
-                    t.Left.Left.Right, t.Left.Right, t.Right));
+                EmitConsumerEntries(spc, t.Left.Left.Left.Left.Left, t.Left.Left.Left.Left.Right.InjectEntries,
+                    t.Left.Left.Left.Right, t.Left.Left.Right, t.Left.Right, t.Right));
     }
 
     private static IncrementalValueProvider<ImmutableArray<Candidate>> GroupedCandidates(IncrementalGeneratorInitializationContext context)
@@ -131,14 +131,12 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         //  * an ABSTRACT component. Nothing can construct it, so it gets no factory and no entry, but it
         //    is still a component, and an abstract base that composes other components (UiElement,
         //    PollingPanel) could otherwise name no entry at all.
-        //  * a MARKUP host: a type deriving from Rask.Core.RaskMarkup, or carrying [RaskMarkup], that is
-        //    not a Component. This is how the surface reaches code that is not inside a component — a
-        //    test class, a fixture, a factory of demo components — which is a quarter of every call site
-        //    in this repo. The attribute is the form for a type that cannot spend its base slot.
+        //  * a MARKUP host: a type deriving from Rask.Core.RaskMarkup that is not a Component — which only
+        //    Rask.Core's friends can write, since its constructor is `private protected`. Everyone else
+        //    writes markup outside a component through the project's generated Markup class (AppMarkup).
         var extraHosts = context.SyntaxProvider
             .CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c
-                                    && (c.BaseList is { Types.Count: > 0 } || c.AttributeLists.Count > 0),
+                static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
                 static (ctx, _) => GetExtraHost(ctx))
             .Where(static h => h is not null)
             .Select(static (h, _) => h!.Value)

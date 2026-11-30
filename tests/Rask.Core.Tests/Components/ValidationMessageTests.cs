@@ -5,7 +5,9 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class ValidationMessageTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ValidationMessageTests
 {
     [Fact]
     public void Outside_an_EditContext_a_validation_message_renders_nothing()

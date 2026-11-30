@@ -15,7 +15,7 @@ using Outbox = Rask.Cqrs.Outbox;
 public sealed class OutboxFakeFailedSaveTests : IAsyncLifetime
 {
     private readonly SqliteConnection _keeper = new($"Data Source=rask-outbox-fake-failed-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
-    private ServiceProvider _provider = null!;
+    private ServiceProvider _provider;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

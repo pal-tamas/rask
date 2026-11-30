@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     How a search that asks the page waits, as Flux's backend search does (measured on fluxui.dev, 2026-11-10): it asks
 ///     150 ms after the last key, its field says it waits the moment the question leaves (<c>data-rask-loading-now</c>),
@@ -16,7 +18,7 @@ namespace Rask.UiTests.Components;
 ///     select does with presses and answers that arrive together, as on a host that runs handlers side by side.
 /// </remarks>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiSearchWaitTests : global::Rask.Core.RaskMarkup
+public partial class UiSearchWaitTests
 {
     private const string Field = "[data-ui-select-search] input";
     private const string Create = "[data-ui-option-create]";

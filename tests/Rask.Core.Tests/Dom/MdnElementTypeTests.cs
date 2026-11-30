@@ -1,8 +1,10 @@
 namespace Rask.Core.Tests.Dom;
 
+using static Rask.Core.Tests.Markup;
+
 // An element type is the DOM interface MDN names; several tags share one the way the DOM shares it, and the
 // chain entries stay named after the tags.
-public partial class MdnElementTypeTests : global::Rask.Core.RaskMarkup
+public partial class MdnElementTypeTests
 {
     [Fact]
     public void An_entry_builds_the_DOM_interface_its_tag_uses()

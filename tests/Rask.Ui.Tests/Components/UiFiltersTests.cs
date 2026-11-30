@@ -7,6 +7,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>An orders list filtered by what its address holds, as an app writes one.</summary>
 [Route("/ui-filters-tests/orders")]
 public sealed partial class FilteredOrdersPage(RouteState route) : Component
@@ -211,7 +213,7 @@ public sealed partial class DisplayNamedFilterPage : Component
 ///     <c>Ui.Filters</c>: each control bound to the address, a badge for each filter in force, and a count of them.
 /// </summary>
 [Collection(FilteredOrdersCollection.Name)]
-public partial class UiFiltersTests : global::Rask.Core.RaskMarkup
+public partial class UiFiltersTests
 {
     // Each test starts with no escape-hatch tag: a test that set one and failed must not leave it to the next.
     public UiFiltersTests() => FilteredOrders.Tag = null;

@@ -4,6 +4,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 internal sealed class Draft
 {
     [Required]
@@ -37,7 +39,7 @@ internal sealed partial class DraftPage : Component
 // (rask-leave.ts, driven by ConfirmLeaveHookTests in Rask.Server.E2E.Tests); what is held here is the half
 // only the server knows — that a submit was accepted — and that it is told to the browser by `data-rask-saved`
 // changing.
-public partial class FormConfirmLeaveTests : global::Rask.Core.RaskMarkup
+public partial class FormConfirmLeaveTests
 {
     [Fact]
     public void A_form_told_to_confirm_leaving_carries_the_message_for_the_browser()

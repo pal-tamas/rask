@@ -4,13 +4,15 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // An event handler that closes over `this` AND a local (e.g. `() => _active = index` in a loop) is
 // lowered to a compiler closure, so its delegate Target is the closure — not the component. When the
 // element carrying it is nested inside a composite wrapper, the live runtime must still re-render the
 // component that DEFINED the handler (via the closure's captured `this`), not the wrapper that happens
 // to render the element. Without that, dogfooding interactive controls into Bs* composites silently
 // drops the consumer's re-render (the CodeSample tab-switch / Action-rating regressions).
-public partial class CompositeHandlerOwnerTests : global::Rask.Core.RaskMarkup
+public partial class CompositeHandlerOwnerTests
 {
     [Fact]
     public async Task A_handler_capturing_this_and_a_local_nested_in_a_composite_rerenders_the_defining_component()

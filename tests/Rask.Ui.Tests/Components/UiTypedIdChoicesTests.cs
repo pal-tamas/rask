@@ -5,12 +5,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A select bound to a typed id (<c>CompanyId?</c>, what a generated form model holds) over a read face's
 ///     <c>IChoiceSource&lt;CompanyId&gt;</c>: picked and named with no bridge to the number it holds.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiTypedIdChoicesTests : global::Rask.Core.RaskMarkup
+public partial class UiTypedIdChoicesTests
 {
     private sealed class Contract
     {

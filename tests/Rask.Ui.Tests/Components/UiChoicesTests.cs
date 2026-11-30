@@ -1,17 +1,20 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Rask.Core;
+using Rask.Core.Globalization;
 using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>.Choices(…)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: rows of another table, offered as the picker both
 ///     apps wrote of their own (TA's and Eszaf's <c>Picker</c>, Eszaf's <c>PickerMany</c> and <c>MultiPicker</c>) —
-///     in the reader's alphabet, searched, cleared only where choosing nothing is an answer.
+///     in the app's alphabet, searched, cleared only where choosing nothing is an answer.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiChoicesTests : global::Rask.Core.RaskMarkup
+public partial class UiChoicesTests
 {
     private const string ClearButton = "[aria-label=\"Clear selected\"]";
 
@@ -46,16 +49,19 @@ public partial class UiChoicesTests : global::Rask.Core.RaskMarkup
         ? page.TextOf("[data-ui-select-button] [data-rask-list-shows]").Replace(line.TextContent.Trim(), string.Empty, StringComparison.Ordinal).Trim()
         : page.TextOf("[data-ui-select-button] [data-rask-list-shows]");
 
+    // A Hungarian app, which a picker's rows are ordered in (TextOrder.App), read in Hungarian.
     private static T InHungarian<T>(Func<T> render)
     {
         var before = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");
+        RaskCulture.UseApp(new RaskCultureOptions { DefaultCulture = "hu" });
         try
         {
             return render();
         }
         finally
         {
+            RaskCulture.UseApp(null);
             CultureInfo.CurrentCulture = before;
         }
     }
@@ -74,7 +80,7 @@ public partial class UiChoicesTests : global::Rask.Core.RaskMarkup
     }
 
     [Fact]
-    public void The_rows_are_in_the_readers_alphabet_whatever_order_they_came_in()
+    public void The_rows_are_in_the_app_s_alphabet_whatever_order_they_came_in()
     {
         var order = new Order();
 
@@ -214,7 +220,7 @@ public partial class UiChoicesTests : global::Rask.Core.RaskMarkup
     }
 
     [Fact]
-    public void A_pillbox_of_rows_searches_them_in_the_readers_alphabet()
+    public void A_pillbox_of_rows_searches_them_in_the_app_s_alphabet()
     {
         var order = new Order();
 

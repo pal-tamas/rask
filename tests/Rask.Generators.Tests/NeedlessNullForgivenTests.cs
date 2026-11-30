@@ -29,18 +29,21 @@ public class NeedlessNullForgivenTests
     {
         var found = await CodeFixHarness.AnalyzerDiagnosticsAsync(new NullForgivenInitializerAnalyzer(), Source, "Rask.Data");
 
-        Assert.Equal(["Valid", "Code"], found.Where(static d => d.Id == "RASK199").OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.GetMessage().Split('\'')[1]));
+        Assert.Equal(["Valid", "Code", "Note"], found.Where(static d => d.Id == "RASK199").OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.GetMessage().Split('\'')[1]));
         Assert.All(found, static d => Assert.Equal(DiagnosticSeverity.Warning, d.Severity));
+        Assert.Equal("Required,Nullable", found.Single(static d => d.GetMessage().StartsWith("'Note'", StringComparison.Ordinal)).Properties["Fix"]);
     }
 
     [Fact]
     public async Task The_RASK199_fix_all_removes_every_null_forgiven_initializer_and_keeps_the_comment()
     {
+        var source = Source.Replace("public string Note { get; set; } = null!;", "public string Note { get; set; } = \"\";", StringComparison.Ordinal);
+
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
-            new NullForgivenInitializerAnalyzer(), new NullForgivenInitializerCodeFixProvider(), "RASK199", Source, "Rask.Data");
+            new NullForgivenInitializerAnalyzer(), new NullForgivenInitializerCodeFixProvider(), "RASK199", source, "Rask.Data");
 
         Assert.Contains("public ChipValidity Valid { get; private set; }   // set by For", fixed_, StringComparison.Ordinal);
         Assert.Contains("public string Code { get; init; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("public string Note { get; set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public string Note { get; set; } = \"\";", fixed_, StringComparison.Ordinal);
     }
 }

@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>fluxui.dev/components/separator, example for example.</summary>
 public sealed partial class SeparatorParity : FluxParity
 {

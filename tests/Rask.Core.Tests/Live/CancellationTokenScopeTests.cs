@@ -4,9 +4,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Component.CancellationToken is the lifetime token by default, but reflects the per-dispatch token an
 // event handler runs under (so a handler timeout / socket close cancels the handler's async work).
-public partial class CancellationTokenScopeTests : global::Rask.Core.RaskMarkup
+public partial class CancellationTokenScopeTests
 {
     [Fact]
     public void Outside_a_handler_it_is_a_stable_lifetime_token()

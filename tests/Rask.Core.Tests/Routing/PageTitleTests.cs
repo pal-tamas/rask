@@ -6,13 +6,15 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // A page declares its title and the layout above it reads it through RouteState — in the SAME render call,
 // which is the whole point (#1239): the first HTML carries the crumb, and nothing flashes empty.
 //
 // The page is mounted where its layout places the Outlet, as it always was, so the layout has rendered by
 // the time the title is known. When the title CHANGED, the root walks once more inside the same call — one
 // more render of whatever read it — and when it did not, nothing renders again.
-public partial class PageTitleTests : global::Rask.Core.RaskMarkup
+public partial class PageTitleTests
 {
     private static readonly List<string> Log = [];
 

@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Site.Tests.Pages;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 /// The landing page leads with the whole stack — data, auth, jobs, realtime, deploy — and the front end
 /// second, and pitches what is in the box rather than a benchmark against another framework.
@@ -11,7 +13,7 @@ namespace Rask.Site.Tests.Pages;
 /// "batteries" grid. Rask is the full-stack framework now, so the back end takes that place, and the
 /// hosts the same components run on close the page.
 /// </remarks>
-public sealed partial class HomePageTests : global::Rask.Core.RaskMarkup
+public sealed partial class HomePageTests
 {
     // Qualified throughout: inside a markup host the bare `HomePage` is the chain entry, not the type.
     private const string WholeStackId = global::Rask.Site.Pages.HomePage.WholeStackSectionId;

@@ -5,6 +5,8 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DayAndTime</c>: one moment, asked as a typed day and a typed time in one row (#1297), and
 ///     <c>Ui.DatePicker</c> as it draws unless told otherwise, the day typed in the culture's own order.
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     field, "yyyy-mm-dd" for the day and "HH:mm" for the time, empty when the parts were emptied, with <c>bad</c>
 ///     beside it when they were left half filled.
 /// </remarks>
-public sealed partial class UiDayAndTimeTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDayAndTimeTests
 {
     private const string Day = "#at [data-rask-segments] input[type=\"hidden\"]";
     private const string Time = "[data-ui-time-picker] [data-rask-segments] input[type=\"hidden\"]";

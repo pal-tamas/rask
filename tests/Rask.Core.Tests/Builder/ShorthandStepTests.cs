@@ -1,9 +1,11 @@
 namespace Rask.Core.Tests.Builder;
 
+using static Rask.Core.Tests.Markup;
+
 // The steps that write a common value without its ceremony: `.Disabled()` for `.Disabled(true)`,
 // `.Class("p-4", wide ? "w-full" : null)` instead of concatenating, and a handler that forwards another
 // callback — `() => OnRate.Invoke(i)` — kept as the ValueTask it returns rather than dropped as an Action.
-public partial class ShorthandStepTests : RaskMarkup
+public partial class ShorthandStepTests
 {
     [Fact]
     public void A_flag_step_without_an_argument_turns_it_on()
@@ -77,7 +79,7 @@ public partial class ShorthandStepTests : RaskMarkup
     [Fact]
     public void A_forwarding_handler_still_belongs_to_the_component_that_wrote_it()
     {
-        var host = ForwardingHost;
+        var host = Markup.ForwardingHost;
 
         var button = host.Star(3);
 

@@ -4,13 +4,15 @@ using Rask.Core.Components;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A live-root render of a page that provides context and reads it back: two providers (one named) around 50 user
 // components, each reading through Get, Required and Has. Measures the context push in HtmlSerializer and the readers'
 // consumer mark — the two places the devtools hook context, and the only render path no other benchmark reaches.
 [MemoryDiagnoser]
-public partial class ContextRenderBenchmarks : global::Rask.Core.RaskMarkup
+public partial class ContextRenderBenchmarks
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [IterationSetup]
     public void IterationSetup() => _tree = BuildTree();
@@ -32,7 +34,7 @@ public partial class ContextRenderBenchmarks : global::Rask.Core.RaskMarkup
         var rows = new List<Component>(50);
         for (var i = 0; i < 50; i++)
         {
-            rows.Add(ContextReaderRow.Key(i).Index(i));
+            rows.Add(Markup.ContextReaderRow.Key(i).Index(i));
         }
 
         return [

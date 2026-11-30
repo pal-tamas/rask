@@ -27,7 +27,7 @@ public class BelongsToAnalyzerTests
 
         public sealed class Trip : Aggregate<Guid>
         {
-            public HasMany<Leg> Legs { get; } = new();
+            public HasMany<Leg> Legs { get; } = [];
         }
 
         public sealed class Leg : Entity<Guid>

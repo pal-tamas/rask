@@ -3,8 +3,10 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>One file bound to a form's member: the upload while it is empty, the file and its remove button once picked.</summary>
-public partial class UiFilePickerTests : global::Rask.Core.RaskMarkup
+public partial class UiFilePickerTests
 {
     private sealed class Registration
     {

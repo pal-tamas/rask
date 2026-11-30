@@ -11,10 +11,12 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A submit handler that throws field failures — what the database says about a duplicate — leaves each
 // message under the field it names. The collection is the one that owns the process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
-public partial class FormFieldFailureTests : global::Rask.Core.RaskMarkup
+public partial class FormFieldFailureTests
 {
     private const string Taken = "That invoice number is taken.";
     private const string Booked = "This driver is already booked then.";

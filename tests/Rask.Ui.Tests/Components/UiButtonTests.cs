@@ -3,14 +3,16 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's button: what each prop writes, its two tags, its parts, and Rask's own behaviour on top.
 /// </summary>
 /// <remarks>
 ///     How it LOOKS is held to fluxui.dev by <c>flux parity button</c>; these hold the markup
-///     contract. Deriving from <c>RaskMarkup</c> is what makes <c>Ui.Button</c> here the chain's entry.
+///     contract. <c>Ui.Button</c> is reached through its group class, here as in a component.
 /// </remarks>
-public partial class UiButtonTests : global::Rask.Core.RaskMarkup
+public partial class UiButtonTests
 {
     [Fact]
     public void A_plain_button_is_the_outline_at_the_base_size_and_shows_its_children()

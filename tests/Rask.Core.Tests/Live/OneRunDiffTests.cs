@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A child that comes or goes among siblings that otherwise still pair up — `saved ? Callout : null` above a
 // form — is ONE run of children, and ships as trusted inserts or removes with the siblings around it diffed
 // as the pairs they are. Before, the positional walk paired by slot, saw every later sibling as replaced,
@@ -13,7 +15,7 @@ namespace Rask.Core.Tests.Live;
 //
 // Every diff here is also REPLAYED (FrameDom): the ops, applied in the order they were written, must leave
 // the document the new render describes, and a sibling that stayed must be the node it was.
-public partial class OneRunDiffTests : global::Rask.Core.RaskMarkup
+public partial class OneRunDiffTests
 {
     [Fact]
     public void A_child_arriving_above_a_fieldset_is_one_trusted_insert_and_the_fieldset_is_not_touched()

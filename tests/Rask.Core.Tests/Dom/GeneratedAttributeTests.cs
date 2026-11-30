@@ -90,7 +90,7 @@ public partial class GeneratedAttributeTests
             .SelectMany(t => t.GetCustomAttributes<TagAttribute>().Select(a => (Type: t, Attr: a)))
             .Single(x => x.Attr.Name == tag);
         var name = entry.Attr.Entry ?? char.ToUpperInvariant(tag[0]) + tag[1..];
-        var property = typeof(Markup).GetProperty(name, BindingFlags.Public | BindingFlags.Static)!;
+        var property = typeof(global::Rask.Markup).GetProperty(name, BindingFlags.Public | BindingFlags.Static)!;
         var built = property.GetValue(null)!;
         // A typed control's entry is a seed: Of<string>() opens the plain string control, and a form opens on
         // its model.

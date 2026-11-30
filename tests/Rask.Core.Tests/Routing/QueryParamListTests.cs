@@ -5,10 +5,12 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // `[QueryParam] public IReadOnlyList<string> Drivers { get; set; } = [];` reads `?drivers[]=ada&drivers[]=theo`,
 // as Laravel and Rails do: the key repeated with brackets (or Laravel's `drivers[0]=`), each element read the way a
 // single value is, and what cannot be read left out.
-public partial class QueryParamListTests : global::Rask.Core.RaskMarkup
+public partial class QueryParamListTests
 {
     private static readonly Dictionary<string, string?> NoSegments = new(StringComparer.Ordinal);
 

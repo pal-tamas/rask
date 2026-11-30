@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The modals of <see cref="ModalParity" /> with the PAGE owning whether each is open — Rask's
 ///     <c>wire:model</c> — for <c>flux parity-modal</c> to open the way a render does.

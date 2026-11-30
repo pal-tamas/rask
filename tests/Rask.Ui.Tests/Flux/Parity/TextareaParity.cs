@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/components/textarea</c>, example by example.</summary>
 public sealed partial class TextareaParity : FluxParity
 {

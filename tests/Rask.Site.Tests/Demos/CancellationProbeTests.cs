@@ -2,7 +2,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-public sealed partial class CancellationProbeTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class CancellationProbeTests
 {
     [Fact]
     public async Task OnMountAsync_logs_cancelled_on_unmount_through_the_Register_callback()

@@ -113,7 +113,9 @@ public class ReferencedEntryPrecedenceTests
     [Fact]
     public void Two_libraries_that_do_not_reach_each_other_still_collide_as_RASK040()
     {
-        var other = Emit(UnrelatedSource, "Other");
+        // Named apart from its namespace, so it gets no Markup class: that class forwards to every entry the library
+        // can see, the dashboard's among them, and the forwarder alone would make it a library that reaches the dashboard.
+        var other = Emit(UnrelatedSource, "OtherLib");
 
         var run = BuilderGeneratorHarness.Run(TestProjectSource, [other]);
 

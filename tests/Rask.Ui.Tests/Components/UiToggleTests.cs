@@ -2,10 +2,12 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's toggle: a button that says it is a switch, what each prop writes on it, and whose state it is.
 /// </summary>
-public partial class UiToggleTests : global::Rask.Core.RaskMarkup
+public partial class UiToggleTests
 {
     [Fact]
     public void A_toggle_is_a_button_that_says_it_is_a_switch_and_starts_off()

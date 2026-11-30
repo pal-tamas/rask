@@ -2,8 +2,10 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A pager drawn from the page a query read, and the direction a table keeps in its address read back.</summary>
-public partial class UiPaginationRowPageTests : global::Rask.Core.RaskMarkup
+public partial class UiPaginationRowPageTests
 {
     [Fact]
     public void A_pager_drawn_from_a_page_shows_where_that_page_is()

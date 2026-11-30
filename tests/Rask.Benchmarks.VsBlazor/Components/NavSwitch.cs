@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     5-tab nav. Each iteration switches the active tab, swapping the entire main-content
 ///     subtree (each tab renders 40 rows of distinct content). Tests large structural
@@ -12,7 +14,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     fallback. The pinned benchmark therefore measures the FULL render cost as that's
 ///     what production ships for this pattern.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class NavSwitch
 {
     public const int TabCount = 5;

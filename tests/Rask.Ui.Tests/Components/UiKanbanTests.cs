@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's kanban: the element each part is, what each prop writes, and where the slots go.
 /// </summary>
-public partial class UiKanbanTests : global::Rask.Core.RaskMarkup
+public partial class UiKanbanTests
 {
     private const string Card = "[:where(&amp;)]:p-3 [:where(&amp;)]:rounded-lg bg-white shadow-xs ring-1 ring-black/7 dark:bg-zinc-700 dark:ring-zinc-700";
 

@@ -5,10 +5,12 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's navbar and navlist: what each part writes, and how an item learns it is the page being shown.
 /// </summary>
-public partial class UiNavbarTests : global::Rask.Core.RaskMarkup
+public partial class UiNavbarTests
 {
     private sealed class StubComponent(global::Rask.Core.Component inner) : global::Rask.Core.Component
     {

@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // The three places a builder entry can be built that are NOT "somewhere inside a Render() that returns
 // normally". An entry's props and lifecycle are completed by the parent when its Render() returns, so
 // each of these is a separate promise to keep.
@@ -13,7 +15,6 @@ namespace Rask.Core.Tests;
 //      it built before the throw still have to be swept off the per-thread slot stack;
 //   2. an entry inside a Head override, which the serializer collects outside the component's own render;
 //   3. an entry built from a lifecycle hook, which the deferred commit itself is running.
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class ThrowingRenderHost : Component
 {
     internal bool Fail;
@@ -34,7 +35,6 @@ internal sealed partial class ThrowingRenderHost : Component
 // A Head override that drops a prop on the second frame — the head's equivalent of the conditional call
 // site in BuilderResetTests. `content` has to be gone the moment the second branch renders, which can
 // only happen if the pending reset is owned by the component whose Head this is.
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class HeadEntryLeaf : Component
 {
     public string? Word { get; set; }
@@ -47,7 +47,6 @@ internal sealed partial class HeadEntryLeaf : Component
     protected override Component? Render() => Span[Word ?? ""];
 }
 
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class HeadEntryHost : Component
 {
     internal string Seed = "a";
@@ -59,7 +58,6 @@ internal sealed partial class HeadEntryHost : Component
 // A child whose Mount builds a component. Under the factory that hook fires from inside the parent's
 // Render(); under the entries it fires from the parent's deferred commit, i.e. while the parent is
 // walking its own child map — and building anything writes to that very map.
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class MountBuildsLeaf : Component
 {
     public string? Word { get; set; }
@@ -75,7 +73,6 @@ internal sealed partial class MountBuildsLeaf : Component
     protected override Component? Render() => Em[Word ?? ""];
 }
 
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class MountBuildsHost : Component
 {
     internal MountBuildsLeaf? Leaf;
@@ -83,7 +80,7 @@ internal sealed partial class MountBuildsHost : Component
     protected override Component? Render() => Div[Leaf = MountBuildsLeaf.Word("a")];
 }
 
-public partial class BuilderRenderPathTests : global::Rask.Core.RaskMarkup
+public partial class BuilderRenderPathTests
 {
     // One live render, driven the way a parent whose own props moved would drive it, so the host
     // re-executes Render() every time and its children are genuinely rebuilt through their surface.

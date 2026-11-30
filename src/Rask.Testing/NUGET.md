@@ -4,17 +4,13 @@ Unit-test [Rask](https://github.com/pal-tamas/rask) components — render a comp
 event handlers, and assert on the re-rendered markup. No browser, no server, no WebSocket.
 
 ```csharp
-using Rask.Testing;
+namespace Shop.Tests;
 
-public sealed partial class Counter : Component
-{
-    private int _count;
-    protected override Component? Render() =>
-        Button.Type(ButtonType.Button).OnClick(() => _count++)[$"Count: {_count}"];
-}
+// The project's generated Markup class puts your components in reach by name, as they are in markup — imported
+// below the namespace line, where it wins over a component type the namespace lookup would find first.
+using static Shop.Tests.Markup;
 
-// Deriving from RaskMarkup puts your components in reach by name, as they are in markup.
-public sealed partial class CounterTests : RaskMarkup
+public sealed class CounterTests
 {
     [Fact]
     public async Task Clicking_increments()

@@ -46,7 +46,7 @@ public class EntityCollectionExposureAnalyzerTests
     [InlineData("private readonly List<OrderLine> _lines = []; public IEnumerable<OrderLine> Lines => _lines;")]
     [InlineData("public ReadOnlyCollection<OrderLine> Lines { get; } = new([]);")]
     [InlineData("public ImmutableList<OrderLine> Lines { get; } = [];")]
-    [InlineData("public HasMany<OrderLine> Lines { get; } = new();")]
+    [InlineData("public HasMany<OrderLine> Lines { get; } = [];")]
     public async Task A_read_only_exposure_is_not_reported(string member) =>
         Assert.Empty(await Run(member));
 
@@ -93,7 +93,7 @@ public class EntityCollectionExposureAnalyzerTests
             namespace Shop;
             public sealed class Part : Entity<Guid> { }
             public sealed class OrderLine : Entity<Guid> { public List<Part> Parts { get; } = []; }
-            public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = new(); }
+            public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = []; }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new EntityCollectionExposureAnalyzer(), source);

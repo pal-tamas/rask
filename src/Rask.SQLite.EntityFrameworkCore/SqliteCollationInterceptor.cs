@@ -8,7 +8,7 @@ namespace Rask.SQLite;
 /// <summary>
 ///     Registers, on every connection a context opens, the collating sequences its model needs: the invariant
 ///     <c>EF_DECIMAL</c> and <see cref="SqliteCollations.SearchOrder" /> always, and <see cref="SqliteCollations.TextOrder" /> — with <c>instr</c> and <c>LIKE</c> compared
-///     the same way — when the model names how text compares with <c>OrderTextBy</c>.
+///     the same way — in the app's language, which the model carries.
 /// </summary>
 /// <remarks>
 ///     A service of <see cref="TextCollationOptionsExtension" />, so <c>UseRaskSqlite</c> on a server and
@@ -44,10 +44,9 @@ internal sealed class SqliteCollationInterceptor : DbConnectionInterceptor
         SqliteCollations.Apply(sqlite);
         SqliteSearchText.Apply(sqlite);
         SqliteMoments.Apply(sqlite);
-        if (eventData.Context?.Model.FindAnnotation(TextCollation.Annotation)?.Value is string name)
+        if (eventData.Context?.Model.FindAnnotation(TextCollation.Annotation)?.Value is string culture)
         {
-            var collation = TextCollation.Parse(name);
-            SqliteTextOrder.Apply(sqlite, collation.Culture.CompareInfo, collation.Options);
+            SqliteTextOrder.Apply(sqlite, TextCollation.For(culture).Culture.CompareInfo, TextCollation.Options);
         }
     }
 }

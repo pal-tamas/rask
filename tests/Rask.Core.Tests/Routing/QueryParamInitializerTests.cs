@@ -5,9 +5,11 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // `[QueryParam] public int Page { get; set; } = 1;` says what the page shows without `?page=`. A parameter
 // the address does not carry — or carries unreadably — leaves the property at what the page was built with.
-public partial class QueryParamInitializerTests : global::Rask.Core.RaskMarkup
+public partial class QueryParamInitializerTests
 {
     private static readonly Dictionary<string, string?> NoSegments = new(StringComparer.Ordinal);
 

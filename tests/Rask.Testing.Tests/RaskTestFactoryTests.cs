@@ -2,9 +2,11 @@
 
 namespace Rask.Testing.Tests;
 
+using static Rask.Testing.Tests.Markup;
+
 // The factory overload exists because Render(Component) renders one fixed instance: a tree built once by
 // the caller can never reflect state that changes afterwards. These pin that distinction.
-public partial class RaskTestFactoryTests : global::Rask.Core.RaskMarkup
+public partial class RaskTestFactoryTests
 {
     private sealed class Model
     {

@@ -6,12 +6,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's file upload: the native input it keeps under the dropzone, the field it draws around itself, and
 ///     what each part writes for the runtime and for assistive tech.
 /// </summary>
 /// <remarks>The look is held to fluxui.dev by <c>FileUploadParity</c>; these hold what a class string cannot say.</remarks>
-public partial class UiFileUploadTests : global::Rask.Core.RaskMarkup
+public partial class UiFileUploadTests
 {
     private static Component Dropzone() =>
         Ui.FileUploadDropzone.Heading("Drop files here or click to browse").Text("JPG, PNG, GIF up to 10MB");

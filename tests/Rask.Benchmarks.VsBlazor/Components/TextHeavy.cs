@@ -4,11 +4,12 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     200 rows of plain ASCII text. Isolates the HTML encoder fast-path (Rask)
 ///     against Blazor's encoding cost on text nodes.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class TextHeavy
 {
     public static Component BuildRask(int rowCount)

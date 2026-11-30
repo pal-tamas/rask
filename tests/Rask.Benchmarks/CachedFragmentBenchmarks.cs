@@ -7,13 +7,15 @@ using Rask.Core.Caching;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // What Cached saves (#1323): a request's render of a dashboard whose aggregate is computed in its own render — TA's
 // shape — drawn every time, against the same page with the dashboard behind Cached and the store warm. Each call is a
 // fresh page, as a request is: a new root, so nothing is served from a component's own render cache.
 [MemoryDiagnoser]
-public partial class CachedFragmentBenchmarks : global::Rask.Core.RaskMarkup
+public partial class CachedFragmentBenchmarks
 {
-    private IServiceProvider _services = null!;
+    private IServiceProvider _services;
 
     [Params(50, 500)]
     public int Rows { get; set; }
@@ -30,12 +32,12 @@ public partial class CachedFragmentBenchmarks : global::Rask.Core.RaskMarkup
     }
 
     [Benchmark(Baseline = true)]
-    public string Uncached() => new BenchPage(() => Div[BenchDashboard.Rows(Rows)]).RenderAsLiveRoot(_services);
+    public string Uncached() => new BenchPage(() => Div[Markup.BenchDashboard.Rows(Rows)]).RenderAsLiveRoot(_services);
 
     [Benchmark]
     public string CachedHit() => CachedPage().RenderAsLiveRoot(_services);
 
-    private BenchPage CachedPage() => new(() => Div[Cached.Name("dashboard").VaryBy(Rows)[BenchDashboard.Rows(Rows)]]);
+    private BenchPage CachedPage() => new(() => Div[Cached.Name("dashboard").VaryBy(Rows)[Markup.BenchDashboard.Rows(Rows)]]);
 }
 
 /// <summary>A page root rendering what it is handed.</summary>

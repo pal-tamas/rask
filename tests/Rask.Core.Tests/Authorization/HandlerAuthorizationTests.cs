@@ -11,11 +11,13 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Authorization;
 
+using static Rask.Core.Tests.Markup;
+
 // [Authorize] on the method an event runs: a person who does not meet it is told so in a toast, the method never
 // runs, and the page stays as it was. Whether the method was handed over as a method group or called from a
 // lambda, and whatever the browser posts. The collection owns the process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
-public partial class HandlerAuthorizationTests : global::Rask.Core.RaskMarkup
+public partial class HandlerAuthorizationTests
 {
     private const string Forbidden = "You do not have permission to do that.";
 

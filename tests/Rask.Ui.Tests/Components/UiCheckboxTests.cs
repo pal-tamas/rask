@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's checkbox, its group and its check-all: what they bind, what they tell assistive tech, and the
 ///     markup each variant is drawn from.
 /// </summary>
 /// <remarks>The look is held to fluxui.dev by <c>CheckboxParity</c>; these hold what a class string cannot say.</remarks>
-public partial class UiCheckboxTests : global::Rask.Core.RaskMarkup
+public partial class UiCheckboxTests
 {
     private sealed class Account
     {

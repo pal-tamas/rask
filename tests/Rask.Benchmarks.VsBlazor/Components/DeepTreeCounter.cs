@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     A counter at the bottom of a 50-deep div nest. Updating the counter must
 ///     emit a single <c>UpdateText</c> op whose <c>Path</c> is the depth-long
@@ -13,7 +15,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     unchanged ancestors. Counter-update at depth 0 already lives in
 ///     <c>CounterOnLargePage</c>; this row measures the path-tax explicitly.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class DeepTreeCounter
 {
     public const int Depth = 50;

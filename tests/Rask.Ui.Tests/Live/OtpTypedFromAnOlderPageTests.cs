@@ -8,6 +8,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A code typed faster than the page answers: every character is read from the page as loaded, and each one
 ///     the page hears is a render of the cells — so the last one arrives several pages late, and is still heard.
@@ -17,7 +19,7 @@ namespace Rask.UiTests.Live;
 ///     field's handler closed over what each render worked out, so no two renders made the same one: the last
 ///     character ran nothing, and the next action read the code one short.
 /// </remarks>
-public sealed partial class OtpTypedFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class OtpTypedFromAnOlderPageTests
 {
     [Fact]
     public async Task A_code_typed_before_the_page_answered_reaches_the_next_action_whole()

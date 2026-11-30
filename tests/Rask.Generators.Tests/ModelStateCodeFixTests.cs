@@ -262,7 +262,7 @@ public class ModelStateCodeFixTests
         namespace Shop;
         public sealed class Part : Entity<Guid> { }
         public sealed class OrderLine : Entity<Guid> { public List<Part> Parts { get; } = []; }
-        public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = new(); }
+        public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = []; }
         """)]
     [InlineData("""
         using System;

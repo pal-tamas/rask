@@ -7,6 +7,8 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
+using static Rask.Dashboard.Tests.Markup;
+
 /// <summary>
 ///     The console is drawn with Flux UI's pieces from <c>Rask.Ui</c>, and with nothing else of the kit's.
 /// </summary>
@@ -22,7 +24,7 @@ namespace Rask.Dashboard.Tests;
 ///     registered, and a component that is never rendered in a test is still one the console depends on.
 ///     </para>
 /// </remarks>
-public sealed partial class DashboardIsKitOnlyTests : global::Rask.Core.RaskMarkup
+public sealed partial class DashboardIsKitOnlyTests
 {
     // Every paged or listed table: from its column heads to the end of them.
     private static readonly Regex TableHead = new(@"Ui\.TableColumns\[(.*?)\]\s*,\s*\r?\n\s*Ui\.TableRows", RegexOptions.Compiled | RegexOptions.Singleline);

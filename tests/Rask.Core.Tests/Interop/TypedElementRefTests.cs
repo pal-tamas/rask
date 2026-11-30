@@ -6,9 +6,11 @@ using Rask.Core.Components;
 
 namespace Rask.Core.Tests.Interop;
 
+using static Rask.Core.Tests.Markup;
+
 // A ref typed to its element's MDN interface carries that interface's members, generated from MDN, and each reaches the
 // element through one generic helper (__raskEl.call/get/set) under the member's MDN name.
-public partial class TypedElementRefTests : global::Rask.Core.RaskMarkup
+public partial class TypedElementRefTests
 {
     [Fact]
     public async Task An_operation_calls_the_element_member_of_its_MDN_name()

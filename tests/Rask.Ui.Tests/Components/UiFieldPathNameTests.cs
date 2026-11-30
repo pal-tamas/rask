@@ -3,12 +3,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A control bound to a member of a value object or a row is named by the member's whole path from the form's
 ///     model — the path its refusals are told by — and its id is drawn from that path, so it never clashes with a
 ///     member of the same name beside it.
 /// </summary>
-public partial class UiFieldPathNameTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldPathNameTests
 {
     [Fact]
     public void A_value_objects_member_posts_under_its_whole_path_beside_a_member_of_its_own_name()

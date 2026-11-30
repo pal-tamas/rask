@@ -6,8 +6,10 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 [Collection("ConsoleRedirect")]
-public partial class UnmountTests : global::Rask.Core.RaskMarkup
+public partial class UnmountTests
 {
     [Fact]
     public void OnUnmount_fires_once_when_the_tree_is_disposed()

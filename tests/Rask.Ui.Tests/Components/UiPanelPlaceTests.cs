@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Every panel the kit anchors to a trigger tells the runtime where it wants to be
 ///     (<c>data-rask-place</c>), so the open panel is kept inside the viewport as Flux UI's is.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     — is the runtime's (<c>rask-place.ts</c>), from this one attribute. Where a panel then LANDS is held to
 ///     Flux's live pages by the open-state parity scripts (<c>scripts/flux/Flux</c>'s placement checks).
 /// </remarks>
-public partial class UiPanelPlaceTests : global::Rask.Core.RaskMarkup
+public partial class UiPanelPlaceTests
 {
     private static readonly string[] States = ["Alabama", "Alaska"];
 

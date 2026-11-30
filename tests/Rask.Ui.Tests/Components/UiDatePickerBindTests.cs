@@ -4,12 +4,14 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DatePicker</c> typed unless told otherwise, and <c>Ui.DatePicker.Bind(…)</c> deciding by the bound member's
 ///     type: a <c>DateTime</c> or <c>DateTime?</c> held as its day keeps its time of day on a new day, and a
 ///     <see cref="Day" /> or <see cref="Moment" /> value object is made with its own <c>Create</c>.
 /// </summary>
-public sealed partial class UiDatePickerBindTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDatePickerBindTests
 {
     private const string Typed = "#at [data-rask-segments] input[type=\"hidden\"]";
 

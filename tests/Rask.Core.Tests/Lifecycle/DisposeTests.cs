@@ -6,7 +6,9 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-public partial class DisposeTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class DisposeTests
 {
     [Fact]
     public void Removal_from_the_tree_triggers_dispose()

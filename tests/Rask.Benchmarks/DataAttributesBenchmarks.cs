@@ -3,17 +3,19 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Renders trees where every leaf carries a handful of data-* attributes. Isolates the
 // per-attribute allocation cost in Element.WriteAttributes — pre-change every data-*
 // pair allocated an intermediate "data-{key}" string via `"data-" + kv.Key`; the new
 // AppendAttr(sb, prefix, suffix, value) overload writes both parts straight into the
 // pooled StringBuilder.
 [MemoryDiagnoser]
-public partial class DataAttributesBenchmarks : global::Rask.Core.RaskMarkup
+public partial class DataAttributesBenchmarks
 {
-    private Component _large = null!;
-    private Component _medium = null!;
-    private Component _small = null!;
+    private Component _large;
+    private Component _medium;
+    private Component _small;
 
     [GlobalSetup]
     public void Setup()

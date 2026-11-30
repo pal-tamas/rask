@@ -3,6 +3,8 @@ using Rask.Core.Messaging;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Toasts that count down, for <c>flux parity-toast</c> to time against Flux's.
 /// </summary>

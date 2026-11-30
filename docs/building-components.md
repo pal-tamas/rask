@@ -177,8 +177,9 @@ Div.Class("panel")[                          // an element: bare
 ```
 
 - **Elements and markup primitives are bare** — `Div`, `Span`, `Text`, `Raw`, `Outlet`. A component
-  inherits them; any other class (a test, a helper, a static factory) gets them from
-  `global using static Rask.Markup;`. The `<html>` element is `Html`, like every other tag.
+  inherits them; any other class (a test, a helper, a static factory) gets them from the templates'
+  `global using static Rask.Markup;` — and with your own components too from your project's generated
+  `Markup` class ([below](#your-own-components)). The `<html>` element is `Html`, like every other tag.
 - **A family is reached through its group**, so typing the group lists it and nothing in it can shadow an
   element: `Ui.` (the [kit](ui-kit.md)), `Trigger.` (the browser-capability wrappers), and `Validation.` (a
   form's feedback).
@@ -215,11 +216,40 @@ The entry is named after the type, so a name you share with a referenced library
 built through its entry host (`global::RaskEntriesRask_Dashboard.NotFoundPage`). Only two components of
 your own on one name are [RASK040](diagnostics.md#rask040).
 
+Outside a component — a test, a mail or job handler, a helper — your components come from the **`Markup`
+class Rask generates into your root namespace** (as it generates `Routes`): the framework's tags, every
+component of yours and every referenced component library's. Import it below the `namespace` line, where it
+wins over a component type the namespace lookup would otherwise find first:
+
+```csharp
+namespace Shop.Tests.Catalog;
+
+using static Shop.Tests.Markup;   // a test project's carries the app it tests
+
+public sealed class ProductCardTests
+{
+    [Fact]
+    public void The_title_is_the_heading() =>
+        Assert.Contains("Coffee", ProductCard.Title("Coffee").ToHtml(), StringComparison.Ordinal);
+}
+```
+
+A component declared in the file's own namespace keeps its bare name for the type there, so its entry is
+`Markup.ProductCard` — which reads from anywhere under the root namespace with no `using` at all.
+[RASK118](diagnostics.md#rask118) and [RASK043](diagnostics.md#rask043) say which, and their quick-fix writes it.
+
 A non-nullable property with no initializer is required — the same rule
 [RASK001](diagnostics.md#rask001) describes — so it becomes a step. Give it a nullable type or an
 initializer if it is genuinely optional. Skip one and [RASK095](diagnostics.md#rask095) names it —
 `'ProductCard' needs 'Title' before anything else — write ProductCard.Title(…).Subtitle(…)` — and its
 quick-fix inserts the step.
+
+**Never `= null!`** ([RASK199](diagnostics.md#rask199)). It made a non-nullable prop an optional step whose value is
+a lie. An optional prop says so with `?` — `public string? Subtitle { get; set; }` — which the lightbulb writes. A
+prop something else fills is written bare: `[RouteParam] public Loader Loader { get; set; }` and
+`[QueryParam] public string Tab { get; set; }` (the router binds them, and the chain keeps them optional steps), or
+`[SkipFactory] public Grid Grid { get; set; }` (no step at all). Rask answers their CS8618, and the lightbulb deletes the
+`= null!`.
 
 ## Lists of components
 

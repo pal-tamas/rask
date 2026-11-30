@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.SelectSearch.Debounce(…)</c>: what the search field asks of the runtime so that the page's
 ///     <c>OnInput</c> hears a pause instead of every keystroke — Flux's <c>wire:model.live.debounce</c>.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     real socket, <c>SelectSearchDebounceTests</c>). What is held here is the markup that asks for it, and which
 ///     handler hears which event.
 /// </remarks>
-public partial class UiSelectSearchDebounceTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectSearchDebounceTests
 {
     private const string Field = "[data-ui-select-search] input";
 

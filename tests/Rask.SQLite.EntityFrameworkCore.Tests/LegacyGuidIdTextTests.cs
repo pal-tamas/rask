@@ -10,41 +10,24 @@ internal sealed class Bin : Aggregate<BinId>
     public string Label { get; private set; } = "";
 }
 
-/// <summary>A typed Guid id on SQLite, with the app's text order named or not.</summary>
-internal sealed class BinContext(DbContextOptions options, bool orderTextBy) : DbContext(options)
+/// <summary>A typed Guid id on SQLite, in a Hungarian app.</summary>
+internal sealed class BinContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<Bin> Bins => Set<Bin>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
-        if (orderTextBy)
-        {
-            configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-        }
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Bin>();
         modelBuilder.ApplyRaskConventions();
     }
-
-    // Two contexts over one file with different models: EF Core caches a model per context type unless told.
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
-        optionsBuilder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, BinModelKey>();
-
-    internal bool OrdersText => orderTextBy;
 }
 
-internal sealed class BinModelKey : Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory
-{
-    public object Create(DbContext context, bool designTime) =>
-        (context.GetType(), ((BinContext)context).OrdersText, designTime);
-}
-
-// A Guid id is written lower case on SQLite now; a row an older build (or another tool) wrote in upper case is
-// still found by a Where when the column compares case-insensitively — what OrderTextBy's RASK_TEXT does.
+// A Guid id is written lower case on SQLite now, and a key compares byte for byte, as on every other database — even in
+// an app whose text compares case aside. A row an older build (or another tool) wrote in upper case is not found by its
+// id: lower the column once (UPDATE "Bins" SET "Id" = lower("Id")).
 public sealed class LegacyGuidIdTextTests : IAsyncLifetime
 {
     private static readonly Guid Legacy = Guid.Parse("3e18ad13-d95e-4808-97bd-918b457c006b");
@@ -58,19 +41,9 @@ public sealed class LegacyGuidIdTextTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _database.DisposeAsync();
 
     [Fact]
-    public async Task An_upper_case_legacy_id_is_matched_where_the_text_order_ignores_case()
+    public async Task An_upper_case_legacy_id_is_not_matched_however_the_app_s_text_compares()
     {
-        await using var context = await SeededAsync(orderTextBy: true);
-
-        var found = await context.Bins.Where(b => b.Id == new BinId(Legacy)).Select(b => b.Label).ToListAsync(Cancellation);
-
-        Assert.Equal(["legacy"], found);
-    }
-
-    [Fact]
-    public async Task An_upper_case_legacy_id_is_not_matched_where_the_column_compares_as_written()
-    {
-        await using var context = await SeededAsync(orderTextBy: false);
+        await using var context = await SeededAsync();
 
         var found = await context.Bins.CountAsync(b => b.Id == new BinId(Legacy), Cancellation);
         var loaded = await context.Bins.Select(b => b.Id).SingleAsync(Cancellation);
@@ -79,11 +52,11 @@ public sealed class LegacyGuidIdTextTests : IAsyncLifetime
         Assert.Equal(new BinId(Legacy), loaded);
     }
 
-    // The table as the context creates it — with RASK_TEXT on its text columns or without — holding one row whose id
-    // was written in upper case.
-    private async Task<BinContext> SeededAsync(bool orderTextBy)
+    // The table as the context creates it, holding one row whose id was written in upper case.
+    private async Task<BinContext> SeededAsync()
     {
-        var context = Open(orderTextBy);
+        var context = new BinContext(new DbContextOptionsBuilder<BinContext>()
+            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         var table = context.Model.FindEntityType(typeof(Bin))!.GetTableName();
 #pragma warning disable EF1002 // the table name is the model's own, not input
@@ -93,7 +66,4 @@ public sealed class LegacyGuidIdTextTests : IAsyncLifetime
 #pragma warning restore EF1002
         return context;
     }
-
-    private BinContext Open(bool orderTextBy) =>
-        new(new DbContextOptionsBuilder<BinContext>().UseRaskSqliteAt(_database.ConnectionString).Options, orderTextBy);
 }

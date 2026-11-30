@@ -1,5 +1,7 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Every control in the kit's Data input category is an <c>IFormControl&lt;T&gt;</c>, so every one
 ///     of them binds.
@@ -9,7 +11,7 @@ namespace Rask.UiTests.Components;
 ///     the markup draws — a bound control with a second source of truth is the bug this shape exists to
 ///     make impossible.
 /// </remarks>
-public partial class UiFormBindingTests : global::Rask.Core.RaskMarkup
+public partial class UiFormBindingTests
 {
     private static readonly DateOnly March = new(2026, 3, 1);
 

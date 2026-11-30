@@ -7,6 +7,8 @@ using static Rask.UiTests.Live.Reports;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A choice takes only what it offered (#1270, after #1268's select): a radio group's radio, in every variant,
 ///     takes only its own value and nothing while disabled; a checkbox of a group nothing while disabled; a disabled
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Live;
 ///     reader's — the model keeps what it held, and <c>Rask.Forms</c> says so once, without repeating the value.
 /// </summary>
 [Collection(ChoiceOffersCollection.Name)]
-public sealed partial class ChoiceOffersTests : global::Rask.Core.RaskMarkup
+public sealed partial class ChoiceOffersTests
 {
     public static TheoryData<Ui.RadioGroupVariant> Variants =>
     [

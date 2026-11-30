@@ -2,7 +2,9 @@
 
 namespace Rask.Core.Tests.Live;
 
-public partial class CrossParentKeyedMoveTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class CrossParentKeyedMoveTests
 {
     [Fact]
     public void A_keyed_move_across_parents_does_not_cycle()

@@ -5,13 +5,15 @@ using Rask.Core.Tests.Live;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 // TA, first seen on .246: a keyed bar of actions above a kit table, whose count text comes while a row is ticked
 // and goes when none is. Ticking a row shifted the column headings' texts onto the wrong columns, and unticking
 // shifted them again. Every render is diffed and REPLAYED onto the page the browser holds (LiveBrowser).
 //
 // Already right on this tree, and kept as the pin for the reported shape. TableHeadingsBesideNewSiblingsTests pins the
 // tagless-element render cache fix the closest earlier report needed.
-public partial class KeyedSiblingAboveTableTests : global::Rask.Core.RaskMarkup
+public partial class KeyedSiblingAboveTableTests
 {
     private static readonly string[] Headings = ["Dátum", "Mennyiség", "Sofőr"];
 

@@ -2,7 +2,9 @@
 
 namespace Rask.Core.Tests.Components;
 
-public partial class InputTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class InputTests
 {
     [Fact]
     public void Unset_props_render_a_self_closing_tag() =>

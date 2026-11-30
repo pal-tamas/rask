@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>fluxui.dev/components/editor</c>, example for example, as the page loads: toolbar at rest, popovers
 ///     closed, the content as it is first painted.

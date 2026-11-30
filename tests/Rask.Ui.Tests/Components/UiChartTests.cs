@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's chart, drawn in C#: <c>Ui.Chart.Value(rows)[Ui.ChartSvg[Ui.ChartLine.Field(…), Ui.ChartAxis.X…]]</c>.
 /// </summary>
@@ -11,7 +13,7 @@ namespace Rask.UiTests.Components;
 ///     widest label, the curve through the points — as numbers, since a chart that is a pixel out is a chart that
 ///     misstates its data. <c>flux parity-chart</c> holds the same numbers to Flux's live page.
 /// </remarks>
-public partial class UiChartTests : global::Rask.Core.RaskMarkup
+public partial class UiChartTests
 {
     private sealed record Visit(DateOnly Day, int Visitors, decimal Revenue);
 

@@ -6,6 +6,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What a select of a thousand options costs on the page and on the wire: drawn whole, as every list was before it
 ///     was windowed (and as one with a group still is), and windowed. Each test writes its numbers to the test output.
@@ -16,7 +18,7 @@ namespace Rask.UiTests.Live;
 ///     on purpose. Before #1316 a row was 1,332 bytes, a thousand drawn whole 1,229,821, a hundred 127,126, a scroll of one
 ///     box 13,374, a jump to the middle 40,192, a search narrowing to one row 1,349.
 /// </remarks>
-public partial class LongSelectBytesTests(ITestOutputHelper output) : global::Rask.Core.RaskMarkup
+public partial class LongSelectBytesTests(ITestOutputHelper output)
 {
     private const int Count = 1000;
 

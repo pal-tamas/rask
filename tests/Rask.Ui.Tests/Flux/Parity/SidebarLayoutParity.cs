@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/layouts/sidebar</c>, demo for demo.</summary>
 public sealed partial class SidebarLayoutParity : FluxLayoutParity
 {

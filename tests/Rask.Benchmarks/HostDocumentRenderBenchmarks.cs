@@ -13,8 +13,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class HostDocumentRenderBenchmarks
 {
-    private ServiceProvider _withoutToasts = null!;
-    private ServiceProvider _withToasts = null!;
+    private ServiceProvider _withoutToasts;
+    private ServiceProvider _withToasts;
     private SessionHarness.SessionHandle _plain;
     private SessionHarness.SessionHandle _toasting;
 

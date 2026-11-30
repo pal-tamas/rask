@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class ErrorBoundaryTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ErrorBoundaryTests
 {
     [Fact]
     public void With_no_error_it_renders_its_children()

@@ -3,6 +3,8 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 [CollectionDefinition(nameof(DeployPathBaseCollection), DisableParallelization = true)]
 public sealed class DeployPathBaseCollection;
 
@@ -16,7 +18,7 @@ public sealed class DeployPathBaseCollection;
 ///     classes renders from it, so these run on their own.
 /// </remarks>
 [Collection(nameof(DeployPathBaseCollection))]
-public partial class UiRoutePathBaseTests : global::Rask.Core.RaskMarkup
+public partial class UiRoutePathBaseTests
 {
     private static readonly RouteUrl Orders = new("/orders", null, typeof(UiRoutePathBaseTests));
 

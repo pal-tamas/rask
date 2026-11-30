@@ -5,11 +5,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiDialogButtons" />: a dialog's Cancel, which closes the modal it stands in, and its action, as Flux
 ///     draws a modal's footer.
 /// </summary>
-public partial class UiDialogButtonsTests : RaskMarkup
+public partial class UiDialogButtonsTests
 {
     [Fact]
     public void A_dialog_footer_is_a_ghost_cancel_then_the_primary_action_at_the_end()

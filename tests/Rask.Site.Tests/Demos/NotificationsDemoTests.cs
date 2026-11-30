@@ -2,11 +2,13 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The Notifications + Badge showcase, with MDN's <c>Notification</c> and <c>navigator</c> faked so no browser is
 ///     needed: it mounts its buttons idle, and says what it asked the browser for.
 /// </summary>
-public sealed partial class NotificationsDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class NotificationsDemoTests
 {
     [Fact]
     public void Rendering_mounts_the_permission_notify_and_badge_buttons_idle()

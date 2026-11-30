@@ -3,11 +3,13 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DayAndTime.Bind(() =&gt; m.Day, () =&gt; m.Time)</c> (#1362): the day and the time bound to two members, each
 ///     saying its own messages under its own part.
 /// </summary>
-public sealed partial class UiDayAndTimePartsTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDayAndTimePartsTests
 {
     private const string Day = "#at [data-rask-segments] input[type=\"hidden\"]";
     private const string Time = "[data-ui-time-picker] [data-rask-segments] input[type=\"hidden\"]";

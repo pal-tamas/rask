@@ -3,6 +3,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's tabs row: which tab is selected, who holds that, and the markup each variant writes.
 /// </summary>
@@ -24,7 +26,7 @@ namespace Rask.UiTests.Components;
 ///     chosen.
 ///     </para>
 /// </remarks>
-public partial class UiTabsTests : global::Rask.Core.RaskMarkup
+public partial class UiTabsTests
 {
     private sealed class Settings
     {

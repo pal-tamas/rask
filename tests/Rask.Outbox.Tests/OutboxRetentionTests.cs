@@ -16,7 +16,7 @@ public sealed class OutboxRetentionTests : IDisposable
     private readonly InMemorySqlite _db = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly IDisposable _ambient;
-    private ServiceProvider _provider = null!;
+    private ServiceProvider? _provider;
 
     public OutboxRetentionTests() => _ambient = AmbientClock.Use(_clock);
 
@@ -32,7 +32,7 @@ public sealed class OutboxRetentionTests : IDisposable
             Message(processedAt: now.AddDays(-8)),    // published, stale  -> goes
             Message(processedAt: now.AddDays(-6)));   // published, recent -> stays
 
-        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
+        await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
         Assert.Equal(Timestamp.Create(now.AddDays(-6)), survivor.ProcessedAt);
@@ -51,7 +51,7 @@ public sealed class OutboxRetentionTests : IDisposable
             Message(occurredAt: now.AddYears(-1)),                                   // still pending
             Message(processedAt: now.AddDays(-30)));                                 // published -> goes
 
-        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
+        await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var rows = await AllAsync();
         Assert.Equal(2, rows.Count);
@@ -66,7 +66,7 @@ public sealed class OutboxRetentionTests : IDisposable
 
         await SeedAsync(Message(processedAt: now.AddDays(-2)), Message(processedAt: now.AddHours(-12)));
 
-        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
+        await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
         Assert.Equal(Timestamp.Create(now.AddHours(-12)), survivor.ProcessedAt);
@@ -77,9 +77,9 @@ public sealed class OutboxRetentionTests : IDisposable
     {
         Build(o => o.Prune["OutboxMessage"].Off = true);
 
-        await BatteryPrune.Schedule(_provider, Ct);
+        await BatteryPrune.Schedule(_provider!, Ct);
 
-        Assert.DoesNotContain(_provider.GetRequiredService<JobsOptions>().RecurringJobs, r => r.Name == "Prune:OutboxMessage");
+        Assert.DoesNotContain(_provider!.GetRequiredService<JobsOptions>().RecurringJobs, r => r.Name == "Prune:OutboxMessage");
     }
 
     [Fact]
@@ -87,9 +87,9 @@ public sealed class OutboxRetentionTests : IDisposable
     {
         Build();
 
-        await BatteryPrune.Schedule(_provider, Ct);
+        await BatteryPrune.Schedule(_provider!, Ct);
 
-        var prune = BatteryPrune.Of(_provider, "OutboxMessage");
+        var prune = BatteryPrune.Of(_provider!, "OutboxMessage");
         Assert.Equal(("daily at 03:00", TimeSpan.FromDays(7)), (prune.Schedule!.ToString(), prune.Keep));
     }
 
@@ -105,7 +105,7 @@ public sealed class OutboxRetentionTests : IDisposable
         var second = new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc);
         await SeedAsync(Message(occurredAt: first, processedAt: first), Message(occurredAt: second, processedAt: second));
 
-        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
+        await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
         Assert.Equal(new DateTimeOffset(second), survivor.OccurredAt.Utc);
@@ -124,7 +124,7 @@ public sealed class OutboxRetentionTests : IDisposable
 
         await SeedAsync([.. Enumerable.Range(0, 2500).Select(_ => Message(processedAt: now.AddDays(-30)))]);
 
-        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
+        await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         Assert.Empty(await AllAsync());
     }
@@ -155,7 +155,7 @@ public sealed class OutboxRetentionTests : IDisposable
     }
 
     private OutboxDbContext NewContext() =>
-        _provider.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
+        _provider!.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
 
     private async Task<List<OutboxMessage>> AllAsync()
     {

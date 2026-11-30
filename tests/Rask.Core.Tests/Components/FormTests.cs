@@ -6,7 +6,9 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class FormTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class FormTests
 {
     // These assert what a <form> RENDERS, and a model renders nothing — so binding one leaves every
     // expectation below untouched. `Form` requires it because a form with nothing to bind to has no

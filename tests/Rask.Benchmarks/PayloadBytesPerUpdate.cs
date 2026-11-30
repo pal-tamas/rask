@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Headline metric for the Rask perf pass: bytes shipped per StateHasChanged.
 //
 // Today Rask ships the whole rendered body (via LivePayload.BuildPayloadUtf8WithRoot)
@@ -25,7 +27,7 @@ namespace Rask.Benchmarks;
 // makes BenchmarkDotNet show the wire size as the benchmark's "Mean" column equivalent
 // — the metric we're optimizing for.
 [MemoryDiagnoser]
-public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
+public partial class PayloadBytesPerUpdate
 {
     private const string SessionId = "session-bench";
 
@@ -38,7 +40,7 @@ public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
     // _swapA and _swapB and advances the indices, so the morph reorder branch is
     // exercised every render and the diff codec has a non-trivial keyed-list delta
     // to encode (two Move ops + maybe one attribute, not 100 full rows).
-    private int[] _keyedOrder = null!;
+    private int[] _keyedOrder;
     private int _swapA;
     private int _swapB;
 
@@ -47,7 +49,7 @@ public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
     // re-ships the whole body because rendered HTML differs.
     private int _textCounter;
 
-    private ArrayBufferWriter<byte> _writer = null!;
+    private ArrayBufferWriter<byte> _writer;
 
     [GlobalSetup]
     public void Setup()

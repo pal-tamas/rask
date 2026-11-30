@@ -175,7 +175,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
             "SetContainerColumnType" => (method.Name, "one database's column types",
                 "leave the JSON column's type to Rask, which keeps it the same at every compatibility level"),
             "UseCollation" => (method.Name, "one database's collations",
-                "name the app's text order once with OrderTextBy(…) in ConfigureConventions, and sort with InTextOrder()"),
+                "leave the collation to the app's language, which orders and compares every text column on every database"),
             "HasDefaultValueSql" when HasSql(call) => (method.Name, "one database's SQL",
                 "b.Default(x => x.Property, value), b.StoredDefault(x => x.Property, stored), or b.Default(x => x.At, () => Clock.Now)"),
             "HasComputedColumnSql" when HasSql(call) => (method.Name, "one database's SQL", "b.Computed(x => x.Property, x => …) in C#"),
@@ -187,7 +187,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
     private static string FunctionReplacement(string name) => name switch
     {
         "Like" or "ILike" => "write Contains, StartsWith or EndsWith, which Rask matches in the app's text order on every database",
-        "Collate" => "search case and accents aside with x.Loosely().Contains(typed), or sort with InTextOrder() in the order OrderTextBy(…) names once for the app",
+        "Collate" => "search case and accents aside with x.Loosely().Contains(typed), or sort with a bare OrderBy, which is in the app's language on every database",
         _ when name.StartsWith("DateDiff", StringComparison.Ordinal) => "subtract the moments (end - start), which Rask translates for every database",
         _ => "write the plain C# expression, which Rask translates for every database",
     };

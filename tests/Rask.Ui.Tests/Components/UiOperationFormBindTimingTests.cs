@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A form over an operation, as a generated Form.For draws one: its fields with and without a timing of their own.</summary>
 [Route("/ui-operation-form/timing")]
 public sealed partial class OperationFormTimingPage : Component
@@ -53,7 +55,7 @@ public sealed partial class OperationFormTimingPage : Component
 ///     A typed field in a form over an operation commits as it is left unless it says otherwise, so what the domain
 ///     refuses is told then; a hand form's fields still wait for the next action.
 /// </summary>
-public sealed partial class UiOperationFormBindTimingTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiOperationFormBindTimingTests
 {
     internal static IEnumerable<string> AtLeastThree(string value) =>
         value.Length < 3 ? ["Name is too short."] : [];

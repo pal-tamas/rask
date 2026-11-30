@@ -2,7 +2,9 @@
 
 namespace Rask.Core.Tests;
 
-public partial class TextTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class TextTests
 {
     [Fact]
     public void Rendering_a_plain_string_gives_the_same_string() => Assert.Equal("hello world", Text.Value("hello world").ToHtml());

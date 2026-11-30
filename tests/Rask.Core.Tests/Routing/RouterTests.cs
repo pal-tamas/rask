@@ -7,8 +7,10 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 [Collection("RouteRegistry")]
-public partial class RouterTests : global::Rask.Core.RaskMarkup
+public partial class RouterTests
 {
     private static (StubComponent view, RouteState state, IServiceProvider sp) BuildView(IReadOnlyList<Route> routes)
     {

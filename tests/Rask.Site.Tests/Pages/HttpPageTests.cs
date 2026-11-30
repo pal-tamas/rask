@@ -4,6 +4,8 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
+using static Rask.Site.Markup;
+
 /// <remarks>
 ///     The retry tests run the demo on a <see cref="ManualClock" /> and move it forward themselves, instead of
 ///     sleeping through the loop's real 150 ms delays and 5 s deadlines. That makes a fetch that never settles
@@ -12,7 +14,7 @@ namespace Rask.Site.Tests.Pages;
 ///     was mid-render, that render cleared the flag after reading the old state, and the page replayed its
 ///     placeholder from then on. <c>RenderSkipTests</c> pins the fix in Rask.Core.
 /// </remarks>
-public sealed partial class HttpPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class HttpPageTests
 {
     [Fact]
     public async Task Mounting_fetches_the_post_and_populates_the_article()

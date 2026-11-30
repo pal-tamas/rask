@@ -58,8 +58,8 @@ public abstract class PostgresBulkInsertArms
     private static readonly string[] Columns =
         ["Id", "Sku", "Name", "Price", "Stock", "Active", "CreatedAt", "UpdatedAt", "Version"];
 
-    private string _connectionString = null!;
-    private PgBenchProduct[] _rows = null!;
+    private string _connectionString;
+    private PgBenchProduct[] _rows;
     private readonly Dictionary<int, string> _multiRowText = new();
 
     public abstract int Rows { get; set; }

@@ -9,12 +9,14 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A handler outside a form — the bin of a list — that throws a real fault, in an app that wrote no error
 // boundary around it: the host's own boundary would replace every page for one failed click, so the fault
 // is an error toast with the reference the log carries and the page stays as the handler left it. The
 // collection owns the process-wide diagnostics sink and the Development switch.
 [Collection("ConsoleRedirect")]
-public partial class HandlerFaultTests : global::Rask.Core.RaskMarkup
+public partial class HandlerFaultTests
 {
     private const string Secret = "Server=db.internal;Password=hunter2";
     private const string Failed = "That did not work. Please try again.";

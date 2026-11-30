@@ -5,9 +5,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // F-43: the form a generated Form.For hands back — read before it is drawn, its fields over what was read, a stand-in
 // for an id no row has, and every control disabled for a principal the operation's roles do not admit.
-public partial class OperationFormTests : global::Rask.Core.RaskMarkup
+public partial class OperationFormTests
 {
     [Fact]
     public async Task The_form_is_drawn_once_the_aggregate_is_read_with_its_fields_filled_from_it()

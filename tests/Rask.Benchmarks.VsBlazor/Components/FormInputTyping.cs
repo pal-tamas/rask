@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     A realistic small form: three labelled text inputs and a submit button. The
 ///     scenario re-renders after a single field's value mutates by one character
@@ -14,7 +16,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     and that the per-element attribute-diff loop doesn't spuriously emit ops on
 ///     unchanged siblings.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class FormInputTyping
 {
     // `Form` binds a model; this benchmark measures markup, so any object will do.

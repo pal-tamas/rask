@@ -5,10 +5,12 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
+using static Rask.FluentValidationTests.Markup;
+
 // FluentValidation walks nested rules itself via .SetValidator(...) and RuleForEach(...). These
 // tests prove our routing layer translates the dotted PropertyName paths back to the right
 // (subInstance, terminal) FieldIdentifier so validation messages land at the bound field.
-public partial class NestedValidationTests : global::Rask.Core.RaskMarkup
+public partial class NestedValidationTests
 {
     [Fact]
     public async Task A_sub_object_rule_routes_to_the_sub_instance()

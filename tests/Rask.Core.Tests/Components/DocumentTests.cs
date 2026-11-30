@@ -1,6 +1,8 @@
 namespace Rask.Core.Tests.Components;
 
-public partial class DocumentTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class DocumentTests
 {
     [Fact]
     public void A_document_with_nothing_set_renders_bare_html_tags() => Assert.Equal("<html></html>", Html.ToHtml());

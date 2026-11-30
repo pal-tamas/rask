@@ -5,6 +5,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Rows of a menu's radio group picked faster than the page answers: every press is read from the page as
 ///     loaded, and each one the page hears is a render of the group — so the last arrives several pages late.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Live;
 ///     A row's press closed over the group one render resolved — the value chosen then — so no two renders made the
 ///     same handler: the fourth quick pick ran nothing (<c>Component.StaleEvents</c>).
 /// </remarks>
-public sealed partial class MenuRadioPickFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class MenuRadioPickFromAnOlderPageTests
 {
     [Fact]
     public async Task A_fifth_row_picked_before_the_page_answered_the_others_is_the_groups_value()

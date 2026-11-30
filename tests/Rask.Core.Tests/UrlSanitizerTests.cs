@@ -3,7 +3,9 @@
 
 namespace Rask.Core.Tests;
 
-public partial class UrlSanitizerTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class UrlSanitizerTests
 {
     // --- dangerous schemes are neutralized on navigation/resource attributes ---
 

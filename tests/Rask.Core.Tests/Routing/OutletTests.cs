@@ -5,7 +5,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-public partial class OutletTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class OutletTests
 {
     private static (StubComponent view, RouteState state, IServiceProvider sp) BuildView(IReadOnlyList<Route> routes)
     {

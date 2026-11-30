@@ -8,7 +8,7 @@ namespace Rask;
 
 /// <summary>
 ///     What <c>.Choices(…)</c> makes of the rows it is handed, for <see cref="UiSelect{T}" /> and
-///     <see cref="UiPillbox{T}" /> alike: options in the reader's alphabet, a search that answers with them, the
+///     <see cref="UiPillbox{T}" /> alike: options in the app's alphabet, a search that answers with them, the
 ///     placeholder from the catalog, and whether nothing chosen is an answer.
 /// </summary>
 internal static class UiChoices
@@ -61,7 +61,7 @@ internal static class UiChoices
     };
 
     /// <summary>
-    ///     The rows, held whole, as the options the select draws in the reader's alphabet, after the leading rows, which
+    ///     The rows, held whole, as the options the select draws in the app's alphabet, after the leading rows, which
     ///     every search keeps.
     /// </summary>
     /// <param name="choices">The rows, in any order.</param>
@@ -73,7 +73,7 @@ internal static class UiChoices
     internal static UiChosen Held<T>(
         IEnumerable<Ui.Choice<T>> choices, Ui.Choice<T>[] lead, bool mayBeEmpty, UiChosen? before, out bool changed, bool pills = false)
     {
-        var sorted = Sorted(choices, TextOrder.Current);
+        var sorted = Sorted(choices, TextOrder.App);
         changed = before is null || before.MayBeEmpty != mayBeEmpty
             || before.Said is not Listed<T> last || !Same(last.Lead, lead) || !Same(last.Sorted, sorted);
 
@@ -97,8 +97,8 @@ internal static class UiChoices
     {
         ArgumentNullException.ThrowIfNull(find);
 
-        // Taken while the page is drawn: the answer comes after the render, where no culture is the page's.
-        var order = TextOrder.Current;
+        // The app's language, as its database orders the rows a search finds.
+        var order = TextOrder.App;
         var shown = Sorted(held, order);
         changed = before is null || before.MayBeEmpty != mayBeEmpty
             || before.Said is not Search<T> last || !last.Find.Equals(find) || !Same(last.Held, shown) || !Same(last.Lead, lead);
@@ -118,7 +118,7 @@ internal static class UiChoices
     ///     asked for as the reader scrolls near the end of the rows found so far — or, for a source that says how many rows it
     ///     has (<see cref="Ui.ChoiceRows{T}" />), every row up to where the reader scrolled, in one question. Each page is in the order
     ///     <paramref name="find" /> answers it — a page after the last continues its order, so no page is sorted on its own —
-    ///     and the rows the value holds are drawn before the first answer, in the reader's alphabet.
+    ///     and the rows the value holds are drawn before the first answer, in the app's alphabet.
     /// </summary>
     /// <remarks>
     ///     The leading rows stand before the first page of every answer and are never asked for: the first page is asked
@@ -138,7 +138,7 @@ internal static class UiChoices
     {
         ArgumentNullException.ThrowIfNull(find);
 
-        var shown = Sorted(held, TextOrder.Current);
+        var shown = Sorted(held, TextOrder.App);
         changed = before is null || before.MayBeEmpty != mayBeEmpty
             || before.Said is not Pages<T> last || !last.Find.Equals(find) || !Same(last.Held, shown) || !Same(last.Lead, lead);
         Component?[] rows = [.. Pinned(lead, pills), .. Options(shown, pills)];

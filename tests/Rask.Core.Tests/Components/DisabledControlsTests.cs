@@ -9,12 +9,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Every handler a disabled form control registers is refused in Core (#1273): a browser sends no event to a disabled
 // button, input, select or textarea — nor to one inside a <fieldset disabled>, outside its first legend — so what
 // arrives for one was written by hand. Nothing runs, Rask.Forms says so once at Warning naming the control and never
 // what it carried, and the markup is an enabled control's.
 [Collection("ConsoleRedirect")]
-public partial class DisabledControlsTests : global::Rask.Core.RaskMarkup
+public partial class DisabledControlsTests
 {
     [Fact]
     public async Task A_disabled_button_refuses_a_click_sent_by_hand()

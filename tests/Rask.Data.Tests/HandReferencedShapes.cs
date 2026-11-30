@@ -35,7 +35,7 @@ public sealed class Dig
 
     public ExcavatorId ExcavatorId { get; set; }
 
-    public Excavator Excavator { get; set; } = null!;
+    public Excavator? Excavator { get; set; }
 
     public Guid? DumpedAtId { get; set; }
 }

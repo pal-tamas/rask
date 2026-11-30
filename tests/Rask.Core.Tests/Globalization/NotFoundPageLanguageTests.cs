@@ -9,11 +9,13 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Globalization;
 
+using static Rask.Core.Tests.Markup;
+
 // The built-in not-found page says its heading, its sentence, its link and its tab's title in the app's
 // language: three catalog keys, the sentence carrying the path as its value. The strings' source is
 // process-wide, so this shares CultureFlowTests' collection.
 [Collection(CultureCollection.Name)]
-public partial class NotFoundPageLanguageTests : global::Rask.Core.RaskMarkup, IDisposable
+public partial class NotFoundPageLanguageTests : IDisposable
 {
     public NotFoundPageLanguageTests() => RaskCulture.IsEnabled = true;
 

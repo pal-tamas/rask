@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Performance;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     What the framework-composed document costs per render, over and above the app's own body.
 /// </summary>
@@ -20,7 +22,7 @@ namespace Rask.Core.Tests.Performance;
 ///         composition and not the harness. Absolute numbers drift with unrelated work; this does not.
 ///     </para>
 /// </remarks>
-public partial class DocumentShellAllocationPinTests : global::Rask.Core.RaskMarkup
+public partial class DocumentShellAllocationPinTests
 {
     /// <summary>
     ///     The shell is five elements and one grouping fragment. It must not cost per render what a page

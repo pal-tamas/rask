@@ -9,7 +9,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Forms;
 
-public partial class AsyncFormBindingTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class AsyncFormBindingTests
 {
     [Fact]
     public async Task An_explicit_context_routes_input_validation_through_the_users_context()

@@ -5,10 +5,12 @@ using Navigator = Rask.Core.Routing.Navigator;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 // GoQueryDemo is the query widget the Routing guide hosts. It reads RouteState for the live readout and
 // changes the current URL's query with Go. The mutation tests run Go inside a handler over the internal
 // Navigator (page-independent); the render tests mount the demo over a stub RouteState.
-public sealed partial class GoQueryDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class GoQueryDemoTests
 {
     [Fact]
     public void An_empty_query_shows_the_empty_placeholder()

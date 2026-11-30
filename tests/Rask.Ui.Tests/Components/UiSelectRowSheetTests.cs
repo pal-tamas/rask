@@ -3,12 +3,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A select's and a pillbox's row are drawn by the kit sheet, keyed on their markers and on each part's place (#1316):
 ///     a row writes the group its parts read its state by and what differs from every other row, and the sheet the look
 ///     Flux's classes compute. Read from the markup and the COMPILED sheet.
 /// </summary>
-public partial class UiSelectRowSheetTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectRowSheetTests
 {
     private int? _picked = 1;
 

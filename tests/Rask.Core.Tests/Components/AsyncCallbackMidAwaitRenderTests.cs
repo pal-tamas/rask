@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // A component's async callback must be able to show an INTERMEDIATE state — the spinner around a fetch —
 // without the consumer reaching for StateHasChanged.
 //
@@ -18,7 +20,7 @@ namespace Rask.Core.Tests.Components;
 // Button(OnClickAsync:) could paint mid-flight and the identical BsDataGrid(OnSortChangeAsync:) could not:
 // the consumer's `_loading = true` was invisible, and the spinner it drove appeared only after the work it
 // was meant to cover had finished. These pin both halves of the window.
-public partial class AsyncCallbackMidAwaitRenderTests : global::Rask.Core.RaskMarkup
+public partial class AsyncCallbackMidAwaitRenderTests
 {
     [Fact]
     public async Task State_set_mid_await_is_rendered_without_StateHasChanged_once_the_budget_is_spent()

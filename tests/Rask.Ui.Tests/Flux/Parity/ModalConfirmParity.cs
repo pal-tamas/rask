@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's confirmation with what an app really writes in it: a question for a heading, no text under it,
 ///     two buttons — with the example's own width and without it. For <c>flux parity-modal</c>.

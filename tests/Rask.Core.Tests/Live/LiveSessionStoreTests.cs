@@ -6,7 +6,9 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LiveSessionStoreTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LiveSessionStoreTests
 {
     private static LiveSessionStore NewStore(IHostApplicationLifetime? lifetime = null) =>
         new(

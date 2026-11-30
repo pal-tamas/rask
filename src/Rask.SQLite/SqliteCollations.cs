@@ -69,9 +69,9 @@ public static class SqliteCollations
     public const string DecimalOrder = "EF_DECIMAL";
 
     /// <summary>
-    /// The name of the text collating sequence a model's text columns are created with once it names how text compares
-    /// with <c>c.OrderTextBy("Hungarian_100_CI_AS")</c>: that collation's language and sensitivities, registered on
-    /// every connection <c>UseRaskSqlite</c> opens.
+    /// The name of the text collating sequence every text column of a Rask model is created with — keys aside, which are
+    /// <c>BINARY</c>: the app's language's order, case aside and accents kept apart, registered on every connection
+    /// <c>UseRaskSqlite</c> (or a browser's <c>UseSqlite(…).UseRaskFullTextSearch()</c>) opens.
     /// </summary>
     /// <remarks>
     /// The name is in the schema, so a tool that opens the file without registering it cannot compare those columns —

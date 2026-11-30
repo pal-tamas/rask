@@ -5,12 +5,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 // OnMount and OnUpdated start before the render walk reaches their component, which is where its boundary
 // becomes known. A fault that early used to find no boundary and was only logged, the page left on its
 // placeholder. It waits for the walk now, and reaches the boundary a fault of that component's render does.
 // The collection owns the process-wide diagnostics sink and the Development switch.
 [Collection("ConsoleRedirect")]
-public partial class HookFaultBeforeTheWalkTests : global::Rask.Core.RaskMarkup
+public partial class HookFaultBeforeTheWalkTests
 {
     private const string Secret = "Server=db.internal;Password=hunter2";
 

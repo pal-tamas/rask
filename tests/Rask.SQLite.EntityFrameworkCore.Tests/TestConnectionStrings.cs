@@ -1,30 +1,42 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Rask;
 
 /// <summary>
-/// <c>UseRaskSqlite</c> reads its connection string from <c>Rask:ConnectionStrings:App</c>. These tests point every
-/// context at its own throwaway database, so this hands the real overload a service provider carrying exactly that
-/// one key.
+/// <c>UseRaskSqlite</c> reads its connection string from <c>Rask:ConnectionStrings:App</c>, and the app's language from
+/// its culture options. These tests point every context at its own throwaway database, so this hands the real overload
+/// a service provider carrying exactly that one key — and, where a test names one, the app's language.
 /// </summary>
 internal static class TestConnectionStrings
 {
-    internal static IServiceProvider App(string connectionString) =>
-        new ConfigurationServices(new ConfigurationBuilder()
-            .AddInMemoryCollection([new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", connectionString)])
-            .Build());
+    internal static IServiceProvider App(string connectionString, string? culture = null) =>
+        new ConfigurationServices(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection([new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", connectionString)])
+                .Build(),
+            culture is null ? null : new Language(culture));
 
     internal static DbContextOptionsBuilder UseRaskSqliteAt(
-        this DbContextOptionsBuilder builder, string connectionString, Action<SqliteOptions>? configure = null) =>
-        builder.UseRaskSqlite(App(connectionString), configure);
+        this DbContextOptionsBuilder builder, string connectionString, Action<SqliteOptions>? configure = null, string? culture = null) =>
+        builder.UseRaskSqlite(App(connectionString, culture), configure);
 
     internal static DbContextOptionsBuilder<TContext> UseRaskSqliteAt<TContext>(
-        this DbContextOptionsBuilder<TContext> builder, string connectionString, Action<SqliteOptions>? configure = null)
+        this DbContextOptionsBuilder<TContext> builder, string connectionString, Action<SqliteOptions>? configure = null,
+        string? culture = null)
         where TContext : DbContext =>
-        builder.UseRaskSqlite(App(connectionString), configure);
+        builder.UseRaskSqlite(App(connectionString, culture), configure);
 
-    // Just the configuration: that is all UseRaskSqlite asks the provider for.
-    private sealed class ConfigurationServices(IConfiguration configuration) : IServiceProvider
+    // The configuration, and the app's language when the test names one: all UseRaskSqlite asks the provider for.
+    private sealed class ConfigurationServices(IConfiguration configuration, IAppLanguageSource? language) : IServiceProvider
     {
-        public object? GetService(Type serviceType) => serviceType == typeof(IConfiguration) ? configuration : null;
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(IConfiguration) ? configuration
+            : serviceType == typeof(IAppLanguageSource) ? language
+            : null;
+    }
+
+    private sealed class Language(string culture) : IAppLanguageSource
+    {
+        public string AppLanguage => culture;
     }
 }

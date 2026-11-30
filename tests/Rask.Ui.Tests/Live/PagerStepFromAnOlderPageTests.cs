@@ -5,6 +5,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Next pressed faster than the page answers: every press is read from the page as loaded, and each one the
 ///     page hears is a render of the pager — so the later presses arrive pages late, and each still turns a page.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Live;
 ///     The step buttons closed over the page each render worked out to go to, so the Next of one render was never
 ///     the same handler as the Next of the next: the second quick press ran nothing.
 /// </remarks>
-public sealed partial class PagerStepFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class PagerStepFromAnOlderPageTests
 {
     [Fact]
     public async Task Next_pressed_three_times_before_the_page_answered_turns_three_pages()

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
@@ -8,15 +9,16 @@ using Rask.Data;
 namespace Rask.Postgres;
 
 /// <summary>
-///     Says, to the model a <c>UseRaskPostgres</c> context builds, that its migrations create the text collation
-///     <c>OrderTextBy</c> names — a nondeterministic ICU collation, <see cref="Name" /> — so its text columns may use it.
+///     Says, to the model a <c>UseRaskPostgres</c> context builds, that its migrations create the text collation of the
+///     app's language — a nondeterministic ICU collation, <see cref="Name" /> — so its text columns may use it.
 /// </summary>
 /// <remarks>
 ///     <see cref="RaskPostgresMigrationsSqlGenerator" /> writes the <c>CREATE COLLATION</c> before the first table that
-///     needs it, and <see cref="PostgresTextTranslatorPlugin" /> writes the string operations PostgreSQL refuses on it. A plain <c>UseNpgsql</c> has neither, and
-///     orders by the language's ICU collation alone.
+///     needs it, and <see cref="PostgresTextTranslatorPlugin" /> writes the string operations PostgreSQL refuses on it. A
+///     plain <c>UseNpgsql</c> has neither, and orders by the language's ICU collation alone.
 /// </remarks>
-internal sealed class PostgresTextCollationOptionsExtension : IDbContextOptionsExtension, ITextCollationEnforcer
+/// <param name="culture">The app's language, as a BCP&#160;47 tag.</param>
+internal sealed class PostgresTextCollationOptionsExtension(string culture) : IDbContextOptionsExtension, ITextCollationEnforcer, IAppTextCulture
 {
     /// <summary>The collation's name in the schema.</summary>
     internal const string Name = "rask_text";
@@ -29,32 +31,46 @@ internal sealed class PostgresTextCollationOptionsExtension : IDbContextOptionsE
 
     public string KeyCollation => "C";
 
+    public string TextCulture { get; } = culture;
+
     public DbContextOptionsExtensionInfo Info => _info ??= new ExtensionInfo(this);
 
-    // The string operations PostgreSQL refuses on such a column, written in a form it runs.
-    public void ApplyServices(IServiceCollection services) =>
+    // The string operations PostgreSQL refuses on such a column, written in a form it runs; and every text column in
+    // the app's language. EF Core's services builder activates the plugin by reflection without a trimming annotation.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(TextOrderConventionSetPlugin))]
+    public void ApplyServices(IServiceCollection services)
+    {
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, PostgresTextTranslatorPlugin>());
+        TextOrderConventionSetPlugin.Register(services);
+    }
 
     public void Validate(IDbContextOptions options)
     {
     }
 
-    /// <summary>Adds the extension to <paramref name="optionsBuilder" />, once however often it is called.</summary>
-    internal static void Add(DbContextOptionsBuilder optionsBuilder) =>
+    /// <summary>Adds the extension for <paramref name="culture" />, replacing an earlier call's.</summary>
+    internal static void Add(DbContextOptionsBuilder optionsBuilder, string culture) =>
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(
-            optionsBuilder.Options.FindExtension<PostgresTextCollationOptionsExtension>() ?? new PostgresTextCollationOptionsExtension());
+            optionsBuilder.Options.FindExtension<PostgresTextCollationOptionsExtension>() is { } added
+            && string.Equals(added.TextCulture, culture, StringComparison.OrdinalIgnoreCase)
+                ? added
+                : new PostgresTextCollationOptionsExtension(culture));
 
-    private sealed class ExtensionInfo(IDbContextOptionsExtension extension) : DbContextOptionsExtensionInfo(extension)
+    private sealed class ExtensionInfo(PostgresTextCollationOptionsExtension extension) : DbContextOptionsExtensionInfo(extension)
     {
+        private string Culture { get; } = extension.TextCulture;
+
         public override bool IsDatabaseProvider => false;
 
-        public override string LogFragment => "using Rask PostgreSQL text collation ";
+        public override string LogFragment => $"using Rask PostgreSQL text collation of {Culture} ";
 
-        public override int GetServiceProviderHashCode() => 0;
+        // The language is the model's: another one builds another set of internal services, and so another model.
+        public override int GetServiceProviderHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Culture);
 
-        public override bool ShouldUseSameServiceProvider(DbContextOptionsExtensionInfo other) => other is ExtensionInfo;
+        public override bool ShouldUseSameServiceProvider(DbContextOptionsExtensionInfo other) =>
+            other is ExtensionInfo info && string.Equals(info.Culture, Culture, StringComparison.OrdinalIgnoreCase);
 
         public override void PopulateDebugInfo(IDictionary<string, string> debugInfo) =>
-            debugInfo["Rask:PostgresTextCollation"] = "1";
+            debugInfo["Rask:PostgresTextCollation"] = Culture;
     }
 }

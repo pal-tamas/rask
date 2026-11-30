@@ -7,13 +7,15 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // .NET 11's asynchronous DataAnnotations in a form: an AsyncValidationAttribute is awaited (never asked
 // synchronously — the test attribute throws if it is), an IAsyncValidatableObject's ValidateAsync runs in place of
 // its Validate, the field reads as validating while the check is out, a check that throws is a clear error and never
 // a pass, and a value changed again cancels the check in flight so only the latest answer lands. The collection owns
 // the process-wide diagnostics sink a faulted rule reports to.
 [Collection("ConsoleRedirect")]
-public partial class AsyncDataAnnotationsTests : global::Rask.Core.RaskMarkup
+public partial class AsyncDataAnnotationsTests
 {
     private const string Taken = "This email is already registered.";
 

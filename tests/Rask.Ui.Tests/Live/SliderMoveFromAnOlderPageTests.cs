@@ -8,6 +8,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A thumb dragged faster than the page answers: every move is read from the page as loaded, and each one the
 ///     page hears is a render of the slider — so the last move arrives several pages late, and is still heard.
@@ -17,7 +19,7 @@ namespace Rask.UiTests.Live;
 ///     a slot remembers. The thumb's handler closed over what each render worked out, so no two renders made the
 ///     same one: the third render in flight forgot the first, and the move ran nothing.
 /// </remarks>
-public sealed partial class SliderMoveFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class SliderMoveFromAnOlderPageTests
 {
     [Fact]
     public async Task A_move_sent_before_the_page_answered_three_earlier_ones_still_moves_the_value()

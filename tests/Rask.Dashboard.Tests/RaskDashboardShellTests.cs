@@ -2,6 +2,8 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
+using static Rask.Dashboard.Tests.Markup;
+
 /// <summary>
 ///     <see cref="RaskDashboardShell" /> is the root a host with no components of its own renders the
 ///     dashboard through — the wasm-hosted template's <c>.Server</c> project, where the UI is a WASM SPA
@@ -13,7 +15,7 @@ namespace Rask.Dashboard.Tests;
 ///         dashboard would serve a blank or unscaled page with nothing failing anywhere else.
 ///     </para>
 /// </summary>
-public partial class RaskDashboardShellTests : global::Rask.Core.RaskMarkup
+public partial class RaskDashboardShellTests
 {
     [Fact]
     public void The_shell_emits_a_document_with_the_document_level_head_tags()

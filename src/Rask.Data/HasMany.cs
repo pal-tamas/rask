@@ -13,12 +13,18 @@ namespace Rask.Data;
 ///     <code>
 /// public sealed class Supply : Aggregate&lt;SupplyId&gt;
 /// {
-///     public HasMany&lt;SupplyPart&gt; Parts { get; } = new();
+///     public HasMany&lt;SupplyPart&gt; Parts { get; } = [];
 ///
 ///     public void Change(IReadOnlyList&lt;SupplyPartSpec&gt; parts) =&gt;
 ///         Parts.Sync(parts, s =&gt; s.Id, add: SupplyPart.For, update: (p, s) =&gt; p.Hold(s));
 /// }
 ///     </code>
+///     <para>
+///         Declared <c>{ get; } = [];</c>, the one way (RASK201 reports <c>= new()</c> and a <c>partial</c>
+///         declaration, and its quick-fix writes <c>= []</c>). A collection expression with children in it —
+///         <c>= [SupplyPart.Spare()]</c> — starts the aggregate with them; starting the property so from another type is
+///         RASK180's.
+///     </para>
 ///     <para>
 ///         It is the collection EF Core maps — the property's own backing field — so the aggregate declares no private
 ///         <c>List&lt;T&gt;</c> and no read-only view of it, and moving from that pair to a <c>HasMany</c> is no

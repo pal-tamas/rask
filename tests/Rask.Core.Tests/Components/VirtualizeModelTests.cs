@@ -5,7 +5,9 @@ using Rask.Core.Virtualization;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class VirtualizeModelTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class VirtualizeModelTests
 {
     [Fact]
     public void Being_headless_it_emits_the_caller_s_markup_and_no_dom_of_its_own()

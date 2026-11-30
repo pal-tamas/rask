@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Toggles between a parent that renders <c>ActiveCount</c> user-Component
 ///     children and one that renders zero. Stresses the user-Component branch of
@@ -21,7 +23,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///         round-trip suite (no Blazor counterpart there yet).
 ///     </para>
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class LifecycleChurn
 {
     public const int MaxActiveCount = 100;

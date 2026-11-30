@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Skeleton</c>, <c>Ui.SkeletonLine</c> and <c>Ui.SkeletonGroup</c>: Flux UI's skeleton, part by part.
 /// </summary>
-public partial class UiSkeletonTests : global::Rask.Core.RaskMarkup
+public partial class UiSkeletonTests
 {
     [Fact]
     public void A_skeleton_is_a_still_bar_until_it_is_told_to_move()

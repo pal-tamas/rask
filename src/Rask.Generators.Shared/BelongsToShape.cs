@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.Shared;
@@ -74,7 +73,7 @@ internal static class BelongsToShape
         var entity = property.ContainingType;
         var target = TargetOf(property.Type)!;
 
-        if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword) || !IsGetOnly(declaration))
+        if (!PartialPropertyShape.IsPartialGetOnly(declaration))
         {
             problems.Add($"it is not declared 'partial {Display(property)} {property.Name} {{ get; }}', which is the half Rask completes");
         }
@@ -84,12 +83,9 @@ internal static class BelongsToShape
             problems.Add("it is static, and a reference is a row's");
         }
 
-        for (var type = entity; type is not null; type = type.ContainingType)
+        foreach (var type in PartialPropertyShape.NotPartial(entity))
         {
-            if (!type.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is TypeDeclarationSyntax t && t.Modifiers.Any(SyntaxKind.PartialKeyword)))
-            {
-                problems.Add($"'{type.Name}' is not partial, so the foreign key cannot be added to it");
-            }
+            problems.Add($"'{type.Name}' is not partial, so the foreign key cannot be added to it");
         }
 
         if (!AggregateShape.IsEntity(entity))
@@ -124,11 +120,6 @@ internal static class BelongsToShape
     public static string Display(IPropertySymbol property) =>
         property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat
             .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
-
-    private static bool IsGetOnly(PropertyDeclarationSyntax declaration) =>
-        declaration is { ExpressionBody: null, Initializer: null, AccessorList.Accessors.Count: 1 } &&
-        declaration.AccessorList.Accessors[0] is { Body: null, ExpressionBody: null } get &&
-        get.Keyword.IsKind(SyntaxKind.GetKeyword);
 
     /// <summary>
     ///     Whether <paramref name="target" /> holds <paramref name="entity" /> in a collection of children, which reaches it

@@ -3,11 +3,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A labelled kit control whose field must be filled says so beside its label, as Flux's badge does — from the same
 ///     answer its aria-required comes from — unless the call site gives its own badge, or an empty one.
 /// </summary>
-public partial class UiRequiredBadgeTests : global::Rask.Core.RaskMarkup
+public partial class UiRequiredBadgeTests
 {
     [Fact]
     public void A_required_field_says_required_beside_its_label()

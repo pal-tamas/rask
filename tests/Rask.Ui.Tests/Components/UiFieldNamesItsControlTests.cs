@@ -5,12 +5,14 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Field[Ui.Input.Bind(() =&gt; m.X)]</c> — a field holding a bound control and no <c>Ui.Label</c> — is labelled by
 ///     the member: its <c>[Display(Name)]</c>, the <em>Required</em> badge, its <c>[Display(Description)]</c>, wired to the
 ///     control by the field's ids. A field with a label of its own, or an unbound control, is drawn as it was.
 /// </summary>
-public partial class UiFieldNamesItsControlTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldNamesItsControlTests
 {
     static UiFieldNamesItsControlTests() =>
         RaskValidation.RegisterFieldShapes(typeof(Trip), static name => name switch

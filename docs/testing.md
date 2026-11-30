@@ -16,7 +16,11 @@ and when to reach for end-to-end (E2E) tests instead.
 beside the app, listed in `Shop.slnx`, so `dotnet test` is green before you have written anything:
 
 ```csharp
-public sealed partial class HomePageTests : RaskMarkup
+namespace Shop.Tests.Features.Home;
+
+using static Shop.Tests.Markup;
+
+public sealed class HomePageTests
 {
     [Fact]
     public void Home_page_greets_the_visitor()
@@ -28,9 +32,12 @@ public sealed partial class HomePageTests : RaskMarkup
 }
 ```
 
-The class derives from `RaskMarkup`, which is what makes the app's pages reachable by name — `HomePage` —
-the same way they are in markup. Add a file beside it per feature. `rask new --no-tests` leaves the project
-out.
+`using static Shop.Tests.Markup;` is what makes the app's pages reachable by name — `HomePage` — the same way
+they are in markup. Every project gets a `Markup` class generated into its root namespace (as it gets a
+`Routes` class): the framework's tags, the project's own components and every referenced component library's —
+so the test project's carries the app it tests. The line goes **below** the `namespace` line: C# looks inside
+the namespace before it reads the usings at the top of the file, so up there an app component type would win
+the name (CS0119). Add a file beside it per feature. `rask new --no-tests` leaves the project out.
 
 Reference **`Rask.Testing`** from your test project and you can render a component, invoke its handlers,
 and assert on the re-rendered HTML through a small public API — no browser, server, or WebSocket:
@@ -48,7 +55,7 @@ public sealed partial class Counter : Component
 [Fact]
 public async Task Clicking_increments()
 {
-    var page = Page.Render(() => Counter);          // renders + wires event handlers
+    var page = Page.Render(() => Markup.Counter);   // renders + wires event handlers
     Assert.Contains("Count: 0", page.Html);
 
     await page.On("button").Click();               // dispatch the button's click handler, then re-render
@@ -56,8 +63,9 @@ public async Task Clicking_increments()
 }
 ```
 
-The test class derives from `RaskMarkup`, like the one `rask new` writes, so `Counter` is reachable by name as it
-is in markup — a component is built through its chain, never with `new` (RASK014).
+The file imports `using static Shop.Tests.Markup;` like the one `rask new` writes, so a component is built
+through its chain, never with `new` (RASK014). `Counter` is declared in the test's own namespace, where its bare
+name is the TYPE, so its entry is spelled `Markup.Counter`; a component of the app (another namespace) is bare.
 
 - **`Page.Render(component, services?)`** → a `Page<T>`. Pass an `IServiceProvider` when the
   component constructor-injects framework services or your own registrations.
@@ -315,9 +323,10 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
   (`Outbox.Fake()` when a test wants to step it);
 - the schema is made once per model and copied into each later database through SQLite's backup API — a start over
   a 54-table model took ~0.7 ms (median) after the first, against ~74 ms when every test ran `EnsureCreated`;
-- a decimal orders as a number, and a model whose `IRaskModel` names `c.OrderTextBy("Hungarian_100_CI_AS")` compares
-  text there as that SQL Server collation does — `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a
-  unique index refuses `CSABA` beside it ([data](data.md#app-wide-model-rules-one-iraskmodel));
+- a decimal orders as a number, and text compares in the app's language — case aside, accents apart — as on every
+  database: `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a unique index refuses `CSABA` beside it,
+  and a bare `OrderBy` is the language's alphabet ([data](data.md#app-wide-model-rules-one-iraskmodel)). A test that
+  starts no host is English unless the culture options it registers name another;
 - a second context type of the app's — one that reads the tables as the database has them, a host's context with
   interceptors of its own — opens on the same database with **`database.Options<TOther>()`**: the provider exactly as
   the fixture's contexts have it (`UseRaskSqlite` on the same in-memory database), none of the fixture's interceptors,
@@ -777,9 +786,9 @@ The internal render entry points (`RenderAsLiveRoot`, `TryInvokeHandlerAsync`) a
 projects through `[InternalsVisibleTo]` on `Rask.Core` (`Rask.Core.Tests`, `Rask.Site.Tests`, the
 validation test projects, …).
 
-The `Rask.Core.Tests` project is a markup host, so the generator injects the chain entries into it and
-tag entries (`Button`, `Div`), form entries (`Form`, `Input`), and
-`Rask.TestSupport` are all in scope unqualified.
+Each test file of `Rask.Core.Tests` imports its generated Markup class (`using static Rask.Core.Tests.Markup;`
+below the `namespace` line), so tag entries (`Button`, `Div`), form entries (`Form`, `Input`) and the project's
+own test components are all in scope unqualified.
 
 ### Rendering a component
 

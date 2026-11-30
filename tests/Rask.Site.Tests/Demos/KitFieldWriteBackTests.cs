@@ -2,6 +2,8 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     A bound kit field writes what was typed back to the model when it arrives — inside a <c>Form</c> and
 ///     outside one.
@@ -20,7 +22,7 @@ namespace Rask.Site.Tests.Demos;
 ///     the showcase only ever exercised the first through the kit.
 ///     </para>
 /// </remarks>
-public sealed partial class KitFieldWriteBackTests : global::Rask.Core.RaskMarkup
+public sealed partial class KitFieldWriteBackTests
 {
     private sealed class Model
     {

@@ -2,11 +2,13 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Input</c> and <c>Ui.Textarea</c> bound to a field whose model registered its shape say its lengths as
 ///     <c>maxlength</c> and <c>minlength</c>, and a length the author set is kept.
 /// </summary>
-public partial class UiFieldLengthTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldLengthTests
 {
     static UiFieldLengthTests() =>
         RaskValidation.RegisterFieldShapes(typeof(Driver), static name => name == nameof(Driver.Name)

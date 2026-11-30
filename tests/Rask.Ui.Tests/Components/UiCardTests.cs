@@ -1,6 +1,8 @@
 namespace Rask.UiTests.Components;
 
-public sealed partial class UiCardTests : global::Rask.Core.RaskMarkup
+using static Rask.UiTests.Markup;
+
+public sealed partial class UiCardTests
 {
     [Fact]
     public void A_card_says_what_it_is_in_its_markers()

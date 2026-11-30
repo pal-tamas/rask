@@ -6,6 +6,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Every control the kit binds, inside a form as an app writes one — between two other bound fields, each in
 ///     a <c>Ui.Field</c> with a <c>Ui.Error</c> slot, under a layout that places the toasts and the leave dialog —
@@ -17,7 +19,7 @@ namespace Rask.UiTests.Live;
 ///     answer, takes its id from the bound member and is described by the field's error slot — none of which the
 ///     bare control has. So the same walk is taken here with all of that around it.
 /// </remarks>
-public partial class FormBoundControlsAreDiffsTests : global::Rask.Core.RaskMarkup
+public partial class FormBoundControlsAreDiffsTests
 {
     private static readonly DateOnly Today = new(2026, 10, 9);
 

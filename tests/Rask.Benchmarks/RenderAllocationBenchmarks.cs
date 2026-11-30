@@ -5,21 +5,23 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // The render shapes the other suites leave out, each one a per-render allocation the serializer can
 // avoid: text that needs encoding (non-ASCII, an apostrophe, a style with ';'), a children list mixing
 // literals with a projection (the `params object?[]` indexer), trusted URLs, and adjacent text children
 // rendered with the frame writer on (what every live render does).
 [MemoryDiagnoser]
-public partial class RenderAllocationBenchmarks : global::Rask.Core.RaskMarkup
+public partial class RenderAllocationBenchmarks
 {
     private const int Rows = 200;
 
     private readonly List<EditOp> _ops = new(64);
     private readonly StringBuilder _html = new(64 * 1024);
-    private SessionRenderCache _cache = null!;
-    private Component _encoded = null!;
-    private Component _textRuns = null!;
-    private Component _trustedUrls = null!;
+    private SessionRenderCache _cache;
+    private Component _encoded;
+    private Component _textRuns;
+    private Component _trustedUrls;
 
     [GlobalSetup]
     public void Setup()

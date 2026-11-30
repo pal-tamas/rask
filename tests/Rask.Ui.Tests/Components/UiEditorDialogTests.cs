@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list of drivers with its editor over it, opened by <c>?edit=</c>: the shape of both apps' list pages.</summary>
 [Route("/ui-editor-dialog/drivers")]
 public sealed partial class EditorDialogDriversPage(RouteState route) : Component
@@ -36,7 +38,7 @@ public sealed partial class EditorDialogVehiclesPage : Component
 }
 
 /// <summary><c>Ui.EditorDialog.In("edit")</c>: the editor over its list, opened and closed by the list's own address.</summary>
-public sealed partial class UiEditorDialogTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiEditorDialogTests
 {
     [Fact]
     public void With_no_key_in_the_address_the_dialog_is_closed_and_holds_nothing()

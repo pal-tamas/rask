@@ -7,6 +7,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Diagnostics;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Runs the probe tests alone. <see cref="RaskDevToolsHook.Probe" /> is process-wide, so a probe installed by one
 ///     test would otherwise record the renders of every other test class running beside it.
@@ -22,7 +24,7 @@ public sealed class DevToolsProbeCollection
 ///     the right order, with the right component, and only for work that actually happened.
 /// </summary>
 [Collection(DevToolsProbeCollection.Name)]
-public partial class DevToolsProbeSeamTests : global::Rask.Core.RaskMarkup, IDisposable
+public partial class DevToolsProbeSeamTests : IDisposable
 {
     private readonly CapturingProbe _probe = new();
 

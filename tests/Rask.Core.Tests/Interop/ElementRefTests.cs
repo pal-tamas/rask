@@ -2,7 +2,9 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Interop;
 
-public partial class ElementRefTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ElementRefTests
 {
     [Fact]
     public void A_new_ref_generates_unique_selector_safe_ids()

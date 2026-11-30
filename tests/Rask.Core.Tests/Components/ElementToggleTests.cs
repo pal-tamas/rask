@@ -5,13 +5,15 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // OnToggle / OnBeforeToggle on Element: the open-state transition of a popover or <details>,
 // dispatched into a typed ToggleEvent.
 //
 // The event exists because the state belongs to the BROWSER. A [popover] closes itself on Escape and
 // on a click outside, and nothing told C# about it — so a component tracking its own open flag went
 // on believing the panel was open, and its aria-expanded went on saying so over a closed panel.
-public partial class ElementToggleTests : global::Rask.Core.RaskMarkup
+public partial class ElementToggleTests
 {
     [Fact]
     public void Toggle_handlers_outside_live_context_not_emitted() =>

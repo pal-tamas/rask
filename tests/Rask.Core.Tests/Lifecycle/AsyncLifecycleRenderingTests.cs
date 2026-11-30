@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-public partial class AsyncLifecycleRenderingTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class AsyncLifecycleRenderingTests
 {
     [Fact]
     public async Task OnMountAsync_triggers_StateHasChanged_after_each_await()

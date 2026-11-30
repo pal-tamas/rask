@@ -8,6 +8,8 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks.VsBlazor.Benchmarks;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 // MemoryGc_* — sustained-load classes. Each [Benchmark] runs N internal cycles per
 // BDN op so per-op Allocated/Gen0/Gen1/Gen2 columns surface aggregated pressure
 // across many renders. BDN auto-shows Gen1/Gen2 columns once a benchmark allocates
@@ -219,7 +221,6 @@ public class MemoryGc_AppendDeletePressureBenchmarks : MemoryGcBase
     }
 }
 
-[global::Rask.Core.RaskMarkup]
 
 [MemoryDiagnoser]
 public partial class MemoryGc_DeepTreeMutationPressureBenchmarks : MemoryGcBase

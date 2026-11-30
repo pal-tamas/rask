@@ -6,7 +6,9 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class StateHasChangedTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class StateHasChangedTests
 {
     [Fact]
     public void StateHasChanged_without_a_handle_does_not_throw()

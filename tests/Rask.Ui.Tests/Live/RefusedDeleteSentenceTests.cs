@@ -9,6 +9,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
 public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
@@ -34,7 +36,7 @@ public sealed class HitchForm
 ///     go, in a handler that catches nothing — and the sentence the aggregate declared is the toast. No part of
 ///     the page says "refused"; the store's exception is what the handler let out.
 /// </summary>
-public sealed partial class RefusedDeleteSentenceTests : global::Rask.Core.RaskMarkup, IDisposable
+public sealed partial class RefusedDeleteSentenceTests : IDisposable
 {
     private const string SaveFailed = "The save failed. Please try again.";
 

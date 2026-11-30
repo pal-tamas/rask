@@ -3,10 +3,12 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Phase 1 PR #1: verify FrameWriter emits the expected sequence when HtmlSerializer
 // runs under a FrameSinkScope. The frame stream is the data the diff codec will
 // consume, so the contract here pins down what every later phase relies on.
-public partial class RenderFrameTests : global::Rask.Core.RaskMarkup
+public partial class RenderFrameTests
 {
     [Fact]
     public void Serializing_emits_element_open_and_close_frames_with_the_subtree_length()

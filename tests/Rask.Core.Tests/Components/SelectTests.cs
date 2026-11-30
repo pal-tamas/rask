@@ -4,7 +4,9 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class SelectTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class SelectTests
 {
     // Preselection (MarkSelected) marks the <option> whose value matches the bound model
     // value at serialize time (Select.EnterChildrenScope), so it works whether options are

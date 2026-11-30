@@ -2,12 +2,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A read-only field cannot be changed in the browser, so it wires no write: a frame sent for one was written by
 ///     hand and finds no handler. Core does this for a bound input or textarea; the kit does it for the phone's hidden
 ///     field and for an unbound input or textarea with a handler of the page's own.
 /// </summary>
-public sealed partial class ReadOnlyKitWritesTests : global::Rask.Core.RaskMarkup
+public sealed partial class ReadOnlyKitWritesTests
 {
     private const string Number = "+12015550123";
 

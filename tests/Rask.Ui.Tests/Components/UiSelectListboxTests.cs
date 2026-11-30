@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>variant="listbox"</c>: the button, the list it opens, and what the page hears of it — a pick.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     Flux in a browser (<c>UiListHookTests</c>, <c>flux parity-select</c>). What is in process is
 ///     what a render writes, and the press that picks.
 /// </remarks>
-public partial class UiSelectListboxTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectListboxTests
 {
     private static readonly string[] Industries =
         ["Photography", "Design services", "Web development", "Accounting", "Legal services", "Consulting", "Other"];

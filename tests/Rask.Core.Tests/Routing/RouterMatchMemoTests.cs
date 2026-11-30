@@ -6,6 +6,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // #688. Router.Render() runs on EVERY frame — it has to, because it publishes ctx.Route for the whole
 // subtree — and RouteMatcher.TryMatch allocates the chain list and the values dictionary each time. The
 // match is a pure function of the flattened leaves and the path, so the answer is memoised.
@@ -14,7 +16,7 @@ namespace Rask.Core.Tests.Routing;
 // the cache key have to stay live (the query moves without the path moving), and the key has to notice
 // when the routes themselves are replaced. Both were checked by construction and are now checked by a
 // test, because "it is a pure function" is a claim about code that can be edited later.
-public partial class RouterMatchMemoTests : global::Rask.Core.RaskMarkup
+public partial class RouterMatchMemoTests
 {
     [Fact]
     public void A_query_change_on_the_same_path_still_reaches_the_page()

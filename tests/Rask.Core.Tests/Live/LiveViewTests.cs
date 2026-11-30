@@ -5,7 +5,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LiveViewTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LiveViewTests
 {
     [Fact]
     public void Rendering_as_the_live_root_registers_handlers_and_emits_ids()

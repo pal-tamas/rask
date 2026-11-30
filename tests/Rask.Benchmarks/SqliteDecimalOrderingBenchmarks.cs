@@ -28,8 +28,8 @@ namespace Rask.Benchmarks;
 [SimpleJob(RunStrategy.Monitoring, RuntimeMoniker.Net10_0, warmupCount: 1, iterationCount: 5, invocationCount: 1)]
 public class SqliteDecimalOrderingBenchmarks
 {
-    private string _dbPath = null!;
-    private SqliteConnection _connection = null!;
+    private string _dbPath;
+    private SqliteConnection _connection;
 
     /// <summary>Row counts: a page of data, a real table, a big one.</summary>
     [Params(1_000, 10_000, 100_000)]

@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The fields of a kit control the reader types or chooses in that hold none of a form's data say
 ///     <c>data-rask-unguarded</c>: a form that asks before it is left does not count them (<c>rask-leave.ts</c>).
 ///     A field whose text IS the value does not say it.
 /// </summary>
-public partial class UiNotFormDataTests : global::Rask.Core.RaskMarkup
+public partial class UiNotFormDataTests
 {
     private const string Mark = "data-rask-unguarded";
 

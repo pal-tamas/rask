@@ -3,7 +3,7 @@ using Rask.Data;
 
 namespace Rask.Mailing.Tests;
 
-public sealed partial class MailProcessorTests : global::Rask.Core.RaskMarkup
+public sealed partial class MailProcessorTests
 {
     private static Mail.Message SampleEmail() =>
         Mail.Message.To("ada@example.com", "Ada").Subject("Welcome").Html("<p>hi</p>");
@@ -84,7 +84,7 @@ public sealed partial class MailProcessorTests : global::Rask.Core.RaskMarkup
         await harness.Processor.StartAsync(CancellationToken.None);
         try
         {
-            await harness.Queue.Send(Mail.Message.To("ada@example.com").Subject("Hi").Body(GreetingEmail.Name("Ada")), TestContext.Current.CancellationToken);
+            await harness.Queue.Send(Mail.Message.To("ada@example.com").Subject("Hi").Body(Markup.GreetingEmail.Name("Ada")), TestContext.Current.CancellationToken);
             await harness.WaitUntilAsync(async () => harness.Sender.Sent.Count == 1);
 
             var sent = Assert.Single(harness.Sender.Sent);

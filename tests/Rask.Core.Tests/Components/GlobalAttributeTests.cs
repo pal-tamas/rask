@@ -1,11 +1,13 @@
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     The global attributes every element carries (#693). Before these landed, everything MDN lists as
 ///     global beyond id/class/style/title/data-*/role/tabindex/aria-*/draggable was unreachable — not
 ///     verbose, impossible, because there was no escape hatch either.
 /// </summary>
-public partial class GlobalAttributeTests : global::Rask.Core.RaskMarkup
+public partial class GlobalAttributeTests
 {
     [Fact]
     public void Lang_marks_a_run_of_text_in_another_language() =>

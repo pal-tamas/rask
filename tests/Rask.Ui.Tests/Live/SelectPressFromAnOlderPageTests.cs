@@ -8,6 +8,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A reader ahead of the line: the rows of an open list are pressed before the page has answered. Every
 ///     press is read from the page as loaded, and each one the page hears is a render of the list — so the last
@@ -20,7 +22,7 @@ namespace Rask.UiTests.Live;
 ///     out, so no two renders made the same one: the third render in flight forgot the first, and the press ran
 ///     nothing.
 /// </remarks>
-public sealed partial class SelectPressFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class SelectPressFromAnOlderPageTests
 {
     private static readonly string[] Pistols = ["Glock", "Beretta", "Walther"];
 

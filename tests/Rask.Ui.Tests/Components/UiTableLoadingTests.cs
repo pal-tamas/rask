@@ -2,12 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Table.Loading(…)</c>: a table whose page loads its rows into a field of its own draws them as
 ///     <c>Ui.Table.Of(query)</c> draws a query's — skeleton rows while they are on their way, a row saying there is
 ///     nothing when there are none.
 /// </summary>
-public sealed partial class UiTableLoadingTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiTableLoadingTests
 {
     [Fact]
     public void Rows_on_their_way_show_the_headings_and_a_skeleton_row_per_row_of_the_page()

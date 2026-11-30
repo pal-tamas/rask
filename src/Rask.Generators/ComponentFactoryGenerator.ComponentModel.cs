@@ -302,14 +302,6 @@ public sealed partial class ComponentFactoryGenerator
     private static bool DeclaresRaskMarkup(INamedTypeSymbol symbol) =>
         string.Equals(symbol.BaseType?.OriginalDefinition.ToDisplayString(), RaskMarkupFullName, StringComparison.Ordinal);
 
-    // The attribute form of the same opt-in, for a type that cannot spend its base slot. Direct by
-    // construction and not merely by policy: GetAttributes() returns what was written on THIS type's
-    // declarations, never what a base carries — so the contagion the base-class form had to rule out by
-    // hand cannot arise here at all.
-    private static bool HasRaskMarkupAttribute(INamedTypeSymbol symbol) =>
-        symbol.GetAttributes().Any(static attribute => string.Equals(
-            attribute.AttributeClass?.ToDisplayString(), RaskMarkupAttributeFullName, StringComparison.Ordinal));
-
     // Does this level of a component's inheritance chain belong to the SHARED builder surface — the
     // props emitted once as constrained generic extensions (GetSetterHost) instead of per component?
     // That is exactly Rask.Core's Element/Component chain, which GetSetterHost walks from Element up to
@@ -591,6 +583,13 @@ public sealed partial class ComponentFactoryGenerator
         Compilation compilation)
     {
         var (declaredAt, hasInitializer, initializerDefault) = ReadDeclaration(prop, compilation);
+
+        // `[RouteParam] public Loader Loader { get; set; }`: the router fills it, so it is the optional step a
+        // `= null!` used to declare (RASK199 deletes that line) — never a required one.
+        if (!hasInitializer && ComponentFilledProperty.IsRouterFilled(prop))
+        {
+            (hasInitializer, initializerDefault) = (true, "null!");
+        }
 
         // A non-nullable `Callback` counts: its default is an unset slot, so it is optional rather
         // than a required step (see CallbackCarrier).

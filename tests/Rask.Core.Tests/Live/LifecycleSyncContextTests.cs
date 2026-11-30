@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LifecycleSyncContextTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LifecycleSyncContextTests
 {
     [Fact]
     public void A_send_executes_inline()

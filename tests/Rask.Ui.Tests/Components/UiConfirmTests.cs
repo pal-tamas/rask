@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Confirm</c>: the dialog an action's <c>.Confirm("…")</c> asks in, as markup the runtime opens.
 /// </summary>
@@ -11,7 +13,7 @@ namespace Rask.UiTests.Components;
 ///     <c>Rask.Server.E2E.Tests</c>. These hold what that needs from the render: a closed <c>Ui.Modal</c> drawn as
 ///     <c>Ui.ConfirmLeave</c> is, the parts the runtime looks for, and the labels.
 /// </remarks>
-public partial class UiConfirmTests : global::Rask.Core.RaskMarkup
+public partial class UiConfirmTests
 {
     [Fact]
     public void It_is_a_modal_dialog_rendered_closed_for_the_browser_to_open()

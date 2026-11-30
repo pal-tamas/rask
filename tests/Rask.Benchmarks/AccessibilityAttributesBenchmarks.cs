@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Renders trees where every leaf carries Aria (a dictionary bag), Role, and TabIndex. Isolates
 // the a11y attribute path in Element.WriteAttributes: foreach over the IReadOnlyDictionary
 // interface boxed an enumerator per Aria-bearing element, and TabIndex.ToString() allocated a
@@ -12,13 +14,13 @@ namespace Rask.Benchmarks;
 // The Typed* trees say the same thing with the typed Aria* steps (AriaLabel, AriaSelected, AriaHidden): a boolean is
 // stored as the literal it renders as, so beside the bag trees they show what the typed store costs per element.
 [MemoryDiagnoser]
-public partial class AccessibilityAttributesBenchmarks : global::Rask.Core.RaskMarkup
+public partial class AccessibilityAttributesBenchmarks
 {
-    private Component _large = null!;
-    private Component _medium = null!;
-    private Component _small = null!;
-    private Component _typedLarge = null!;
-    private Component _typedSmall = null!;
+    private Component _large;
+    private Component _medium;
+    private Component _small;
+    private Component _typedLarge;
+    private Component _typedSmall;
 
     [GlobalSetup]
     public void Setup()

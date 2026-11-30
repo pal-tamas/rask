@@ -3,6 +3,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What the PAGE holds of an open menu, driven through the real handlers: that it is open, and what its
 ///     checkable rows write.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     (<c>data-rask-menu-cursor</c>). That is held in a real browser, against what Flux UI's live dropdown
 ///     did, by <c>UiMenuHookTests</c> on a live Server page and by the site's suite in WebAssembly.
 /// </remarks>
-public partial class UiDropdownInteractionTests : global::Rask.Core.RaskMarkup
+public partial class UiDropdownInteractionTests
 {
     private sealed class View
     {

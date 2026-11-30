@@ -4,12 +4,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Covers the handler-dispatch switch `default:` arm in Component.TryInvokeHandlerAsync — the path
 // taken by a delegate whose signature isn't in the fast-path list (realistically a drag handler
 // assigned through the untyped Element.OnDrag* `Delegate?` slot, e.g. a method group typed
 // Func<Task<T>>). The arm must await a returned awaitable so faults route to the ErrorBoundary
 // and post-await state changes still render — not fire-and-forget it.
-public partial class DefaultHandlerAsyncTests : global::Rask.Core.RaskMarkup
+public partial class DefaultHandlerAsyncTests
 {
     [Fact]
     public async Task An_unmatched_async_signature_is_awaited_before_the_dispatch_returns()

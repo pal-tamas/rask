@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // The diff boundary, which is the load-bearing rule for a component whose subtree a script draws (a kit
 // component's editor or calendar engine): everything below an opaque element belongs to that script, and
 // Rask must never patch into it. Two writers on one subtree does not throw; it corrupts on the next parent re-render, so these
@@ -12,7 +14,7 @@ namespace Rask.Core.Tests.Live;
 //
 // Deliberately written against a bare Component that overrides OpaqueSubtree rather than against a
 // real kit component: the rule belongs to the render engine, and it should hold for anything that claims it.
-public partial class OpaqueSubtreeTests : global::Rask.Core.RaskMarkup
+public partial class OpaqueSubtreeTests
 {
     [Fact]
     public void Serializing_an_opaque_component_writes_the_marker_attribute()

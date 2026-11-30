@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // The framework invariant behind ShowcaseLayout's route.Changed subscription (issue #420).
 //
 // A component that derives its UI from external state it does NOT own — a constructor-injected service read
@@ -15,7 +17,7 @@ namespace Rask.Core.Tests.Live;
 // exactly what StateHasChanged produces during a diff. That is *why* the component must subscribe to the
 // source's Changed event (`route.Changed += StateHasChanged`): without it, an external change that nothing
 // else touches is served stale from the cache. This test pins both halves.
-public partial class ExternalStateInvalidationTests : global::Rask.Core.RaskMarkup
+public partial class ExternalStateInvalidationTests
 {
     // Stand-in for RouteState: state the component reads but the cache doesn't track.
     private sealed class ExternalSource

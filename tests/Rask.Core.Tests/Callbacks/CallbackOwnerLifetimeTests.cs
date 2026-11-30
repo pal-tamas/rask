@@ -6,10 +6,12 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Callbacks;
 
+using static Rask.Core.Tests.Markup;
+
 // A callback is the code of the component that WROTE it, reached through another one. While it runs — its
 // synchronous part and every continuation — the calls that take no token are cancelled with its writer,
 // whoever invoked it: a page's OnSaved closes the editor that raised it, and then reloads.
-public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskMarkup
+public sealed partial class CallbackOwnerLifetimeTests
 {
     [Theory]
     [InlineData(OwnedShape.Async)]
@@ -176,7 +178,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public void A_synchronous_callback_that_throws_hands_the_invokers_token_back()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         var callback = AutoCallback.Wrap((Action)owner.Fail)!;
         using var invoker = new CancellationTokenSource();
         using var work = Ambient.Enter(invoker.Token);
@@ -190,7 +192,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public async Task An_asynchronous_callback_hands_the_invokers_token_back_while_it_is_still_running()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         var callback = AutoCallback.Wrap((Func<Task>)owner.Wait)!;
         using var invoker = new CancellationTokenSource();
         using var work = Ambient.Enter(invoker.Token);
@@ -208,7 +210,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public async Task An_asynchronous_callback_that_is_cancelled_hands_the_invokers_token_back()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         var callback = AutoCallback.Wrap((Func<Task>)owner.Cancelled)!;
         using var invoker = new CancellationTokenSource();
         using var work = Ambient.Enter(invoker.Token);
@@ -222,7 +224,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public async Task Every_shape_of_callback_runs_under_its_writers_lifetime()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         using var invoker = new CancellationTokenSource();
         using var work = Ambient.Enter(invoker.Token);
         Func<Task>[] shapes =
@@ -260,7 +262,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public void A_callback_raised_under_its_writers_lifetime_allocates_nothing()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         var callback = AutoCallback.Wrap((Action)owner.Bump)!;
         using var work = Ambient.Enter(owner.LifetimeTokenInternal);
         callback();
@@ -280,7 +282,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
     [Fact]
     public void A_callback_of_a_writer_that_left_the_page_sees_a_cancelled_token()
     {
-        var owner = OwnedCounter;
+        var owner = Markup.OwnedCounter;
         var callback = AutoCallback.Wrap((Action)owner.Bump)!;
         var shown = true;
         var root = new StubComponent(() => shown ? owner : Span["gone"]);
@@ -306,7 +308,7 @@ public sealed partial class CallbackOwnerLifetimeTests : global::Rask.Core.RaskM
             Probe = new OwnedProbe(shape, wrapCancellation, failReads);
             _services = new ServiceCollection().AddSingleton(Probe).BuildServiceProvider();
             _view = new StubComponent(() =>
-                ErrorBoundary.Fallback((_, _) => Span["boundary-tripped"])[_gone ? Span["gone"] : OwnedPage])
+                ErrorBoundary.Fallback((_, _) => Span["boundary-tripped"])[_gone ? Span["gone"] : Markup.OwnedPage])
             {
                 RenderHandle = this,
             };

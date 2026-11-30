@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list filtered, sorted and paged in its address, showing where it stands, and a way to one of its records.</summary>
 [Route("/ui-list-routes/parcels")]
 public sealed partial class ListRoutesParcelsPage(RouteState route) : Component
@@ -35,7 +37,7 @@ public sealed partial class ListRoutesParcelPage : Component
 }
 
 /// <summary><see cref="UiListRoutes.AsLeft" />: the way back to a list, as the reader left it, for the app's own code.</summary>
-public partial class UiListRoutesTests : RaskMarkup
+public partial class UiListRoutesTests
 {
     [Fact]
     public async Task A_link_back_to_the_list_keeps_its_filters_sort_and_page()
