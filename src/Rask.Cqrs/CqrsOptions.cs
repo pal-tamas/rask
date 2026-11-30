@@ -33,7 +33,7 @@ public sealed class CqrsOptions
     ///     <see langword="true" /> by default.
     ///     <para>
     ///         An app hosted by the <c>Rask</c> package says this as
-    ///         <c>app.Configure(c =&gt; c.Validation.Off())</c>, which sets this.
+    ///         <c>Rask:Cqrs:ValidateRequests=false</c>.
     ///     </para>
     /// </summary>
     public bool ValidateRequests { get; set; } = true;

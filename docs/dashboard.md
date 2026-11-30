@@ -4,11 +4,10 @@ Every DB-backed pillar keeps its state in a table in your application's own data
 `Rask.Dashboard` possible: one package reference and one line mounts an operator dashboard at `/_rask` over
 the outbox, background jobs, queued mail, cache and stored files — no exporter, no second datastore, no agent.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Ops.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database: there
+> is no `c.Ops.Off()`. Its **System** page lists every battery with a **Batteries** card — *configured*, or *not
+> configured* and the setting it waits on (an SMTP server, a bucket's keys, a VAPID pair) — so a fresh clone that starts
+> is never mistaken for one that is set up.
 
 ```csharp
 builder.Services.AddRaskDashboard<AppDbContext>();
@@ -18,7 +17,7 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
 ```
 
-`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is on by default (`rask new --no-ops` leaves it out).
+`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is always on in a scaffolded app.
 
 ## Where it can run
 
@@ -39,7 +38,7 @@ app.MapRask<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-r
 app.MapRaskSpa();                                     // the app, everywhere else
 ```
 
-`rask new` turns all of it on for a server app (`--no-ops` leaves it out), including the database the panels read. A wasm-hosted
+`rask new` turns all of it on for a server app, including the database the panels read. A wasm-hosted
 app gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
 browser app's fallback after it; the lines above are the same thing by hand.
 

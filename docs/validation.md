@@ -11,10 +11,12 @@ run, the indicator while one is pending and the message under its field — is
 nothing written on it.
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. The
-> automatic validators are **on**; an app that writes its rules inline and wants only those says so:
+> automatic validators are **always on** in a `RaskApp` (there is no `c.Validation.Off()`); a form that wants only its
+> inline rules says so with `Form.Model(m).AutoValidate(false)`, and `RaskValidation.AutoValidate = false` turns the
+> form pass off for every form on any host:
 >
 > ```csharp
-> app.Configure(c => c.Validation.Off());   // or RaskValidation.AutoValidate = false; on any host
+> Form.Model(_model).AutoValidate(false)[ … ]   // this form only
 > ```
 >
 > Inline `.Validate(…)` rules keep running either way, and so do the two kinds a data layer registers for
@@ -240,12 +242,10 @@ A host assembled by hand, without `RaskApp`, adds the services half itself:
 builder.Services.AddRaskApiValidation();
 ```
 
-### What turning it off does, and does not do
+### What it leaves to ASP.NET
 
-`app.Configure(c => c.Validation.Off())` stops the Rask pass everywhere, endpoints included: the
-discovered `AbstractValidator<T>` no longer runs on a controller action or a minimal API.
-
-It deliberately leaves **ASP.NET's own** behaviour alone. `AddRaskApi` registers
+The Rask pass runs on every seam, endpoints included: the discovered `AbstractValidator<T>` runs on a controller action
+and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. `AddRaskApi` registers
 `AddMvcCore().AddDataAnnotations()`, so a controller's `[Required]` and `[Range]` are still enforced by
 `ModelState` exactly as in any ASP.NET app — dropping that would silently start accepting bodies the
 endpoint used to reject, which is worse than a heavier registration. For a controller, then, what

@@ -4,9 +4,10 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Tests;
 
 /// <summary>
-/// What each battery flag puts in the scaffolded project. RaskApp wires every battery itself — the
-/// registrations, their tables and the pipeline are tested in Rask.Server.Tests — so a battery the app does
-/// without is one <c>c.X.Off()</c> line in Program.cs, and the pages and settings are what is left here.
+/// What the batteries put in the scaffolded project. RaskApp wires every battery itself — the registrations, their
+/// tables and the pipeline are tested in Rask.Server.Tests — and every server battery is always on, so the database
+/// (<c>--no-data</c>, one <c>c.Data.Off()</c> line in Program.cs) is the only one a scaffold can leave out, and the
+/// pages and settings are what is left here.
 /// </summary>
 public sealed class ServerBatteryScaffoldTests
 {
@@ -28,24 +29,6 @@ public sealed class ServerBatteryScaffoldTests
                 f => Path.GetRelativePath(Root, f.Path).Replace('\\', '/'),
                 f => f.Content,
                 StringComparer.Ordinal);
-
-    // Every flag, so each row can take exactly one battery away from a full app.
-    private static readonly string[] Every =
-    [
-        "data", "cqrs", "mail", "cache", "storage", "push", "pwa", "snapshots", "logs", "ops",
-    ];
-
-    // The batteries nothing else depends on, with the name Program.cs switches them off by.
-    public static TheoryData<string, string> Leaves => new()
-    {
-        { "mail", "Mail" },
-        { "cache", "Cache" },
-        { "storage", "Storage" },
-        { "snapshots", "Snapshots" },
-        { "ops", "Ops" },
-        { "logs", "Logs" },
-        { "push", "Push" },
-    };
 
     public static TheoryData<string> AuthPages =>
     [
@@ -144,31 +127,37 @@ public sealed class ServerBatteryScaffoldTests
         Assert.DoesNotContain(Generate().Keys, k => k.StartsWith("Features/Auth/", StringComparison.Ordinal));
     }
 
-    [Theory]
-    [MemberData(nameof(Leaves))]
-    public void A_battery_turned_off_is_one_line_in_Program_cs(string flag, string battery)
+    [Fact]
+    public void An_app_with_the_database_has_no_off_switch_in_Program_cs()
     {
-        var without = Every.Where(f => f != flag).ToArray();
+        var files = Generate("data");
 
-        var off = Generate(without)["Program.cs"];
-        var on = Generate(Every)["Program.cs"];
+        var program = files["Program.cs"];
 
-        Assert.Contains($"app.Configure(c => c.{battery}.Off());", off, StringComparison.Ordinal);
-        Assert.DoesNotContain($"c.{battery}.Off();", on, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Off()", program, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("data")]
-    [InlineData("mail")]
-    [InlineData("cache")]
-    public void Every_app_with_a_database_gets_a_User_of_its_own(string flag)
+    [Fact]
+    public void An_app_without_the_database_switches_off_only_the_database()
+    {
+        var files = Generate();
+
+        var program = files["Program.cs"];
+
+        Assert.Contains("app.Configure(c => c.Data.Off());", program, StringComparison.Ordinal);
+        Assert.Equal(1, program.Split(".Off()").Length - 1);
+    }
+
+    [Fact]
+    public void Every_app_with_a_database_gets_a_User_of_its_own()
     {
         // Rask ships no user type. A generator wires the accounts to whichever Authenticatable the app
         // declares, so the app has to declare one — and retrofitting it later is a migration, which is why it
         // is here from the first commit.
-        var files = Generate(flag);
+        var files = Generate("data");
 
         var user = files["Features/Shared/User.cs"];
+
         Assert.Contains("public sealed class User : Authenticatable<UserId>", user, StringComparison.Ordinal);
         Assert.Contains("public readonly partial record struct UserId(Guid Value);", user, StringComparison.Ordinal);
         Assert.DoesNotContain("Microsoft.AspNetCore.Identity", user, StringComparison.Ordinal);
@@ -187,10 +176,10 @@ public sealed class ServerBatteryScaffoldTests
     }
 
     [Fact]
-    public void Push_keeps_the_pwa_it_needs_on()
+    public void Web_push_and_the_pwa_it_needs_are_always_on_in_a_server_app()
     {
-        // --push implies --pwa: subscribing needs the service worker the PWA registration installs.
-        var files = Generate("push");
+        // Subscribing needs the service worker the PWA registration installs, and both are batteries, so both are on.
+        var files = Generate();
 
         var program = files["Program.cs"];
 
@@ -204,7 +193,7 @@ public sealed class ServerBatteryScaffoldTests
     {
         // The context and the push endpoints are RaskApp's now (RaskAppDbContext, /_rask/push), so an app
         // with every battery on has one line of Program.cs and neither file.
-        var files = Generate([.. Every, "docker"]);
+        var files = Generate("data", "docker");
 
         var program = files["Program.cs"];
 
@@ -224,7 +213,7 @@ public sealed class ServerBatteryScaffoldTests
         // Rask:ConnectionStrings:Logs, not :App — a store that shared the application's connection string would
         // put a high-frequency writer back on the very file this design exists to keep it off. `rask deploy`
         // sets this to a path on the mounted volume.
-        var files = Generate("logs");
+        var files = Generate();
 
         var settings = files["appsettings.json"];
 
@@ -238,7 +227,7 @@ public sealed class ServerBatteryScaffoldTests
     [Fact]
     public void Every_battery_setting_lands_in_appsettings_and_the_file_still_loads()
     {
-        var files = GenerateHosted("cqrs", "data", "mail", "snapshots", "logs", "push", "pwa");
+        var files = GenerateHosted("data", "pwa");
         var settings = files["appsettings.json"];
 
         var options = new System.Text.Json.JsonDocumentOptions
@@ -277,7 +266,7 @@ public sealed class ServerBatteryScaffoldTests
     }
 
     [Fact]
-    public void A_battery_that_is_off_leaves_no_section_behind()
+    public void Without_the_database_its_batteries_leave_no_section_behind()
     {
         var settings = Generate()["appsettings.json"];
 
@@ -289,18 +278,17 @@ public sealed class ServerBatteryScaffoldTests
     }
 
     /// <summary>
-    /// The one battery that does not drag the database in behind it. An app with no EF Core and no
-    /// migrations can still keep its log — and if this regressed, <c>--logs</c> would silently turn on a
-    /// whole data layer nobody asked for.
+    /// The log store keeps a file of its own, so an app with no EF Core and no migrations still keeps its log, and
+    /// the log store stays on when the database goes.
     /// </summary>
     [Fact]
     public void The_log_store_does_not_imply_a_database()
     {
-        var files = Generate("logs");
+        var files = Generate();
 
         var program = files["Program.cs"];
 
-        Assert.Contains("c.Data.Off();", program, StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Data.Off());", program, StringComparison.Ordinal);
         Assert.DoesNotContain("c.Logs.Off()", program, StringComparison.Ordinal);
     }
 
@@ -314,7 +302,7 @@ public sealed class ServerBatteryScaffoldTests
     public void The_next_steps_no_longer_tell_you_to_migrate_before_the_first_run()
     {
         var next = ProjectGenerator.GenerateServer(
-            Root, "App", BatterySelection.BatteriesOf(["mail"]), Version).Notes ?? "";
+            Root, "App", BatterySelection.BatteriesOf(["data"]), Version).Notes ?? "";
 
         Assert.DoesNotContain("rask db add Init", next, StringComparison.Ordinal);
         Assert.DoesNotContain("exit on a missing table", next, StringComparison.Ordinal);
@@ -326,7 +314,7 @@ public sealed class ServerBatteryScaffoldTests
         // What the reader is told to do first is what they will do. Pointing them at a DbSet teaches the
         // one workflow this data layer exists to remove.
         var next = ProjectGenerator.GenerateServer(
-            Root, "App", BatterySelection.BatteriesOf(["mail"]), Version).Notes ?? "";
+            Root, "App", BatterySelection.BatteriesOf(["data"]), Version).Notes ?? "";
 
         Assert.Contains("Aggregate<ProductId>, IHasTimestamps, IVersioned, IHasForm, IDeletable", next, StringComparison.Ordinal);
         Assert.DoesNotContain("Add a DbSet", next, StringComparison.Ordinal);

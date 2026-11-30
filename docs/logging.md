@@ -9,11 +9,9 @@ hosted log service. It registers a standard **`ILoggerProvider`**, so it capture
 through a bounded channel that never blocks the caller, and writes them in batches on a background service.
 Retention is enforced by **age** and by **row count**.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Logs.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on**: there is no `c.Logs.Off()`. It keeps
+> **30 days and at most 100,000 entries** by default (`Rask:Logs:Retention`, `Rask:Logs:MaxRows`, or
+> `c.Logs.Configure(o => …)`).
 
 ## Why a log store at all
 
@@ -47,7 +45,7 @@ That is the whole setup. The store opens `Rask:ConnectionStrings:Logs`, and a mi
 the key to set. The schema is created on first use, so **there is no migration to add** — unlike the other
 database-backed pillars, this one doesn't touch your `DbContext`.
 
-`rask new MyApp` scaffolds that connection string, and `RaskApp` registers the store — it is on by default (`--no-logs` leaves it out).
+`rask new MyApp` scaffolds that connection string, and `RaskApp` registers the store — it is always on in a scaffolded app.
 
 ### On PostgreSQL or SQL Server
 

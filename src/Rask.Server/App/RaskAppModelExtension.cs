@@ -5,18 +5,15 @@ using Rask.Data;
 
 namespace Rask;
 
-/// <summary>Carries which batteries are on into <see cref="RaskAppDbContext" />, through its options.</summary>
-internal sealed class BatteryTablesExtension(BatteryTables tables) : IDbContextOptionsExtension
+/// <summary>
+/// What every context <c>UseRaskDatabase</c> builds carries, so they all share one set of EF Core's internal services:
+/// <see cref="RaskAppDbContext" />'s model cache key and Rask's migrations differ.
+/// </summary>
+internal sealed class RaskAppModelExtension : IDbContextOptionsExtension
 {
     private DbContextOptionsExtensionInfo? _info;
 
-    internal BatteryTables Tables { get; } = tables;
-
     public DbContextOptionsExtensionInfo Info => _info ??= new ExtensionInfo(this);
-
-    /// <summary>The batteries <paramref name="options" /> says are on: every one, when it says nothing.</summary>
-    internal static BatteryTables Of(DbContextOptions options) =>
-        options.FindExtension<BatteryTablesExtension>()?.Tables ?? BatteryTables.All;
 
     // Added, not tried: the provider registers EF Core's own key factory first, and the last registration wins.
     public void ApplyServices(IServiceCollection services)
@@ -32,19 +29,19 @@ internal sealed class BatteryTablesExtension(BatteryTables tables) : IDbContextO
     {
     }
 
-    private sealed class ExtensionInfo(BatteryTablesExtension extension) : DbContextOptionsExtensionInfo(extension)
+    private sealed class ExtensionInfo(RaskAppModelExtension extension) : DbContextOptionsExtensionInfo(extension)
     {
         public override bool IsDatabaseProvider => false;
 
-        public override string LogFragment => $"with battery tables {extension.Tables} ";
+        public override string LogFragment => "with Rask's app model ";
 
-        // What it registers is the same for every switch, so they all share one internal service provider; the model is
+        // What it registers is the same for every context, so they all share one internal service provider; the model is
         // told apart by RaskAppModelCacheKeyFactory instead.
         public override int GetServiceProviderHashCode() => 0;
 
         public override bool ShouldUseSameServiceProvider(DbContextOptionsExtensionInfo other) => other is ExtensionInfo;
 
         public override void PopulateDebugInfo(IDictionary<string, string> debugInfo) =>
-            debugInfo["Rask:BatteryTables"] = extension.Tables.ToString();
+            debugInfo["Rask:AppModel"] = "1";
     }
 }

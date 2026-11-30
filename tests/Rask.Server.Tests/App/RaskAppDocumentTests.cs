@@ -41,20 +41,6 @@ public sealed class RaskAppDocumentTests
     }
 
     [Fact]
-    public async Task Turning_the_kit_off_keeps_the_charset_and_drops_the_kit()
-    {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"))
-            .Configure(c => c.Ui.Off())
-            .Build<MinimalApp>();
-
-        var html = await PageAsync(app);
-
-        Assert.DoesNotContain("data-rask-appearance", html, StringComparison.Ordinal);
-        Assert.DoesNotContain(UiStylesheet.Href(), html, StringComparison.Ordinal);
-        Assert.Contains("charset=\"utf-8\"", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task A_hand_wired_host_keeps_the_document_its_App_writes()
     {
         var builder = WebApplication.CreateBuilder();

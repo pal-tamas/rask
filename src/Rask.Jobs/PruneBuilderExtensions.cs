@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
 
@@ -95,6 +96,82 @@ public static class PruneBuilderExtensions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, MaxBatchSize);
 
         return Declare(builder, new PruneDeclaration<T>(builder.Metadata.Name, which, keep, batchSize));
+    }
+
+    /// <summary>
+    ///     Deletes, on the schedule the next step names, every row <paramref name="which" /> matches given the rows of
+    ///     <typeparamref name="TOther" /> — an orphan whose parent is gone:
+    ///     <c>b.Prune&lt;Passkey, User&gt;((p, users) =&gt; !users.Any(u =&gt; u.Id == p.UserId))</c>.
+    /// </summary>
+    /// <typeparam name="T">The aggregate whose rows are pruned.</typeparam>
+    /// <typeparam name="TOther">The aggregate the predicate reads, as a query it can join or test with <c>Any</c>.</typeparam>
+    /// <param name="builder">The aggregate's builder, in its <c>Configure</c>.</param>
+    /// <param name="which">
+    ///     Which rows, given every <typeparamref name="TOther" /> row: translated with them to one statement on every run,
+    ///     on the context the batch runs on. It sees every tenant's rows.
+    /// </param>
+    /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>
+    /// <returns>
+    ///     The schedule's steps, as for <see cref="Prune{T}(EntityTypeBuilder{T}, Expression{Func{T, bool}}, int)" />: daily
+    ///     at 03:00 without one.
+    /// </returns>
+    /// <remarks>The same job, across the same tenants, refused at boot for the same rules, as the prune of one table.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is outside 1 to 100 000.</exception>
+    public static RecurringJob Prune<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, [DynamicallyAccessedMembers(DataTrimming.Entity)] TOther>(
+        this EntityTypeBuilder<T> builder, Expression<Func<T, IQueryable<TOther>, bool>> which, int batchSize = DefaultBatchSize)
+        where T : class, IAggregate
+        where TOther : class
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(which);
+        ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, MaxBatchSize);
+
+        return Declare(builder, new PruneDeclaration<T>(
+            builder.Metadata.Name, (context, _) => Task.FromResult(Among(which, context.Set<TOther>())), batchSize));
+    }
+
+    /// <summary>
+    ///     Deletes, on the schedule the next step names, every row the predicate <paramref name="which" /> works out before
+    ///     each batch matches — for a rule one statement cannot say, such as which rows' parent is gone when the parent's key
+    ///     is stored another way than the reference to it: <c>b.Prune(async (db, ct) =&gt; …)</c>.
+    /// </summary>
+    /// <typeparam name="T">The aggregate whose rows are pruned.</typeparam>
+    /// <param name="builder">The aggregate's builder, in its <c>Configure</c>.</param>
+    /// <param name="which">
+    ///     Reads what it needs through the batch's own context — in its transaction, across every tenant — and answers the
+    ///     predicate that batch deletes by. Called again before every batch.
+    /// </param>
+    /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>
+    /// <returns>The schedule's steps: daily at 03:00 without one.</returns>
+    /// <remarks>The same job, across the same tenants, refused at boot for the same rules, as the prune of one predicate.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is outside 1 to 100 000.</exception>
+    public static RecurringJob Prune<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+        this EntityTypeBuilder<T> builder,
+        Func<DbContext, CancellationToken, Task<Expression<Func<T, bool>>>> which,
+        int batchSize = DefaultBatchSize)
+        where T : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(which);
+        ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, MaxBatchSize);
+
+        return Declare(builder, new PruneDeclaration<T>(builder.Metadata.Name, which, batchSize));
+    }
+
+    // The other rows in place of the predicate's second parameter, read through a closure as a captured query is, so EF
+    // inlines the query root into the one statement.
+    private static Expression<Func<T, bool>> Among<T, TOther>(Expression<Func<T, IQueryable<TOther>, bool>> which, IQueryable<TOther> rows)
+    {
+        Expression<Func<IQueryable<TOther>>> captured = () => rows;
+        var body = new Replacing(which.Parameters[1], captured.Body).Visit(which.Body);
+        return Expression.Lambda<Func<T, bool>>(body, which.Parameters[0]);
+    }
+
+    private sealed class Replacing(ParameterExpression parameter, Expression value) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == parameter ? value : node;
     }
 
     // Rask's conventions move it onto the built model, where the job reads it, and off a migration's snapshot.

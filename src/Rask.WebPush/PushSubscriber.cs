@@ -13,7 +13,9 @@ namespace Rask.WebPush;
 /// A browser holds one subscription per service-worker registration and a person has several browsers, so
 /// <see cref="UserId" /> is a grouping, not a key — <c>Push.Send(message).To(userId)</c> reaches every device
 /// that signed in. The row is written by <see cref="Push.Subscribe" /> and the <c>/_rask/push/subscribe</c>
-/// endpoint, and removed when the push service says the subscription is gone (<see cref="WebPushResult.ShouldDelete" />).
+/// endpoint, marked <see cref="RefusedAt" /> when the push service says the subscription is gone
+/// (<see cref="WebPushResult.ShouldDelete" />), and deleted — refused or past <see cref="ExpiresAt" /> — by its own
+/// <c>b.Prune(…)</c>, <c>Prune:PushSubscriber</c>, daily at 03:00.
 /// </remarks>
 public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 {
@@ -35,6 +37,13 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
     /// <summary>When the push service will drop the subscription, when it said.</summary>
     public Timestamp? ExpiresAt { get; internal set; }
 
+    /// <summary>
+    /// When the push service refused this subscription (HTTP 404 or 410: the browser unsubscribed, or the app was
+    /// uninstalled), or <see langword="null" /> while it is live. A refused one is never sent to again, and
+    /// <c>Prune:PushSubscriber</c> deletes it; the browser subscribing again clears it.
+    /// </summary>
+    public Timestamp? RefusedAt { get; internal set; }
+
     /// <summary>The wire shape a sender encrypts for.</summary>
     public PushSubscription Subscription => new(Endpoint, P256dh, Auth);
 
@@ -51,6 +60,7 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
         P256dh = subscription.P256dh;
         Auth = subscription.Auth;
         UserId = userId;
+        RefusedAt = null;
         ExpiresAt = subscription.ExpirationTime is { } ms
             ? Timestamp.At(DateTimeOffset.UnixEpoch.AddMilliseconds(ms))
             : null;

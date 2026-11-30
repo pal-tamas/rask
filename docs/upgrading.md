@@ -14,7 +14,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 
 | Removed | Use instead |
 | --- | --- |
-| `rask new --auth` | Nothing: accounts are a battery like the rest, on by default. `rask new` refuses the flag by name; an app declines accounts with `app.Configure(c => c.Auth.Off())`. |
+| `rask new --auth` | Nothing: accounts are a battery like the rest, on by default. `rask new` refuses the flag by name; auth is always registered, and quiet in an app that declares no `User : Authenticatable`. |
 | `--data`, `--jobs`, `--all-batteries` and the other positive battery flags | Every battery is included; drop one with `--no-<battery>`. The old flags fail with a message naming the replacement instead of being accepted and disregarded. |
 | `OptInFlags` (#854) | Languages are configured in appsettings.json (`Rask:Cultures`, the first entry the default), never on the command line. |
 

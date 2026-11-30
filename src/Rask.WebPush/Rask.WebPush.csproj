@@ -39,9 +39,8 @@
   <!-- Source-linked, as every battery does: the boot-time "is this table mapped?" check, the sentence-shaped counts
        the fake answers with, and the one registration every server-side options type binds through. -->
   <ItemGroup>
+    <!-- Counting<T> comes from Rask.Jobs, which this references for its b.Prune(…): one public copy, not two. -->
     <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
-    <Compile Include="..\Rask.Batteries.Shared\Counting.cs" Link="Shared\Counting.cs"/>
-    <Compile Include="..\Rask.Batteries.Shared\CountingException.cs" Link="Shared\CountingException.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ClientNetwork.cs" Link="Shared\ClientNetwork.cs"/>
   </ItemGroup>
@@ -53,6 +52,8 @@
   <!-- The subscriber table is an Aggregate<TId>, which is what brings Rask.Data (and the tenant, the clock, Current). -->
   <ItemGroup>
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its refused and expired subscriptions are a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
   </ItemGroup>
 
   <ItemGroup>

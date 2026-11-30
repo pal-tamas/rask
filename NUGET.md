@@ -67,13 +67,13 @@ this app does *without*:
 ```csharp
 var app = RaskApp.Create(args);
 
-app.Configure(c => c.Mail.Off());   // this app sends no email
+app.Configure(c => c.Data.Off());   // this app keeps no database
 
 app.Run<App>();
 ```
 
 `rask new` writes it for you: `RaskApp.Create(args).Run<App>();` with every battery on, and the
-`Configure` line above when you scaffold with `--no-mail`. There is no `DbContext` to write either —
+`Configure` line above when you scaffold with `--no-data`. There is no `DbContext` to write either —
 `RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes the way a
 Rails or Laravel model does — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the
 row once and writes only what changed, refusing a row someone else changed or deleted since; showing a row reads the

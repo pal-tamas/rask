@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
     <Compile Include="..\Shared.DbCollection\SqliteFileGuard.cs" Link="SqliteFileGuard.cs"/>
+    <Compile Include="..\Shared.Prune\ServerProviders.cs" Link="ServerProviders.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -39,6 +40,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Prune:Passkey's question, translated on the server providers with no server there (PasskeyOrphansTests). -->
+    <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Auth.Api\Rask.Auth.Api.csproj"/>
     <!-- The migration a move to typed ids writes, compared on the store type that tells a Guid apart from text. -->
     <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>

@@ -15,10 +15,10 @@ never reaches JavaScript.
 > against **your own** credential store — an existing users table, an internal directory, anything that
 > can answer "is this password right" and hand back claims.
 >
-> **Turn the battery off first.** `Rask.Auth` owns the cookie scheme and configures it last, so with
-> the battery still on, the `AddCookie(...)` below is overwritten by `AuthOptions` and your cookie
-> name, expiry and login path quietly do not take. `app.Configure(c => c.Auth.Off())` — or dropping
-> the `AddRaskAuth` line — is what makes this page's wiring yours.
+> **Leave the accounts battery out first.** `Rask.Auth` owns the cookie scheme and configures it last, so with
+> accounts on, the `AddCookie(...)` below is overwritten by `AuthOptions` and your cookie
+> name, expiry and login path quietly do not take. Declaring no `User : Authenticatable` — or, on a hand-wired host,
+> dropping the `AddRaskAuth` line — is what makes this page's wiring yours.
 
 **A credential store (demo — swap for your real one):**
 

@@ -19,4 +19,7 @@ internal sealed class CacheModelCheck<TContext>(IDbContextFactory<TContext> cont
     protected override Type Entity => typeof(CacheEntry);
 
     protected override string MapCall => "AddRaskCache";
+
+    // Always on in a RaskApp: it needs nothing but the database.
+    protected override string Alternative => "";
 }

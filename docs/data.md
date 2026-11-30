@@ -1353,9 +1353,21 @@ migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as
 ```
 
 As the migration applies, Rask's SQL generator writes it as the `UPDATE` it is, in that fixed zone —
-`CAST(([At] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)` on SQL Server,
 `rask_moment_utc("At", 'Europe/Budapest')` on SQLite — inside the migration's transaction, with its history row, so it
-runs once and whole. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
+runs once and whole. On SQL Server the result is row for row what
+`CAST(([At] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)` gives, but `AT TIME ZONE`
+costs about a third of a millisecond of CPU a row (a 360,000-row column took five minutes), so it is asked once a DAY
+instead: for each wall day the column holds, how far SQL Server's own `AT TIME ZONE` moves its first instant (`00:00`)
+and its last (`23:59:59.9999999`). A day whose two agree
+is in one offset, and its rows move by it in one set-based `DATEADD`; a day whose two differ is a day the clocks change,
+and its rows go through `AT TIME ZONE` itself — so the hour shown twice is its first occurrence and the hour skipped
+moves forward, exactly as before, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
+applying machine's .NET zone data, so a historical year the two disagree on is rewritten as SQL Server reads it. A
+column of a million moments takes seconds rather than tens of minutes (the provider suite measures both forms on a
+million rows and writes the times to its output). It stays ONE statement in the migration's transaction, not batches:
+an open transaction keeps its log anyway, and a rewrite stopped half way could not be told from one not begun — so
+leave the log room for one row version per moment (roughly 100 bytes a row). The SQL is written as the migration
+APPLIES, from the zone in the step: a migration added by an older Rask gets the faster form without being added again. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
 UTC container write the same `UPDATE`s as the laptop that added it. An app that names a zone of its own
 (`c.TimeZone`, `AddRask(timeZone: …)`) other than the migration's is refused, naming both, rather than rewritten an
 hour off; a step added by an older Rask, which names no zone, is rewritten in the app's named zone and refused where
@@ -1837,7 +1849,9 @@ the pending migrations the way a start would (`OwnsSchema` included), runs their
 and exits — with `MigrateOnStart` on or off. `dotnet App.dll rask db pending` lists the migrations the database has not
 had, one a line, in the order they apply; one that rewrites what the rows hold (and so no older version of the app may
 run beside) ends in ` exclusive` — what [`rask deploy`](deployment.md#one-command-deploy--rask-deploy) asks a new image
-before it starts it.
+before it starts it. A host wired by hand answers them too (`AddRask()` or `AddRaskData(…).OwnsSchema(…)` puts them in
+front of its start): the command runs and the process exits with its code, before any hosted service, migration or
+the web server starts. An app with no migrations of its own (no database, or no `OwnsSchema`) has none pending.
 
 ### Rask's names: the next migration renames
 
@@ -1911,8 +1925,8 @@ On a hand-wired host, `.OwnsSchema()` with nothing in it just applies the pendin
 
 On a `RaskApp`, `c.Data.OwnsSchema(…)` says *how* the migrations apply and `MigrateOnStart` says *whether*: with
 `c.MigrateOnStart = false` or `Rask:Database:MigrateOnStart=false`, nothing is applied or taken over at start — the
-release step running `rask db update` owns the schema then. Beside `c.Data.Off()` (or `c.Cqrs.Off()`, which leaves the
-app without a database too) it refuses the start, naming both: there is no schema to own.
+release step running `rask db update` owns the schema then. Beside `c.Data.Off()` it refuses the start, naming
+both: there is no schema to own.
 
 ### Migrations with plain `dotnet ef`
 
@@ -1927,8 +1941,8 @@ dotnet ef database update
 How EF gets the context depends on whose it is:
 
 - **`RaskAppDbContext`** — an app with no context of its own. EF runs Program.cs up to `Build()` and takes the
-  context from the container. That is on purpose: its tables follow the batteries Program.cs switches on and off
-  (`c.Mail.Off()`), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
+  context from the container. That is on purpose: its tables follow what Program.cs says
+  (`c.Data.Off()`, the database provider), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
 - **A context of your own** — Rask generates an internal `IDesignTimeDbContextFactory<YourContext>` beside it, and EF
   uses that **without running Program.cs**. A host that cannot start on a developer's machine — a vault it reads, a
   database it migrates as it starts — still gets migrations.
@@ -2013,9 +2027,9 @@ provider-specific, so moving an existing app means generating its migrations aga
 
 Moving an existing app is more than the setting:
 
-- **A `RaskApp` whose `appsettings.json` has a `Rask:Snapshots` section** refuses to start on a server database — that
-  is a backup the app asked for and cannot have. Delete the section, or turn the battery off with
-  `app.Configure(c => c.Snapshots.Off())`. Delete `Rask:Litestream` too if it names a replica.
+- **Snapshots stop** on a server database — there is no SQLite file to copy — and the dashboard lists them as not
+  configured; back the database up with its own tools. A `Rask:Litestream` replica URL refuses the start there, so
+  delete it.
 - **A context of your own** follows the setting through `UseRaskDatabase(sp)`, and on a server database it also maps
   the log table — `modelBuilder.AddRaskLogging()` — because that is where `RaskApp` keeps the log. A context that
   does not is told the line at start.
@@ -2190,23 +2204,29 @@ rowid) to a Guid the app makes before the insert cannot be altered in place — 
 PostgreSQL has no cast from `bigint` to `uuid`, and SQLite's table rebuild would copy `1`, `2`, `3` in as ids. The
 battery marks such a table, and **the migration you add after upgrading rebuilds it** instead:
 
-1. **The guard.** While a row is still pending (a job, an outbox message or a queued mail not yet processed — dead
-   letters included), the migration fails with *"Rask cannot rebuild the key of …: rows with no ProcessedAt are still
-   waiting"* and changes nothing. Let the queue drain, retry or delete what the dashboard shows, then migrate again.
-2. **The kept rows set aside**, where the table keeps its history: each gets a deterministic version-7 id made from
-   what it holds — the Unix millisecond of its own time, version 7, then the old number as the last fifteen hex digits
-   (`xxxxxxxx-xxxx-7000-8iii-iiiiiiiiiiii`) — so the ids sort by that time, then by the old number, and every id made
-   afterwards sorts after them. They wait in a `<table>_rask_rebuild` table beside it. A table whose rows are pure
-   history keeps none: they are dropped with it.
+1. **The rows carried set aside.** A row still waiting (a job, an outbox message or a queued mail not yet processed —
+   claimed, scheduled for later, recurring or a dead letter) is always carried over, **without its claim**
+   (`ClaimToken`, `ClaimedUntil`): the migration is exclusive, so no instance of the old version holds it any more, and
+   the new version runs it again at once instead of waiting the claim out — a claimed row may have been part-way
+   through when the old version stopped, so a job or handler that can be cut must be safe to run twice, as it already
+   must be for a crash. The processed rows are carried too where the table keeps its history. Each gets a
+   deterministic version-7 id made from what it holds — the Unix millisecond of its own time, version 7, then the old
+   number as the last fifteen hex digits (`xxxxxxxx-xxxx-7000-8iii-iiiiiiiiiiii`) — so the ids sort by that time, then
+   by the old number, and every id made afterwards sorts after them. They wait in a `<table>_rask_rebuild` table
+   beside it. A migration added on a Rask from before 2026-11-30 still refuses while a row waits (*"Rask cannot
+   rebuild the key of …: rows with no ProcessedAt are still waiting"*): on a busy queue it never runs, so remove it
+   and add it again (`rask db remove` + `rask db add`) — it has not applied anywhere it was refused.
+2. **The guard**, only where no row can be carried (a table with no time to key one by): while a row waits the
+   migration fails and changes nothing.
 3. **The table dropped and created again** from the current model, with its indexes.
 4. **The kept rows written back**, and the scratch table dropped.
 
-| Table | Refused while | Kept | Why |
+| Table | Waiting rows | Processed rows | Why |
 | --- | --- | --- | --- |
-| `Job` | a job has no `ProcessedAt` (waiting, running, a dead letter) | processed jobs, ids from `CreatedAt` | the dashboard's history and the bell's recently ended work |
-| `QueuedMail` | a mail has no `ProcessedAt` | sent mail, ids from `CreatedAt` | the record of what was sent |
-| `OutboxMessage` | a message has no `ProcessedAt` | none | pure history — and no `DurableEvent.MessageId` a partner saw is handed out again |
-| `RaskLog` | never | none | old log lines are history; read what you need first |
+| `Job` | carried, ids from `CreatedAt`, claim released | kept, ids from `CreatedAt` | the dashboard's history and the bell's recently ended work |
+| `QueuedMail` | carried, ids from `CreatedAt`, claim released | kept, ids from `CreatedAt` | the record of what was sent |
+| `OutboxMessage` | carried, ids from `OccurredAt`, claim released | dropped | pure history — and no `DurableEvent.MessageId` a partner saw is handed out again |
+| `RaskLog` | — | dropped | old log lines are history; read what you need first |
 
 The SQLite **file** log store (`logs.db`) is not part of any migration, and it is keyed by a `Guid` too: a
 `WITHOUT ROWID` table whose primary key is the version-7 `Guid` made before the insert, with a `Sequence` column beside

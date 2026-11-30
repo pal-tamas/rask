@@ -35,13 +35,13 @@ public sealed class TemplateCatalogTests
     }
 
     [Fact]
-    public void Server_supports_cqrs_but_wasm_does_not()
+    public void Wasm_supports_pwa_but_the_server_does_not_because_its_pwa_is_a_battery()
     {
         TemplateCatalog.TryGet("server", out var server);
         TemplateCatalog.TryGet("wasm", out var wasm);
 
-        Assert.Contains("cqrs", server.SupportedFlags);
-        Assert.DoesNotContain("cqrs", wasm.SupportedFlags);
+        Assert.Contains("pwa", wasm.SupportedFlags);
+        Assert.DoesNotContain("pwa", server.SupportedFlags);
     }
 
     [Fact]

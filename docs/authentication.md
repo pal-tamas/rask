@@ -97,8 +97,9 @@ With nothing injected, the static `Auth` does the same from any handler, render 
 `await Auth.SignIn(c.Email, c.Password)`, `await Auth.SignOut()`. Outside any work in progress (a constructor, a
 background thread) it throws and says to inject `IAuth` there instead.
 
-To do without it, write `app.Configure(c => c.Auth.Off())` in `Program.cs` (a hand-wired host drops its
-`AddRaskAuth` line instead). Bringing your own store or an external provider
+It is always registered, and quiet in an app that declares no `User : Authenticatable`: no tables, no sign-in
+endpoints or pages, and nothing said at start — declaring the user type is what turns accounts on, so there is no
+`c.Auth.Off()` (a hand-wired host drops its `AddRaskAuth` line instead). Bringing your own store or an external provider
 (Keycloak/OIDC, an existing users table) is still supported: the pages, the guards and the
 `Authorize` component are written against `ClaimsPrincipal`, so they do not care where it came from.
 

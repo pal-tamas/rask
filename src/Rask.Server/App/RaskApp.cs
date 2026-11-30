@@ -34,8 +34,8 @@ namespace Rask;
 /// the same in every app, so it belongs here, and what is left is only what is true about yours.
 /// </para>
 /// <para>
-/// <b>Every battery is on.</b> Referencing this package is what turns them on; there is nothing to opt
-/// into. An app does without one by saying so:
+/// <b>Every battery is always on.</b> Referencing this package is what turns them on; there is nothing to opt
+/// into, and one whose external piece is not configured stays inert. An app configures the ones it wants differently:
 /// </para>
 /// <example>
 /// <code>
@@ -43,7 +43,6 @@ namespace Rask;
 ///
 /// app.Configure(c =>
 /// {
-///     c.Push.Off();                                            // no Web Push here
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
 /// });
 ///
@@ -180,7 +179,7 @@ public sealed partial class RaskApp
             services.TryAddSingleton(sp =>
             {
                 var stylesheet = sp.GetRequiredService<Rask.Server.Http.AppStylesheet>();
-                return RaskDocument.For(typeof(TApp).Assembly, _options.Ui.Enabled, _options.Toasts, () => stylesheet.Hash);
+                return RaskDocument.For(typeof(TApp).Assembly, kit: true, _options.Toasts, () => stylesheet.Hash);
             }));
 
         MapEndpoints<TApp>(app, pathBase);
@@ -230,7 +229,7 @@ public sealed partial class RaskApp
     internal WebApplication BuildServe()
     {
         // The browser app's, not this host's — see Serve.
-        _options.Pwa.Off();
+        _options.BrowserOwnsPwa = true;
 
         var app = BuildHost(services =>
         {
@@ -240,10 +239,7 @@ public sealed partial class RaskApp
 
             // After the batteries, which have already registered the mediator the way this app configured it —
             // AddRaskCqrs is idempotent, so this adds only the endpoint half.
-            if (_options.Cqrs.Enabled)
-            {
-                services.AddRaskCqrsServer();
-            }
+            services.AddRaskCqrsServer();
         });
 
         MapServeEndpoints(app);
@@ -289,7 +285,7 @@ public sealed partial class RaskApp
             timeZone: _options.TimeZone);
     }
 
-    private void BindAppServices(WebApplication app)
+    private static void BindAppServices(WebApplication app)
     {
         // Hand the model surface its factory, so `Product.Where(…)` works with nothing injected and
         // nothing configured. Conditional on a binding existing, which is
@@ -299,16 +295,6 @@ public sealed partial class RaskApp
             // Points BOTH halves: the aggregates at the app's context, and `Order.Where(…)` at the read
             // context registered beside it in RaskBatteryWiring.
             Db.Configure(app.Services);
-        }
-
-        // Auth is on, the database is there, and yet no account type was found — so nothing was wired and
-        // this app has no accounts. Said out loud because it is the one battery that cannot switch itself
-        // on: Rask ships no user class, so an app that declares none leaves the accounts with nothing to
-        // close over. Silence here would read exactly like a working auth battery until the first sign-in.
-        if (_options.Auth.Enabled && _options.Data.Enabled && !AuthUser.Exists
-            && app.Services.GetService<ILoggerFactory>()?.CreateLogger("Rask") is { } logger)
-        {
-            NoUserType(logger);
         }
     }
 
@@ -392,15 +378,11 @@ public sealed partial class RaskApp
 
         // The messages the browser app dispatches: GET and POST on one route, the verb carrying what IQuery and
         // ICommand already declare, so a command cannot be fired by a URL or a prefetch.
-        if (_options.Cqrs.Enabled)
-        {
-            app.MapRaskCqrs();
-        }
+        app.MapRaskCqrs();
 
         // Register, sign in, sign out and /me as JSON under /api/auth: the browser app has no server-rendered sign-in
         // page to post to, so these are its accounts. Only when the battery found a user type to wire.
-        if (_options.Auth.Enabled
-            && app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(AuthOptions)) == true)
+        if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(AuthOptions)) == true)
         {
             app.MapRaskAuth();
         }
@@ -418,10 +400,7 @@ public sealed partial class RaskApp
         // Controllers, and the 404 that keeps a wrong URL under the API prefix from being answered with
         // the app. Mapped for the same reason every other battery is wired here: an app that writes a
         // controller should not also have to know the line that makes it reachable.
-        if (_options.Api.Enabled)
-        {
-            app.MapRaskApi();
-        }
+        app.MapRaskApi();
 
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
@@ -433,10 +412,7 @@ public sealed partial class RaskApp
         {
             var group = app.MapGroup(string.Empty);
 
-            if (_options.Validation.Enabled)
-            {
-                group.RequireRaskValidation();
-            }
+            group.RequireRaskValidation();
 
             foreach (var map in _endpoints)
             {
@@ -445,33 +421,24 @@ public sealed partial class RaskApp
         }
     }
 
-    private void MapBatteryEndpoints(WebApplication app)
+    private static void MapBatteryEndpoints(WebApplication app)
     {
         // The routes that serve public files and the temporary links the app signs itself. After MapRask
         // (MapRaskMounts under Serve), which sets the path base they live under; routing precedence, not order,
         // is what keeps the literal /_rask/files prefix ahead of the catch-alls. Only when storage was actually wired — turning the
         // database off takes it with it.
-        if (_options.Storage.Enabled
-            && app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(Storage.IFiles)) == true)
+        if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(Storage.IFiles)) == true)
         {
             Storage.RaskStorageEndpointExtensions.MapRaskStorage(app);
         }
 
         // The endpoints a WebAssembly client or a SPA subscribes through (/_rask/push/key, /subscribe, /unsubscribe).
         // After MapRask for the same reason as the file routes: it sets the path base they live under.
-        if (_options.Push.Enabled
-            && app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(WebPush.IPush)) == true)
+        if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(WebPush.IPush)) == true)
         {
             WebPush.RaskPushEndpointExtensions.MapRaskPush(app);
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message =
-        "The auth battery is on, but this app declares no user type, so accounts are not "
-        + "wired. Declare a class deriving from Authenticatable — `rask new` writes one as "
-        + "Features/Shared/User.cs — and Rask finds it. If this app has no accounts, say so "
-        + "with app.Configure(c => c.Auth.Off()) and this notice stops.")]
-    private static partial void NoUserType(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message =
         "No static-asset manifest at {Manifest}, so wwwroot is not being served. Expected for a "

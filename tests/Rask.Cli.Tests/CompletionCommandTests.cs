@@ -23,7 +23,7 @@ public sealed class CompletionCommandTests
         Assert.Contains("deploy", script, StringComparison.Ordinal); // a command name
         // Option names appear as `--template` (bash/zsh) or `-l template` (fish) — match the bare name.
         Assert.Contains("template", script, StringComparison.Ordinal); // an option from `new`'s schema
-        Assert.Contains("snapshots", script, StringComparison.Ordinal); // a feature-only option
+        Assert.Contains("no-data", script, StringComparison.Ordinal); // a feature-only option
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class CompletionCommandTests
         await app.RunAsync(["completion", shell], CancellationToken.None);
 
         var script = console.OutText;
-        foreach (var verb in new[] { "backup", "restore", "rollback", "cache" })
+        foreach (var verb in new[] { "backup", "restore", "rollback", "logs" })
         {
             Assert.Contains(verb, script, StringComparison.Ordinal);
         }

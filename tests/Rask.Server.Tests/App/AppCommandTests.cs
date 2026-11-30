@@ -85,6 +85,32 @@ public sealed class AppCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Rask_db_pending_that_cannot_read_the_database_exits_one_never_an_empty_answer()
+    {
+        await using var services = new ServiceCollection().AddSingleton<IAppMigration, FailingMigration>().BuildServiceProvider();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exit = await AppCommand.RunAsync(services, ["rask", "db", "pending"], output, error, Token);
+
+        Assert.Equal(1, exit);
+        Assert.Empty(output.ToString());
+        Assert.Contains("rask db pending could not read the database: the database is not there", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Rask_db_pending_of_an_app_with_no_migrations_of_its_own_has_nothing_pending()
+    {
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        using var output = new StringWriter();
+
+        var exit = await AppCommand.RunAsync(services, ["rask", "db", "pending"], output, TextWriter.Null, Token);
+
+        Assert.Equal(0, exit);
+        Assert.Empty(output.ToString());
+    }
+
+    [Fact]
     public async Task Rask_db_pending_lists_the_migrations_the_database_has_not_had_in_order()
     {
         var app = StepApp(migrateOnStart: false);
@@ -144,13 +170,6 @@ public sealed class AppCommandTests : IDisposable
         app.Configure(c =>
         {
             c.MigrateOnStart = migrateOnStart;
-            c.Auth.Off();
-            c.Mail.Off();
-            c.Cache.Off();
-            c.Storage.Off();
-            c.Push.Off();
-            c.Ops.Off();
-            c.Snapshots.Off();
         });
         if (rekeyed)
         {
@@ -211,7 +230,7 @@ public sealed class Tally
 public sealed class TallyContext(DbContextOptions<TallyContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Tallies");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Tally>().ToTable("Tallies");
 }
 
 [DbContext(typeof(TallyContext))]
@@ -260,7 +279,7 @@ public sealed class TallyContextModelSnapshot : ModelSnapshot
 public sealed class CounterContext(DbContextOptions<CounterContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Counters");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Tally>().ToTable("Counters");
 }
 
 [DbContext(typeof(CounterContext))]

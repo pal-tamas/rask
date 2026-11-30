@@ -55,6 +55,7 @@ public static class AuthModelBuilderExtensions
         modelBuilder.Entity<TUser>(MapUser<TUser, TKey>);
         modelBuilder.Entity<Session>(MapSession);
         modelBuilder.Entity<Passkey>(MapPasskey);
+        PruneOrphanedPasskeys<TUser, TKey>(modelBuilder.Entity<Passkey>());
 
         // The one row that makes "the first account is the administrator" a database guarantee.
         modelBuilder.ApplyConfiguration(new AuthInstanceClaimConfiguration());
@@ -121,6 +122,16 @@ public static class AuthModelBuilderExtensions
         b.Prune((s, keep) => s.DeletedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
             .Every(TimeSpan.FromHours(1));
     }
+
+    // A passkey whose account is gone signs in to nothing, and Rask's own account removal takes them with it — so what is left
+    // is a row an app's own User.Delete(id), or a hand-run DELETE, left behind: deleted daily at 03:00 (Prune:Passkey,
+    // Rask:Jobs:Prune:Passkey:At|Off). Not one NOT EXISTS: a passkey keeps its account as a Guid, and the account's key is
+    // stored its own way — upper-case text for a Guid on SQLite, lower-case for a typed id, text for a string key that a
+    // PostgreSQL uuid will not compare with — so the two columns are never compared. See PasskeyOrphans.
+    private static void PruneOrphanedPasskeys<TUser, TKey>(EntityTypeBuilder<Passkey> b)
+        where TUser : Authenticatable<TKey>
+        where TKey : notnull =>
+        b.Prune(PasskeyOrphans<TUser, TKey>.Which);
 
     /// <summary>How long an ended or expired session's row is kept, unless <c>Rask:Jobs:Prune:Session:Keep</c> says otherwise.</summary>
     internal static readonly TimeSpan SessionGrace = TimeSpan.FromDays(1);

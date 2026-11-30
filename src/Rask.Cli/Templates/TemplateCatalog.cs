@@ -19,15 +19,14 @@ internal static class TemplateCatalog
     ///     plus the ICU the browser needs to resolve a culture at all, so the flag means the same thing on
     ///     every template that lists it.
     ///     </para>
+    ///
+    ///     <para>
+    ///     The server batteries are not flags at all: every one is always on in a RaskApp, so the only choice
+    ///     a template with an ASP.NET host offers is the database (<c>data</c>). <c>pwa</c> is a WASM
+    ///     template's, the browser app's <c>host.UsePwa</c>; a server's PWA is one of its batteries.
+    ///     </para>
     /// </remarks>
-    private static readonly string[] WebFlags = ["pwa", "docker"];
-
-    /// <summary>
-    /// The database-backed batteries. Available to any template that ships an ASP.NET host to put a
-    /// database <em>in</em> — server and wasm-hosted. A pure browser-WASM SPA has no server to run them on.
-    /// </summary>
-    private static readonly string[] DatabaseFlags =
-        ["cqrs", "data", "mail", "cache", "snapshots", "logs", "storage"];
+    private static readonly string[] WebFlags = ["docker"];
 
     public static IReadOnlyList<TemplateInfo> All { get; } =
     [
@@ -39,22 +38,22 @@ internal static class TemplateCatalog
         // halves with two test stories, and has no scaffolded one yet.
         new("server", "Rask Server app",
             new HashSet<string>(
-                [.. WebFlags, .. DatabaseFlags, "ops", "push", "tests"],
+                [.. WebFlags, "data", "tests"],
                 StringComparer.Ordinal),
             ShipsLocalization: true),
         // Localized like the server, its list of languages in wwwroot/appsettings.json. English alone ships no ICU, and
         // the build adds it when the list names another language.
         new("wasm", "Rask browser-WASM SPA",
-            new HashSet<string>([.. WebFlags, "tests"], StringComparer.Ordinal),
+            new HashSet<string>([.. WebFlags, "pwa", "tests"], StringComparer.Ordinal),
             ShipsLocalization: true),
         // A C# front end on an ASP.NET host. It lives in Client/, the host serves it with MapRaskSpa, and
-        // the two halves talk over remote CQRS. "ops": the host is RaskApp's Serve(), which mounts the console.
+        // the two halves talk over remote CQRS. The host is RaskApp's Serve(), which mounts the console.
         // Localized like wasm, from the HOST's appsettings.json, which both halves read.
         new(
             "wasm-hosted",
             "Rask WebAssembly front end + ASP.NET host",
             new HashSet<string>(
-                [.. WebFlags, .. DatabaseFlags, "ops", "push"],
+                [.. WebFlags, "pwa", "data"],
                 StringComparer.Ordinal),
             ShipsLocalization: true),
     ];

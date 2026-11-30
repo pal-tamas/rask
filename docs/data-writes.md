@@ -141,7 +141,7 @@ own tables are pruned the same way, and configured the same way:
 | an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
 
 Every prune deletes 1000 rows to a statement unless its declaration says `batchSize:`. The database log store
-(`LogEntry`, 14 days and at most 100,000 rows, swept hourly) is not a prune: see [what still sweeps on its
+(`LogEntry`, 30 days and at most 100,000 rows, swept hourly) is not a prune: see [what still sweeps on its
 own](jobs.md#what-still-sweeps-on-its-own).
 
 - **The schedule is a recurring job's**: `.Every(1.Hour)`, `.Daily.At(3, 0)`, `.Weekly.On(…).At(…)`,

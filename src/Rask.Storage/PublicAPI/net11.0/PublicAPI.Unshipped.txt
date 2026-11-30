@@ -44,6 +44,7 @@ Rask.Storage.StorageOptions.AllowedTypes.get -> System.Collections.Generic.IList
 Rask.Storage.StorageOptions.Azure.get -> Rask.Storage.AzureStorageOptions!
 Rask.Storage.StorageOptions.Disk.get -> Rask.Storage.DiskStorageOptions!
 Rask.Storage.StorageOptions.MaxFileSize.get -> long
+Rask.Storage.StorageOptions.MissingKeys.get -> string?
 Rask.Storage.StorageOptions.MaxFileSize.set -> void
 Rask.Storage.StorageOptions.OrphanGracePeriod.get -> System.TimeSpan
 Rask.Storage.StorageOptions.OrphanGracePeriod.set -> void

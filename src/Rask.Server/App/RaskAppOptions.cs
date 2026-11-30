@@ -18,16 +18,15 @@ namespace Rask;
 /// How this app differs from a default one.
 /// </summary>
 /// <remarks>
-/// Every battery this package brings is <b>on</b>, so an app that configures nothing is a complete app
-/// with all of them running. What is written here is only the exceptions: the ones this app does without,
-/// and the ones it wants configured differently.
+/// Every battery this package brings is <b>always on</b>, so an app that configures nothing is a complete app
+/// with all of them running; one whose external piece is not configured stays inert, and the dashboard says so. What
+/// is written here is only what this app wants configured differently — and <c>c.Data.Off()</c>, the one switch.
 /// <example>
 /// <code>
 /// app.Configure(c =>
 /// {
-///     c.Push.Off();                                            // no Web Push in this app
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
-///     c.Snapshots.Configure(o => o.Retain = 7);
+///     c.Snapshots.Configure(o => o.Retain = 7);              // a week of snapshots
 /// });
 /// </code>
 /// </example>
@@ -42,9 +41,6 @@ public sealed class RaskAppOptions
     /// migrations is taken over with <c>c.Data.OwnsSchema(s =&gt; s.TakesOverFrom("Init").WhenTable("Users"))</c>.
     /// </remarks>
     public DataBattery Data { get; } = new();
-
-    /// <summary>The source-generated CQRS mediator, and the query cache that rides with it.</summary>
-    public Battery Cqrs { get; } = new();
 
     /// <summary>
     /// Accounts, and the flows every app needs: register, sign in, sign out, confirm an address
@@ -61,23 +57,12 @@ public sealed class RaskAppOptions
     /// for why a freshly scaffolded app must not start with that gate closed.
     /// </para>
     /// <para>
-    /// Like every database-backed battery, its tables are mapped while it is on: switching it on in an app that
-    /// had it off is a migration (<c>rask db add</c>). Switching it off never drops them — an app whose migrations
-    /// already made them keeps them, left out of every later migration.
+    /// Always registered, and quiet when the app declares no <c>User : Authenticatable</c>: no tables, no sign-in
+    /// endpoints or pages, nothing said at start. Declaring the user type is what turns accounts on, so there is no
+    /// switch; an app with one that wants none of it deletes the type.
     /// </para>
     /// </remarks>
-    public Battery<AuthOptions> Auth { get; } = new();
-
-    /// <summary>
-    ///     Validation, in forms and on dispatched requests: a model's
-    ///     <c>System.ComponentModel.DataAnnotations</c> attributes and any
-    ///     <c>AbstractValidator&lt;T&gt;</c> you wrote, both applied with nothing declared.
-    ///     <para>
-    ///         Turning it off stops both. A single form opts out on its own with
-    ///         <c>Form.Model(m).AutoValidate(false)</c>.
-    ///     </para>
-    /// </summary>
-    public Battery Validation { get; } = new();
+    public Settings<AuthOptions> Auth { get; } = new();
 
     /// <summary>
     /// Durable background jobs on the app's own database. Always on while <see cref="Data"/> is — every <c>b.Prune(…)</c>,
@@ -86,11 +71,23 @@ public sealed class RaskAppOptions
     /// </summary>
     public Settings<JobsOptions> Jobs { get; } = new();
 
-    /// <summary>Transactional email queued on the app's own database.</summary>
-    public Battery<MailOptions> Mail { get; } = new();
+    /// <summary>
+    /// Transactional email queued on the app's own database. Always on while <see cref="Data"/> is, and configured here
+    /// or under <c>Rask:Mail</c>: <c>c.Mail.Configure(o =&gt; o.From = "hello@example.com")</c>.
+    /// </summary>
+    /// <remarks>
+    /// Without an SMTP server (<c>Rask:Mail:Smtp:Host</c>) the queue still runs and each message is written to
+    /// <c>Rask:Mail:PickupDirectory</c> (<c>mail-pickup</c>) as an <c>.eml</c>, or to the log when that is cleared; the
+    /// dashboard's system page lists Mail as <b>not configured</b> until a server is set. From defaults to
+    /// <c>no-reply@example.com</c>.
+    /// </remarks>
+    public Settings<MailOptions> Mail { get; } = new();
 
-    /// <summary>A database-backed cache: the standard <c>IDistributedCache</c> plus a typed <c>ICache</c>.</summary>
-    public Battery<CacheOptions> Cache { get; } = new();
+    /// <summary>
+    /// A database-backed cache: the standard <c>IDistributedCache</c> plus a typed <c>ICache</c>. Always on while
+    /// <see cref="Data"/> is — it needs nothing but the database — and configured here or under <c>Rask:Cache</c>.
+    /// </summary>
+    public Settings<CacheOptions> Cache { get; } = new();
 
     /// <summary>
     /// Uploaded files: bytes on disk or in an S3-compatible or Azure bucket, with a <c>StoredFile</c> row per file on
@@ -98,10 +95,11 @@ public sealed class RaskAppOptions
     /// </summary>
     /// <remarks>
     /// Where the bytes go is configuration — <c>Rask__Storage__Provider</c> and the keys beside it — so moving from the
-    /// deploy volume to a bucket changes no code. Its table is mapped while it is on, like every
-    /// database-backed battery's.
+    /// deploy volume to a bucket changes no code. Always on while <see cref="Data"/> is: its <c>StoredFile</c> table is
+    /// always mapped, and an S3 or Azure provider whose keys are not set keeps the files on disk instead of refusing the
+    /// start — the dashboard lists Storage as <b>not configured</b> until they are.
     /// </remarks>
-    public Battery<StorageOptions> Storage { get; } = new();
+    public Settings<StorageOptions> Storage { get; } = new();
 
     /// <summary>
     /// The transactional outbox every <c>IDurableHandler</c> runs from. Always on while <see cref="Data"/> is — a
@@ -113,45 +111,39 @@ public sealed class RaskAppOptions
     /// HTTP endpoints: API controllers and minimal APIs, with a typed client generated from them.
     /// </summary>
     /// <remarks>
-    /// On like every other battery, and it costs an app with no endpoints nothing but MVC's registration.
+    /// Always on, and it costs an app with no endpoints nothing but MVC's registration.
     /// What it buys the app that does have one is the part that is easy to get wrong by hand: an
     /// unmatched request under the API prefix answers 404 with a problem document, rather than reaching
     /// the catch-all and rendering the app with a 200 where the caller expected JSON.
     /// </remarks>
-    public Battery<ApiOptions> Api { get; } = new();
+    public Settings<ApiOptions> Api { get; } = new();
 
     /// <summary>
     /// Web Push: the browsers that subscribed, kept on the app's database, and <c>Push.Send(message)</c> to reach them.
     /// </summary>
     /// <remarks>
-    /// The table and the <c>/_rask/push</c> endpoints work before any VAPID key pair exists, so a fresh clone
-    /// starts; sending is what needs the keys, and a send without them names the settings.
+    /// Always on while <see cref="Data"/> is. The table and the <c>/_rask/push</c> endpoints work before any VAPID key
+    /// pair exists, so a fresh clone starts; without the keys a broadcast reaches nobody and says so in the log, and the
+    /// dashboard lists Push as <b>not configured</b> until <c>Rask:Push:VapidKeys</c> is set. A subscription that expired
+    /// or that the push service refused is pruned daily (<c>Prune:PushSubscriber</c>).
     /// </remarks>
-    public Battery<PushOptions> Push { get; } = new();
+    public Settings<PushOptions> Push { get; } = new();
 
     /// <summary>Scheduled point-in-time snapshots of the SQLite file.</summary>
     /// <remarks>
-    /// On PostgreSQL or SQL Server there is no file to copy: left on by default, the battery is simply left out, and a
-    /// snapshot the app configured (a <c>Rask:Snapshots</c> value, <c>Configure</c> or <c>On</c>) refuses the start.
+    /// Always on with a SQLite database. On PostgreSQL or SQL Server there is no file to copy: nothing is taken, whatever
+    /// <c>Rask:Snapshots</c> says, and the dashboard lists Snapshots as <b>not configured</b> — back such a database up with
+    /// its own tools.
     /// </remarks>
-    public Battery<SqliteSnapshotOptions> Snapshots { get; } = new();
+    public Settings<SqliteSnapshotOptions> Snapshots { get; } = new();
 
     /// <summary>
     /// The durable log store. On SQLite it does not need the database — it keeps a SQLite file of its own, so it
     /// survives the restart that hid the log you wanted. On PostgreSQL or SQL Server, with <see cref="Data"/> on, it
     /// keeps the log in the application database's <c>log_entries</c> table instead (unless the app wired a store itself).
+    /// Always on, and configured here or under <c>Rask:Logs</c>: it keeps 30 days and at most 100,000 entries by default.
     /// </summary>
-    public Battery<LogsOptions> Logs { get; } = new();
-
-    /// <summary>
-    /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
-    /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.
-    /// </summary>
-    /// <remarks>
-    /// The charset, the viewport and the app's own compiled <c>css/app.css</c> are written either way. Off
-    /// leaves the kit out; an <c>App</c> that overrides <c>Shell</c> writes its own <c>&lt;html&gt;</c> regardless.
-    /// </remarks>
-    public Battery Ui { get; } = new();
+    public Settings<LogsOptions> Logs { get; } = new();
 
     /// <summary>
     /// Where <c>Toast.Success(…)</c> appears and how long it stays: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
@@ -159,22 +151,22 @@ public sealed class RaskAppOptions
     /// </summary>
     public ToastOptions Toasts { get; } = new();
 
-    /// <summary>The operator dashboard at <c>/_rask</c>, over every battery's table.</summary>
-    public Battery Ops { get; } = new();
-
     /// <summary>
     /// An installable PWA: the web app manifest, and the service worker that receives Web Push.
     /// </summary>
     /// <remarks>
-    /// On by default, because a push subscription is made through the service worker this serves and the
+    /// Always on, because a push subscription is made through the service worker this serves and the
     /// page registers: without it, <c>await Navigator.ServiceWorker.Ready</c> never settles and the Web Push
-    /// battery has no browser to keep.
+    /// battery has no browser to keep. Under <see cref="RaskApp.Serve"/> the browser app owns both instead.
     /// <para>
     /// The default manifest is named after the entry assembly, so an app that configures nothing is
-    /// installable. Override any of it, or leave it out entirely with <c>c.Pwa.Off()</c>.
+    /// installable. Override any of it with <c>c.Pwa.Configure(m =&gt; …)</c>.
     /// </para>
     /// </remarks>
-    public Battery<WebAppManifest> Pwa { get; } = new();
+    public Settings<WebAppManifest> Pwa { get; } = new();
+
+    /// <summary>Whether the browser app serves the manifest and the worker, as it does under <see cref="RaskApp.Serve"/>.</summary>
+    internal bool BrowserOwnsPwa { get; set; }
 
     /// <summary>
     /// The languages this app ships. The <b>first</b> is the default a visitor falls back to when nothing

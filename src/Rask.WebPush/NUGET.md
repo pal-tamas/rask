@@ -12,7 +12,7 @@ A subscription the push service says is gone (404/410) is dropped as the send fi
 signed with [VAPID](https://www.rfc-editor.org/rfc/rfc8292) and encrypted with
 [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291) `aes128gcm`, using in-box `System.Security.Cryptography`.
 
-Included in `Rask.Server` and on by default — `app.Configure(c => c.Push.Off())` to do without it.
+Included in `Rask.Server` and always on while the app has a database; without a VAPID key pair a send reaches nobody and the dashboard lists Push as not configured.
 
 ## Subscribe
 

@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     The provider SQL of a store-key rebuild (<see cref="StoreKeyRebuildOperations" />): the guard that refuses pending
-///     rows, the copy of the kept rows aside under their new ids, and their way back.
+///     The provider SQL of a store-key rebuild (<see cref="StoreKeyRebuildOperations" />): the guard that refuses waiting
+///     rows where none can be carried, the copy of the carried rows aside under their new ids (a waiting row without its
+///     claim), and their way back.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -75,23 +76,32 @@ internal sealed class StoreKeyRebuildSql(string provider, ISqlGenerationHelper s
     }
 
     /// <summary>
-    ///     SQL that copies every row aside: the new id as <paramref name="key" />, then <paramref name="columns" />, each read
-    ///     through <paramref name="read" /> (SQL Server's stored Guid form, where the target stores them by time).
+    ///     SQL that copies the rows <paramref name="carry" /> keeps aside: the new id as <paramref name="key" />, then
+    ///     <paramref name="columns" />, each read through <paramref name="read" /> (SQL Server's stored Guid form, where the
+    ///     target stores them by time) — a released column null on a waiting row.
     /// </summary>
-    internal string SetAside(string key, string keepBy, bool storedForm, IReadOnlyList<string> columns, Func<string, string> read)
+    internal string SetAside(
+        string key, string keepBy, bool storedForm, IReadOnlyList<string> columns, Func<string, string> read, StoreKeyCarry? carry = null)
     {
+        carry ??= StoreKeyCarry.All;
+        var waiting = carry.Pending is { } pending ? $"rask_rows.{sql.DelimitIdentifier(pending)} IS NULL" : null;
         var id = NewId(storedForm);
         var select = new StringBuilder("SELECT ").Append(id).Append(" AS ").Append(sql.DelimitIdentifier(key));
         foreach (var column in columns)
         {
-            select.Append(", ").Append(read(column)).Append(" AS ").Append(sql.DelimitIdentifier(column));
+            // CASE keeps the column's type, where a bare NULL would make SQL Server's SELECT INTO an int column.
+            var value = waiting is not null && carry.Released.Contains(column)
+                ? $"CASE WHEN {waiting} THEN NULL ELSE {read(column)} END"
+                : read(column);
+            select.Append(", ").Append(value).Append(" AS ").Append(sql.DelimitIdentifier(column));
         }
 
         var rows = $"(SELECT *, {MillisecondOf(sql.DelimitIdentifier(keepBy))} AS {Millisecond}, "
                    + $"{HexOf(sql.DelimitIdentifier(key))} AS {OldKey} FROM {Table}) AS rask_rows";
+        var which = !carry.History && waiting is not null ? $" WHERE {waiting}" : "";
         return IsSqlServer
-            ? $"{select} INTO {Aside} FROM {rows};"
-            : $"CREATE TABLE {Aside} AS {select} FROM {rows};";
+            ? $"{select} INTO {Aside} FROM {rows}{which};"
+            : $"CREATE TABLE {Aside} AS {select} FROM {rows}{which};";
     }
 
     /// <summary>SQL that writes the rows set aside into the rebuilt table, and drops the table they waited in.</summary>

@@ -96,16 +96,31 @@ public sealed class PushBatteryTests
     }
 
     [Fact]
-    public async Task A_subscription_the_push_service_says_is_gone_is_dropped()
+    public async Task A_subscription_the_push_service_says_is_gone_is_never_sent_to_again()
     {
         await using var harness = new PushHarness();
         await harness.Push.Subscribe(PushHarness.Browser("phone"), TestContext.Current.CancellationToken);
         await harness.Push.Subscribe(PushHarness.Browser("uninstalled"), TestContext.Current.CancellationToken);
         harness.Sender.Gone.Add("https://push.example/uninstalled");
 
+        var first = await harness.Push.Send(WebPushMessage.Text("Hello"), TestContext.Current.CancellationToken);
+        harness.Sender.Gone.Clear();
+        var second = await harness.Push.Send(WebPushMessage.Text("Again"), TestContext.Current.CancellationToken);
+
+        Assert.Equal((1, 1), (first, second));
+        Assert.Equal(["https://push.example/phone", "https://push.example/phone"], harness.Sender.Reached);
+        Assert.Equal(1, harness.Refused());
+    }
+
+    [Fact]
+    public async Task Without_a_VAPID_pair_a_send_reaches_nobody_and_answers_zero()
+    {
+        await using var harness = new PushHarness(stubSender: false);
+        await harness.Push.Subscribe(PushHarness.Browser("phone"), TestContext.Current.CancellationToken);
+
         var delivered = await harness.Push.Send(WebPushMessage.Text("Hello"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, delivered);
+        Assert.Equal(0, delivered);
         Assert.Equal(1, harness.Rows());
     }
 
@@ -125,13 +140,13 @@ public sealed class PushBatteryTests
     }
 
     [Fact]
-    public async Task Sending_without_a_key_pair_names_the_settings_to_set()
+    public async Task Sending_to_one_browser_without_a_key_pair_names_the_settings_to_set()
     {
         await using var harness = new PushHarness(stubSender: false);
         await harness.Push.Subscribe(PushHarness.Browser("phone"), TestContext.Current.CancellationToken);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await harness.Push.Send(WebPushMessage.Text("Hello"), TestContext.Current.CancellationToken));
+            await harness.Push.Send(PushHarness.Browser("phone"), WebPushMessage.Text("Hello"), TestContext.Current.CancellationToken));
 
         Assert.Contains("Rask:Push:VapidKeys:PublicKey", error.Message, StringComparison.Ordinal);
         Assert.Contains("Rask:Push:Subject", error.Message, StringComparison.Ordinal);

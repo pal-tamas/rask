@@ -60,5 +60,5 @@ public static class Accounts
         Resolve().Remove(id, cancellationToken);
 
     private static IAccounts Resolve() =>
-        Ambient.Reach<IAccounts>("Accounts", "Program.cs says c.Auth.Off()", "AddRaskAuth<AppDbContext>()");
+        Ambient.Reach<IAccounts>("Accounts", "the app declares no User : Authenticatable", "AddRaskAuth<AppDbContext>()");
 }

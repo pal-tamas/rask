@@ -7,11 +7,11 @@ broker, no Redis. Compose an email whose body is a **Rask component rendered to 
 `Mail.Send`, and a hosted worker delivers it later over SMTP, **at-least-once**, with exponential-backoff
 retries. It also sends **delayed** email and works with **zero configuration** in development.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Mail.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> there is no `c.Mail.Off()`. Without an SMTP server (`Rask:Mail:Smtp:Host`) nothing fails — each message is written
+> to `mail-pickup/` as an `.eml` (or to the log), and the dashboard's **System** page lists Mail as **not configured**
+> until a server is set. `From` defaults to `no-reply@example.com`; change it with
+> `c.Mail.Configure(o => o.From = "hello@yourapp.com")` or `Rask:Mail:From`.
 
 ## Why queue email
 
@@ -124,9 +124,8 @@ so `Rask__Mail__Smtp__Host` in the environment is enough to start. Nothing else 
   that line until you do.
 - **Its key is a `Guid` Rask makes before the insert** — version 7, so the oldest is still sent first. A database
   from before that is rebuilt by its next migration (`rask db add RaskGuidKeys && rask db update`), an
-  [exclusive one](deployment.md): it refuses to run while a mail is still queued (dead letters included — retry or
-  delete them on the dashboard), and keeps the sent ones, each with the deterministic id of its `CreatedAt` and old
-  number. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+  [exclusive one](deployment.md): it carries every mail over — a queued one without its claim, so the new version
+  sends it — each with the deterministic id of its `CreatedAt` and old number. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
 - **`QueuedMail` has a read face**, like every Rask.Data entity: `QueuedMail.Where(m => m.ProcessedAt ==
   null).Count()` is the queue's depth, with no context of your own.
 - **`IMailSender`** — the delivery seam. `AddRaskMail` picks `MailKitSender` (SMTP) when `Smtp` is set,

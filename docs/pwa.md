@@ -257,11 +257,8 @@ The default `rask-sw.js` receives a push and shows a notification from its JSON 
 
 > Full reference: **[Rask.WebPush](webpush.md)**. The essentials:
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Push.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and always on: without a VAPID key pair it is inert
+> and the dashboard lists Push as not configured.
 
 The subscriptions live in a table on the app's own database, so a send is one line:
 
@@ -292,8 +289,8 @@ The keys come from `Rask:Push`: `rask new` wrote a development pair to the gitig
 ## PWA on the Server host
 
 A Rask **Server** app is a PWA too: `RaskApp.Create(args).Run<App>()` turns the PWA battery on with a manifest
-named after the app, and `app.Configure(c => c.Pwa.Configure(m => m.ThemeColor = "#512BD4"))` overrides any of it
-(`c.Pwa.Off()` leaves it out). Underneath is **`AddRaskPwa`**, the server-side counterpart to the WASM host's
+named after the app, and `app.Configure(c => c.Pwa.Configure(m => m.ThemeColor = "#512BD4"))` overrides any of it;
+it is always on. Underneath is **`AddRaskPwa`**, the server-side counterpart to the WASM host's
 `UsePwa`, which a host [assembled by hand](configuration.md#assembling-the-host-by-hand) calls itself. One call
 makes the app installable and push-capable:
 

@@ -304,9 +304,11 @@ internal sealed partial class DeployCommand
 
         // Port mode stops the old container first anyway; what an exclusive migration changes is the way back — once it
         // has run, `:previous` would misread the rewritten rows, so a failed start is not rolled back onto it.
-        var exclusive = deploying
-            ? await StoppingForExclusiveAsync(host, slug, domain: null, env, tag, cancellationToken).ConfigureAwait(false)
-            : [];
+        if ((deploying ? await StoppingForExclusiveAsync(host, slug, domain: null, env, tag, slug, cancellationToken).ConfigureAwait(false) : []) is not { } exclusive)
+        {
+            return 1;
+        }
+
         Task<int> FailedStart(string reason) => exclusive.Count > 0
             ? StayDown(slug, exclusive, reason)
             : RestorePreviousAsync(host, slug, port, containerPort, env, healthEnabled, healthPath, tag, fallBack, reason, cancellationToken);
@@ -457,12 +459,8 @@ internal sealed partial class DeployCommand
         var network = NetworkExistsAsync(host, cancellationToken);
         await Task.WhenAll(listing, files, proxyLabel, network).ConfigureAwait(false);
 
-        if (await listing.ConfigureAwait(false) is not { } apps)
-        {
-            return 1;
-        }
-
-        if (await NameIsTakenAsync(host, slug, domain, redirects, apps, await files.ConfigureAwait(false)).ConfigureAwait(false))
+        if (await listing.ConfigureAwait(false) is not { } apps
+            || await NameIsTakenAsync(host, slug, domain, redirects, apps, await files.ConfigureAwait(false)).ConfigureAwait(false))
         {
             return 1;
         }
@@ -482,7 +480,11 @@ internal sealed partial class DeployCommand
             return 1;
         }
 
-        var exclusive = await StopForExclusiveAsync(host, slug, domain, env, tag, current, newContainer, cancellationToken).ConfigureAwait(false);
+        if (await StopForExclusiveAsync(host, slug, domain, env, tag, current, newContainer, cancellationToken).ConfigureAwait(false) is not { } exclusive)
+        {
+            return 1;
+        }
+
         if (!await StartAndGateAsync(host, slug, domain, newColor, containerPort, env, tag, healthEnabled, healthPath, redirects, cancellationToken).ConfigureAwait(false))
         {
             return exclusive.Count > 0 ? await StayDown(slug, exclusive, reason: null).ConfigureAwait(false) : 1;

@@ -28,8 +28,10 @@ them until tagged releases begin.
   data whose every `new X { … }` in the solution sets every member — they are rewritten to `new X(…)`), or on an
   `…Options` class *Start it as ""* / *Start it as []*. A member every constructor sets, or a test's or benchmark's
   setup sets (`IAsyncLifetime.InitializeAsync`, `[GlobalSetup]`, `[SetUp]`, `[TestInitialize]`), is told to drop it
-  (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
-  reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
+  (CS8618 suppressed on the setup's). Generated code is not reported. On a component, a `[RouteParam]`, `[QueryParam]` or
+  `[SkipFactory]` prop loses its `= null!` (`[RouteParam] public Loader Loader { get; set; }`: the router fills it, the
+  chain keeps a router-filled prop an optional step with no initializer, CS8618 is answered), and any other prop is
+  told to be nullable (`string?`, an optional step) — written bare it would be a required one (RASK001). Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
   **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
 - **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
   `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
@@ -388,6 +390,69 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Auth: `Prune:Passkey` deletes a passkey whose account is gone**, daily at 03:00 (`Rask:Jobs:Prune:Passkey:At|Off`):
+  Rask's own account removal took them with it already, so this clears what an app's own `User.Delete(id)` or a hand-run
+  `DELETE` left behind — for an account keyed by a `Guid`, a typed id or a string alike. It never compares the passkey's
+  `user_id` with the account's key column (on SQLite a `Guid` is upper-case text and a typed id lower-case; a text key and
+  a PostgreSQL `uuid` do not compare): before each batch it asks the accounts table for the keys the passkeys name, by
+  the key's own type, and deletes the passkeys of the ones that are not there. Built on a new prune overload whose
+  predicate is worked out before each batch, `b.Prune(async (db, ct) => …)`, beside one that reads another aggregate's
+  rows in the statement, `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))` — that one for a
+  reference stored the same way as the key it names.
+- **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
+  a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
+  `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning
+  telling it to say `c.Auth.Off()`. With a user type it is on as before. `RaskAppDbContext` always maps the account
+  tables (which `AddRaskAuth()` makes nothing of without a user type). **Migration:** an app that said `c.Auth.Off()`
+  and declares no user type deletes the line, and nothing else changes; one that declares a user type and wants no
+  accounts deletes the type, or adds a migration (`rask db add AddAuth`) for the account tables it now has.
+- **BREAKING (cli): `rask new` has no battery flags but `--no-data`, `--no-docker` and `--no-tests`.** Every server
+  battery is always on and configured in one place (`Rask:<Area>` in appsettings.json, or `app.Configure`), and one
+  whose external piece is not configured stays inert while the dashboard's System page says so, so there is nothing
+  for `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`, `--no-logs`, `--no-ops`, `--no-cqrs` or
+  the server template's `--no-pwa` to switch: each is refused with a "--no-X is gone" message naming where to
+  configure the battery. `--no-pwa` stays on `wasm` and `wasm-hosted`, where it is the browser app's `host.UsePwa`.
+  A scaffold writes one off-switch at most, `app.Configure(c => c.Data.Off())` from `--no-data`; a server scaffold
+  always ships the PWA's icon and offline page and a development VAPID pair, and the templates' battery conditions
+  ride on the database alone. The `--auth is gone` and `--all-batteries is gone` messages no longer point at
+  switches that do not exist. **Migration:** a script that calls `rask new --no-mail …` (or any flag above) drops the
+  flag; configure the battery under `Rask` in appsettings.json instead, or leave it unconfigured and inert.
+- **BREAKING (push): Web Push is always on in a RaskApp — `c.Push.Off()` is gone.** `RaskAppOptions.Push` is a
+  `Settings<PushOptions>` (`c.Push.Configure(o => …)` and `Rask:Push` read as before). Without a VAPID key pair it is
+  inert: the subscriptions and the `/_rask/push` endpoints work, `Push.Send` reaches nobody, answers 0 and logs a warning
+  (it used to throw), and the dashboard lists Push as *not configured*. A subscription the push service refuses (404/410)
+  is now marked `PushSubscriber.RefusedAt` and never sent to again rather than deleted mid-send, and the new
+  `Prune:PushSubscriber` deletes the refused and the expired ones daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber`).
+  `RaskAppDbContext` always maps `PushSubscriber`, and an app's own context must map it (`modelBuilder.AddRaskWebPush()`).
+  **Migration:** an app that said `c.Push.Off()` deletes the line; every app adds a migration (`rask db add AddPush`),
+  which creates the `PushSubscriber` table or adds its `RefusedAt` column.
+- **BREAKING (storage): File storage is always on in a RaskApp — `c.Storage.Off()` is gone.** `RaskAppOptions.Storage`
+  is a `Settings<StorageOptions>` (`c.Storage.Configure(o => …)` and `Rask:Storage` read as before). An S3 or Azure
+  provider whose keys are not set (`Rask:Storage:S3:AccessKeyId`/`SecretAccessKey`, `Rask:Storage:Azure:ConnectionString`)
+  no longer refuses the start: the files are kept on disk, the new `StorageOptions.MissingKeys` names the keys, and the
+  dashboard lists Storage as *not configured*. A half-set pair still refuses it. `RaskAppDbContext` always maps
+  `StoredFile`, and an app's own context must map it (`modelBuilder.AddRaskStorage()`). **Migration:** an app that said
+  `c.Storage.Off()` deletes the line and adds a migration (`rask db add AddStorage`), which creates the `StoredFile` table.
+- **BREAKING (cache): The cache is always on in a RaskApp — `c.Cache.Off()` is gone.** `RaskAppOptions.Cache` is a
+  `Settings<CacheOptions>` (`c.Cache.Configure(o => …)` and `Rask:Cache` read as before): it needs nothing but the
+  database. `RaskAppDbContext` always maps `CacheEntry`, and an app's own context must map it
+  (`modelBuilder.AddRaskCache()`), or the boot names the line. **Migration:** an app that said `c.Cache.Off()` deletes
+  the line and adds a migration (`rask db add AddCache`), which creates the `CacheEntry` table.
+- **BREAKING (mail): Mail is always on in a RaskApp — `c.Mail.Off()` is gone.** `RaskAppOptions.Mail` is a
+  `Settings<MailOptions>` (`c.Mail.Configure(o => …)` reads as before, and `Rask:Mail` still binds). Without an SMTP
+  server nothing fails: each message is written to `Rask:Mail:PickupDirectory` (`mail-pickup/`) or the log, `From`
+  defaults to `no-reply@example.com`, and the dashboard's **System** page gains a **Batteries** card that lists Mail as
+  *not configured — set Rask:Mail:Smtp:Host*. `RaskAppDbContext` always maps `QueuedMail`, and an app's own context must
+  map it (`modelBuilder.AddRaskMail()`), or the boot names the line. **Migration:** an app that said `c.Mail.Off()`
+  deletes the line and adds a migration (`rask db add AddMail`), which creates the `QueuedMail` table.
+- **The moments' rewrite to UTC on SQL Server takes seconds, not tens of minutes.** The `MomentsInUtc` step ran
+  `AT TIME ZONE` on every row — 5 m 16 s for a 361,551-row column. It now asks SQL Server's zone once per wall DAY of the
+  column (how far it moves the day's first and last instant), moves each day in one offset by a set-based `DATEADD`, and keeps
+  `AT TIME ZONE` only for the rows of a day the clocks change on: the same rows as before, row for row (the hour shown
+  twice, the hour skipped, NULLs), proved against the per-row form on a real SQL Server in the provider suite, which also
+  logs both times on a million rows. The SQL is written as the migration applies, so a step already added needs nothing
+  regenerated. See [docs/data.md](docs/data.md#dates-and-moments-what-each-database-keeps).
+
 - **BREAKING — markup outside a component comes from the project's generated `Markup` class; `[RaskMarkup]` is gone
   and `: RaskMarkup` hosts are retired (RASK134, an error).** The generator writes an internal `static partial class
   Markup` into every project's root namespace, as it writes `Routes`: the framework's tags (forwarding to Rask.Core),
@@ -901,6 +966,29 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask deploy` no longer runs an exclusive migration beside the version it rewrites the rows of.** A host wired by
+  hand (`WebApplication.CreateBuilder` + `AddRask()` + `AddRaskData(…).OwnsSchema(…)`) ignored `dotnet App.dll rask db
+  pending`: the deploy's one-off started the server instead, which began migrating, failed, and the CLI read the
+  failure as "nothing exclusive" — so the new colour started and migrated beside the running one (a production deploy
+  refused only because the key rebuild's guard found waiting jobs). Now: **(1)** a hand-wired host answers `rask …`
+  commands like a `RaskApp` (`AddRask()` and `OwnsSchema(…)` wrap the host's lifetime, which runs the command and
+  exits before any hosted service, migration or Kestrel starts), and `OwnsSchema(…)` registers what `rask db pending`
+  reads; **(2)** a new image that cannot answer — a failed or unknown command, a database it cannot reach, a server
+  started instead — **stops the deploy before anything is stopped or started**, saying why, never a side-by-side
+  fallback; **(3)** an exclusive migration says which instance it stops and why (`! Stopping app-blue:
+  20261130082536_RaskMomentsInUtc must run alone …`); **(4)** the app-command one-offs (`db pending`, `jobs busy`) are
+  cut after two minutes, not the five of an ordinary step, since one still running is a second copy of the app at work.
+  `rask db pending` of an app with no migrations of its own answers nothing pending, and one that cannot read the
+  database exits 1, never an empty answer.
+- **The store-key rebuild of `Job`, `OutboxMessage` and `QueuedMail` carries waiting rows over instead of refusing.**
+  On a busy app the queue is never empty (and after a stop a claimed row keeps `ProcessedAt` null until its claim
+  lapses), so the guard *"rows with no ProcessedAt are still waiting"* made the migration impossible to apply. A
+  waiting row — fresh, claimed, scheduled for later, recurring or a dead letter — now gets a deterministic version-7 id
+  like the processed ones (from `CreatedAt`; an outbox message's from `OccurredAt`) and loses only its claim
+  (`ClaimToken`, `ClaimedUntil`), so the new version runs it at once; its lane and waiting key stay. Processed outbox
+  messages are still dropped as history. The guard stays only for a table with no instant to key a row by.
+  **Migration:** a migration added on an earlier Rask has the refusing guard written into it — if it has not applied,
+  remove it and add it again (`rask db remove`, then `rask db add <Name>`).
 - **RASK085 and RASK193 no longer contradict each other on an aggregate's children.** RASK085's quick-fix wrote a
   private `List<X>` behind an `IReadOnlyCollection<X>` view — the very shape RASK193 reports (an error under
   `<RaskStrict>`) — and both fired on one `public List<OrderLine> Lines`. An aggregate's own children (entities that are

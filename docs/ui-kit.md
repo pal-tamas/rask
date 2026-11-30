@@ -90,7 +90,7 @@ C# component framework that ships no script of its own:
 
 > **An app on `RaskApp` or the WASM host needs none of this in its code.** `rask new` writes the one
 > import below into `Styles/app.css`; the host links the compiled `css/app.css` and writes the dark-mode script
-> (`Ui.AppearanceScript`) at the top of every page's head, so `App.cs` is a title and a router. `app.Configure(c => c.Ui.Off())` leaves the kit out.
+> (`Ui.AppearanceScript`) at the top of every page's head, so `App.cs` is a title and a router. A `RaskApp` always applies the kit (`host.Configure(c => c.Ui.Off())` leaves it out of a WASM host).
 > This section is for a hand-wired `AddRask()`/`MapRask<App>()` host, or an App that overrides `Shell`.
 
 Two things: forgetting the first renders structurally correct components with **no styling at all**, and

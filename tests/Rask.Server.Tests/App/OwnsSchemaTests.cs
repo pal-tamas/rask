@@ -171,7 +171,7 @@ public sealed class Shelf
 public sealed class LedgerContext(DbContextOptions<LedgerContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Shelf>().ToTable("Ledgers");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Shelf>().ToTable("Ledgers");
 }
 
 [DbContext(typeof(LedgerContext))]

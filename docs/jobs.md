@@ -212,6 +212,7 @@ public static void Configure(EntityTypeBuilder<LoginSession> b) =>
 
 public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
     b.Prune((f, keep) => f.Done && f.DoneAt < Clock.Now - keep, keep: 30.Days);   // daily at 03:00
+    b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId));       // an orphan: its order is gone
 ```
 
 At boot every `b.Prune(…)` of the model is put on the recurring schedule as `Prune:{Aggregate}`, beside the
@@ -243,7 +244,10 @@ Most apps configure none of it:
 | `Prune:OutboxMessage` | a published message; a dead letter never | 7 days | daily at 03:00 |
 | `Prune:QueuedMail` | a sent mail; a dead letter never | 30 days | daily at 03:00 |
 | `Prune:Session` | a session that ended or expired | 1 day after that | every hour |
+| `Prune:Passkey` | a passkey whose account is gone (deleted by the app's own `User.Delete(id)` or by hand), whatever the account is keyed by | — | daily at 03:00 |
 | `Prune:CacheEntry` | an entry past its expiry | nothing past it | every 5 minutes |
+| `Prune:PushSubscriber` | a Web Push subscription past its expiry, or one the push service refused (404/410) | nothing past it | daily at 03:00 |
+| the log store's own sweep (not a prune; see below) | a log entry past its retention, then all but the newest `MaxRows` | 30 days, at most 100,000 rows (`Rask:Logs:Retention`, `MaxRows`) | every hour |
 | an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
 
 All of them delete 1000 rows to a statement, in a transaction each. They replace the old `JobsOptions.Retention`,
@@ -256,7 +260,7 @@ retention of zero used to mean. A hand-wired host runs a battery's own prunes on
 
 A few housekeeping loops are not prunes, because a prune deletes rows of the app's own model:
 
-- **The log store's `LogEntry`** (14 days and at most 100,000 rows, swept hourly; `Rask:Logs:Retention`, `MaxRows`) — Rask.Logging has no Rask.Data
+- **The log store's `LogEntry`** (30 days and at most 100,000 rows, swept hourly; `Rask:Logs:Retention`, `MaxRows`) — Rask.Logging has no Rask.Data
   reference, and a row cap is not a predicate. On SQLite it trims `logs.db`, a file of its own outside the app's model.
 - **Storage's orphan sweep** deletes bytes in a store (disk, S3, Azure), not rows.
 - **Upload sessions** in progress live in memory, not in the database.

@@ -27,12 +27,9 @@ namespace Rask;
 /// <see cref="IEntityTypeConfiguration{TEntity}" /> class.
 /// </para>
 /// <para>
-/// <b>A battery's tables are mapped while it is on</b>, the way a Laravel app has no jobs table until it asks for one:
-/// switching a battery on is a migration (<c>rask db add</c>), and a new app's first migration carries only what it
-/// uses. Switching one OFF never drops anything — an app whose migrations already created the tables keeps them,
-/// excluded from migrations, so the next migration does not touch them. The model is cached per set of switches, so two
-/// apps in one process (a test suite) never share one built for the other.
-/// The log's table also follows the database: mapped on PostgreSQL or SQL Server, where RaskApp keeps the log in this
+/// <b>Every battery's tables are mapped</b>, because every battery is always on — the accounts' only when the app declares
+/// a user type. The model is cached per migrations assembly and user type, so two apps in one process (a test suite)
+/// never share one built for the other. The log's table follows the database: mapped on PostgreSQL or SQL Server, where RaskApp keeps the log in this
 /// database, and left out on SQLite, where the log keeps a file of its own.
 /// </para>
 /// <para>
@@ -43,7 +40,6 @@ namespace Rask;
 /// </remarks>
 public class RaskAppDbContext : RaskDbContext
 {
-    private readonly BatteryTables _tables;
     private readonly string? _migrationsAssembly;
 
     /// <summary>Creates the context with the options the host registered.</summary>
@@ -52,29 +48,28 @@ public class RaskAppDbContext : RaskDbContext
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        _tables = BatteryTablesExtension.Of(options);
         _migrationsAssembly = options.Extensions.OfType<RelationalOptionsExtension>().FirstOrDefault() is { } relational
             ? relational.MigrationsAssembly ?? relational.MigrationsAssemblyObject?.GetName().Name
             : null;
     }
 
     /// <summary>What this context's model is built from besides its type — what <see cref="RaskAppModelCacheKeyFactory" /> keys on.</summary>
-    internal (BatteryTables Tables, string? MigrationsAssembly) ModelShape => (_tables, _migrationsAssembly);
+    /// <remarks>The app's user type too: the account tables are mapped for it, and for nothing when there is none.</remarks>
+    internal (string? MigrationsAssembly, Type? User) ModelShape => (_migrationsAssembly, AuthUser.Type);
 
     /// <inheritdoc />
     /// <remarks>
-    /// Every instance carries the battery switches — every battery on, when it was built without them — because they
-    /// are what registers the model cache key that tells one set of switches from another. Through the options rather
-    /// than <c>ReplaceService</c>, so a context built with them shares EF Core's internal services with every other.
+    /// Every instance carries Rask's app-model extension, because it is what registers the model cache key. Through the
+    /// options rather than <c>ReplaceService</c>, so a context built with it shares EF Core's internal services with every other.
     /// </remarks>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         ArgumentNullException.ThrowIfNull(optionsBuilder);
 
         base.OnConfiguring(optionsBuilder);
-        if (optionsBuilder.Options.FindExtension<BatteryTablesExtension>() is null)
+        if (optionsBuilder.Options.FindExtension<RaskAppModelExtension>() is null)
         {
-            optionsBuilder.WithBatteryTables(_tables);
+            optionsBuilder.WithRaskAppModel();
         }
     }
 
@@ -86,18 +81,13 @@ public class RaskAppDbContext : RaskDbContext
         // The app's own entities first, so a battery table can never be shadowed by one of them.
         base.OnModelCreating(modelBuilder);
 
-        // Read once, and only when a battery is off: the model the app's last migration left, which the next one is
-        // diffed against.
-        var snapshot = new Lazy<IReadOnlyModel?>(() => this.GetService<IMigrationsAssembly>().ModelSnapshot?.Model);
-
-        Map(modelBuilder, BatteryTables.Auth, static m => m.AddRaskAuth(), snapshot);
-        Map(modelBuilder, BatteryTables.Cache, static m => m.AddRaskCache(), snapshot);
-        Map(modelBuilder, BatteryTables.Jobs, static m => m.AddRaskJobs(), snapshot);
-        Map(modelBuilder, BatteryTables.Mail, static m => m.AddRaskMail(), snapshot);
-        Map(modelBuilder, BatteryTables.Storage, static m => m.AddRaskStorage(), snapshot);
-        Map(modelBuilder, BatteryTables.Push, static m => m.AddRaskWebPush(), snapshot);
-
-        // The outbox follows the database: a handler chooses durability, so there is no switch to turn it off.
+        // Every battery is always on, so every battery's tables are mapped; Auth maps nothing for an app with no user type.
+        modelBuilder.AddRaskAuth();
+        modelBuilder.AddRaskCache();
+        modelBuilder.AddRaskJobs();
+        modelBuilder.AddRaskMail();
+        modelBuilder.AddRaskStorage();
+        modelBuilder.AddRaskWebPush();
         modelBuilder.AddRaskOutbox();
 
         // The log table only where the log lives in this database. On SQLite the log keeps a file of its own
@@ -105,11 +95,7 @@ public class RaskAppDbContext : RaskDbContext
         // log store writes here.
         if (!Database.IsSqlite())
         {
-            Map(modelBuilder, BatteryTables.Logs, static m => m.AddRaskLogging(), snapshot);
+            modelBuilder.AddRaskLogging();
         }
     }
-
-    private void Map(
-        ModelBuilder modelBuilder, BatteryTables battery, Func<ModelBuilder, ModelBuilder> map, Lazy<IReadOnlyModel?> snapshot) =>
-        BatteryTableMap.Map(modelBuilder, _tables.HasFlag(battery), map, () => snapshot.Value);
 }

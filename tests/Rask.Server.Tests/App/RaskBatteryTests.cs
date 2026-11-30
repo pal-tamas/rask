@@ -163,11 +163,10 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void An_app_with_no_account_type_is_told_that_auth_is_not_wired()
+    public void An_app_with_no_account_type_has_auth_registered_but_quiet()
     {
-        // The one battery that cannot switch itself on: Rask ships no user class, so an app declaring
-        // none leaves Identity nothing to close over. Silence would read exactly like a working auth
-        // battery right up until the first sign-in, so the host says it at startup.
+        // Always registered, never a switch: an app that declares no User : Authenticatable gets no account services,
+        // no tables and no endpoints — and nothing said at start, because that is an app without accounts, not a mistake.
         //
         // AuthUser is process-wide and this assembly declares TestUser, so the "no account type" state
         // has to be arranged rather than found — which is also the only way to test it without a second
@@ -183,11 +182,16 @@ public sealed class RaskBatteryTests
                 b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
                 b.Logging.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(logs);
             });
-            app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
 
-            app.Build<MinimalApp>();
+            var built = app.Build<MinimalApp>();
+            using var scope = built.Services.CreateScope();
+            using var db = built.Services.GetRequiredService<IDbContextFactory<RaskAppDbContext>>().CreateDbContext();
 
-            Assert.Contains(logs.Messages, m => m.Contains("declares no user type", StringComparison.Ordinal));
+            Assert.Null(scope.ServiceProvider.GetService<Core.Authentication.IAuth>());
+            Assert.Null(built.Services.GetService<AuthOptions>());
+            Assert.Null(db.Model.FindEntityType(typeof(Session)));
+            Assert.DoesNotContain(built.Services.GetServices<IHostedService>(), s => s.GetType().Name == Auth);
+            Assert.DoesNotContain(logs.Messages, m => m.Contains("user type", StringComparison.Ordinal));
         }
         finally
         {
@@ -201,29 +205,69 @@ public sealed class RaskBatteryTests
         }
     }
 
-    [Fact]
-    public void Turning_auth_off_takes_the_flows_with_it()
+    [Theory]
+    [InlineData(nameof(RaskAppOptions.Jobs))]
+    [InlineData(nameof(RaskAppOptions.Outbox))]
+    [InlineData(nameof(RaskAppOptions.Mail))]
+    [InlineData(nameof(RaskAppOptions.Cache))]
+    [InlineData(nameof(RaskAppOptions.Storage))]
+    [InlineData(nameof(RaskAppOptions.Push))]
+    [InlineData(nameof(RaskAppOptions.Auth))]
+    [InlineData(nameof(RaskAppOptions.Logs))]
+    [InlineData(nameof(RaskAppOptions.Snapshots))]
+    [InlineData(nameof(RaskAppOptions.Api))]
+    [InlineData(nameof(RaskAppOptions.Pwa))]
+    public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Auth.Off());
-        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+        var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;
 
-        using var scope = app.Build<MinimalApp>().Services.CreateScope();
+        var methods = type.GetMethods().Select(m => m.Name).ToList();
 
-        Assert.Null(scope.ServiceProvider.GetService<Core.Authentication.IAuth>());
+        Assert.DoesNotContain("Off", methods);
+        Assert.DoesNotContain("On", methods);
+        Assert.Contains("Configure", methods);
+    }
+
+    private static string? Missing(Microsoft.AspNetCore.Builder.WebApplication built, string battery) =>
+        Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == battery).Missing;
+
+    [Theory]
+    [InlineData("Cqrs")]
+    [InlineData("Ops")]
+    [InlineData("Validation")]
+    [InlineData("Ui")]
+    public void A_battery_with_nothing_to_configure_is_no_option_at_all(string battery)
+    {
+        var property = typeof(RaskAppOptions).GetProperty(battery);
+
+        var exists = property is not null;
+
+        Assert.False(exists);
     }
 
     [Fact]
-    public void Turning_one_off_leaves_the_rest_alone()
+    public void Mail_without_an_SMTP_server_still_queues_and_the_dashboard_says_it_is_not_configured()
     {
-        var workers = Workers(a => a.Configure(c => c.Mail.Off()));
+        var built = Built();
 
-        Assert.DoesNotContain(Mail, workers);
-        Assert.Contains(Jobs, workers);
-        Assert.Contains(Cache, workers);
-        Assert.Contains(Files, workers);
-        Assert.Contains(Outbox, workers);
-        Assert.Contains(Auth, workers);
+        var missing = Missing(built, "Mail");
+
+        Assert.Contains(Mail, built.Services.GetServices<IHostedService>().Select(s => s.GetType().Name));
+        Assert.NotNull(built.Services.GetService<IMail>());
+        Assert.Contains("Rask:Mail:Smtp:Host", missing, StringComparison.Ordinal);
+        Assert.Contains("mail-pickup", missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Mail_with_an_SMTP_server_is_configured()
+    {
+        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+        app.Configure(c => c.Mail.Configure(o => o.Smtp = new SmtpOptions { Host = "smtp.example.test" }));
+        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+
+        var built = app.Build<MinimalApp>();
+
+        Assert.Null(Missing(built, "Mail"));
     }
 
     [Fact]
@@ -384,16 +428,60 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void Turning_storage_off_takes_the_service_and_its_sweep_with_it()
+    public void Storage_on_a_bucket_without_its_keys_starts_on_disk_and_the_dashboard_says_it_is_not_configured()
     {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Storage.Off());
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            b.Configuration["Rask:Storage:Provider"] = "S3";
+            b.Configuration["Rask:Storage:S3:Bucket"] = "uploads";
+        });
         app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
 
         var built = app.Build<MinimalApp>();
 
-        Assert.Null(built.Services.GetService<IFiles>());
-        Assert.DoesNotContain(built.Services.GetServices<IHostedService>(), s => s.GetType().Name == Files);
+        Assert.NotNull(built.Services.GetService<IFiles>());
+        Assert.Equal(StorageProvider.Disk, built.Services.GetRequiredService<StorageOptions>().Provider);
+        Assert.Contains("Rask:Storage:S3:AccessKeyId", Missing(built, "Storage"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Push_without_a_VAPID_pair_keeps_its_subscriptions_and_the_dashboard_says_it_is_not_configured()
+    {
+        var built = Built();
+
+        var missing = Missing(built, "Push");
+
+        Assert.NotNull(built.Services.GetService<IPush>());
+        Assert.Contains("Rask:Push:VapidKeys", missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Push_with_a_VAPID_pair_is_configured()
+    {
+        var keys = VapidKeys.Generate();
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            b.Configuration["Rask:Push:VapidKeys:PublicKey"] = keys.PublicKey;
+            b.Configuration["Rask:Push:VapidKeys:PrivateKey"] = keys.PrivateKey;
+            b.Configuration["Rask:Push:Subject"] = "mailto:ops@example.test";
+        });
+        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+
+        var built = app.Build<MinimalApp>();
+
+        Assert.Null(Missing(built, "Push"));
+    }
+
+    [Fact]
+    public void Storage_on_disk_is_configured()
+    {
+        var built = Built();
+
+        var missing = Missing(built, "Storage");
+
+        Assert.Null(missing);
     }
 
     [Fact]

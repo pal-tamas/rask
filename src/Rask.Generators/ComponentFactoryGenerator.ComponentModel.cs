@@ -584,6 +584,13 @@ public sealed partial class ComponentFactoryGenerator
     {
         var (declaredAt, hasInitializer, initializerDefault) = ReadDeclaration(prop, compilation);
 
+        // `[RouteParam] public Loader Loader { get; set; }`: the router fills it, so it is the optional step a
+        // `= null!` used to declare (RASK199 deletes that line) — never a required one.
+        if (!hasInitializer && ComponentFilledProperty.IsRouterFilled(prop))
+        {
+            (hasInitializer, initializerDefault) = (true, "null!");
+        }
+
         // A non-nullable `Callback` counts: its default is an unset slot, so it is optional rather
         // than a required step (see CallbackCarrier).
         var isNullable = prop.Type.NullableAnnotation == NullableAnnotation.Annotated
