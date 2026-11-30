@@ -163,11 +163,10 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void An_app_with_no_account_type_is_told_that_auth_is_not_wired()
+    public void An_app_with_no_account_type_has_auth_registered_but_quiet()
     {
-        // The one battery that cannot switch itself on: Rask ships no user class, so an app declaring
-        // none leaves Identity nothing to close over. Silence would read exactly like a working auth
-        // battery right up until the first sign-in, so the host says it at startup.
+        // Always registered, never a switch: an app that declares no User : Authenticatable gets no account services,
+        // no tables and no endpoints — and nothing said at start, because that is an app without accounts, not a mistake.
         //
         // AuthUser is process-wide and this assembly declares TestUser, so the "no account type" state
         // has to be arranged rather than found — which is also the only way to test it without a second
@@ -183,11 +182,16 @@ public sealed class RaskBatteryTests
                 b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
                 b.Logging.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(logs);
             });
-            app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
 
-            app.Build<MinimalApp>();
+            var built = app.Build<MinimalApp>();
+            using var scope = built.Services.CreateScope();
+            using var db = built.Services.GetRequiredService<IDbContextFactory<RaskAppDbContext>>().CreateDbContext();
 
-            Assert.Contains(logs.Messages, m => m.Contains("declares no user type", StringComparison.Ordinal));
+            Assert.Null(scope.ServiceProvider.GetService<Core.Authentication.IAuth>());
+            Assert.Null(built.Services.GetService<AuthOptions>());
+            Assert.Null(db.Model.FindEntityType(typeof(Session)));
+            Assert.DoesNotContain(built.Services.GetServices<IHostedService>(), s => s.GetType().Name == Auth);
+            Assert.DoesNotContain(logs.Messages, m => m.Contains("user type", StringComparison.Ordinal));
         }
         finally
         {
@@ -201,18 +205,6 @@ public sealed class RaskBatteryTests
         }
     }
 
-    [Fact]
-    public void Turning_auth_off_takes_the_flows_with_it()
-    {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Auth.Off());
-        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
-
-        using var scope = app.Build<MinimalApp>().Services.CreateScope();
-
-        Assert.Null(scope.ServiceProvider.GetService<Core.Authentication.IAuth>());
-    }
-
     [Theory]
     [InlineData(nameof(RaskAppOptions.Jobs))]
     [InlineData(nameof(RaskAppOptions.Outbox))]
@@ -220,6 +212,7 @@ public sealed class RaskBatteryTests
     [InlineData(nameof(RaskAppOptions.Cache))]
     [InlineData(nameof(RaskAppOptions.Storage))]
     [InlineData(nameof(RaskAppOptions.Push))]
+    [InlineData(nameof(RaskAppOptions.Auth))]
     public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
         var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;

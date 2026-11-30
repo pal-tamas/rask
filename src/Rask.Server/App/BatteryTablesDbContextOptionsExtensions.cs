@@ -17,7 +17,7 @@ internal static class BatteryTablesDbContextOptionsExtensions
     internal static BatteryTables BatteryTablesFor(RaskAppOptions options, RaskDatabaseProvider provider)
     {
         var tables = BatteryTables.None;
-        tables |= options.Auth.Enabled ? BatteryTables.Auth : BatteryTables.None;
+        tables |= BatteryTables.Auth; // always on: AddRaskAuth() maps nothing for an app with no user type
         tables |= BatteryTables.Cache; // always on: it needs nothing but the database
         tables |= BatteryTables.Jobs; // always on: the queue every other battery's housekeeping runs on
         tables |= BatteryTables.Mail; // always on: the queue every account email goes out through

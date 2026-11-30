@@ -568,10 +568,10 @@ internal static class RaskBatteryWiring
         // RaskApp then picks up: it calls UseAuthentication/UseAuthorization before MapRask whenever a
         // scheme provider is present, so an app never has to order that middleware itself. That is the
         // mistake RASK024 exists to catch, and "auth is on by default" would otherwise reintroduce it.
-        if (options.Auth.Enabled)
-        {
-            services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
-        }
+        //
+        // Always called, and a no-op without a user type: an app that declares no User : Authenticatable gets no account
+        // services, no endpoints and no tables, and nothing is said about it.
+        services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
 
         // Mail is always on: without an SMTP server it writes each message to the pickup directory (or the log), and
         // the dashboard lists it as not configured until one is set.
@@ -623,7 +623,7 @@ internal static class RaskBatteryWiring
             // Merely signed-in would open all of that to anyone who registered, which on an app with open
             // registration is everyone. An app that names the policy itself is left alone, which is why this is
             // a PostConfigure that fills a gap rather than a Configure that would run after the app's and win.
-            if (options.Auth.Enabled)
+            if (AuthUser.Exists)
             {
                 services.PostConfigure<AuthorizationOptions>(static authz =>
                 {

@@ -146,7 +146,6 @@ public sealed class RaskAppOwnsSchemaTests : IDisposable
         });
         app.Configure(c =>
         {
-            c.Auth.Off();
             c.Ops.Off();
             c.Snapshots.Off();
             configure(c);

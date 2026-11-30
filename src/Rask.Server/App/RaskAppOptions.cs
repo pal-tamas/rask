@@ -60,12 +60,12 @@ public sealed class RaskAppOptions
     /// for why a freshly scaffolded app must not start with that gate closed.
     /// </para>
     /// <para>
-    /// Like every database-backed battery, its tables are mapped while it is on: switching it on in an app that
-    /// had it off is a migration (<c>rask db add</c>). Switching it off never drops them — an app whose migrations
-    /// already made them keeps them, left out of every later migration.
+    /// Always registered, and quiet when the app declares no <c>User : Authenticatable</c>: no tables, no sign-in
+    /// endpoints or pages, nothing said at start. Declaring the user type is what turns accounts on, so there is no
+    /// switch; an app with one that wants none of it deletes the type.
     /// </para>
     /// </remarks>
-    public Battery<AuthOptions> Auth { get; } = new();
+    public Settings<AuthOptions> Auth { get; } = new();
 
     /// <summary>
     ///     Validation, in forms and on dispatched requests: a model's

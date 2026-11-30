@@ -288,7 +288,7 @@ public sealed partial class RaskApp
             timeZone: _options.TimeZone);
     }
 
-    private void BindAppServices(WebApplication app)
+    private static void BindAppServices(WebApplication app)
     {
         // Hand the model surface its factory, so `Product.Where(…)` works with nothing injected and
         // nothing configured. Conditional on a binding existing, which is
@@ -298,16 +298,6 @@ public sealed partial class RaskApp
             // Points BOTH halves: the aggregates at the app's context, and `Order.Where(…)` at the read
             // context registered beside it in RaskBatteryWiring.
             Db.Configure(app.Services);
-        }
-
-        // Auth is on, the database is there, and yet no account type was found — so nothing was wired and
-        // this app has no accounts. Said out loud because it is the one battery that cannot switch itself
-        // on: Rask ships no user class, so an app that declares none leaves the accounts with nothing to
-        // close over. Silence here would read exactly like a working auth battery until the first sign-in.
-        if (_options.Auth.Enabled && _options.Data.Enabled && !AuthUser.Exists
-            && app.Services.GetService<ILoggerFactory>()?.CreateLogger("Rask") is { } logger)
-        {
-            NoUserType(logger);
         }
     }
 
@@ -398,8 +388,7 @@ public sealed partial class RaskApp
 
         // Register, sign in, sign out and /me as JSON under /api/auth: the browser app has no server-rendered sign-in
         // page to post to, so these are its accounts. Only when the battery found a user type to wire.
-        if (_options.Auth.Enabled
-            && app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(AuthOptions)) == true)
+        if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(AuthOptions)) == true)
         {
             app.MapRaskAuth();
         }
@@ -462,13 +451,6 @@ public sealed partial class RaskApp
             WebPush.RaskPushEndpointExtensions.MapRaskPush(app);
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message =
-        "The auth battery is on, but this app declares no user type, so accounts are not "
-        + "wired. Declare a class deriving from Authenticatable — `rask new` writes one as "
-        + "Features/Shared/User.cs — and Rask finds it. If this app has no accounts, say so "
-        + "with app.Configure(c => c.Auth.Off()) and this notice stops.")]
-    private static partial void NoUserType(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message =
         "No static-asset manifest at {Manifest}, so wwwroot is not being served. Expected for a "

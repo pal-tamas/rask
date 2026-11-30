@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rask.Auth;
 using Rask.Background;
 using Rask.Caching;
 using Rask.Mailing;
@@ -18,6 +19,7 @@ internal static class BatteriesOutsideMigrations
     {
         var before = modelBuilder.Model.GetEntityTypes().Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
 
+        modelBuilder.AddRaskAuth();
         modelBuilder.AddRaskJobs();
         modelBuilder.AddRaskMail();
         modelBuilder.AddRaskCache();

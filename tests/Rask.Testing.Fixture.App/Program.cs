@@ -7,7 +7,6 @@ RaskApp.Create(args, builder => builder.Services
     .Configure(c =>
     {
         c.Data.Off();
-        c.Auth.Off();
         c.Ops.Off();
         c.Snapshots.Off();
         // The kit stays ON: this app has no Tailwind build and writes no precompiled sheet, and the host serves the

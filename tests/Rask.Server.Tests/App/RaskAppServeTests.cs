@@ -136,9 +136,10 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task Turning_auth_off_leaves_the_accounts_api_unmapped()
+    public async Task Without_a_user_type_the_accounts_api_is_unmapped()
     {
-        var app = NewServedApp(c => c.Auth.Off());
+        using var noUser = new NoUserType();
+        var app = NewServedApp();
 
         var (status, _) = await AskAsync(app, "/api/auth/me");
 

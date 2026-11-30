@@ -142,7 +142,6 @@ public sealed class MigrateOnStartTests
 
     private static void BatteriesOff(RaskAppOptions c)
     {
-        c.Auth.Off();
         c.Ops.Off();
         c.Snapshots.Off();
     }

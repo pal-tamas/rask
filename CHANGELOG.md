@@ -371,6 +371,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
+  a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
+  `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning
+  telling it to say `c.Auth.Off()`. With a user type it is on as before. `RaskAppDbContext` always maps the account
+  tables (which `AddRaskAuth()` makes nothing of without a user type). **Migration:** an app that said `c.Auth.Off()`
+  and declares no user type deletes the line, and nothing else changes; one that declares a user type and wants no
+  accounts deletes the type, or adds a migration (`rask db add AddAuth`) for the account tables it now has.
 - **BREAKING (push): Web Push is always on in a RaskApp — `c.Push.Off()` is gone.** `RaskAppOptions.Push` is a
   `Settings<PushOptions>` (`c.Push.Configure(o => …)` and `Rask:Push` read as before). Without a VAPID key pair it is
   inert: the subscriptions and the `/_rask/push` endpoints work, `Push.Send` reaches nobody, answers 0 and logs a warning
