@@ -1,10 +1,12 @@
+using static Rask.Markup;
+
 namespace Rask;
 
 /// <summary>
 ///     The preset ranges of a range date picker, as Flux draws them twice: a radio group before the months, and
 ///     under 640 px a native select below them.
 /// </summary>
-internal abstract partial class UiDatePickerPresets : global::Rask.Core.RaskMarkup
+internal abstract partial class UiDatePickerPresets
 {
     // Flux's markers on the phone's select, which the stylesheet draws the chevron by.
     private static readonly Dictionary<string, string?> SelectMarks = new(StringComparer.Ordinal)

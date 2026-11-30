@@ -1,4 +1,5 @@
 using System.Globalization;
+using static Rask.Markup;
 
 namespace Rask;
 
@@ -10,7 +11,7 @@ namespace Rask;
 ///     Everything a reader does to them is the browser's (<c>rask-calendar.ts</c>): which time is chosen, which cannot
 ///     be picked on the day chosen, the field's words. Nothing here carries a handler; the page hears the value.
 /// </remarks>
-internal abstract partial class UiDatetimePickerTimes : global::Rask.Core.RaskMarkup
+internal abstract partial class UiDatetimePickerTimes
 {
     private static readonly UiPartMarker TimesMarker = new("ui-datetime-picker-times");
 
