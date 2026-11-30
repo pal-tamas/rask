@@ -15,7 +15,7 @@ namespace Rask.Cli.Tests;
 public sealed class ServerBatteriesTests
 {
     public static TheoryData<string> DbPillarFlags =>
-        ["jobs", "mail", "cache", "storage", "snapshots"];
+        ["mail", "cache", "storage", "snapshots"];
 
     [Theory]
     [MemberData(nameof(DbPillarFlags))]
@@ -49,7 +49,6 @@ public sealed class ServerBatteriesTests
     {
         var all = BatterySelection.ToBatteries(TemplateCatalog.Default, []);
 
-        Assert.True(all.Jobs);
         Assert.True(all.Mail);
         Assert.True(all.Cache);
         Assert.True(all.Storage);
@@ -152,7 +151,7 @@ public sealed class ServerBatteriesTests
 
 
     public static TheoryData<string> EveryDbBattery =>
-        ["jobs", "mail", "cache", "storage", "snapshots", "ops"];
+        ["mail", "cache", "storage", "snapshots", "ops"];
 
     [Theory]
     [MemberData(nameof(EveryDbBattery))]
@@ -178,7 +177,6 @@ public sealed class ServerBatteriesTests
 
         Assert.False(batteries.Cqrs);
         Assert.False(batteries.Data);
-        Assert.False(batteries.Jobs);
         Assert.False(batteries.Ops);
     }
 
@@ -211,14 +209,24 @@ public sealed class ServerBatteriesTests
     [Fact]
     public void Turning_one_battery_off_leaves_the_rest_alone()
     {
-        var batteries = BatterySelection.ToBatteries(TemplateCatalog.Default, ["jobs"]);
+        var batteries = BatterySelection.ToBatteries(TemplateCatalog.Default, ["mail"]);
 
-        Assert.False(batteries.Jobs);
+        Assert.False(batteries.Mail);
         Assert.True(batteries.Data);
-        Assert.True(batteries.Mail);
         Assert.True(batteries.Cache);
         Assert.True(batteries.Storage);
         Assert.True(batteries.Ops);
+    }
+
+    [Fact]
+    public void Jobs_have_no_switch_because_they_come_with_the_database()
+    {
+        var flags = BatterySelection.FeatureFlags;
+
+        var supported = TemplateCatalog.All.SelectMany(template => template.SupportedFlags);
+
+        Assert.DoesNotContain("jobs", flags);
+        Assert.DoesNotContain("jobs", supported);
     }
 
     [Fact]
@@ -258,7 +266,7 @@ public sealed class ServerBatteriesTests
     public void Normalizing_twice_changes_nothing()
     {
         // GenerateServer normalizes on entry; a caller that already normalized must get the same result.
-        var once = BatterySelection.BatteriesOf(["jobs", "push"]).Normalized();
+        var once = BatterySelection.BatteriesOf(["mail", "push"]).Normalized();
 
         Assert.Equal(once, once.Normalized());
     }
