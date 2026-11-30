@@ -121,6 +121,11 @@
     <Compile Include="..\Rask.Hosting.Shared\ClientNetwork.cs" Link="Shared\ClientNetwork.cs"/>
   </ItemGroup>
 
+  <!-- Double.ToDecimal's rule, the one a workbook's number cell and a value object's stated bound are read by too. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The devtools probe seam is read at a dozen render-path sites across Core; one project-wide
          import keeps each of them a one-line `RaskDevToolsHook.Active` check. -->

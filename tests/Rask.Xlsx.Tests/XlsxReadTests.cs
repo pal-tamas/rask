@@ -41,7 +41,7 @@ public sealed class XlsxReadTests
         var rows = Xlsx.Read(file).Rows.ToList();
 
         Assert.Equal(["A-1", 1250.5m, 42m, 2.5m, true, new Xlsx.Day(day), new Xlsx.Moment(moment), null, "loud", 2501m], rows[0]);
-        Assert.Equal(["=1+1", -0.0001m, 9223372036854775807m, 0.0000001m, false, new Xlsx.Day(new DateTime(1900, 1, 1)), new Xlsx.Moment(new DateTime(1900, 2, 28, 6, 0, 0)), null, 3m, null], rows[1]);
+        Assert.Equal(["=1+1", -0.0001m, 9223372036854780000m, 0.0000001m, false, new Xlsx.Day(new DateTime(1900, 1, 1)), new Xlsx.Moment(new DateTime(1900, 2, 28, 6, 0, 0)), null, 3m, null], rows[1]);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class XlsxReadTests
         Assert.Equal(120m, rows[0]["Tankolás Km óra"]);
         Assert.Equal(" első ", rows[0]["Megjegyzés"]);
         Assert.Equal(new Xlsx.Day(new DateTime(2026, 10, 15, 18, 0, 0)), rows[1]["Dátum"]);
-        Assert.Equal(0.012345678901234567m, rows[1]["Tankolás Liter"]);
+        Assert.Equal(0.0123456789012346m, rows[1]["Tankolás Liter"]); // written to 17 digits, meant to 15
         Assert.Equal(-1500m, rows[1]["Tankolás Összeg"]);
         Assert.Equal("#N/A", rows[1]["Tankolás Km óra"]);
         Assert.Equal("xy", rows[1]["Megjegyzés"]);
@@ -365,5 +365,39 @@ public sealed class XlsxReadTests
         var file = Xlsx.Write("S", ["A"], [[1]]);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => Xlsx.Read(file, new ReadLimits { MaxCells = 0 }));
+    }
+
+    private const string Headings =
+        "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>A</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>B</t></is></c><c r=\"C1\" t=\"inlineStr\"><is><t>C</t></is></c></row>";
+
+    [Fact]
+    public void A_number_Excel_wrote_to_seventeen_digits_reads_as_the_fifteen_it_shows()
+    {
+        var file = ExcelSaved.Workbook("Sums", Headings + "<row r=\"2\"><c r=\"A2\"><v>0.30000000000000004</v></c><c r=\"B2\"><v>533.01</v></c><c r=\"C2\"><v>1.3333333333333333</v></c></row>", []);
+
+        var row = Xlsx.Read(file).Rows.Single();
+
+        Assert.Equal([0.3m, 533.01m, 1.33333333333333m], row);
+    }
+
+    [Fact]
+    public void A_number_of_fifteen_digits_or_fewer_reads_exactly_as_written()
+    {
+        var file = ExcelSaved.Workbook("Exact", Headings + "<row r=\"2\"><c r=\"A2\"><v>123456789012345</v></c><c r=\"B2\"><v>0.000000000000000000000000001</v></c><c r=\"C2\"><v>1.50</v></c></row>", []);
+
+        var row = Xlsx.Read(file).Rows.Single();
+
+        Assert.Equal([123456789012345m, 0.000000000000000000000000001m, 1.50m], row);
+        Assert.Equal(2, ((decimal)row["C"]!).Scale);
+    }
+
+    [Fact]
+    public void A_number_beyond_what_a_decimal_holds_stays_the_double_Excel_wrote()
+    {
+        var file = ExcelSaved.Workbook("Huge", Headings + "<row r=\"2\"><c r=\"A2\"><v>1.2345678901234567E+300</v></c></row>", []);
+
+        var row = Xlsx.Read(file).Rows.Single();
+
+        Assert.Equal(1.2345678901234567E+300, Assert.IsType<double>(row["A"]));
     }
 }

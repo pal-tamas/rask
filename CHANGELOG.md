@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`double.ToDecimal()` — a double as the decimal a person means by it.** From .NET 11 `(decimal)d` and
+  `Convert.ToDecimal(d)` are exact: `(decimal)533.01` is `533.00999999999999090505298227`, and an hour and twenty
+  minutes' `TotalHours` is `1.3333333333333332593184650250`. `d.ToDecimal()` (namespace `Rask`, `Rask.Decimals`) rounds
+  to the 15 significant digits a double holds, the way Excel and earlier .NET read one: `533.01m`, `1.33333333333333m`,
+  `0.1 + 0.2` → `0.3m`; `-0.0` and a number too small for 28 places are `0m`; NaN, ±∞ and a number beyond ±7.9e28 throw
+  an `OverflowException` saying which. Culture-independent and allocation-free. The same rule now reads a value
+  object's double bound (`Range(From, To, Max: 533.01)` tells its field `Max: 533.01m`, as do RASK130's fix and a
+  FluentValidation rule's stated bound), and **`Xlsx.Read` rounds a number cell Excel wrote past 15 digits**
+  (`0.30000000000000004` → `0.3m`; a date's serial and a number of 15 digits or fewer keep their exact text, a number
+  beyond a decimal stays a `double`) — a `long` or `decimal` of more than 15 digits written by `Xlsx.Write` now reads
+  back rounded to 15, as Excel itself would show and save it. JSON into a decimal value object stays exact.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
