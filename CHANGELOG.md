@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`public HasMany<Chip> Chips { get; } = [];` — the one way to declare an aggregate's children (RASK201).** Plain
+  C#: `HasMany<T>` takes a collection expression, `[]` for none and `[Chip.Spare()]` for children the aggregate always
+  starts with. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the other ways of saying it —
+  `= new()`, `= new HasMany<Chip>()` and `partial HasMany<Chip> Chips { get; }` — and its quick-fix, Fix all over a
+  document, project or solution included, writes `= []`. Every form is the same property over the same backing field,
+  so the move is **no migration** (SQLite differ and round-trip tests). RASK193's quick-fix now writes `= []`, and
+  RASK180 also refuses a non-empty `[…]` that starts a `HasMany` property from another type (an `init`). The generated
+  partial form (`public partial HasMany<Chip> Chips { get; }`, completed by a `HasManyGenerator`) was **replaced before
+  release**: no generator, no `partial`, and RASK194 is again the `BelongsTo`'s alone (with a new quick-fix that makes the class, and each type it is nested in,
+  `partial`). **Migration:** none in the
+  schema; run the RASK201 Fix all once (an app that took the partial form from a nightly gets the same fix).
+- **RASK199 reports every `= null!`, and RASKSUP004/RASK198 reach the value-object classes.** A value object that is
+  a class — derived from `ValueObject`, or a plain class an entity holds as a complex type — gets what an aggregate
+  got: CS8618 suppressed on its private/init members, its factories checked (RASK198). So does a property typed as one
+  of Rask's value records on any class (a form model's `public TankName Name { get; set; }`): the form starts it empty
+  and never submits it unset. Everywhere else in the app's own code `= null!` (or `= default!`) on a property or a
+  field is RASK199 too, with nothing suppressed, and the lightbulb says what is true instead: *Make it 'required'*
+  (where the setter is as visible as the type), *Make it nullable*, *Make it a positional record* (a plain holder of
+  data whose every `new X { … }` in the solution sets every member — they are rewritten to `new X(…)`), or on an
+  `…Options` class *Start it as ""* / *Start it as []*. A member every constructor sets, or a test's or benchmark's
+  setup sets (`IAsyncLifetime.InitializeAsync`, `[GlobalSetup]`, `[SetUp]`, `[TestInitialize]`), is told to drop it
+  (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
+  reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
+  **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
 - **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
   `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
   over the same `<Chips>k__BackingField` EF Core maps, so mapping, loading, saving, `InOrder` and every rule (RASK180,
@@ -364,6 +388,34 @@ them until tagged releases begin.
   `rask new`'s `HomePageTests`, the docs, the tutorial and Rask's own ~470 test classes are converted.
   **Migration:** run RASK134's *Fix all* over each test project, then RASK118's fix on whatever names a component of
   its own namespace; a `partial` class needs the import in every file that names markup.
+- **BREAKING (data): the app's culture alone decides how text orders and compares — on every database and in memory.**
+  The language `AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture` names first
+  (**English** when the app names none) makes every text column case-insensitive, accent-sensitive and in the
+  language's alphabet (Hungarian: `Á` after `A` on a tie; `cs`, `dz`, `dzs`, `gy`, `ly`, `ny`, `sz`, `ty`, `zs` letters
+  of their own, doubled ones as two; `ö`/`ő`, `ü`/`ű` after their vowels), so a bare `OrderBy(x => x.Name)` is in that
+  order in the database, and a bare `OrderBy` over a list in memory too — Rask makes the app's culture the process's
+  default culture as the host starts (`RaskCulture.App`, new; `TextOrder.App`, new, which the kit's pickers now order
+  by). **SQLite** (`UseRaskSqlite`, a browser's `UseRaskFullTextSearch()`): every text column `COLLATE "RASK_TEXT"`
+  in the language, and **every text key `COLLATE "BINARY"`** (was `RASK_TEXT`). **PostgreSQL** (`UseRaskPostgres`):
+  `rask_text` from the language (`hu-u-ks-level2`, was `hu-HU-u-ks-level2`) and `"C"` keys; a database whose
+  `rask_text` was made for another language stops the migration with the reason. **SQL Server**
+  (`UseRaskSqlServer`): no column is migrated — every text `ORDER BY` is written `COLLATE Hungarian_100_CI_AS_SC` (a
+  column, a value object's text, an expression; not a key, a foreign key, a column with a collation of its own, nor
+  inside a `SELECT DISTINCT`) unless the database's default collation is the language's already, which the
+  compatibility-level probe now reads too (a pinned `CompatibilityLevel` asks nothing, so the `COLLATE` is always
+  written); a database Rask creates is created in the language's collation; equality, `LIKE`, a unique index and the
+  keys stay the database's default's until the move to PostgreSQL. A language SQL Server has no `_100_` collation of
+  (Japanese, Chinese, …) is refused as the context is configured. **`c.OrderTextBy(…)` is removed** — there is one way
+  to say it, the app's culture. **`x.InTextOrder()` is obsolete**: RASK200 (the compiler's own warning, from the
+  `[Obsolete]`) says so at each call and its quick-fix takes it out, Fix all included; it still writes the language's
+  collation until then. **Migration:** delete every `c.OrderTextBy(…)` line and name the culture instead
+  (`c.Cultures.Add("hu")` / `AddRask(culture: "hu")`); run Fix all on RASK200; an `OrderBy(x => x.Name,
+  TextOrder.In("hu"))` or a hand-rolled Hungarian comparer over a list in memory becomes a bare `OrderBy`; an existing
+  **SQLite** database's next migration rebuilds each table for the new collations (back the file up), and a Guid id an
+  older build wrote in upper case is found again after `UPDATE … SET "Id" = lower("Id")`; an existing **PostgreSQL**
+  database made under `OrderTextBy` keeps `hu-HU-u-ks-level2`, which the check accepts as Hungarian. A test that
+  starts no host compares in English unless its context's culture options name another. See
+  `docs/data.md#app-wide-model-rules-one-iraskmodel` and `docs/localization.md#dates-numbers-and-text-order`.
 - **BREAKING (jobs): Jobs are always on in a RaskApp — `c.Jobs.Off()` is gone.** `RaskAppOptions.Jobs` is a
   `Settings<JobsOptions>` like the outbox's (`c.Jobs.Run<T>()`, `c.Jobs.Limit<T>()`, `c.Jobs.Configure(o => …)` read as
   before), since every `b.Prune(…)` — Rask's own retention among them — is a recurring job. `RaskAppDbContext` always maps

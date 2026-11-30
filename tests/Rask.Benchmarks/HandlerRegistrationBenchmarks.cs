@@ -20,8 +20,8 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class HandlerRegistrationBenchmarks
 {
-    private Action _action = null!;
-    private RegHost _host = null!;
+    private Action _action;
+    private RegHost _host;
 
     [GlobalSetup]
     public void GlobalSetup() => _action = () => { };

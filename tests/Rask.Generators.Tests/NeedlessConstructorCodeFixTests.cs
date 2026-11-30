@@ -75,7 +75,7 @@ public class NeedlessConstructorCodeFixTests
             {
                 private Order() { }
 
-                public HasMany<OrderLine> Lines { get; } = new();
+                public HasMany<OrderLine> Lines { get; } = [];
             }
             public sealed class OrderLine : Entity<Guid>
             {

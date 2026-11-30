@@ -19,7 +19,7 @@ public class ChildrenMutationAnalyzerTests
             }
             public sealed class Supply : Aggregate<Guid>
             {
-                public HasMany<SupplyPart> Parts { get; } = new();
+                public HasMany<SupplyPart> Parts { get; } = [];
                 {{inside}}
                 public sealed class Inner
                 {
@@ -106,6 +106,37 @@ public class ChildrenMutationAnalyzerTests
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Contains("'ICollection<SupplyPart>' changes the children of 'Supply'", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Children_in_a_collection_expression_starting_the_aggregates_own_HasMany_or_held_by_no_member_are_fine()
+    {
+        var diagnostics = await Run(
+            """
+            public HasMany<SupplyPart> Spares { get; } = [SupplyPart.For(new PartSpec(null)), SupplyPart.For(new PartSpec(null))];
+            public HasMany<SupplyPart> Seals { get; }
+            public Supply(SupplyPart seal) => Seals = [seal];
+            public static HasMany<SupplyPart> None() => [];
+            """,
+            """
+            public static HasMany<SupplyPart> Nothing() => [];
+            public static HasMany<SupplyPart> Made(SupplyPart p) => [p];
+            public static int Count(SupplyPart p) { HasMany<SupplyPart> parts = [p]; return parts.Count; }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Children_in_a_collection_expression_starting_another_types_HasMany_are_RASK180()
+    {
+        var diagnostics = await Run(
+            "public HasMany<SupplyPart> Loose { get; init; } = [];",
+            "public static Supply Made(SupplyPart p) => new() { Loose = [p] };");
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("[p]", diagnostic.Flagged());
+        Assert.Contains("'[…]' changes the children of 'Supply'", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

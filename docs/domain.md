@@ -24,7 +24,7 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   ([refusing an operation](#refusing-an-operation-refuse)).
 - **The form is the operation's.** `Form.For(Supply.Change, id)` is a form whose fields are the method's
   parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
-- **No SQL and no provider API.** The app names what it means — `InTextOrder()`, `Db.Lock`, `.Covering(…)` — and
+- **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
   Rask writes it for SQLite, SQL Server and PostgreSQL alike ([provider neutrality](data.md#code-written-for-one-database)).
 - **Tests run on SQLite in memory**, a database per test, in parallel — `TestDatabase.Start<T>()`,
   `Test.Refuses`, `Test.Concurrently` ([testing a model](#testing-a-model)).
@@ -756,10 +756,9 @@ Who produces the key follows the value it holds:
 **A `Guid` id in a text column is written lower case.** Where the column holds text — every `Guid` on SQLite, or an
 existing schema's text key — the id is written as `ToString()` prints it,
 `3e18ad13-d95e-4808-97bd-918b457c006b`, rather than the provider's own spelling (SQLite's is upper case). A row an
-older tool wrote in upper case still loads. Whether a `Where` still finds it is the column's comparison: under
-[`OrderTextBy`](sqlite.md#text-that-compares-as-sql-server-does) with a case-insensitive collation (`Hungarian_100_CI_AS` — on SQLite through `UseRaskSqlite`,
-every text column is `RASK_TEXT`) and on SQL Server's usual `_CI_` collations it does; a column that compares as
-written (SQLite's default `BINARY`, PostgreSQL's `text`) does not, so lower-case such a column once. A column that
+older tool wrote in upper case still loads. Whether a `Where` by the id still finds it is the key column's comparison:
+on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#text-in-the-app-s-language) on SQLite
+(`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
 ## Relationships: `HasMany` and `BelongsTo`
@@ -770,7 +769,7 @@ they read as the Rails and Laravel ones do:
 
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
-| `has_many :lines` | `hasMany(Line::class)` | `public partial HasMany<OrderLine> Lines { get; }` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
+| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public partial BelongsTo<Vehicle>? Vehicle { get; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
@@ -879,16 +878,16 @@ field is left — a unique rule over the key, or a tenant's reference — is tol
 
 ## Children
 
-An aggregate holds its parts. Declare them as `Entity<TId>` and hold them in one `HasMany<TChild>`, declared `partial`
-on a `partial` aggregate as a `BelongsTo` is — nothing else is configured, and no EF `HasMany(…)` call, no foreign key
-and no key generation is written anywhere:
+An aggregate holds its parts. Declare them as `Entity<TId>` and hold them in one `HasMany<TChild>`, started with the
+empty collection expression `= []` — nothing else is configured, and no EF `HasMany(…)` call, no foreign key and no key
+generation is written anywhere:
 
 ```csharp
-public sealed partial class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
     public string Reference { get; private set; } = "";
 
-    public partial HasMany<OrderLine> Lines { get; }   // Rask writes the `= new()`
+    public HasMany<OrderLine> Lines { get; } = [];
 
     public static Order Place(string reference) =>
         new() { Id = Uuid.Create(), Reference = reference };
@@ -914,26 +913,27 @@ public sealed class OrderLine : Entity<Guid>
 }
 ```
 
-Rask completes the declaration with the empty collection it starts as — `public partial HasMany<OrderLine> Lines
-{ get => field; } = new();`, generated beside it — so there is nothing to forget and one way to write it. A declaration
-Rask cannot complete — a setter, a body, `static`, `HasMany<X>?`, or a class (or a type it is nested in) that is not
-`partial` — is [RASK194](diagnostics.md#rask194), whose quick-fix makes the class `partial`. The older
-`public HasMany<OrderLine> Lines { get; } = new();` still compiles, for one release: it is the same property over the
-same backing field, so EF Core maps both alike and the move is **no migration**. [RASK201](diagnostics.md#rask201)
-suggests it (an error under `<RaskStrict>`), and its quick-fix — Fix all does a document, a project or the solution —
-makes it.
+`{ get; } = [];` is the one way to write it: plain C#, no generator and no `partial`. `= new()` and
+`= new HasMany<OrderLine>()` say the same another way — the same property over the same backing field, so EF Core maps
+them alike and the move is **no migration** — and are [RASK201](diagnostics.md#rask201)'s (a suggestion, an error under
+`<RaskStrict>`), whose quick-fix — Fix all does a document, a project or the solution — writes `= []`. Children the
+aggregate always starts with go in the same place: `{ get; } = [Part.Spare()]` is the aggregate's own, while one
+that starts the property from another type (`new Order { Lines = [line] }` through an `init`) is
+[RASK180](diagnostics.md#rask180)'s.
 
 **Only the aggregate changes them.** Everyone reads `Lines` — it is an `IReadOnlyList<OrderLine>` — and only `Order`
 changes it: `Add` (one child, or several),
 `Remove`, `RemoveAll(match)`, `Clear()` and `Sync` called from any other type, or on the children held in a local, or
-the collection cast to `ICollection<OrderLine>` there, are [RASK180](diagnostics.md#rask180), an error. It is also the
+the collection cast to `ICollection<OrderLine>` there, or the property started from `[line, …]` there, are
+[RASK180](diagnostics.md#rask180), an error. It is also the
 collection EF Core maps, through the property's own backing field: a child added is inserted, one changed is updated,
 one let go is deleted, all in the aggregate's save, and `Find` loads them with the root.
 
 Moving from the hand-written pair — `private readonly List<OrderLine> _lines = [];` and
 `public IReadOnlyList<OrderLine> Lines => _lines;` — is **no migration**: the navigation keeps its name and the child
 its foreign key (`OrderId`), and the schema EF Core creates is the same to the byte. [RASK193](diagnostics.md#rask193)
-suggests the move (an error under `<RaskStrict>`) and its quick-fix makes it — the partial `HasMany`, the class made `partial`, `_lines.Add(line)` becoming
+suggests the move (an error under `<RaskStrict>`) and its quick-fix makes it — `HasMany<OrderLine> Lines { get; } = [];`,
+`_lines.Add(line)` becoming
 `Lines.Add(line)`. A read-only auto-property refilled whole — `IReadOnlyList<OrderLine> Lines { get; private set; } = [];`
 with `Lines = [.. Lines, line]` — still works too: Rask hands EF Core a collection it can add to as it loads or saves.
 
@@ -958,9 +958,9 @@ a driver's chips — let `Sync` do the add/change/remove loop:
 ```csharp
 public sealed record SupplyPartSpec(SupplyPartId? Id, TankId Tank, decimal Quantity);   // a row of the form
 
-public sealed partial class Supply : Aggregate<SupplyId>
+public sealed class Supply : Aggregate<SupplyId>
 {
-    public partial HasMany<SupplyPart> Parts { get; }
+    public HasMany<SupplyPart> Parts { get; } = [];
 
     public void Change(IReadOnlyList<SupplyPartSpec> parts)
     {
@@ -2902,7 +2902,7 @@ public async Task Two_edits_from_one_version_keep_one()
   its own rows. The schema is made once per model and copied into each later database, so a start costs well under a
   millisecond.
 - **The same answers as production.** It is configured through `UseRaskSqlite`, so text compares as the app's
-  `OrderTextBy` collation says, a decimal orders as a number, `end - start` is a duration and `Db.Lock` holds — what
+  app's language says, a decimal orders as a number, `end - start` is a duration and `Db.Lock` holds — what
   the app writes is neutral ([code written for one database](data.md#code-written-for-one-database)), and Rask's own
   conformance suite proves each of those behaves the same on SQLite, SQL Server and PostgreSQL
   ([the conformance suite](data.md#the-conformance-suite)). An app's tests need no SQL Server of their own.

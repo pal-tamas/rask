@@ -15,9 +15,9 @@ namespace Rask.Generators.CodeFixes;
 
 // Quick-fix for RASK193 (a child list exposed by hand). Rewrites the aggregate's children into one HasMany of them: a
 // private List of Pistol named _pistols with a read-only view named Pistols becomes one HasMany property named
-// Pistols — `public partial HasMany<Pistol> Pistols { get; }`, which Rask completes, the class made partial — the
-// field goes, and every use of the field in the aggregate names the property instead (AddRange is called as Add). A public List, ICollection, IList or other mutable collection property becomes the
-// same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
+// Pistols — `public HasMany<Pistol> Pistols { get; } = [];` — the field goes, and every use of the field in the
+// aggregate names the property instead (AddRange is called as Add). A public List, ICollection, IList or other mutable
+// collection property becomes the same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
 //
 // Withheld when the edit could not keep the meaning mechanically:
 // - the list is used in a way HasMany has no member for — Insert, Sort, an index written, a List<X> parameter,
@@ -75,8 +75,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
             updated = updated.RemoveNode(field, SyntaxRemoveOptions.KeepNoTrivia) ?? updated;
         }
 
-        // `partial HasMany<X> Xs { get; }`: Rask writes the `= new()`, in a class made partial for it.
-        return document.WithSyntaxRoot(PartialTypes.AroundMarked(updated));
+        return document.WithSyntaxRoot(updated);
     }
 
     // What the fix changes, or null when it cannot change it mechanically.
@@ -221,14 +220,16 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
 
         return SyntaxFactory.PropertyDeclaration(qualified.WithTrailingTrivia(SyntaxFactory.Space), node.Identifier.WithTrailingTrivia(SyntaxFactory.Space))
             .WithAttributeLists(node.AttributeLists)
-            .WithModifiers(PartialTypes.WithPartial(node.Modifiers))
+            .WithModifiers(node.Modifiers)
             .WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.SingletonList(
                     SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration)
                         .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken))))
-                .NormalizeWhitespace())
+                .NormalizeWhitespace()
+                .WithTrailingTrivia(SyntaxFactory.Space))
+            .WithInitializer(HasManyInitializer.Empty)
+            .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken))
             .WithLeadingTrivia(node.GetLeadingTrivia())
-            .WithTrailingTrivia(node.GetTrailingTrivia())
-            .WithAdditionalAnnotations(PartialTypes.Member);
+            .WithTrailingTrivia(node.GetTrailingTrivia());
     }
 
     // RemoveAll's argument, which HasMany takes as a Func: a lambda converts to it, a Predicate method group does not.

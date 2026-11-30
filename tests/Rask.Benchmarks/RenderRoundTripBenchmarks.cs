@@ -13,7 +13,7 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class RenderRoundTripBenchmarks
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [GlobalSetup]
     public void Setup() => _tree = BuildTree();

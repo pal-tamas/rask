@@ -29,7 +29,8 @@ namespace Rask.Data;
 ///         SQL Server's still gets its tables — once per model: the first database over a model creates it, and every
 ///         later one is copied from that empty schema through SQLite's backup API, so a test's start costs well under a
 ///         millisecond of schema however many tables the model has. <c>UseRaskSqlite</c> registers what the model asks for on every connection:
-///         an invariant decimal order, and the text collation <c>OrderTextBy</c> names.
+///         an invariant decimal order, and the text collation of the app's language (<c>RaskCulture.App</c>: English, in a test
+///         that starts no host).
 ///     </para>
 /// </remarks>
 public static class SqliteTestDatabase

@@ -12,7 +12,7 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class ContextRenderBenchmarks
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [IterationSetup]
     public void IterationSetup() => _tree = BuildTree();

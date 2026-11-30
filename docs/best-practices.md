@@ -305,7 +305,7 @@ mistake, the rule notes the ID.
 | A context injected into a page or a handler to save | The aggregate's operation entry: `await Supply.Change(id, version, …)` |
 | A service class that loads two aggregates and saves both | One aggregate per operation; the other follows from a domain event |
 | `throw new InvalidOperationException(…)` in a rule | `Refuse.When(…, () => Field, "…")` — shown under the field |
-| SQL or a provider API in app code (**RASK177**) | `InTextOrder()`, `Db.Lock`, `.Covering(…)`, a value object's `Scale` |
+| SQL or a provider API in app code (**RASK177**) | a bare `OrderBy` (the app's language), `Db.Lock`, `.Covering(…)`, a value object's `Scale` |
 | Async HTTP calls without the token | Thread `Component.CancellationToken` through |
 | Any auth token in `localStorage` | The `HttpOnly` session cookie the battery already sets |
 | `UseAuthentication()` after `MapRask()` (**RASK024**) | Auth → Authorization → Rask, in that order |

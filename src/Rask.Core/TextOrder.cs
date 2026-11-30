@@ -5,15 +5,16 @@ using Rask.Core.Globalization;
 namespace Rask;
 
 /// <summary>
-///     The order a language puts text in, for a list already in memory: <c>names.Order(TextOrder.Current)</c>,
-///     <c>rows.OrderBy(r =&gt; r.Name, TextOrder.In("hu"))</c>. Hungarian puts <c>Á</c> with <c>A</c>, <c>Cs</c> after
+///     The order a language puts text in, for a list already in memory: <c>names.Order(TextOrder.App)</c>,
+///     <c>rows.OrderBy(r =&gt; r.Name, TextOrder.In("de"))</c>. Hungarian puts <c>Á</c> with <c>A</c>, <c>Cs</c> after
 ///     <c>Cu</c>, and <c>Ö</c> after every <c>O</c> — where an ordinal sort puts every accented letter after <c>Z</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Case does not change the order. A query orders in the database instead, with <c>x.Name.InTextOrder()</c>,
-///         by the collation the model names once with <c>c.OrderTextBy("Hungarian_100_CI_AS")</c> in an
-///         <c>IRaskModel</c>'s <c>Conventions</c>.
+///         Case does not change the order; accents do, after the letters. Nothing needs saying for the app's own
+///         language: the database orders every text column in it, and the process's default culture is it, so a bare
+///         <c>OrderBy(r =&gt; r.Name)</c> in memory is in it too. This is for an order the app names on purpose —
+///         <see cref="Current" />, the visitor's, or <see cref="In" />, any language's.
 ///     </para>
 ///     <para>
 ///         It needs the runtime's culture data: a browser app ships it once <c>Rask:Cultures</c> names a language that is
@@ -23,6 +24,9 @@ namespace Rask;
 public static class TextOrder
 {
     private static readonly ConcurrentDictionary<string, StringComparer> Comparers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The app's own language's order (<see cref="RaskCulture.App" />) — the one its database orders text in.</summary>
+    public static StringComparer App => For(RaskCulture.App);
 
     /// <summary>
     ///     The visitor's language's order — and a declaration, as <c>Culture</c> is, that the component being rendered
@@ -40,5 +44,5 @@ public static class TextOrder
     }
 
     private static StringComparer For(CultureInfo culture) =>
-        Comparers.GetOrAdd(culture.Name, static (_, c) => StringComparer.Create(c, ignoreCase: true), culture);
+        Comparers.GetOrAdd(culture.Name, static (_, c) => c.CompareInfo.GetStringComparer(TextComparison.Options), culture);
 }

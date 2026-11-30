@@ -14,7 +14,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class AttributeEncodingBenchmarks
 {
-    private string[] _values = null!;
+    private string[] _values;
 
     [GlobalSetup]
     public void Setup()

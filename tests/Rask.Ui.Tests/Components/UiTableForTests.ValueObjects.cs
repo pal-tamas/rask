@@ -60,9 +60,9 @@ public partial class UiTableForTests
 
     private sealed class TankFace
     {
-        public TankName Name { get; init; } = null!;
+        public TankName Name { get; init; }
 
-        public TankCapacity Size { get; init; } = null!;
+        public TankCapacity Size { get; init; }
 
         public FilledOn? Filled { get; init; }
 

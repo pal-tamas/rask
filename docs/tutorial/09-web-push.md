@@ -154,7 +154,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public UserId? Account { get; private set; }
 
-    public partial HasMany<OrderLine> Lines { get; }
+    public HasMany<OrderLine> Lines { get; } = [];
 
     private static Order Place(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {

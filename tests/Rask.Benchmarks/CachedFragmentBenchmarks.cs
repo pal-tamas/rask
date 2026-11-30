@@ -15,7 +15,7 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class CachedFragmentBenchmarks
 {
-    private IServiceProvider _services = null!;
+    private IServiceProvider _services;
 
     [Params(50, 500)]
     public int Rows { get; set; }

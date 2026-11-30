@@ -13,8 +13,8 @@ namespace Rask.Data.Tests;
 /// <summary>
 /// An app moving its children from a private <c>List&lt;X&gt;</c> and a read-only view to one <c>HasMany&lt;X&gt;</c>
 /// writes no migration: the navigation keeps its name, the child its foreign key, and no column is added unless the
-/// order is asked for with <c>InOrder</c>. Declaring it partial — <c>public partial HasMany&lt;X&gt; Xs { get; }</c>,
-/// which Rask completes — is no migration from the older <c>{ get; } = new();</c> either.
+/// order is asked for with <c>InOrder</c>. Declaring it the one way — <c>public HasMany&lt;X&gt; Xs { get; } = [];</c> —
+/// is no migration from <c>{ get; } = new();</c> either.
 /// </summary>
 public sealed class HasManyMappingDiffTests
 {
@@ -60,7 +60,7 @@ public sealed class HasManyMappingDiffTests
     }
 
     [Fact]
-    public void On_sqlite_a_partial_HasMany_creates_the_schema_the_older_form_created()
+    public void On_sqlite_a_HasMany_started_with_a_collection_expression_creates_the_schema_new_created()
     {
         using var older = new Listed.ListedRackContext(OptionsLayout.LikeAddDbContext<Listed.ListedRackContext>().UseSqlite(Sqlite).Options);
         using var declared = new Declared.DeclaredRackContext(OptionsLayout.LikeAddDbContext<Declared.DeclaredRackContext>().UseSqlite(Sqlite).Options);
@@ -71,7 +71,7 @@ public sealed class HasManyMappingDiffTests
     }
 
     [Fact]
-    public void On_sqlite_the_migration_differ_finds_nothing_between_the_older_form_and_the_partial_one_ordered_or_not()
+    public void On_sqlite_the_migration_differ_finds_nothing_between_new_and_a_collection_expression_ordered_or_not()
     {
         using var older = new Listed.ListedRackContext(OptionsLayout.LikeAddDbContext<Listed.ListedRackContext>().UseSqlite(Sqlite).Options);
         using var declared = new Declared.DeclaredRackContext(OptionsLayout.LikeAddDbContext<Declared.DeclaredRackContext>().UseSqlite(Sqlite).Options);
@@ -88,7 +88,7 @@ public sealed class HasManyMappingDiffTests
     }
 
     [Fact]
-    public void A_partial_HasMany_is_mapped_through_the_backing_field_the_older_form_had()
+    public void A_HasMany_started_with_a_collection_expression_is_mapped_through_the_backing_field_new_had()
     {
         using var declared = new Declared.DeclaredRackContext(OptionsLayout.LikeAddDbContext<Declared.DeclaredRackContext>().UseSqlite(Sqlite).Options);
 

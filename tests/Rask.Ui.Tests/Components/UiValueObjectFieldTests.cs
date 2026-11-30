@@ -35,7 +35,7 @@ public sealed partial class UiValueObjectFieldTests
 
     private sealed class NewTankForm
     {
-        public TankName Name { get; set; } = null!;
+        public TankName Name { get; set; }
 
         [System.ComponentModel.DataAnnotations.Required]
         public TankCapacity? Size { get; set; }

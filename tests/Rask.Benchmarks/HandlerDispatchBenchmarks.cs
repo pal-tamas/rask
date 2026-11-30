@@ -30,9 +30,9 @@ public partial class HandlerDispatchBenchmarks
 {
     private static readonly JsonElement ClickPayload = JsonDocument.Parse("""{"id":"h0","type":"click"}""").RootElement.Clone();
 
-    private DispatchHost _host = null!;
-    private string _syncId = null!;
-    private string _asyncId = null!;
+    private DispatchHost _host;
+    private string _syncId;
+    private string _asyncId;
 
     [GlobalSetup]
     public void GlobalSetup()

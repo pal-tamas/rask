@@ -7,8 +7,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     The half of a property Rask completes — <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c>,
-///     <c>public partial HasMany&lt;Chip&gt; Chips { get; }</c> — and what keeps a generator from adding the other half.
+///     The half of a property Rask completes — <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c> — and what
+///     keeps a generator from adding the other half.
 /// </summary>
 internal static class PartialPropertyShape
 {

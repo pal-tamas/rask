@@ -40,7 +40,19 @@ public static class RaskCulture
     ///     The language a document is written in when the app configured none: the <c>&lt;html lang&gt;</c>
     ///     every such page carries, and the culture the WASM host formats in so the page never contradicts it.
     /// </summary>
-    internal const string UnconfiguredLanguage = "en";
+    internal const string UnconfiguredLanguage = AppLanguage.Unconfigured;
+
+    /// <summary>
+    ///     The app's own language — the one it names (<c>AddRask(culture: "hu")</c>, a <c>RaskApp</c>'s <c>c.Cultures</c>,
+    ///     WebAssembly's <c>UseCulture</c>), or English when it names none. Text is ordered and compared in it everywhere:
+    ///     every text column of the database, a bare <c>OrderBy(x =&gt; x.Name)</c> in memory, and the kit's lists.
+    /// </summary>
+    /// <remarks>
+    ///     Set as the host starts, when the process's default culture is set to it too — so a list already in memory
+    ///     orders as the database does with nothing said. It is the app's, not the visitor's: a page in another language
+    ///     still orders its database's rows in this one. <see cref="Current" /> is the visitor's.
+    /// </remarks>
+    public static CultureInfo App { get; private set; } = Resolved(AppLanguage.Unconfigured);
 
     /// <summary>
     ///     The culture to format with, and a declaration that the calling component depends on it.
@@ -158,6 +170,26 @@ public static class RaskCulture
                    ?? LiveRenderContext.Current?.Culture
                    ?? CultureInfo.CurrentCulture;
         }
+    }
+
+    /// <summary>
+    ///     Makes the language <paramref name="options" /> name the app's (<see cref="App" />): its default, else its first
+    ///     language, else English.
+    /// </summary>
+    /// <returns>The app's culture.</returns>
+    internal static CultureInfo UseApp(RaskCultureOptions? options)
+    {
+        var language = ((IAppLanguageSource?)options)?.AppLanguage ?? AppLanguage.Unconfigured;
+        App = Resolved(language);
+        Rask.AppLanguage.Started = language;
+        return App;
+    }
+
+    // A runtime with no culture data (an English-only browser app) still answers: English as the invariant culture.
+    private static CultureInfo Resolved(string language)
+    {
+        _ = RaskCultureResolver.TryResolve(language, out var culture);
+        return culture;
     }
 
     /// <summary>Test-only: returns the process to the "no app configured a culture" state.</summary>

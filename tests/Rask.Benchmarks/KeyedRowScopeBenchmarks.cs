@@ -14,7 +14,7 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class KeyedRowScopeBenchmarks
 {
-    private KeyedRowScopePage _page = null!;
+    private KeyedRowScopePage _page;
 
     [GlobalSetup]
     public void Setup()

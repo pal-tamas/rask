@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
@@ -35,6 +36,29 @@ public sealed class AppCultureLineTests
         Assert.Contains("lang=\"hu\"", html, StringComparison.Ordinal);
         // Values are written as the language's country writes them, the text in the language itself (#1305).
         Assert.Contains("<p>hu-HU|hu</p>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_host_makes_the_line_s_culture_the_app_s_and_the_process_s_default()
+    {
+        var before = (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
+        try
+        {
+            using var host = RaskTestHost.Create<LanguagePage>(culture: "hu");
+
+            string[] names = ["Zsolt", "Csaba", "Cukor", "Ödön", "Olga"];
+            var ordered = names.Order(TextOrder.App).ToArray();
+
+            Assert.Equal("hu", RaskCulture.App.Name);
+            Assert.Equal("hu-HU", CultureInfo.DefaultThreadCurrentCulture?.Name);
+            Assert.Equal("hu", CultureInfo.DefaultThreadCurrentUICulture?.Name);
+            Assert.Equal(["Cukor", "Csaba", "Olga", "Ödön", "Zsolt"], ordered);
+        }
+        finally
+        {
+            RaskCulture.UseApp(null);
+            (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture) = before;
+        }
     }
 
     [Fact]

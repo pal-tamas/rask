@@ -15,7 +15,7 @@ namespace Rask.Postgres;
 
 /// <summary>
 /// Npgsql's migrations, plus the objects no model annotation describes: the <c>rask_unicode</c> text search
-/// configuration PostgreSQL full-text search needs (#1109), and the <c>rask_text</c> collation <c>OrderTextBy</c> asks for
+/// configuration PostgreSQL full-text search needs (#1109), and the <c>rask_text</c> collation the app's language asks for
 /// (<see cref="PostgresTextCollation" />), and the <c>rask_search</c> collation <c>x.Loosely()</c> compares by
 /// (<see cref="PostgresSearchCollation" />).
 /// </summary>

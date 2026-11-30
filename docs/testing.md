@@ -323,9 +323,10 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
   (`Outbox.Fake()` when a test wants to step it);
 - the schema is made once per model and copied into each later database through SQLite's backup API — a start over
   a 54-table model took ~0.7 ms (median) after the first, against ~74 ms when every test ran `EnsureCreated`;
-- a decimal orders as a number, and a model whose `IRaskModel` names `c.OrderTextBy("Hungarian_100_CI_AS")` compares
-  text there as that SQL Server collation does — `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a
-  unique index refuses `CSABA` beside it ([data](data.md#app-wide-model-rules-one-iraskmodel));
+- a decimal orders as a number, and text compares in the app's language — case aside, accents apart — as on every
+  database: `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a unique index refuses `CSABA` beside it,
+  and a bare `OrderBy` is the language's alphabet ([data](data.md#app-wide-model-rules-one-iraskmodel)). A test that
+  starts no host is English unless the culture options it registers name another;
 - a second context type of the app's — one that reads the tables as the database has them, a host's context with
   interceptors of its own — opens on the same database with **`database.Options<TOther>()`**: the provider exactly as
   the fixture's contexts have it (`UseRaskSqlite` on the same in-memory database), none of the fixture's interceptors,

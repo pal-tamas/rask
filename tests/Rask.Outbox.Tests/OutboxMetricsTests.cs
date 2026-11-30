@@ -15,13 +15,13 @@ public sealed class OutboxMetricsTests : IDisposable
 {
     private readonly InMemorySqlite _db = new();
     private readonly Recorder _recorder = new();
-    private ServiceProvider _provider = null!;
+    private ServiceProvider? _provider;
 
     [Fact]
     public async Task Publishing_records_a_processed_count_tagged_by_event_type()
     {
         Build();
-        using var collector = new Collector(_provider.GetRequiredService<OutboxMetrics>());
+        using var collector = new Collector(_provider!.GetRequiredService<OutboxMetrics>());
 
         await SaveAsync(Order.Place("ada"));
         await RunUntilAsync(() => collector.Sum("rask.outbox.processed") >= 1);
@@ -40,7 +40,7 @@ public sealed class OutboxMetricsTests : IDisposable
         // MaxAttempts 2: the drain records "no registered type" as a failed attempt each poll, so the
         // second one exhausts it. This is the path that produces a dead letter with no handler involved.
         Build(o => o.MaxAttempts = 2);
-        using var collector = new Collector(_provider.GetRequiredService<OutboxMetrics>());
+        using var collector = new Collector(_provider!.GetRequiredService<OutboxMetrics>());
 
         await using (var db = NewContext())
         {
@@ -59,11 +59,11 @@ public sealed class OutboxMetricsTests : IDisposable
     public async Task The_pending_gauge_only_costs_a_query_while_someone_is_collecting()
     {
         Build();
-        var metrics = _provider.GetRequiredService<OutboxMetrics>();
+        var metrics = _provider!.GetRequiredService<OutboxMetrics>();
 
         Assert.False(metrics.WantsQueueDepth);
 
-        using var collector = new Collector(_provider.GetRequiredService<OutboxMetrics>());
+        using var collector = new Collector(_provider!.GetRequiredService<OutboxMetrics>());
         Assert.True(metrics.WantsQueueDepth);
 
         await SaveAsync(Order.Place("grace"));
@@ -108,7 +108,7 @@ public sealed class OutboxMetricsTests : IDisposable
     }
 
     private OutboxDbContext NewContext() =>
-        _provider.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
+        _provider!.GetRequiredService<IDbContextFactory<OutboxDbContext>>().CreateDbContext();
 
     private async Task SaveAsync(Order order)
     {
@@ -119,7 +119,7 @@ public sealed class OutboxMetricsTests : IDisposable
 
     private async Task RunUntilAsync(Func<bool> until)
     {
-        var processor = _provider.GetServices<IHostedService>().OfType<OutboxProcessor<OutboxDbContext>>().Single();
+        var processor = _provider!.GetServices<IHostedService>().OfType<OutboxProcessor<OutboxDbContext>>().Single();
         await processor.StartAsync(CancellationToken.None);
         try
         {

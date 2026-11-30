@@ -25,8 +25,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class PageRequestBenchmarks
 {
-    private WebApplication _app = null!;
-    private HttpClient _client = null!;
+    private WebApplication _app;
+    private HttpClient _client;
 
     [GlobalSetup]
     public void Setup()

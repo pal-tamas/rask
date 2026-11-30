@@ -2,18 +2,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests.Shapes.Declared;
 
-/// <summary>The rack of Shapes.Listed, its shelves the partial <see cref="HasMany{TChild}" /> Rask completes.</summary>
-public sealed partial class Rack
+/// <summary>The rack of Shapes.Listed, its shelves the one way to declare a <see cref="HasMany{TChild}" />: <c>= []</c>.</summary>
+public sealed class Rack
 {
     public Guid Id { get; set; }
 
     public string Name { get; set; } = "";
 
-    public partial HasMany<Shelf> Shelves { get; }
+    public HasMany<Shelf> Shelves { get; } = [];
 
     public void Stock(params Shelf[] shelves) => Shelves.Add(shelves);
 
     public bool Strip(Shelf shelf) => Shelves.Remove(shelf);
+}
+
+/// <summary>A rack that comes with its shelves: a collection expression its own declaration starts them with.</summary>
+public sealed class StockedRack
+{
+    public HasMany<Shelf> Shelves { get; } = [new Shelf { Slots = 3 }, new Shelf { Slots = 1 }];
 }
 
 /// <summary>A rack's shelf.</summary>

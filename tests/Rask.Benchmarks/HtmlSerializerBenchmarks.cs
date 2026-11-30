@@ -14,11 +14,11 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class HtmlSerializerBenchmarks
 {
-    private Component _large = null!;
-    private Component _medium = null!;
-    private Component _scopedCss = null!;
-    private Component _textHeavy = null!;
-    private Component _tiny = null!;
+    private Component _large;
+    private Component _medium;
+    private Component _scopedCss;
+    private Component _textHeavy;
+    private Component _tiny;
 
     [GlobalSetup]
     public void Setup()

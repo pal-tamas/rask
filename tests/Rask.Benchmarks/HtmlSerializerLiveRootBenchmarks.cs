@@ -18,10 +18,10 @@ using static Rask.Benchmarks.Markup;
 [MemoryDiagnoser]
 public partial class HtmlSerializerLiveRootBenchmarks
 {
-    private Component _small = null!;
-    private Component _large = null!;
-    private Component _xlarge = null!;
-    private IServiceProvider _services = null!;
+    private Component _small;
+    private Component _large;
+    private Component _xlarge;
+    private IServiceProvider _services;
     private readonly RenderedHtmlBuffers _buffers = new();
 
     [GlobalSetup]

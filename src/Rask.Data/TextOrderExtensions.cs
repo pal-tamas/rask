@@ -1,31 +1,33 @@
 namespace Rask.Data;
 
-/// <summary>Text in the order the app's model names, inside a query.</summary>
+/// <summary>Text in the order of the app's language, inside a query — which a bare <c>OrderBy</c> is now.</summary>
 public static class TextOrderExtensions
 {
+    /// <summary>The id of the warning a call to <see cref="InTextOrder" /> raises, whose quick-fix takes it out.</summary>
+    internal const string ObsoleteId = "RASK200";
+
     /// <summary>
-    ///     The text, ordered as the database's collation the model names with <c>c.OrderTextBy(…)</c>:
-    ///     <c>Driver.OrderBy(d =&gt; d.Name.InTextOrder())</c>.
+    ///     Obsolete: the text itself, in the order of the app's language — which every text column is ordered in already,
+    ///     so <c>OrderBy(d =&gt; d.Name.InTextOrder())</c> is <c>OrderBy(d =&gt; d.Name)</c>.
     /// </summary>
     /// <param name="text">A text column.</param>
-    /// <returns>Never returns: it is only written into a query's SQL.</returns>
+    /// <returns><paramref name="text" />, unchanged.</returns>
     /// <remarks>
     ///     <para>
-    ///         On SQL Server it is written <c>[Name] COLLATE Hungarian_100_CI_AS</c> — in that <c>ORDER BY</c> only, so the
-    ///         column, its schema and every <c>Where</c> on it stay as they are. On SQLite through <c>UseRaskSqlite</c> it is
-    ///         <c>COLLATE "RASK_TEXT"</c>, the same comparison registered on the connection; on PostgreSQL through
-    ///         <c>UseRaskPostgres</c> <c>COLLATE rask_text</c>, the collation its migrations create, and elsewhere there the
-    ///         language's ICU collation, <c>COLLATE "hu-HU-x-icu"</c>. Anywhere else it orders by the column as it is.
+    ///         The app's language decides how its database orders and compares text: every text column of SQLite and
+    ///         PostgreSQL is created in it, and on SQL Server <c>UseRaskSqlServer</c> writes its collation into each text
+    ///         <c>ORDER BY</c>. RASK200 says so at each call, and its quick-fix (Fix all included) takes the calls out.
     ///     </para>
     ///     <para>
-    ///         It runs in the database: a list already in memory orders with <c>TextOrder.In("hu")</c> or
-    ///         <c>TextOrder.Current</c> instead.
+    ///         Until then it still orders as it did: <c>[Name] COLLATE Hungarian_100_CI_AS_SC</c> on SQL Server,
+    ///         <c>COLLATE "RASK_TEXT"</c> on SQLite, <c>COLLATE rask_text</c> on PostgreSQL.
     ///     </para>
     /// </remarks>
-    /// <exception cref="InvalidOperationException">Called outside a query the database runs.</exception>
-    public static string InTextOrder(this string text) =>
-        throw new InvalidOperationException(
-            "x.InTextOrder() runs in the database, in a query's OrderBy, once the app's IRaskModel names the order with "
-            + "c.OrderTextBy(\"Hungarian_100_CI_AS\") in its Conventions. A list already in memory orders with "
-            + "list.OrderBy(x => x.Name, TextOrder.In(\"hu\")).");
+#pragma warning disable S1133 // Deprecated on purpose: RASK200's quick-fix takes the apps' calls out, and it goes at 1.0.
+    [Obsolete(
+        "A bare OrderBy(x => x.Name) is in the app's language's order on every database: take InTextOrder() out (its quick-fix does).",
+        DiagnosticId = ObsoleteId,
+        UrlFormat = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask200")]
+    public static string InTextOrder(this string text) => text;
+#pragma warning restore S1133
 }

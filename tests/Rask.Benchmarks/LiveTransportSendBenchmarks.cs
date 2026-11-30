@@ -17,9 +17,9 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class LiveTransportSendBenchmarks
 {
-    private byte[] _frame = null!;
-    private WebSocketTransport _webSocket = null!;
-    private SseTransport _sse = null!;
+    private byte[] _frame;
+    private WebSocketTransport _webSocket;
+    private SseTransport _sse;
 
     /// <summary>A small diff, and a full-page frame.</summary>
     [Params(256, 16_384)]

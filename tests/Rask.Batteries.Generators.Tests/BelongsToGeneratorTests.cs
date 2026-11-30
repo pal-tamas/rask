@@ -178,7 +178,7 @@ public class BelongsToGeneratorTests
         var run = Run(Fleet + """
             public sealed class Trip : Aggregate<Guid>
             {
-                public HasMany<Leg> Legs { get; } = new();
+                public HasMany<Leg> Legs { get; } = [];
             }
 
             public sealed partial class Leg : Entity<Guid>
@@ -222,7 +222,7 @@ public class BelongsToGeneratorTests
             public sealed class Depot : Aggregate<Guid>, ITenant;
             public sealed class Pump : Aggregate<Guid>
             {
-                public HasMany<Nozzle> Nozzles { get; } = new();
+                public HasMany<Nozzle> Nozzles { get; } = [];
             }
             public sealed class Nozzle : Entity<Guid>;
             {{declaration}}
@@ -240,7 +240,7 @@ public class BelongsToGeneratorTests
         var run = Run(Fleet + """
             public sealed class Trip : Aggregate<Guid>
             {
-                public HasMany<Leg> Legs { get; } = new();
+                public HasMany<Leg> Legs { get; } = [];
             }
 
             public sealed partial class Leg : Entity<Guid>
@@ -255,7 +255,7 @@ public class BelongsToGeneratorTests
     [Fact]
     public void The_RASK194_descriptor_is_an_error_with_its_help_link()
     {
-        var descriptor = PartialPropertySource.Rask194;
+        var descriptor = BelongsToGenerator.Rask194;
 
         Assert.Equal(DiagnosticSeverity.Error, descriptor.DefaultSeverity);
         Assert.EndsWith("#rask194", descriptor.HelpLinkUri, StringComparison.Ordinal);

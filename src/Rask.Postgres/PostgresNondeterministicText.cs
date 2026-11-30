@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
@@ -8,7 +7,7 @@ namespace Rask.Postgres;
 
 /// <summary>
 ///     What a query on one model needs to know about Rask's nondeterministic collations — <c>rask_text</c>, which
-///     <c>OrderTextBy</c> gives every text column, and <c>rask_search</c>, which <c>x.Loosely()</c> asks for — to write
+///     the app's language gives every text column, and <c>rask_search</c>, which <c>x.Loosely()</c> asks for — to write
 ///     the string operations PostgreSQL refuses on them in a form it runs.
 /// </summary>
 /// <remarks>
@@ -38,10 +37,9 @@ internal sealed class PostgresNondeterministicText
     internal static PostgresNondeterministicText Of(IModel model)
     {
         var tables = model.GetRelationalModel();
-        if (model.FindAnnotation(TextCollation.Annotation)?.Value is string name
-            && TextCollation.Parse(name) is { NondeterministicIcuLocale: not null } collation)
+        if (model.FindAnnotation(TextCollation.Annotation)?.Value is string culture)
         {
-            return new PostgresNondeterministicText(tables, collation.IcuCollation, collation.Options.HasFlag(CompareOptions.IgnoreCase));
+            return new PostgresNondeterministicText(tables, TextCollation.For(culture).IcuCollation, textIgnoresCase: true);
         }
 
         return new PostgresNondeterministicText(tables, textTwin: null, textIgnoresCase: false);

@@ -32,7 +32,7 @@ public partial class SelectRenderBenchmarks
 
     private readonly CountryModel _model = new();
 
-    private Expression<Func<string>> _bound = null!;
+    private Expression<Func<string>> _bound;
 
     [GlobalSetup]
     public void Setup() => _bound = () => _model.Country;

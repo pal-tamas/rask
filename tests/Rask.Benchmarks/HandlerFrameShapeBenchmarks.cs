@@ -22,10 +22,10 @@ public class HandlerFrameShapeBenchmarks
 {
     private readonly Action _parameterless = () => { };
     private readonly Action<Event> _scroll = _ => { };
-    private JsonDocument _click = null!;
-    private JsonDocument _input = null!;
-    private JsonDocument _scrollFrame = null!;
-    private JsonDocument _unknown = null!;
+    private JsonDocument _click;
+    private JsonDocument _input;
+    private JsonDocument _scrollFrame;
+    private JsonDocument _unknown;
 
     [GlobalSetup]
     public void Setup()

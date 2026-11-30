@@ -16,7 +16,7 @@ public sealed class ChipHold
 
     public int? DriverId { get; set; }
 
-    public HoldPeriod Period { get; set; } = null!;
+    public required HoldPeriod Period { get; set; }
 }
 
 /// <summary>A room booked by the hour: its ends are two columns, and a booking with no room is no room's.</summary>
@@ -39,11 +39,8 @@ public sealed class NoOverlapDbContext(DbContextOptions<NoOverlapDbContext> opti
 
     public const string RoomTaken = "The room is booked then.";
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

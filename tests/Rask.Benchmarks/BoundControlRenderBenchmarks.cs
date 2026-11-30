@@ -29,9 +29,9 @@ public partial class BoundControlRenderBenchmarks
 {
     private readonly TypingModel _model = new();
 
-    private Expression<Func<string>> _boundA = null!;
-    private Expression<Func<string>> _boundB = null!;
-    private Expression<Func<string>> _boundC = null!;
+    private Expression<Func<string>> _boundA;
+    private Expression<Func<string>> _boundB;
+    private Expression<Func<string>> _boundC;
 
     [GlobalSetup]
     public void Setup()

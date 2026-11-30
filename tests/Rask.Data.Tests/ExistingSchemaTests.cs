@@ -50,7 +50,7 @@ public sealed class ExistingSchemaTests : IAsyncLifetime
     private const int Globex = 8;
 
     private readonly InMemorySqlite _sqlite = new();
-    private ServiceProvider _app = null!;
+    private ServiceProvider _app;
 
     // The model surface pointed at this class's app for the test's flow alone (Db.Use): a constructor runs in the flow
     // its test does, which InitializeAsync, being async, does not hand on.

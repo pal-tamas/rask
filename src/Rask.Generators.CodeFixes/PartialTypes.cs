@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// The types around a member Rask completes, made partial: a generated half — a BelongsTo's key, a HasMany's empty
-// collection — joins them only when each type it sits in is declared `partial`. The keyword goes last among the type's
+// The types around a member Rask completes, made partial: a generated half — a BelongsTo's key — joins them only when
+// each type it sits in is declared `partial`. The keyword goes last among the type's
 // modifiers, right before `class`/`record`/`struct`, where C# requires it.
 internal static class PartialTypes
 {
