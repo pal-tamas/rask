@@ -337,6 +337,15 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (push): Web Push is always on in a RaskApp — `c.Push.Off()` is gone.** `RaskAppOptions.Push` is a
+  `Settings<PushOptions>` (`c.Push.Configure(o => …)` and `Rask:Push` read as before). Without a VAPID key pair it is
+  inert: the subscriptions and the `/_rask/push` endpoints work, `Push.Send` reaches nobody, answers 0 and logs a warning
+  (it used to throw), and the dashboard lists Push as *not configured*. A subscription the push service refuses (404/410)
+  is now marked `PushSubscriber.RefusedAt` and never sent to again rather than deleted mid-send, and the new
+  `Prune:PushSubscriber` deletes the refused and the expired ones daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber`).
+  `RaskAppDbContext` always maps `PushSubscriber`, and an app's own context must map it (`modelBuilder.AddRaskWebPush()`).
+  **Migration:** an app that said `c.Push.Off()` deletes the line; every app adds a migration (`rask db add AddPush`),
+  which creates the `PushSubscriber` table or adds its `RefusedAt` column.
 - **BREAKING (storage): File storage is always on in a RaskApp — `c.Storage.Off()` is gone.** `RaskAppOptions.Storage`
   is a `Settings<StorageOptions>` (`c.Storage.Configure(o => …)` and `Rask:Storage` read as before). An S3 or Azure
   provider whose keys are not set (`Rask:Storage:S3:AccessKeyId`/`SecretAccessKey`, `Rask:Storage:Azure:ConnectionString`)

@@ -118,7 +118,7 @@ Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Background.JobsOptions!>!
 Rask.RaskAppOptions.Logs.get -> Rask.Battery<Rask.Logging.LogsOptions!>!
 Rask.RaskAppOptions.Mail.get -> Rask.Settings<Rask.Mailing.MailOptions!>!
 Rask.RaskAppOptions.Ops.get -> Rask.Battery!
-Rask.RaskAppOptions.Push.get -> Rask.Battery<Rask.WebPush.PushOptions!>!
+Rask.RaskAppOptions.Push.get -> Rask.Settings<Rask.WebPush.PushOptions!>!
 Rask.RaskAppOptions.Pwa.get -> Rask.Battery<Rask.Core.Browser.WebAppManifest!>!
 Rask.RaskAppOptions.RaskAppOptions() -> void
 Rask.RaskAppOptions.RunBeforeDatabaseOpens.get -> System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>?

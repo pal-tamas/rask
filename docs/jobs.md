@@ -244,6 +244,7 @@ Most apps configure none of it:
 | `Prune:QueuedMail` | a sent mail; a dead letter never | 30 days | daily at 03:00 |
 | `Prune:Session` | a session that ended or expired | 1 day after that | every hour |
 | `Prune:CacheEntry` | an entry past its expiry | nothing past it | every 5 minutes |
+| `Prune:PushSubscriber` | a Web Push subscription past its expiry, or one the push service refused (404/410) | nothing past it | daily at 03:00 |
 | an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
 
 All of them delete 1000 rows to a statement, in a transaction each. They replace the old `JobsOptions.Retention`,

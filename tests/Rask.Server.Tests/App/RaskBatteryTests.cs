@@ -219,6 +219,7 @@ public sealed class RaskBatteryTests
     [InlineData(nameof(RaskAppOptions.Mail))]
     [InlineData(nameof(RaskAppOptions.Cache))]
     [InlineData(nameof(RaskAppOptions.Storage))]
+    [InlineData(nameof(RaskAppOptions.Push))]
     public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
         var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;
@@ -431,6 +432,35 @@ public sealed class RaskBatteryTests
         Assert.NotNull(built.Services.GetService<IFiles>());
         Assert.Equal(StorageProvider.Disk, built.Services.GetRequiredService<StorageOptions>().Provider);
         Assert.Contains("Rask:Storage:S3:AccessKeyId", Missing(built, "Storage"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Push_without_a_VAPID_pair_keeps_its_subscriptions_and_the_dashboard_says_it_is_not_configured()
+    {
+        var built = Built();
+
+        var missing = Missing(built, "Push");
+
+        Assert.NotNull(built.Services.GetService<IPush>());
+        Assert.Contains("Rask:Push:VapidKeys", missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Push_with_a_VAPID_pair_is_configured()
+    {
+        var keys = VapidKeys.Generate();
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            b.Configuration["Rask:Push:VapidKeys:PublicKey"] = keys.PublicKey;
+            b.Configuration["Rask:Push:VapidKeys:PrivateKey"] = keys.PrivateKey;
+            b.Configuration["Rask:Push:Subject"] = "mailto:ops@example.test";
+        });
+        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+
+        var built = app.Build<MinimalApp>();
+
+        Assert.Null(Missing(built, "Push"));
     }
 
     [Fact]

@@ -939,6 +939,10 @@ partial class BeforeTimestampsSqliteModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT")
                     .HasColumnName("p256dh");
 
+                b.Property<DateTime?>("RefusedAt")
+                    .HasColumnType("TEXT")
+                    .HasColumnName("refused_at");
+
                 b.Property<Guid?>("TenantId")
                     .HasColumnType("TEXT")
                     .HasColumnName("tenant_id");

@@ -25,7 +25,6 @@ namespace Rask;
 /// <code>
 /// app.Configure(c =>
 /// {
-///     c.Push.Off();                                            // no Web Push in this app
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
 ///     c.Snapshots.Configure(o => o.Retain = 7);
 /// });
@@ -137,10 +136,12 @@ public sealed class RaskAppOptions
     /// Web Push: the browsers that subscribed, kept on the app's database, and <c>Push.Send(message)</c> to reach them.
     /// </summary>
     /// <remarks>
-    /// The table and the <c>/_rask/push</c> endpoints work before any VAPID key pair exists, so a fresh clone
-    /// starts; sending is what needs the keys, and a send without them names the settings.
+    /// Always on while <see cref="Data"/> is. The table and the <c>/_rask/push</c> endpoints work before any VAPID key
+    /// pair exists, so a fresh clone starts; without the keys a broadcast reaches nobody and says so in the log, and the
+    /// dashboard lists Push as <b>not configured</b> until <c>Rask:Push:VapidKeys</c> is set. A subscription that expired
+    /// or that the push service refused is pruned daily (<c>Prune:PushSubscriber</c>).
     /// </remarks>
-    public Battery<PushOptions> Push { get; } = new();
+    public Settings<PushOptions> Push { get; } = new();
 
     /// <summary>Scheduled point-in-time snapshots of the SQLite file.</summary>
     /// <remarks>

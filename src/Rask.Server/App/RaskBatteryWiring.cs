@@ -234,7 +234,7 @@ internal static class RaskBatteryWiring
         // Web Push needs a VAPID key pair, and AddRaskWebPush validates its options and refuses to start without
         // one. A freshly scaffolded app has to run before anybody has generated any keys, so this is wired when the
         // keys exist rather than refusing to start when they do not.
-        if (options.Push.Enabled && HasVapidKeys(builder.Configuration, options))
+        if (HasVapidKeys(builder.Configuration, options))
         {
             services.AddRaskWebPush(o => options.Push.Apply(o));
         }
@@ -600,17 +600,17 @@ internal static class RaskBatteryWiring
         services.AddRaskStorage<TContext>(o => options.Storage.Apply(o));
         BatteryStatuses.Add(services, "Storage", static sp => sp.GetRequiredService<StorageOptions>().MissingKeys);
 
-        if (options.Push.Enabled)
-        {
-            // The browsers that subscribed, on this context, and Push.Send(message) to reach them. Wired with or
-            // without a key pair — the table and the subscribe endpoints work first, and sending names the missing
-            // keys. When a pair IS configured, the sender was already registered above with start-time validation.
-            services.AddRaskWebPush<TContext>(o => options.Push.Apply(o));
+        // The browsers that subscribed, on this context, and Push.Send(message) to reach them. Wired with or without a
+        // key pair — the table and the subscribe endpoints work first, and a broadcast without keys reaches nobody and
+        // says so. When a pair IS configured, the sender was already registered above with start-time validation.
+        services.AddRaskWebPush<TContext>(o => options.Push.Apply(o));
+        BatteryStatuses.Add(services, "Push", static sp => sp.GetRequiredService<PushOptions>().VapidKeys is null
+            ? "no VAPID key pair, so a send reaches nobody; set Rask:Push:VapidKeys:PublicKey and PrivateKey"
+            : null);
 
-            // A browser's subscription is let go as its user signs out, so the next user on it can claim it.
-            services.TryAddEnumerable(
-                ServiceDescriptor.Scoped<Rask.Auth.ISignOutStep, Rask.Server.SignOut.PushSignOutRelease>());
-        }
+        // A browser's subscription is let go as its user signs out, so the next user on it can claim it.
+        services.TryAddEnumerable(
+            ServiceDescriptor.Scoped<Rask.Auth.ISignOutStep, Rask.Server.SignOut.PushSignOutRelease>());
     }
 
     private static void WireOps<TContext>(IServiceCollection services, RaskAppOptions options)

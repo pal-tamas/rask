@@ -7,11 +7,10 @@ those browsers in a table on the app's own database, signs each message with you
 ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)) and encrypts it with aes128gcm
 ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)) — with no external service and no dependency beyond .NET.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Push.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> there is no `c.Push.Off()`. Without a VAPID key pair it is inert — the table and the subscribe endpoints work, a send
+> reaches nobody and says so in the log — and the dashboard's **System** page lists Push as **not configured** until
+> `Rask:Push:VapidKeys` is set.
 
 ## Send
 
@@ -21,8 +20,10 @@ await Push.Send(WebPushMessage.Text("Your order shipped")).To(order.CustomerId);
 ```
 
 Awaiting it returns how many browsers received the push. A subscription the push service says is gone —
-HTTP 404 or 410, because the browser unsubscribed or the app was uninstalled — is dropped as the send finds
-it, so the table does not fill with dead endpoints. `Push` is reached from anything in progress: a handler, a
+HTTP 404 or 410, because the browser unsubscribed or the app was uninstalled — is marked refused as the send finds
+it and never sent to again, and `Prune:PushSubscriber` deletes it, with every subscription past the expiry its browser
+gave, daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber:Keep|At|Off`; see [jobs](jobs.md#rasks-own-retention)), so the
+table does not fill with dead endpoints. `Push` is reached from anything in progress: a handler, a
 render, a request, a job. Inject `IPush` where you would rather.
 
 A send reaches one person's browsers because each subscription remembers who was signed in when it was made.
@@ -115,7 +116,9 @@ rask deploy --env "Rask:Push:VapidKeys:PublicKey=<public>" \
 ```
 
 The table and the subscribe endpoints work before any keys exist — a fresh clone of a scaffolded app has
-none. Sending is what needs them, and a send without them fails naming the settings. Never regenerate a live
+none. Sending is what needs them: `Push.Send` without them delivers to nobody, answers 0 and logs a warning naming the
+settings, and the dashboard lists Push as not configured; `IPush.Send(subscription, …)`, the one that names a browser,
+fails naming them. Never regenerate a live
 pair: every existing subscription was made against the old public key and stops working.
 
 ## Test

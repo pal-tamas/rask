@@ -37,7 +37,6 @@ var app = RaskApp.Create(args);
 
 app.Configure(c =>
 {
-    c.Push.Off();                                            // no Web Push here
     c.Mail.Configure(o => o.From = "no-reply@example.com");
 });
 

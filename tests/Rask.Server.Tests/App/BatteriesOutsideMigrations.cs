@@ -3,6 +3,7 @@ using Rask.Background;
 using Rask.Caching;
 using Rask.Mailing;
 using Rask.Storage;
+using Rask.WebPush;
 
 namespace Rask.Server.Tests.App;
 
@@ -21,6 +22,7 @@ internal static class BatteriesOutsideMigrations
         modelBuilder.AddRaskMail();
         modelBuilder.AddRaskCache();
         modelBuilder.AddRaskStorage();
+        modelBuilder.AddRaskWebPush();
 
         foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(e => !before.Contains(e.Name)).ToList())
         {

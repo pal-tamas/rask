@@ -43,7 +43,6 @@ namespace Rask;
 ///
 /// app.Configure(c =>
 /// {
-///     c.Push.Off();                                            // no Web Push here
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
 /// });
 ///
@@ -445,7 +444,7 @@ public sealed partial class RaskApp
         }
     }
 
-    private void MapBatteryEndpoints(WebApplication app)
+    private static void MapBatteryEndpoints(WebApplication app)
     {
         // The routes that serve public files and the temporary links the app signs itself. After MapRask
         // (MapRaskMounts under Serve), which sets the path base they live under; routing precedence, not order,
@@ -458,8 +457,7 @@ public sealed partial class RaskApp
 
         // The endpoints a WebAssembly client or a SPA subscribes through (/_rask/push/key, /subscribe, /unsubscribe).
         // After MapRask for the same reason as the file routes: it sets the path base they live under.
-        if (_options.Push.Enabled
-            && app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(WebPush.IPush)) == true)
+        if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(WebPush.IPush)) == true)
         {
             WebPush.RaskPushEndpointExtensions.MapRaskPush(app);
         }
