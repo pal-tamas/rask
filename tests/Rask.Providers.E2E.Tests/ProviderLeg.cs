@@ -44,7 +44,22 @@ public abstract class ProviderLeg
     /// <summary>A new context of <typeparamref name="TContext" /> on this provider.</summary>
     public TContext Open<TContext>(Func<DbContextOptions<TContext>, TContext> create)
         where TContext : DbContext =>
-        create(Provider(new DbContextOptionsBuilder<TContext>()).AddInterceptors(RaskInterceptors.Value).Options);
+        Shaped(Provider, create);
+
+    /// <summary>
+    ///     A new context of <typeparamref name="TContext" /> on <paramref name="provider" />, its options laid out as
+    ///     <see cref="Open{TContext}" /> lays out every leg's: for a test that needs a provider but no server.
+    /// </summary>
+    /// <remarks>
+    ///     The same layout is the same EF Core internal service provider. Each distinct options shape is one more for the
+    ///     life of the process, and EF Core refuses a process its twenty-first (<c>ManyServiceProvidersCreatedWarning</c>)
+    ///     in whichever test opens it — so a model-only test shares the shape the provider's conformance suites use.
+    /// </remarks>
+    public static TContext Shaped<TContext>(
+        Func<DbContextOptionsBuilder<TContext>, DbContextOptionsBuilder<TContext>> provider,
+        Func<DbContextOptions<TContext>, TContext> create)
+        where TContext : DbContext =>
+        create(provider(new DbContextOptionsBuilder<TContext>()).AddInterceptors(RaskInterceptors.Value).Options);
 
     /// <summary>Drops what an earlier run left and creates the context's tables.</summary>
     public abstract Task Recreate(DbContext db);
