@@ -8,6 +8,13 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An aggregate or an entity declares no constructor — not even `private X() { }`.** RASK107 already makes `new X()`
+  outside `X` (its members, its other `partial` parts and the types nested in it) an error; its message now names the
+  factories the call site can reach — `'Chip' is an aggregate, so it is made only inside 'Chip' — make it through
+  'Chip.For(…)' instead of 'new'` — or, with none, says one belongs on the type. The new **RASK149** (Info) reports the
+  empty private parameterless constructor that used to say the same, with a quick-fix that deletes it (Fix all
+  supported); one with a body, an initializer, an attribute or another constructor beside it is not reported, nor is a
+  value object's. **Upgrade:** run RASK149's Fix all over the domain project.
 - **A text value object tidies itself: `Normalize`, and `Lower: true`.** As Rails' `normalizes`, a record overrides
   `protected override string Normalize(string text)` — `CardNumber(string Value) : Text(Value, MaxLength: 50, Upper:
   true) { protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", ""); }`
