@@ -145,7 +145,6 @@ public sealed class AppCommandTests : IDisposable
         {
             c.MigrateOnStart = migrateOnStart;
             c.Auth.Off();
-            c.Cache.Off();
             c.Storage.Off();
             c.Push.Off();
             c.Ops.Off();

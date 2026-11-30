@@ -583,10 +583,8 @@ internal static class RaskBatteryWiring
             _ => "no SMTP server, so each message is written to the log; set Rask:Mail:Smtp:Host",
         });
 
-        if (options.Cache.Enabled)
-        {
-            services.AddRaskCache<TContext>(o => options.Cache.Apply(o));
-        }
+        // The cache needs nothing but the database, so it is always on.
+        services.AddRaskCache<TContext>(o => options.Cache.Apply(o));
 
         WireStorageAndPush<TContext>(services, options);
         WireOps<TContext>(services, options);

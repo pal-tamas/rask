@@ -98,8 +98,11 @@ public sealed class RaskAppOptions
     /// </remarks>
     public Settings<MailOptions> Mail { get; } = new();
 
-    /// <summary>A database-backed cache: the standard <c>IDistributedCache</c> plus a typed <c>ICache</c>.</summary>
-    public Battery<CacheOptions> Cache { get; } = new();
+    /// <summary>
+    /// A database-backed cache: the standard <c>IDistributedCache</c> plus a typed <c>ICache</c>. Always on while
+    /// <see cref="Data"/> is — it needs nothing but the database — and configured here or under <c>Rask:Cache</c>.
+    /// </summary>
+    public Settings<CacheOptions> Cache { get; } = new();
 
     /// <summary>
     /// Uploaded files: bytes on disk or in an S3-compatible or Azure bucket, with a <c>StoredFile</c> row per file on

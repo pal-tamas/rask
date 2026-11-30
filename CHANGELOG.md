@@ -337,6 +337,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (cache): The cache is always on in a RaskApp — `c.Cache.Off()` is gone.** `RaskAppOptions.Cache` is a
+  `Settings<CacheOptions>` (`c.Cache.Configure(o => …)` and `Rask:Cache` read as before): it needs nothing but the
+  database. `RaskAppDbContext` always maps `CacheEntry`, and an app's own context must map it
+  (`modelBuilder.AddRaskCache()`), or the boot names the line. **Migration:** an app that said `c.Cache.Off()` deletes
+  the line and adds a migration (`rask db add AddCache`), which creates the `CacheEntry` table.
 - **BREAKING (mail): Mail is always on in a RaskApp — `c.Mail.Off()` is gone.** `RaskAppOptions.Mail` is a
   `Settings<MailOptions>` (`c.Mail.Configure(o => …)` reads as before, and `Rask:Mail` still binds). Without an SMTP
   server nothing fails: each message is written to `Rask:Mail:PickupDirectory` (`mail-pickup/`) or the log, `From`

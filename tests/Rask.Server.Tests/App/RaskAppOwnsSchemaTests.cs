@@ -147,7 +147,6 @@ public sealed class RaskAppOwnsSchemaTests : IDisposable
         app.Configure(c =>
         {
             c.Auth.Off();
-            c.Cache.Off();
             c.Storage.Off();
             c.Push.Off();
             c.Ops.Off();

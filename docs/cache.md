@@ -13,11 +13,8 @@ var rates = await Cache.Remember("rates", LoadRates).For(10.Minutes);
 
 Entries carry **absolute** and **sliding** expirations; a background worker sweeps expired rows.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Cache.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database: it
+> needs nothing else, so there is no `c.Cache.Off()`. Configure it with `c.Cache.Configure(o => …)` or `Rask:Cache`.
 
 ## Why cache on the database
 

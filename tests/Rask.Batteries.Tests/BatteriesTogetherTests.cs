@@ -127,7 +127,6 @@ public sealed class BatteriesTogetherTests
             });
             c.Outbox.Configure(o => o.PollInterval = TimeSpan.FromMilliseconds(20));
             c.Auth.Off();
-            c.Cache.Off();
             c.Storage.Off();
             c.Push.Off();
             c.Ops.Off();
