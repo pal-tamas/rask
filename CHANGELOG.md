@@ -376,6 +376,9 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (pwa): The PWA is always on in a RaskApp — `c.Pwa.Off()` is gone.** `RaskAppOptions.Pwa` is a
+  `Settings<WebAppManifest>` (`c.Pwa.Configure(m => …)`); `Serve()` still leaves the manifest and the worker to the
+  browser app. **Migration:** delete any server `c.Pwa.Off()` line.
 - **BREAKING (ui): A RaskApp always applies the UI kit — `RaskAppOptions.Ui` and `c.Ui.Off()` are gone.** An `App`
   that overrides `Shell`, or a host that registers its own `RaskDocument`, still writes its own document; the WASM host's
   `c.Ui.Off()` is unchanged. **Migration:** delete any server `c.Ui.Off()` line.

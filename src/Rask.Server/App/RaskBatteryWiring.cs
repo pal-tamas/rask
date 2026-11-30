@@ -220,7 +220,7 @@ internal static class RaskBatteryWiring
         // registered worker (`await Navigator.ServiceWorker.Ready`), so without this call a push subscription
         // waits forever. The default manifest is named after the entry
         // assembly so an app that configures nothing is still installable.
-        if (options.Pwa.Enabled)
+        if (!options.BrowserOwnsPwa)
         {
             var manifest = DefaultManifest(builder.Environment);
             options.Pwa.Apply(manifest);

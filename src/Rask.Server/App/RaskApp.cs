@@ -229,7 +229,7 @@ public sealed partial class RaskApp
     internal WebApplication BuildServe()
     {
         // The browser app's, not this host's — see Serve.
-        _options.Pwa.Off();
+        _options.BrowserOwnsPwa = true;
 
         var app = BuildHost(services =>
         {

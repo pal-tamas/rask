@@ -155,15 +155,18 @@ public sealed class RaskAppOptions
     /// An installable PWA: the web app manifest, and the service worker that receives Web Push.
     /// </summary>
     /// <remarks>
-    /// On by default, because a push subscription is made through the service worker this serves and the
+    /// Always on, because a push subscription is made through the service worker this serves and the
     /// page registers: without it, <c>await Navigator.ServiceWorker.Ready</c> never settles and the Web Push
-    /// battery has no browser to keep.
+    /// battery has no browser to keep. Under <see cref="RaskApp.Serve"/> the browser app owns both instead.
     /// <para>
     /// The default manifest is named after the entry assembly, so an app that configures nothing is
-    /// installable. Override any of it, or leave it out entirely with <c>c.Pwa.Off()</c>.
+    /// installable. Override any of it with <c>c.Pwa.Configure(m =&gt; …)</c>.
     /// </para>
     /// </remarks>
-    public Battery<WebAppManifest> Pwa { get; } = new();
+    public Settings<WebAppManifest> Pwa { get; } = new();
+
+    /// <summary>Whether the browser app serves the manifest and the worker, as it does under <see cref="RaskApp.Serve"/>.</summary>
+    internal bool BrowserOwnsPwa { get; set; }
 
     /// <summary>
     /// The languages this app ships. The <b>first</b> is the default a visitor falls back to when nothing
