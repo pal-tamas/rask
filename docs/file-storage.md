@@ -11,11 +11,10 @@ keep the returned id on your own entity, and later hand the file back as a publi
 download behind your own authorization check. No cloud SDK is referenced: S3 requests are signed in-process
 with SigV4, Azure requests with Shared Key or a service SAS.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Storage.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> there is no `c.Storage.Off()`. The files go to disk by default. With `Rask:Storage:Provider` set to `S3` or `Azure`
+> but its keys not set (a fresh clone without the secrets), nothing fails: the files are kept on disk instead, and the
+> dashboard's **System** page lists Storage as **not configured**, naming the keys, until they are set.
 
 ## Why a row per file
 

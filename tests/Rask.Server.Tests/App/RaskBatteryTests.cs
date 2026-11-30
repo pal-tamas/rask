@@ -218,6 +218,7 @@ public sealed class RaskBatteryTests
     [InlineData(nameof(RaskAppOptions.Outbox))]
     [InlineData(nameof(RaskAppOptions.Mail))]
     [InlineData(nameof(RaskAppOptions.Cache))]
+    [InlineData(nameof(RaskAppOptions.Storage))]
     public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
         var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;
@@ -415,16 +416,31 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void Turning_storage_off_takes_the_service_and_its_sweep_with_it()
+    public void Storage_on_a_bucket_without_its_keys_starts_on_disk_and_the_dashboard_says_it_is_not_configured()
     {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Storage.Off());
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            b.Configuration["Rask:Storage:Provider"] = "S3";
+            b.Configuration["Rask:Storage:S3:Bucket"] = "uploads";
+        });
         app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
 
         var built = app.Build<MinimalApp>();
 
-        Assert.Null(built.Services.GetService<IFiles>());
-        Assert.DoesNotContain(built.Services.GetServices<IHostedService>(), s => s.GetType().Name == Files);
+        Assert.NotNull(built.Services.GetService<IFiles>());
+        Assert.Equal(StorageProvider.Disk, built.Services.GetRequiredService<StorageOptions>().Provider);
+        Assert.Contains("Rask:Storage:S3:AccessKeyId", Missing(built, "Storage"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Storage_on_disk_is_configured()
+    {
+        var built = Built();
+
+        var missing = Missing(built, "Storage");
+
+        Assert.Null(missing);
     }
 
     [Fact]

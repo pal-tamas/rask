@@ -337,6 +337,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (storage): File storage is always on in a RaskApp — `c.Storage.Off()` is gone.** `RaskAppOptions.Storage`
+  is a `Settings<StorageOptions>` (`c.Storage.Configure(o => …)` and `Rask:Storage` read as before). An S3 or Azure
+  provider whose keys are not set (`Rask:Storage:S3:AccessKeyId`/`SecretAccessKey`, `Rask:Storage:Azure:ConnectionString`)
+  no longer refuses the start: the files are kept on disk, the new `StorageOptions.MissingKeys` names the keys, and the
+  dashboard lists Storage as *not configured*. A half-set pair still refuses it. `RaskAppDbContext` always maps
+  `StoredFile`, and an app's own context must map it (`modelBuilder.AddRaskStorage()`). **Migration:** an app that said
+  `c.Storage.Off()` deletes the line and adds a migration (`rask db add AddStorage`), which creates the `StoredFile` table.
 - **BREAKING (cache): The cache is always on in a RaskApp — `c.Cache.Off()` is gone.** `RaskAppOptions.Cache` is a
   `Settings<CacheOptions>` (`c.Cache.Configure(o => …)` and `Rask:Cache` read as before): it needs nothing but the
   database. `RaskAppDbContext` always maps `CacheEntry`, and an app's own context must map it

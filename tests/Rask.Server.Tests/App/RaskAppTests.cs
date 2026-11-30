@@ -167,9 +167,9 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task Turning_storage_off_unmaps_its_routes()
+    public async Task An_app_without_a_database_maps_no_storage_routes()
     {
-        var app = NewApp(a => a.Configure(c => c.Storage.Off())).Build<MinimalApp>();
+        var app = NewApp(a => a.Configure(c => c.Data.Off())).Build<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         try

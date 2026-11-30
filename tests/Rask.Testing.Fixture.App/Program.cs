@@ -8,7 +8,6 @@ RaskApp.Create(args, builder => builder.Services
     {
         c.Data.Off();
         c.Auth.Off();
-        c.Storage.Off();
         c.Push.Off();
         c.Ops.Off();
         c.Snapshots.Off();

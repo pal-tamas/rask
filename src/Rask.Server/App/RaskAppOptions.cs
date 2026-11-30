@@ -110,10 +110,11 @@ public sealed class RaskAppOptions
     /// </summary>
     /// <remarks>
     /// Where the bytes go is configuration — <c>Rask__Storage__Provider</c> and the keys beside it — so moving from the
-    /// deploy volume to a bucket changes no code. Its table is mapped while it is on, like every
-    /// database-backed battery's.
+    /// deploy volume to a bucket changes no code. Always on while <see cref="Data"/> is: its <c>StoredFile</c> table is
+    /// always mapped, and an S3 or Azure provider whose keys are not set keeps the files on disk instead of refusing the
+    /// start — the dashboard lists Storage as <b>not configured</b> until they are.
     /// </remarks>
-    public Battery<StorageOptions> Storage { get; } = new();
+    public Settings<StorageOptions> Storage { get; } = new();
 
     /// <summary>
     /// The transactional outbox every <c>IDurableHandler</c> runs from. Always on while <see cref="Data"/> is — a

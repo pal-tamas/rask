@@ -593,13 +593,12 @@ internal static class RaskBatteryWiring
     private static void WireStorageAndPush<TContext>(IServiceCollection services, RaskAppOptions options)
         where TContext : DbContext
     {
-        if (options.Storage.Enabled)
-        {
-            // Uploaded files, kept by id: the bytes on disk (/data/files on the deploy volume) or in a bucket, and a
-            // StoredFile row on this context. The Rask__Storage__* keys are read inside AddRaskStorage itself rather than
-            // here, so an app wired by hand in Program.cs honours exactly the same configuration as this one.
-            services.AddRaskStorage<TContext>(o => options.Storage.Apply(o));
-        }
+        // Uploaded files, kept by id: the bytes on disk (/data/files on the deploy volume) or in a bucket, and a
+        // StoredFile row on this context. The Rask__Storage__* keys are read inside AddRaskStorage itself rather than
+        // here, so an app wired by hand in Program.cs honours exactly the same configuration as this one. A bucket whose
+        // keys are not set keeps the files on disk, and the dashboard says so.
+        services.AddRaskStorage<TContext>(o => options.Storage.Apply(o));
+        BatteryStatuses.Add(services, "Storage", static sp => sp.GetRequiredService<StorageOptions>().MissingKeys);
 
         if (options.Push.Enabled)
         {
