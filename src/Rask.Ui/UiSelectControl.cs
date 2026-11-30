@@ -84,6 +84,18 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     /// <summary>True for a button that clears the answer, shown while there is one.</summary>
     public bool? Clearable { get; set; }
 
+    /// <summary>
+    ///     True for a filter whose empty answer is every row: the catalog's "All" while nothing is picked
+    ///     (<see cref="Core.Globalization.RaskString.SelectAll" />) and a button that clears back to it —
+    ///     <c>Ui.Select.Bind(() =&gt; filter.CompanyId).Choices(companies).NoneMeansAll()</c>.
+    /// </summary>
+    /// <remarks>
+    ///     A default only: a <see cref="Placeholder" /> or <see cref="Clearable" /> written before or after it wins. It
+    ///     needs a member that can hold nothing — an <c>int?</c>, a <c>string?</c>, a collection — and a select of an
+    ///     <c>int</c> refuses it as it is drawn. Not Flux's: the owner's (2026-11-30), for the filters both apps wrote.
+    /// </remarks>
+    public bool? NoneMeansAll { get; set; }
+
     /// <summary>Words that stay in the listbox's button before the picked option: "Compare to".</summary>
     public string? Prefix { get; set; }
 
@@ -178,6 +190,9 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     /// <param name="picked">Every picked value. One or none for a select that holds one.</param>
     private protected abstract Task CommitAsync(IReadOnlyList<T> picked);
 
+    /// <summary>Whether the select can hold no answer at all, as <see cref="NoneMeansAll" /> needs.</summary>
+    private protected virtual bool MayHoldNothing => true;
+
     /// <summary>The browser's own <c>&lt;select&gt;</c>, opened on the binding and holding <paramref name="options" />.</summary>
     /// <param name="field">The field around the control: its id and ARIA.</param>
     /// <param name="look">The control's classes.</param>
@@ -193,6 +208,11 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     protected override Component? Render()
     {
         _choices?.Drawn();
+        if (NoneMeansAll == true && !MayHoldNothing)
+        {
+            throw new InvalidOperationException(UiChoices.NoneMeansAllNeedsNothing);
+        }
+
         if (Multiple == true && !HoldsMany)
         {
             throw new InvalidOperationException(

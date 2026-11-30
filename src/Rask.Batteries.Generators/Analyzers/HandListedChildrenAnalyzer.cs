@@ -12,7 +12,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK193 — an aggregate holds a list of its children by hand: a private <c>List&lt;X&gt;</c> behind an
 ///     <c>IReadOnlyList&lt;X&gt;</c> (or <c>IReadOnlyCollection&lt;X&gt;</c>, <c>IEnumerable&lt;X&gt;</c>) view, or a
-///     public <c>List&lt;X&gt;</c> / <c>ICollection&lt;X&gt;</c> — where one <c>HasMany&lt;X&gt;</c> says the same.
+///     public mutable collection of them — <c>List&lt;X&gt;</c>, <c>ICollection&lt;X&gt;</c>, <c>IList&lt;X&gt;</c>,
+///     <c>HashSet&lt;X&gt;</c>, anything RASK085 calls mutable — where one <c>HasMany&lt;X&gt;</c> says the same.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -23,7 +24,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     </para>
 ///     <para>
 ///         Only children: the element is an entity that is not an aggregate. A list of another aggregate's rows is
-///         RASK087's. A suggestion everywhere, an error under <c>&lt;RaskStrict&gt;</c>.
+///         RASK087's. RASK085 leaves these to it, so a child list is reported once. A suggestion everywhere, an error under <c>&lt;RaskStrict&gt;</c>.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -40,7 +41,7 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "A private List<X> field with a read-only view of it, or a public List<X> or ICollection<X>, is the "
+        description: "A private List<X> field with a read-only view of it, or a public List<X>, ICollection<X> or other mutable collection, is the "
                      + "aggregate's children written by hand. Declare them as one HasMany<X>: everyone reads it, only the "
                      + "aggregate changes it (RASK180), and EF Core maps it as it mapped the list — no migration.",
         helpLinkUri: DiagnosticHelp.Link("RASK193"));
@@ -78,20 +79,21 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
                     IsStatic: false, IsIndexer: false, IsOverride: false,
                     DeclaredAccessibility: Accessibility.Public,
                     GetMethod.DeclaredAccessibility: Accessibility.Public,
-                    Type: INamedTypeSymbol { TypeArguments.Length: 1 } held,
+                    Type: INamedTypeSymbol held,
                 } property
                 || property.DeclaringSyntaxReferences.Length == 0
                 || property.DeclaringSyntaxReferences[0].GetSyntax(context.CancellationToken) is not PropertyDeclarationSyntax declaration
-                || held.TypeArguments[0] is not INamedTypeSymbol child
-                || !types.IsEntity(child) || AggregateShape.IsAggregate(child))
+                || (MutableCollection.ElementOf(held) ?? ViewedElement(held)) is not INamedTypeSymbol child
+                || !types.IsChildOfAggregate(type, child))
             {
                 continue;
             }
 
+            // A mutable collection is the hand-held list itself; a view is one only over a private List<X>.
             var properties = ImmutableDictionary<string, string?>.Empty;
-            if (!IsMutableList(held))
+            if (MutableCollection.ElementOf(held) is null)
             {
-                if (!IsView(held) || BackingList(type, declaration, child) is not { } field)
+                if (BackingList(type, declaration, child) is not { } field)
                 {
                     continue;
                 }
@@ -131,12 +133,11 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
         return (SyntaxNode?)get?.ExpressionBody?.Expression ?? get?.Body;
     }
 
-    private static bool IsMutableList(INamedTypeSymbol held) =>
-        string.Equals(held.OriginalDefinition.ToDisplayString(), "System.Collections.Generic.List<T>", StringComparison.Ordinal) ||
-        held.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T;
-
-    private static bool IsView(INamedTypeSymbol held) =>
+    // The X of an IReadOnlyList<X>, IReadOnlyCollection<X> or IEnumerable<X> view, or null for any other type.
+    private static ITypeSymbol? ViewedElement(INamedTypeSymbol held) =>
         held.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IReadOnlyList_T
             or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
-            or SpecialType.System_Collections_Generic_IEnumerable_T;
+            or SpecialType.System_Collections_Generic_IEnumerable_T
+            ? held.TypeArguments[0]
+            : null;
 }

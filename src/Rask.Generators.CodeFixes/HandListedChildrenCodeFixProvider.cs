@@ -16,13 +16,14 @@ namespace Rask.Generators.CodeFixes;
 // Quick-fix for RASK193 (a child list exposed by hand). Rewrites the aggregate's children into one HasMany of them: a
 // private List of Pistol named _pistols with a read-only view named Pistols becomes one HasMany property named
 // Pistols, initialized empty, the field goes, and every use of the field in the aggregate names the property instead
-// (AddRange is called as Add). A public List or ICollection property becomes the same HasMany property, its AddRange
-// calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
+// (AddRange is called as Add). A public List, ICollection, IList or other mutable collection property becomes the
+// same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
 //
 // Withheld when the edit could not keep the meaning mechanically:
 // - the list is used in a way HasMany has no member for — Insert, Sort, an index written, a List<X> parameter,
 //   RemoveAll given a method group (HasMany's takes a Func, List's a Predicate),
 // - the list (or the public property) is assigned anywhere but its own empty initializer,
+// - the collection is a set (HashSet, ISet) — HasMany keeps a second equal element a set refuses,
 // - the type is partial across several files — references in the other files would be missed, or
 // - Rask.Data's HasMany is not referenced.
 // A Sync the codefix would need DistinctBy for never arises: it rewrites calls, never adds a Sync.
@@ -84,6 +85,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
         if (model?.GetDeclaredSymbol(node, cancellationToken) is not { Type: INamedTypeSymbol { TypeArguments.Length: 1 } held } property
             || node.Parent is not TypeDeclarationSyntax declaringType
             || property.ContainingType.DeclaringSyntaxReferences.Length > 1
+            || IsSet(held)
             || model.Compilation.GetTypeByMetadataName("Rask.Data.HasMany`1") is not { } hasManyOf)
         {
             return null;
@@ -197,6 +199,11 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
 
         return null;
     }
+
+    // A set refuses a second equal element; HasMany would take it, so the move would change what Add does.
+    private static bool IsSet(INamedTypeSymbol held) =>
+        new[] { held }.Concat(held.AllInterfaces).Any(static t => string.Equals(
+            t.OriginalDefinition.ToDisplayString(), "System.Collections.Generic.ISet<T>", StringComparison.Ordinal));
 
     private static PropertyDeclarationSyntax HasManyProperty(PropertyDeclarationSyntax node, TypeSyntax element)
     {

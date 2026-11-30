@@ -116,6 +116,26 @@ public class BelongsToAnalyzerTests
         Assert.Contains("'Leg.VehicleId'", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task An_aggregate_another_one_lists_is_no_child_of_it_so_its_id_is_RASK196()
+    {
+        var source = Fleet + """
+            public sealed class Convoy : Aggregate<Guid>
+            {
+                public System.Collections.Generic.List<Escort> Escorts { get; } = [];
+            }
+
+            public sealed class Escort : Aggregate<Guid>
+            {
+                public Guid ConvoyId { get; private set; }
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), source);
+
+        Assert.Contains(diagnostics, static d => d.GetMessage().Contains("'Escort.ConvoyId'", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("public Guid DepotId { get; private set; }")]
     [InlineData("public Guid ExternalId { get; private set; }")]

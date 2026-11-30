@@ -70,7 +70,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         var node = (RecordDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, token) is not INamedTypeSymbol type ||
             AggregateShape.DeclaredValueBaseOf(type) is not { } valueBase ||
-            IsFrameworkBase(type) ||
+            IsRaskValueBase(type) ||
             !IsPrimaryDeclaration(type, node))
         {
             return null;
@@ -103,6 +103,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             DeclaresToString(type),
             DeclaresParse(type),
             DeclaresFromWall(type),
+            DeclaresNormalize(type),
             ValueObjectJson.Of(type),
             IsOrdered(type, node.ParameterList, ctx.SemanticModel, token),
             type.IsReferenceType && IsReachable(type),
@@ -112,9 +113,23 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
 
     // The bases themselves — Text, Email, Range in Rask.Values — are declared from Value too, and are abstract on
     // purpose: this generator runs on Rask.Core as well, and writes nothing for them.
-    private static bool IsFrameworkBase(INamedTypeSymbol type) =>
+    private static bool IsRaskValueBase(INamedTypeSymbol type) =>
         type.IsAbstract &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", System.StringComparison.Ordinal);
+
+    // A text that tidies itself: the record, or an app's own base between it and the framework's, overrides Normalize.
+    private static bool DeclaresNormalize(INamedTypeSymbol type)
+    {
+        for (var current = type; current is not null && !IsRaskValueBase(current); current = current.BaseType)
+        {
+            if (current.GetMembers("Normalize").OfType<IMethodSymbol>().Any(static m => m is { IsOverride: true, Parameters.Length: 1 }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // One declaration speaks for a partial record: the one with the primary constructor, else the first.
     private static bool IsPrimaryDeclaration(INamedTypeSymbol type, RecordDeclarationSyntax node)
@@ -314,6 +329,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         bool OwnToString,
         bool OwnParse,
         bool OwnFromWall,
+        bool Normalizes,
         BareJson? Json,
         bool Ordered,
         bool Registrable,

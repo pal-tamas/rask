@@ -144,7 +144,7 @@ The writer's own types:
 | The cell holds | You get |
 |---|---|
 | text (shared, inline or rich text) | `string` (Excel's `_x0001_` escapes read back) |
-| a number | `decimal` (one beyond a decimal's range, such as `1E+300`, a `double`) |
+| a number | `decimal`, as Excel shows it: to the 15 significant digits a double holds, so `0.30000000000000004` reads as `0.3` (one beyond a decimal's range, such as `1E+300`, a `double`) |
 | `TRUE` / `FALSE` | `bool` |
 | a number shown as a date only | `Xlsx.Day` (its `WallClock` keeps a time of day the cell may hold) |
 | a number shown with a time | `Xlsx.Moment` |

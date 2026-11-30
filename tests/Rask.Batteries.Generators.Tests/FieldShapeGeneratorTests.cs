@@ -27,6 +27,7 @@ public class FieldShapeGeneratorTests
         public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);
         public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true, Min: 0, Max: 9999);
         public sealed partial record Shift(DateTime From, DateTime? To) : Range(From, To);
+        public sealed partial record Hours(double From, double To) : Range(From, To, Max: 533.01);
         public readonly record struct DepotId(Guid Value);
         public enum Fuel { Diesel, [Display(Name = "Petrol (95)")] Petrol }
 
@@ -84,6 +85,7 @@ public class FieldShapeGeneratorTests
     [InlineData("FuelingMoment", Kind + ".Moment, NotAfterNow: true")]
     [InlineData("KmRange", Kind + ".Range, Min: 0m, Max: 9999m, Strict: true, Start: \"Start\", End: \"End\", Ends: " + Kind + ".Integer")]
     [InlineData("Shift", Kind + ".Range, Start: \"From\", End: \"To\")")]
+    [InlineData("Hours", Kind + ".Range, Max: 533.01m, Start: \"From\", End: \"To\", Ends: " + Kind + ".Number")]
     public void Each_value_object_tells_its_field_the_rules_its_base_call_states(string name, string shape)
     {
         var run = Run();

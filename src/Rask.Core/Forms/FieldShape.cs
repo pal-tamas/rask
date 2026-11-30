@@ -9,7 +9,7 @@ namespace Rask.Core.Forms;
 /// </summary>
 /// <remarks>
 ///     Beyond the rules, the hints the member's attributes give a control — <see cref="Input" />, <see cref="Pattern" />, <see cref="ReadOnly" />,
-///     <see cref="KeepEmpty" />, <see cref="Hint" /> — the way a value object keeps its text (<see cref="Upper" />), and how
+///     <see cref="KeepEmpty" />, <see cref="Hint" /> — the way a value object keeps its text (<see cref="Upper" />, <see cref="Lower" />, <see cref="Normalize" />), and how
 ///     a list shows the member (<see cref="Format" />, <see cref="NullText" />, <see cref="Listed" />).
 /// </remarks>
 /// <param name="Kind">What the field holds.</param>
@@ -87,6 +87,19 @@ public sealed record FieldShape(
     ///     shows what is typed in capitals as well.
     /// </summary>
     public bool Upper { get; init; }
+
+    /// <summary>
+    ///     Whether the text is kept in small letters — a value object declared <c>Text(Value, Lower: true)</c> — so its input
+    ///     shows what is typed in small letters as well.
+    /// </summary>
+    public bool Lower { get; init; }
+
+    /// <summary>
+    ///     The text as its value object keeps it — trimmed, tidied by the record's own <c>Normalize</c>, in capitals or small
+    ///     letters — for a value object that overrides <c>Normalize</c>; null for one that does not. A text field bound to
+    ///     it shows the kept text once the reader leaves it, since no browser can run the record's C#.
+    /// </summary>
+    public Func<string, string>? Normalize { get; init; }
 
     /// <summary>
     ///     The control the member names — its <c>[UIHint]</c>, or <c>"MultilineText"</c> for a value object declared from

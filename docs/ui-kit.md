@@ -921,6 +921,22 @@ aggregate that can be deleted — adds a Delete button for a stored record whose
 in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
 "Deleted" and closes.
 
+**A form that names its record once it has read it draws the heading itself:** `Ui.EditorDialogHeading[text]` is the
+dialog's own `.Heading(…)` — a large second-level `Ui.Heading`, six steps above the form and clear of the cross — with
+`.Class(…)` joining its classes. Inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`,
+which the dialog's `aria-labelledby` names, so a screen reader (and `GetByRole(AriaRole.Dialog, new() { Name = … })`)
+finds the dialog by it; either heading names it. No text, or an empty one, draws nothing.
+
+```csharp
+// Before: each app kept a heading of its own, copying the dialog's classes; the dialog had no accessible name.
+public static Component Of(string title) => Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")[title];
+
+// After
+protected override Component? Render() => _read
+    ? [Ui.EditorDialogHeading[Id is null ? "Új sofőr" : $"{_name} módosítása"], DriverEditor.DriverId(Id)]
+    : null;
+```
+
 Live: **[rask.sh/ui/editor-dialog](https://rask.sh/ui/editor-dialog/)**.
 
 ## A day and a time
@@ -1624,7 +1640,7 @@ out, and Clear all from two on, which takes every filter's key (and the page) ou
 `Ui.Filters.OnOpen(…)` runs as the panel opens. A filter no control can say — a select of several answers, until a
 collection `[QueryParam]` exists — goes in `Ui.Filter.Label("Labels").Shown(…).OnRemove(…)[control]`. Handed the names it holds, `.Shown(names)` says one
 by its name ("Vehicles: ABC-123") and two or more by their count ("Vehicles: 40 selected", `FiltersSelectedCount`)
-with every name in a tooltip on the badge that wraps (hover, keyboard focus, a tap); no names is no filter. A badge
+with every name in a tooltip on the badge that wraps (hover, keyboard focus, a tap); no names is no filter. Handed the rows its control offers and the ids it holds — `.Shown(vehicles, filter.VehicleIds)` — it says their names in the order of the ids, `?` for an id no row holds. A badge
 never widens the page: words longer than its row end in an ellipsis, the whole of them in its `title`, and its cross
 stays in reach. A range is one
 query value because `UiDateRange` is `IParsable`: `2026-10-01..2026-10-09`, `~last7Days` after it when a preset made
@@ -1892,6 +1908,24 @@ Flux goes on saying "No results found" until the answer comes.
 
 Everything it fills in is a default: `.Placeholder(…)`, `.Clearable(…)`, `.Searchable(false)` or `.Combobox` say
 otherwise, `.AfterBind(…)` runs after a pick, and options written as children come after the rows.
+
+**A filter whose empty answer is every row** says so with `.NoneMeansAll()` (the owner's, 2026-11-30): the catalog's
+"All" while nothing is picked (`SelectAll`, "Mind" in Hungarian), and on `Ui.Select` a clear button back to it. A
+`.Placeholder(…)` or `.Clearable(…)` written before or after it wins. It needs a member that can hold nothing — an
+`int?`, a `string?`, a pillbox's collection — and refuses an `int` with an `InvalidOperationException` naming what to
+bind. `.Placeholder()` with no words is the catalog's "Choose..." on a select of options written as children. The rows
+name themselves back: `companies.Name(filter.CompanyId)` (null for none or an unknown id) and
+`vehicles.Names(filter.VehicleIds)` (in the order of the ids, `?` for an unknown one).
+
+```csharp
+// Before: the app's own picker helpers.
+Ui.Select.Bind(() => filter.CompanyId).Choices(companies).Placeholder(Texts.All).Clearable(true)
+Ui.Filter.Label("Vehicles").Shown(Picker.Names(vehicles, filter.VehicleIds))
+
+// After.
+Ui.Select.Bind(() => filter.CompanyId).Choices(companies).NoneMeansAll()
+Ui.Filter.Label("Vehicles").Shown(vehicles, filter.VehicleIds)
+```
 
 **A long list draws only the rows in view** (not Flux's, which draws every option). Up to a hundred options a drawn
 list — listbox, combobox, pillbox, `.Choices(…)`, the rows a `Search` answers — is drawn whole, as Flux draws it; past

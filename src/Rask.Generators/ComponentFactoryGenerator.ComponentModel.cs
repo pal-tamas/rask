@@ -10,8 +10,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Rask.Generators.Shared;
-using static Rask.Generators.CodeText;
 using static Rask.Generators.ComponentSymbols;
+using static Rask.Generators.Shared.CodeText;
 
 namespace Rask.Generators;
 

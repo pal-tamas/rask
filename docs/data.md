@@ -1249,7 +1249,9 @@ PostgreSQL's provider translates all of it itself. SQL Server's and SQLite's tra
 
 The length is a count of microseconds, so a `TimeSpan` on the other side of a comparison is sent as the same count,
 and a projection of the length itself reads a `TimeSpan` back. `TotalDays`, `TotalHours`, `TotalMinutes`,
-`TotalSeconds` and `TotalMilliseconds` divide it down in the database. A `DateTimeOffset` is measured in UTC, as its
+`TotalSeconds` and `TotalMilliseconds` divide it down in the database. A `TotalHours` is a `double`: `hours.ToDecimal()`
+(namespace `Rask`) is the decimal it reads as, rounded to the 15 digits a double holds — an hour and twenty minutes
+is `1.33333333333333m`, where .NET 11's exact `(decimal)` conversion gives `1.3333333333333332593184650250`. A `DateTimeOffset` is measured in UTC, as its
 subtraction is; a nullable date makes a nullable length, which no comparison matches. SQLite stores a date as text and
 reads three fractional digits of it, hence the millisecond. A date column stored through a value converter of the
 app's own (ticks, Unix time) is left untranslated — EF Core says so — rather than measured wrong.

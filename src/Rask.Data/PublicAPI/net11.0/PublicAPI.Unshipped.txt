@@ -713,3 +713,5 @@ Rask.Data.ModelQuery<TEntity>.When<TValue>(TValue? value, System.Func<Rask.Data.
 Rask.Data.ModelQuery<TEntity>.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<TEntity!>!, TValue, Rask.Data.ModelQuery<TEntity!>!>! apply) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.Projection<TEntity, TResult>.Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ModelQuery<TEntity>.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Data.CurrentUser.extension(Rask.Current!).MayChooseTenant.get -> bool
+static Rask.Data.CurrentUser.get_MayChooseTenant() -> bool

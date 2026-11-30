@@ -1019,4 +1019,10 @@ public enum RaskString
 
     /// <summary>What the sign-in card says when a passkey could not be used (<c>Ui.SignIn.Passkey()</c>).</summary>
     SignInPasskeyRejected,
+
+    /// <summary>
+    ///     What a select or a pillbox given <c>.NoneMeansAll()</c> shows while nothing is chosen: a filter that holds
+    ///     nothing is in force for every row.
+    /// </summary>
+    SelectAll,
 }

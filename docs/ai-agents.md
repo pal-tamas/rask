@@ -65,7 +65,9 @@ An administrator (a user of no tenant) who switches partner calls `await auth.Ac
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
 session, so `Current.Tenant` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). An app with its own sign-in maps
-`app.MapRaskTenantChoice(find, onChosen)` and writes the chosen tenant into its cookie or token in `onChosen`; the
+`app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
+own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
+`app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
 same `Auth.ActInTenant` call then reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
 
 ## Errors an app means the user to read

@@ -357,7 +357,7 @@ internal sealed class WireCodecEmitter
         write.AppendLine("        writer.WriteStartObject();");
         foreach (var (member, id) in members)
         {
-            write.AppendLine($"        writer.WritePropertyName({Literal(member.WireName)});");
+            write.AppendLine($"        writer.WritePropertyName({CodeText.Literal(member.WireName)});");
             write.AppendLine($"        W{id}(writer, value.{member.ClrName}, files);");
         }
 
@@ -433,7 +433,7 @@ internal sealed class WireCodecEmitter
         read.AppendLine("        {");
         foreach (var (member, _) in required)
         {
-            read.AppendLine($"            if (v_{member.ClrName} is null && !r_{member.ClrName}) refusals.Require({Literal(member.ClrName)}, {_required});");
+            read.AppendLine($"            if (v_{member.ClrName} is null && !r_{member.ClrName}) refusals.Require({CodeText.Literal(member.ClrName)}, {_required});");
         }
 
         read.AppendLine("        }");
@@ -442,8 +442,8 @@ internal sealed class WireCodecEmitter
 
     private void EmitMemberCase(WireMember member, string id, StringBuilder read)
     {
-        read.AppendLine($"                case {Literal(member.WireName)}:");
-        var call = $"v_{member.ClrName} = {Read(id, Literal(member.WireName))};";
+        read.AppendLine($"                case {CodeText.Literal(member.WireName)}:");
+        var call = $"v_{member.ClrName} = {Read(id, CodeText.Literal(member.WireName))};";
         if (Checks(member))
         {
             // Refused inside is said there: a required member read as null because its own parts were refused is not
@@ -452,7 +452,7 @@ internal sealed class WireCodecEmitter
                    + $"r_{member.ClrName} = refusals is not null && refusals.Count > __n_{member.ClrName};";
         }
 
-        Into(read, "                    ", $"Enter({Literal(member.ClrName)})", call);
+        Into(read, "                    ", $"Enter({CodeText.Literal(member.ClrName)})", call);
         read.AppendLine("                    break;");
     }
 
@@ -492,11 +492,6 @@ internal sealed class WireCodecEmitter
     private static string Key(WireType type) => type.Kind + "|" + type.Fqn;
 
     private static string Format(string template, string value) => template.Replace("{0}", value);
-
-    // Roslyn's own escaping: a wire name can come from the user's [JsonPropertyName], and a hand escape that knew
-    // only \ and " let a line break end the literal (CS1010).
-    private static string Literal(string value) =>
-        Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(value, quote: true);
 
     private const string Rules = "global::Rask.Values.GeneratedValueRules";
     private const string Refusals = "global::Rask.Wire.WireRefusals";

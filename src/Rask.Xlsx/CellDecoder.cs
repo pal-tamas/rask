@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Generators.Shared;
 
 namespace Rask.Workbooks;
 
@@ -38,7 +39,40 @@ internal sealed class CellDecoder(IReadOnlyList<string> shared, CellStyles style
                 : throw Package.Malformed($"cell {at} holds '{value}', which is not a number");
         }
 
-        return kind != DateKind.None && ExcelSerial.ToWallClock(number, date1904) is { } wallClock ? Moment(wallClock, kind) : number;
+        if (kind != DateKind.None)
+        {
+            // a date's serial keeps its exact text: its fraction is the time of day to the millisecond
+            return ExcelSerial.ToWallClock(number, date1904) is { } wallClock ? Moment(wallClock, kind) : number;
+        }
+
+        return SignificantDigits(value) > FifteenDigitsOfADouble ? Rounded(value) ?? number : number;
+    }
+
+    // Excel stores a number as a double and writes up to 17 digits of it (0.1 + 0.2 as 0.30000000000000004); it shows,
+    // and means, the first 15 — as double.ToDecimal() reads one.
+    private const int FifteenDigitsOfADouble = 15;
+
+    private static decimal? Rounded(string value) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var written) ? FifteenDigits.Of(written) : null;
+
+    // The digits of the number's mantissa from the first that is not zero: "0.30000000000000004" has 17.
+    private static int SignificantDigits(ReadOnlySpan<char> value)
+    {
+        var count = 0;
+        foreach (var c in value)
+        {
+            if (c is 'E' or 'e')
+            {
+                break;
+            }
+
+            if (char.IsAsciiDigit(c) && (count > 0 || c != '0'))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private string Shared(string? value, string at) =>

@@ -102,7 +102,7 @@ internal static class StatedFacetReader
     private static decimal? Number(object? value) => value switch
     {
         byte or sbyte or short or ushort or int or uint or long or ulong or decimal => Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture),
-        float or double => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture) is var d && double.IsFinite(d) && Math.Abs(d) < 7.9e28 ? (decimal)d : null,
+        float or double => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture) is var d && double.IsFinite(d) && Math.Abs(d) < 7.9e28 ? d.ToDecimal() : null,
         _ => null,
     };
 }
