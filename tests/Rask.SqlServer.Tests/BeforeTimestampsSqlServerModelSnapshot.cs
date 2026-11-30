@@ -604,6 +604,10 @@ partial class BeforeTimestampsSqlServerModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(512)")
                     .HasColumnName("p256dh");
 
+                b.Property<DateTime?>("RefusedAt")
+                    .HasColumnType("datetime2")
+                    .HasColumnName("refused_at");
+
                 b.Property<Guid?>("TenantId")
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("tenant_id");
