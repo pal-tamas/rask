@@ -44,21 +44,27 @@ internal sealed partial class SqlServerCompatibilityLevels(ISqlServerLevelReader
     /// The level of the database <paramref name="connectionString"/> names, or <see langword="null"/> — EF Core's
     /// default — when the server reports none Rask can map or cannot be reached right now.
     /// </summary>
-    internal int? For(string connectionString, IServiceProvider services)
+    internal int? For(string connectionString, IServiceProvider services) => Read(connectionString, services)?.Level;
+
+    /// <summary>
+    /// What the database <paramref name="connectionString"/> names reported — its level and its default collation — or
+    /// <see langword="null"/> when the server cannot be reached right now.
+    /// </summary>
+    internal SqlServerDatabaseReading? Read(string connectionString, IServiceProvider services)
     {
         var probe = _probes.GetOrAdd(connectionString, static _ => new Probe());
         if (probe.Known is { } known)
         {
-            return known.Level;
+            return known;
         }
 
         lock (probe.Gate)
         {
-            return probe.Known is { } readMeanwhile ? readMeanwhile.Level : ReadUnderLock(probe, connectionString, services);
+            return probe.Known ?? ReadUnderLock(probe, connectionString, services);
         }
     }
 
-    private int? ReadUnderLock(Probe probe, string connectionString, IServiceProvider services)
+    private SqlServerDatabaseReading? ReadUnderLock(Probe probe, string connectionString, IServiceProvider services)
     {
         var now = clock.GetUtcNow();
         if (now < probe.RetryAt)
@@ -69,8 +75,9 @@ internal sealed partial class SqlServerCompatibilityLevels(ISqlServerLevelReader
         var logger = Logger(services);
         try
         {
-            var level = reader.Read(connectionString);
-            probe.Known = new Reading(level);
+            var reading = reader.Read(connectionString);
+            var level = reading.Level;
+            probe.Known = reading;
             if (logger.IsEnabled(LogLevel.Information))
             {
                 var where = Where(connectionString);
@@ -78,7 +85,7 @@ internal sealed partial class SqlServerCompatibilityLevels(ISqlServerLevelReader
                 LogRead(logger, where, reported);
             }
 
-            return level;
+            return reading;
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or ArgumentException or TimeoutException)
         {
@@ -126,12 +133,11 @@ internal sealed partial class SqlServerCompatibilityLevels(ISqlServerLevelReader
         public readonly Lock Gate = new();
 
         // Written under the lock, read without it; once set it never changes.
-        public volatile Reading? Known;
+        public volatile SqlServerDatabaseReading? Known;
 
         // Both only touched under the lock.
         public DateTimeOffset RetryAt;
         public bool Warned;
     }
 
-    private sealed record Reading(int? Level);
 }

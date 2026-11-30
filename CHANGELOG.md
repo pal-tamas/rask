@@ -319,6 +319,34 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (data): the app's culture alone decides how text orders and compares — on every database and in memory.**
+  The language `AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture` names first
+  (**English** when the app names none) makes every text column case-insensitive, accent-sensitive and in the
+  language's alphabet (Hungarian: `Á` after `A` on a tie; `cs`, `dz`, `dzs`, `gy`, `ly`, `ny`, `sz`, `ty`, `zs` letters
+  of their own, doubled ones as two; `ö`/`ő`, `ü`/`ű` after their vowels), so a bare `OrderBy(x => x.Name)` is in that
+  order in the database, and a bare `OrderBy` over a list in memory too — Rask makes the app's culture the process's
+  default culture as the host starts (`RaskCulture.App`, new; `TextOrder.App`, new, which the kit's pickers now order
+  by). **SQLite** (`UseRaskSqlite`, a browser's `UseRaskFullTextSearch()`): every text column `COLLATE "RASK_TEXT"`
+  in the language, and **every text key `COLLATE "BINARY"`** (was `RASK_TEXT`). **PostgreSQL** (`UseRaskPostgres`):
+  `rask_text` from the language (`hu-u-ks-level2`, was `hu-HU-u-ks-level2`) and `"C"` keys; a database whose
+  `rask_text` was made for another language stops the migration with the reason. **SQL Server**
+  (`UseRaskSqlServer`): no column is migrated — every text `ORDER BY` is written `COLLATE Hungarian_100_CI_AS_SC` (a
+  column, a value object's text, an expression; not a key, a foreign key, a column with a collation of its own, nor
+  inside a `SELECT DISTINCT`) unless the database's default collation is the language's already, which the
+  compatibility-level probe now reads too (a pinned `CompatibilityLevel` asks nothing, so the `COLLATE` is always
+  written); a database Rask creates is created in the language's collation; equality, `LIKE`, a unique index and the
+  keys stay the database's default's until the move to PostgreSQL. A language SQL Server has no `_100_` collation of
+  (Japanese, Chinese, …) is refused as the context is configured. **`c.OrderTextBy(…)` is removed** — there is one way
+  to say it, the app's culture. **`x.InTextOrder()` is obsolete**: RASK200 (the compiler's own warning, from the
+  `[Obsolete]`) says so at each call and its quick-fix takes it out, Fix all included; it still writes the language's
+  collation until then. **Migration:** delete every `c.OrderTextBy(…)` line and name the culture instead
+  (`c.Cultures.Add("hu")` / `AddRask(culture: "hu")`); run Fix all on RASK200; an `OrderBy(x => x.Name,
+  TextOrder.In("hu"))` or a hand-rolled Hungarian comparer over a list in memory becomes a bare `OrderBy`; an existing
+  **SQLite** database's next migration rebuilds each table for the new collations (back the file up), and a Guid id an
+  older build wrote in upper case is found again after `UPDATE … SET "Id" = lower("Id")`; an existing **PostgreSQL**
+  database made under `OrderTextBy` keeps `hu-HU-u-ks-level2`, which the check accepts as Hungarian. A test that
+  starts no host compares in English unless its context's culture options name another. See
+  `docs/data.md#app-wide-model-rules-one-iraskmodel` and `docs/localization.md#dates-numbers-and-text-order`.
 - **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
   unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
   `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides

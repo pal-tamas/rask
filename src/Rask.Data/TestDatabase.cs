@@ -256,6 +256,10 @@ public partial class TestDatabase : IAsyncDisposable
         // battery's assembly when the model maps its tables; with the batteries announced, the services are registered
         // again with what they add — the outbox's interceptor.
         var services = Wired(model: null);
+
+        // A test starts no host, so the app's language is the one the services it registers name (AddRaskCulture), for
+        // the contexts this flow opens — its text compares as the app's database compares it.
+        AppLanguage.UseInFlow(services);
         var model = ModelOf(write);
         if (!TestDatabaseBatteries.All.IsEmpty)
         {

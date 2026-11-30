@@ -2,59 +2,37 @@ using System.Globalization;
 
 namespace Rask.Data.Tests;
 
-// What a SQL Server collation's name says, read so SQLite and PostgreSQL can compare text the same way.
+// The app's language, read as every database's comparison of it: case aside, accents kept apart, its alphabet.
 public sealed class TextCollationTests
 {
-    [Fact]
-    public void A_Hungarian_case_insensitive_accent_sensitive_collation_is_read_as_SQL_Server_reads_it()
+    [Theory]
+    [InlineData("hu", "Hungarian_100_CI_AS_SC", "hu-u-ks-level2", "hu-x-icu")]
+    [InlineData("hu-HU", "Hungarian_100_CI_AS_SC", "hu-HU-u-ks-level2", "hu-HU-x-icu")]
+    [InlineData("en", "Latin1_General_100_CI_AS_SC", "en-u-ks-level2", "en-x-icu")]
+    [InlineData("de", "Latin1_General_100_CI_AS_SC", "de-u-ks-level2", "de-x-icu")]
+    [InlineData("fr", "French_100_CI_AS_SC", "fr-u-ks-level2", "fr-x-icu")]
+    [InlineData("pl", "Polish_100_CI_AS_SC", "pl-u-ks-level2", "pl-x-icu")]
+    public void A_language_is_one_collation_on_each_database(string culture, string sqlServer, string icu, string icuOrder)
     {
-        var name = "Hungarian_100_CI_AS";
+        var collation = TextCollation.For(culture);
 
-        var collation = TextCollation.Parse(name);
-
-        Assert.Equal("hu-HU", collation.Culture.Name);
-        Assert.Equal(CompareOptions.IgnoreCase | CompareOptions.IgnoreKanaType | CompareOptions.IgnoreWidth, collation.Options);
-        Assert.Equal("hu-HU-x-icu", collation.IcuCollation);
+        Assert.Equal(sqlServer, collation.SqlServerName);
+        Assert.Equal(icu, collation.IcuLocale);
+        Assert.Equal(icuOrder, collation.IcuCollation);
     }
 
     [Fact]
-    public void A_SQL_collation_drops_its_code_page_and_Latin1_General_orders_as_the_invariant_culture()
+    public void The_comparison_ignores_case_kana_and_width_and_never_accents()
     {
-        var name = "SQL_Latin1_General_CP1_CI_AS";
+        var options = TextCollation.Options;
 
-        var collation = TextCollation.Parse(name);
-
-        Assert.Equal(CultureInfo.InvariantCulture.Name, collation.Culture.Name);
-        Assert.Equal("und-x-icu", collation.IcuCollation);
-    }
-
-    [Fact]
-    public void Accent_kana_and_width_sensitivity_are_read_from_their_flags()
-    {
-        var name = "Japanese_XJIS_140_CS_AI_KS_WS";
-
-        var options = TextCollation.Parse("French_CS_AI").Options;
-        var rejected = Assert.Throws<InvalidOperationException>(() => TextCollation.Parse(name));
-
-        Assert.Equal(CompareOptions.IgnoreNonSpace | CompareOptions.IgnoreKanaType | CompareOptions.IgnoreWidth, options);
-        Assert.Contains("Japanese_XJIS", rejected.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_binary_collation_compares_ordinally()
-    {
-        var name = "Latin1_General_100_BIN2_UTF8";
-
-        var collation = TextCollation.Parse(name);
-
-        Assert.Equal(CompareOptions.Ordinal, collation.Options);
-        Assert.True(collation.Compare("a", "B") > 0);
+        Assert.Equal(CompareOptions.IgnoreCase | CompareOptions.IgnoreKanaType | CompareOptions.IgnoreWidth, options);
     }
 
     [Fact]
     public void Text_compares_case_insensitively_in_the_language_s_order()
     {
-        var collation = TextCollation.Parse("Hungarian_100_CI_AS");
+        var collation = TextCollation.For("hu");
 
         var equal = collation.Compare("ÁRVÍZTŰRŐ", "árvíztűrő");
         var accents = collation.Compare("Arvizturo", "Árvíztűrő");
@@ -66,29 +44,45 @@ public sealed class TextCollationTests
     }
 
     [Theory]
-    [InlineData("Hungarian_100_CI_AS", "hu-HU-u-ks-level2")]
-    [InlineData("Hungarian_100_CI_AI", "hu-HU-u-ks-level1")]
-    [InlineData("French_CS_AI", "fr-FR-u-ks-level1-kc-true")]
-    [InlineData("SQL_Latin1_General_CP1_CI_AS", "und-u-ks-level2")]
-    [InlineData("Hungarian_100_CS_AS", null)]
-    [InlineData("Latin1_General_100_BIN2", null)]
-    public void What_a_comparison_ignores_is_an_ICU_strength_on_a_nondeterministic_collation(string name, string? locale)
+    [InlineData("tlh")]
+    [InlineData("zz")]
+    [InlineData("ja")]
+    public void A_language_SQL_Server_has_no_collation_of_is_refused_naming_the_ones_there_are(string culture)
     {
-        var collation = TextCollation.Parse(name);
+        var refused = Assert.Throws<InvalidOperationException>(() => TextCollation.For(culture));
 
-        var icu = collation.NondeterministicIcuLocale;
+        Assert.Contains($"\"{culture}\"", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("hu", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("c.Cultures", refused.Message, StringComparison.Ordinal);
+    }
 
-        Assert.Equal(locale, icu);
+    [Theory]
+    [InlineData("Hungarian_100_CI_AS", true)]
+    [InlineData("Hungarian_CI_AS", true)]
+    [InlineData("Hungarian_100_CI_AS_SC_UTF8", true)]
+    [InlineData("Hungarian_100_CS_AS", false)]
+    [InlineData("Hungarian_100_CI_AI", false)]
+    [InlineData("Hungarian_100_BIN2", false)]
+    [InlineData("SQL_Latin1_General_CP1_CI_AS", false)]
+    [InlineData(null, false)]
+    public void A_database_compares_in_the_language_when_its_collation_is_the_language_s_case_aside(string? database, bool ordered)
+    {
+        var collation = TextCollation.For("hu");
+
+        var isOrdered = collation.IsOrderedBy(database);
+
+        Assert.Equal(ordered, isOrdered);
     }
 
     [Fact]
-    public void A_language_Rask_cannot_tell_is_refused_with_the_call_that_named_it()
+    public void English_is_ordered_by_a_Latin1_General_database_SQL_collations_included()
     {
-        var name = "Klingon_100_CI_AS";
+        var collation = TextCollation.For("en");
 
-        var refused = Assert.Throws<InvalidOperationException>(() => TextCollation.Parse(name));
+        var windows = collation.IsOrderedBy("Latin1_General_100_CI_AS");
+        var sql = collation.IsOrderedBy("SQL_Latin1_General_CP1_CI_AS");
 
-        Assert.Contains("c.OrderTextBy(\"Klingon_100_CI_AS\")", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Hungarian", refused.Message, StringComparison.Ordinal);
+        Assert.True(windows);
+        Assert.True(sql);
     }
 }

@@ -207,7 +207,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Time | `Clock` (static) | `Now` (UTC, the one source of time), `Today` (the day in `Zone`), `Zone` (where time is shown and typed); `Clock.Fake(at:)` + `Advance` in tests; a `Moment`/`Day` value object reads text with `X.Parse(text, format?)` / `X.TryParse` |
 | A double as a decimal | `Decimals` (ambient) | `hours.ToDecimal()` — 15 significant digits, as Excel reads one; `-0.0` is `0m`; NaN, ±∞ and beyond ±7.9e28 throw `OverflowException` |
 | Values for people | `Format` (static) | `Day`, `Moment`, `Number` — in the visitor's culture |
-| Text order | `TextOrder` (static) | `Current`, `In("hu")`; `c.OrderTextBy(collation)` in the model, `x.Name.InTextOrder()` in a query, `x.Name.Loosely()` for a search case and accents aside |
+| Text order | `TextOrder` (static) | `App` (the app's language, its database's order), `Current`, `In("hu")`; nothing in the model or a query — the app's culture decides — and `x.Name.Loosely()` for a search case and accents aside |
 | Named lock across hosts | `Db` (static) | `Lock(name)`; `.For(30.Seconds)` — no step waits as long as it takes |
 | Durations and sizes | `Units` (ambient) | `3.Seconds`, `1.Hour`, `50.Megabytes`, `3.Days.Ago`, `2.Hours.FromNow` |
 | Web Push | `Push` (static) / `IPush` | `Subscribe`, `Send`, `Unsubscribe` |

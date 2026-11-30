@@ -14,9 +14,9 @@ public sealed class PlainSqliteTests : IDisposable
     public void Dispose() => _database.Dispose();
 
     [Fact]
-    public async Task Text_compares_as_the_app_s_SQL_Server_collation_does()
+    public async Task Text_compares_in_the_app_s_language_case_aside()
     {
-        await using var db = new HungarianContext(new DbContextOptionsBuilder<HungarianContext>()
+        await using var db = new EnglishContext(new DbContextOptionsBuilder<EnglishContext>()
             .UseSqlite(_database.ConnectionString).UseRaskFullTextSearch().Options);
         await db.Database.EnsureCreatedAsync(Ct);
         db.Drivers.AddRange(
@@ -25,7 +25,7 @@ public sealed class PlainSqliteTests : IDisposable
             new Driver { Name = "Árvíztűrő", Code = "a-1", Plate = "c" });
         await db.SaveChangesAsync(Ct);
 
-        var ordered = await db.Drivers.OrderBy(d => d.Name.InTextOrder()).Select(d => d.Name).ToListAsync(Ct);
+        var ordered = await db.Drivers.OrderBy(d => d.Name).Select(d => d.Name).ToListAsync(Ct);
         var found = await db.Drivers.CountAsync(d => d.Name == "CSABA" || d.Name.Contains("árv"), Ct);
 
         Assert.Equal(["Árvíztűrő", "Cecil", "Csaba"], ordered);

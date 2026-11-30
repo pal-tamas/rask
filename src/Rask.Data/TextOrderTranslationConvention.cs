@@ -10,21 +10,23 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data;
 
 /// <summary>
-///     Teaches the model what <see cref="TextOrderExtensions.InTextOrder" /> is written as in SQL — and, on a database
-///     that compares text by a collation each connection registers, gives every text column that collation.
+///     Gives every text column of a model the app's language's comparison — case aside, accents kept apart — on a
+///     database that compares by a collation Rask provides, binary keys beside them, and teaches the model what the
+///     obsolete <see cref="TextOrderExtensions.InTextOrder" /> is written as in SQL.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         On SQL Server the collation reaches the <c>ORDER BY</c> that asks for it and nothing else: the database's own
-///         default collation already compares every column the way the name says.
-///     </para>
-///     <para>
 ///         SQLite has no such default, so where the provider registers the collation on each connection
 ///         (<see cref="ITextCollationEnforcer" />, which <c>UseRaskSqlite</c> adds) every text column is created with it:
-///         equality, a unique index, <c>GROUP BY</c> and <c>ORDER BY</c> then compare as SQL Server does. PostgreSQL through
-///         <c>UseRaskPostgres</c> does the same with a nondeterministic ICU collation its migrations create — but its key
-///         and foreign key columns are binary (<c>"C"</c>), so an id compares byte for byte; a plain
-///         <c>UseNpgsql</c> orders by the language's ICU collation and leaves the columns alone. Read once, as the model is
+///         equality, a unique index, <c>GROUP BY</c> and <c>ORDER BY</c> then compare in the language. PostgreSQL through
+///         <c>UseRaskPostgres</c> does the same with a nondeterministic ICU collation its migrations create. On both a key
+///         and a foreign key column is binary (<c>BINARY</c>, <c>"C"</c>), so an id compares byte for byte.
+///     </para>
+///     <para>
+///         SQL Server is not this convention's: no column there is given a collation — the columns of a database made
+///         before keep theirs — and <c>UseRaskSqlServer</c> writes the language's collation into each text
+///         <c>ORDER BY</c> instead (and <c>InTextOrder()</c> itself). A plain <c>UseNpgsql</c> orders
+///         <c>InTextOrder()</c> by the language's ICU collation and leaves the columns alone. Read once, as the model is
 ///         built.
 ///     </para>
 /// </remarks>
@@ -38,7 +40,7 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
     /// <summary>The convention, as <see cref="For" /> reads it off the provider.</summary>
     /// <param name="orderedBy">The collation <c>InTextOrder()</c> writes, or null to order by the column as it is.</param>
     /// <param name="columns">The collation every text column gets, or null to leave the columns as they are.</param>
-    /// <param name="annotated">The SQL Server name the model carries for the connections that register it, or null.</param>
+    /// <param name="annotated">The language the model carries for the connections that register the collation, or null.</param>
     /// <param name="keys">The collation a text key or foreign key column gets instead of <paramref name="columns" />, or null.</param>
     private TextOrderTranslationConvention(string? orderedBy, string? columns, string? annotated, string? keys = null)
     {
@@ -48,35 +50,23 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
         _keys = keys;
     }
 
-    /// <summary>The convention for <paramref name="collation" /> on the provider <paramref name="services" /> belong to.</summary>
-    /// <exception cref="InvalidOperationException">Off SQL Server, the name is not one Rask can read.</exception>
-    internal static TextOrderTranslationConvention For(string collation, IServiceProvider services)
+    /// <summary>The convention for the language <paramref name="culture" /> on the provider <paramref name="services" /> belong to.</summary>
+    /// <exception cref="InvalidOperationException">The language is not one Rask orders alike on every database.</exception>
+    internal static TextOrderTranslationConvention For(string culture, IServiceProvider services)
     {
+        var collation = TextCollation.For(culture);
         var provider = services.GetService<IDatabaseProvider>()?.Name;
-        if (string.Equals(provider, ProviderNames.SqlServer, StringComparison.Ordinal))
+        if (Enforcer(services) is { } enforcer
+            && (string.Equals(provider, ProviderNames.Postgres, StringComparison.Ordinal)
+                || string.Equals(provider, ProviderNames.Sqlite, StringComparison.Ordinal)))
         {
-            return new TextOrderTranslationConvention(collation, columns: null, annotated: null);
+            return new TextOrderTranslationConvention(enforcer.Collation, enforcer.Collation, collation.Culture.Name, enforcer.KeyCollation);
         }
 
-        if (string.Equals(provider, ProviderNames.Postgres, StringComparison.Ordinal))
-        {
-            // Through UseRaskPostgres, a comparison that ignores case or accents is a nondeterministic collation its
-            // migrations create; anywhere else — or for one that tells them apart — the language's ICU order is enough.
-            var parsed = TextCollation.Parse(collation);
-            return Enforcer(services) is { } postgres && parsed.NondeterministicIcuLocale is not null
-                ? new TextOrderTranslationConvention(postgres.Collation, postgres.Collation, collation, postgres.KeyCollation)
-                : new TextOrderTranslationConvention(parsed.IcuCollation, columns: null, annotated: null);
-        }
-
-        // A plain UseSqlite — a browser app's — registers nothing on its connections, so there a column named with the
-        // collation could not be read back: it keeps ordering by the column as it is.
-        if (string.Equals(provider, ProviderNames.Sqlite, StringComparison.Ordinal) && Enforcer(services) is { } enforcer)
-        {
-            _ = TextCollation.Parse(collation);
-            return new TextOrderTranslationConvention(enforcer.Collation, enforcer.Collation, collation);
-        }
-
-        return new TextOrderTranslationConvention(orderedBy: null, columns: null, annotated: null);
+        // A plain UseNpgsql: the language's ICU order where it is asked for, the columns as they are.
+        return string.Equals(provider, ProviderNames.Postgres, StringComparison.Ordinal)
+            ? new TextOrderTranslationConvention(collation.IcuCollation, columns: null, annotated: null)
+            : new TextOrderTranslationConvention(orderedBy: null, columns: null, annotated: null);
     }
 
     private static ITextCollationEnforcer? Enforcer(IServiceProvider services) =>
@@ -84,7 +74,10 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
 
     public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
+        // The obsolete InTextOrder() still runs where an app has not taken it out yet (RASK200).
+#pragma warning disable RASK200
         var function = modelBuilder.HasDbFunction(new Func<string, string>(TextOrderExtensions.InTextOrder).Method);
+#pragma warning restore RASK200
 
         function?.HasTranslation(_orderedBy is { } name
             ? arguments => new CollateExpression(arguments[0], name)

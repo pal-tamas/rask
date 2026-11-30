@@ -5,214 +5,176 @@ using System.Globalization;
 namespace Rask.Data;
 
 /// <summary>
-///     What a SQL Server collation name says about text — its language, and whether case, accents, kana and width tell
-///     two strings apart — read so a database without the name can compare text the same way.
+///     How the app's database orders and compares text, read from the app's language alone — case aside, accents kept
+///     apart, in the language's alphabet — and the name each database gives that comparison.
 /// </summary>
 /// <remarks>
-///     <c>Hungarian_100_CI_AS</c> is Hungarian (<c>hu-HU</c>), case-insensitive, accent-sensitive, and — saying neither
-///     <c>KS</c> nor <c>WS</c> — kana- and width-insensitive, exactly as SQL Server reads it. A <c>SQL_</c> collation
-///     (<c>SQL_Latin1_General_CP1_CI_AS</c>) reads the same way, its code page aside; a binary one compares ordinally.
+///     <para>
+///         <c>"hu"</c> is <c>Hungarian_100_CI_AS_SC</c> on SQL Server, the ICU locale <c>hu-u-ks-level2</c> on PostgreSQL
+///         (Rask's <c>rask_text</c>), and <c>RASK_TEXT</c> registered on every SQLite connection; English is
+///         <c>Latin1_General_100_CI_AS_SC</c>. A language SQL Server has no collation of is refused, so every database an
+///         app may run on orders its text alike.
+///     </para>
+///     <para>
+///         The one place that decides "the collation for this text": a later reader-language order asks it for another
+///         culture rather than growing a second mapping.
+///     </para>
 /// </remarks>
 internal sealed class TextCollation
 {
-    /// <summary>The model annotation that carries the collation's SQL Server name to the database's connections.</summary>
+    /// <summary>The model annotation that carries the app's language (a BCP&#160;47 tag) to the database's connections.</summary>
     internal const string Annotation = "Rask:TextCollation";
 
-    private static readonly ConcurrentDictionary<string, TextCollation> Parsed = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, TextCollation> Known = new(StringComparer.OrdinalIgnoreCase);
 
-    // SQL Server's collation designators, each with the language whose order it is. Latin1_General is no one language's:
-    // it orders as the invariant culture does.
-    private static readonly FrozenDictionary<string, string> Languages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    // Each language's SQL Server collation designator — the order SQL Server's `_100_` collation of it puts text in.
+    // Latin1_General is the order of every language that tailors nothing (English, German, Dutch, Italian, …).
+    private static readonly FrozenDictionary<string, string> Designators = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Albanian"] = "sq-AL",
-        ["Arabic"] = "ar-SA",
-        ["Azeri_Cyrillic"] = "az-Cyrl-AZ",
-        ["Azeri_Latin"] = "az-Latn-AZ",
-        ["Bosnian_Latin"] = "bs-Latn-BA",
-        ["Chinese_PRC"] = "zh-CN",
-        ["Chinese_Taiwan_Stroke"] = "zh-TW",
-        ["Croatian"] = "hr-HR",
-        ["Cyrillic_General"] = "ru-RU",
-        ["Czech"] = "cs-CZ",
-        ["Danish_Norwegian"] = "da-DK",
-        ["Estonian"] = "et-EE",
-        ["Finnish_Swedish"] = "fi-FI",
-        ["French"] = "fr-FR",
-        ["German_PhoneBook"] = "de-DE",
-        ["Greek"] = "el-GR",
-        ["Hebrew"] = "he-IL",
-        ["Hungarian"] = "hu-HU",
-        ["Icelandic"] = "is-IS",
-        ["Japanese"] = "ja-JP",
-        ["Kazakh"] = "kk-KZ",
-        ["Korean"] = "ko-KR",
-        ["Korean_Wansung"] = "ko-KR",
-        ["Latin1_General"] = "",
-        ["Latvian"] = "lv-LV",
-        ["Lithuanian"] = "lt-LT",
-        ["Macedonian_FYROM"] = "mk-MK",
-        ["Modern_Spanish"] = "es-ES",
-        ["Norwegian"] = "nb-NO",
-        ["Persian"] = "fa-IR",
-        ["Polish"] = "pl-PL",
-        ["Romanian"] = "ro-RO",
-        ["Scandinavian"] = "sv-SE",
-        ["Serbian_Cyrillic"] = "sr-Cyrl-RS",
-        ["Serbian_Latin"] = "sr-Latn-RS",
-        ["Slovak"] = "sk-SK",
-        ["Slovenian"] = "sl-SI",
-        ["Thai"] = "th-TH",
-        ["Turkish"] = "tr-TR",
-        ["Ukrainian"] = "uk-UA",
-        ["Vietnamese"] = "vi-VN",
-        ["Welsh"] = "cy-GB",
+        ["ar"] = "Arabic",
+        ["ca"] = "Latin1_General",
+        ["cs"] = "Czech",
+        ["da"] = "Danish_Greenlandic",
+        ["de"] = "Latin1_General",
+        ["el"] = "Greek",
+        ["en"] = "Latin1_General",
+        ["es"] = "Modern_Spanish",
+        ["et"] = "Estonian",
+        ["fi"] = "Finnish_Swedish",
+        ["fr"] = "French",
+        ["he"] = "Hebrew",
+        ["hr"] = "Croatian",
+        ["hu"] = "Hungarian",
+        ["id"] = "Latin1_General",
+        ["is"] = "Icelandic",
+        ["it"] = "Latin1_General",
+        ["kk"] = "Kazakh",
+        ["ko"] = "Korean",
+        ["lt"] = "Lithuanian",
+        ["lv"] = "Latvian",
+        ["ms"] = "Latin1_General",
+        ["nb"] = "Norwegian",
+        ["nl"] = "Latin1_General",
+        ["pl"] = "Polish",
+        ["pt"] = "Latin1_General",
+        ["ro"] = "Romanian",
+        ["ru"] = "Cyrillic_General",
+        ["sk"] = "Slovak",
+        ["sl"] = "Slovenian",
+        ["sq"] = "Albanian",
+        ["sv"] = "Finnish_Swedish",
+        ["th"] = "Thai",
+        ["tr"] = "Turkish",
+        ["uk"] = "Ukrainian",
+        ["vi"] = "Vietnamese",
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
-    private TextCollation(string name, CultureInfo culture, CompareOptions options)
+    private TextCollation(CultureInfo culture, string designator)
     {
-        Name = name;
         Culture = culture;
-        Options = options;
+        Designator = designator;
     }
 
-    /// <summary>The SQL Server name, as the model wrote it.</summary>
-    internal string Name { get; }
-
-    /// <summary>The language whose order it is — the invariant culture for <c>Latin1_General</c>.</summary>
+    /// <summary>The language whose order it is.</summary>
     internal CultureInfo Culture { get; }
 
-    /// <summary>What the comparison ignores: <see cref="CompareOptions.Ordinal" /> alone for a binary collation.</summary>
-    internal CompareOptions Options { get; }
+    /// <summary>SQL Server's designator of the language's order — <c>Hungarian</c>, <c>Latin1_General</c>.</summary>
+    internal string Designator { get; }
+
+    /// <summary>What the comparison ignores: case, kana and width — never accents.</summary>
+    internal static CompareOptions Options => TextComparison.Options;
+
+    /// <summary>The SQL Server collation that compares as this does: <c>Hungarian_100_CI_AS_SC</c>.</summary>
+    internal string SqlServerName => Designator + "_100_CI_AS_SC";
 
     /// <summary>
-    ///     PostgreSQL's name for the language's ICU collation, which <c>initdb</c> imports on every server built with ICU:
-    ///     <c>hu-HU-x-icu</c>, or <c>und-x-icu</c> for the invariant order.
+    ///     The ICU locale of the nondeterministic collation PostgreSQL compares by — <c>hu-u-ks-level2</c>: ICU's level 2
+    ///     tells the letters and their accents apart and nothing more, so case, kana and width are ignored.
     /// </summary>
-    internal string IcuCollation => (Culture.Name.Length == 0 ? "und" : Culture.Name) + "-x-icu";
+    internal string IcuLocale => Culture.Name + "-u-ks-level2";
 
     /// <summary>
-    ///     The ICU locale of a nondeterministic collation that compares as this one does — <c>hu-HU-u-ks-level2</c> for
-    ///     <c>Hungarian_100_CI_AS</c> — or null when the comparison tells case and accents apart (or is binary), which a
-    ///     deterministic collation already does.
+    ///     PostgreSQL's name for the language's own ICU collation, which <c>initdb</c> imports on every server built with
+    ///     ICU (<c>hu-x-icu</c>) — what a plain <c>UseNpgsql</c> orders by.
     /// </summary>
-    /// <remarks>
-    ///     ICU's strength says what counts: level 1 the letters alone, level 2 their accents too; a case level over
-    ///     level 1 tells case apart while ignoring accents. Kana and width count only from level 3 on, so below it they
-    ///     are ignored, as SQL Server ignores them without <c>KS</c>/<c>WS</c>.
-    /// </remarks>
-    internal string? NondeterministicIcuLocale
+    internal string IcuCollation => Culture.Name + "-x-icu";
+
+    /// <summary>The comparison for the language <paramref name="culture" /> names, once per tag.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The tag names no language, or one SQL Server has no collation of — so not every database could order the app's
+    ///     text alike.
+    /// </exception>
+    internal static TextCollation For(string culture)
     {
-        get
-        {
-            if (Options == CompareOptions.Ordinal)
-            {
-                return null;
-            }
-
-            var strength = (Options.HasFlag(CompareOptions.IgnoreCase), Options.HasFlag(CompareOptions.IgnoreNonSpace)) switch
-            {
-                (true, false) => "ks-level2",
-                (true, true) => "ks-level1",
-                (false, true) => "ks-level1-kc-true",
-                _ => null,
-            };
-
-            if (strength is null)
-            {
-                return null;
-            }
-
-            var language = Culture.Name.Length == 0 ? "und" : Culture.Name;
-            return $"{language}-u-{strength}";
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(culture);
+        return Known.GetOrAdd(culture.Trim(), Read);
     }
 
-    /// <summary>Reads <paramref name="name" />, once per name.</summary>
-    /// <exception cref="InvalidOperationException">The name is not a SQL Server collation this can read.</exception>
-    internal static TextCollation Parse(string name)
+    /// <summary>
+    ///     Whether the SQL Server collation <paramref name="sqlServerCollation" /> — a database's default — compares as
+    ///     this does: the same language's order, case-insensitive and accent-sensitive, whatever its version.
+    /// </summary>
+    internal bool IsOrderedBy(string? sqlServerCollation)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return Parsed.GetOrAdd(name, Read);
+        if (string.IsNullOrWhiteSpace(sqlServerCollation))
+        {
+            return false;
+        }
+
+        var parts = sqlServerCollation.Split('_');
+        var designator = new List<string>();
+        var ignoresCase = false;
+        var keepsAccents = false;
+        foreach (var part in parts.Skip(string.Equals(parts[0], "SQL", StringComparison.OrdinalIgnoreCase) ? 1 : 0))
+        {
+            switch (part.ToUpperInvariant())
+            {
+                case "CI": ignoresCase = true; break;
+                case "AS": keepsAccents = true; break;
+                case "CS" or "AI" or "KS" or "WS" or "BIN" or "BIN2": return false;
+                case "SC" or "UTF8" or "VSS" or "PREF": break;
+                case var other when other.All(char.IsAsciiDigit) || IsCodePage(other): break;
+                default: designator.Add(part); break;
+            }
+        }
+
+        return ignoresCase && keepsAccents && string.Equals(string.Join('_', designator), Designator, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Compares two strings as the collation does.</summary>
-    internal int Compare(string x, string y) =>
-        Options == CompareOptions.Ordinal ? string.CompareOrdinal(x, y) : Culture.CompareInfo.Compare(x, y, Options);
+    internal int Compare(string x, string y) => Culture.CompareInfo.Compare(x, y, Options);
 
-    private static TextCollation Read(string name)
+    private static TextCollation Read(string tag)
     {
-        var parts = name.Split('_');
-        var start = string.Equals(parts[0], "SQL", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        var designator = new List<string>();
-        var caseSensitive = true;
-        var accentSensitive = true;
-        var kanaSensitive = false;
-        var widthSensitive = false;
-        var binary = false;
-
-        for (var i = start; i < parts.Length; i++)
-        {
-            switch (parts[i].ToUpperInvariant())
-            {
-                case "CI": caseSensitive = false; break;
-                case "CS": caseSensitive = true; break;
-                case "AI": accentSensitive = false; break;
-                case "AS": accentSensitive = true; break;
-                case "KS": kanaSensitive = true; break;
-                case "WS": widthSensitive = true; break;
-                case "BIN" or "BIN2": binary = true; break;
-
-                // The version, the code page, a preference for upper case and the encoding change nothing a comparison
-                // here could honour.
-                case "SC" or "UTF8" or "VSS" or "PREF":
-                    break;
-                case var part when IsVersionOrCodePage(part):
-                    break;
-                default:
-                    designator.Add(parts[i]);
-                    break;
-            }
-        }
-
-        if (!Languages.TryGetValue(string.Join('_', designator), out var language))
+        if (Resolved(tag) is not { Name.Length: > 0 } culture || !Designators.TryGetValue(Language(culture), out var designator))
         {
             throw new InvalidOperationException(
-                $"c.OrderTextBy(\"{name}\") names a collation whose language Rask cannot tell, so on this database it "
-                + "cannot compare text the way SQL Server would. Name a Windows collation of one of these languages: "
-                + string.Join(", ", Languages.Keys.Order(StringComparer.Ordinal)) + " — e.g. \"Hungarian_100_CI_AS\".");
+                $"The app's language \"{tag}\" decides how its database orders and compares text, and Rask cannot order "
+                + "text in it alike on SQL Server, PostgreSQL and SQLite. Make one of these languages the app's "
+                + "(AddRask(culture: …), a RaskApp's c.Cultures, Rask:Cultures): "
+                + string.Join(", ", Designators.Keys.Order(StringComparer.Ordinal)) + ".");
         }
 
-        var options = binary ? CompareOptions.Ordinal : Ignored(caseSensitive, accentSensitive, kanaSensitive, widthSensitive);
-        return new TextCollation(name, CultureInfo.GetCultureInfo(language), options);
+        return new TextCollation(culture, designator);
     }
 
-    private static CompareOptions Ignored(bool caseSensitive, bool accentSensitive, bool kanaSensitive, bool widthSensitive)
+    private static CultureInfo? Resolved(string tag)
     {
-        var options = CompareOptions.None;
-        if (!caseSensitive)
+        try
         {
-            options |= CompareOptions.IgnoreCase;
+            return CultureInfo.GetCultureInfo(tag);
         }
-
-        if (!accentSensitive)
+        catch (ArgumentException)
         {
-            options |= CompareOptions.IgnoreNonSpace;
+            // CultureNotFoundException among them: a tag no runtime knows, or one malformed.
+            return null;
         }
-
-        if (!kanaSensitive)
-        {
-            options |= CompareOptions.IgnoreKanaType;
-        }
-
-        if (!widthSensitive)
-        {
-            options |= CompareOptions.IgnoreWidth;
-        }
-
-        return options;
     }
 
-    private static bool IsVersionOrCodePage(string part) =>
-        part.All(char.IsAsciiDigit)
-        || (part.StartsWith("CP", StringComparison.OrdinalIgnoreCase) && part.Length > 2 && part[2..].All(char.IsAsciiDigit));
+    // The tag's language subtag rather than TwoLetterISOLanguageName: a runtime with no culture data (an English-only
+    // browser app) answers every culture with the invariant culture's data, and so with its "iv".
+    private static string Language(CultureInfo culture) => culture.Name.Split('-')[0];
+
+    private static bool IsCodePage(string part) =>
+        part.StartsWith("CP", StringComparison.Ordinal) && part.Length > 2 && part[2..].All(char.IsAsciiDigit);
 }

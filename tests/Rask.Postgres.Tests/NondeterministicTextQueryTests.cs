@@ -20,20 +20,8 @@ public sealed class HungarianContacts(DbContextOptions<HungarianContacts> option
 {
     public DbSet<Contact> Contacts => Set<Contact>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Contact>().Property(c => c.Raw).UseCollation("C");
-}
-
-/// <summary>A collation that tells case apart but not accents: nondeterministic too, and case-sensitive.</summary>
-public sealed class AccentBlindContacts(DbContextOptions<AccentBlindContacts> options) : DbContext(options)
-{
-    public DbSet<Contact> Contacts => Set<Contact>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CS_AI");
 }
 
 // The string operations PostgreSQL refuses on a nondeterministic collation (strpos, replace, the regular expressions,
@@ -65,7 +53,7 @@ public sealed class NondeterministicTextQueryTests
         var sql = context.Contacts.Where(c => c.Name.Contains(c.Code)).ToQueryString();
 
         Assert.Contains(
-            "WHERE c.\"Name\" LIKE '%' || (replace(replace(replace(c.\"Code\" COLLATE \"hu-HU-x-icu\", '\\', '\\\\'), '%', '\\%'), '_', '\\_') COLLATE rask_text) || '%' ESCAPE '\\'",
+            "WHERE c.\"Name\" LIKE '%' || (replace(replace(replace(c.\"Code\" COLLATE \"hu-x-icu\", '\\', '\\\\'), '%', '\\%'), '_', '\\_') COLLATE rask_text) || '%' ESCAPE '\\'",
             sql,
             StringComparison.Ordinal);
         Assert.DoesNotContain("strpos", sql, StringComparison.Ordinal);
@@ -96,20 +84,9 @@ public sealed class NondeterministicTextQueryTests
         var sql = context.Contacts.Select(c => c.Name.IndexOf(typed)).ToQueryString();
 
         Assert.Contains(
-            "SELECT strpos(lower(c.\"Name\" COLLATE \"hu-HU-x-icu\"), lower(@typed COLLATE \"hu-HU-x-icu\")) - 1",
+            "SELECT strpos(lower(c.\"Name\" COLLATE \"hu-x-icu\"), lower(@typed COLLATE \"hu-x-icu\")) - 1",
             sql,
             StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void IndexOf_under_a_case_sensitive_collation_compares_case_too()
-    {
-        using var context = new AccentBlindContacts(
-            new DbContextOptionsBuilder<AccentBlindContacts>().UseRaskPostgres(Services).Options);
-
-        var sql = context.Contacts.Select(c => c.Name.IndexOf(c.Code)).ToQueryString();
-
-        Assert.Contains("SELECT strpos(c.\"Name\" COLLATE \"hu-HU-x-icu\", c.\"Code\" COLLATE \"hu-HU-x-icu\") - 1", sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -120,7 +97,7 @@ public sealed class NondeterministicTextQueryTests
 
         var sql = context.Contacts.Where(c => c.Name.Replace(typed, "b") == "KOVÁCS").ToQueryString();
 
-        Assert.Contains("WHERE replace(c.\"Name\" COLLATE \"hu-HU-x-icu\", @typed, 'b') COLLATE rask_text = 'KOVÁCS'", sql, StringComparison.Ordinal);
+        Assert.Contains("WHERE replace(c.\"Name\" COLLATE \"hu-x-icu\", @typed, 'b') COLLATE rask_text = 'KOVÁCS'", sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -131,8 +108,8 @@ public sealed class NondeterministicTextQueryTests
         var regex = context.Contacts.Where(c => Regex.IsMatch(c.Name, "^Kov")).ToQueryString();
         var ilike = context.Contacts.Where(c => EF.Functions.ILike(c.Name, "kov%")).ToQueryString();
 
-        Assert.Contains("(c.\"Name\" COLLATE \"hu-HU-x-icu\") ~ '(?p)^Kov'", regex, StringComparison.Ordinal);
-        Assert.Contains("c.\"Name\" COLLATE \"hu-HU-x-icu\" ILIKE 'kov%'", ilike, StringComparison.Ordinal);
+        Assert.Contains("(c.\"Name\" COLLATE \"hu-x-icu\") ~ '(?p)^Kov'", regex, StringComparison.Ordinal);
+        Assert.Contains("c.\"Name\" COLLATE \"hu-x-icu\" ILIKE 'kov%'", ilike, StringComparison.Ordinal);
     }
 
     [Fact]

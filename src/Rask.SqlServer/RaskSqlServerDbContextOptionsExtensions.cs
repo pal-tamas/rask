@@ -55,27 +55,20 @@ public static class RaskSqlServerDbContextOptionsExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         var connectionString = RaskOptionsRegistration.ConnectionString(services, "App");
-        var options = RaskOptionsRegistration.BindNow<SqlServerOptions>(
-            services, "Rask:SqlServer", static (section, o) => section.Bind(o), configure);
+        var options = Bound(services, configure);
 
-        try
-        {
-            options.Validate();
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            // Reported like every other bad setting — which section, and why — since the value may well have
-            // come from appsettings rather than the callback.
-            throw new OptionsValidationException(
-                Microsoft.Extensions.Options.Options.DefaultName, typeof(SqlServerOptions), [$"Rask:SqlServer: {ex.Message}"]);
-        }
+        // The level the SQL is written for and the database's own collation: read once per connection string, in one
+        // probe — unless the options pin the level, which asks the server nothing, so no collation is known either.
+        var database = options.CompatibilityLevel is null
+            ? SqlServerCompatibilityLevels.From(services).Read(connectionString, services)
+            : null;
+        var compatibilityLevel = options.CompatibilityLevel ?? database?.Level;
 
-        // The level the SQL is written for: pinned by the options, or the server's own, read once per connection string.
-        var compatibilityLevel = options.CompatibilityLevel
-            ?? SqlServerCompatibilityLevels.From(services).For(connectionString, services);
+        // The app's language orders the text: written into each text ORDER BY unless the database compares by it already.
+        var textOrder = SqlServerTextOrder.For(AppLanguage.Of(services), database?.Collation);
 
         // Replaces any earlier call's extension, so the latest settings are the ones the interceptor reads.
-        ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(new RaskSqlServerOptionsExtension(options));
+        ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(new RaskSqlServerOptionsExtension(options, textOrder));
 
         optionsBuilder.UseSqlServer(connectionString, sqlServer =>
         {
@@ -131,5 +124,24 @@ public static class RaskSqlServerDbContextOptionsExtensions
     {
         UseRaskSqlServer((DbContextOptionsBuilder)optionsBuilder, services, configure);
         return optionsBuilder;
+    }
+
+    private static SqlServerOptions Bound(IServiceProvider services, Action<SqlServerOptions>? configure)
+    {
+        var options = RaskOptionsRegistration.BindNow<SqlServerOptions>(
+            services, "Rask:SqlServer", static (section, o) => section.Bind(o), configure);
+
+        try
+        {
+            options.Validate();
+            return options;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            // Reported like every other bad setting — which section, and why — since the value may well have
+            // come from appsettings rather than the callback.
+            throw new OptionsValidationException(
+                Microsoft.Extensions.Options.Options.DefaultName, typeof(SqlServerOptions), [$"Rask:SqlServer: {ex.Message}"]);
+        }
     }
 }

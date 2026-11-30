@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK197, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK200, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -45,6 +45,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = new();`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -205,6 +206,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's id held by hand |
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
+| [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3948,14 +3950,14 @@ b.Property(s => s.Price).HasColumnType("decimal(18, 9)");                     //
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Scale: 9); // ✓ the scale on every database
 
 db.Drivers.OrderBy(d => EF.Functions.Collate(d.Name, "Hungarian_100_CI_AS"));  // ℹ RASK177
-db.Drivers.OrderBy(d => d.Name.InTextOrder());                                 // ✓ in the order OrderTextBy names
+db.Drivers.OrderBy(d => d.Name);                                               // ✓ in the app's language, on every database
 
 await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = 'pump'"); // ℹ RASK177
 await using var turn = await Db.Lock("pump").For(30.Seconds);                  // ✓ held on every database
 ```
 
 **Fix:** the message names the neutral form. `EF.Functions.Like` → `Contains`/`StartsWith`/`EndsWith`;
-`EF.Functions.Collate` and `UseCollation` → `OrderTextBy(…)` once and `InTextOrder()` where a query sorts, and `x.Loosely()` where it searches case and accents aside;
+`EF.Functions.Collate` and `UseCollation` → nothing where a query sorts (a bare `OrderBy` is in the app's language), and `x.Loosely()` where it searches case and accents aside;
 `EF.Functions.DateDiff*` → `end - start`; `HasColumnType` → the value object's `Scale`/`MaxLength`, or `HasPrecision`
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
@@ -4447,3 +4449,26 @@ b.HasIndex(u => u.Username).IsUnique("This name is taken.")
 
 An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
 an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.
+
+## RASK200
+
+**`InTextOrder()` is obsolete** · Warning · quick-fix
+
+The app's culture decides how its text orders and compares on every database
+([Data](data.md#app-wide-model-rules-one-iraskmodel)): every text column of SQLite and PostgreSQL is created in the
+language's collation, and on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY`. So `x.Name.InTextOrder()`
+says what a bare `OrderBy` says already. It is the compiler's own warning — `[Obsolete]` on the method carries the id —
+so it fires in every build, with no analyzer to load.
+
+```csharp
+db.Drivers.OrderBy(d => d.Name.InTextOrder());   // ⚠ RASK200
+db.Drivers.OrderBy(d => d.Name);                 // ✓ in the app's language, on every database
+```
+
+> A bare OrderBy(x => x.Name) is in the app's language's order on every database: take InTextOrder() out (its
+> quick-fix does).
+
+**Fix:** take the call out (**quick-fix available**, Fix all included — a solution's ~150 calls in one pass). Until
+then it still orders as it did, by the language's collation (`COLLATE Hungarian_100_CI_AS_SC` on SQL Server,
+`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). `c.OrderTextBy(…)`, which named that collation, is gone: name
+the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).

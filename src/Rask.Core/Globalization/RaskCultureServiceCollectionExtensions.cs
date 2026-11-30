@@ -37,6 +37,9 @@ public static class RaskCultureServiceCollectionExtensions
         // The options describe the APP, so they are a singleton whichever lifetime the culture takes.
         services.TryAddSingleton(options);
 
+        // The app's language, for the data packages that cannot see these options (AppLanguage): Rask.SqlServer's.
+        services.TryAddSingleton<IAppLanguageSource>(static sp => sp.GetRequiredService<RaskCultureOptions>());
+
         // The process-wide switch that lets every read on the render and dispatch paths cost nothing
         // until an app actually configures a language. It only ever decides whether to LOOK for a
         // culture; the value itself always comes from the session, so two hosts in one process taking

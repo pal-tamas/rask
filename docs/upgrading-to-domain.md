@@ -47,7 +47,7 @@ came up in every app:
 | Before | After |
 |---|---|
 | `b.Property(x => x.Price).HasColumnType("decimal(18, 4)")` | `UnitPrice(decimal Value) : Number(Value, Scale: 4)` on the value object |
-| `EF.Functions.Collate(x.Name, "Hungarian_100_CI_AS")`, `UseCollation(…)` | `c.OrderTextBy("Hungarian_100_CI_AS")` once in the `IRaskModel`, `x.Name.InTextOrder()` in the query |
+| `EF.Functions.Collate(x.Name, "Hungarian_100_CI_AS")`, `UseCollation(…)`, `c.OrderTextBy(…)`, `x.Name.InTextOrder()` | nothing: the app's culture (`c.Cultures.Add("hu")`) orders and compares every text column, and a bare `OrderBy(x => x.Name)` is in it |
 | `EF.Functions.Like(x.Name, $"%{typed}%")` | `x.Name.Loosely().Contains(typed)` (case and accents aside) or `x.Name.Contains(typed)` |
 | `EF.Functions.DateDiffDay(a, b)` | `b - a` |
 | `ExecuteSqlRawAsync("EXEC sp_getapplock …")`, a hand-written `UPDLOCK` | `await using var turn = await Db.Lock("pump").For(30.Seconds);`, `X.Where(…).ForUpdate()` |

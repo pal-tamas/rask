@@ -47,11 +47,12 @@ o.UseRaskSqlite(sp, p =>
 });
 ```
 
-## Text that compares as SQL Server does
+## Text in the app's language
 
-A model that names its SQL Server collation once — `c.OrderTextBy("Hungarian_100_CI_AS")` in its `IRaskModel` — gets
-that comparison on every `UseRaskSqlite` connection: the `RASK_TEXT` collation on every text column (equality, unique
-indexes, `ORDER BY`), and `instr`/`LIKE` replaced so `Contains`, `StartsWith` and `EndsWith` ignore case beyond ASCII.
+The app's culture (`AddRask(culture: "hu")`, English when it names none) decides how text compares on every
+`UseRaskSqlite` connection: the `RASK_TEXT` collation on every text column (equality, unique indexes, a bare
+`ORDER BY`), `BINARY` on a key, and `instr`/`LIKE` replaced so `Contains`, `StartsWith` and `EndsWith` ignore case
+beyond ASCII.
 
 ## A test database in memory
 
