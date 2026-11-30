@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Rask.Background;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.Outbox;
 
 /// <summary>The EF Core mapping for <see cref="OutboxMessage"/>.</summary>
 public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
+    /// <summary>How long a published message is kept, unless <c>Rask:Jobs:Prune:OutboxMessage:Keep</c> says otherwise.</summary>
+    internal static readonly TimeSpan Retention = TimeSpan.FromDays(7);
+
     /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<OutboxMessage> builder)
     {
@@ -28,6 +33,10 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
         ValueObjectColumn.MapTimestamp(builder.Property(x => x.OccurredAt));
         ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
+
+        // A published message is history, and a busy app writes them faster than anyone reads them: kept a week, then
+        // pruned (Prune:OutboxMessage, daily at 03:00). A dead letter has no ProcessedAt, so it is never pruned.
+        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
         ValueObjectColumn.MapTimestamp(builder.Property(x => x.ClaimedUntil));
 
         // Unbounded on purpose, and SAID so: an app-wide string length (IRaskModel's Conventions) applies to every column
