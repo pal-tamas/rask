@@ -1506,6 +1506,11 @@ step and the save in one call, called by the type's name — and **several steps
   tenant and the id are there at once; `Validate()` and the roles of `Create` are asked when `Save()` inserts it, so
   a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
   `Create`.
+- **Several `Create`s.** An aggregate may write several `private static Create(…)` overloads — the form's, and a
+  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
+  needs no cast: the form is made over the first declared overload (a later one is told so by
+  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
+  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant and its events.
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
