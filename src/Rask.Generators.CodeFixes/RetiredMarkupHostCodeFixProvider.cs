@@ -93,10 +93,10 @@ public sealed class RetiredMarkupHostCodeFixProvider : CodeFixProvider
             return declaration.WithBaseList(bases.WithTypes(kept));
         }
 
-        var trailing = bases.GetTrailingTrivia();
-        var withoutBases = declaration.WithBaseList(null);
-        var beforeBases = withoutBases.TypeParameterList is { } typeParameters ? typeParameters.GetLastToken() : withoutBases.Identifier;
-        return withoutBases.ReplaceToken(beforeBases, beforeBases.WithTrailingTrivia(trailing));
+        // The token before the `:` — the name, its type parameters or a primary constructor's `)` — takes the line end.
+        var before = bases.GetFirstToken().GetPreviousToken();
+        var moved = declaration.ReplaceToken(before, before.WithTrailingTrivia(bases.GetTrailingTrivia()));
+        return moved.WithBaseList(null);
     }
 
     // The declaration's own leading trivia after a removed attribute line, minus the indentation that line already had.

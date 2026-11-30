@@ -136,7 +136,8 @@ public sealed class ChainAssignedAfterwardsAnalyzer : DiagnosticAnalyzer
     // the assembly's identifier-safe name). Keyed on the generated surface rather than on the property's
     // type, so an ordinary method or property that happens to return a component is not mistaken for one.
     //
-    // This catches the QUALIFIED entry only. An unqualified `Card` inside a markup host binds to a
+    // This catches the QUALIFIED entry, and every entry a Markup class carries (`Rask.Markup`, the project's own, bare
+    // through `using static`). An unqualified `Card` inside a component binds to a
     // per-host forwarder, which carries nothing at the symbol level to tell it from a hand-written
     // property returning a component — and guessing there would put a warning on correct code, which is
     // worse than the miss. So `var c = Card; c.Note = "b";` is not reported while

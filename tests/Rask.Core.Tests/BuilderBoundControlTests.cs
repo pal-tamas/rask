@@ -139,7 +139,9 @@ public partial class BuilderBoundControlTests
         var control = Input.Of<string>();
         // A lambda cannot reach a carrier through a conversion (CS1660), so a plain assignment names it.
         // The chain STEP is where the shapes are implicit; this is the escape hatch underneath it.
+#pragma warning disable RASK045 // the plain assignment after the chain is what this test is about
         control.Validate = new Validator<string>(rule);
+#pragma warning restore RASK045
 
         Assert.Same(rule, control.Validate?.Rule);
     }

@@ -92,7 +92,9 @@ public partial class AsyncLifecycleErrorBoundaryTests
         var child = new FaultingComponent(FaultPoint.MountAsync);
         var boundary = ErrorBoundary;
         var handle = new RecordingHandle();
+#pragma warning disable RASK045 // the render handle is the test's own, set the way the runtime sets it
         boundary.RenderHandle = handle;
+#pragma warning restore RASK045
         boundary.SetProps(new Component[] { child }, null);
 
         using (LiveRenderContext.Begin(boundary, sp))
