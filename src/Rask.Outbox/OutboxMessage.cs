@@ -36,6 +36,22 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// </summary>
     public string? Handler { get; private set; }
 
+    /// <summary>
+    ///     The aggregate that raised the event — <c>{its full type name}:{its key}</c> — or <c>null</c> for an event
+    ///     published straight through the dispatcher. A handler is handed one stream's events in the order they were
+    ///     raised: the processor takes no row while an older one of the same stream and handler still waits.
+    /// </summary>
+    public string? Stream { get; private set; }
+
+    /// <summary>
+    ///     When a row whose last attempt failed is tried again — later after every failure (exponential backoff with
+    ///     jitter, <see cref="OutboxOptions.RetryDelay" />) — or <c>null</c> when it may run now.
+    /// </summary>
+    public Timestamp? NextAttemptAt { get; private set; }
+
+    /// <summary>The longest <see cref="Stream" /> stored; a longer one is cut, which only ever orders two streams as one.</summary>
+    internal const int MaxStreamLength = 400;
+
     /// <summary>The JSON-serialized event payload.</summary>
     public string Payload { get; private set; } = "";
 
@@ -100,7 +116,16 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     ///         and refusing to write it would be wrong.
     ///     </para>
     /// </remarks>
-    public static OutboxMessage For(string type, string payload, string handler, Timestamp occurredAt)
+    public static OutboxMessage For(string type, string payload, string handler, Timestamp occurredAt) =>
+        For(type, payload, handler, stream: null, occurredAt);
+
+    /// <summary>Enqueues <paramref name="payload" /> for publication, in the order of <paramref name="stream" />.</summary>
+    /// <param name="type">The event's stored name.</param>
+    /// <param name="payload">The serialized event.</param>
+    /// <param name="handler">The durable handler this row runs (see <see cref="Handler"/>).</param>
+    /// <param name="stream">The aggregate that raised it (see <see cref="Stream"/>), or <c>null</c>.</param>
+    /// <param name="occurredAt">When the event was raised.</param>
+    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt)
     {
         return new OutboxMessage
         {
@@ -108,6 +133,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
             Type = type,
             Payload = payload,
             Handler = handler,
+            Stream = stream is { Length: > MaxStreamLength } ? stream[..MaxStreamLength] : stream,
             OccurredAt = occurredAt,
             UserId = CurrentUser.Id,
             TenantId = Tenant.Key,
@@ -120,11 +146,21 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     {
         ProcessedAt = at;
         Error = null;
+        NextAttemptAt = null;
     }
 
     /// <summary>Records why an attempt failed. The row stays pending and is retried.</summary>
     /// <param name="error">The failure message.</param>
     public void Failed(string error) => Error = error;
+
+    /// <summary>Records why an attempt failed, and when the row is tried again.</summary>
+    /// <param name="error">The failure message.</param>
+    /// <param name="retryAt">When the next attempt may start.</param>
+    public void Failed(string error, Timestamp retryAt)
+    {
+        Error = error;
+        NextAttemptAt = retryAt;
+    }
 
     /// <summary>Drops the claim, so another processor (or this one, later) may take the row.</summary>
     public void Release()

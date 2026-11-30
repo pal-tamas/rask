@@ -162,7 +162,11 @@ public sealed class HandlerInTransactionTests : IDisposable
         services.AddLogging();
         services.AddSingleton(_log);
         services.AddRaskCqrs();
-        services.AddRaskOutbox<OutboxDbContext>(o => o.HandlerInTransaction = handlerInTransaction);
+        services.AddRaskOutbox<OutboxDbContext>(o =>
+        {
+            o.HandlerInTransaction = handlerInTransaction;
+            o.RetryDelay = TimeSpan.Zero; // a retry is the next cycle's, as these tests run it
+        });
         services.AddRaskData<OutboxDbContext>();
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(database.ConnectionString)

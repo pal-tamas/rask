@@ -2043,8 +2043,8 @@ public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
 - **It calls the entry without a version** (a job's or a handler's call: the aggregate as it now stands), so a
   refusal is the second aggregate's to give, and a retry runs the operation again — write it so a second run is
   harmless.
-- **Exactly once for the database:** `o.HandlerInTransaction = true` in the outbox's options commits the handler's
-  writes with the mark that says it ran ([outbox](outbox.md#exactly-once-for-the-database-handlerintransaction)); a
+- **Exactly once for the database, by default:** the outbox commits the handler's writes with the mark that says it
+  ran ([outbox](outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)); a
   call outside the database names `DurableEvent.Current.MessageId` as its idempotency key.
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and

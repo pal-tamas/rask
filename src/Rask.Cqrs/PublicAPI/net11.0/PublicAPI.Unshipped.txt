@@ -308,3 +308,7 @@ static Rask.Cqrs.AggregateEvents.Run(System.IServiceProvider! provider, string! 
 Rask.Cqrs.IAggregateEventRoute
 Rask.Cqrs.IAggregateEventRoute.HandOff(System.Type! aggregate, Rask.Cqrs.IEvent! e, string! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rask.Cqrs.IAggregateEventRoute.Takes(System.Type! aggregate, System.Type! eventType) -> bool
+Rask.Cqrs.EventAttribute
+Rask.Cqrs.EventAttribute.EventAttribute(string! name) -> void
+Rask.Cqrs.EventAttribute.Name.get -> string!
+static Rask.Cqrs.CqrsRegistry.EventNameOf(System.Type! eventType) -> string!

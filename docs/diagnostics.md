@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK201, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK201, RASK210–RASK212, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -221,6 +221,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
+| [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
+| [RASK211](#rask211) | Info | An event is not in `events.manifest` |
+| [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4729,3 +4732,62 @@ public sealed class Table : Aggregate<TableId>
 
 **Fix:** declare it `{ get; } = [];` (**quick-fix available**: it writes `= []` in place of the initializer, or after
 `{ get; }` with `partial` taken off; **Fix all** does a document, a project or the solution).
+
+## RASK210
+
+**An event in `events.manifest` is gone, and its rows may still wait** · Warning
+
+The outbox stores an event under its stable name — its [`[Event("…")]`](outbox.md#stable-event-names), or its full type
+name — and reads it back by that name. A project that keeps an `events.manifest` (one name per line, committed beside
+the `.csproj`) lists every name it has stored; a listed name no event answers to any more is reported on its line.
+Deleting or renaming the type strands every row still waiting under the old name: each fails until it dead-letters,
+exactly what TA's `FuelingsToNumber` did.
+
+```text
+# events.manifest
+Supplies.SupplyOpened
+supply.closed
+Tank.FuelingsToNumber        ⚠ RASK210 — no event is stored as 'Tank.FuelingsToNumber' any more
+```
+
+**Fix:**
+
+- **Renamed** — put the old name on the new type: `[Event("Tank.FuelingsToNumber")] public sealed record NumberFuelings(…) : IEvent;`.
+- **Deleted** — keep an event of that name with a no-op handler until the outbox holds no row of it (the dashboard's
+  outbox page shows them), then delete the type, the handler and the line:
+
+```csharp
+[Event("Tank.FuelingsToNumber")]
+public sealed record FuelingsToNumber : IEvent;                 // retired: drains what still waits
+
+public sealed class DrainFuelingsToNumber : IDurableHandler<FuelingsToNumber>
+{
+    public Task Handle(FuelingsToNumber e) => Task.CompletedTask;
+}
+```
+
+## RASK211
+
+**An event is not in `events.manifest`** · Info
+
+With an `events.manifest` in the project, each event whose stored name it does not list is reported with the line to
+add, so its later deletion is caught by [RASK210](#rask210). Start a manifest by adding an empty `events.manifest`
+beside the `.csproj` — Rask's build reads it when it exists, and checks nothing when it does not — then add the lines
+this names.
+
+## RASK212
+
+**An event carries an aggregate or an entity** · Warning (Error under `<RaskStrict>`)
+
+An event is stored as JSON in the outbox in the transaction that raised it, and handed to its handlers later —
+retried, perhaps after the row has changed again. An aggregate or entity in it is a copy frozen at the raise, written
+out with everything it holds (children, secrets), once per handler. A property (or positional parameter) whose type is
+an aggregate, an entity, or a list of them is reported.
+
+```csharp
+public sealed record OrderPlaced(Order Order) : IEvent;                  // ⚠ RASK212
+public sealed record OrderPlaced(OrderId Order, Money Total) : IEvent;   // ✓ the id and the facts
+```
+
+**Fix:** carry the id and the small facts the handler needs that the row will not hold any more; the handler loads the
+rest. A deletion's event carries the row's read face (`XDeleted(XId Id, XRead Was)`), since the row is gone.

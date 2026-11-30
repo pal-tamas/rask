@@ -78,7 +78,9 @@ public sealed class BatteryTablesTests
         var model = context.GetService<IDesignTimeModel>().Model;
         var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel());
 
+        // The times that were columns then: one added since (the outbox's NextAttemptAt) is its own migration's to add.
         var times = TimestampColumns(model);
+        times.IntersectWith(Columns(snapshot));
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(Job))!.GetTableName());
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(RecurringJobState))!.GetTableName());
         Assert.DoesNotContain(operations, o => o is SqlOperation { Sql: var sql } && !sql.StartsWith(GuidsInLowerCase.Marker, StringComparison.Ordinal));
@@ -109,6 +111,10 @@ public sealed class BatteryTablesTests
         [.. model.GetEntityTypes()
             .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Rask.Values.Timestamp))
                 .Select(p => (e.GetTableName()!, p.GetColumnName())))];
+
+    // Every column of a model, as (table, column).
+    private static HashSet<(string Table, string Column)> Columns(IModel model) =>
+        [.. model.GetEntityTypes().SelectMany(e => e.GetProperties().Select(p => (e.GetTableName()!, p.GetColumnName())))];
 
     private static bool Touches(MigrationOperation operation, HashSet<(string Table, string Column)> times) => operation switch
     {

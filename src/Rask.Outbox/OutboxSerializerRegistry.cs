@@ -27,13 +27,16 @@ public static class OutboxSerializerRegistry
         _manual[typeName] = type;
     }
 
-    /// <summary>Serializes an event for storage, returning its stored type name and JSON payload.</summary>
+    /// <summary>
+    ///     Serializes an event for storage, returning the name it is stored under — its <see cref="EventAttribute" />'s,
+    ///     or its full type name — and its JSON payload.
+    /// </summary>
     /// <param name="e">The event.</param>
     public static (string Type, string Payload) Serialize(IEvent e)
     {
         ArgumentNullException.ThrowIfNull(e);
         var type = e.GetType();
-        return (CqrsRegistry.NameOf(type), JsonSerializer.Serialize(e, type, Json));
+        return (CqrsRegistry.EventNameOf(type), JsonSerializer.Serialize(e, type, Json));
     }
 
     /// <summary>Reads a stored event back, or <c>null</c> when no type is known by <paramref name="typeName"/>.</summary>

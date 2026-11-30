@@ -196,3 +196,15 @@ static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!, TValue, Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 Rask.Cqrs.OutboxFake.Stored<TEvent>() -> Rask.Batteries.Counting<TEvent>
+Rask.Outbox.OutboxMessageRead.Stream.get -> string?
+Rask.Outbox.OutboxMessageRead.Stream.init -> void
+Rask.Outbox.OutboxMessageRead.NextAttemptAt.get -> Rask.Values.Timestamp?
+Rask.Outbox.OutboxMessageRead.NextAttemptAt.init -> void
+static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, string? stream, Rask.Values.Timestamp! occurredAt) -> Rask.Outbox.OutboxMessage!
+Rask.Outbox.OutboxMessage.Failed(string! error, Rask.Values.Timestamp! retryAt) -> void
+Rask.Outbox.OutboxMessage.Stream.get -> string?
+Rask.Outbox.OutboxMessage.NextAttemptAt.get -> Rask.Values.Timestamp?
+Rask.Outbox.OutboxOptions.RetryDelay.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.RetryDelay.set -> void
+Rask.Outbox.OutboxOptions.MaxRetryDelay.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.MaxRetryDelay.set -> void

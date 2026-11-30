@@ -58,6 +58,9 @@ public static class CqrsRegistry
     // The modules whose initializer has been forced, so a lookup that misses does it at most once per module.
     private static readonly ConcurrentDictionary<System.Reflection.Module, bool> _initialized = new();
 
+    // The stored name of each event asked about, read off its [Event] once.
+    private static readonly ConcurrentDictionary<Type, string> _eventNames = new();
+
     private static readonly ConcurrentQueue<Action<IServiceCollection, ServiceLifetime>> Registrations = new();
 
     /// <summary>Maps a query/command type to its dispatch invoker.</summary>
@@ -211,6 +214,20 @@ public static class CqrsRegistry
     {
         ArgumentNullException.ThrowIfNull(type);
         return (type.FullName ?? type.Name).Replace('+', '.');
+    }
+
+    /// <summary>
+    ///     The name an event is stored under: its <see cref="EventAttribute" />'s, or <see cref="NameOf" /> without one.
+    /// </summary>
+    /// <param name="eventType">The event's concrete type.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static string EventNameOf(Type eventType)
+    {
+        ArgumentNullException.ThrowIfNull(eventType);
+        return _eventNames.GetOrAdd(eventType, static type =>
+            Attribute.GetCustomAttribute(type, typeof(EventAttribute), inherit: false) is EventAttribute { Name: { Length: > 0 } name }
+                ? name
+                : NameOf(type));
     }
 
     // What an outbox row names its handler by: the handler AND the event, since one class may handle two events durably.
@@ -453,7 +470,11 @@ public static class CqrsRegistry
 
                 names.Add(name);
                 byHandler[name] = invoker;
+
+                // Read back by the stable name it is stored under, and by its full type name: a row stored before the
+                // event took an [Event] name still carries that one.
                 eventsByName[NameOf(eventType)] = eventType;
+                eventsByName[EventNameOf(eventType)] = eventType;
             }
 
             return new DurableTable(byEvent.ToDictionary(static p => p.Key, static p => p.Value.ToArray()), byHandler, eventsByName);

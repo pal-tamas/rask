@@ -24,16 +24,29 @@ public sealed class OutboxOptions
     public int MaxAttempts { get; set; } = 10;
 
     /// <summary>
+    /// How long a row whose attempt failed waits before the next one: doubled after every failure, up to
+    /// <see cref="MaxRetryDelay"/>, each wait moved by up to a fifth either way so rows that failed together do not all
+    /// come back together. Default 1 second.
+    /// </summary>
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>The longest a failed row waits for its next attempt. Default 5 minutes.</summary>
+    public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
     /// Whether a durable handler runs inside one <c>Db.Transaction</c> with the mark that says its row is done, so what
-    /// it writes to the database and the mark commit together — or neither does. Default <see langword="false"/>.
+    /// it writes to the database and the mark commit together — or neither does. Default <see langword="true"/>: the
+    /// outbox's inbox, so a retry after a crash never applies a handler's writes twice.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Off, the handler's writes commit on their own and the mark follows: a crash between the two runs the handler
-    /// again, so its writes must be safe to make twice. On, that window is gone — a handler that throws, a mark that
-    /// fails, a lease lost to another instance: each rolls the handler's writes back with the mark, and the next run
-    /// starts from where the last one was — exactly once, for what goes to the database. A call outside it (a mail, a
-    /// partner's API) is still at-least-once; give it <c>DurableEvent.Current.MessageId</c> as its idempotency key.
+    /// On, a handler that throws, a mark that fails, a lease lost to another instance: each rolls the handler's writes
+    /// back with the mark, and the next run starts from where the last one was — exactly once, for what goes to the
+    /// database. It needs the model database (<c>AddRaskData&lt;AppDbContext&gt;()</c>, which a <c>RaskApp</c> has);
+    /// without one the handler runs as it does off. Off, the handler's writes commit on their own and the mark follows:
+    /// a crash between the two runs the handler again, so its writes must be safe to make twice. A call outside the
+    /// database (a mail, a partner's API) is at-least-once either way; give it <c>DurableEvent.Current.MessageId</c> as
+    /// its idempotency key.
     /// </para>
     /// <para>
     /// The transaction is the handler's own, one per row — an aggregate's <c>static Task On(E e)</c> writes its aggregate
@@ -41,7 +54,7 @@ public sealed class OutboxOptions
     /// outside the database (or hand it to a job) rather than holding the write open across it.
     /// </para>
     /// </remarks>
-    public bool HandlerInTransaction { get; set; }
+    public bool HandlerInTransaction { get; set; } = true;
 
     /// <summary>The ceiling on <see cref="BatchSize"/> — see <see cref="OutboxOptionsValidator"/> for why there is one.</summary>
     internal const int MaxBatchSize = 1000;

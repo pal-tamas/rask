@@ -198,11 +198,9 @@ An event can have any number of handlers, and **each chooses** how it is run:
 The log line is a `[LoggerMessage]` method, .NET's own way to log without formatting a message nobody reads (CA1848
 asks for it over `logger.LogInformation(…)`).
 
-Delivery is **at-least-once**: a handler can run twice if the process dies between its work and the outbox's mark.
-The receipt job is safe to repeat — the order remembers (chapter 4) — but a second `Sell` would take the
-stock twice. For work in the database, turn the window off:
-`app.Configure(c => c.Outbox.Configure(o => o.HandlerInTransaction = true))` commits a handler's writes and the outbox's
-mark together, so it is exactly once ([exactly once](../outbox.md#exactly-once-for-the-database-handlerintransaction)).
+A handler can be run twice — a retry after a failure, a process that died mid-run. For work in the database that
+is harmless: the outbox commits a handler's writes and its mark together, so a second `Sell` never takes the stock
+twice ([exactly once](../outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)).
 For a call outside the database, `DurableEvent.Current?.MessageId` is the same on every attempt — hand it to the other
 side as an idempotency key.
 
