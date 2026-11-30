@@ -78,3 +78,8 @@ dotnet_diagnostic.RASK198.severity = error
 # an entity's member EF Core materializes and the factories set, it says nothing (RASKSUP004, RASK198). A warning
 # everywhere else; under <RaskStrict> an error — the quick-fix deletes it, Fix all included.
 dotnet_diagnostic.RASK199.severity = error
+
+# Children declared the older way (RASK201): public HasMany<X> Xs { get; } = new(); where public partial HasMany<X> Xs
+# { get; } says the same and Rask writes the = new(). A suggestion everywhere else; under <RaskStrict> an error — the
+# quick-fix (Fix all) makes the move, and it is no migration.
+dotnet_diagnostic.RASK201.severity = error

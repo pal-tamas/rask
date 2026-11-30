@@ -277,7 +277,7 @@ public sealed class AdministeredAccountsTests
         return await db.Set<User>().CountAsync(Cancel);
     }
 
-    // Sessions that have not ended: an ended one keeps its row, soft-deleted, until SessionSweep takes it.
+    // Sessions that have not ended: an ended one keeps its row, soft-deleted, until its prune (Prune:Session) takes it.
     private static async Task<int> SessionCountAsync(NameHarness harness)
     {
         await using var db = harness.NewContext();

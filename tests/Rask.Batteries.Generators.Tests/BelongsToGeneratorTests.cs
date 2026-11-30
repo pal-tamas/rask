@@ -255,7 +255,7 @@ public class BelongsToGeneratorTests
     [Fact]
     public void The_RASK194_descriptor_is_an_error_with_its_help_link()
     {
-        var descriptor = BelongsToGenerator.Rask194;
+        var descriptor = PartialPropertySource.Rask194;
 
         Assert.Equal(DiagnosticSeverity.Error, descriptor.DefaultSeverity);
         Assert.EndsWith("#rask194", descriptor.HelpLinkUri, StringComparison.Ordinal);

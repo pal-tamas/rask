@@ -145,7 +145,6 @@ public sealed class AppCommandTests : IDisposable
         {
             c.MigrateOnStart = migrateOnStart;
             c.Auth.Off();
-            c.Jobs.Off();
             c.Mail.Off();
             c.Cache.Off();
             c.Storage.Off();
@@ -211,7 +210,8 @@ public sealed class Tally
 /// <summary>An app-owned context whose second migration is a data step.</summary>
 public sealed class TallyContext(DbContextOptions<TallyContext> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<Tally>().ToTable("Tallies");
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Tallies");
 }
 
 [DbContext(typeof(TallyContext))]
@@ -259,7 +259,8 @@ public sealed class TallyContextModelSnapshot : ModelSnapshot
 /// <summary>A context whose second migration rewrites the rows, as Rask's time-ordered Guid rewrite does.</summary>
 public sealed class CounterContext(DbContextOptions<CounterContext> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<Tally>().ToTable("Counters");
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Counters");
 }
 
 [DbContext(typeof(CounterContext))]

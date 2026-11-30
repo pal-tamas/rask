@@ -8,7 +8,8 @@ A **developer-facing cache** for a Rask app — stored in the app's own database
   read-through, plus `Cache.Get<T>` / `Cache.Set(key, value).For(…)` / `Cache.Forget` (JSON under the hood).
   `ICache` words the same calls for a hosted service or a timer.
 - Entries carry **absolute** and **sliding** expirations; a read renews a sliding entry and an expired entry is
-  evicted lazily. A background **`CachePurger`** sweeps expired rows on an interval.
+  evicted lazily. Expired rows are pruned every 5 minutes by a recurring **`b.Prune(…)`** that Rask.Jobs runs
+  (`Rask:Jobs:Prune:CacheEntry:Every` moves it); a hand-wired host adds `AddRaskJobs<AppDbContext>()` for it.
 
 ## Use
 

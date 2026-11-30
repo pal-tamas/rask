@@ -26,9 +26,6 @@ public sealed partial class OutboxProcessor<TContext>(
     ILogger<OutboxProcessor<TContext>> logger) : BackgroundService
     where TContext : DbContext
 {
-    private static TimeSpan PurgeInterval => TimeSpan.FromHours(1);
-    private DateTime _lastPurge;
-
     /// <summary>Identifies this instance in logs — not persisted; the per-batch token is what rows carry.</summary>
     private readonly Guid _instanceId = Guid.NewGuid();
 
@@ -158,7 +155,7 @@ public sealed partial class OutboxProcessor<TContext>(
     }
 
     /// <summary>
-    ///     One poll: drain the queue, sweep retention, sample the depth. Internal so a test can drive
+    ///     One poll: drain the queue, sample the depth. Internal so a test can drive
     ///     exactly one cycle instead of starting the hosted service and sleeping — a fixed sleep is a race
     ///     the machine wins or loses depending on what else is running, which is how these tests came to
     ///     fail only under a full-suite load.
@@ -168,7 +165,6 @@ public sealed partial class OutboxProcessor<TContext>(
         try
         {
             await DrainAsync(cancellationToken).ConfigureAwait(false);
-            await PurgeAsync(cancellationToken).ConfigureAwait(false);
             await SampleQueueDepthAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -554,8 +550,6 @@ public sealed partial class OutboxProcessor<TContext>(
         }
     }
 
-    // Retention. Published messages are history; a busy app writes them faster than anyone reads them, and
-    // without this the table is the only pillar's table that grows without bound for the life of the app.
     /// <summary>
     /// True when the failure is "the lease columns aren't in the database" — i.e. the package was upgraded
     /// but the migration was never applied.
@@ -577,60 +571,6 @@ public sealed partial class OutboxProcessor<TContext>(
         }
 
         return false;
-    }
-
-    private async Task PurgeAsync(CancellationToken cancellationToken)
-    {
-        if (options.Retention <= TimeSpan.Zero)
-        {
-            return;
-        }
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (now - _lastPurge < PurgeInterval)
-        {
-            return;
-        }
-
-        _lastPurge = now;
-        var cutoff = Timestamp.Create(now - options.Retention);
-        const int page = 1000;
-
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        await using var dbScope = db.ConfigureAwait(false);
-
-        // Paged, and deleted by id rather than by predicate. Two reasons, both about the first run on an
-        // app that has been writing events for months with no retention at all:
-        //   * one unbounded DELETE would hold SQLite's single write lock for the length of the whole sweep,
-        //     stalling every request behind it. A page at a time keeps each lock short.
-        //   * the delete is a set-based ExecuteDelete over ids, not tracked entities, so a row vanishing
-        //     underneath the sweep can't raise a concurrency exception the way a RemoveRange would.
-        // Looping until drained (rather than one page per hour) is what lets retention actually catch up.
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var stale = await db.Set<OutboxMessage>()
-                .Where(m => m.ProcessedAt != null && m.ProcessedAt < cutoff)
-                .OrderBy(m => m.Id)
-                .Take(page)
-                .Select(m => m.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count == 0)
-            {
-                break;
-            }
-
-            await db.Set<OutboxMessage>()
-                .Where(m => stale.Contains(m.Id))
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count < page)
-            {
-                break;
-            }
-        }
     }
 
     // Only pays for the counts while something is collecting the gauges — see OutboxMetrics' remarks.

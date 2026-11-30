@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Rask.Cqrs;
 using Rask.Data;
 
@@ -21,7 +23,7 @@ internal sealed record PruneJob(string Entity) : IJob
         }
 
         JobSerializerRegistry.RegisterJob(TypeName, typeof(PruneJob));
-        CqrsRegistry.RegisterRequest(typeof(PruneJob), static (_, request, ct) => ((PruneJob)request).Run(ct));
+        CqrsRegistry.RegisterRequest(typeof(PruneJob), static (services, request, ct) => ((PruneJob)request).Run(services, ct));
     }
 
     /// <summary>The prune the model the job runs against declares for its entity, or null when it declares none any more.</summary>
@@ -31,7 +33,16 @@ internal sealed record PruneJob(string Entity) : IJob
         return context.Model.FindEntityType(Entity) is { } type ? BulkPrune.Of(type) as PruneDeclaration : null;
     }
 
-    // A prune removed since this run was enqueued deletes nothing.
-    private Task Run(CancellationToken cancellationToken) =>
-        Declared() is { } declared ? declared.Run(cancellationToken) : Task.CompletedTask;
+    // A prune removed since this run was enqueued deletes nothing, and one turned off since the start deletes nothing either.
+    // The settings are the options as they are now — rebuilt when the configuration changes — so a new Keep applies here.
+    internal Task Run(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        if (Declared() is not { } declared)
+        {
+            return Task.CompletedTask;
+        }
+
+        var settings = services.GetService<IOptionsMonitor<JobsOptions>>()?.CurrentValue.Prune.Find(declared.Aggregate);
+        return settings is { Off: true } ? Task.CompletedTask : declared.Run(declared.KeepUnder(settings), cancellationToken);
+    }
 }

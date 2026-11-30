@@ -175,7 +175,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
             var now = Timestamp.At(clock.GetUtcNow());
 
             // Every way in goes with the account: an ended session is not resumed, and is swept with the others a day
-            // later (SessionSweep); a passkey row would otherwise outlive the account it signs in to.
+            // later (its prune, Prune:Session); a passkey row would otherwise outlive the account it signs in to.
             await EndSessionsAsync(db, accountId, now, cancellationToken).ConfigureAwait(false);
 
             foreach (var passkey in await db.Set<Passkey>()

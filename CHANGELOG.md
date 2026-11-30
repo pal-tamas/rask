@@ -21,6 +21,16 @@ them until tagged releases begin.
   (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
   reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
   **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
+- **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
+  `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
+  over the same `<Chips>k__BackingField` EF Core maps, so mapping, loading, saving, `InOrder` and every rule (RASK180,
+  RASK193) are unchanged and the move is **no migration** (SQLite differ test). RASK194 now refuses a `HasMany` Rask
+  cannot complete as well as a `BelongsTo` (a setter or body, `static`, `HasMany<X>?`, a class that is not `partial`) and
+  has a quick-fix that makes the class — and each type it is nested in — `partial`. RASK193's quick-fix now writes the
+  partial form. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the older
+  `public HasMany<Chip> Chips { get; } = new();` (`= new HasMany<Chip>()`, `= []`), and its quick-fix — Fix all over a
+  document, project or solution — converts it. **Deprecation:** the older form keeps compiling for one release, then
+  goes. **Migration:** none in the schema; a `<RaskStrict>` app runs the RASK201 Fix all once.
 - **No more `= null!` on an aggregate's or an entity's members: RASKSUP004, RASK198, RASK199.** A non-nullable
   reference-typed auto-property of an aggregate or an entity with a `private` or `init` setter is declared bare —
   `public ChipValidity Valid { get; private set; }` — since EF Core materializes it and the type's factories set it:
@@ -40,7 +50,13 @@ them until tagged releases begin.
   set write's `DELETE` — `batchSize` (1000) rows by key per statement and transaction, until a batch comes back short,
   the data-changed notices after each commit — re-reading `Clock.Now` in the predicate every run. A prune runs across
   every tenant and deletes for good: an `ISoftDeletes` aggregate's rows are removed, its predicate seeing the stamped
-  ones too. The boot refuses a prune with no schedule, one of an aggregate (or a child a cascade deletes) declaring
+  ones too. **Every prune is configurable in one place, by its aggregate's name**: `b.Prune((f, keep) => f.DoneAt <
+  Clock.Now - keep, keep: 30.Days)` reads how long a row is kept, and `o.Prune["QueuedFile"].Keep = 60.Days` (or
+  `Rask:Jobs:Prune:QueuedFile:Keep=60.00:00:00`) overrides it — read again at each run, sent as a SQL parameter, so an
+  edited setting applies on the next one; `…:At` (`04:00`) or `…:Every` (`00:30:00`) moves its schedule and `…:Off`
+  stops it; a declaration without a schedule step runs daily at 03:00 in `Clock.Zone`. The dashboard's recurring list
+  shows each prune's schedule and `RecurringJob.Keep` as running. A setting no prune answers to, or a `Keep` for a prune
+  that reads none, fails the start. The boot refuses a prune of an aggregate (or a child a cascade deletes) declaring
   `ValidateDelete()`, `OnDelete()` or `LockedBy`, and one in an app without `AddRaskJobs<TContext>()`. The declaration
   reaches the built model as a runtime annotation, never a migration's snapshot. `JobsOptions.Adopt` now keeps a
   schedule's `RunOnFirstStart()`, which a battery-declared `c.Jobs.Run<T>()…RunOnFirstStart()` lost.
@@ -344,6 +360,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (jobs): Jobs are always on in a RaskApp — `c.Jobs.Off()` is gone.** `RaskAppOptions.Jobs` is a
+  `Settings<JobsOptions>` like the outbox's (`c.Jobs.Run<T>()`, `c.Jobs.Limit<T>()`, `c.Jobs.Configure(o => …)` read as
+  before), since every `b.Prune(…)` — Rask's own retention among them — is a recurring job. `RaskAppDbContext` always maps
+  the `Job` and `RecurringJobState` tables, and an app's own context must map them (`modelBuilder.AddRaskJobs()`), or the
+  boot names the line. Only `c.Data.Off()` leaves jobs out now. A hand-wired host (or the browser's SQLite) still
+  registers them with `AddRaskJobs<TContext>()`, the one call that names its context. **Migration:** an app that said
+  `c.Jobs.Off()` deletes the line and adds a migration (`rask db add AddJobs`), which creates the two tables.
 - **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
   `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
   and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an
@@ -390,6 +413,33 @@ them until tagged releases begin.
   Rask.Server app with a database, so the scaffold never writes `c.Jobs.Off()`; `--jobs` and `--no-jobs` are rejected
   with that answer and point at `--no-data` for an app without either. The templates' `Program.cs` header now shows
   `c.Mail.Off()` as the off-switch example. **Migration:** drop `--no-jobs` from a `rask new` script.
+- **BREAKING (jobs): a job that ran is pruned by `Job`'s own `b.Prune(…)` — `JobsOptions.Retention` is gone.** The
+  processor's hourly purge is replaced by the `Prune:Job` recurring job: the same rows (a `ProcessedAt` over seven days
+  old — done, refused or stopped; a dead letter never), 1000 per statement, now **daily at 03:00** in `Clock.Zone`
+  rather than every hour, and listed on the dashboard with how long it keeps them. **Migration:**
+  `Rask:Jobs:Retention` → `Rask:Jobs:Prune:Job:Keep` (`o.Retention = x` → `o.Prune["Job"].Keep = x`); a `Retention`
+  of zero, which kept jobs forever, is `Rask:Jobs:Prune:Job:Off=true`.
+- **BREAKING (outbox): a published message is pruned by `OutboxMessage`'s own `b.Prune(…)` — `OutboxOptions.Retention`
+  is gone.** The processor's hourly purge becomes the `Prune:OutboxMessage` recurring job: the same rows (published over
+  seven days ago; a dead letter never), 1000 per statement, now **daily at 03:00**. Rask.Outbox depends on Rask.Jobs, and
+  `Counting<T>`, which Rask.Outbox and Rask.Mail each compiled a public copy of, now comes from Rask.Jobs alone (same
+  namespace). **Migration:** `Rask:Outbox:Retention` → `Rask:Jobs:Prune:OutboxMessage:Keep`; zero (keep forever) →
+  `Rask:Jobs:Prune:OutboxMessage:Off=true`.
+- **BREAKING (mail): a sent mail is pruned by `QueuedMail`'s own `b.Prune(…)` — `MailOptions.Retention` is gone, and a
+  sent mail is now kept 30 days, not 7.** The processor's hourly purge becomes the `Prune:QueuedMail` recurring job: the
+  same rows (sent before the cutoff; a dead letter never), 1000 per statement, now **daily at 03:00**, and a month
+  rather than a week so "did it go out?" can be answered after a fortnight's holiday. Rask.Mail depends on Rask.Jobs.
+  **Migration:** `Rask:Mail:Retention` → `Rask:Jobs:Prune:QueuedMail:Keep` (set `7.00:00:00` for the old week); zero
+  (keep forever) → `Rask:Jobs:Prune:QueuedMail:Off=true`.
+- **BREAKING (cache): expired entries are pruned by `CacheEntry`'s own `b.Prune(…)` — `CachePurger<TContext>` and
+  `CacheOptions.SweepInterval` are gone.** The `Prune:CacheEntry` recurring job deletes the same rows (`ExpiresAt` at or
+  before now) every 5 minutes as before, now 1000 per statement and transaction rather than one unbounded `DELETE`
+  holding SQLite's write lock. Rask.Cache depends on Rask.Jobs; a hand-wired host prunes its cache only with
+  `AddRaskJobs<TContext>()`. **Migration:** `Rask:Cache:SweepInterval` → `Rask:Jobs:Prune:CacheEntry:Every`.
+- **Auth: an ended or expired session is pruned by `Session`'s own `b.Prune(…)`.** The hourly `SessionSweep` becomes
+  the `Prune:Session` recurring job: the same rows (soft-deleted or expired more than a day ago), every hour, now 1000
+  per statement and transaction instead of one unbounded `DELETE`; `Rask:Jobs:Prune:Session:Keep` moves the day's grace.
+  It no longer runs at each host start — only hourly. Rask.Auth.Api depends on Rask.Jobs.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

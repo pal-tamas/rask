@@ -33,7 +33,7 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
 
     public string Name { get; private set; } = "";
 
-    public HasMany<ConvoyTruck> Trucks { get; } = new();
+    public partial HasMany<ConvoyTruck> Trucks { get; }
 
     // The trucks are the form's row list, edited by place and saved in the order its rows give: that order is the data, so
     // it is stored. Left out, they load in the store's order — for two trucks made in one millisecond, whichever of their

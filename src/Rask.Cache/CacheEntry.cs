@@ -5,7 +5,7 @@ namespace Rask.Caching;
 
 /// <summary>
 /// A persisted cache entry: an opaque <see cref="Value"/> stored under <see cref="Key"/> until it expires.
-/// Written and read by <see cref="RaskDistributedCache{TContext}"/> and swept by <see cref="CachePurger{TContext}"/>.
+/// Written and read by <see cref="RaskDistributedCache{TContext}"/> and pruned by its own <c>b.Prune(…)</c> (<c>Prune:CacheEntry</c>).
 /// </summary>
 /// <remarks>
 /// The table carries a surrogate <c>Id</c> and keeps <see cref="Key"/> as a UNIQUE index. Nothing ever looked

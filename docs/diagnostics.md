@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK199, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK199, RASK201, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -42,10 +42,12 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
-| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = new();`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
+| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public partial HasMany<Pistol> Pistols { get; }`, the class made `partial`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
+| **RASK194** | makes the class around a `partial` `BelongsTo` or `HasMany` — and every type it is nested in — `partial` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` → `public partial HasMany<Chip> Chips { get; }`, the class made `partial` (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -202,12 +204,13 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK191](#rask191) | Error | An aggregate's event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
-| [RASK194](#rask194) | Error | A `BelongsTo` cannot be generated |
+| [RASK194](#rask194) | Error | A `BelongsTo` or `HasMany` cannot be generated |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's id held by hand |
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
+| [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` started by hand |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1706,9 +1709,9 @@ collections `HasMany<X>` does not hold: a child entity's own list, and a list of
 [RASK087](#rask087) also asks you to hold by id).
 
 ```csharp
-public sealed class Order : Aggregate<Guid>
+public sealed partial class Order : Aggregate<Guid>
 {
-    public HasMany<OrderLine> Lines { get; } = new();              // ✓ the order's children: HasMany (RASK193)
+    public partial HasMany<OrderLine> Lines { get; }               // ✓ the order's children: HasMany (RASK193)
 }
 
 public sealed class OrderLine : Entity<Guid>
@@ -1740,7 +1743,7 @@ public sealed class OrderLine : Entity<Guid>
 EF Core maps this with no configuration: it finds the `_parts` backing field by naming convention and
 reads and writes the navigation through it, so `Include(l => l.Parts)` and parts added through `Fit` both
 round-trip. Keep the field named `_` plus the camel-cased property name. On an aggregate's children the same shape is
-RASK193's, and its fix declares `public HasMany<X> Xs { get; } = new();` instead.
+RASK193's, and its fix declares `public partial HasMany<X> Xs { get; }` instead.
 
 ## RASK086
 
@@ -4051,9 +4054,9 @@ traced to their aggregate, so they are refused even inside it. Reading them — 
 `IReadOnlyList<T>` — is anyone's.
 
 ```csharp
-public sealed class Supply : Aggregate<SupplyId>
+public sealed partial class Supply : Aggregate<SupplyId>
 {
-    public HasMany<SupplyPart> Parts { get; } = new();
+    public partial HasMany<SupplyPart> Parts { get; }
     public void Take(SupplyPart part) => Parts.Add(part);   // ✓ the aggregate's own method
 }
 
@@ -4320,15 +4323,15 @@ public sealed class Rack : Aggregate<RackId>
     public void Hang(Pistol p) => _pistols.Add(p);
 }
 
-public sealed class Rack : Aggregate<RackId>
+public sealed partial class Rack : Aggregate<RackId>
 {
-    public HasMany<Pistol> Pistols { get; } = new();         // ✓
+    public partial HasMany<Pistol> Pistols { get; }          // ✓ Rask writes the `= new()`
     public void Hang(Pistol p) => Pistols.Add(p);
 }
 ```
 
-**Fix:** declare `public HasMany<X> Xs { get; } = new();` and change the children through it (**quick-fix available**:
-it removes the field, declares the property, and renames the field's uses in the aggregate to the property, an
+**Fix:** declare `public partial HasMany<X> Xs { get; }` and change the children through it (**quick-fix available**:
+it removes the field, declares the property, makes the class `partial`, and renames the field's uses in the aggregate to the property, an
 `AddRange` becoming `Add`; it is withheld where the list is used in a way `HasMany` has no member for — `Insert`, `Sort`,
 an index written, a `List<X>` parameter, `RemoveAll` given a method group — is assigned anew, or is a set (`HashSet<X>`,
 `ISet<X>`), whose refusal of a second equal element `HasMany` would not keep). Where the children's
@@ -4337,11 +4340,15 @@ order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure
 
 ## RASK194
 
-**A `BelongsTo` cannot be generated** · Error
+**A `BelongsTo` or `HasMany` cannot be generated** · Error · quick-fix
 
 `public partial BelongsTo<Vehicle>? Vehicle { get; }` is completed by Rask with the stored `VehicleId` — of `Vehicle`'s key
 type, nullable exactly when the reference is — and mapped as a relationship that never cascades
-([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is generated, when:
+([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)); `public partial HasMany<Chip> Chips { get; }` is
+completed with the empty collection it starts as, `{ get => field; } = new();` ([children](domain.md#children)). The
+message names which. A `HasMany` is reported, and nothing is generated, when the property is not `partial … { get; }`,
+is `static` or `HasMany<X>?`, or the class, or a type it is nested in, is not `partial`. A `BelongsTo` is reported, and
+nothing is generated, when:
 
 - the property is not `partial … { get; }` (a setter, a body, an initializer, or no `partial`), or is static;
 - the class, or a type it is nested in, is not `partial`, or the class is no entity;
@@ -4359,9 +4366,15 @@ public sealed partial class Fueling : Aggregate<FuelingId>
     public BelongsTo<Vehicle>? Vehicle { get; }            // ✗ RASK194: not partial
     public partial BelongsTo<Vehicle>? Vehicle { get; }    // ✓ VehicleId generated
 }
+
+public sealed class Table : Aggregate<TableId>             // ✗ RASK194: 'Table' is not partial
+{
+    public partial HasMany<Chip> Chips { get; }
+}
 ```
 
-**Fix:** declare it as the message says.
+**Fix:** declare it as the message says (**quick-fix available** where the class is what stands in the way: it makes the
+class, and every type it is nested in, `partial`; Fix all does each class once).
 
 ## RASK195
 
@@ -4539,3 +4552,29 @@ public string? Plate { get; set; }                              // ✓ Make it n
 - **An options class** (named `…Options`, built by the configuration binder through its parameterless constructor) is
   told to take a real default: *Start it as ""* for a text, *Start it as []* for a list, an array or a set; any other
   type is only reported.
+
+## RASK201
+
+**A `HasMany` started by hand** · Info (Error under `<RaskStrict>`) · quick-fix
+
+An aggregate's children declared the older way — `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`,
+`= []`) — where `public partial HasMany<Chip> Chips { get; }` says the same and Rask writes the `= new()`
+([children](domain.md#children)). Both are the same property over the same backing field, so EF Core maps them alike: the
+move is **no migration** and changes nothing that loads, tracks or saves the children. The older form still compiles for
+one release; this rule leaves one way to declare them. A `HasMany` with a setter, a body or another initializer is not
+reported — the generated half would not write it again.
+
+```csharp
+public sealed class Table : Aggregate<TableId>
+{
+    public HasMany<Chip> Chips { get; } = new();           // ℹ RASK201
+}
+
+public sealed partial class Table : Aggregate<TableId>
+{
+    public partial HasMany<Chip> Chips { get; }            // ✓ the same Chips, completed by Rask
+}
+```
+
+**Fix:** declare it `partial` (**quick-fix available**: it drops the initializer, adds `partial` to the property and makes
+the class, and every type it is nested in, `partial`; **Fix all** does a document, a project or the solution).

@@ -40,8 +40,14 @@ cd "$root"
 # conformance is reported on every run, and the gate fails at the end if any leg did.
 # The split is by NAME, so a fact that is not SQL Server's never says "sql_server" (not even "postgresql_server").
 suite=tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj
+# Four processes, not three: EF Core refuses a process its 21st internal service provider (one per distinct options
+# shape, for the life of the process), and SQLite's shapes and PostgreSQL's together came within one of that, so a new
+# shape on either failed whichever test opened the next context (full 46255337158, ci 46366977637). Apart, each has
+# room. The PostgreSQL classes run on both servers; SQLite and the suites that name no provider run once, against the
+# newest PostgreSQL for any leg of theirs that asks for one.
 sql_server_tests="FullyQualifiedName~SqlServer|FullyQualifiedName~sql_server"
-other_tests="FullyQualifiedName!~SqlServer&FullyQualifiedName!~sql_server"
+postgres_tests="(FullyQualifiedName~Postgres|FullyQualifiedName~postgres)&FullyQualifiedName!~SqlServer&FullyQualifiedName!~sql_server"
+other_tests="FullyQualifiedName!~SqlServer&FullyQualifiedName!~sql_server&FullyQualifiedName!~Postgres&FullyQualifiedName!~postgres"
 
 echo "==> Building the provider suite"
 dotnet build "$suite" -c Release
@@ -59,8 +65,9 @@ leg() {
   pids+=("$!")
   names+=("$name")
 }
-leg "SQLite, PostgreSQL (newest)" "$other_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
-leg "SQLite, PostgreSQL (floor)" "$other_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor
+leg "SQLite and the shared suites" "$other_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
+leg "PostgreSQL (newest)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
+leg "PostgreSQL (floor)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor
 leg "SQL Server" "$sql_server_tests" RASK_PROVIDERS_SERVERS=sqlserver
 
 failed=()

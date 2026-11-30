@@ -13,4 +13,7 @@ internal sealed class JobsModelCheck<TContext>(IDbContextFactory<TContext> conte
     protected override Type Entity => typeof(Job);
 
     protected override string MapCall => "AddRaskJobs";
+
+    // Always on in a RaskApp: every b.Prune(…), Rask's own retention among them, runs as a job.
+    protected override string Alternative => "";
 }
