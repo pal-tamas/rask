@@ -12,10 +12,11 @@ abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app,
 > command is the wire contract a WebAssembly client or an outside caller sends for it, and its handler is one line —
 > it calls the operation and decides nothing. There is no service layer in between.
 
-> Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
+> Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. A `RaskApp` always has
+> it; a WebAssembly host that does without it says so:
 >
 > ```csharp
-> app.Configure(c => c.Cqrs.Off());
+> host.Configure(c => c.Cqrs.Off());
 > ```
 
 ## The four message shapes

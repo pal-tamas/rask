@@ -230,6 +230,18 @@ public sealed class RaskBatteryTests
     private static string? Missing(Microsoft.AspNetCore.Builder.WebApplication built, string battery) =>
         Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == battery).Missing;
 
+    [Theory]
+    [InlineData("Cqrs")]
+    [InlineData("Ops")]
+    public void A_battery_with_nothing_to_configure_is_no_option_at_all(string battery)
+    {
+        var property = typeof(RaskAppOptions).GetProperty(battery);
+
+        var exists = property is not null;
+
+        Assert.False(exists);
+    }
+
     [Fact]
     public void Mail_without_an_SMTP_server_still_queues_and_the_dashboard_says_it_is_not_configured()
     {

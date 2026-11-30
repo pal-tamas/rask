@@ -42,9 +42,6 @@ public sealed class RaskAppOptions
     /// </remarks>
     public DataBattery Data { get; } = new();
 
-    /// <summary>The source-generated CQRS mediator, and the query cache that rides with it.</summary>
-    public Battery Cqrs { get; } = new();
-
     /// <summary>
     /// Accounts, and the flows every app needs: register, sign in, sign out, confirm an address
     /// and reset a password.

@@ -118,20 +118,6 @@ public sealed class RaskAppOwnsSchemaTests : IDisposable
         Assert.Contains("c.Data.Off() leaves the database out of the app", refused.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Owning_the_schema_with_the_mediator_off_refuses_the_start_as_well()
-    {
-        var configure = (RaskAppOptions c) =>
-        {
-            c.Cqrs.Off();
-            c.Data.OwnsSchema(s => s.WhenTable("Ledgers"));
-        };
-
-        var refused = Assert.Throws<InvalidOperationException>(() => App(configure));
-
-        Assert.Contains("c.Cqrs.Off() leaves the app without a database", refused.Message, StringComparison.Ordinal);
-    }
-
     public void Dispose() => _db.Dispose();
 
     private WebApplication App(Action<RaskAppOptions> configure, MemoTimeoutWitness? witness = null, string? setting = null)

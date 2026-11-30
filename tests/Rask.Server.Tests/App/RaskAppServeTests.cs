@@ -99,17 +99,6 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task Without_the_mediator_there_is_no_dispatch_endpoint()
-    {
-        var app = NewServedApp(c => c.Cqrs.Off());
-
-        var (status, body) = await AskAsync(app, "/_rask/cqrs/request/NoSuchMessage");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-        Assert.Contains(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_browser_apps_sign_in_reaches_the_accounts_api()
     {
         var app = NewServedApp();

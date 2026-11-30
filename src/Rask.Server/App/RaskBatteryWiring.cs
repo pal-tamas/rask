@@ -97,9 +97,8 @@ internal static class RaskBatteryWiring
         var provider = ApplyConfiguration(builder, options);
         WireMediator(services, options);
 
-        // Every scaffolded feature handler dispatches through the mediator, so a database without one has
-        // nothing driving it.
-        var data = options.Data.Enabled && options.Cqrs.Enabled;
+        // The mediator is always on, so whether there is a database is the Data battery's alone.
+        var data = options.Data.Enabled;
         RefuseOwnershipWithoutData(options, data);
         if (data)
         {
@@ -146,12 +145,9 @@ internal static class RaskBatteryWiring
             return;
         }
 
-        var cause = options.Data.Enabled
-            ? "c.Cqrs.Off() leaves the app without a database (every handler that writes to one dispatches through it)"
-            : "c.Data.Off() leaves the database out of the app";
         throw new InvalidOperationException(
-            $"c.Data.OwnsSchema(…) says how this app's migrations take over its database, but {cause}, so there is "
-            + "no schema to own. Drop the OwnsSchema call, or turn the battery back on.");
+            "c.Data.OwnsSchema(…) says how this app's migrations take over its database, but c.Data.Off() leaves the "
+            + "database out of the app, so there is no schema to own. Drop the OwnsSchema call, or turn the battery back on.");
     }
 
     private static RaskDatabaseProvider ApplyConfiguration(WebApplicationBuilder builder, RaskAppOptions options)
@@ -189,25 +185,22 @@ internal static class RaskBatteryWiring
         // because a form has no options object to consult and exists on both hosts.
         RaskValidation.AutoValidate = options.Validation.Enabled;
 
-        if (options.Cqrs.Enabled)
+        // With validation off there are no validators to run, so code turns the behavior off. With it on, the
+        // behavior's default is on and Rask:Cqrs:ValidateRequests still decides: a callback that always
+        // assigned would be code, and code beats configuration, so the setting would be silently dropped.
+        if (options.Validation.Enabled)
         {
-            // With validation off there are no validators to run, so code turns the behavior off. With it on, the
-            // behavior's default is on and Rask:Cqrs:ValidateRequests still decides: a callback that always
-            // assigned would be code, and code beats configuration, so the setting would be silently dropped.
-            if (options.Validation.Enabled)
-            {
-                services.AddRaskCqrs();
-            }
-            else
-            {
-                services.AddRaskCqrs(o => o.ValidateRequests = false);
-            }
-            services.AddRaskQuery();
+            services.AddRaskCqrs();
+        }
+        else
+        {
+            services.AddRaskCqrs(o => o.ValidateRequests = false);
+        }
+        services.AddRaskQuery();
 
-            if (options.Validation.Enabled)
-            {
-                services.AddRaskRequestValidation();
-            }
+        if (options.Validation.Enabled)
+        {
+            services.AddRaskRequestValidation();
         }
     }
 

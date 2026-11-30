@@ -103,7 +103,6 @@ Rask.RaskAppOptions.BehindProxy.set -> void
 Rask.RaskAppOptions.Cache.get -> Rask.Settings<Rask.Caching.CacheOptions!>!
 Rask.RaskAppOptions.ConnectionString.get -> string?
 Rask.RaskAppOptions.ConnectionString.set -> void
-Rask.RaskAppOptions.Cqrs.get -> Rask.Battery!
 Rask.RaskAppOptions.Cultures.get -> System.Collections.Generic.IList<string!>!
 Rask.RaskAppOptions.TimeZone.get -> string?
 Rask.RaskAppOptions.TimeZone.set -> void

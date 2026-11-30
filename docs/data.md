@@ -1911,8 +1911,8 @@ On a hand-wired host, `.OwnsSchema()` with nothing in it just applies the pendin
 
 On a `RaskApp`, `c.Data.OwnsSchema(…)` says *how* the migrations apply and `MigrateOnStart` says *whether*: with
 `c.MigrateOnStart = false` or `Rask:Database:MigrateOnStart=false`, nothing is applied or taken over at start — the
-release step running `rask db update` owns the schema then. Beside `c.Data.Off()` (or `c.Cqrs.Off()`, which leaves the
-app without a database too) it refuses the start, naming both: there is no schema to own.
+release step running `rask db update` owns the schema then. Beside `c.Data.Off()` it refuses the start, naming
+both: there is no schema to own.
 
 ### Migrations with plain `dotnet ef`
 

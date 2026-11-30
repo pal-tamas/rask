@@ -376,6 +376,10 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (cqrs): The mediator is always on in a RaskApp — `RaskAppOptions.Cqrs` and `c.Cqrs.Off()` are gone.** The
+  dispatcher, the query cache and (under `Serve()`) remote dispatch are always wired; `Rask:Cqrs` still configures them.
+  The WebAssembly host's `host.Configure(c => c.Cqrs.Off())` is unchanged. **Migration:** delete any `c.Cqrs.Off()` line in
+  a server `Program.cs`; an app that used it to have no database says `c.Data.Off()`.
 - **BREAKING (api): The API battery is always on in a RaskApp — `c.Api.Off()` is gone.** `RaskAppOptions.Api` is a
   `Settings<ApiOptions>` (`c.Api.Configure(o => …)`; `o.Controllers = false` and `o.NotFound = false` still narrow it).
   **Migration:** delete any `c.Api.Off()` line.

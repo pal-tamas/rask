@@ -239,10 +239,7 @@ public sealed partial class RaskApp
 
             // After the batteries, which have already registered the mediator the way this app configured it —
             // AddRaskCqrs is idempotent, so this adds only the endpoint half.
-            if (_options.Cqrs.Enabled)
-            {
-                services.AddRaskCqrsServer();
-            }
+            services.AddRaskCqrsServer();
         });
 
         MapServeEndpoints(app);
@@ -381,10 +378,7 @@ public sealed partial class RaskApp
 
         // The messages the browser app dispatches: GET and POST on one route, the verb carrying what IQuery and
         // ICommand already declare, so a command cannot be fired by a URL or a prefetch.
-        if (_options.Cqrs.Enabled)
-        {
-            app.MapRaskCqrs();
-        }
+        app.MapRaskCqrs();
 
         // Register, sign in, sign out and /me as JSON under /api/auth: the browser app has no server-rendered sign-in
         // page to post to, so these are its accounts. Only when the battery found a user type to wire.
