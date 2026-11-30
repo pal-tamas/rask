@@ -999,40 +999,6 @@ public static partial class RaskEndpointExtensions
     }
 
     /// <summary>
-    ///     <see cref="AddRask(IServiceCollection, Action{RaskLiveOptions}, Action{RaskServerOptions}, Action{RaskCultureOptions}, string, string)" />
-    ///     under a name that says which host it registers — for an app whose own UI is served by another
-    ///     host, such as a single-page app with the operator dashboard mounted beside it.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configure">Per-app live runtime options; see the <c>AddRask</c> it forwards to.</param>
-    /// <param name="configureServer">Server-host-only limits; see the <c>AddRask</c> it forwards to.</param>
-    public static IServiceCollection AddRaskServer(
-        this IServiceCollection services,
-        Action<RaskLiveOptions>? configure = null,
-        Action<RaskServerOptions>? configureServer = null) =>
-        services.AddRask(configure, configureServer);
-
-    /// <summary>
-    ///     <see cref="MapRask{TApp}(WebApplication, string, string)" /> under a name only this package
-    ///     defines — for an app whose own UI is served by another host.
-    ///     <para>
-    ///         A single-page app that mounts the operator dashboard serves the app with
-    ///         <c>MapRaskSpa</c> and the dashboard's server-rendered chain with this, under its own
-    ///         prefix; the name says at the call site which of the two a line is.
-    ///     </para>
-    /// </summary>
-    /// <typeparam name="TApp">The root <see cref="Component" /> rendered for every matched route.</typeparam>
-    /// <param name="app">The web application to map endpoints on.</param>
-    /// <param name="pattern">Catch-all route pattern Rask serves (default <c>/{**path}</c>).</param>
-    /// <param name="pathBase">Optional URL prefix; see the <c>MapRask</c> it forwards to.</param>
-    public static WebApplication MapRaskServer<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TApp>(
-        this WebApplication app,
-        string pattern = "/{**path}",
-        string pathBase = "")
-        where TApp : Component =>
-        app.MapRask<TApp>(pattern, pathBase);
-
-    /// <summary>
     ///     Warns when the shutdown drain cannot fit inside the host's own shutdown budget. A warning and
     ///     not a throw: <c>Validate</c> throws for values that are <em>invalid</em>, whereas a tight
     ///     ladder is merely suboptimal, and refusing to start a production app over it would be a far

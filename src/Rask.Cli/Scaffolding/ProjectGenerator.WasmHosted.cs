@@ -36,7 +36,7 @@ internal static partial class ProjectGenerator
     {
         ArgumentNullException.ThrowIfNull(requested);
 
-        // Cqrs first, then Normalized: the implications (--jobs means --data means --cqrs, --push means
+        // Cqrs first, then Normalized: the implications (--mail means --data means --cqrs, --push means
         // --pwa) have to be applied to the set the template's conditions are actually evaluated against.
         var batteries = (requested with { Cqrs = true }).Normalized();
 

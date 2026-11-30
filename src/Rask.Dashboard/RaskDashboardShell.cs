@@ -7,7 +7,7 @@ namespace Rask.Dashboard;
 /// renders the router, and <c>AddRaskDashboard</c> mounts the console beside it. A host serving a single-page app is the case this exists for —
 /// a WebAssembly app served by <c>MapRaskSpa</c>, where the ASP.NET host runs no
 /// components at all, and mounting the operator dashboard on it means naming a root for
-/// <c>MapRaskServer&lt;TApp&gt;</c> to render. Without this, every such host would hand-roll the same four
+/// <c>MapRask&lt;TApp&gt;</c> to render. Without this, every such host would hand-roll the same four
 /// lines.
 /// </para>
 /// <para>
@@ -19,7 +19,7 @@ namespace Rask.Dashboard;
 /// In a host serving a single-page app, mounted under the dashboard's own prefix so the SPA fallback
 /// keeps every other route:
 /// <code>
-/// app.MapRaskServer&lt;RaskDashboardShell&gt;("/_rask/{**path}");
+/// app.MapRask&lt;RaskDashboardShell&gt;("/_rask/{**path}");
 /// app.MapRaskSpa();
 /// </code>
 /// </example>

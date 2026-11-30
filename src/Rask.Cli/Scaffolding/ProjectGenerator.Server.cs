@@ -15,7 +15,7 @@ internal static partial class ProjectGenerator
         ArgumentNullException.ThrowIfNull(batteries);
 
         // Apply the flags' implications once, up front, so the template's conditions are evaluated
-        // against the resolved set (--jobs means --data means --cqrs, --push means --pwa, …). See
+        // against the resolved set (--mail means --data means --cqrs, --push means --pwa, …). See
         // ServerBatteries.Normalized. The template tree marks each region with the WEAKEST condition
         // that describes it, which is only correct if implications have already been applied here.
         batteries = batteries.Normalized();
@@ -52,7 +52,6 @@ internal static partial class ProjectGenerator
         }
         else
         {
-            AddIfOff(batteries.Jobs, "Jobs");
             AddIfOff(batteries.Mail, "Mail");
             AddIfOff(batteries.Cache, "Cache");
             AddIfOff(batteries.Storage, "Storage");

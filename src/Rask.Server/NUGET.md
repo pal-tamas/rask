@@ -67,7 +67,7 @@ public sealed partial class Home : Component
 ```
 
 `RaskApp` wraps `WebApplicationBuilder` rather than replacing it: `app.Services` is the same collection, and
-`AddRask()` / `MapRask<App>()` stay public for a host assembled by hand — the package imports `Rask.Server`
+`AddRask()` / `MapRask<App>()` stay public for a host assembled by hand ([advanced](https://rask.sh/docs/guides/configuration#assembling-the-host-by-hand)) — the package imports `Rask.Server`
 for the project, so they need no `using`; a page file adds `using Rask.Core.Routing;` for `[Route]`.
 
 Guides: [getting started](https://rask.sh/docs/guides/getting-started) ·
