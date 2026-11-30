@@ -30,10 +30,10 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasF
     public string? UserAgent { get; private set; }
 
     /// <summary>When this device was last seen, to the minute.</summary>
-    public Timestamp LastSeenAt { get; private set; } = null!;
+    public Timestamp LastSeenAt { get; private set; }
 
     /// <summary>When the session ends unless it is used again first.</summary>
-    public Timestamp ExpiresAt { get; private set; } = null!;
+    public Timestamp ExpiresAt { get; private set; }
 
     /// <summary>Whether the sign-in asked to be remembered, so the cookie outlives the browser.</summary>
     public bool Persistent { get; private set; }

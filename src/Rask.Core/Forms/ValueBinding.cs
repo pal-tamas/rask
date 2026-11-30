@@ -15,7 +15,7 @@ internal static class ValueBinding
             return Emptied(acc, ctx, fid);
         }
 
-        if (!BindingHelpers.TryParseTyped(value.Held, raw, out var held))
+        if (!BoundFieldHandlers.TryParseTyped(value.Held, raw, out var held))
         {
             if (UnreadValue.Unparsed(value.Held, raw) is { } sentence)
             {
@@ -41,7 +41,7 @@ internal static class ValueBinding
 
     // Whether the property may hold no value object at all: `TankCapacity? Size`.
     internal static bool MayBeEmpty(ExpressionAccessor.Accessor acc) =>
-        BindingHelpers.IsNullableProperty(acc.Property, null, acc.PropertyType);
+        BoundFieldHandlers.IsNullableProperty(acc.Property, null, acc.PropertyType);
 
     // The rule a field bound to a value object runs: required first, where the property may not be null and holds
     // none (a field never typed into, then submitted), then the rule it already had.

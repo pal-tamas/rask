@@ -13,7 +13,7 @@ namespace Rask.Core.Tests.Components;
 // control and RegisterHandler's owner heuristic dirty-marked the control — never the component whose
 // state OnChange mutates. IFormControl<T>.ControlledChangeHandler now notifies the callback's owning
 // consumer after invoking it. Bound mode (two-way Bind) never had the bug: its handler is a
-// BindingHelpers closure whose Target is not a Component, so the owner stays the consumer that
+// BoundFieldHandlers closure whose Target is not a Component, so the owner stays the consumer that
 // rendered the control. Both are pinned here.
 public partial class FormControlChangeRerenderTests : global::Rask.Core.RaskMarkup
 {
@@ -98,7 +98,7 @@ public partial class FormControlChangeRerenderTests : global::Rask.Core.RaskMark
     [Fact]
     public async Task Bound_select_change_rerenders_consumer()
     {
-        // Two-way Bind: the change handler is a BindingHelpers closure (Target is not a Component),
+        // Two-way Bind: the change handler is a BoundFieldHandlers closure (Target is not a Component),
         // so the owner stays the consumer that rendered the control — the model-derived text updates.
         var sp = RenderHarness.EmptyServices();
         var host = new BoundHost();

@@ -63,9 +63,9 @@ public enum OrderStatus
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public CustomerEmail Customer { get; private set; } = null!;
+    public CustomerEmail Customer { get; private set; }
 
-    public ShippingAddress ShipTo { get; private set; } = null!;
+    public ShippingAddress ShipTo { get; private set; }
 
     public GiftNote? Gift { get; private set; }
 

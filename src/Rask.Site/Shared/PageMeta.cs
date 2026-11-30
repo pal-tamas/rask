@@ -1,6 +1,7 @@
 using System.Globalization;
 using Rask.Core.Live;
 using Rask.Core.Routing;
+using static Rask.Markup;
 
 namespace Rask.Site;
 
@@ -34,13 +35,6 @@ namespace Rask.Site;
 ///         page would be a hundred and fifty images for a title the unfurl already prints beside it.
 ///     </para>
 /// </remarks>
-/// <remarks>
-///     <c>[RaskMarkup]</c> because a <c>static class</c> can derive from nothing, so it cannot take the
-///     usual <c>: RaskMarkup</c> base — and without one of the two, <c>Title</c>, <c>Meta</c> and
-///     <c>Link</c> are simply not in scope here, since the chain entries are injected into markup hosts
-///     rather than being ordinary types you can name.
-/// </remarks>
-[RaskMarkup]
 public static partial class PageMeta
 {
     /// <summary>

@@ -56,8 +56,8 @@ public partial class UiTypedIdChoicesTests : global::Rask.Core.RaskMarkup
     {
         var id = new UiTypedCompanyId(42);
 
-        var text = BindingHelpers.FormatValue(id);
-        var parsed = BindingHelpers.TryParseValue(typeof(UiTypedCompanyId), text, out var back);
+        var text = Binding.FormatValue(id);
+        var parsed = Binding.TryParseValue(typeof(UiTypedCompanyId), text, out var back);
 
         Assert.Equal("42", text);
         Assert.True(parsed);

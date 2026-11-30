@@ -26,7 +26,7 @@ public abstract partial class Component
         }
 
         var commit = ctx.RegisterHandler(
-            BindingHelpers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money));
+            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money));
         if (timing.Pause > 0)
         {
             AppendAttr(sb, "data-rask-on-input", commit);
@@ -51,7 +51,7 @@ public abstract partial class Component
             }
         }
 
-        if (BindingHelpers.ClearOnEditHandler(bindCtx, acc.Field) is { } clear)
+        if (BoundFieldHandlers.ClearOnEditHandler(bindCtx, acc.Field) is { } clear)
         {
             AppendAttr(sb, "data-rask-on-edit", ctx.RegisterHandler(clear));
         }
@@ -64,9 +64,9 @@ public abstract partial class Component
         Func<Task>? afterBind, IFieldNumbers? money = null)
     {
         AppendAttr(sb, "data-rask-on-input",
-            ctx.RegisterHandler(BindingHelpers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money)));
+            ctx.RegisterHandler(BoundFieldHandlers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money)));
         AppendAttr(sb, "data-rask-on-change",
-            ctx.RegisterHandler(BindingHelpers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money)));
+            ctx.RegisterHandler(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money)));
     }
 
     // A bound control that is CHOSEN rather than typed into — a checkbox, a radio, a select, a range: one
@@ -83,7 +83,7 @@ public abstract partial class Component
         }
 
         AppendAttr(sb, "data-rask-bind-on", "action");
-        if (BindingHelpers.ClearOnEditHandler(bindCtx, field) is { } clear)
+        if (BoundFieldHandlers.ClearOnEditHandler(bindCtx, field) is { } clear)
         {
             AppendAttr(sb, "data-rask-on-edit", ctx.RegisterHandler(clear));
         }

@@ -16,7 +16,7 @@ namespace Rask.Core.Live;
 ///         component's key wins over an outer one (innermost-to-the-element).
 ///     </para>
 /// </summary>
-public static class KeyForwardScope
+internal static class KeyForwardScope
 {
     [ThreadStatic] private static string? _pending;
 

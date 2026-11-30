@@ -17,7 +17,7 @@ public sealed class TallyFueling : Aggregate<TallyFuelingId>
 
     public string Pistol { get; private set; } = "";
 
-    public TallyHour Hour { get; private set; } = null!;
+    public TallyHour Hour { get; private set; }
 
     public int? Sequence { get; private set; }
 

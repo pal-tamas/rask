@@ -13,7 +13,7 @@ public sealed class TidyFuelCard : Aggregate<int>
 {
     private TidyFuelCard() { }
 
-    public TidyCardNumber Number { get; private set; } = null!;
+    public TidyCardNumber Number { get; private set; }
 
     public static TidyFuelCard Issue(string number) => new() { Number = TidyCardNumber.Create(number, nameof(Number)) };
 }

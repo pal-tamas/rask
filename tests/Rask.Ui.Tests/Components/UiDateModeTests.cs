@@ -80,10 +80,10 @@ public partial class UiDateModeTests : global::Rask.Core.RaskMarkup
     }
 
     [Fact]
-    public void Flux_bare_multiple_agrees_with_a_collection_and_rejects_a_single_day()
+    public void A_multiple_mode_agrees_with_a_collection_and_rejects_a_single_day()
     {
-        var several = Ui.Calendar.Multiple.Values([Jan(5)]).Multiple().Locale("en-US").On(Today);
-        var single = Ui.Calendar.Value(Jan(5)).Multiple().Locale("en-US").On(Today);
+        var several = Ui.Calendar.Multiple.Values([Jan(5)]).Mode(Ui.CalendarMode.Multiple).Locale("en-US").On(Today);
+        var single = Ui.Calendar.Value(Jan(5)).Mode(Ui.CalendarMode.Multiple).Locale("en-US").On(Today);
 
         var html = several.ToHtml();
         var error = Assert.Throws<InvalidOperationException>(() => single.ToHtml());

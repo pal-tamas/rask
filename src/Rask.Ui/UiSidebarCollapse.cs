@@ -48,7 +48,7 @@ public sealed partial class UiSidebarCollapse : Component
 
     private static Component Press(string checkbox, string name, string shown, string cursor) =>
         Ui.Tooltip.Content(name).Position(Ui.TooltipPosition.Right).Class(shown)[
-            RaskMarkup.Label.For(checkbox).Class(Pressable, cursor).Role("button").TabIndex(0)[Glyph()]
+            Markup.Label.For(checkbox).Class(Pressable, cursor).Role("button").TabIndex(0)[Glyph()]
         ];
 
     // A panel with its side column marked: drawn here, because Heroicons has no such glyph.

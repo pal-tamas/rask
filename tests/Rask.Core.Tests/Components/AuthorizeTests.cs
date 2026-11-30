@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
+using Rask.Core.Live;
 
 #pragma warning disable RASK014 // test harness instantiates StubComponent directly
 
@@ -104,6 +105,33 @@ public partial class AuthorizeTests : global::Rask.Core.RaskMarkup
     }
 
     [Fact]
+    public void A_gate_that_stops_naming_a_role_lets_any_signed_in_user_through_again()
+    {
+        var sp = new ServiceCollection().AddSingleton(User("alice", "user")).BuildServiceProvider();
+        var host = new RoleSwitchHost { AdminOnly = true };
+        Assert.Contains("DENIED", RenderAgain(host, sp), StringComparison.Ordinal);
+
+        host.AdminOnly = false;
+        var html = RenderAgain(host, sp);
+
+        Assert.Contains("AUTHED", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("DENIED", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_gate_that_names_other_roles_on_the_next_render_checks_those()
+    {
+        var sp = new ServiceCollection().AddSingleton(User("alice", "editor")).BuildServiceProvider();
+        var host = new RoleSwitchHost { AdminOnly = true, Editors = true };
+        Assert.Contains("DENIED", RenderAgain(host, sp), StringComparison.Ordinal);
+
+        host.AdminOnly = false;
+        var html = RenderAgain(host, sp);
+
+        Assert.Contains("AUTHED", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Provider_loading_renders_authorizing_slot()
     {
         var html = Render(new LoadingUser(),
@@ -155,6 +183,31 @@ public partial class AuthorizeTests : global::Rask.Core.RaskMarkup
         configure?.Invoke(services);
         var sp = services.BuildServiceProvider();
         return new StubComponent(gate).RenderAsLiveRoot(sp);
+    }
+
+    // One live render driven the way a parent whose own props moved drives it, so the host re-executes Render() and
+    // the gate comes back as the same instance through its chain (BuilderResetTests).
+    private static string RenderAgain(Component host, IServiceProvider sp)
+    {
+        using var ctx = LiveRenderContext.Begin(host, sp);
+        var resolved = ctx.GetOrCreate(_ => host);
+        LiveRenderContext.NotifyParameters(resolved, propsChanged: true);
+        return resolved.ToHtml();
+    }
+
+    private sealed partial class RoleSwitchHost : Component
+    {
+        internal bool AdminOnly;
+        internal bool Editors;
+
+        protected override Component? Render() =>
+            Div[
+                AdminOnly
+                    ? Authorize.Role("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                    : Editors
+                        ? Authorize.Roles("admin", "editor").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                        : Authorize.Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+            ];
     }
 
     private static IUserProvider Anonymous() => new FixedUser(new ClaimsPrincipal(new ClaimsIdentity()));

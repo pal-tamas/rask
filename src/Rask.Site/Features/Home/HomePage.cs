@@ -296,8 +296,8 @@ public sealed partial class HomePage : Component
                     Feature(Ui.IconName.ClipboardDocumentCheck, "Forms over operations", "forms", Code["Form.For(Product.Reprice, id)"], " is a form whose fields are the method's parameters, checked by its value objects and its ", Code["Refuse"], " as they are typed. Rows, value groups and ", Code["Ui.EditorDialog"], " with Delete."),
                     Feature(Ui.IconName.PaintBrush, "Scoped CSS & TypeScript", "js-interop", "Drop a sibling ", Code["{Component}.css"], "/", Code[".ts"], ". Auto-scoped, no leaks — a mismatch is a build error. Tailwind v4 compiles from ", Code["dotnet build"], ", with no npm and no config file."),
                     Feature(Ui.IconName.ComputerDesktop, "A typed UI kit", "ui-kit", "Flux UI's components as C# components — ", Code["Ui.Button"], ", ", Code["Ui.Table"], ", ", Code["Ui.Chart"], " — accessible and themed, with no npm and no Tailwind config."),
-                    Feature(Ui.IconName.DevicePhoneMobile, $"{BrowserApiCount} typed browser APIs", "browser-apis", "IndexedDB, passkeys, WebRTC with its signaling, view transitions and background sync as awaitable C# — and every other web API straight from MDN through ", Code["Rask.Web"], ". Serial, USB, HID and Bluetooth pickers are WebAssembly's."),
-                    Feature(Ui.IconName.ArrowDownTray, "Installable PWA", "pwa", "A typed manifest, a default service worker, offline and background sync — the ", Code["wasm"], " template is installable out of the box."),
+                    Feature(Ui.IconName.DevicePhoneMobile, $"{BrowserApiCount} typed browser APIs", "browser-apis", "IndexedDB, passkeys, WebRTC with its signaling and view transitions as awaitable C# — and every other web API straight from MDN through ", Code["Rask.Web"], ". Serial, USB, HID and Bluetooth pickers are WebAssembly's."),
+                    Feature(Ui.IconName.ArrowDownTray, "Installable PWA", "pwa", "A typed manifest, a default service worker, offline and push — the ", Code["wasm"], " template is installable out of the box."),
                     Feature(Ui.IconName.ArrowPath, "C# Hot Reload", "getting-started", "Edit ", Code["Render()"], " or scoped css/js under ", Code["rask dev"], " and it re-renders live — the closest a compiled framework gets to a no-build loop."),
                     Feature(Ui.IconName.Sparkles, "Prerendering", "prerendering", "A WASM app renders every route to real HTML at publish, so a crawler is served the page rather than a spinner. On the server, every page is live, and its first response waits for its data."),
                     Feature(Ui.IconName.ShieldCheck, $"{DiagnosticCount} compile-time diagnostics", "diagnostics", "A missing required step, a public setter on an aggregate, an image with no alt text — each is a RASK error at build time that names the fix, several with an IDE quick-fix.")
@@ -307,11 +307,10 @@ public sealed partial class HomePage : Component
 
     /// <summary>How many typed browser-API wrappers ship, as the Frontend section counts them.</summary>
     /// <remarks>
-    /// Every injectable wrapper service: the ones every host registers (<c>RaskHostContracts.BrowserApis</c>) plus
-    /// the ones only the WASM host can run (<c>RaskWasmBrowserApis</c>); the rest of the browser is MDN's own, from
-    /// Rask.Web. <c>BrowserApiCountTests</c> recounts the source and fails when this goes stale.
+    /// Every injectable wrapper service, which every host registers (<c>RaskHostContracts.BrowserApis</c>); the rest of
+    /// the browser is MDN's own, from Rask.Web. <c>BrowserApiCountTests</c> recounts the source and fails when this goes stale.
     /// </remarks>
-    internal const int BrowserApiCount = 6;
+    internal const int BrowserApiCount = 5;
 
     /// <summary>How many compile-time diagnostics the diagnostics guide documents.</summary>
     /// <remarks>

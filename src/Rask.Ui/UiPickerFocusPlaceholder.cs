@@ -1,3 +1,5 @@
+using static Rask.Markup;
+
 namespace Rask;
 
 /// <summary>
@@ -11,7 +13,7 @@ namespace Rask;
 ///     Here the element is in the markup with <c>autofocus</c>, which the browser honours as the popover opens,
 ///     and ui.css takes it away once it has done that, as it does Ui.Modal's.
 /// </remarks>
-internal abstract partial class UiPickerFocusPlaceholder : global::Rask.Core.RaskMarkup
+internal abstract partial class UiPickerFocusPlaceholder
 {
     private static readonly UiPartMarker Marker = new("ui-focus-placeholder");
 

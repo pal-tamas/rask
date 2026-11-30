@@ -1,6 +1,7 @@
 using System.Globalization;
 using Rask.Background;
 using Rask.Core.Globalization;
+using static Rask.Markup;
 
 namespace Rask;
 
@@ -11,7 +12,6 @@ namespace Rask;
 ///     The jobs of one batch (<see cref="WorkReported.Batch" />) are drawn as one group: when it was started and how many it
 ///     holds, the worst way one of them ended, one bar for them all, then each job.
 /// </summary>
-[Rask.Core.RaskMarkup]
 internal static partial class UiWorkRow
 {
     /// <summary>The rows of <paramref name="work" />, or the line that says there is none.</summary>

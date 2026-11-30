@@ -9,7 +9,7 @@ namespace Rask.Core.Live;
 ///     is the right shape; the <see cref="Push" /> / <see cref="IDisposable.Dispose" />
 ///     pattern handles re-entry (error-boundary catch-and-replay, nested ToHtml calls).
 /// </summary>
-public static class FrameSinkScope
+internal static class FrameSinkScope
 {
     [field: ThreadStatic] public static FrameWriter? Current { get; private set; }
 

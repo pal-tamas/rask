@@ -39,7 +39,7 @@ internal static class UiFormCommit
         }
 
         var accessor = ExpressionAccessor.Parse(bind);
-        var context = BindingHelpers.ResolveBindingContext(accessor.Target);
+        var context = Binding.ResolveBindingContext(accessor.Target);
 
         // Every render, deliberately: re-registering the collapsed validator is also what clears a stale
         // rule when the consumer stops supplying one.
@@ -111,7 +111,7 @@ internal static class UiFormCommit
 
         async Task SettleAsync()
         {
-            await BindingHelpers.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
             await control.InvokeAfterBind(value).ConfigureAwait(false);
         }
     }
@@ -143,7 +143,7 @@ internal static class UiFormCommit
 
         async Task SettleAsync()
         {
-            await BindingHelpers.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
             await control.InvokeAfterBind(default!).ConfigureAwait(false);
         }
     }
@@ -226,13 +226,13 @@ internal static class UiFormCommit
     /// <b>Set, never toggle.</b> Every commit carries the ABSOLUTE selection rather than an add or a
     /// remove, which is what makes it self-correcting — a membership edit computed from a render-time
     /// snapshot cannot recover from a single missed frame, where a replace re-syncs on the next one. Same
-    /// reasoning as <c>BindingHelpers.MultiSelectSetHandler</c>.
+    /// reasoning as <c>Binding.MultiSelectSetHandler</c>.
     /// </para>
     /// <para>
     /// <b>It is AOT-clean, and deliberately so.</b> Every collection built here is a generic instantiated
     /// over this method's own type parameter, so the compiler emits the code — there is no
     /// <c>MakeGenericType</c> and no <c>Array.CreateInstance</c>, the two calls that made
-    /// <c>BindingHelpers.IsBindableSelectionType</c> close its element type to <c>string</c>. That is the
+    /// <c>Binding.IsBindableSelectionType</c> close its element type to <c>string</c>. That is the
     /// whole reason a kit control can be generic over <typeparamref name="T" /> where the framework's own
     /// <c>Select&lt;T&gt;</c> cannot, and why <c>src/Rask.Site</c> still publishes with zero trim warnings.
     /// </para>
@@ -267,7 +267,7 @@ internal static class UiFormCommit
 
         async Task SettleAsync()
         {
-            await BindingHelpers.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
             await control.InvokeAfterBind(accessor.Getter() as ICollection<T> ?? chosen).ConfigureAwait(false);
         }
     }
@@ -277,7 +277,7 @@ internal static class UiFormCommit
     private static bool TryWriteSelection<T>(ExpressionAccessor.Accessor accessor, IReadOnlyList<T> picked)
     {
         // Checked FIRST, not as a fallback: assigning over a settable property is fine either way, while
-        // calling a setter that does not exist is not. (BindingHelpers.TrySetSelection makes the same call
+        // calling a setter that does not exist is not. (BoundFieldHandlers.TrySetSelection makes the same call
         // for the same reason.)
         if (accessor.Property.SetMethod is null)
         {

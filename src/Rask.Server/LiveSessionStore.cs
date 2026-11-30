@@ -162,7 +162,7 @@ public sealed class LiveSessionStore : IAsyncDisposable
     ///     True when a new session would exceed <see cref="MaxSessions" />. A fast advisory
     ///     pre-check; the authoritative gate is <see cref="TryCreate" />'s atomic reservation.
     /// </summary>
-    public bool AtCapacity => MaxSessions > 0 && Volatile.Read(ref _liveCount) >= MaxSessions;
+    internal bool AtCapacity => MaxSessions > 0 && Volatile.Read(ref _liveCount) >= MaxSessions;
 
     /// <summary>
     ///     Tears down every session and its DI scope. Runs once — repeat calls are no-ops — so a host

@@ -1,3 +1,5 @@
+using static Rask.Markup;
+
 namespace Rask;
 
 /// <summary>
@@ -10,7 +12,7 @@ namespace Rask;
 ///     the same end), its press the trigger's no more — the popup does not open. Once it has cleared, it goes, and
 ///     the focus with it.
 /// </remarks>
-internal abstract partial class UiPickerClear : global::Rask.Core.RaskMarkup
+internal abstract partial class UiPickerClear
 {
     private const string Shown =
         "relative flex items-center justify-center gap-2 size-8 ms-2 -me-2 rounded-md cursor-pointer text-sm font-medium whitespace-nowrap "

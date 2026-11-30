@@ -10,7 +10,7 @@ public sealed class OdometerNote : Aggregate<int>
 {
     private OdometerNote() { }
 
-    public RigKm Km { get; private set; } = null!;
+    public RigKm Km { get; private set; }
 
     public static OdometerNote Of(int start, int end) => new() { Km = RigKm.Create(start, end, nameof(Km)) };
 

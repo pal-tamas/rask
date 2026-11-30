@@ -424,8 +424,7 @@ they read like any other and in a server app they do not compile:
   On the server host the click's frame crosses the socket first, the browser lets the
   click go, and the call would fail with `NotAllowedError`. The IDL does not mark these; the list is Rask's
   (`src/Rask.Dom.Tasks/WebHost.cs`).
-- **A family driven every frame** — WebGL (and its extension objects), WebGPU and audio worklets, where a round trip
-  per call is no way to draw.
+- **A family driven every frame** — audio worklets, where a round trip per call is no way to keep up.
 
 ```csharp
 await Navigator.Share(new ShareData { Title = "Rask", Url = "https://rask.sh" });  // WebAssembly: runs in the click
@@ -444,7 +443,11 @@ click itself.
 - **What needs a live object the C# side cannot name** — a member that takes a `Document` or a text node, a callback
   that hands back a live object (an `IdleDeadline` to ask the time left of), or one whose result the browser reads — is
   not generated; the remaining [typed browser API wrappers](browser-apis-reference.md#where-each-wrapper-works) (`IIndexedDb`, `IWebAuthn`,
-  `IViewTransitions`, `IWebRtc`, `ISignaling`, `IBackgroundSync`) and your own scoped TypeScript cover those today.
+  `IViewTransitions`, `IWebRtc`, `ISignaling`) and your own scoped TypeScript cover those today.
+- **3D and immersive graphics.** WebGL (1 and 2, with its extension objects), WebGPU and WebXR are not generated: a
+  scene is drawn once per frame in the browser's own language, which no C# member per call can keep up with. Write
+  it in your component's [scoped TypeScript](js-interop.md) against the `<canvas>` an element ref names. (The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`; removing a family's line there generates it again.)
 - **Names it shares with the rest of Rask.** Where a global is named like a Rask type, Rask's keeps the bare name:
   `EditContext` is the form's, `FormData` a submit's, and `DataTransfer`, `EventTarget` and `Touch` Rask's event
   types, by global aliases the package adds beside the import. MDN's are a qualifier away when you want them:

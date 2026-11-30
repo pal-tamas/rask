@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **No more `= null!` on an aggregate's or an entity's members: RASKSUP004, RASK198, RASK199.** A non-nullable
+  reference-typed auto-property of an aggregate or an entity with a `private` or `init` setter is declared bare —
+  `public ChipValidity Valid { get; private set; }` — since EF Core materializes it and the type's factories set it:
+  RASKSUP004 suppresses its CS8618 (on the member, and on a parameterless constructor naming it; never on a value
+  object, a plain class, a public setter or a `[NotMapped]` member). **RASK198** then checks the factories do set it:
+  a static method answering the type that makes one with `new() { … }` and leaves such a member unset is a warning —
+  `Chip.For leaves Valid unset` — read conservatively (the initializer, `x.Member = …` on the local before it is
+  returned, and the type's own methods called on it), silent where the body cannot be read. **RASK199** reports the
+  `= null!` (or `= default!`) such a member no longer needs; the quick-fix deletes it, Fix all included. Both are
+  errors under `<RaskStrict>`. RASK150's fix now takes a made-up value off instead of writing `null!` (still `null!`
+  on a public setter). Rask's own `Job`, `Session` and `OutboxMessage`, the docs and the hero sample drop theirs.
+  **Migration:** an app under `<RaskStrict>` applies RASK199's Fix all, and sets in its factories whatever RASK198 names.
 - **`b.Prune(x => …)` — an aggregate's old rows deleted on a schedule, declared in its own `Configure`** (Laravel's
   `Prunable`): `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)`, `b.Prune(f => f.Done && f.DoneAt < Clock.Now -
   30.Days, batchSize: 500).Every(1.Hour)`. Rask.Jobs puts each on the recurring schedule at boot as `Prune:{Aggregate}`
@@ -332,6 +344,43 @@ them until tagged releases begin.
   boot names the line. Only `c.Data.Off()` leaves jobs out now. A hand-wired host (or the browser's SQLite) still
   registers them with `AddRaskJobs<TContext>()`, the one call that names its context. **Migration:** an app that said
   `c.Jobs.Off()` deletes the line and adds a migration (`rask db add AddJobs`), which creates the two tables.
+- **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
+  `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
+  and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an
+  `internal` setter is now an internal chain step of its own assembly: it keeps the reset when a render stops naming it
+  and the `Key` copy, so a gate that drops its role on the next render lets any signed-in user through again instead of
+  keeping the old one. **Migration:** `.Roles(["a", "b"])` → `.Roles("a", "b")`.
+- **BREAKING — `Ui.Calendar…Multiple(bool)` is gone.** The mode is said once: the opening step
+  (`Ui.Calendar.Multiple.Bind(…)`) or `Mode(Ui.CalendarMode.Multiple)` — and, like `.Range` and `.Single`, the bare
+  `.Multiple` mode step now reaches an opened calendar too. Nothing drawn changes. **Migration:** `.Multiple()` /
+  `.Multiple(true)` → `.Mode(Ui.CalendarMode.Multiple)` (or `.Multiple`).
+- **BREAKING — `ISqlite.CreateOpen()` is gone.** Nothing called it; `await sqlite.CreateOpenAsync(ct)` is the one way to
+  get an open connection with the pragmas applied, and `Create()` still hands back a closed one.
+- **BREAKING: `IBackgroundSync` removed, and Rask.Web no longer generates WebGL, WebGPU or WebXR.** Rask.Wasm's
+  `IBackgroundSync`, `BackgroundSync`, `BackgroundSyncEvent`, `BackgroundSyncInterop` and the now-empty
+  `RaskWasmBrowserApis.AddWasmBrowserApis` are gone, with the default `rask-sw.js`'s `sync`/`periodicsync`
+  forwarding: a sync is MDN's own `SyncManager` from Rask.Web (`await using var w = await Navigator.ServiceWorker.Ready;
+  await w.Sync.Register("flush-drafts")`), and the `sync` event is handled by the app's own service worker, where it
+  fires (no .NET runs there, so the wrapper could only ever reach an open tab). The browser-API generator leaves out
+  the WebGL (1, 2 and its `OES_`/`EXT_`/`WEBGL_` extension objects), WebGPU (`GPU*`, `Navigator.Gpu`) and WebXR
+  (`XR*`, `Navigator.Xr`) families — about 2,800 public members a frame-by-frame renderer cannot use one round trip
+  per call; draw in the component's scoped TypeScript against the canvas instead. The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`: deleting a family's line generates it again. The `/docs/guides/background-sync/`
+  page now answers with the PWA guide's [Background sync](docs/pwa.md#background-sync). **Migration:** inject nothing;
+  `sync.RequestSync(tag)` → `worker.Sync.Register(tag)`, `RequestPeriodicSync(tag, 12.Hours)` →
+  `worker.PeriodicSync.Register(tag, new() { MinInterval = (long)12.Hours.TotalMilliseconds })`, `OnSync` → a
+  `sync` listener in your own service worker; drop `AddWasmBrowserApis(…)` from a hand-built container.
+- **BREAKING: `BindingHelpers` is `Binding`, and the runtime's plumbing is internal.** The public binding API a
+  hand-written form control uses is `Rask.Core.Forms.Binding`: `ResolveBindingContext`, `FormatValue`, `TryParseValue`,
+  `SetCollectionMembership`, `NotifyAndValidateField`, `StringSetHandler`, `MultiSelectSetHandler<T>`,
+  `IsBindableSelectionType<T>` and `DefaultInputType`. The handlers only the built-in Input/Textarea/Select bind with —
+  `DefaultStep`, `IsImmediateUpdateType`, `BuildAfterBind`, `TouchAndValidateHandler`, `BoolSetHandler` — are internal.
+  Also internal now, as nothing outside Rask calls them: `LiveRenderContext.CurrentScopeId`/`RegisterEditContext`,
+  `EditContext.HasAsyncDelegateValidators`, `RaskValidation.HasValidatorFor`, `QuiescentRender.DefaultMaxWaves`,
+  `RenderFrame.ComponentRef`, `KeyForwardScope`, `FrameSinkScope`, `NullCulturePersistence`, `RaskMetrics`' recording
+  methods (the type and its meter stay — subscribe to `RaskTelemetry.MeterName`), `LiveSessionStore.AtCapacity` and
+  `LogMetrics.ObserveStored`/`WantsStoredCount`. **Migration:** `BindingHelpers.X(…)` → `Binding.X(…)` for the members
+  above; a call to one of the others has no replacement — bind through the element's `.Bind(…)` instead.
 - **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
   unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
   `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides

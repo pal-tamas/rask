@@ -311,7 +311,11 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         // Empty when the property is not an enum, when the enum is large enough that its members are
         // names rather than styles (UiIconName has 78), or when the step would collide — see EnumSteps.
         string EnumType = "",
-        string EnumMembers = "")
+        string EnumMembers = "",
+        // A public property whose setter is `internal`: still a prop of the component — reset when a render stops
+        // naming it, copied when a Key claims another instance — but its step is emitted `internal`, for the
+        // assembly's own hand-written steps to call (`Authorize.Role("admin")` writes `Roles`). See IsInternalStep in ComponentModel.
+        bool HasInternalStep = false)
     {
         // The factory-parameter / property identifier, '@'-escaped when Name is a reserved keyword.
         public string Escaped => CSharpNames.Escape(Name);

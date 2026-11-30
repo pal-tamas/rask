@@ -80,7 +80,7 @@ public sealed partial class EditContext : IDisposable
     ///     kind. The narrower half of <see cref="HasAsyncValidators" />, which also counts registered
     ///     validator objects.
     /// </summary>
-    public bool HasAsyncDelegateValidators
+    internal bool HasAsyncDelegateValidators
     {
         get
         {

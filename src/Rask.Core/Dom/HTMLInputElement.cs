@@ -212,7 +212,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
     protected override void WriteAttributes(StringBuilder sb)
     {
         var acc = Bind is not null ? ExpressionAccessor.Parse(Bind) : null;
-        var bindCtx = acc is not null ? BindingHelpers.ResolveBindingContext(acc.Target) : null;
+        var bindCtx = acc is not null ? Binding.ResolveBindingContext(acc.Target) : null;
         if (acc is not null)
         {
             SayInvalid(bindCtx, acc.Field, ref _saidInvalid);
@@ -229,7 +229,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             var takesLength = TakesLength(resolvedType);
             MaxLength = SaidMaxLength(acc, MaxLength, takesLength, ref _saidMaxLength);
             MinLength = SaidMinLength(acc, MinLength, takesLength, ref _saidMinLength);
-            ReadOnly = SaidReadOnly(acc, ReadOnly, BindingHelpers.IsTypedInto(resolvedType), ref _saidReadOnly);
+            ReadOnly = SaidReadOnly(acc, ReadOnly, BoundFieldHandlers.IsTypedInto(resolvedType), ref _saidReadOnly);
             Style = SaidCase(acc, takesLength, ref _saidCase);
             SayShaped(RaskValidation.ShapeOf(acc), resolvedType, takesLength);
         }
@@ -253,7 +253,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
 
         if (acc is not null)
         {
-            WireBound(sb, ctx, acc, bindCtx, isCheckbox, BindingHelpers.IsTypedInto(resolvedType));
+            WireBound(sb, ctx, acc, bindCtx, isCheckbox, BoundFieldHandlers.IsTypedInto(resolvedType));
         }
         else
         {
@@ -290,7 +290,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         var resolvedType = (Type ?? (acc is null ? null : ShapedInput.For(RaskValidation.ShapeOf(acc), typeof(T))))?.ToHtml();
         if (resolvedType is null && (acc is not null || typeof(T) != typeof(string)))
         {
-            resolvedType = BindingHelpers.DefaultInputType(typeof(T));
+            resolvedType = Binding.DefaultInputType(typeof(T));
         }
 
         return resolvedType;
@@ -353,26 +353,26 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         // silently, with no validation message and nothing thrown. Same hazard on a range input.
         // A bound number's shape steps it first: 0.01 for a Number of two decimals, 1 for an Integer.
         var shapedStep = acc is null ? null : _shapedStep;
-        var step = Step ?? (resolvedType is "number" or "range" ? shapedStep ?? BindingHelpers.DefaultStep(typeof(T)) : null);
+        var step = Step ?? (resolvedType is "number" or "range" ? shapedStep ?? BoundFieldHandlers.DefaultStep(typeof(T)) : null);
         if (step is not null)
         {
             AppendAttr(sb, "step", step);
         }
     }
 
-    private string Shown(object? value) => Money?.Show(value) ?? BindingHelpers.FormatValue(value);
+    private string Shown(object? value) => Money?.Show(value) ?? Binding.FormatValue(value);
 
     // A moment in a date input is its day: the input shows nothing for a value with a time in it.
     private string ShownAs(object? value, string? resolvedType) =>
         value is DateTime moment && string.Equals(resolvedType, "date", StringComparison.Ordinal)
-            ? BindingHelpers.FormatValue(DateOnly.FromDateTime(moment))
+            ? Binding.FormatValue(DateOnly.FromDateTime(moment))
             : Shown(value);
 
     // How a bound field spells its number: an amount with its marks; a number in a field typed into as TEXT (any
     // type but number and range — a browser sends those in the parsers' spelling) in the reader's culture, shown and
     // read alike (ReaderNumbers); anything else as it is.
     private IFieldNumbers? Spelling(string? resolvedType) =>
-        (IFieldNumbers?)Money ?? (UnreadValue.IsNumeric(typeof(T)) && resolvedType is not ("number" or "range") && BindingHelpers.IsTypedInto(resolvedType)
+        (IFieldNumbers?)Money ?? (UnreadValue.IsNumeric(typeof(T)) && resolvedType is not ("number" or "range") && BoundFieldHandlers.IsTypedInto(resolvedType)
             ? ReaderNumbers.Instance
             : null);
 
@@ -382,7 +382,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         bool isCheckbox, bool typedInto)
     {
         var fid = acc.Field;
-        var afterBind = BindingHelpers.BuildAfterBind(acc, AfterBind);
+        var afterBind = BoundFieldHandlers.BuildAfterBind(acc, AfterBind);
         ((IFormControl<T>)this).RegisterValidator(acc, bindCtx);
 
         // A field that takes only some values (the kit's tab row) takes only those, behind its guard; one drawn
@@ -391,15 +391,15 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (_offered is not null || Disabled is true)
         {
             Func<string, Task> write = isCheckbox
-                ? BindingHelpers.BoolSetHandler(acc, bindCtx, fid, afterBind)
-                : BindingHelpers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind);
+                ? BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind)
+                : BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind);
             WriteChosenBind(sb, ctx, !_timing.WaitsForAction, _offered is { } offered ? OfferedGuard.One(write, offered) : write, bindCtx, fid);
             return;
         }
 
         if (isCheckbox)
         {
-            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BindingHelpers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, fid);
+            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, fid);
             return;
         }
 
@@ -413,21 +413,21 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         {
             var resolvedType = ResolveType(acc);
             WriteTypedBind(
-                sb, ctx, _timing, acc, bindCtx, afterBind, BindingHelpers.IsImmediateUpdateType(typeof(T)), Spelling(resolvedType),
+                sb, ctx, _timing, acc, bindCtx, afterBind, BoundFieldHandlers.IsImmediateUpdateType(typeof(T)), Spelling(resolvedType),
                 SecretField.Is(resolvedType, Autocomplete, Data));
             return;
         }
 
         // A radio carrying the group's value, a range, a colour: chosen, not typed. Sent as it is dragged or
         // picked only when the chain says `.Live()` and the model holds the text of it.
-        if (!_timing.WaitsForAction && BindingHelpers.IsImmediateUpdateType(typeof(T)))
+        if (!_timing.WaitsForAction && BoundFieldHandlers.IsImmediateUpdateType(typeof(T)))
         {
             WriteKeystrokeBind(sb, ctx, acc, bindCtx, afterBind);
             return;
         }
 
         WriteChosenBind(sb, ctx, !_timing.WaitsForAction,
-            BindingHelpers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, fid);
+            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, fid);
     }
 
     // An amount reaches the parser in its spelling, read with the field's marks; text that is none is no change.
