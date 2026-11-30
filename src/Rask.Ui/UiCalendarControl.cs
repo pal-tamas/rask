@@ -33,9 +33,6 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
     /// </summary>
     public Ui.CalendarMode? Mode { get; set; }
 
-    /// <summary>Flux's <c>multiple</c>: the same as <see cref="Ui.CalendarMode.Multiple" />.</summary>
-    public bool? Multiple { get; set; }
-
     /// <summary>The earliest selectable day. Days before it are disabled.</summary>
     public DateOnly? Min { get; set; }
 
@@ -135,7 +132,7 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
     /// <inheritdoc />
     protected override Component? Render()
     {
-        UiCalendarModes.Check(Multiple == true ? Ui.CalendarMode.Multiple : Mode, Bound);
+        UiCalendarModes.Check(Mode, Bound);
         var (acc, ctx, bound) = UiFormCommit.Resolve<T>(this);
         var current = Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound;
         var options = Options();
