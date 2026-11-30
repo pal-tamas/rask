@@ -319,6 +319,18 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
+  `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
+  and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an
+  `internal` setter is now an internal chain step of its own assembly: it keeps the reset when a render stops naming it
+  and the `Key` copy, so a gate that drops its role on the next render lets any signed-in user through again instead of
+  keeping the old one. **Migration:** `.Roles(["a", "b"])` → `.Roles("a", "b")`.
+- **BREAKING — `Ui.Calendar…Multiple(bool)` is gone.** The mode is said once: the opening step
+  (`Ui.Calendar.Multiple.Bind(…)`) or `Mode(Ui.CalendarMode.Multiple)` — and, like `.Range` and `.Single`, the bare
+  `.Multiple` mode step now reaches an opened calendar too. Nothing drawn changes. **Migration:** `.Multiple()` /
+  `.Multiple(true)` → `.Mode(Ui.CalendarMode.Multiple)` (or `.Multiple`).
+- **BREAKING — `ISqlite.CreateOpen()` is gone.** Nothing called it; `await sqlite.CreateOpenAsync(ct)` is the one way to
+  get an open connection with the pragmas applied, and `Create()` still hands back a closed one.
 - **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
   unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
   `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides

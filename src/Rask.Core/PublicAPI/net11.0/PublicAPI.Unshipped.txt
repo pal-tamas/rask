@@ -594,7 +594,6 @@ Rask.Core.Components.Authorize.NotAuthorized.set -> void
 Rask.Core.Components.Authorize.Policy.get -> string?
 Rask.Core.Components.Authorize.Policy.set -> void
 Rask.Core.Components.Authorize.Roles.get -> string![]?
-Rask.Core.Components.Authorize.Roles.set -> void
 Rask.Core.Components.Context
 Rask.Core.Components.Context.Context() -> void
 Rask.Core.Components.Context.Name.get -> string?
@@ -8141,7 +8140,6 @@ static RaskBuilderSettersRask_Core.PopoverTargetAction<T>(this Rask.Core.HTMLInp
 static RaskBuilderSettersRask_Core.Ref<T>(this T! __b, Rask.Core.ElementRef? value) -> T!
 static RaskBuilderSettersRask_Core.ReferrerPolicy(this Rask.Core.SVGImageElement! __b, string? value) -> Rask.Core.SVGImageElement!
 static RaskBuilderSettersRask_Core.Role<T>(this T! __b, string? value) -> T!
-static RaskBuilderSettersRask_Core.Roles(this Rask.Core.Components.Authorize! __b, string![]? value) -> Rask.Core.Components.Authorize!
 static RaskBuilderSettersRask_Core.Routes(this Rask.Core.Routing.Router! __b, System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>? value) -> Rask.Core.Routing.Router!
 static RaskBuilderSettersRask_Core.Scroller(this Rask.Core.Components.VirtualizeModel! __b, Rask.Core.Virtualization.VirtualScroller? value) -> Rask.Core.Components.VirtualizeModel!
 static RaskBuilderSettersRask_Core.Sizes(this Rask.Core.HTMLImageElement! __b, Rask.Core.Sizes? value) -> Rask.Core.HTMLImageElement!

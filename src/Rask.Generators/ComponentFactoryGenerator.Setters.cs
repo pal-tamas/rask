@@ -189,7 +189,8 @@ public sealed partial class ComponentFactoryGenerator
                 EmitSetter(sb, p.Name, p.TypeFqn, self, p.IsDelegate,
                     p.IsAutoRerenderDelegate || folded, generic: false,
                     !folded && FoldsIntoPropsChanged(p.Name, p.IsDelegate, p.IsAutoRerenderDelegate),
-                    AnnotateDecl(c, c.TypeParameters), c.TypeParameterConstraints, visibility, Bit(ownBits, p.Name),
+                    AnnotateDecl(c, c.TypeParameters), c.TypeParameterConstraints, p.HasInternalStep ? "internal" : visibility,
+                    Bit(ownBits, p.Name),
                     p.Summary);
             }
 
