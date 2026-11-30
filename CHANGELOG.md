@@ -16,6 +16,13 @@ them until tagged releases begin.
   `Db.Transaction` — is taken as the race lost and the match read again; any other refusal surfaces as from any save.
   The tenant and soft-delete filters apply, so another tenant's row or a soft-deleted one never matches. See
   `docs/data-writes.md#writes-over-many-rows`.
+- **An aggregate or an entity declares no constructor — not even `private X() { }`.** RASK107 already makes `new X()`
+  outside `X` (its members, its other `partial` parts and the types nested in it) an error; its message now names the
+  factories the call site can reach — `'Chip' is an aggregate, so it is made only inside 'Chip' — make it through
+  'Chip.For(…)' instead of 'new'` — or, with none, says one belongs on the type. The new **RASK149** (Info) reports the
+  empty private parameterless constructor that used to say the same, with a quick-fix that deletes it (Fix all
+  supported); one with a body, an initializer, an attribute or another constructor beside it is not reported, nor is a
+  value object's. **Upgrade:** run RASK149's Fix all over the domain project.
 - **`PasswordHash` and `SecretToken` — a password or a token kept as its hash on an aggregate of the app's own (Rails'
   `has_secure_password` / `has_secure_token`).** `public PasswordHash Password { get; private set; }`:
   `PasswordHash.Of(typed)` hashes with the sign-in's own hasher (`o.PasswordHashing` at its configured cost, PBKDF2 at
