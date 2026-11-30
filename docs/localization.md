@@ -925,6 +925,7 @@ they say when you set nothing.
 | `ValidationRangeNotBefore` | Validation — a range's end before its start (`Range(Start, End)`) | `It cannot be before the start, {0}.` |
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |
 | `EditorDeleted` | Editor: What the toast says once an editor dialog's record has been deleted (`Ui.EditorDialog`). | `Deleted` |
 | `EditorNotFound` | Editor: What an editor dialog shows for an id no row has any more (`Ui.EditorDialog`). | `It is not there any more.` |

@@ -888,6 +888,39 @@ public class OperationGeneratorTests
     }
 
     [Fact]
+    public void The_editor_dialogs_delete_tries_the_record_as_stored_now_and_deletes_at_its_version()
+    {
+        var run = RunWithForms("""
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            namespace Rask
+            {
+                public sealed class UiEditorDialog
+                {
+                    public void Deleting(
+                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure>>> check,
+                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task> delete,
+                        System.Func<bool> may) { }
+                }
+            }
+            namespace Shop
+            {
+                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
+                {
+                    public string Name { get; private set; } = "";
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("await delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_aggregate_that_is_never_deleted_gets_no_delete_entry()
     {
         var run = Run(Tagged("""

@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A stale save says why, when the step itself would refuse.** A versioned entry refused because the version moved on
+  (`X.Step(id, version, …)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, the aggregate-taking overloads, a
+  `Form.For` saving through them, and the model writes that save on a context of their own) now runs the same step as
+  a dry run on the aggregate as it now stands — read afresh, nothing saved, events discarded. When the step refuses
+  there (its `Refuse.When`, `Validate()`/`ValidateDelete()`, a store rule asked as a query) that refusal is the answer,
+  under its field: two screens closing one period hear "This period is already closed.", not "reload and try again". A
+  row deleted meanwhile says "Someone else deleted this in the meantime." (new `RaskString.ValidationDeletedSince`,
+  Hungarian in the kit) — also what a versioned entry over a missing id now throws in place of `KeyNotFoundException`.
+  A step that would go through keeps the concurrency refusal; an unversioned entry is unchanged. The editor dialog's
+  Delete tries the record as stored now (`GeneratedOperations.TryRemoveAsStored`/`Stored`) and shows a refusal that
+  arrives after its question instead of failing. A save tried inside any dry run is refused with an
+  `InvalidOperationException` (a step must be pure: it changes its own aggregate and calls nothing outside it).
+  ([data.md](docs/data.md#a-stale-save-says-why-when-the-step-itself-would-refuse))
 - **`{ get; }` on an aggregate or an entity is a column, the same one `{ get; private set; }` is.** The two now say who
   changes a value: `{ get; private set; }` a step of the type, `{ get; }` nothing after it is built (a data-shaped
   aggregate's fields, a value only its constructors set). EF Core maps a `{ get; }` auto-property of an entity — and of a

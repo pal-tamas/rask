@@ -98,7 +98,8 @@ public static class GeneratedOperations
 
         Demand<TAggregate>(operation, roles);
 
-        return InTransaction(manyAggregates, async () =>
+        // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
+        return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
         {
             if (forUpdate is not null)
             {
@@ -109,7 +110,7 @@ public static class GeneratedOperations
             await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
-        }, cancellationToken);
+        }, cancellationToken), () => StaleExplanation.Step(key, apply, cancellationToken));
     }
 
     /// <summary>
@@ -186,11 +187,12 @@ public static class GeneratedOperations
 
         Demand<TAggregate>(operation, roles);
 
-        return Db.Transaction(async () =>
+        return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }, cancellationToken: cancellationToken);
+            return true;
+        }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
     }
 
     /// <summary>
@@ -214,16 +216,59 @@ public static class GeneratedOperations
         return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
     }
 
-    // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do.
+    /// <summary>
+    ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
+    ///     its <c>ValidateDelete()</c>, and a row somebody deleted since the dialog opened, with
+    ///     nothing deleted.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
+    /// <returns>Every failure the delete would be refused for — a row gone among them; empty when it would go through.</returns>
+    public static Task<IReadOnlyList<FieldFailure>> TryRemoveAsStored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return StaleExplanation.Deletion<TAggregate>(key, Ambient.Or(cancellationToken));
+    }
+
+    /// <summary>
+    ///     Loads one aggregate as it is stored now, refusing a row deleted meanwhile with the whole-form sentence a form
+    ///     shows — what the editor dialog's Delete reads the version to delete at with.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
+    /// <returns>The aggregate as stored.</returns>
+    /// <exception cref="RaskValidationException">No row has <paramref name="key" /> any more.</exception>
+    public static async Task<TAggregate> Stored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        Tenant.DemandForWrite(typeof(TAggregate));
+        return await GeneratedModelWrites.Find<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
+               ?? throw StaleWrite.Gone();
+    }
+
+    // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do. A
+    // row the caller read at a version and that is missing now was deleted meanwhile: said to the form as gone.
     private static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
         Tenant.DemandForWrite(typeof(TAggregate));
-        return (version is { } read
-                   ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
-                   : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
-               ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+        if (version is not { } read)
+        {
+            return await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false)
+                   ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+        }
+
+        return await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
+               ?? throw StaleWrite.Gone();
     }
 
     /// <summary>
@@ -255,10 +300,7 @@ public static class GeneratedOperations
 
         return DryRun.Of(async () =>
         {
-            var aggregate = (version is { } read
-                                ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
-                                : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
-                            ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await apply(aggregate).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken);

@@ -1627,6 +1627,12 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
+- **A stale version says why, when it can.** Refused because the version moved on, the entry runs the same step as a
+  dry run on the aggregate as it now stands, saving nothing: when the step refuses there — its `Refuse.When(…)`,
+  `Validate()` or `ValidateDelete()`, a store rule — that refusal is the answer ("This period is already closed."), a
+  row deleted meanwhile says *Someone else deleted this in the meantime.*, and only a step that would go through keeps
+  the concurrency refusal. So a step must be pure: it changes its own aggregate and calls nothing outside it
+  ([optimistic concurrency](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
   `Validate()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it

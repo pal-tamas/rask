@@ -540,14 +540,13 @@ public sealed partial class OperationGenerator
     }
 
     // `Ui.EditorDialog.In("edit")[…].Delete(Driver.Delete)`: the dialog's Delete button, over the record its key names —
-    // read at the version stored now, tried first, then deleted at that version.
+    // tried as it is stored now (a record deleted meanwhile says it is gone), then deleted at the version stored now.
     private static void AppendDialogDelete(StringBuilder s, OperatedAggregate aggregate)
     {
         var entry = "global::System.Func<" + aggregate.IdType + ", " + (aggregate.Versioned ? "int, " : "") + TokenFqn + ", " + TaskFqn + ">";
         var parse = string.Equals(aggregate.IdType, "string", StringComparison.Ordinal)
             ? "editing is { } id"
             : aggregate.IdType.TrimEnd('?') + ".TryParse(editing, out var id)";
-        var find = "await global::Rask.Data.GeneratedModelWrites.Find<" + aggregate.FullyQualifiedName + ">(id!, cancellationToken) is { } aggregate";
         var version = aggregate.Versioned ? "aggregate.Version, " : "";
 
         s.Append("    /// <summary>A Delete button in the dialog for the <c>").Append(aggregate.Name)
@@ -558,13 +557,19 @@ public sealed partial class OperationGenerator
         s.Append("    public static global::Rask.UiEditorDialog Delete(this global::Rask.UiEditorDialog dialog, ").Append(entry).AppendLine(" delete)");
         s.AppendLine("    {");
         s.AppendLine("        dialog.Deleting(");
-        s.Append("            async (editing, cancellationToken) => ").Append(parse).Append(" && ").Append(find)
-            .Append(" ? await ").Append(aggregate.FullyQualifiedName).Append(".DryRunDelete(id, ").Append(version)
-            .AppendLine("cancellationToken).ConfigureAwait(false) : global::System.Array.Empty<" + FailureFqn + ">(),");
+        s.Append("            async (editing, cancellationToken) => ").Append(parse)
+            .Append(" ? await global::Rask.Data.GeneratedOperations.TryRemoveAsStored<").Append(aggregate.FullyQualifiedName)
+            .AppendLine(">(id!, cancellationToken).ConfigureAwait(false) : global::System.Array.Empty<" + FailureFqn + ">(),");
         s.AppendLine("            async (editing, cancellationToken) =>");
         s.AppendLine("            {");
-        s.Append("                if (").Append(parse).Append(" && ").Append(find).AppendLine(")");
+        s.Append("                if (").Append(parse).AppendLine(")");
         s.AppendLine("                {");
+        if (aggregate.Versioned)
+        {
+            s.Append("                    var aggregate = await global::Rask.Data.GeneratedOperations.Stored<").Append(aggregate.FullyQualifiedName)
+                .AppendLine(">(id!, cancellationToken).ConfigureAwait(false);");
+        }
+
         s.Append("                    await delete(id, ").Append(version).AppendLine("cancellationToken).ConfigureAwait(false);");
         s.AppendLine("                }");
         s.AppendLine("            },");

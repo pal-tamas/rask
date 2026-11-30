@@ -917,9 +917,11 @@ dialog says "Saved" in a toast (`RaskString.EditorSaved`, "Mentve") and closes, 
 there any more." (`EditorNotFound`) instead of the form. `.Delete(Driver.Delete)` — generated for every `partial`
 aggregate that can be deleted — adds a Delete button for a stored record whose roles admit the reader
 (`Driver.MayDelete`; roles by `b.Operation("Delete", roles: …)`). Pressed, it first tries the delete
-(`Driver.DryRunDelete`, its `ValidateDelete()`) and shows what that refuses in place of asking; otherwise it asks
-in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
-"Deleted" and closes.
+on the record as it is stored now (its `ValidateDelete()`, or "Someone else deleted this in the meantime." for one
+deleted since the dialog opened) and shows what that refuses in place of asking; otherwise it asks in the page's
+`Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says "Deleted" and
+closes. A delete refused after the question — somebody changed or deleted the record meanwhile — shows its refusal
+the same way and leaves the dialog open ([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 
 **A form that names its record once it has read it draws the heading itself:** `Ui.EditorDialogHeading[text]` is the
 dialog's own `.Heading(…)` — a large second-level `Ui.Heading`, six steps above the form and clear of the cross — with

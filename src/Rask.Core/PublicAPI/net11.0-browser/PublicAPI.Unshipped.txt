@@ -20608,6 +20608,7 @@ Rask.Core.Forms.FieldShape.Normalize.get -> System.Func<string!, string!>?
 Rask.Core.Forms.FieldShape.Normalize.init -> void
 virtual Rask.Values.Text.Normalize(string! text) -> string!
 Rask.Core.Globalization.RaskString.SelectAll = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationDeletedSince = 320 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal

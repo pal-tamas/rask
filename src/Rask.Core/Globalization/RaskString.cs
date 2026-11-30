@@ -1025,4 +1025,10 @@ public enum RaskString
     ///     nothing is in force for every row.
     /// </summary>
     SelectAll,
+
+    /// <summary>
+    ///     What a write over a row somebody else deleted since it was read says, about the whole form (an operation's entry
+    ///     at a version, the editor dialog's delete).
+    /// </summary>
+    ValidationDeletedSince,
 }
