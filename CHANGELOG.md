@@ -371,6 +371,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Auth: `Prune:Passkey` deletes a passkey whose account is gone**, daily at 03:00 (`Rask:Jobs:Prune:Passkey:At|Off`):
+  Rask's own account removal took them with it already, so this clears what an app's own `User.Delete(id)` or a hand-run
+  `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
+  `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
+  runs it; one keyed by a typed id or by text keeps its passkeys.
 - **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
   a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
   `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning

@@ -55,6 +55,7 @@ public static class AuthModelBuilderExtensions
         modelBuilder.Entity<TUser>(MapUser<TUser, TKey>);
         modelBuilder.Entity<Session>(MapSession);
         modelBuilder.Entity<Passkey>(MapPasskey);
+        PruneOrphanedPasskeys<TUser, TKey>(modelBuilder.Entity<Passkey>());
 
         // The one row that makes "the first account is the administrator" a database guarantee.
         modelBuilder.ApplyConfiguration(new AuthInstanceClaimConfiguration());
@@ -120,6 +121,23 @@ public static class AuthModelBuilderExtensions
         // sees the soft-deleted rows, which is what an ended session is.
         b.Prune((s, keep) => s.DeletedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
             .Every(TimeSpan.FromHours(1));
+    }
+
+    // A passkey whose account is gone signs in to nothing, and Rask's own account removal takes them with it — so what is left
+    // is a row an app's own User.Delete(id), or a hand-run DELETE, left behind: deleted daily at 03:00 (Prune:Passkey,
+    // Rask:Jobs:Prune:Passkey:At|Off). The account is matched column to column, its Guid key against the passkey's UserId —
+    // a users table keyed by a typed id or by text keeps its passkeys, because its key column is stored through a converter
+    // whose spelling a Guid column does not compare equal to in every database.
+    private static void PruneOrphanedPasskeys<TUser, TKey>(EntityTypeBuilder<Passkey> b)
+        where TUser : Authenticatable<TKey>
+        where TKey : notnull
+    {
+        if (typeof(TKey) != typeof(Guid))
+        {
+            return;
+        }
+
+        b.Prune<Passkey, TUser>((p, users) => !users.Any(u => EF.Property<Guid>(u, nameof(Authenticatable.Id)) == p.UserId));
     }
 
     /// <summary>How long an ended or expired session's row is kept, unless <c>Rask:Jobs:Prune:Session:Keep</c> says otherwise.</summary>
