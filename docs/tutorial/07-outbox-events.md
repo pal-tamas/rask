@@ -252,7 +252,7 @@ public sealed class OrderPlacedTests
         ProductId anvil;
         using (Signed.As("admin"))
         {
-            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5));
+            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
         }
 
         var order = await Order.Place(

@@ -729,3 +729,6 @@ Rask.Data.GivenIds.One<TId>(string! field, TId? id) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerable<TId>? ids) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerable<TId?>? ids) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Rows<TRow>(string! field, System.Collections.Generic.IEnumerable<TRow>? rows, System.Action<Rask.Data.GivenIds!, TRow, string!>! each) -> Rask.Data.GivenIds!
+Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
+Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
+Rask.Data.Aggregate<TId>.IsNew.get -> bool

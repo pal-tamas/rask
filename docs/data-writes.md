@@ -21,7 +21,7 @@ var loaded = await Transaction.Import(lines, line => Loaded(file, line),
 ```
 
 **A set write — `UpdateWhere`, `DeleteWhere` — is one statement**, so no row is loaded and the aggregate's methods
-and `Validate()` do not run: it is for what no rule is about — a flag, a stamp, an infrastructure row (a login
+do not run: it is for an aggregate no rule is about — a flag, a stamp, an infrastructure row (a login
 session, a pairing a pump re-sends). What a save keeps it still keeps:
 
 - the tenant and soft-delete filters (an `ISoftDeletes` aggregate's `DeleteWhere` stamps `DeletedAt` instead);
@@ -35,8 +35,12 @@ session, a pairing a pump re-sends). What a save keeps it still keeps:
 - the data-changed notices a live page repaints on, after the commit;
 - the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates), counted as one write of the type.
 
-What it cannot keep it refuses: a `ValidateDelete()` asks each row in C#, as does a lock declared on a child the
-delete would cascade to, so `DeleteWhere` on such an aggregate throws and names `X.Delete(id)`, which asks them.
+What it cannot keep it refuses, rather than write past it: a `Validate()` or `ValidateDelete()` asks each row in C# —
+whether [another aggregate holds it](domain.md#a-row-held-by-another-aggregate-heldby), what the change touches — as
+does a lock declared on a child the delete would cascade to. So `UpdateWhere` on an aggregate that declares
+`Validate()` throws and names `X.UpdateEach(where, x => x.Step(…))`, which loads each one, runs its step and asks its
+rules; and `DeleteWhere` on one that declares `ValidateDelete()` (or a child's lock) throws and names `X.Delete(id)`.
+A `b.Prune(…)` of such an aggregate is refused as the app starts, for the same reason.
 Both run in a `Db.Transaction` of their own, or join the one in progress, and hand back how many rows they wrote.
 Joined, they are part of that one transaction and no other: the same connection as everything else the block writes —
 the aggregates' entries, a `SaveChangesAsync()` on the app's own context — at the block's isolation, rolled back with it,
