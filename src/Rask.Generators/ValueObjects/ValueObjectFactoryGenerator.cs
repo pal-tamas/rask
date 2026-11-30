@@ -70,7 +70,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         var node = (RecordDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, token) is not INamedTypeSymbol type ||
             AggregateShape.DeclaredValueBaseOf(type) is not { } valueBase ||
-            IsFrameworkBase(type) ||
+            IsRaskValueBase(type) ||
             !IsPrimaryDeclaration(type, node))
         {
             return null;
@@ -112,7 +112,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
 
     // The bases themselves — Text, Email, Range in Rask.Values — are declared from Value too, and are abstract on
     // purpose: this generator runs on Rask.Core as well, and writes nothing for them.
-    private static bool IsFrameworkBase(INamedTypeSymbol type) =>
+    private static bool IsRaskValueBase(INamedTypeSymbol type) =>
         type.IsAbstract &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", System.StringComparison.Ordinal);
 

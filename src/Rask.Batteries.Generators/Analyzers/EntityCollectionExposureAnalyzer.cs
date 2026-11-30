@@ -109,5 +109,5 @@ public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsEntityOrModel(ModelTypes types, ITypeSymbol element) =>
-        types.IsEntity(element) || types.IsFrameworkBase(element);
+        types.IsEntity(element) || types.IsEntityOrAggregateBase(element);
 }

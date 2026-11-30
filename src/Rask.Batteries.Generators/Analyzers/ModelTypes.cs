@@ -42,7 +42,7 @@ internal sealed class ModelTypes
     public bool IsEntity(ITypeSymbol type)
     {
         if (EntityOfId is null || type is not INamedTypeSymbol { TypeKind: TypeKind.Class } named
-                               || IsFrameworkBase(named))
+                               || IsEntityOrAggregateBase(named))
         {
             return false;
         }
@@ -58,7 +58,7 @@ internal sealed class ModelTypes
         IsEntity(owner) && AggregateShape.IsAggregate(owner) && IsEntity(element) && !AggregateShape.IsAggregate(element);
 
     /// <summary>Whether <paramref name="type" /> is one of Rask's own bases (<c>Entity&lt;TId&gt;</c>, <c>Aggregate&lt;TId&gt;</c>).</summary>
-    public bool IsFrameworkBase(ITypeSymbol type) =>
+    public bool IsEntityOrAggregateBase(ITypeSymbol type) =>
         SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, EntityOfId) ||
         SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, AggregateOfId);
 

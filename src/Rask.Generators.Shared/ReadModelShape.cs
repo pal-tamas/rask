@@ -660,7 +660,7 @@ internal static class ReadModelShape
 
     private static string? DeclaredTenantType(INamedTypeSymbol entity)
     {
-        for (var type = entity; type is not null && !IsFrameworkBase(type); type = type.BaseType)
+        for (var type = entity; type is not null && !IsEntityOrAggregateBase(type); type = type.BaseType)
         {
             if (type.GetMembers(AggregateShape.TenantColumn).OfType<IPropertySymbol>().FirstOrDefault() is { } declared)
             {
@@ -678,7 +678,7 @@ internal static class ReadModelShape
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        for (var type = entity; type is not null && !IsFrameworkBase(type); type = type.BaseType)
+        for (var type = entity; type is not null && !IsEntityOrAggregateBase(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>())
             {
@@ -707,7 +707,7 @@ internal static class ReadModelShape
         }
     }
 
-    private static bool IsFrameworkBase(INamedTypeSymbol type) =>
+    private static bool IsEntityOrAggregateBase(INamedTypeSymbol type) =>
         type is { Name: "Entity" or "Aggregate", TypeArguments.Length: 1 } &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 
