@@ -78,9 +78,11 @@ public sealed class SqlServerMomentRewriteTests : IAsyncLifetime
         var fast = await Timed(connection, DayByDay("new", zone));
 
         var differing = await Differing(connection);
-        TestContext.Current.TestOutputHelper?.WriteLine(
-            $"moments' rewrite of 1,000,000 rows (2019–2026, Europe/Budapest): per-row AT TIME ZONE {old.TotalSeconds:F1} s, "
-            + $"day by day {fast.TotalSeconds:F1} s ({old / fast:F0}x)");
+        var measured = $"moments' rewrite of 1,000,000 rows (2019–2026, Europe/Budapest): per-row AT TIME ZONE {old.TotalSeconds:F1} s, "
+                       + $"day by day {fast.TotalSeconds:F1} s ({old / fast:F0}x)";
+        TestContext.Current.TestOutputHelper?.WriteLine(measured);
+        // The test's output shows only for a failing test in the gate's log; the process's own reaches it always.
+        await Console.Error.WriteLineAsync(measured.AsMemory(), Ct);
         Assert.True(differing.Count == 0, $"{differing.Count} rows differ, e.g. " + string.Join("; ", differing.Take(10)));
     }
 

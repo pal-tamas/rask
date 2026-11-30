@@ -9,7 +9,9 @@ namespace Rask.SqlServer;
 ///     <para>
 ///         <c>AT TIME ZONE</c> costs about a third of a millisecond of CPU a row, so a column of a few million moments
 ///         took tens of minutes. Its offset changes only twice a year, so it is asked once a DAY instead: for each wall
-///         day the column holds, the offset at <c>00:00</c> and at <c>23:59</c>. Where they are the same, the whole day
+///         day the column holds, how far it moves the day's first instant (<c>00:00</c>) and its last
+///         (<c>23:59:59.9999999</c>, as a clock change Windows writes at <c>23:59:59.999</c> is after <c>23:59</c>).
+///         Where they are the same, the whole day
 ///         is in one offset — no zone moves its clocks twice in a day — and its rows move by it in one set-based
 ///         <c>DATEADD</c>. Where they differ, the day is the one the clocks change on, and its rows are rewritten with
 ///         <c>AT TIME ZONE</c> itself, so the hour shown twice and the hour skipped follow SQL Server's own rule.
@@ -34,12 +36,11 @@ internal static class SqlServerMomentRewrite
     /// <param name="terminator">The statement terminator.</param>
     internal static string Batch(string table, string column, string zone, string terminator)
     {
-        var name = "N'" + zone.Replace("'", "''", StringComparison.Ordinal) + "'";
-        var midnight = $"DATEPART(tz, CAST([day] AS datetime2) AT TIME ZONE {name})";
-        var lastMinute = $"DATEPART(tz, DATEADD(minute, 1439, CAST([day] AS datetime2)) AT TIME ZONE {name})";
+        var first = Shift("CAST([day] AS datetime2)", zone);
+        var last = Shift("DATETIME2FROMPARTS(YEAR([day]), MONTH([day]), DAY([day]), 23, 59, 59, 9999999, 7)", zone);
         return $"""
                 DROP TABLE IF EXISTS {Days}{terminator}
-                SELECT [day], CASE WHEN {midnight} = {lastMinute} THEN {midnight} END AS [offset]
+                SELECT [day], CASE WHEN {first} = {last} THEN {first} END AS [offset]
                 INTO {Days}
                 FROM (SELECT DISTINCT CAST({column} AS date) AS [day] FROM {table} WHERE {column} IS NOT NULL) AS [days]{terminator}
                 CREATE UNIQUE CLUSTERED INDEX [ix_rask_moment_days] ON {Days} ([day]){terminator}
@@ -51,6 +52,11 @@ internal static class SqlServerMomentRewrite
                 DROP TABLE {Days}{terminator}
                 """;
     }
+
+    // How many minutes the wall clock is ahead of UTC at the wall time `wall`, as AT TIME ZONE moves it: not the offset
+    // it hands back (DATEPART(tz, …)), which for a time the clock skipped is the offset AFTER the jump, while the
+    // instant is the one before it.
+    private static string Shift(string wall, string zone) => $"DATEDIFF(minute, {PerRow(wall, zone)}, {wall})";
 
     /// <summary>The UTC instant the wall-clock time <paramref name="value" /> names in <paramref name="zone" />, by <c>AT TIME ZONE</c> itself.</summary>
     internal static string PerRow(string value, string zone) =>

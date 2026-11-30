@@ -154,7 +154,7 @@ public sealed class MomentUtcTests
         Assert.Equal(
             """
             DROP TABLE IF EXISTS #rask_moment_days;
-            SELECT [day], CASE WHEN DATEPART(tz, CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') = DATEPART(tz, DATEADD(minute, 1439, CAST([day] AS datetime2)) AT TIME ZONE N'Central Europe Standard Time') THEN DATEPART(tz, CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') END AS [offset]
+            SELECT [day], CASE WHEN DATEDIFF(minute, CAST((CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), CAST([day] AS datetime2)) = DATEDIFF(minute, CAST((DATETIME2FROMPARTS(YEAR([day]), MONTH([day]), DAY([day]), 23, 59, 59, 9999999, 7) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), DATETIME2FROMPARTS(YEAR([day]), MONTH([day]), DAY([day]), 23, 59, 59, 9999999, 7)) THEN DATEDIFF(minute, CAST((CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), CAST([day] AS datetime2)) END AS [offset]
             INTO #rask_moment_days
             FROM (SELECT DISTINCT CAST([at] AS date) AS [day] FROM [dbo].[fuelings] WHERE [at] IS NOT NULL) AS [days];
             CREATE UNIQUE CLUSTERED INDEX [ix_rask_moment_days] ON #rask_moment_days ([day]);
