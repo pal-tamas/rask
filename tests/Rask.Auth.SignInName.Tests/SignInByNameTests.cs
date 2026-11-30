@@ -146,7 +146,7 @@ public sealed class SignInByNameTests
     }
 
     [Fact]
-    public void The_generated_read_face_carries_the_text_key_and_the_name_as_its_value()
+    public void The_generated_read_face_carries_the_text_key_and_the_name_as_its_value_object()
     {
         var face = typeof(UserRead);
 
@@ -154,7 +154,7 @@ public sealed class SignInByNameTests
         var name = face.GetProperty(nameof(UserRead.Username))!.PropertyType;
 
         Assert.Equal(typeof(string), id);
-        Assert.Equal(typeof(string), name);
+        Assert.Equal(typeof(Username), name);
     }
 
     // The first account registered, by name, with the first-run token: the administrator.
