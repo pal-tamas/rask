@@ -213,17 +213,47 @@ public sealed class RaskBatteryTests
         Assert.Null(scope.ServiceProvider.GetService<Core.Authentication.IAuth>());
     }
 
-    [Fact]
-    public void Turning_one_off_leaves_the_rest_alone()
+    [Theory]
+    [InlineData(nameof(RaskAppOptions.Jobs))]
+    [InlineData(nameof(RaskAppOptions.Outbox))]
+    [InlineData(nameof(RaskAppOptions.Mail))]
+    public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
-        var workers = Workers(a => a.Configure(c => c.Mail.Off()));
+        var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;
 
-        Assert.DoesNotContain(Mail, workers);
-        Assert.Contains(Jobs, workers);
-        Assert.Contains(Cache, workers);
-        Assert.Contains(Files, workers);
-        Assert.Contains(Outbox, workers);
-        Assert.Contains(Auth, workers);
+        var methods = type.GetMethods().Select(m => m.Name).ToList();
+
+        Assert.DoesNotContain("Off", methods);
+        Assert.DoesNotContain("On", methods);
+        Assert.Contains("Configure", methods);
+    }
+
+    private static string? Missing(Microsoft.AspNetCore.Builder.WebApplication built, string battery) =>
+        Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == battery).Missing;
+
+    [Fact]
+    public void Mail_without_an_SMTP_server_still_queues_and_the_dashboard_says_it_is_not_configured()
+    {
+        var built = Built();
+
+        var missing = Missing(built, "Mail");
+
+        Assert.Contains(Mail, built.Services.GetServices<IHostedService>().Select(s => s.GetType().Name));
+        Assert.NotNull(built.Services.GetService<IMail>());
+        Assert.Contains("Rask:Mail:Smtp:Host", missing, StringComparison.Ordinal);
+        Assert.Contains("mail-pickup", missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Mail_with_an_SMTP_server_is_configured()
+    {
+        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+        app.Configure(c => c.Mail.Configure(o => o.Smtp = new SmtpOptions { Host = "smtp.example.test" }));
+        app.Services.AddDbContextFactory<TestDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+
+        var built = app.Build<MinimalApp>();
+
+        Assert.Null(Missing(built, "Mail"));
     }
 
     [Fact]

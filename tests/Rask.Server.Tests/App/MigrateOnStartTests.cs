@@ -143,7 +143,6 @@ public sealed class MigrateOnStartTests
     private static void BatteriesOff(RaskAppOptions c)
     {
         c.Auth.Off();
-        c.Mail.Off();
         c.Cache.Off();
         c.Storage.Off();
         c.Push.Off();
@@ -205,14 +204,14 @@ public sealed class Account
 public sealed class AccountContext(DbContextOptions<AccountContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Account>().ToTable("Accounts");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Account>().ToTable("Accounts");
 }
 
 /// <summary>The same migration, but the model has since gained an index nobody migrated.</summary>
 public sealed class DriftedAccountContext(DbContextOptions<DriftedAccountContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Account>(b =>
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Account>(b =>
         {
             b.ToTable("Accounts");
             b.HasIndex(l => l.Title);

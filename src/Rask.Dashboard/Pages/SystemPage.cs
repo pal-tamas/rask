@@ -55,6 +55,7 @@ public sealed partial class SystemPage(
             DashboardHeading.Title("System"),
             DashboardError.Message(LoadError),
             DatabaseCard(),
+            BatteriesCard,
             BackupCards(now),
             RecurringCard(now),
             DashboardParked.Parked(IsParked).Resume(Resume),

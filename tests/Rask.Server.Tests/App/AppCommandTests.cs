@@ -145,7 +145,6 @@ public sealed class AppCommandTests : IDisposable
         {
             c.MigrateOnStart = migrateOnStart;
             c.Auth.Off();
-            c.Mail.Off();
             c.Cache.Off();
             c.Storage.Off();
             c.Push.Off();
@@ -211,7 +210,7 @@ public sealed class Tally
 public sealed class TallyContext(DbContextOptions<TallyContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Tallies");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Tally>().ToTable("Tallies");
 }
 
 [DbContext(typeof(TallyContext))]
@@ -260,7 +259,7 @@ public sealed class TallyContextModelSnapshot : ModelSnapshot
 public sealed class CounterContext(DbContextOptions<CounterContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddRaskJobsOutsideMigrations().Entity<Tally>().ToTable("Counters");
+        modelBuilder.AddRaskBatteriesOutsideMigrations().Entity<Tally>().ToTable("Counters");
 }
 
 [DbContext(typeof(CounterContext))]

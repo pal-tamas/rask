@@ -186,15 +186,15 @@ alone.
 
 ## Battery tables
 
-`RaskAppDbContext` maps a battery's tables **while the battery is on** — the mail queue while `c.Mail` is on, and so
-on for accounts, cache, file storage, Web Push and (on PostgreSQL or SQL Server) the log. A new app's first migration
-carries what it uses and nothing else. The outbox and the job queue follow the database, so their tables are always
-there: every `b.Prune(…)`, Rask's own retention among them, is a recurring job, so jobs have no off switch. An app that
-said `c.Jobs.Off()` before deletes the line and adds a migration (`rask db add AddJobs`) for the `Job` and
-`RecurringJobState` tables.
+`RaskAppDbContext` maps a battery's tables **while the battery is on** — the cache while `c.Cache` is on, and so
+on for accounts, file storage, Web Push and (on PostgreSQL or SQL Server) the log. A new app's first migration
+carries what it uses and nothing else. The outbox, the job queue and the mail queue follow the database, so their
+tables are always there: every `b.Prune(…)`, Rask's own retention among them, is a recurring job, and mail without an
+SMTP server is written to `mail-pickup/`, so neither has an off switch. An app that said `c.Jobs.Off()` or
+`c.Mail.Off()` before deletes the line and adds a migration (`rask db add AddBatteryTables`) for the tables it lacked.
 
-- **Switching a battery on is a migration.** `app.Configure(c => c.Mail.On())` in an app that had it off, then
-  `rask db add AddMail`, and the app applies it on its next start.
+- **Switching a battery on is a migration.** `app.Configure(c => c.Cache.On())` in an app that had it off, then
+  `rask db add AddCache`, and the app applies it on its next start.
 - **Switching one off never drops anything.** An app whose migrations already created the battery's tables keeps
   them in the model, excluded from migrations, so the next `rask db add` neither drops them nor touches them — the
   rows stay where they were for the day the switch goes back on. Rask reads that from the app's own model snapshot,

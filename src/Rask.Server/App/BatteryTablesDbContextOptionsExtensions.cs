@@ -20,7 +20,7 @@ internal static class BatteryTablesDbContextOptionsExtensions
         tables |= options.Auth.Enabled ? BatteryTables.Auth : BatteryTables.None;
         tables |= options.Cache.Enabled ? BatteryTables.Cache : BatteryTables.None;
         tables |= BatteryTables.Jobs; // always on: the queue every other battery's housekeeping runs on
-        tables |= options.Mail.Enabled ? BatteryTables.Mail : BatteryTables.None;
+        tables |= BatteryTables.Mail; // always on: the queue every account email goes out through
         tables |= options.Storage.Enabled ? BatteryTables.Storage : BatteryTables.None;
         tables |= options.Push.Enabled ? BatteryTables.Push : BatteryTables.None;
         tables |= options.Logs.Enabled && provider != RaskDatabaseProvider.Sqlite ? BatteryTables.Logs : BatteryTables.None;

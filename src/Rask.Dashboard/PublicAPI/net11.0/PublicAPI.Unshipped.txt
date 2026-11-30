@@ -478,3 +478,18 @@ Rask.Dashboard.Panels.QueueRow.StartedAt.get -> System.DateTime?
 Rask.Dashboard.Panels.QueueRow.StartedAt.init -> void
 Rask.Dashboard.Panels.QueueRow.Stopped.get -> Rask.Background.JobStop?
 Rask.Dashboard.Panels.QueueRow.Stopped.init -> void
+Rask.Dashboard.Panels.BatteryStatus
+Rask.Dashboard.Panels.BatteryStatus.<Clone>$() -> Rask.Dashboard.Panels.BatteryStatus!
+Rask.Dashboard.Panels.BatteryStatus.Battery.get -> string!
+Rask.Dashboard.Panels.BatteryStatus.Battery.init -> void
+Rask.Dashboard.Panels.BatteryStatus.BatteryStatus(string! Battery, string? Missing) -> void
+Rask.Dashboard.Panels.BatteryStatus.Configured.get -> bool
+Rask.Dashboard.Panels.BatteryStatus.Deconstruct(out string! Battery, out string? Missing) -> void
+Rask.Dashboard.Panels.BatteryStatus.Equals(Rask.Dashboard.Panels.BatteryStatus? other) -> bool
+Rask.Dashboard.Panels.BatteryStatus.Missing.get -> string?
+Rask.Dashboard.Panels.BatteryStatus.Missing.init -> void
+override Rask.Dashboard.Panels.BatteryStatus.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.BatteryStatus.GetHashCode() -> int
+override Rask.Dashboard.Panels.BatteryStatus.ToString() -> string!
+static Rask.Dashboard.Panels.BatteryStatus.operator !=(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
+static Rask.Dashboard.Panels.BatteryStatus.operator ==(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool

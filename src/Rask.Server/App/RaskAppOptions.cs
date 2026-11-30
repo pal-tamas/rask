@@ -86,8 +86,17 @@ public sealed class RaskAppOptions
     /// </summary>
     public Settings<JobsOptions> Jobs { get; } = new();
 
-    /// <summary>Transactional email queued on the app's own database.</summary>
-    public Battery<MailOptions> Mail { get; } = new();
+    /// <summary>
+    /// Transactional email queued on the app's own database. Always on while <see cref="Data"/> is, and configured here
+    /// or under <c>Rask:Mail</c>: <c>c.Mail.Configure(o =&gt; o.From = "hello@example.com")</c>.
+    /// </summary>
+    /// <remarks>
+    /// Without an SMTP server (<c>Rask:Mail:Smtp:Host</c>) the queue still runs and each message is written to
+    /// <c>Rask:Mail:PickupDirectory</c> (<c>mail-pickup</c>) as an <c>.eml</c>, or to the log when that is cleared; the
+    /// dashboard's system page lists Mail as <b>not configured</b> until a server is set. From defaults to
+    /// <c>no-reply@example.com</c>.
+    /// </remarks>
+    public Settings<MailOptions> Mail { get; } = new();
 
     /// <summary>A database-backed cache: the standard <c>IDistributedCache</c> plus a typed <c>ICache</c>.</summary>
     public Battery<CacheOptions> Cache { get; } = new();

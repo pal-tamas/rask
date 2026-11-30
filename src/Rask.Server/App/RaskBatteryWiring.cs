@@ -573,10 +573,15 @@ internal static class RaskBatteryWiring
             services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
         }
 
-        if (options.Mail.Enabled)
+        // Mail is always on: without an SMTP server it writes each message to the pickup directory (or the log), and
+        // the dashboard lists it as not configured until one is set.
+        services.AddRaskMail<TContext>(o => options.Mail.Apply(o));
+        BatteryStatuses.Add(services, "Mail", static sp => sp.GetRequiredService<MailOptions>() switch
         {
-            services.AddRaskMail<TContext>(o => options.Mail.Apply(o));
-        }
+            { Smtp: not null } => null,
+            { PickupDirectory: { } pickup } => $"no SMTP server, so each message is written to {pickup}; set Rask:Mail:Smtp:Host",
+            _ => "no SMTP server, so each message is written to the log; set Rask:Mail:Smtp:Host",
+        });
 
         if (options.Cache.Enabled)
         {

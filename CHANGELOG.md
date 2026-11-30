@@ -337,6 +337,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (mail): Mail is always on in a RaskApp — `c.Mail.Off()` is gone.** `RaskAppOptions.Mail` is a
+  `Settings<MailOptions>` (`c.Mail.Configure(o => …)` reads as before, and `Rask:Mail` still binds). Without an SMTP
+  server nothing fails: each message is written to `Rask:Mail:PickupDirectory` (`mail-pickup/`) or the log, `From`
+  defaults to `no-reply@example.com`, and the dashboard's **System** page gains a **Batteries** card that lists Mail as
+  *not configured — set Rask:Mail:Smtp:Host*. `RaskAppDbContext` always maps `QueuedMail`, and an app's own context must
+  map it (`modelBuilder.AddRaskMail()`), or the boot names the line. **Migration:** an app that said `c.Mail.Off()`
+  deletes the line and adds a migration (`rask db add AddMail`), which creates the `QueuedMail` table.
 - **BREAKING (jobs): Jobs are always on in a RaskApp — `c.Jobs.Off()` is gone.** `RaskAppOptions.Jobs` is a
   `Settings<JobsOptions>` like the outbox's (`c.Jobs.Run<T>()`, `c.Jobs.Limit<T>()`, `c.Jobs.Configure(o => …)` read as
   before), since every `b.Prune(…)` — Rask's own retention among them — is a recurring job. `RaskAppDbContext` always maps

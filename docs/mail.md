@@ -7,11 +7,11 @@ broker, no Redis. Compose an email whose body is a **Rask component rendered to 
 `Mail.Send`, and a hosted worker delivers it later over SMTP, **at-least-once**, with exponential-backoff
 retries. It also sends **delayed** email and works with **zero configuration** in development.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Mail.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> there is no `c.Mail.Off()`. Without an SMTP server (`Rask:Mail:Smtp:Host`) nothing fails — each message is written
+> to `mail-pickup/` as an `.eml` (or to the log), and the dashboard's **System** page lists Mail as **not configured**
+> until a server is set. `From` defaults to `no-reply@example.com`; change it with
+> `c.Mail.Configure(o => o.From = "hello@yourapp.com")` or `Rask:Mail:From`.
 
 ## Why queue email
 
