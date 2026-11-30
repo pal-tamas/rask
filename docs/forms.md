@@ -348,7 +348,7 @@ When the user clears an input, the binding decides what the empty string maps to
 |---|---|
 | `Nullable<T>` value type (`int?`, `DateOnly?`, …) | `null` |
 | NRT-nullable reference type (`string?`) | `null` (detected via `NullabilityInfoContext`) |
-| Non-nullable value type (`int`, `DateOnly`, enum) | `default(T)` — so a number/date/enum input is clearable |
+| Non-nullable value type (`int`, `DateOnly`, enum) | nothing: the member keeps its value and the field says *This field is required.* — its unset value is no answer ([required fields](forms-validation.md#how-a-control-knows-a-field-is-required)) |
 | Non-nullable `string` | `""` (verbatim) |
 
 A value that fails to parse (`"1.5"` or `"99999999999"` into an `int`, a date half typed) leaves the model

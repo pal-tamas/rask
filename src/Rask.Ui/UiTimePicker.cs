@@ -140,6 +140,11 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
+    // Whether the control it is drawn as a part of is bound to a member that must be filled (UiRequiredPart).
+    private bool _partOfRequired;
+
+    bool IUiFieldControl.PartOfRequired => _partOfRequired;
+
     // A pick the session holds for the next action is drawn from there, which the render cache cannot see.
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
@@ -158,6 +163,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
     /// <inheritdoc />
     protected override Component? Render()
     {
+        _partOfRequired = UiRequiredPart.Around();
         var field = UiWithField.For(this);
         var (accessor, context, current) = UiFormCommit.Resolve(this);
         (_accessor, _context) = (accessor, context);

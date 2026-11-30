@@ -19,7 +19,7 @@ public partial class InputTests
         var model = new PriceModel();
 
         Assert.Equal(
-            "<input max=\"10\" pattern=\"p\" type=\"number\" name=\"Price\" value=\"0\" step=\"any\" />",
+            "<input aria-required=\"true\" max=\"10\" pattern=\"p\" type=\"number\" name=\"Price\" value=\"0\" step=\"any\" />",
             Input.Bind(() => model.Price).Max("10").Pattern("p").ToHtml());
     }
 

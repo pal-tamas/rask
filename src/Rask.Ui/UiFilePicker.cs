@@ -93,13 +93,18 @@ public sealed partial class UiFilePicker : Component, IFormControl<PickedFile?>,
 
         Component control = current is { } picked
             ? Ui.FileItem.Heading(picked.Name).Size(picked.Size).Invalid(_refused is not null).Actions(Removal(picked, accessor, context))
-            : Ui.FileUpload.Id(field.ControlId).Accept(Accept).Disabled(Disabled).Class(Class)
-                .OnFiles(files => Pick(files, accessor, context))[
-                Ui.FileUploadDropzone.Heading(Heading).Text(Text).Inline(true)
-            ];
+            : Upload(field, accessor, context);
 
         return field.Wrap(Div.Data("ui-file-picker", "")[control]);
     }
+
+    // The upload says what the picker's member needs: it is bound to nothing itself.
+    private Component Upload(UiWithField field, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
+        Context.Provide(UiRequiredPart.Of(field.Required))[
+            Ui.FileUpload.Id(field.ControlId).Accept(Accept).Disabled(Disabled).Class(Class)
+                .OnFiles(files => Pick(files, accessor, context))[
+                Ui.FileUploadDropzone.Heading(Heading).Text(Text).Inline(true)
+            ]];
 
     private UiFileItemRemove? Removal(PickedFile picked, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
         Disabled == true

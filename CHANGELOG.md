@@ -1046,6 +1046,21 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **Every bound value control says "required" when a field that must be filled is left empty — a date picker
+  included.** A day never picked, a select never opened, a checkbox group with nothing ticked or a file never chosen
+  said nothing unless an attribute's validator happened to catch it, so apps collected "required" days by hand in the
+  submit handler. Now the field's own rules start with the check: where the bound member must be filled — `[Required]`,
+  registered by a generated model (a `Form.For(…)` parameter that is not nullable), a value object, or a value type
+  other than `bool` declared without `?` (`DateOnly Due`, `int Floor`) — an empty value (`null`, blank text, no item,
+  the unset day of a `DateOnly`/`DateTime`/`DateTimeOffset`) says *This field is required.* (`Rules.Required`, in the
+  reader's language) under the field when its rules run: with the next action, at `.Live()`/`.Blur()`, and on Save. A
+  `.Validate(…)` is no longer asked about an empty value. A nullable member nobody requires stays optional, and
+  `[Required]` keeps its own sentence (save on a collection, which it lets through empty). **Behaviour change:**
+  a number input cleared over a non-nullable member (`int`, `decimal`, …) inside a form keeps the value it held and
+  says it is required, instead of writing `0`; a non-nullable value-type member now announces `aria-required` and the
+  kit's *Required* badge. `aria-required` is now also written by the typed date picker (on each part), the browser's
+  date field, both halves of `Ui.DayAndTime` and `Ui.FilePicker`'s upload, which wrote none
+  ([forms-validation.md](docs/forms-validation.md#how-a-control-knows-a-field-is-required)).
 - **A new aggregate whose first save was refused still asks `Create`'s roles when it is saved again.** `Supply.New(…)`
   then `Save()` asks the roles of `b.Operation(nameof(Create), roles: …)`, but a save refused by `Validate()` had
   already marked the aggregate as stored, so its next `Save()` — under any principal — looked for the row, found none
