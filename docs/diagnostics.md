@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK205, RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK205, RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -191,6 +191,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
+| [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | The roles of an operation are written where its generated entry cannot read them |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
@@ -3747,6 +3748,33 @@ public static void Configure(EntityTypeBuilder<Company> b)
 **Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda and the pattern as a
 constant.
 
+## RASK166
+
+**A property only its constructors set can be `{ get; }`** · Info (also under `<RaskStrict>`)
+
+On an aggregate or an entity, `{ get; private set; }` says a business step of the type changes the value, and
+`{ get; }` says nothing does after it is built. A `{ get; private set; }` that nothing in the type assigns — no method,
+no factory's object initializer, no partial half or generated code, only its constructors setting their own — has a
+setter that says something the type never does.
+
+```csharp
+public sealed class Destination : Aggregate<DestinationId>, IHasForm
+{
+    public DestinationName Name { get; private set; }   // ℹ RASK166: only the form writes it
+    public bool Closed { get; private set; }             // ✓ Close() sets it
+
+    public void Close() => Closed = true;
+}
+```
+
+Rask maps `{ get; }` through the compiler's backing field: EF Core loads, saves and change-tracks it there, a generated
+form write reaches it through an `[UnsafeAccessor]`, and the column is the one the setter had — no migration. A type
+with a nested type is left alone, since the nested type could reach the setter too.
+
+**Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
+project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in
+a factory's object initializer is **CS0200** — give it `private set`, since a step of the type now changes it.
+
 ## RASK170
 
 **Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
@@ -4435,7 +4463,7 @@ key type, nullable exactly when the reference is — and as a relationship that 
 ([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
 when:
 
-- the property is `partial` (the retired form), has no setter (or only an `init`), or is static;
+- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (an expression body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field;
 - the class is no entity, is generic, or is nested where generated code cannot see it;
 - the target is not an aggregate — a child is reached through its root, or held by its id;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;

@@ -88,9 +88,9 @@ internal static class BelongsToShape
         {
             problems.Add($"it is partial, and a reference is a plain property: declare 'public {Display(property)} {property.Name} {{ get; private set; }}'");
         }
-        else if (property.SetMethod is null || property.SetMethod.IsInitOnly)
+        else if (property.SetMethod is { IsInitOnly: true } || (property.SetMethod is null && !IsGetOnlyAuto(declaration)))
         {
-            problems.Add("it has no setter, which the row's id is written back through: declare '{ get; private set; }'");
+            problems.Add("it has no setter and no field of its own, which the row's id is written back through: declare '{ get; private set; }', or '{ get; }' when only its constructors set it");
         }
 
         if (property.IsStatic)
@@ -129,6 +129,15 @@ internal static class BelongsToShape
 
         return problems;
     }
+
+    /// <summary>
+    ///     Whether the reference is <c>{ get; }</c>: an auto-property its constructors set, written back through the compiler's
+    ///     backing field rather than a setter.
+    /// </summary>
+    public static bool IsGetOnlyAuto(PropertyDeclarationSyntax declaration) =>
+        declaration is { ExpressionBody: null, AccessorList.Accessors: { Count: 1 } accessors } &&
+        accessors[0] is { Body: null, ExpressionBody: null } getter &&
+        getter.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.GetAccessorDeclaration);
 
     /// <summary>The type as the declaration spells it, for a message: <c>BelongsTo&lt;Vehicle&gt;?</c>.</summary>
     public static string Display(IPropertySymbol property) =>
