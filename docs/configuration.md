@@ -186,22 +186,33 @@ alone.
 
 ## Battery tables
 
-`RaskAppDbContext` maps a battery's tables **while the battery is on** — file storage while `c.Storage` is on, and so
-on for accounts, Web Push and (on PostgreSQL or SQL Server) the log. A new app's first migration
-carries what it uses and nothing else. The outbox, the job queue, the mail queue and the cache follow the database, so
-their tables are always there: every `b.Prune(…)`, Rask's own retention among them, is a recurring job, mail without an
-SMTP server is written to `mail-pickup/`, and the cache needs nothing else, so none has an off switch. An app that said
-`c.Jobs.Off()`, `c.Mail.Off()` or `c.Cache.Off()` before deletes the line and adds a migration
+**Every server battery is always on** — there is no `c.X.Off()` but `c.Data.Off()` — so `RaskAppDbContext` always maps
+every battery's tables: the job queue, the outbox, the mail queue, the cache, stored files, Web Push subscriptions,
+the accounts (when the app declares a `User : Authenticatable`; nothing otherwise) and, on PostgreSQL or SQL Server,
+the log. A battery whose external piece is not configured — an SMTP server, a bucket's keys, a VAPID pair — never fails
+the boot: it stays inert, and the dashboard's **System** page lists it as **not configured**, naming the setting.
+
+| Battery | Configured in code | Section | Without its external piece |
+| --- | --- | --- | --- |
+| Mail | `c.Mail.Configure(o => …)` | `Rask:Mail` | no `Smtp:Host`: each message goes to `mail-pickup/` (or the log) — not configured |
+| Cache | `c.Cache.Configure(o => …)` | `Rask:Cache` | needs nothing else |
+| Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept on disk — not configured |
+| Push | `c.Push.Configure(o => …)` | `Rask:Push` | no VAPID pair: a send reaches nobody — not configured |
+| Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : Authenticatable`: quiet, no tables or endpoints |
+| Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |
+| Snapshots | `c.Snapshots.Configure(o => …)` | `Rask:Snapshots` | on a server database: none taken — not configured |
+| Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |
+| Api, Pwa | `c.Api` / `c.Pwa.Configure(…)` | `Rask:Api` | needs nothing else |
+| Dashboard, CQRS, validation, UI kit | — | `Rask:Ops`, `Rask:Cqrs` | always on, nothing to set |
+
+An app that said `c.X.Off()` for one of them before deletes the line and adds a migration
 (`rask db add AddBatteryTables`) for the tables it lacked.
 
-- **Switching a battery on is a migration.** `app.Configure(c => c.Storage.On())` in an app that had it off, then
-  `rask db add AddStorage`, and the app applies it on its next start.
-- **Switching one off never drops anything.** An app whose migrations already created the battery's tables keeps
-  them in the model, excluded from migrations, so the next `rask db add` neither drops them nor touches them — the
-  rows stay where they were for the day the switch goes back on. Rask reads that from the app's own model snapshot,
-  the one the next migration is diffed against. Dropping them is a migration you write yourself.
+- **An app whose migrations predate a table keeps working until it adds the migration.** Rask reads the app's own
+  model snapshot, the one the next migration is diffed against, so the next `rask db add` creates exactly the tables
+  the app did not have yet.
 - **Two apps in one process get two models.** EF Core caches a model per context type; `RaskAppDbContext` keys its
-  cache on the switches, so a test suite whose apps turn different batteries off never shares one built for another.
+  cache on its database provider and the app's user type, so a test suite whose apps differ never shares one.
 
 An app with a context of its own maps the batteries it wants itself (`modelBuilder.AddRaskJobs()`, …).
 

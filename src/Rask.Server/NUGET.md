@@ -30,7 +30,7 @@ Or scaffold a complete app with the CLI — `rask new Shop` — see
 RaskApp.Create(args).Run<App>();
 ```
 
-The file says only what this app does *without*, or configures differently:
+Every battery is always on; the file says only what this app configures differently:
 
 ```csharp
 var app = RaskApp.Create(args);

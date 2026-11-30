@@ -18,9 +18,9 @@ namespace Rask;
 /// How this app differs from a default one.
 /// </summary>
 /// <remarks>
-/// Every battery this package brings is <b>on</b>, so an app that configures nothing is a complete app
-/// with all of them running. What is written here is only the exceptions: the ones this app does without,
-/// and the ones it wants configured differently.
+/// Every battery this package brings is <b>always on</b>, so an app that configures nothing is a complete app
+/// with all of them running; one whose external piece is not configured stays inert, and the dashboard says so. What
+/// is written here is only what this app wants configured differently — and <c>c.Data.Off()</c>, the one switch.
 /// <example>
 /// <code>
 /// app.Configure(c =>

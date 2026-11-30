@@ -62,11 +62,10 @@ rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `
 
 `rask new` writes one line — `RaskApp.Create(args).Run<App>();` — and `RaskApp` wires every battery below,
 maps them onto `RaskAppDbContext` and applies pending migrations when it starts. Settings live in
-`appsettings.json` under `Rask`; code only turns a battery off or sets what has to be code:
+`appsettings.json` under `Rask`; every server battery is always on, and code only sets what has to be code:
 
 ```csharp
 var app = RaskApp.Create(args);
-app.Configure(c => c.Mail.Off());                              // no email in this app
 app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedFile"].Keep = 60.Days)); // or Rask:Jobs:Prune:QueuedFile:Keep
 app.Configure(c => c.Mail.Configure(o => o.From = "hi@shop.example"));   // wins over Rask:Mail
 app.Run<App>();

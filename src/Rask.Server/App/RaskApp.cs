@@ -34,8 +34,8 @@ namespace Rask;
 /// the same in every app, so it belongs here, and what is left is only what is true about yours.
 /// </para>
 /// <para>
-/// <b>Every battery is on.</b> Referencing this package is what turns them on; there is nothing to opt
-/// into. An app does without one by saying so:
+/// <b>Every battery is always on.</b> Referencing this package is what turns them on; there is nothing to opt
+/// into, and one whose external piece is not configured stays inert. An app configures the ones it wants differently:
 /// </para>
 /// <example>
 /// <code>

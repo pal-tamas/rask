@@ -7,9 +7,9 @@ Shop can email. Email is right for a receipt and wrong for "your driver is two m
 delivers to a device whose browser isn't even open — and you can send it from your own server, on your own
 keys, with no notification service in the middle.
 
-Web Push is a battery, on like the rest. It rides on the installable PWA, because a browser will only accept
-a push subscription through a **service worker**, which the PWA battery serves — so turning the PWA off
-(`c.Pwa.Off()`, or `--no-pwa`) takes push with it.
+Web Push is a battery, always on like the rest. It rides on the installable PWA, because a browser will only accept
+a push subscription through a **service worker**, which the PWA battery serves — and that is always on too. Until
+the app has a VAPID key pair a send reaches nobody, and the dashboard's System page lists Push as not configured.
 
 ## 1. What the battery gives you
 
