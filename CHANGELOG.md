@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A generated Create and Update for an aggregate that writes none.** An aggregate that declares no factory gets
+  `await X.Create(…)` (and `X.New(…)`), and an `IUpdatable` one that declares no `Update` gets `await X.Update(id,
+  version, …)`, each taking one parameter per stored `{ get; }` / `{ get; private set; }` property — required when it
+  cannot be null, optional (`= null`) when it can; a `BelongsTo<Depot>?` as `DepotId?`; children with fields of their own
+  (`HasMany<Wheel>`) as `IEnumerable<WheelRow>?`, a generated `public sealed record WheelRow(…, WheelId? Id = null)` beside
+  the child, added on a create and synced by id on an update (a refusal under `Wheels[1].Pressure`); links as the list of
+  ids they name. They are entries like any other — New, the dry run, `May…`, roles named `b.Operation("Create", roles:
+  …)`, and `Form.For(X.Create)` / `Form.For(X.Update, id)`, whose edit form fills from the aggregate by name (a
+  `BelongsTo` as its id). A written `Create`/`Update` wins; an aggregate holding a secret, a non-`HasMany` child
+  collection, a grandchild or a caller-keyed child gets none (RASK136 says so for an `IUpdatable` one). The form
+  generator now reads an entry's parameters through one abstraction fed by symbols or synthesized properties, and two
+  file fields on one form no longer clash.
+- **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
+  `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,
+  every delete asks `DeletionRules()` (`X.Delete(id, version)`, `x.Delete(); await x.Save();`, an editor's Delete before it
+  asks), every problem at once. They are async because an aggregate's rule may ask the store — a value object's
+  `Rules()` stays synchronous, being pure — and a body that awaits nothing needs no `await`. A rule that only asks whether a row exists, is taken or is referenced belongs in
+  `Configure` (`IsUnique`, `WhenMissing`, `WhenReferenced`). **Migration:** `Validate()` / `ValidateDelete()` found by
+  name are asked no more — [RASK203](docs/diagnostics.md#rask203), an error whose quick-fix rewrites the signature to the
+  override and keeps the body (Fix all).
+- **BREAKING: `x.Delete()` marks, `Save()` deletes.** The instance `await x.Delete()` is now `x.Delete(); await
+  x.Save();` — the save deletes it from what `Find` read, its `DeletionRules()` asked then. **Migration:** `await
+  x.Delete(db: d, cancellationToken: t)` → `x.Delete(); await x.Save(d, t);`.
+
 - **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
   aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
   inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,

@@ -403,7 +403,7 @@ public class OperationGeneratorTests
 
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Contains("'Tag.Bump' has a parameter named 'version'", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(run.RunResult.Results.SelectMany(static r => r.GeneratedSources), static s => s.HintName.Contains(".Operations", StringComparison.Ordinal));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -422,7 +422,7 @@ public class OperationGeneratorTests
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK172");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("its roles are not a constant", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource(".Operations"));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -979,8 +979,8 @@ public class OperationGeneratorTests
         Assert.Contains("public global::Rask.Core.Forms.PickedFile? Registration { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Core.Forms.PickedFile? Photo { get; set; }", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Registration = aggregate", forms, StringComparison.Ordinal);
-        Assert.Contains("input.Registration is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
-        Assert.Contains("input.Photo is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Registration is { } __picked_Registration ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Registration.OpenRead(), __picked_Registration.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Photo is { } __picked_Photo ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Photo.OpenRead(), __picked_Photo.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
     }
 
     private const string Cargo = """
@@ -1045,7 +1045,7 @@ public class OperationGeneratorTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.False(run.HasGeneratedSource(".OperationForms"));
+        Assert.DoesNotContain("TagRetagInput", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
     }
 
     private const string Depot = """
@@ -1377,7 +1377,7 @@ public class OperationGeneratorTests
         var diagnostics = await Analyze(Tagged(source), new UnreadConfigurationAnalyzer());
 
         Assert.Contains("manyAggregates reason is not a constant", Assert.Single(diagnostics, static d => d.Id == "RASK172").GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource(".Operations"));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     private static string Tagged(string members) => $$"""

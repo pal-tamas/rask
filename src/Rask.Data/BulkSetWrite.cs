@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The statement keeps what the save keeps: the query filters (tenant, soft delete), <c>UpdatedAt</c>,
 ///         <c>Version</c>, and a soft delete stamped rather than removed. What it cannot keep it refuses: a
-///         <c>ValidateDelete()</c> or a <c>Validate()</c> asks each row in C#, so a type that declares one is deleted
+///         <c>DeletionRules()</c> or <c>Rules()</c> asks each row in C#, so a type that overrides one is deleted
 ///         (<c>X.Delete(id)</c>) or changed (<c>X.UpdateEach</c>) row by row instead.
 ///     </para>
 /// </remarks>
@@ -142,7 +142,7 @@ internal static class BulkSetWrite
         }
     }
 
-    // A rule that asks each row in C# is no rule a statement can ask: the aggregate's own ValidateDelete(), or a child's
+    // A rule that asks each row in C# is no rule a statement can ask: the aggregate's own DeletionRules(), or a child's
     // rule or lock, which a cascade would delete past.
     private static void RefuseRowByRowRules(IEntityType type)
     {
@@ -160,7 +160,7 @@ internal static class BulkSetWrite
         }
     }
 
-    // The aggregate's own Validate() asks each row in C# — whether a filed return holds it, what the change touches —
+    // The aggregate's own Rules() asks each row in C# — whether a filed return holds it, what the change touches —
     // so a statement that loads no row would write past it: such an aggregate changes through its own steps, UpdateEach.
     private static void RefuseRuledUpdate(IEntityType type)
     {
@@ -171,7 +171,7 @@ internal static class BulkSetWrite
 
         var name = type.ClrType.Name;
         throw new InvalidOperationException(
-            $"{name}.UpdateWhere cannot ask the rules of each row: {name} declares Validate(), which a single UPDATE " +
+            $"{name}.UpdateWhere cannot ask the rules of each row: {name} overrides Rules(), which a single UPDATE " +
             $"statement would skip. Change them through {name}.UpdateEach(where, x => x.Step(…)), which loads each one, " +
             "runs its step and asks its rules.");
     }
@@ -180,7 +180,7 @@ internal static class BulkSetWrite
     {
         if (GeneratedDomainRules.Of(held.ClrType)?.ValidateDelete is not null)
         {
-            return "declares ValidateDelete()";
+            return "overrides DeletionRules()";
         }
 
         return held != type && !ParentLocks.Of(held.ClrType).IsEmpty ? "declares LockedBy" : null;

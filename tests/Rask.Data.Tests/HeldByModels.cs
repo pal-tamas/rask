@@ -44,7 +44,7 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
 
     public void Release() => HeldBy = null;
 
-    private IEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         Seen = (IsChanged(() => Litres), IsChanged(() => Parts), IsChanged());
         if (IsNew && HeldBy is not null)
@@ -58,7 +58,7 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
         }
     }
 
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (HeldBy is not null)
         {

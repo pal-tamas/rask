@@ -80,7 +80,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Status == OrderStatus.Shipped)
         {
@@ -135,7 +135,7 @@ What is new since chapter 2:
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
-- **A rule about deleting: `ValidateDelete()`.** A private method found by name, asked by every delete. A shipped
+- **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
 - **Refusals for the whole form, or one field.** `Refuse.Unless(…, "…")` names no field, so its message stands at the
