@@ -103,7 +103,7 @@ public sealed class RaskBatteryTests
     // packages, and the name is what an operator sees in a log line anyway.
     private const string Jobs = "JobProcessor`1";
     private const string Mail = "MailProcessor`1";
-    private const string Cache = "CachePurger`1";
+    private const string Cache = "CacheModelCheck`1"; // its expired rows are a prune (Prune:CacheEntry), not a worker of its own
     private const string Files = "OrphanSweeper`1";
     private const string Outbox = "OutboxProcessor`1";
 

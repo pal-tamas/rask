@@ -359,6 +359,11 @@ them until tagged releases begin.
   rather than a week so "did it go out?" can be answered after a fortnight's holiday. Rask.Mail depends on Rask.Jobs.
   **Migration:** `Rask:Mail:Retention` → `Rask:Jobs:Prune:QueuedMail:Keep` (set `7.00:00:00` for the old week); zero
   (keep forever) → `Rask:Jobs:Prune:QueuedMail:Off=true`.
+- **BREAKING (cache): expired entries are pruned by `CacheEntry`'s own `b.Prune(…)` — `CachePurger<TContext>` and
+  `CacheOptions.SweepInterval` are gone.** The `Prune:CacheEntry` recurring job deletes the same rows (`ExpiresAt` at or
+  before now) every 5 minutes as before, now 1000 per statement and transaction rather than one unbounded `DELETE`
+  holding SQLite's write lock. Rask.Cache depends on Rask.Jobs; a hand-wired host prunes its cache only with
+  `AddRaskJobs<TContext>()`. **Migration:** `Rask:Cache:SweepInterval` → `Rask:Jobs:Prune:CacheEntry:Every`.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
