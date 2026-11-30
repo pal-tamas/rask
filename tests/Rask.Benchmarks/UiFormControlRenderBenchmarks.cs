@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A form of kit controls rendered to HTML: 100 of each, so Allocated / 100 is the cost of one control. Each joins its
 // class lists per render (a look plus whatever the call site adds), which is what UiClass and `.Class(a, b)` cost.
 //
@@ -10,7 +12,7 @@ namespace Rask.Benchmarks;
 //   Labelled   Ui.Input.Value(text).Label(text)         — the same inside a field, with a label
 //   Checkbox   Ui.Checkbox.Value(text).Label(text)      — a control drawn from several joined parts
 [MemoryDiagnoser]
-public partial class UiFormControlRenderBenchmarks : global::Rask.Core.RaskMarkup
+public partial class UiFormControlRenderBenchmarks
 {
     private const int Controls = 100;
 

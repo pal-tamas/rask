@@ -10,7 +10,7 @@ namespace Rask.Core.Globalization;
 ///     the render path never resolves a culture service, <c>&lt;html lang&gt;</c> stays exactly
 ///     <c>"en"</c>, and no <c>dir</c> attribute is emitted — so existing apps render byte-identical HTML.
 /// </remarks>
-public sealed class RaskCultureOptions
+public sealed class RaskCultureOptions : IAppLanguageSource
 {
     /// <summary>
     ///     The languages this app ships, as BCP&#160;47 tags. <b>The first is the default</b> that
@@ -88,5 +88,10 @@ public sealed class RaskCultureOptions
     ///     <c>navigator.languages</c> in the browser) is consulted. Default <c>true</c>.
     /// </summary>
     public bool UseClientPreference { get; set; } = true;
+
+    /// <summary>The app's own language, which its text is ordered in: the default, else the first, else English.</summary>
+    string IAppLanguageSource.AppLanguage =>
+        DefaultCulture is { Length: > 0 } chosen ? chosen
+        : SupportedCultures.FirstOrDefault(static c => !string.IsNullOrWhiteSpace(c)) ?? AppLanguage.Unconfigured;
 
 }

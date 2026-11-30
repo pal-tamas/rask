@@ -4577,8 +4577,6 @@ Rask.Core.RaskChainGroupAttribute.RaskChainGroupAttribute(System.Type! group, st
 Rask.Core.RaskHostContracts
 Rask.Core.RaskMarkup
 Rask.Core.RaskMarkup.RaskMarkup() -> void
-Rask.Core.RaskMarkupAttribute
-Rask.Core.RaskMarkupAttribute.RaskMarkupAttribute() -> void
 Rask.Core.RaskRequiredPropertiesAttribute
 Rask.Core.RaskRequiredPropertiesAttribute.Component.get -> string!
 Rask.Core.RaskRequiredPropertiesAttribute.Properties.get -> string![]!
@@ -7607,6 +7605,7 @@ static Rask.Core.Forms.ValidationEntry.operator !=(Rask.Core.Forms.ValidationEnt
 static Rask.Core.Forms.ValidationEntry.operator ==(Rask.Core.Forms.ValidationEntry left, Rask.Core.Forms.ValidationEntry right) -> bool
 static Rask.Core.Globalization.CultureNegotiation.operator !=(Rask.Core.Globalization.CultureNegotiation left, Rask.Core.Globalization.CultureNegotiation right) -> bool
 static Rask.Core.Globalization.CultureNegotiation.operator ==(Rask.Core.Globalization.CultureNegotiation left, Rask.Core.Globalization.CultureNegotiation right) -> bool
+static Rask.Core.Globalization.RaskCulture.App.get -> System.Globalization.CultureInfo!
 static Rask.Core.Globalization.RaskCulture.Current.get -> System.Globalization.CultureInfo!
 static Rask.Core.Globalization.RaskCulture.CurrentUI.get -> System.Globalization.CultureInfo!
 static Rask.Core.Globalization.RaskCulture.HtmlLang.get -> string?
@@ -19957,6 +19956,7 @@ static Rask.Format.Number(decimal value, int decimals) -> string!
 static Rask.Format.Number(double value) -> string!
 static Rask.Format.Number(double value, int decimals) -> string!
 static Rask.Format.Number(long value) -> string!
+static Rask.TextOrder.App.get -> System.StringComparer!
 static Rask.TextOrder.Current.get -> System.StringComparer!
 static Rask.TextOrder.In(string! culture) -> System.StringComparer!
 Rask.Core.Globalization.RaskString.ValidationTooLong = 207 -> Rask.Core.Globalization.RaskString

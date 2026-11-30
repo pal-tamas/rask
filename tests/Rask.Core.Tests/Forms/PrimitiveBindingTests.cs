@@ -5,6 +5,8 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Full primitive coverage for Input(Bind: () => model.X). The actual parse goes through
 // RouteValueParser.TryParse, which dispatches to T.TryParse(raw, InvariantCulture, out)
 // for anything implementing IParsable<T> — so every .NET primitive that ships that
@@ -17,7 +19,7 @@ namespace Rask.Core.Tests.Forms;
 //   4b. Empty input on a non-nullable value type sets default(T) so a cleared number/date
 //       input doesn't snap back to its prior value on the next render.
 //   5. Invalid input (non-empty, unparseable) leaves the prior value alone.
-public partial class PrimitiveBindingTests : global::Rask.Core.RaskMarkup
+public partial class PrimitiveBindingTests
 {
     [Theory]
     // Integer family — every signed/unsigned width plus native int.

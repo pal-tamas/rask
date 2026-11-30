@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's radio group and its radios: what the group binds, what makes the keyboard work with no script,
 ///     and the markup each variant is drawn from.
 /// </summary>
 /// <remarks>The look is held to fluxui.dev by <c>RadioParity</c>; these hold what a class string cannot say.</remarks>
-public partial class UiRadioTests : global::Rask.Core.RaskMarkup
+public partial class UiRadioTests
 {
     private enum Plan
     {

@@ -2,7 +2,9 @@
 
 namespace Rask.Core.Tests.Components;
 
-public partial class ElementDragTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ElementDragTests
 {
     [Fact]
     public void Draggable_true_emits_draggable_attribute() =>

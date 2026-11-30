@@ -5,10 +5,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A number that arrives as the reader spelled it: typed into a text field over the member, written by a test. The parsers read a comma as a separator
 // of thousands wherever it stands, so "12,5" used to be one hundred and twenty-five: it is read in the reader's
 // culture or refused, and what a number input sends — digits and a dot — is read the same in every culture.
-public partial class NumberTextTests : global::Rask.Core.RaskMarkup
+public partial class NumberTextTests
 {
     private static NumberFormatInfo Of(string culture) => CultureInfo.GetCultureInfo(culture).NumberFormat;
 

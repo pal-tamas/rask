@@ -29,7 +29,7 @@ and no provider API — the same model, the same queries and the same tests run 
 
 | Say | Not | Where |
 |---|---|---|
-| `OrderTextBy("Hungarian_100_CI_AS")` once, `x.Name.InTextOrder()` in a query; `x.Name.Loosely().Contains(typed)` for a search | `EF.Functions.Collate`, `UseCollation` | [app-wide model rules](#app-wide-model-rules-one-iraskmodel) |
+| nothing — a bare `OrderBy(x => x.Name)` is in the app's language; `x.Name.Loosely().Contains(typed)` for a search | `EF.Functions.Collate`, `UseCollation` | [app-wide model rules](#app-wide-model-rules-one-iraskmodel) |
 | the value object's `Scale`/`MaxLength` (`Number(Value, Scale: 9)`), or `HasPrecision` | a store type written in SQL | [decimals](#decimals-what-each-database-keeps) |
 | `.Covering(x => x.Amount)` | `IncludeProperties` | [an index that answers the query by itself](#an-index-that-answers-the-query-by-itself) |
 | `b.Computed(…)`, `b.Default(…)`, `b.StoredDefault(…)`, `HasIndex(…).Where(x => …)` | `HasComputedColumnSql`, `HasDefaultValueSql`, `HasFilter` | [computed columns, defaults and filtered indexes](#computed-columns-defaults-and-filtered-indexes-in-c) |
@@ -101,7 +101,7 @@ await Company.Where(c => c.Active).Choices(c => c.Id, c => c.Name).Page(typed, 0
 
 - **The page** is the rows whose text — or detail — holds what was typed, case and accents aside (`Loosely()`, where
   the provider has the collation: `UseRaskSqlite`, `UseRaskSqlServer`, `UseRaskPostgres`; case aside elsewhere), in
-  the app's text order (`InTextOrder()` under [`OrderTextBy`](localization.md); the column's own order without it), then by id, so
+  the app's language's order ([text in the app's language](#app-wide-model-rules-one-iraskmodel)), then by id, so
   the pages follow on and no row is on two. `Total` is how many the search finds; it is read only when the page
   cannot say it. `Picked` names the rows the picker holds whether or not they are on this page, in the order given.
 - **Through the tenant in flight and the soft delete**, as every read is: an id of another tenant's row — a post, a
@@ -779,7 +779,6 @@ public sealed class AppModel : IRaskModel
             ConstraintKind.Default    => $"{n.Table}_{n.Columns[0]}_df",
         });
         c.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: DeleteBehavior.NoAction);
-        c.OrderTextBy("Hungarian_100_CI_AS");
     }
 
     public static void Model(ModelBuilder m) => m.HasDefaultSchema("dbo");
@@ -824,58 +823,88 @@ public sealed class AppModel : IRaskModel
   [children](domain.md#children) (Rask's own rule is `Cascade`), `others` for every other foreign key. `ClientCascade` keeps
   the children going with their aggregate while the database's key says `NO ACTION` — what a schema another tool made
   usually has.
-- **`OrderTextBy(collation)`** names, once, how the app's database compares text — by its SQL Server collation — and
-  a query asks for that order with `InTextOrder()`. It runs in the database, through `ToList`, `Count` and a grid's
-  paging alike; a list already in memory orders the same way with `TextOrder.In("hu")`
-  (see [Localization](localization.md#dates-numbers-and-text-order)). What each database does with it:
+- **Text is in the app's language — nothing to name.** The app's culture (`AddRask(culture: "hu")`, a `RaskApp`'s
+  `c.Cultures`, `Rask:Cultures`; **English** when it names none) decides how every text column orders and compares, on
+  every database and in memory: **case aside, accents kept apart, in the language's alphabet** — in Hungarian `Á` stands
+  with `A` (after it on a tie), `Cs` after every `Cu`, `Dzs` after `Dz`, `Ö`/`Ő` and `Ü`/`Ű` after their vowels, and a
+  doubled letter as two (`kassza` after `kasza`, `meggy` after `megy`). A bare `OrderBy(x => x.Name)` is that order in
+  the database — through `ToList`, `Count` and a grid's paging alike — and a bare `OrderBy(r => r.Name)` over a list in
+  memory is too, because Rask makes the app's culture the process's default culture as the host starts
+  (`RaskCulture.App`; `TextOrder.App` names it). `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
+  `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`. **Keys are
+  binary**: a primary, alternate or foreign key of text compares byte for byte (SQL Server aside, below). What each
+  database does:
 
-  | | `OrderBy(x => x.Name.InTextOrder())` | `Where(x => x.Name == "csaba")`, a unique index, `Contains`/`StartsWith`/`EndsWith` |
-  |---|---|---|
-  | **SQL Server** | `ORDER BY [Name] COLLATE Hungarian_100_CI_AS` | as the database's own collation says — no column is given one, so no migration |
-  | **SQLite** (`UseRaskSqlite`, or a browser's `UseSqlite(…).UseRaskFullTextSearch()`) | `ORDER BY "Name" COLLATE "RASK_TEXT"` | as SQL Server would: case-insensitive, accent-sensitive, Hungarian |
-  | **PostgreSQL 18+** (`UseRaskPostgres`) | `ORDER BY "Name" COLLATE rask_text` | as SQL Server would, through a nondeterministic ICU collation |
-  | a plain `UseNpgsql` | `ORDER BY "Name" COLLATE "hu-HU-x-icu"` | case-sensitive, as the column is |
-  | a plain `UseSqlite` with nothing of Rask's | by the column as it is | as SQLite compares |
+  | | every text column | a key column of text | a bare `OrderBy(x => x.Name)` |
+  |---|---|---|---|
+  | **SQLite** (`UseRaskSqlite`, or a browser's `UseSqlite(…).UseRaskFullTextSearch()`) | `COLLATE "RASK_TEXT"`, the language's comparison registered on every connection | `COLLATE "BINARY"` | `ORDER BY "Name"` — the column's own |
+  | **PostgreSQL 18+** (`UseRaskPostgres`) | `COLLATE rask_text`, a nondeterministic ICU collation (`hu-u-ks-level2`) its migrations create | `COLLATE "C"` | `ORDER BY "Name"` — the column's own |
+  | **SQL Server** (`UseRaskSqlServer`), a database made before | as it is — **no column is migrated** | the database's default | `ORDER BY [Name] COLLATE Hungarian_100_CI_AS_SC` |
+  | **SQL Server**, a database Rask creates | the database is created `COLLATE Hungarian_100_CI_AS_SC` | the database's default | `ORDER BY [Name]` |
 
-  On SQLite every connection `UseRaskSqlite` opens registers the collation's language and sensitivities (Hungarian →
-  `hu-HU`; `CI` ignores case; `AS` keeps `á` apart from `a`; no `KS`/`WS` ignores kana and width) as
-  [`RASK_TEXT`](sqlite.md#text-that-compares-as-sql-server-does), every text column of the model is created with it,
-  and `instr` and `LIKE` — what EF writes `Contains`, `StartsWith` and `EndsWith` as — compare the same way. So a test
-  on SQLite finds `Csaba` for `"csaba"`, `Árvíztűrő` for `Contains("árv")`, and a unique index refuses `CSABA` beside
-  `Csaba` — what the app's SQL Server does. A column given a collation of its own (`UseCollation`) keeps it. A
-  collation name Rask cannot read (an unknown language) is refused as the model is built, off SQL Server.
+  The languages and their collations: Hungarian `Hungarian_100_CI_AS_SC` / `hu-u-ks-level2`; English, German, Dutch,
+  Italian, Portuguese, Catalan, Indonesian and Malay `Latin1_General_100_CI_AS_SC` / `<lang>-u-ks-level2`; and French,
+  Spanish, Polish, Czech, Slovak, Slovenian, Croatian, Romanian, Turkish, Greek, Russian, Ukrainian, Lithuanian,
+  Latvian, Estonian, Finnish, Swedish, Danish, Norwegian, Icelandic, Hebrew, Arabic, Albanian, Kazakh, Korean, Thai and
+  Vietnamese by their own. A language SQL Server has no `_100_` collation of (Japanese, Chinese, …) is refused as the
+  context is configured, naming these — so every database an app may run on orders its text alike. One place decides
+  it (`TextCollation`), and a later per-reader order would ask it for another culture.
 
-  On PostgreSQL through `UseRaskPostgres`, a collation that ignores case or accents becomes a *nondeterministic* ICU
-  collation, `rask_text` (`CREATE COLLATION rask_text (PROVIDER = icu, LOCALE = 'hu-HU-u-ks-level2', DETERMINISTIC =
-  false)` — `ks-level2` ignores case, `ks-level1` accents too), which the migration (or `EnsureCreated`) creates before
-  the first table that uses it, and every text column is created with it: `=`, a unique index, `ORDER BY` and `LIKE`
-  (`Contains`, `StartsWith`, `EndsWith`) compare as SQL Server's do. **It needs PostgreSQL 18 or later**: `LIKE` refuses
-  a nondeterministic collation before 18, so on an older server the migration stops at that statement and says so,
-  rather than every search failing later. The collation is made `IF NOT EXISTS` — a database whose collation was made
-  under another locale keeps it until it is dropped. **A text key is binary**: a primary or alternate key column and a
-  foreign key column of text get `COLLATE "C"` instead, so an id compares byte for byte, its index deduplicates, and a
-  foreign key matches its principal by an equality no ICU rule can make ambiguous — ids are generated, never typed in
-  two cases. A trailing space is not padded away as SQL Server pads it (`'ABC' = 'ABC '` is true there, false under
-  `rask_text` and SQLite's `RASK_TEXT`), so a text that ends in one compares differently there. A search that cuts a
-  Hungarian double letter in two (`cs`, `sz`, `gy`, …) differs too: SQL Server's `Hungarian_100` keeps the letter
-  whole, so `Kovács Béla` does not end in `s Béla` there, while SQLite and PostgreSQL find it; `EndsWith("ács Béla")`
-  is the same on all three. A collation that tells case and accents apart
-  (`Hungarian_100_CS_AS`) needs none: `InTextOrder()` orders by the language's ICU collation (`"hu-HU-x-icu"`), as it
-  does through a plain `UseNpgsql`, which every server built with ICU (the official images are) imports.
+  **SQL Server, until the move to PostgreSQL.** A database made before keeps its columns' collations: rebuilding every
+  index of every text column is the migration this avoids. So `UseRaskSqlServer` writes the language's collation into
+  every text `ORDER BY` instead — a column, a value object's text, an expression, a window function's — and leaves a key,
+  a foreign key and a column the model collated itself (`UseCollation`) as they are. It reads the database's default
+  collation once per connection string, in the probe that reads its compatibility level, and writes no `COLLATE` where
+  the default is the language's already (`Hungarian_CI_AS`, `Hungarian_100_CI_AS`, … whatever its version): an index on
+  the column then serves the `ORDER BY`. A pinned `Rask:SqlServer:CompatibilityLevel` asks the server nothing, so there
+  the `COLLATE` is always written. A database Rask creates (`EnsureCreated`, the first `Migrate`) is created in the
+  language's collation unless the model names one. **Equality stays the database's**: `=`, `LIKE` and a unique index
+  compare by its default collation — on the usual `_CI_AS` ones case aside and accents apart, as above, but in that
+  collation's alphabet. **Keys follow the database's default** there too: a key column collated otherwise than the
+  foreign keys to it is refused by SQL Server (error 1757), so they stay as the database makes them until PostgreSQL.
+  SQL Server's Windows collations sort by word — a hyphen or an apostrophe counts only after the letters — so
+  `Kis-Nagy` and `Kisnagy` sit side by side in either order there, while ICU (PostgreSQL, SQLite, memory) puts
+  `Kis-Nagy` first. Inside a `SELECT DISTINCT`, whose `ORDER BY` must repeat the select list, the order is the column's
+  own; a `Distinct()` followed by an `OrderBy` is pushed into a subquery by EF Core and ordered in the language.
+
+  On SQLite every connection Rask opens registers the language's comparison as
+  [`RASK_TEXT`](sqlite.md#text-in-the-app-s-language), every text column but a key is created with it, and `instr` and
+  `LIKE` — what EF writes `Contains`, `StartsWith` and `EndsWith` as — compare the same way. So a test on SQLite finds
+  `Csaba` for `"csaba"`, `Árvíztűrő` for `Contains("árv")`, and a unique index refuses `CSABA` beside `Csaba`. A column
+  given a collation of its own (`UseCollation`) keeps it. **An existing SQLite database** gets the collations through
+  its next migration, which EF Core writes as a rebuild of each table (SQLite cannot alter a column's collation in
+  place) — generate it with `dotnet ef migrations add`, and back the file up first. A Guid id an older build wrote in
+  upper case is not found by its id once keys are binary: lower the column once (`UPDATE "Bins" SET "Id" = lower("Id")`).
+
+  On PostgreSQL through `UseRaskPostgres` the comparison is a *nondeterministic* ICU collation, `rask_text`
+  (`CREATE COLLATION rask_text (PROVIDER = icu, LOCALE = 'hu-u-ks-level2', DETERMINISTIC = false)` — `ks-level2` ignores
+  case, keeps accents), which the migration (or `EnsureCreated`) creates before the first table that uses it, and every
+  text column but a key is created with it: `=`, a unique index, `ORDER BY` and `LIKE` (`Contains`, `StartsWith`,
+  `EndsWith`) compare in the language. **It needs PostgreSQL 18 or later**: `LIKE` refuses a nondeterministic collation
+  before 18, so on an older server the migration stops at that statement and says so. The collation is made
+  `IF NOT EXISTS`, and a database whose `rask_text` was made for **another language** stops the migration with the
+  reason rather than ordering in a language the app does not speak. **A text key is binary**: a primary or alternate key
+  column and a foreign key column of text get `COLLATE "C"`, so an id compares byte for byte, its index deduplicates,
+  and a foreign key matches its principal by an equality no ICU rule can make ambiguous. A trailing space is not padded
+  away as SQL Server pads it (`'ABC' = 'ABC '` is true there, false under `rask_text` and SQLite's `RASK_TEXT`). A
+  search that cuts a Hungarian double letter in two (`cs`, `sz`, `gy`, …) differs too: SQL Server's `Hungarian_100`
+  keeps the letter whole, so `Kovács Béla` does not end in `s Béla` there, while SQLite and PostgreSQL find it;
+  `EndsWith("ács Béla")` is the same on all three. A plain `UseNpgsql` or `UseSqlite`, with nothing of Rask's, leaves
+  every column as the database makes it.
 
   PostgreSQL refuses every substring search by a nondeterministic collation but `LIKE` — `strpos`, `replace`, the
   regular expressions and `ILIKE` fail with *nondeterministic collations are not supported* — and Npgsql writes several
   string members as those. So on a column in `rask_text` (or `rask_search`, `x.Loosely()`'s), `UseRaskPostgres` writes
-  them as below; *the language's collation* is its deterministic ICU one (`"hu-HU-x-icu"`; `"und-x-icu"` for
+  them as below; *the language's collation* is its deterministic ICU one (`"hu-x-icu"`; `"und-x-icu"` for
   `rask_search`). A column given a deterministic collation of its own is left to Npgsql, and so is a plain `UseNpgsql`.
 
-  | On PostgreSQL through `UseRaskPostgres` | written as | compares | vs SQL Server / SQLite (`Hungarian_100_CI_AS`) |
+  | On PostgreSQL through `UseRaskPostgres` | written as | compares | vs SQL Server / SQLite |
   |---|---|---|---|
-  | `Contains` / `StartsWith` / `EndsWith` of a constant or a parameter | Npgsql's `LIKE @p`, the value's `%`, `_` and `\` escaped | by `rask_text`: case aside, accents as the collation says | the same |
+  | `Contains` / `StartsWith` / `EndsWith` of a constant or a parameter | Npgsql's `LIKE @p`, the value's `%`, `_` and `\` escaped | by `rask_text`: case aside, accents apart | the same |
   | the same of another column or an expression | `LIKE '%' \|\| (escaped value COLLATE rask_text) \|\| '%' ESCAPE '\'` — not `strpos`, `left`, `right` | by `rask_text`, `%`/`_` in the value literal | the same |
-  | `IndexOf(string)` / `IndexOf(char)` | `strpos(lower(x COLLATE "hu-HU-x-icu"), lower(v COLLATE "hu-HU-x-icu")) - 1` (no `lower` when the collation tells case apart) | case aside, **accents always counted** | the same for an `_AS` collation; under an `_AI` one SQL Server and SQLite also ignore accents |
-  | `Replace` | `replace(x COLLATE "hu-HU-x-icu", …) COLLATE rask_text` | the exact value, **case counted** | as SQLite; SQL Server's `REPLACE` matches case aside |
-  | `Regex.IsMatch` / `Replace` / `Count`, `EF.Functions.ILike` | Npgsql's, the text `COLLATE "hu-HU-x-icu"` | as .NET's `Regex` and PostgreSQL's `ILIKE` do | PostgreSQL only |
+  | `IndexOf(string)` / `IndexOf(char)` | `strpos(lower(x COLLATE "hu-x-icu"), lower(v COLLATE "hu-x-icu")) - 1` | case aside, accents counted | the same |
+  | `Replace` | `replace(x COLLATE "hu-x-icu", …) COLLATE rask_text` | the exact value, **case counted** | as SQLite; SQL Server's `REPLACE` matches case aside |
+  | `Regex.IsMatch` / `Replace` / `Count`, `EF.Functions.ILike` | Npgsql's, the text `COLLATE "hu-x-icu"` | as .NET's `Regex` and PostgreSQL's `ILIKE` do | PostgreSQL only |
   | `==`, `ToUpper()`/`ToLower()`, `Trim`, `Substring`, `Length`, `OrderBy` | unchanged | by `rask_text` | the same |
 
   A text `Replace` or a regular expression answers is given `rask_text` back, so `x.Name.Replace(a, b) == "KOVÁCS"`
@@ -883,12 +912,17 @@ public sealed class AppModel : IRaskModel
   none.
 
   ```csharp
-  // before — the collation repeated in every query
-  .OrderBy(x => EF.Functions.Collate(x.Name, "Hungarian_100_CI_AS"))
-  // after — named once, in Conventions; the query says what it means
+  // before — the collation named in the model, and asked for in every query
   c.OrderTextBy("Hungarian_100_CI_AS");
   .OrderBy(x => x.Name.InTextOrder())
+  // after — the app's culture says it, once, for everything
+  app.Configure(c => c.Cultures.Add("hu"));          // or AddRask(culture: "hu") on a host wired by hand
+  .OrderBy(x => x.Name)
   ```
+
+  `OrderTextBy` is gone: there is one way to say it, the app's culture. `InTextOrder()` is obsolete — RASK200 says so
+  at each call, and its quick-fix (Fix all included) takes the calls out; until then it still writes the language's
+  collation.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no
@@ -1075,7 +1109,7 @@ Anything else fails the model build, naming the node and the declaration: a meth
 nullable (C# throws on a null, SQL does not — write `??`), arithmetic on a `decimal` (SQLite computes it as a double),
 a `double` or a date joined into text (each database writes it its own way), and a property outside the row
 (`DateTime.Now` would be read once, as the model is built). Text compares as the column's collation does
-([`OrderTextBy`](#app-wide-model-rules-one-iraskmodel)); integer overflow and division by zero are the database's.
+([the app's language](#app-wide-model-rules-one-iraskmodel)); integer overflow and division by zero are the database's.
 
 **`Default(property, value)`** is the database's default: it fills a row written by something other than Rask — a
 script, another app — and the rows a migration finds when it adds the column. **Rask always writes the value the
@@ -1699,8 +1733,8 @@ What counts as an overlap is PostgreSQL's, on all three databases:
   An empty range (`from` = `to`) overlaps nothing.
 - **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key.
 - **A key holding a null conflicts with nothing** — a booking with no room is no room's.
-- **The key compares as the app's text order says**: `c.OrderTextBy("Hungarian_100_CI_AS")` makes `C-1` and `c-1`
-  one chip on every provider, and keeps `árvíz` apart from `arviz`.
+- **The key compares as the app's language says**: its text columns compare case aside, so `C-1` and `c-1` are one
+  chip on every provider, and `árvíz` stays apart from `arviz`.
 - **Only the rows the rule holds count**: its `.Where(…)` (a filtered index's subset — columns compared with
   constants, joined by `&&`), and, for an aggregate that soft deletes, the rows not deleted — a deleted row frees its
   range.
@@ -2006,7 +2040,7 @@ The connection string is `Rask:ConnectionStrings:App` — in production usually 
 included, as `Rask__ConnectionStrings__App` in the environment — and a missing one is an error naming that key.
 
 **Supported servers: PostgreSQL 18 and 19.** 18 is the floor: it is the first whose `LIKE` takes a nondeterministic
-collation, which a case-insensitive [`OrderTextBy`](#app-wide-model-rules-one-iraskmodel) and `x.Loosely()` rely on,
+collation, which [the app's language](#app-wide-model-rules-one-iraskmodel) and `x.Loosely()` rely on,
 so a migration that creates one on an older server stops at that statement and says so. The provider suite runs on the newest 19.x and on
 the newest 18.x on every change that reaches the data stack.
 

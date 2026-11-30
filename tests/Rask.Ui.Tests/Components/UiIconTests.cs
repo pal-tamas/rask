@@ -2,10 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's icon: what each variant writes, how it is sized, the spinner, and the generated tables behind it.
 /// </summary>
-public partial class UiIconTests : global::Rask.Core.RaskMarkup
+public partial class UiIconTests
 {
     private const string Marks = " data-ui-icon data-slot=\"icon\" aria-hidden=\"true\"";
 

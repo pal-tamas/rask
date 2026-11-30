@@ -4,12 +4,13 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     200 static rows + one dynamic counter cell. The headline scenario: most of the
 ///     DOM is unchanged across renders, only one text node mutates. This is what the
 ///     Rask diff codec advertises 1,802× wire-byte reduction on.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class LargePageWithCounter
 {
     public const int LargePageRowCount = 200;

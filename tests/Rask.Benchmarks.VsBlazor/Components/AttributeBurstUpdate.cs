@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     100 sibling rows; a single boolean state bit toggles a <c>data-loaded</c>
 ///     attribute onto every row at once. The diff emits 100 <c>SetAttribute</c>
@@ -12,7 +14,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     case for a future per-payload attribute-name symbol table; the benchmark
 ///     baselines the "before" so the optimisation's impact is measurable.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class AttributeBurstUpdate
 {
     public const int RowCount = 100;

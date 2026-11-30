@@ -2,7 +2,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-public partial class RouteFlattenerTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RouteFlattenerTests
 {
     [Fact]
     public void A_single_level_flattens_to_one_leaf_per_route()

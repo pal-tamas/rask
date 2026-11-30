@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Progress</c>: Flux UI's progress bar — what it announces, and how far the bar goes.
 /// </summary>
-public partial class UiProgressTests : global::Rask.Core.RaskMarkup
+public partial class UiProgressTests
 {
     [Fact]
     public void A_progress_bar_announces_its_value_out_of_a_hundred()

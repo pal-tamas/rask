@@ -1,5 +1,7 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's timeline: the markup each part writes, and what an indicator is drawn as.
 /// </summary>
@@ -7,7 +9,7 @@ namespace Rask.UiTests.Components;
 ///     The track itself — which cell each part sits in, where the lines stop — is the stylesheet's, and is
 ///     held to Flux's by <c>flux parity timeline</c>. These hold the contract the stylesheet reads.
 /// </remarks>
-public partial class UiTimelineTests : global::Rask.Core.RaskMarkup
+public partial class UiTimelineTests
 {
     [Fact]
     public void A_timeline_is_an_ordered_list_aligned_to_the_centre()

@@ -5,9 +5,11 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A model type tells a bound control what its field is (RaskValidation.RegisterFieldShapes), and a text control says
 // the lengths as maxlength and minlength — what a value object declares, told to the browser up front.
-public partial class FieldShapeTests : global::Rask.Core.RaskMarkup
+public partial class FieldShapeTests
 {
     static FieldShapeTests()
     {

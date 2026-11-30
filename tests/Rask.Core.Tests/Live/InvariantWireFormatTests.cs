@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Everything Rask puts on the wire — reconciliation keys, DOM event payloads, field-path indices —
 // is culture-neutral by contract, because the two ends are Rask and the browser rather than Rask and
 // a person. These tests run those paths under a deliberately hostile ambient culture so that a change
@@ -17,7 +19,7 @@ namespace Rask.Core.Tests.Live;
 // The culture lookups are asserted rather than skipped. A skip here would be indistinguishable from a
 // pass, and these are exactly the assertions that must not quietly stop running; the unit gate runs on
 // the server CLR, where ICU is present. A globalization-invariant runtime fails with the message below.
-public partial class InvariantWireFormatTests : global::Rask.Core.RaskMarkup
+public partial class InvariantWireFormatTests
 {
     private static CultureInfo Hostile(string name)
     {

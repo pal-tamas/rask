@@ -4,6 +4,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A table's headings keep their own words when kit components appear ahead of the table.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Live;
 ///     above the table, and the nine headings then showed one another's words — in the right, keyed
 ///     <c>&lt;th&gt;</c>s, in the whole page as well as in a diff.
 /// </remarks>
-public sealed partial class TableHeadingsBesideNewSiblingsTests : global::Rask.Core.RaskMarkup
+public sealed partial class TableHeadingsBesideNewSiblingsTests
 {
     private static readonly string[] Expected = ["h0,h1,h2,h3,h4,h5,h6,h7,h8"];
 
@@ -24,7 +26,7 @@ public sealed partial class TableHeadingsBesideNewSiblingsTests : global::Rask.C
     public void Headings_keep_their_own_words_when_a_text_and_a_button_appear_in_the_toolbar_above(bool keyed, bool plainFirst)
     {
         var chosen = false;
-        var view = new StubComponent(() => HeadingsPage.Chosen(chosen).Keyed(keyed).PlainFirst(plainFirst));
+        var view = new StubComponent(() => Markup.HeadingsPage.Chosen(chosen).Keyed(keyed).PlainFirst(plainFirst));
         var before = Headings(view.RenderAsLiveRoot());
 
         chosen = true;
@@ -46,7 +48,7 @@ public sealed partial class TableHeadingsBesideNewSiblingsTests : global::Rask.C
     public void Headings_keep_their_own_words_when_another_heading_appears_ahead_of_them(bool keyed)
     {
         var chosen = false;
-        var view = new StubComponent(() => HeadingsPage.Chosen(chosen).Keyed(keyed).PlainFirst(true).Extra(true));
+        var view = new StubComponent(() => Markup.HeadingsPage.Chosen(chosen).Keyed(keyed).PlainFirst(true).Extra(true));
         var before = Headings(view.RenderAsLiveRoot());
 
         chosen = true;

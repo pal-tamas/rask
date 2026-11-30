@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Rask.Data;
 using Rask.Hosting.Shared;
 
 namespace Rask.Postgres;
@@ -72,8 +73,8 @@ public static class RaskPostgresDbContextOptionsExtensions
         optionsBuilder.ReplaceService<IMigrationsSqlGenerator, RaskPostgresMigrationsSqlGenerator>();
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(new PostgresFullTextSearchOptionsExtension());
 
-        // The case-insensitive collation OrderTextBy asks for, which the generator above creates before its columns.
-        PostgresTextCollationOptionsExtension.Add(optionsBuilder);
+        // The app's language's case-insensitive collation, which the generator above creates before its columns.
+        PostgresTextCollationOptionsExtension.Add(optionsBuilder, AppLanguage.Of(services));
 
         // What a RaskDbContext configures for itself, said here so it shares one set of EF Core's internal services.
         Rask.Data.RaskDbContext.WithSharedWarnings(optionsBuilder);

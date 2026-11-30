@@ -6,11 +6,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.RowActions</c>: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu — a ghost,
 ///     small ⋯ opening a dropdown at the bottom end — in a cell held at the table's right edge.
 /// </summary>
-public partial class UiRowActionsTests : RaskMarkup
+public partial class UiRowActionsTests
 {
     private static readonly RouteUrl ViewOne = new("/suppliers/1");
     private static readonly RouteUrl EditOne = new("/suppliers/1/edit");

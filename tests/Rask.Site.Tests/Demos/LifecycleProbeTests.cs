@@ -2,7 +2,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-public sealed partial class LifecycleProbeTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class LifecycleProbeTests
 {
     // Regression: the "Trigger re-render" button is a BsButton, which forwards its OnClick down to the
     // native <button>. The handler closes over the probe (appends to its hook log), so firing it re-renders

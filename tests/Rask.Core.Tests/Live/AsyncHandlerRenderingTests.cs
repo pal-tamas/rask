@@ -5,7 +5,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class AsyncHandlerRenderingTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class AsyncHandlerRenderingTests
 {
     private static JsonElement EmptyPayload => JsonDocument.Parse("{}").RootElement;
 

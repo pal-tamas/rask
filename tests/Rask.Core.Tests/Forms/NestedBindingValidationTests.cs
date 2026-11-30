@@ -5,6 +5,8 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Pins that validation — as the value arrives, and per keystroke where a field asks for it — fires for nested-model bindings (e.g.
 // Input.Bind(() => model.Address.Street)) the same way it does for root-model bindings.
 //
@@ -16,7 +18,7 @@ namespace Rask.Core.Tests.Forms;
 // NotifyFieldChanged/ValidateField calls land in a different context than the validators
 // (which self-register into EditContextScope.Current during Render) and Validation.Message
 // (which reads EditContextScope.Current). The pre-walk closes that gap.
-public partial class NestedBindingValidationTests : global::Rask.Core.RaskMarkup
+public partial class NestedBindingValidationTests
 {
     [Fact]
     public async Task An_inline_Validate_on_a_nested_field_fires_on_change()

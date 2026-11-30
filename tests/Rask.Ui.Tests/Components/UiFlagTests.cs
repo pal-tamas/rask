@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's flag: which file a region code draws, what the frame is, and what an unknown code does.
 /// </summary>
-public partial class UiFlagTests : global::Rask.Core.RaskMarkup
+public partial class UiFlagTests
 {
     [Fact]
     public void A_country_is_a_lazy_image_of_its_file_in_a_three_by_two_frame()

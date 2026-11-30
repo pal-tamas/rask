@@ -6,6 +6,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 /// <summary>
 ///     An event reaching its C# handler: <c>Component.TryInvokeHandlerAsync</c>, the entry every WebSocket, HTTP and
 ///     WebAssembly dispatch ends in.
@@ -24,7 +26,7 @@ namespace Rask.Benchmarks;
 ///     </para>
 /// </remarks>
 [MemoryDiagnoser]
-public partial class HandlerDispatchBenchmarks : global::Rask.Core.RaskMarkup
+public partial class HandlerDispatchBenchmarks
 {
     private static readonly JsonElement ClickPayload = JsonDocument.Parse("""{"id":"h0","type":"click"}""").RootElement.Clone();
 

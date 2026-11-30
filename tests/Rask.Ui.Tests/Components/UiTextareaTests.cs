@@ -2,9 +2,11 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux's textarea: its binding, its field, and what <c>Rows</c> and <c>Resize</c> write.</summary>
 /// <remarks>The look is held to fluxui.dev by <c>TextareaParity</c>.</remarks>
-public partial class UiTextareaTests : global::Rask.Core.RaskMarkup
+public partial class UiTextareaTests
 {
     private sealed class Order
     {

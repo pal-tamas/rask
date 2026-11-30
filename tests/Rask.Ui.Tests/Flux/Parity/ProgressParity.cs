@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux UI's <c>components/progress</c> page, example by example.</summary>
 /// <remarks>
 /// Every example on that page sits in a 256px column, which is what makes a bar 256px wide; the column is

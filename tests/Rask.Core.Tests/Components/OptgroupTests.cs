@@ -1,6 +1,8 @@
 namespace Rask.Core.Tests.Components;
 
-public partial class OptgroupTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class OptgroupTests
 {
     [Fact]
     public void Unset_props_render_only_the_open_and_close_tags() =>

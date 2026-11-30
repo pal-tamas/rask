@@ -5,12 +5,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The form an app reported whole-page replies from, as that app writes it: an editor that is a child of its
 ///     page, a fragment of the form and a confirmation, a multiple listbox over a table of rows whose cells are
 ///     unkeyed but for the last, and a button in that cell only while there are two rows.
 /// </summary>
-public partial class ReportedTankFormTests : global::Rask.Core.RaskMarkup
+public partial class ReportedTankFormTests
 {
     private static Page Draw()
     {
@@ -19,7 +21,7 @@ public partial class ReportedTankFormTests : global::Rask.Core.RaskMarkup
         return Page.Render(
             () => Div[
                 Header[Nav[A.Href("/")["Home"]]],
-                Main[H1["Új tartály"], TankEditorShape],
+                Main[H1["Új tartály"], Markup.TankEditorShape],
                 Ui.Toast,
                 Ui.ConfirmLeave.Stay("Nem").Leave("Igen")
             ],

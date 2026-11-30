@@ -7,12 +7,11 @@ using Rask.Generators.Analyzers;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     RASK043. The builder surface is reachable only from inside a component, because its entries are
-///     inherited members — so a test class, a static markup helper or any other non-component reaches
-///     components through the generated factory instead, behind an explicit <c>using static</c>. Without
-///     it the simple name binds to the component TYPE and the compiler says CS0119 / CS0021, which names
-///     neither Rask nor the import. These pin that the analyzer names both, and that it stays quiet
-///     wherever the name really does resolve.
+///     RASK043 / RASK118. Inside a component the entries are inherited members; anywhere else they come from the
+///     project's generated <c>Markup</c> class, behind <c>using static</c> below the namespace line or as
+///     <c>Markup.X</c>. Without it the simple name binds to the component TYPE and the compiler says CS0119 /
+///     CS0021 / CS0120, which names neither Rask nor the import. These pin that the analyzer names it, and that
+///     it stays quiet wherever the name really does resolve.
 /// </summary>
 public class FactoryNotImportedAnalyzerTests
 {
@@ -50,7 +49,7 @@ public class FactoryNotImportedAnalyzerTests
         Assert.Equal("RASK043", d.Id);
         Assert.Contains("'Card'", d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("Demo.Parts", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("Rask.Core.RaskMarkup", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'using static Rask.Markup;' below the file's 'namespace' line", d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("CS0119", d.GetMessage(), StringComparison.Ordinal);
     }
 
@@ -70,18 +69,26 @@ public class FactoryNotImportedAnalyzerTests
             }
             """)).Id);
 
-    // The fix, and the reason the two-tier surface works at all: a factory is a METHOD, so C#'s
-    // invocable-member rule lets it share its component's name where an entry property cannot.
+    // The fix: the project's Markup class, imported below the namespace line, where it wins over the type a using at
+    // the top of the file brought in. Hand-written here, since this test drives the ANALYZER, not the emission.
     [Fact]
-    public async Task Becoming_a_markup_host_silences_it() =>
-        // The one fix left. The `using static …Generated;` that used to be the other went with the factory.
+    public async Task Importing_the_markup_class_below_the_namespace_line_silences_it() =>
         Assert.Empty(await Diagnostics("""
             using Demo.Ui;
 
             namespace Demo
             {
-                [Rask.Core.RaskMarkup]
-                public static partial class Parts
+                public static class Markup
+                {
+                    public static Card Card => new();
+                }
+            }
+
+            namespace Demo.Pages
+            {
+                using static Demo.Markup;
+
+                public static class Parts
                 {
                     public static object Build() => Card;
                 }
@@ -152,13 +159,12 @@ public class FactoryNotImportedAnalyzerTests
 
         var d = Assert.Single(await Diagnostics("using Rask.Core.Components;\n" + body));
         Assert.Equal("RASK043", d.Id);
-        Assert.Contains("Rask.Core.RaskMarkup", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("using static Rask.Markup;", d.GetMessage(), StringComparison.Ordinal);
 
-        // …and the fix it names actually silences it. There is one fix now: be a markup host. The
-        // `using static …Generated;` that used to be the third option went with the factory.
+        // …and the import it names actually silences it.
         Assert.Empty(await Diagnostics(
             "using Rask.Core.Components;\n"
-            + body.Replace("internal static class Parts", "[Rask.Core.RaskMarkup] internal static partial class Parts")));
+            + body.Replace("namespace Demo\n{\n", "namespace Demo\n{\n    using static Rask.Markup;\n\n")));
     }
 
     // #1306: a mail body built in a job. The receipt is a real component with a step, and the builder
@@ -198,18 +204,39 @@ public class FactoryNotImportedAnalyzerTests
         Assert.Equal("RASK118", d.Id);
         Assert.Contains("'OrderReceipt.OrderId'", d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("'Shop.ReceiptMailer'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'[Rask.Core.RaskMarkup]'", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'Markup.OrderReceipt.OrderId(…)'", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'using static Shop.Markup;'", d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains(compiler, c => c.Id == "CS0120");
     }
 
     [Fact]
-    public async Task The_markup_attribute_silences_RASK118_and_the_chain_compiles()
+    public async Task Starting_the_chain_from_markup_silences_RASK118_and_the_chain_compiles()
     {
         const string mailer = """
             namespace Shop
             {
-                [Rask.Core.RaskMarkup]
-                public sealed partial class ReceiptMailer
+                public sealed class ReceiptMailer
+                {
+                    public object Body() => Markup.OrderReceipt.OrderId(42);
+                }
+            }
+            """;
+
+        var (analyzer, compiler) = await SurfaceDiagnostics(mailer);
+
+        Assert.Empty(analyzer);
+        Assert.Empty(compiler);
+    }
+
+    [Fact]
+    public async Task The_import_below_the_namespace_line_of_another_namespace_makes_the_bare_chain_compile()
+    {
+        const string mailer = """
+            namespace Shop.Mail
+            {
+                using static Shop.Markup;
+
+                public sealed class ReceiptMailer
                 {
                     public object Body() => OrderReceipt.OrderId(42);
                 }
@@ -220,6 +247,27 @@ public class FactoryNotImportedAnalyzerTests
 
         Assert.Empty(analyzer);
         Assert.Empty(compiler);
+    }
+
+    [Fact]
+    public async Task The_same_import_above_the_namespace_line_loses_to_the_component_type()
+    {
+        const string mailer = """
+            using static Shop.Markup;
+
+            namespace Shop.Mail
+            {
+                public sealed class ReceiptMailer
+                {
+                    public object Body() => OrderReceipt.OrderId(42);
+                }
+            }
+            """;
+
+        var (analyzer, compiler) = await SurfaceDiagnostics(mailer);
+
+        Assert.Equal("RASK118", Assert.Single(analyzer).Id);
+        Assert.Contains(compiler, c => c.Id == "CS0120");
     }
 
     [Fact]
@@ -264,8 +312,9 @@ public class FactoryNotImportedAnalyzerTests
     private static async Task<(ImmutableArray<Diagnostic> Analyzer, ImmutableArray<Diagnostic> Compiler)>
         SurfaceDiagnostics(string source)
     {
+        // Named after the root namespace the sources declare, so the generator writes `Shop.Markup` for them.
         var compilation = GeneratorDriverFixture.WithBuilderSurface(CSharpCompilation.Create(
-            "TestAssembly",
+            "Shop",
             new[]
             {
                 CSharpSyntaxTree.ParseText(Receipt, new CSharpParseOptions(LanguageVersion.Latest)),

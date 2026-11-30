@@ -1,10 +1,12 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The layout pieces taken from Flux UI: the separator, the spacer, the sidebar and its toggle, the navigation
 ///     list, and the type scale.
 /// </summary>
-public partial class UiFluxLayoutTests : global::Rask.Core.RaskMarkup
+public partial class UiFluxLayoutTests
 {
     // ---- spacer ---------------------------------------------------------------------------------
 

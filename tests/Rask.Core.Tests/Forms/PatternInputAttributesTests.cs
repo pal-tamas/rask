@@ -3,8 +3,10 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A bound text input is told its field's regular expression as its `pattern`, where the browser reads it as .NET does.
-public partial class PatternInputAttributesTests : global::Rask.Core.RaskMarkup
+public partial class PatternInputAttributesTests
 {
     static PatternInputAttributesTests()
     {

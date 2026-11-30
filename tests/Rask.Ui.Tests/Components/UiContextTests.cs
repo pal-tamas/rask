@@ -3,6 +3,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A menu opened by a right-click on an area: <c>Ui.Context[area, Ui.Menu[…]]</c>, Flux UI's
 ///     <c>flux:context</c>.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     so what C# owns, and what is pinned here, is the markup that hook looks for, where the menu sits against
 ///     the pointer, and the menu itself, which is the same <see cref="UiMenu" /> a dropdown opens.
 /// </remarks>
-public partial class UiContextTests : global::Rask.Core.RaskMarkup
+public partial class UiContextTests
 {
     private static global::Rask.Core.Component Menu() =>
         Ui.Context[

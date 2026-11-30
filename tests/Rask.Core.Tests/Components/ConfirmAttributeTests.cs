@@ -4,11 +4,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     <c>.Confirm("…")</c> — Livewire's <c>wire:confirm</c> — as the attributes the runtime reads before a click or a
 ///     submit leaves the browser (rask-confirm.ts; the dialogs themselves are <c>ConfirmClientTests</c>).
 /// </summary>
-public partial class ConfirmAttributeTests : global::Rask.Core.RaskMarkup
+public partial class ConfirmAttributeTests
 {
     [Fact]
     public void A_question_renders_as_data_rask_confirm()

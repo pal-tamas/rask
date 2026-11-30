@@ -4,6 +4,8 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
+using static Rask.FluentValidationTests.Markup;
+
 // Discovery, end to end. Nothing below calls RaskValidators.Register: the validators are declared as
 // ordinary AbstractValidator<T> classes, the generator finds them at compile time and emits the
 // registration, and the form asks for the validator of its model type and gets one.
@@ -11,7 +13,7 @@ namespace Rask.FluentValidationTests;
 // Each model here is used by this file ALONE. Sharing one with the manual-registration suite would let
 // that suite's Register call decide what these tests see, and they would then pass without the
 // generator having done anything at all.
-public partial class GeneratedRegistrationTests : global::Rask.Core.RaskMarkup
+public partial class GeneratedRegistrationTests
 {
     [Fact]
     public async Task Declaring_a_validator_is_the_whole_registration()

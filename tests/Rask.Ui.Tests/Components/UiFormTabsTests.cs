@@ -6,11 +6,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A long form's tabs: each counts the invalid fields it holds in a red badge, and a refused save opens the
 ///     first tab holding one.
 /// </summary>
-public partial class UiFormTabsTests : global::Rask.Core.RaskMarkup
+public partial class UiFormTabsTests
 {
     private const string Required = "Required.";
 

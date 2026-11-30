@@ -5,12 +5,14 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.TableColumn.For&lt;TRow&gt;(r =&gt; r.X)</c> and <c>Ui.TableCell.For(() =&gt; row.X)</c>: a heading named by
 ///     the member's <c>[Display]</c>, a cell written for the reader by its <c>[DisplayFormat]</c> or its shape, numbers at
 ///     the end, and a <c>[ScaffoldColumn(false)]</c> member drawn nowhere.
 /// </summary>
-public partial class UiTableForTests : global::Rask.Core.RaskMarkup
+public partial class UiTableForTests
 {
     static UiTableForTests() =>
         RaskValidation.RegisterFieldShapes(typeof(TankRow), static name => name switch

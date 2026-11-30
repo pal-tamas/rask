@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-public partial class RenderSkipTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RenderSkipTests
 {
     [Fact]
     public void Rendering_twice_with_unchanged_props_runs_only_once()

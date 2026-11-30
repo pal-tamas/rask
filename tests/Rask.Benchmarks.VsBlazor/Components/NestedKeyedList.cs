@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Nested keyed lists — an outer keyed list of "card" elements, each containing
 ///     an inner keyed list of rows. Reordering two outer cards must NOT cascade into
@@ -12,7 +14,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     Validates that keyed matching composes through nesting — same scenario class
 ///     a typical data table (rows of expandable groups) renders into.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class NestedKeyedList
 {
     public const int OuterCardCount = 20;

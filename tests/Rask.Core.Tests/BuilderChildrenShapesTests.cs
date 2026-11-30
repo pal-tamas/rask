@@ -1,5 +1,7 @@
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // The catalogue of every shape a children list can take, and which indexer overload serves it.
 //
 // The first group is what already worked and must keep working: [OverloadResolutionPriority] on the
@@ -18,7 +20,7 @@ internal sealed partial class CatalogBadge : Component
     protected override Component? Render() => Em[Label ?? ""];
 }
 
-public partial class BuilderChildrenShapesTests : RaskMarkup
+public partial class BuilderChildrenShapesTests
 {
     // ---- Group 1: shapes that already bound, pinned against overload drift -------------------
 
@@ -89,13 +91,13 @@ public partial class BuilderChildrenShapesTests : RaskMarkup
     public void A_projection_of_chains_ending_at_a_STEP_is_accepted() =>
         Assert.Equal(
             "<div><em data-rask-key=\"a\">a</em><em data-rask-key=\"b\">b</em></div>",
-            Div[new[] { "a", "b" }.Select(s => CatalogBadge.Key(s).Label(s))].ToHtml());
+            Div[new[] { "a", "b" }.Select(s => Markup.CatalogBadge.Key(s).Label(s))].ToHtml());
 
     [Fact]
     public void Literals_and_a_projection_MIXED_in_one_list() =>
         Assert.Equal(
             "<div>Showing <em data-rask-key=\"a\">a</em><em data-rask-key=\"b\">b</em> of 2</div>",
-            Div["Showing ", new[] { "a", "b" }.Select(s => CatalogBadge.Key(s).Label(s)), " of ", 2].ToHtml());
+            Div["Showing ", new[] { "a", "b" }.Select(s => Markup.CatalogBadge.Key(s).Label(s)), " of ", 2].ToHtml());
 
     [Fact]
     public void A_mixed_list_longer_than_its_first_buffer_keeps_every_child_in_order()
@@ -115,7 +117,7 @@ public partial class BuilderChildrenShapesTests : RaskMarkup
         IEnumerable<Component?> tail = [Span["t"]];
 
         Assert.Equal("<div><span>h</span><em data-rask-key=\"x\">x</em><span>t</span></div>",
-            Div[head, new[] { "x" }.Select(s => CatalogBadge.Key(s).Label(s)), tail].ToHtml());
+            Div[head, new[] { "x" }.Select(s => Markup.CatalogBadge.Key(s).Label(s)), tail].ToHtml());
     }
 
     [Fact]
@@ -125,7 +127,7 @@ public partial class BuilderChildrenShapesTests : RaskMarkup
 
         Assert.Equal(
             "<div><em data-rask-key=\"a\">a</em><em data-rask-key=\"b\">b</em><em data-rask-key=\"c\">c</em></div>",
-            Div[groups.Select(g => g.Select(s => CatalogBadge.Key(s).Label(s)))].ToHtml());
+            Div[groups.Select(g => g.Select(s => Markup.CatalogBadge.Key(s).Label(s)))].ToHtml());
     }
 
     [Fact]
@@ -145,7 +147,7 @@ public partial class BuilderChildrenShapesTests : RaskMarkup
 
         Assert.Equal(
             "<div><em data-rask-key=\"a\">a</em></div>",
-            Div[absent, new[] { "a" }.Select(s => CatalogBadge.Key(s).Label(s))].ToHtml());
+            Div[absent, new[] { "a" }.Select(s => Markup.CatalogBadge.Key(s).Label(s))].ToHtml());
     }
 
     // The compile error the loose overload gives away: an element that cannot be a child is no longer

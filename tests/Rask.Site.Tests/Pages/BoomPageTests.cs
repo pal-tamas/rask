@@ -7,9 +7,11 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
+using static Rask.Site.Markup;
+
 // The error-boundary demos (folded into the Composition guide from their former standalone page): a
 // handler-throw boundary, a render-throw boundary, and nested boundaries.
-public sealed partial class BoomPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class BoomPageTests
 {
     [Fact]
     public void The_demos_at_rest_emit_their_host_divs()

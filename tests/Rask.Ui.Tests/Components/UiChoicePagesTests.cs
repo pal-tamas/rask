@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>.Choices((typed, page) =&gt; …)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c> (#1354): a searched source that pages
 ///     as the list scrolls — Eszaf's product picker over every product, where the one-list search showed its first twenty and
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     once typing has paused. The wheel and the keys are walked in a browser (<c>PagedChoicesScrollTests</c>).
 /// </remarks>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiChoicePagesTests : global::Rask.Core.RaskMarkup
+public partial class UiChoicePagesTests
 {
     private const string Box = "[data-rask-list-window]";
 

@@ -47,12 +47,9 @@ public sealed partial class ComponentFactoryGenerator
         description: "A generator cannot add members to a type in a referenced assembly, so the entry for each "
                      + "component that is not Rask.Core's is injected into every type that might name one — every "
                      + "component of yours, and every markup host (a test class, a fixture, a factory of demo "
-                     + "components, marked by deriving from 'RaskMarkup' or by the '[RaskMarkup]' attribute). That "
-                     + "needs somewhere to inject it, and only a 'partial' class has one. For a host that DERIVES "
-                     + "from 'RaskMarkup', Rask.Core's own entries are unaffected — those are inherited and need "
-                     + "nothing injected — so all that is lost is naming a non-framework component unqualified. An "
-                     + "'[RaskMarkup]' host has no such fallback: the generated partial is where its base or its "
-                     + "framework entries would have come from, so without 'partial' it gets no surface at all.",
+                     + "components inside Rask). That needs somewhere to inject it, and only a 'partial' class has "
+                     + "one. Rask.Core's own entries are unaffected — those are inherited and need nothing injected "
+                     + "— so all that is lost is naming a non-framework component unqualified.",
         helpLinkUri: DiagnosticHelp.Link("RASK036"));
 
     private static readonly DiagnosticDescriptor Rask040 = new(
@@ -162,14 +159,11 @@ public sealed partial class ComponentFactoryGenerator
         return false;
     }
 
-    // What a non-partial host loses, which is not the same for every host: an inheriting one still has
-    // the framework tags and loses only the injected half, while an attributed one that cannot inherit
-    // loses the entire surface — including the base the generated partial would have given it.
+    // What a non-partial host loses: it still inherits the framework tags, and loses only the injected half.
     private static string Rask036Loses(Delivery delivery) =>
         delivery == Delivery.Inherited
             ? "the chain entries for this project's and its referenced libraries' components"
-            : "every chain entry — the framework tags as well as this project's and its referenced "
-              + "libraries' components";
+            : "every chain entry";
 
     private static void ReportPropertyDiagnostics(
         SourceProductionContext spc, ImmutableArray<Candidate> candidates)

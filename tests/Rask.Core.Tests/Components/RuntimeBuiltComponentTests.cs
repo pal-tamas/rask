@@ -1,10 +1,12 @@
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // A component the app builds itself — a runtime-chosen type, a plugin, code compiled in the browser — never
 // passes through a chain entry, which is what registers a child and starts its lifecycle. It used to render
 // with no lifecycle at all, silently, unless wrapped in a `Mount` component nobody knew to reach for. The walk
 // adopts it now: put the instance in the tree and it behaves like any other child.
-public sealed partial class RuntimeBuiltComponentTests : global::Rask.Core.RaskMarkup
+public sealed partial class RuntimeBuiltComponentTests
 {
     private sealed class Loader : Component
     {

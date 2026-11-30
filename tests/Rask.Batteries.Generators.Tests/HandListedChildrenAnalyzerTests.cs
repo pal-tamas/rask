@@ -37,12 +37,12 @@ public class HandListedChildrenAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("RASK193", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("'Rack.Pistols' holds its 'Pistol' children by hand — declare 'public partial HasMany<Pistol> Pistols { get; }'",
+        Assert.Contains("'Rack.Pistols' holds its 'Pistol' children by hand — declare 'public HasMany<Pistol> Pistols { get; } = [];'",
             diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("public HasMany<Pistol> Pistols { get; } = new();")]
+    [InlineData("public HasMany<Pistol> Pistols { get; } = [];")]
     [InlineData("private readonly List<Gallery> _galleries = []; public IReadOnlyList<Gallery> Galleries => _galleries;")]
     [InlineData("public IReadOnlyList<Pistol> Pistols { get; } = [];")]
     [InlineData("public ReadOnlyCollection<Pistol> Pistols { get; } = new([]);")]

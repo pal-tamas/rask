@@ -5,7 +5,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LiveRenderContextEditContextTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LiveRenderContextEditContextTests
 {
     [Fact]
     public void The_same_model_gets_the_cached_edit_context()

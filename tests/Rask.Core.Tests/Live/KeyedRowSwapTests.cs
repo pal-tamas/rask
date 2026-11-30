@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Eszaf, nightly .425: keyed rows whose buttons swap a row with the one before it. Clicking the second row's
 // button left the page showing the old order, or the old row's text under the new handlers, so the next click
 // acted on the wrong row. Every render here is diffed and the ops are REPLAYED onto the page the browser holds,
@@ -11,7 +13,7 @@ namespace Rask.Core.Tests.Live;
 //
 // Rows written straight under the <table> were the ones that broke: the browser's parser puts them in a <tbody>
 // the frames did not have, so every path through the table was one level off and the move found no row to move.
-public partial class KeyedRowSwapTests : global::Rask.Core.RaskMarkup
+public partial class KeyedRowSwapTests
 {
     [Theory]
     [InlineData(false)]

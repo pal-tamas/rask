@@ -6,12 +6,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     A language alone writes its values as its main country does (#1305): <c>"en"</c> names no currency, and a page
 ///     configured with it wrote <c>{price:C}</c> as <c>¤19.99</c>.
 /// </summary>
 [Collection(CultureCollection.Name)]
-public partial class FormattingCultureTests : global::Rask.Core.RaskMarkup, IDisposable
+public partial class FormattingCultureTests : IDisposable
 {
     public FormattingCultureTests() => RaskCulture.IsEnabled = true;
 

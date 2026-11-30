@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A kit control that writes through a handler of its own — a thumb, a cell, the hidden field a picker's runtime
 ///     fills, a held list's field, the editor's engine — takes nothing while it is drawn disabled (#1272), and a
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Live;
 ///     written by hand: nothing is written, and <c>Rask.Forms</c> says so once, naming the control, never the value.
 /// </summary>
 [Collection(ChoiceOffersCollection.Name)]
-public sealed partial class DisabledKitWritesTests : global::Rask.Core.RaskMarkup
+public sealed partial class DisabledKitWritesTests
 {
     private const string HeldField = "[data-rask-list] > input[type=\"hidden\"][data-rask-on-change]";
 

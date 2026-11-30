@@ -6,11 +6,13 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A rule the store owns — a unique index, a range that must not overlap — is asked as a field is committed
 // and again on submit, with no step on the field and none on the form. The store here is a fake each trip
 // carries, so every test owns its own. The collection is the one that owns the process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
-public partial class StoreRuleTests : global::Rask.Core.RaskMarkup
+public partial class StoreRuleTests
 {
     private const string Taken = "Ilyen néven már létezik viszonylat.";
     private const string Booked = "This driver is already booked then.";

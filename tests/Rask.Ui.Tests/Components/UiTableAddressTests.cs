@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list of suppliers sorted by either column, two to a page, kept in its address.</summary>
 [Route("/ui-table-address/suppliers")]
 public sealed partial class AddressedSuppliersPage(RouteState route) : Component
@@ -124,7 +126,7 @@ internal static class AddressedSuppliers
 ///     <c>Ui.Table.SortIn(…).PageIn(…).Empty(…)</c>: a list page's sort and page kept in the address, the step back past
 ///     its end, and its two empty rows.
 /// </summary>
-public sealed partial class UiTableAddressTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiTableAddressTests
 {
     // The rows each test starts from: five, so three pages of two.
     public UiTableAddressTests()

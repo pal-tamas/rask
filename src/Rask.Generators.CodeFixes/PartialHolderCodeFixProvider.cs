@@ -10,9 +10,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK194 where what stands in the way is the class: `public partial HasMany<Chip> Chips { get; }` or
-// `public partial BelongsTo<Vehicle>? Vehicle { get; }` in a class that is not partial — the generated half cannot join
-// it — makes the class, and each type it is nested in, partial. Offered only when a type around the property is not
+// Quick-fix for RASK194 where what stands in the way is the class: `public partial BelongsTo<Vehicle>? Vehicle { get; }`
+// in a class that is not partial — the generated half cannot join it — makes the class, and each type it is nested in,
+// partial. Offered only when a type around the property is not
 // partial; the refusal's other reasons (a setter, a static property, a target that is no aggregate) are the author's
 // to settle. Fix all makes each class partial once, however many of its properties were refused.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(PartialHolderCodeFixProvider))]

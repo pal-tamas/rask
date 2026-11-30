@@ -2,12 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A model with nothing in it but the app's text order, for a question asked of the database itself.</summary>
-public sealed class TrailingSpaceDbContext(DbContextOptions<TrailingSpaceDbContext> options) : DbContext(options)
-{
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-}
+/// <summary>A model with nothing in it — the app's text order is its language's — for a question asked of the database itself.</summary>
+public sealed class TrailingSpaceDbContext(DbContextOptions<TrailingSpaceDbContext> options) : DbContext(options);
 
 /// <summary>
 ///     Whether <c>'ABC' = 'abc '</c> under the app's text order: SQL Server pads the shorter text with spaces before it

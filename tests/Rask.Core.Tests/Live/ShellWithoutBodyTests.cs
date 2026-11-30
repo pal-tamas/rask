@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // #1234. A Shell override that places `body` straight into Html, without a Body element, used to render a
 // page that painted and was dead: the runtime <script> is written at </body>, and the session id the
 // runtime connects with is stamped on <body>, so with no body neither was written and nothing said so.
@@ -13,7 +15,7 @@ namespace Rask.Core.Tests.Live;
 // In the ConsoleRedirect collection because these tests swap the process-wide diagnostics sink. The head is
 // not asserted: scoped assets other test classes register land in it.
 [Collection("ConsoleRedirect")]
-public partial class ShellWithoutBodyTests : global::Rask.Core.RaskMarkup
+public partial class ShellWithoutBodyTests
 {
     private const string ScriptHtml = "<script src=\"/rask/rask.js\"></script>";
 

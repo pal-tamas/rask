@@ -3,8 +3,10 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux's <c>indicator="checkbox"</c>: a listbox whose rows carry a checkbox in place of the checkmark.</summary>
-public partial class UiSelectIndicatorTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectIndicatorTests
 {
     private ICollection<string> _picked = ["Design services"];
 

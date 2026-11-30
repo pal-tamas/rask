@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Handler ids are assigned per (rendering component, local slot) and stick for that component's
 // lifetime. The invariant every test here defends: WHAT ONE COMPONENT RENDERS CANNOT RENUMBER
 // ANOTHER'S HANDLERS. Before this, ids came from a single per-render counter reset to 0 each frame,
@@ -14,7 +16,7 @@ namespace Rask.Core.Tests.Live;
 //
 // Each case asserts the id AND that dispatch still lands on the right delegate, because a stable id
 // that resolves to the wrong handler is worse than an unstable one.
-public partial class StableHandlerIdTests : global::Rask.Core.RaskMarkup
+public partial class StableHandlerIdTests
 {
     private static JsonElement EmptyPayload => JsonDocument.Parse("{}").RootElement;
 

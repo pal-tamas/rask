@@ -6,7 +6,9 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-public partial class RaskFileDispatchTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RaskFileDispatchTests
 {
     [Fact]
     public async Task A_sync_files_handler_receives_the_decoded_files_and_releases_them()

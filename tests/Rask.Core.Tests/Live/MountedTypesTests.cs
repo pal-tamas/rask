@@ -6,6 +6,8 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Regression coverage for <see cref="LiveRenderContext.MountedTypes" />. The set must
 ///     record every user-component type observed during a render walk, regardless of whether
@@ -13,7 +15,7 @@ namespace Rask.Core.Tests.Live;
 ///     this set; before it was unconditional, JS-only components silently dropped out.
 /// </summary>
 [Collection("ScopedAssets")]
-public partial class MountedTypesTests : global::Rask.Core.RaskMarkup
+public partial class MountedTypesTests
 {
     public MountedTypesTests() => ScopedAssetRegistry.InvalidateAll();
 

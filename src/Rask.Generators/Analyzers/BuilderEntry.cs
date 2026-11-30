@@ -25,9 +25,9 @@ internal static class BuilderEntry
 {
     private const string RaskMarkupFullName = "Rask.Core.RaskMarkup";
 
-    private const string HtmlFullName = "Rask.Markup";
-
-    private const string RaskMarkupAttributeFullName = "Rask.Core.RaskMarkupAttribute";
+    // The class that carries the entries for `using static`: Rask.Core's own `Rask.Markup` (the framework tags) and the
+    // `<Root>.Markup` the generator writes into every project (everything that project can build).
+    private const string MarkupClassName = "Markup";
 
     private const string SkipFactoryFullName = "Rask.Core.SkipFactoryAttribute";
 
@@ -82,17 +82,8 @@ internal static class BuilderEntry
     /// </summary>
     public static bool IsEntryHost(ITypeSymbol? type, INamedTypeSymbol component)
     {
-        // The attribute form, for a type that cannot spend its base slot: when the generator could not
-        // give it `RaskMarkup` as a base it injected the framework entries as members instead, so nothing
-        // in the base chain says this is a host. The attribute is the only trace, and it is a direct one —
-        // read off this type, never inherited, exactly as the generator reads it.
-        if (type is INamedTypeSymbol named && HasMarkupAttribute(named))
-        {
-            return true;
-        }
-
-        // Rask.Markup carries the framework's entries again, for `using static` and the qualified `Markup.Div`.
-        if (string.Equals(type?.ToDisplayString(), HtmlFullName, StringComparison.Ordinal))
+        // A Markup class carries the entries again, for `using static` and the qualified `Markup.Div`.
+        if (IsMarkupClass(type))
         {
             return true;
         }
@@ -109,9 +100,13 @@ internal static class BuilderEntry
         return false;
     }
 
-    private static bool HasMarkupAttribute(INamedTypeSymbol type) =>
-        type.GetAttributes().Any(static attribute => string.Equals(
-            attribute.AttributeClass?.ToDisplayString(), RaskMarkupAttributeFullName, StringComparison.Ordinal));
+    /// <summary>
+    ///     Whether <paramref name="type" /> is a <c>Markup</c> class — <c>Rask.Markup</c>, or the one a project's
+    ///     generator writes into its root namespace. Recognised by shape (a static class of that name), as the
+    ///     entries themselves are, so an analyzer needs no list of every project's root namespace.
+    /// </summary>
+    public static bool IsMarkupClass(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { IsStatic: true, Name: MarkupClassName, ContainingType: null };
 
     /// <summary>
     ///     Whether <paramref name="method" /> is a step on the markup chain.

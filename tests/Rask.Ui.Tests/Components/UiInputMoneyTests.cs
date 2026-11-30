@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>mask:dynamic="$money($input)"</c>: an amount shown in groups of three, and read back with the
 ///     same marks whatever the reader's language says a comma is.
 /// </summary>
 /// <remarks>The grouping as it is typed is the runtime's (<c>maskMoney</c>, <c>RuntimeHookShapingTests</c>).</remarks>
-public partial class UiInputMoneyTests : global::Rask.Core.RaskMarkup
+public partial class UiInputMoneyTests
 {
     private sealed class Invoice
     {

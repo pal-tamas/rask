@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     One component's examples, in the order and under the section ids Flux UI's docs page gives them.
 /// </summary>
@@ -22,7 +24,7 @@ namespace Rask.UiTests.Flux;
 ///     stylesheet. Arrange an example with <see cref="Row" />, <see cref="Stack" /> or an inline style.
 ///     </para>
 /// </remarks>
-public abstract partial class FluxParity : global::Rask.Core.RaskMarkup
+public abstract partial class FluxParity
 {
     /// <summary>The page's slug on fluxui.dev: <c>button</c> for <c>/components/button</c>.</summary>
     public abstract string Page { get; }

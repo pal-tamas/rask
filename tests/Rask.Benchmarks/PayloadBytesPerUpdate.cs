@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Headline metric for the Rask perf pass: bytes shipped per StateHasChanged.
 //
 // Today Rask ships the whole rendered body (via LivePayload.BuildPayloadUtf8WithRoot)
@@ -25,7 +27,7 @@ namespace Rask.Benchmarks;
 // makes BenchmarkDotNet show the wire size as the benchmark's "Mean" column equivalent
 // — the metric we're optimizing for.
 [MemoryDiagnoser]
-public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
+public partial class PayloadBytesPerUpdate
 {
     private const string SessionId = "session-bench";
 

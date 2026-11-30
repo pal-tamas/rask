@@ -1804,7 +1804,7 @@ Ui.Select.Bind(() => model.PartnerId).Placeholder("Choose a partner...").Search(
 
 **Rows of another table** — a company, a driver, a vehicle — are `.Choices(…)` rather than options (the owner's
 addition, not Flux's). Hand it `Ui.Choice<T>` rows in any order and the select is the picker both apps used to write:
-a listbox with a search field, the rows in the **reader's** alphabet (`TextOrder.Current` — in Hungarian `Á` stands
+a listbox with a search field, the rows in the **app's** alphabet (`TextOrder.App`, as its database orders them — in Hungarian `Á` stands
 with `A`, `Cs` after `Cu`, `Dzs` after `Dz`), a row's detail as the muted line under its words that a search finds
 too, and "Choose..." from the catalog ("Válasszon…" in Hungarian). Whether it can be cleared is the bound member's to
 say: `int?` or `string?` that the model does not require gets the cross, `int` and a required member never do, and a

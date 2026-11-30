@@ -5,6 +5,8 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A typed date or time picker left with parts that make no value: half filled it says "enter a valid
 ///     date" under the field and the save is refused, where the stored value used to be saved in its place;
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     The parts are the browser's (<c>rask-segments.ts</c>): what reaches the page is the one hidden field's
 ///     <c>change</c>, with an empty value, and <c>bad</c> beside it when the parts were left half filled.
 /// </remarks>
-public partial class UiPickerUnreadTests : global::Rask.Core.RaskMarkup
+public partial class UiPickerUnreadTests
 {
     private const string Whole = "[data-rask-segments] input[type=\"hidden\"]";
     private const string HalfDate = """{"type":"change","value":"","bad":"date"}""";

@@ -3,9 +3,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A <tr> written straight under a <table> is put in a <tbody> by the browser's parser. The markup stays as it was
 // written; the frames count the body the page will hold, so a path through the table names a node that is there.
-public partial class ImpliedTableBodyTests : global::Rask.Core.RaskMarkup
+public partial class ImpliedTableBodyTests
 {
     [Fact]
     public void Rows_straight_under_a_table_are_framed_in_a_body_the_markup_does_not_write()

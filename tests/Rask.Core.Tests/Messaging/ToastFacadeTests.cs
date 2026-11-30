@@ -6,9 +6,11 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Messaging;
 
-public partial class ToastFacadeTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ToastFacadeTests
 {
-    private static new Func<Component> Outlet() =>
+    private static Func<Component> Outlet() =>
         () => ToastOutlet.Template((msgs, _) =>
             Div[msgs.Select(m => (Component)Span.Key(m.Id.ToString())[$"{m.Title}: {m.Message} ({m.Action?.Label})"])]);
 

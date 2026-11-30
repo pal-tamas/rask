@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LiveRenderContextTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LiveRenderContextTests
 {
     [Fact]
     public void The_current_context_is_null_outside_of_begin() => Assert.Null(LiveRenderContext.Current);

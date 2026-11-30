@@ -3,11 +3,13 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DayAndTime</c> holds a moment in UTC and shows and takes it on the clocks of <c>Clock.Zone</c>: over a
 ///     <c>DateTime</c>, and over an app's <see cref="Moment" /> record made through its generated <c>TryCreate</c>.
 /// </summary>
-public sealed partial class UiDayAndTimeZoneTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDayAndTimeZoneTests
 {
     private const string Day = "#at [data-rask-segments] input[type=\"hidden\"]";
     private const string Time = "[data-ui-time-picker] [data-rask-segments] input[type=\"hidden\"]";

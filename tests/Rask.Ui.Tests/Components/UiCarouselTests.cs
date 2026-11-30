@@ -2,10 +2,12 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's carousel: the markup a browser scrolls and the runtime's carousel hook reads, and what each prop writes on it.
 /// </summary>
-public partial class UiCarouselTests : global::Rask.Core.RaskMarkup
+public partial class UiCarouselTests
 {
     [Fact]
     public void A_carousel_is_a_labelled_group_around_a_snapping_track_of_numbered_slides()

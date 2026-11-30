@@ -15,13 +15,10 @@ public sealed class Driver
     public string Plate { get; set; } = "";
 }
 
-/// <summary>A model that names how text compares, as an app whose production database is SQL Server does.</summary>
+/// <summary>A model of an app whose language is Hungarian: nothing in it says how text compares.</summary>
 public sealed class HungarianContext(DbContextOptions<HungarianContext> options) : DbContext(options)
 {
     public DbSet<Driver> Drivers => Set<Driver>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Driver>(b =>
@@ -43,18 +40,42 @@ public sealed class Racer
 public sealed class HungarianRacersContext(DbContextOptions<HungarianRacersContext> options) : DbContext(options)
 {
     public DbSet<Racer> Racers => Set<Racer>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
 }
 
-/// <summary>The same table with no text order named: SQLite's own comparison, untouched.</summary>
-public sealed class OrdinalContext(DbContextOptions<OrdinalContext> options) : DbContext(options)
+/// <summary>The same table in an app that names no language: English.</summary>
+public sealed class EnglishContext(DbContextOptions<EnglishContext> options) : DbContext(options)
 {
     public DbSet<Driver> Drivers => Set<Driver>();
 }
 
-// OrderTextBy("Hungarian_100_CI_AS") on SQLite: the text compares as SQL Server's collation of that name does.
+/// <summary>A badge, keyed by its text, and the drivers wearing it.</summary>
+public sealed class Badge
+{
+    public string Id { get; set; } = "";
+
+    public string Label { get; set; } = "";
+}
+
+/// <summary>A badge worn: a foreign key of text.</summary>
+public sealed class Worn
+{
+    public int Id { get; set; }
+
+    public string BadgeId { get; set; } = "";
+}
+
+/// <summary>Text keys and a foreign key to one.</summary>
+public sealed class BadgeContext(DbContextOptions<BadgeContext> options) : DbContext(options)
+{
+    public DbSet<Badge> Badges => Set<Badge>();
+
+    public DbSet<Worn> Worn => Set<Worn>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<Worn>().HasOne<Badge>().WithMany().HasForeignKey(w => w.BadgeId);
+}
+
+// An app whose language is Hungarian, on SQLite: every text column compares in Hungarian, case aside.
 public sealed class SqliteTextOrderTests : IAsyncLifetime
 {
     private readonly InMemorySqlite _database = new();
@@ -89,6 +110,34 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
 
         Assert.Contains("\"Name\" TEXT COLLATE \"RASK_TEXT\" NOT NULL", script, StringComparison.Ordinal);
         Assert.Contains("\"Code\" TEXT COLLATE \"RASK_TEXT\" NOT NULL", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_text_key_and_a_foreign_key_to_it_are_binary()
+    {
+        using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
+            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("\"Id\" TEXT COLLATE \"BINARY\" NOT NULL", script, StringComparison.Ordinal);
+        Assert.Contains("\"BadgeId\" TEXT COLLATE \"BINARY\" NOT NULL", script, StringComparison.Ordinal);
+        Assert.Contains("\"Label\" TEXT COLLATE \"RASK_TEXT\" NOT NULL", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_key_in_another_case_is_another_key()
+    {
+        await using var database = new InMemorySqlite();
+        await using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
+            .UseRaskSqliteAt(database.ConnectionString, culture: "hu").Options);
+        await context.Database.EnsureCreatedAsync(Cancellation);
+
+        context.Badges.AddRange(new Badge { Id = "kovács", Label = "a" }, new Badge { Id = "KOVÁCS", Label = "b" });
+        await context.SaveChangesAsync(Cancellation);
+        var found = await context.Badges.CountAsync(b => b.Id == "kovács", Cancellation);
+
+        Assert.Equal(1, found);
     }
 
     [Fact]
@@ -139,17 +188,19 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
         await using var context = Hungarian();
 
         var ordered = await context.Drivers.Where(d => d.Code.StartsWith("o") || d.Code == "c-1" || d.Code == "c-2" || d.Code == "b-1")
-            .OrderBy(d => d.Name.InTextOrder()).Select(d => d.Name).ToListAsync(Cancellation);
+            .OrderBy(d => d.Name).Select(d => d.Name).ToListAsync(Cancellation);
 
         Assert.Equal(["Béla", "Cecil", "Csaba", "Ottó", "Ödön"], ordered);
     }
 
     [Fact]
-    public void Text_in_the_app_s_order_is_written_with_the_text_collation()
+    public void The_obsolete_InTextOrder_still_writes_the_text_collation()
     {
         using var context = Hungarian();
 
+#pragma warning disable RASK200 // What an app that has not taken it out yet still gets.
         var sql = context.Drivers.OrderBy(d => d.Name.InTextOrder()).ToQueryString();
+#pragma warning restore RASK200
 
         Assert.Contains("ORDER BY \"d\".\"Name\" COLLATE \"RASK_TEXT\"", sql, StringComparison.Ordinal);
     }
@@ -217,7 +268,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     {
         await using var database = new InMemorySqlite();
         await using var context = new HungarianContext(new DbContextOptionsBuilder<HungarianContext>()
-            .UseRaskSqliteAt(database.ConnectionString, o => o.StrictTables = true).Options);
+            .UseRaskSqliteAt(database.ConnectionString, o => o.StrictTables = true, culture: "hu").Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
 
         context.Drivers.Add(Named("Csaba", "c-1"));
@@ -228,20 +279,22 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_model_that_names_no_text_order_compares_as_SQLite_does()
+    public async Task An_app_that_names_no_language_compares_text_in_English_case_aside()
     {
         await using var database = new InMemorySqlite();
-        await using var context = new OrdinalContext(new DbContextOptionsBuilder<OrdinalContext>()
+        await using var context = new EnglishContext(new DbContextOptionsBuilder<EnglishContext>()
             .UseRaskSqliteAt(database.ConnectionString).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
-        context.Drivers.Add(Named("Árvíztűrő Csaba", "c-1"));
+        context.Drivers.AddRange(Named("Árvíztűrő Csaba", "c-1"), Named("Cukor", "c-2"), Named("Zoltán", "z-1"));
         await context.SaveChangesAsync(Cancellation);
 
         var equal = await context.Drivers.CountAsync(d => d.Name == "árvíztűrő csaba", Cancellation);
         var contains = await context.Drivers.CountAsync(d => d.Name.Contains("árv"), Cancellation);
+        var ordered = await context.Drivers.OrderBy(d => d.Name).Select(d => d.Code).ToListAsync(Cancellation);
 
-        Assert.Equal(0, equal);
-        Assert.Equal(0, contains);
+        Assert.Equal(1, equal);
+        Assert.Equal(1, contains);
+        Assert.Equal(["c-1", "c-2", "z-1"], ordered);
     }
 
     [Fact]
@@ -250,7 +303,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
         await using var keeper = await Kept();
         await using var context = await Racers(keeper, "Úr", "Csaba", "Ödön", "Cukor", "Uzsok", "Ottó", "Ügy", "Őz", "Zsolt", "Zoltán");
 
-        var ordered = await context.Racers.OrderBy(r => r.Name!.InTextOrder()).Select(r => r.Name).ToListAsync(Cancellation);
+        var ordered = await context.Racers.OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
 
         Assert.Equal(["Cukor", "Csaba", "Ottó", "Ödön", "Őz", "Úr", "Uzsok", "Ügy", "Zoltán", "Zsolt"], ordered);
     }
@@ -261,8 +314,8 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
         await using var keeper = await Kept();
         await using var context = await Racers(keeper, "Úr", "Csaba", "Ödön", "Cukor", "Uzsok", "Ottó", "Ügy", "Őz", "Zsolt", "Zoltán");
 
-        var ascending = await context.Racers.OrderBy(r => r.Name!.InTextOrder()).Select(r => r.Name).ToListAsync(Cancellation);
-        var descending = await context.Racers.OrderByDescending(r => r.Name!.InTextOrder()).Select(r => r.Name).ToListAsync(Cancellation);
+        var ascending = await context.Racers.OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
+        var descending = await context.Racers.OrderByDescending(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
 
         Assert.Equal(Enumerable.Reverse(ascending), descending);
     }
@@ -273,8 +326,8 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
         await using var keeper = await Kept();
         await using var context = await Racers(keeper, "Csaba", null, "Cukor");
 
-        var ascending = await context.Racers.OrderBy(r => r.Name!.InTextOrder()).Select(r => r.Name).ToListAsync(Cancellation);
-        var descending = await context.Racers.OrderByDescending(r => r.Name!.InTextOrder()).Select(r => r.Name).ToListAsync(Cancellation);
+        var ascending = await context.Racers.OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
+        var descending = await context.Racers.OrderByDescending(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
 
         Assert.Equal([null, "Cukor", "Csaba"], ascending);
         Assert.Equal(["Csaba", "Cukor", null], descending);
@@ -290,7 +343,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     private static async Task<HungarianRacersContext> Racers(SqliteConnection keeper, params string?[] names)
     {
         var context = new HungarianRacersContext(new DbContextOptionsBuilder<HungarianRacersContext>()
-            .UseRaskSqliteAt(keeper.ConnectionString).Options);
+            .UseRaskSqliteAt(keeper.ConnectionString, culture: "hu").Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         context.Racers.AddRange(names.Select(static name => new Racer { Name = name }));
         await context.SaveChangesAsync(Cancellation);
@@ -301,5 +354,5 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     private static Driver Named(string name, string code) => new() { Name = name, Code = code, Plate = code };
 
     private HungarianContext Hungarian() =>
-        new(new DbContextOptionsBuilder<HungarianContext>().UseRaskSqliteAt(_database.ConnectionString).Options);
+        new(new DbContextOptionsBuilder<HungarianContext>().UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
 }

@@ -4,11 +4,12 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Counter scenario: one button + one span holding an integer value. The minimal
 ///     "state mutates, one node updates" pair for the diff codec.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class Counter
 {
     public static Component BuildRask(int value) =>

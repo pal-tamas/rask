@@ -6,12 +6,14 @@ using Rask.Core.Messaging;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> draw of #1368: a warned job's amber badge, the words its handler said
 ///     under its title coloured by how it ended, a batch as one group with one bar and one toast for its starter, and the
 ///     bell's footer.
 /// </summary>
-public sealed partial class UiWorkBatchTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiWorkBatchTests
 {
     private static readonly DateTime Before = DateTime.UtcNow.AddHours(-1);
     private static readonly Guid Press = Guid.Parse("01937f2a-0000-7000-8000-00000000aaaa");

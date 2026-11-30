@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Performance;
 
+using static Rask.Core.Tests.Markup;
+
 // What a render of each markup shape costs, per render, in bytes.
 //
 // The entry's omitted-prop reset (BuilderRuntime) is the hot-path addition: every entry pushes a slot

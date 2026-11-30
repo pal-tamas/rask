@@ -3,7 +3,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Layout;
 
-public sealed partial class PathDisplayTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class PathDisplayTests
 {
     [Fact]
     public void Rendering_displays_the_current_route_path()

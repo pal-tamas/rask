@@ -11,17 +11,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK201 (a HasMany started by hand). `public HasMany<Chip> Chips { get; } = new();` becomes
-// `public partial HasMany<Chip> Chips { get; }`, which Rask completes with the same `= new()`, and the class — with
-// every type it is nested in — is made partial. The analyzer reports only the shape the generated half writes again
-// (a bare `get;` and an empty `new()`, `new HasMany<X>()` or `[]`), so the fix is always offered. Fix all rewrites a
-// document's declarations in one pass, so a class holding several is made partial once.
+// Quick-fix for RASK201 (a HasMany declared another way than `= []`). `public HasMany<Chip> Chips { get; } = new();`,
+// `= new HasMany<Chip>()` and `public partial HasMany<Chip> Chips { get; }` all become
+// `public HasMany<Chip> Chips { get; } = [];`, their comments kept. The analyzer reports only a bare `get;` with an
+// empty creation or none, so the fix is always offered. Fix all rewrites a document's declarations in one pass.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(InitializedHasManyCodeFixProvider))]
 [Shared]
 public sealed class InitializedHasManyCodeFixProvider : CodeFixProvider
 {
     private const string Id = "RASK201";
-    private const string Title = "Declare it partial and let Rask start it";
+    private const string Title = "Declare it '{ get; } = []'";
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id];
 
@@ -52,37 +51,40 @@ public sealed class InitializedHasManyCodeFixProvider : CodeFixProvider
         var declarations = diagnostics
             .Select(d => root.FindNode(d.Location.SourceSpan).FirstAncestorOrSelf<PropertyDeclarationSyntax>())
             .OfType<PropertyDeclarationSyntax>()
-            .Where(static p => p.Initializer is not null)
+            .Where(static p => p.AccessorList is not null)
             .Distinct()
             .ToList();
-        if (declarations.Count == 0)
-        {
-            return document;
-        }
 
-        var updated = root.ReplaceNodes(declarations, static (_, rewritten) => Partial(rewritten));
-        return document.WithSyntaxRoot(PartialTypes.AroundMarked(updated));
+        return declarations.Count == 0
+            ? document
+            : document.WithSyntaxRoot(root.ReplaceNodes(declarations, static (_, rewritten) => Declared(rewritten)));
     }
 
-    // `public HasMany<Chip> Chips { get; } = new();` → `public partial HasMany<Chip> Chips { get; }`, its comments kept.
-    private static PropertyDeclarationSyntax Partial(PropertyDeclarationSyntax declaration)
+    // `… { get; } = new();` or `partial … { get; }` → `… { get; } = [];`, its comments kept.
+    private static PropertyDeclarationSyntax Declared(PropertyDeclarationSyntax declaration)
     {
         var accessors = declaration.AccessorList!;
-        var trailing = declaration.SemicolonToken.TrailingTrivia;
+        var trailing = declaration.Initializer is null ? accessors.CloseBraceToken.TrailingTrivia : declaration.SemicolonToken.TrailingTrivia;
 
-        // The first modifier keeps the comments above the property; with none, `partial` takes them from the type.
-        var (modifiers, type) = declaration.Modifiers.Count > 0
-            ? (PartialTypes.WithPartial(declaration.Modifiers), declaration.Type)
-            : (SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PartialKeyword)
-                    .WithLeadingTrivia(declaration.Type.GetLeadingTrivia()).WithTrailingTrivia(SyntaxFactory.Space)),
-                declaration.Type.WithLeadingTrivia());
+        return WithoutPartial(declaration)
+            .WithAccessorList(accessors.WithCloseBraceToken(accessors.CloseBraceToken.WithTrailingTrivia(SyntaxFactory.Space)))
+            .WithInitializer(HasManyInitializer.Empty)
+            .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken).WithTrailingTrivia(trailing));
+    }
 
-        return declaration
-            .WithModifiers(modifiers)
-            .WithType(type)
-            .WithInitializer(null)
-            .WithSemicolonToken(default)
-            .WithAccessorList(accessors.WithCloseBraceToken(accessors.CloseBraceToken.WithTrailingTrivia(trailing)))
-            .WithAdditionalAnnotations(PartialTypes.Member);
+    // `partial` taken off; the comments above it move to whatever comes first after it.
+    private static PropertyDeclarationSyntax WithoutPartial(PropertyDeclarationSyntax declaration)
+    {
+        var index = declaration.Modifiers.IndexOf(SyntaxKind.PartialKeyword);
+        if (index < 0)
+        {
+            return declaration;
+        }
+
+        var leading = declaration.Modifiers[index].LeadingTrivia;
+        var modifiers = declaration.Modifiers.RemoveAt(index);
+        return index < modifiers.Count
+            ? declaration.WithModifiers(modifiers.Replace(modifiers[index], modifiers[index].WithLeadingTrivia(leading)))
+            : declaration.WithModifiers(modifiers).WithType(declaration.Type.WithLeadingTrivia(leading));
     }
 }

@@ -5,11 +5,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A filter's cross pressed while the page is two renders ahead of the reader — the panel closing, then the rows
 // arriving — and a third walk that rendered what the browser already had, so nothing was sent. The browser is two
 // pages behind, which a slot remembers; the walk nobody was sent had pushed the page the press was read from out
 // of that memory, and the press ran nothing (FiltersJourneyTests on a loaded runner).
-public partial class StaleClickAcrossARepeatedPageTests : global::Rask.Core.RaskMarkup
+public partial class StaleClickAcrossARepeatedPageTests
 {
     // What a render reads again from where it is kept: a new object every time, equal to the one before.
     private sealed record Filter(string Key);

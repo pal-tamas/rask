@@ -4,13 +4,15 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Renders representative trees to HTML. Captures the per-render allocation cost of
 // the attribute writer rewrite (BuildAttributes IEnumerable<KVP> yield → direct
 // WriteAttributes(StringBuilder)) and — after PR2 — the StringBuilder pooling on
 // Component.ToHtml. Three sizes so PR2's allocation delta is visible across small,
 // medium, and large render trees.
 [MemoryDiagnoser]
-public partial class HtmlSerializerBenchmarks : global::Rask.Core.RaskMarkup
+public partial class HtmlSerializerBenchmarks
 {
     private Component _large;
     private Component _medium;
@@ -96,10 +98,10 @@ public partial class HtmlSerializerBenchmarks : global::Rask.Core.RaskMarkup
         {
             rows.Add((i & 3) switch
             {
-                0 => ScopedRowA.Index(i),
-                1 => ScopedRowB.Index(i),
-                2 => ScopedRowC.Index(i),
-                _ => ScopedRowD.Index(i)
+                0 => Markup.ScopedRowA.Index(i),
+                1 => Markup.ScopedRowB.Index(i),
+                2 => Markup.ScopedRowC.Index(i),
+                _ => Markup.ScopedRowD.Index(i)
             });
         }
 

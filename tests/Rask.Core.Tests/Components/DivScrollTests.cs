@@ -5,9 +5,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Div.OnScroll: the `scroll` event wired through data-rask-on-scroll. MDN's scroll is a plain Event, so the scroll
 // box travels the way JavaScript reads it — as the target's state, e.Target.ScrollTop.
-public partial class DivScrollTests : global::Rask.Core.RaskMarkup
+public partial class DivScrollTests
 {
     private static JsonElement Payload =>
         JsonDocument.Parse("{\"target\":{\"scrollTop\":120,\"clientHeight\":300,\"scrollHeight\":2000}}").RootElement;

@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list whose editor's form names its record itself, once it has read it: the shape of both apps' editors.</summary>
 [Route("/ui-editor-dialog-heading/drivers")]
 public sealed partial class EditorDialogHeadingPage : Component
@@ -36,7 +38,7 @@ public sealed partial class EditorDialogTitledPage : Component
 }
 
 /// <summary><c>Ui.EditorDialogHeading[text]</c>: the editor dialog's heading, drawn once, naming the dialog it is in.</summary>
-public sealed partial class UiEditorDialogHeadingTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiEditorDialogHeadingTests
 {
     [Fact]
     public void Outside_an_editor_dialog_it_is_the_dialogs_large_second_level_heading_with_no_id()

@@ -2,11 +2,13 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's callout: what each prop writes, where the slots sit, and that it says nothing to a screen
 ///     reader the call site did not ask it to.
 /// </summary>
-public partial class UiCalloutTests : global::Rask.Core.RaskMarkup
+public partial class UiCalloutTests
 {
     [Fact]
     public void A_callout_is_marked_and_announces_nothing_unless_told_to()

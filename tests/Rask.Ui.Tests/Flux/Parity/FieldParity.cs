@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>fluxui.dev/components/field, example by example.</summary>
 /// <remarks>
 ///     The inputs and the select are the real ones, so every example is compared whole. Flux's page writes

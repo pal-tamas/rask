@@ -5,11 +5,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // OnKeyDown / OnKeyUp on Element: focus-scoped keyboard events wired through data-rask-on-keydown /
 // data-rask-on-keyup, dispatched into a typed KeyboardEvent. Each ships a sync
 // Action<KeyboardEvent> and an async Func<KeyboardEvent, Task> sibling (OnKeyDownAsync /
 // OnKeyUpAsync), the same typed-pair convention as OnClick/OnClickAsync.
-public partial class ElementKeyboardTests : global::Rask.Core.RaskMarkup
+public partial class ElementKeyboardTests
 {
     [Fact]
     public void Key_handlers_outside_live_context_not_emitted() =>

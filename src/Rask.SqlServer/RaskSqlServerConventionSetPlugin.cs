@@ -5,7 +5,8 @@ using Rask.Data;
 namespace Rask.SqlServer;
 
 /// <summary>
-///     Adds <see cref="CacheKeyLengthConvention"/> and <see cref="SqlServerGuidOrderConvention"/> to the model's
+///     Adds <see cref="CacheKeyLengthConvention"/>, <see cref="OwnCollationConvention"/> and
+///     <see cref="SqlServerGuidOrderConvention"/> to the model's
 ///     conventions: every <c>UseRaskSqlServer</c> context stores its <c>uniqueidentifier</c> columns by time, a plain
 ///     <c>DbContext</c> holding a battery's tables too.
 /// </summary>
@@ -15,6 +16,9 @@ internal sealed class RaskSqlServerConventionSetPlugin(IServiceProvider services
     public ConventionSet ModifyConventions(ConventionSet conventionSet)
     {
         conventionSet.Add(new CacheKeyLengthConvention());
+
+        // A column the model collated itself keeps its own ORDER BY (RaskSqlServerQuerySqlGenerator).
+        conventionSet.Add(new OwnCollationConvention());
 
         // A model built with Rask.Data's conventions is left to theirs, which keep a one-value value object's converter.
         conventionSet.Add(SqlServerGuidOrderConvention.For(services, StoredGuidConverter.After, yieldsToRaskConventions: true));

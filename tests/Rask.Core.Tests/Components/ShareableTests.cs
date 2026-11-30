@@ -2,11 +2,13 @@ using Rask.Core.Browser;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Shareable is headless: it renders whatever the Template returns and hands it the data-rask-share bundle
 // (to spread onto the element's Data prop). The shared client handles the click locally (navigator.share in
 // the gesture). No IJSRuntime, no host-specific registration — the same trigger works on every host,
 // Server included.
-public partial class ShareableTests : global::Rask.Core.RaskMarkup
+public partial class ShareableTests
 {
     [Fact]
     public void The_share_attribute_lands_on_the_template_carrying_only_the_fields_that_were_set()

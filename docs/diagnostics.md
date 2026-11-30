@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK199, RASK201, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK134, RASK139–RASK150, RASK165, RASK170–RASK201, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -15,7 +15,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK014** | rewrites `new Widget()` into the bare entry `Widget` |
 | **RASK023** | appends `.Alt("")` to the chain |
 | **RASK026** | deletes the redundant `StateHasChanged()` statement |
-| **RASK043** | marks the enclosing class `[RaskMarkup]` and makes it (and every type it is nested in) `partial` |
+| **RASK043** | adds `using static <Root>.Markup;` below the file's `namespace` line |
 | **RASK071** | swaps ASP.NET's `[Route]` for Rask's own |
 | **RASK084** | makes the accessor `private set` / `private init`, or the field `private` |
 | **RASK085** | moves the collection into a `private readonly` field and exposes `IReadOnlyCollection<T>` (an aggregate's own children are RASK193's, whose fix declares a `HasMany<X>`) |
@@ -24,7 +24,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK095** | adds the missing required steps right after the chain so far (or moves one taken too late) |
 | **RASK096** | declares the event as a non-nullable `Callback` and fires it with `.Invoke(…)` |
 | **RASK104** | turns the static field or get-only auto-property into an expression-bodied property (`static Component Empty => Div;`) |
-| **RASK118** | marks the enclosing class `[RaskMarkup]` and makes it (and every type it is nested in) `partial` |
+| **RASK118** | adds `using static <Root>.Markup;` below the file's `namespace` line, or starts the chain from `Markup.X` where no import reaches the name |
 | **RASK119** | deletes the redundant `StateHasChanged()` statement |
 | **RASK121** | makes the `[JSInvokable]` method `public` |
 | **RASK127** | rewrites `new KmRange(a, b)` into `KmRange.Create(a, b)`, and `km with { End = 5 }` into `KmRange.Create(km.Start, 5)` |
@@ -32,6 +32,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
+| **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
@@ -42,12 +43,13 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
-| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public partial HasMany<Pistol> Pistols { get; }`, the class made `partial`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
-| **RASK194** | makes the class around a `partial` `BelongsTo` or `HasMany` — and every type it is nested in — `partial` (Fix all supported) |
+| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
+| **RASK194** | makes the class around a `partial` `BelongsTo` — and every type it is nested in — `partial` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
-| **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` → `public partial HasMany<Chip> Chips { get; }`, the class made `partial` (Fix all supported) |
+| **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
+| **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -152,7 +154,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK115](#rask115) | Warning | Tenant-scoped tables and no tenant aggregate |
 | [RASK116](#rask116) | Warning (off unless `<RaskStrict>`) | Test is not named as a sentence |
 | [RASK117](#rask117) | Error | A cached fragment holds something interactive |
-| [RASK118](#rask118) | Warning | A chain step is called on a component type outside a markup host |
+| [RASK118](#rask118) | Warning | A chain step is called on a component type outside a component |
 | [RASK119](#rask119) | Warning | Redundant `StateHasChanged` in `OnMount`/`OnUpdated` |
 | [RASK120](#rask120) | Warning | An event callback captures a `for` loop's variable |
 | [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
@@ -168,6 +170,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK131](#rask131) | Warning | A property is named by `[DisplayName]`, which Rask never reads |
 | [RASK132](#rask132) | Warning | A value object's `Validate` is never asked: declare it from a base record |
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
+| [RASK134](#rask134) | Error | Markup outside a component comes from the project's `Markup` class |
 | [RASK139](#rask139) | Warning | A `Rules` method is not the in-type FluentValidation convention |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
 | [RASK141](#rask141) | Info | Domain code looks up a service |
@@ -204,13 +207,14 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK191](#rask191) | Error | An aggregate's event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
-| [RASK194](#rask194) | Error | A `BelongsTo` or `HasMany` cannot be generated |
+| [RASK194](#rask194) | Error | A `BelongsTo` cannot be generated |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's id held by hand |
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
-| [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` started by hand |
+| [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
+| [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -694,15 +698,10 @@ you never enqueue that type.
 **A chain-entry host must be `partial`** · Warning
 
 Rask's own components (`Div`, `Span`, …) get their entries from `Rask.Core.RaskMarkup`, which
-`Component` derives from — so every component inherits them, and so does anything else that derives
-from `RaskMarkup` (a test class, a fixture, a factory of demo components). **Your** components cannot
-ride there: a source generator can only add members to types in the compilation it is running in, and
-`RaskMarkup` lives in a referenced assembly. `using static` is not a way out either — a static-imported
-member loses to a same-named type in scope (CS0119), which is the whole reason the entries are
-inherited rather than imported.
-
-So the entry for each of your components is injected into every *other* type of yours that might name
-one — every component, and every `RaskMarkup` host — which needs a `partial` to inject it into:
+`Component` derives from — so every component inherits them. **Your** components cannot ride there: a
+source generator can only add members to types in the compilation it is running in, and `RaskMarkup`
+lives in a referenced assembly. So the entry for each of your components is injected into every *other*
+component of yours, which needs a `partial` to inject it into:
 
 ```csharp
 public sealed class Dashboard : Component        // ✗ RASK036 — no partial to inject into
@@ -714,32 +713,17 @@ public sealed partial class Dashboard : Component   // ✓
 {
     protected override Component? Render() => Div[SalesCard];
 }
-
-public partial class DashboardTests : RaskMarkup     // ✓ — same rule outside a component
-{
-    [Fact]
-    public void It_renders() => Assert.Equal("<div>…</div>", Div[SalesCard].ToHtml());
-}
-
-[RaskMarkup]                                         // ✓ — and when the base slot is not yours
-public static partial class Demos                    //     to spend, or there is none to spend
-{
-    public static Component Badge() => Div[SalesCard];
-}
 ```
 
-For a host that **derives** from `RaskMarkup`, nothing else is lost: the component still renders, still
-gets its own entry *elsewhere*, and the type itself is unaffected — `new SalesCard()` inside Rask.Core keeps
-working from anywhere. An **`[RaskMarkup]`** host loses more, and the message says so: the generated
-`partial` is where its base — or, when the base slot is already spent, the framework tags themselves —
-would have come from, so without `partial` it gets no chain entries at all.
+Code that is not a component needs no `partial` at all: it imports the entries from the project's
+generated `Markup` class ([RASK043](#rask043)).
 
 A **nested** host is injected into as well — the generated file re-opens each enclosing type as a
 `partial` around it — so every one of them has to be `partial` too. When one is not, this is the warning
 you get, naming the nested component that loses its entries:
 
 ```csharp
-public partial class RouterTests : RaskMarkup        // ✓ — enclosing type is partial too
+public partial class RouterTests                     // ✓ — enclosing type is partial too
 {
     private sealed partial class CounterPage : Component
     {
@@ -900,18 +884,18 @@ old value numbered its own properties from 16, everything must be rebuilt agains
 ## RASK043
 **A component name is used in a type that has no chain entries** · Warning
 
-The chain is reachable only from **inside a type that has the entries**. They are *inherited members* —
-that is the whole design, because a static-imported property loses to a same-named type (CS0119) while
-a member of the enclosing type wins. A component is such a type; so is anything deriving from
-**`Rask.Core.RaskMarkup`**, which is `Component`'s own base and carries the framework entries and
-nothing else; and so is anything marked **`[RaskMarkup]`**, which is the same opt-in for a type that
-has no base slot to spend.
+Inside a component the chain's entries are *inherited members*. Everywhere else — a test, a fixture, a
+mail or job handler, a static helper — they come from the project's own **`Markup`** class, which Rask
+generates into the root namespace (as it generates `Routes`): the framework's tags, the project's own
+components and every referenced component library's.
 
-In a type that is none of those, the simple name binds to the component **type** instead (CS0119) — or, for an
-element, whose type is named after its DOM interface (`HTMLDivElement`), to nothing at all (CS0103). Neither
-compiler error says why; RASK043 does:
+Without it the simple name binds to the component **type** (CS0119) — or, for an element, whose type is
+named after its DOM interface (`HTMLDivElement`), to nothing at all (CS0103). Neither compiler error says
+why; RASK043 does:
 
 ```csharp
+namespace Shop.Parts;
+
 internal static class Parts
 {
     public static Component Loading() => Div.Class("spinner")["…"];   // ✗ RASK043 — CS0103
@@ -919,28 +903,34 @@ internal static class Parts
 ```
 
 ```csharp
-using Rask.Core;
+namespace Shop.Parts;
 
-// ✓ a static class can derive from nothing, so the attribute is the way in — it stays static and the
-//   framework entries are injected as its own members. Prefer `: RaskMarkup` when the base slot is
-//   free; the attribute takes it for you in that case anyway, and only injects when it cannot.
-[RaskMarkup]
-internal static partial class Parts
+using static Shop.Markup;   // ✓ below the namespace line
+
+internal static class Parts
 {
     public static Component Loading() => Div.Class("spinner")["…"];
 }
 ```
 
+**The import goes below the `namespace` line.** C# looks a simple name up namespace by namespace, outward,
+and reads each namespace's own types *before* the usings written inside it — the usings at the top of the
+file come last of all. Up there, a component type in an enclosing namespace (`Shop.OrderReceipt` from
+`Shop.Tests`) would win the name and the chain would be CS0119 again; below the `namespace` line the import
+wins. For the same reason a component declared in the file's **own** namespace — or nested in a type —
+keeps its bare name for the type: reach its entry as **`Markup.X`**, which needs no `using` anywhere under
+the root namespace.
+
+A component of yours named after a tag keeps the name in `Markup` too (`Markup.Footer` is your `Footer`);
+`Rask.Markup.Footer` is the `<footer>` tag itself.
+
 The compiler's own report is **CS0119** ("'Div' is a type, which is not valid in the given context"),
 often with a **CS0021** on the `[…]` that would have carried the children, or a **CS0120** in a static
 context — none of which mentions Rask or the one line that fixes it.
 
-**Fix:** derive the enclosing type from `Rask.Core.RaskMarkup`, or mark it `[RaskMarkup]` when its base
-slot is taken or it is a `static class` — or, if it was really a component all along, make it one. A
-`static class` cannot derive from anything, so the attribute is the way in there; nesting it inside a
-host works too, since simple-name lookup walks out through enclosing types (**quick-fix available** — the
-IDE lightbulb adds `[Rask.Core.RaskMarkup]` and `partial`). A component's own chain written there —
-`OrderReceipt.OrderId(…)` — is [RASK118](#rask118). Suppress with
+**Fix:** add `using static <Root>.Markup;` below the `namespace` line — or, if it was really a component all
+along, make it one (**quick-fix available** — the IDE lightbulb adds the import). A component's own chain
+written there — `OrderReceipt.OrderId(…)` — is [RASK118](#rask118). Suppress with
 `#pragma warning disable RASK043` / `.editorconfig`
 (`dotnet_diagnostic.RASK043.severity = none`).
 
@@ -1709,9 +1699,9 @@ collections `HasMany<X>` does not hold: a child entity's own list, and a list of
 [RASK087](#rask087) also asks you to hold by id).
 
 ```csharp
-public sealed partial class Order : Aggregate<Guid>
+public sealed class Order : Aggregate<Guid>
 {
-    public partial HasMany<OrderLine> Lines { get; }               // ✓ the order's children: HasMany (RASK193)
+    public HasMany<OrderLine> Lines { get; } = [];                 // ✓ the order's children: HasMany (RASK193)
 }
 
 public sealed class OrderLine : Entity<Guid>
@@ -1743,7 +1733,7 @@ public sealed class OrderLine : Entity<Guid>
 EF Core maps this with no configuration: it finds the `_parts` backing field by naming convention and
 reads and writes the navigation through it, so `Include(l => l.Parts)` and parts added through `Fit` both
 round-trip. Keep the field named `_` plus the camel-cased property name. On an aggregate's children the same shape is
-RASK193's, and its fix declares `public partial HasMany<X> Xs { get; }` instead.
+RASK193's, and its fix declares `public HasMany<X> Xs { get; } = [];` instead.
 
 ## RASK086
 
@@ -2865,18 +2855,20 @@ refused at run time instead, by the first render that would store it, with the s
 
 ## RASK118
 
-**A chain step is called on a component type outside a markup host** · Warning
+**A chain step is called on a component type outside a component** · Warning
 
-A component is built from its **chain entry** — the member named after it — and entries are members of a component
-or a [markup host](#rask043) only. In any other class (a job, a mail sender, a domain-event handler) the name binds
-to the component **type**, so the first step reads as an instance member asked of a type and the compiler says
+A component is built from its **chain entry** — the member named after it — and entries are members of a
+component. In any other class (a job, a mail sender, a domain-event handler, a test) the name binds to the
+component **type**, so the first step reads as an instance member asked of a type and the compiler says
 **CS0120** ("An object reference is required for the non-static field, method, or property"), which reads like a
 `static` problem and names neither Rask nor the fix:
 
 ```csharp
-public sealed class SendReceipt(Order order) : IJob
+namespace Shop.Orders;
+
+public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 {
-    public Task Run() => Mail.Send(Email
+    public Task Handle(ReceiptDue job) => Mail.Send(Mail.Message
         .To(order.Email)
         .Subject("Your receipt")
         .Body(OrderReceipt.OrderId(order.Id)));   // ✗ RASK118 — CS0120
@@ -2884,29 +2876,31 @@ public sealed class SendReceipt(Order order) : IJob
 ```
 
 ```text
-'OrderReceipt.OrderId' asks the component type 'OrderReceipt' for its step 'OrderId', so this does not compile (CS0120): 'OrderReceipt' is a chain entry only inside a component or a markup host, and 'Shop.SendReceipt' is neither — mark 'Shop.SendReceipt' '[Rask.Core.RaskMarkup]' and make it 'partial', or derive it from 'Rask.Core.RaskMarkup' when its base is free
+'OrderReceipt.OrderId' asks the component type 'OrderReceipt' for its step 'OrderId', so this does not compile (CS0120): 'OrderReceipt' is a chain entry only inside a component, and 'Shop.Orders.SendReceipt' is not one — start the chain from 'Shop.Markup' instead: 'Markup.OrderReceipt.OrderId(…)', or 'using static Shop.Markup;' below the file's 'namespace' line when 'OrderReceipt' is declared in another namespace
 ```
 
-**Fix:** make the class a markup host — `[RaskMarkup]` on a `partial` class puts every entry in scope (when its base
-slot is free the generator gives it `: RaskMarkup`, so this costs nothing extra):
+**Fix:** start the chain from the project's generated `Markup` class — `Markup.OrderReceipt.OrderId(…)` reads
+from anywhere under the root namespace with no `using`, like `Routes`. Where the component lives in another
+namespace, `using static Shop.Markup;` below the `namespace` line makes the bare name work as it does in a
+component ([RASK043](#rask043) explains why it goes there):
 
 ```csharp
-using Rask.Core;
+namespace Shop.Orders;
 
-[RaskMarkup]
-public sealed partial class SendReceipt(Order order) : IJob
+public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 {
-    public Task Run() => Mail.Send(Email
+    public Task Handle(ReceiptDue job) => Mail.Send(Mail.Message
         .To(order.Email)
         .Subject("Your receipt")
-        .Body(OrderReceipt.OrderId(order.Id)));   // ✓
+        .Body(Markup.OrderReceipt.OrderId(order.Id)));   // ✓ — OrderReceipt is in this namespace
 }
 ```
 
-**Quick-fix available** — the IDE lightbulb adds `[Rask.Core.RaskMarkup]` and `partial` (to every enclosing type
-too, which a nested host needs). A static member reached through the type (`OrderReceipt.Url()`, a constant) and
-`nameof(OrderReceipt.OrderId)` are legal and never reported. Suppress with `#pragma warning disable RASK118` /
-`.editorconfig` (`dotnet_diagnostic.RASK118.severity = none`).
+**Quick-fix available** — the IDE lightbulb adds the `using static` where it reaches the name, and the `Markup.`
+where it cannot (the component is declared in the file's own namespace, or nested in a type). A static member
+reached through the type (`OrderReceipt.Url()`, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
+reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
+(`dotnet_diagnostic.RASK118.severity = none`).
 
 ## RASK119
 
@@ -3815,6 +3809,48 @@ private static Supply Register(CompanyId company, SupplyDetails details) => …;
 **Fix:** make the factory `private` or `internal`. Code that only wants the aggregate built, not saved, calls it from
 inside the aggregate (or the assembly, when it is `internal`).
 
+## RASK134
+
+**Markup outside a component comes from the project's `Markup` class** · Error
+
+Code that is not a component used to reach the chain entries by **deriving from `Rask.Core.RaskMarkup`** or
+**carrying `[RaskMarkup]`**. Both are retired. There is one way now: the `Markup` class Rask generates into every
+project's root namespace — the framework's tags, the project's own components and every referenced component
+library's — imported with `using static` below the file's `namespace` line:
+
+```csharp
+namespace Shop.Tests.Features.Home;
+
+public sealed partial class HomePageTests : RaskMarkup   // ✗ RASK134
+{
+    [Fact]
+    public void Home_page_greets_the_visitor() =>
+        Assert.Contains("Hello, Rask!", Page.Render(() => HomePage).Html);
+}
+```
+
+```csharp
+namespace Shop.Tests.Features.Home;
+
+using static Shop.Tests.Markup;   // ✓ — the test project's Markup also carries the app it tests
+
+public sealed class HomePageTests
+{
+    [Fact]
+    public void Home_page_greets_the_visitor() =>
+        Assert.Contains("Hello, Rask!", Page.Render(() => HomePage).Html);
+}
+```
+
+The `[RaskMarkup]` attribute no longer exists, so on its own it is CS0246, which does not say what replaced it;
+this does. `RaskMarkup` stays as the base `Component` derives from, and is not reported in Rask.Core or in a
+friend assembly of it that has no `Markup` class of its own.
+
+**Fix:** drop the base or the attribute and add `using static <Root>.Markup;` below the `namespace` line
+(**quick-fix available**; *Fix all* converts a whole project). A component declared in the file's own namespace
+then reads `Markup.X` ([RASK118](#rask118)'s quick-fix adds it). Every part of a `partial` class needs the import in
+its own file.
+
 ## RASK139
 
 **A `Rules` method is not the in-type FluentValidation convention** · Warning
@@ -3956,14 +3992,14 @@ b.Property(s => s.Price).HasColumnType("decimal(18, 9)");                     //
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Scale: 9); // ✓ the scale on every database
 
 db.Drivers.OrderBy(d => EF.Functions.Collate(d.Name, "Hungarian_100_CI_AS"));  // ℹ RASK177
-db.Drivers.OrderBy(d => d.Name.InTextOrder());                                 // ✓ in the order OrderTextBy names
+db.Drivers.OrderBy(d => d.Name);                                               // ✓ in the app's language, on every database
 
 await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = 'pump'"); // ℹ RASK177
 await using var turn = await Db.Lock("pump").For(30.Seconds);                  // ✓ held on every database
 ```
 
 **Fix:** the message names the neutral form. `EF.Functions.Like` → `Contains`/`StartsWith`/`EndsWith`;
-`EF.Functions.Collate` and `UseCollation` → `OrderTextBy(…)` once and `InTextOrder()` where a query sorts, and `x.Loosely()` where it searches case and accents aside;
+`EF.Functions.Collate` and `UseCollation` → nothing where a query sorts (a bare `OrderBy` is in the app's language), and `x.Loosely()` where it searches case and accents aside;
 `EF.Functions.DateDiff*` → `end - start`; `HasColumnType` → the value object's `Scale`/`MaxLength`, or `HasPrecision`
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
@@ -4050,19 +4086,24 @@ several), `Remove`, `RemoveAll`, `Clear` and every `Sync` — are public and thi
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
 aggregate, and `Parts.Add` handed over as a delegate. Children held in a local or returned from a method cannot be
-traced to their aggregate, so they are refused even inside it. Reading them — `Count`, an index, a `foreach`, LINQ, an
+traced to their aggregate, so they are refused even inside it. A collection expression with children in it that starts
+the property adds them too: `Parts { get; } = [SupplyPart.Spare()]` (or `Parts = [spare]` in a constructor) is the
+aggregate's own, and `new Supply { Parts = [part] }` through an `init` from another type is refused. One no property
+holds — an argument, a local, an expected value in a test — is no aggregate's children, and the empty `[]` changes
+nothing. Reading them — `Count`, an index, a `foreach`, LINQ, an
 `IReadOnlyList<T>` — is anyone's.
 
 ```csharp
-public sealed partial class Supply : Aggregate<SupplyId>
+public sealed class Supply : Aggregate<SupplyId>
 {
-    public partial HasMany<SupplyPart> Parts { get; }
+    public HasMany<SupplyPart> Parts { get; } = [];
     public void Take(SupplyPart part) => Parts.Add(part);   // ✓ the aggregate's own method
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
 supply.Parts.Sync(rows, r => r.Id, SupplyPart.For, …);       // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
+new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
 ```
 
@@ -4323,15 +4364,15 @@ public sealed class Rack : Aggregate<RackId>
     public void Hang(Pistol p) => _pistols.Add(p);
 }
 
-public sealed partial class Rack : Aggregate<RackId>
+public sealed class Rack : Aggregate<RackId>
 {
-    public partial HasMany<Pistol> Pistols { get; }          // ✓ Rask writes the `= new()`
+    public HasMany<Pistol> Pistols { get; } = [];            // ✓
     public void Hang(Pistol p) => Pistols.Add(p);
 }
 ```
 
-**Fix:** declare `public partial HasMany<X> Xs { get; }` and change the children through it (**quick-fix available**:
-it removes the field, declares the property, makes the class `partial`, and renames the field's uses in the aggregate to the property, an
+**Fix:** declare `public HasMany<X> Xs { get; } = [];` and change the children through it (**quick-fix available**:
+it removes the field, declares the property, and renames the field's uses in the aggregate to the property, an
 `AddRange` becoming `Add`; it is withheld where the list is used in a way `HasMany` has no member for — `Insert`, `Sort`,
 an index written, a `List<X>` parameter, `RemoveAll` given a method group — is assigned anew, or is a set (`HashSet<X>`,
 `ISet<X>`), whose refusal of a second equal element `HasMany` would not keep). Where the children's
@@ -4340,15 +4381,12 @@ order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure
 
 ## RASK194
 
-**A `BelongsTo` or `HasMany` cannot be generated** · Error · quick-fix
+**A `BelongsTo` cannot be generated** · Error · quick-fix
 
 `public partial BelongsTo<Vehicle>? Vehicle { get; }` is completed by Rask with the stored `VehicleId` — of `Vehicle`'s key
 type, nullable exactly when the reference is — and mapped as a relationship that never cascades
-([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)); `public partial HasMany<Chip> Chips { get; }` is
-completed with the empty collection it starts as, `{ get => field; } = new();` ([children](domain.md#children)). The
-message names which. A `HasMany` is reported, and nothing is generated, when the property is not `partial … { get; }`,
-is `static` or `HasMany<X>?`, or the class, or a type it is nested in, is not `partial`. A `BelongsTo` is reported, and
-nothing is generated, when:
+([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is generated,
+when:
 
 - the property is not `partial … { get; }` (a setter, a body, an initializer, or no `partial`), or is static;
 - the class, or a type it is nested in, is not `partial`, or the class is no entity;
@@ -4367,9 +4405,9 @@ public sealed partial class Fueling : Aggregate<FuelingId>
     public partial BelongsTo<Vehicle>? Vehicle { get; }    // ✓ VehicleId generated
 }
 
-public sealed class Table : Aggregate<TableId>             // ✗ RASK194: 'Table' is not partial
+public sealed class Shift : Aggregate<ShiftId>             // ✗ RASK194: 'Shift' is not partial
 {
-    public partial HasMany<Chip> Chips { get; }
+    public partial BelongsTo<Dealer>? Dealer { get; }
 }
 ```
 
@@ -4564,28 +4602,52 @@ public string? Plate { get; set; }                              // ✓ Make it n
   told to take a real default: *Start it as ""* for a text, *Start it as []* for a list, an array or a set; any other
   type is only reported.
 
+## RASK200
+
+**`InTextOrder()` is obsolete** · Warning · quick-fix
+
+The app's culture decides how its text orders and compares on every database
+([Data](data.md#app-wide-model-rules-one-iraskmodel)): every text column of SQLite and PostgreSQL is created in the
+language's collation, and on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY`. So `x.Name.InTextOrder()`
+says what a bare `OrderBy` says already. It is the compiler's own warning — `[Obsolete]` on the method carries the id —
+so it fires in every build, with no analyzer to load.
+
+```csharp
+db.Drivers.OrderBy(d => d.Name.InTextOrder());   // ⚠ RASK200
+db.Drivers.OrderBy(d => d.Name);                 // ✓ in the app's language, on every database
+```
+
+> A bare OrderBy(x => x.Name) is in the app's language's order on every database: take InTextOrder() out (its
+> quick-fix does).
+
+**Fix:** take the call out (**quick-fix available**, Fix all included — a solution's ~150 calls in one pass). Until
+then it still orders as it did, by the language's collation (`COLLATE Hungarian_100_CI_AS_SC` on SQL Server,
+`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). `c.OrderTextBy(…)`, which named that collation, is gone: name
+the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).
+
 ## RASK201
 
-**A `HasMany` started by hand** · Info (Error under `<RaskStrict>`) · quick-fix
+**A `HasMany` not declared with `= []`** · Info (Error under `<RaskStrict>`) · quick-fix
 
-An aggregate's children declared the older way — `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`,
-`= []`) — where `public partial HasMany<Chip> Chips { get; }` says the same and Rask writes the `= new()`
-([children](domain.md#children)). Both are the same property over the same backing field, so EF Core maps them alike: the
-move is **no migration** and changes nothing that loads, tracks or saves the children. The older form still compiles for
-one release; this rule leaves one way to declare them. A `HasMany` with a setter, a body or another initializer is not
-reported — the generated half would not write it again.
+An aggregate's children have one declaration — `public HasMany<Chip> Chips { get; } = [];`, plain C#
+([children](domain.md#children)) — and this reports the other ways of saying it: `= new()`, `= new HasMany<Chip>()`, and
+a `partial HasMany<Chip> Chips { get; }` with no other half (the partial form, which no generator completes, and which no
+longer compiles on its own). All of them are the same property over the same backing field, so EF Core maps them alike:
+the move is **no migration** and changes nothing that loads, tracks or saves the children. A `HasMany` with a setter, a
+body, a collection initializer (`new() { chip }`) or a collection expression with children in it is not reported.
 
 ```csharp
 public sealed class Table : Aggregate<TableId>
 {
     public HasMany<Chip> Chips { get; } = new();           // ℹ RASK201
+    public partial HasMany<Chip> Stacks { get; }           // ℹ RASK201
 }
 
-public sealed partial class Table : Aggregate<TableId>
+public sealed class Table : Aggregate<TableId>
 {
-    public partial HasMany<Chip> Chips { get; }            // ✓ the same Chips, completed by Rask
+    public HasMany<Chip> Chips { get; } = [];              // ✓ the one way
 }
 ```
 
-**Fix:** declare it `partial` (**quick-fix available**: it drops the initializer, adds `partial` to the property and makes
-the class, and every type it is nested in, `partial`; **Fix all** does a document, a project or the solution).
+**Fix:** declare it `{ get; } = [];` (**quick-fix available**: it writes `= []` in place of the initializer, or after
+`{ get; }` with `partial` taken off; **Fix all** does a document, a project or the solution).

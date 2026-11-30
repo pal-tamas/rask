@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // A chain that names aria-expanded on one render and not the next: the typed Aria* properties share one pending bit, so
 // this is the reset path that bit drives (Component.AriaAttrs.ResetUnwritten).
 internal sealed partial class TypedAriaResetHost : Component
@@ -20,7 +22,7 @@ internal sealed partial class TypedAriaResetHost : Component
 ///     The typed <c>aria-*</c> steps generated from the WAI-ARIA spec (src/Rask.Dom.Tasks/AriaEmitter.cs): each value
 ///     type, the render order beside the <c>Aria</c> bag, the reset, and what an element naming none of them pays.
 /// </summary>
-public partial class TypedAriaTests : global::Rask.Core.RaskMarkup
+public partial class TypedAriaTests
 {
     [Fact]
     public void Booleans_render_as_the_words_true_and_false()

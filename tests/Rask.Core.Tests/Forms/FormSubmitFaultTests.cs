@@ -11,12 +11,14 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A save that throws something which names no field — the app's own exception, or a DataAnnotations
 // ValidationException out of the store — on a form written the ordinary way, with a fixed list of children.
 // The reader is told once: in the form's own messages where it draws them, in a toast where it does not.
 // The collection is the one that owns the process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
-public partial class FormSubmitFaultTests : global::Rask.Core.RaskMarkup
+public partial class FormSubmitFaultTests
 {
     private const string Sentence = "The name is already in use by another partner.";
     private const string SaveFailed = "The save failed. Please try again.";

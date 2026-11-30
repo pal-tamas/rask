@@ -5,9 +5,11 @@ using Rask.Core.ScopedCss;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Exercises the shared SVGElement base: presentation attributes, their rendered order, click
 // handlers, child nesting, and scoped-CSS stamping. Circle stands in as a representative tag.
-public partial class SvgElementTests : global::Rask.Core.RaskMarkup
+public partial class SvgElementTests
 {
     [Fact]
     public void Unset_presentation_props_emit_nothing() =>
@@ -136,7 +138,7 @@ public partial class SvgElementTests : global::Rask.Core.RaskMarkup
 
 // Scoped-CSS stamping must flow onto SVG descendants the same way it does for HTML elements.
 [Collection("ScopedAssets")]
-public partial class SvgScopedCssTests : global::Rask.Core.RaskMarkup
+public partial class SvgScopedCssTests
 {
     public SvgScopedCssTests()
     {

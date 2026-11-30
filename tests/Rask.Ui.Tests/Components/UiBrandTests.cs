@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's brand, profile and breadcrumbs: what each writes.
 /// </summary>
-public partial class UiBrandTests : global::Rask.Core.RaskMarkup
+public partial class UiBrandTests
 {
     [Fact]
     public void A_brand_links_home_unless_told_where()

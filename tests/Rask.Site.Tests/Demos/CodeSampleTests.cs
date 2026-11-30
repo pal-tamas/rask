@@ -3,7 +3,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-public sealed partial class CodeSampleTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class CodeSampleTests
 {
     [Fact]
     public void Rendering_emits_the_title_source_result_and_notes()

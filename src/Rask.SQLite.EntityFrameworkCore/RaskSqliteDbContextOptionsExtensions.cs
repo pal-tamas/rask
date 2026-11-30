@@ -81,7 +81,7 @@ public static class RaskSqliteDbContextOptionsExtensions
         // MigrateOnStart would fail with "unable to open database file".
         SqliteDatabaseDirectory.EnsureFor(connectionString);
 
-        return UseRaskSqlite(optionsBuilder, connectionString, options);
+        return UseRaskSqlite(optionsBuilder, connectionString, options, AppLanguage.Of(services));
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ public static class RaskSqliteDbContextOptionsExtensions
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqliteStrictMigrationsSqlGenerator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqliteMigrationsSqlGenerator))]
     internal static DbContextOptionsBuilder UseRaskSqlite(
-        DbContextOptionsBuilder optionsBuilder, string connectionString, SqliteOptions options)
+        DbContextOptionsBuilder optionsBuilder, string connectionString, SqliteOptions options, string? culture = null)
     {
         var retry = options.Retry;
 
@@ -119,8 +119,8 @@ public static class RaskSqliteDbContextOptionsExtensions
         // What a RaskDbContext configures for itself, said here so it shares one set of EF Core's internal services.
         RaskDbContext.WithSharedWarnings(optionsBuilder);
 
-        // The decimal order, and the collation OrderTextBy names — registered on every open, so the model may use it.
-        TextCollationOptionsExtension.Add(optionsBuilder);
+        // The decimal order, and the app's language's text collation — registered on every open, so the model may use it.
+        TextCollationOptionsExtension.Add(optionsBuilder, culture);
 
         // A DateTimeOffset compares, orders and indexes by its instant, as SQL Server's datetimeoffset does — through the
         // RASK_MOMENT collation the connection interceptor below registers — and a decimal is held to its precision and
@@ -175,8 +175,8 @@ public static class RaskSqliteDbContextOptionsExtensions
     /// </para>
     /// <para>
     /// It also gives that database what makes every Rask SQLite compare and compute alike: the invariant decimal order,
-    /// the text collation a model names with <c>c.OrderTextBy(...)</c> (registered on each open, with <c>instr</c> and
-    /// <c>LIKE</c> compared the same way), and <c>end - start</c> between two dates in a query.
+    /// the text collation of the app's language (registered on each open, with <c>instr</c> and <c>LIKE</c> compared the
+    /// same way, and every text column of the model created with it), and <c>end - start</c> between two dates in a query.
     /// </para>
     /// <para>
     /// The index is built by a MIGRATION. <c>EnsureCreated</c> creates no index, and a query against it then fails —
@@ -203,7 +203,7 @@ public static class RaskSqliteDbContextOptionsExtensions
         AddFullTextSearchModelAndQuery(optionsBuilder);
 
         // Every SQLite compares and subtracts alike: the decimal and text collations, and `end - start` between dates.
-        TextCollationOptionsExtension.Add(optionsBuilder);
+        TextCollationOptionsExtension.Add(optionsBuilder, culture: null);
         SqliteDurationOptionsExtension.Add(optionsBuilder);
         return optionsBuilder;
     }

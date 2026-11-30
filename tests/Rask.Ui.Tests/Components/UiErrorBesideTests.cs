@@ -5,11 +5,13 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A bare bound control draws neither a label nor a message, as Flux's does; in a table cell its message is a
 ///     <c>Ui.Error.For(() =&gt; row.X)</c> beside it, as Flux's <c>flux:error name</c> is: it shows that member's messages.
 /// </summary>
-public partial class UiErrorBesideTests : global::Rask.Core.RaskMarkup
+public partial class UiErrorBesideTests
 {
     [Fact]
     public void A_bare_bound_control_draws_no_label_and_no_message()

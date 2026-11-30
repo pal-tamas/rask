@@ -3,6 +3,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's tab group: a tablist and the panels it switches between.
 /// </summary>
@@ -11,7 +13,7 @@ namespace Rask.UiTests.Components;
 ///     selected tab shown and reachable with Tab, the others in the markup but hidden — or, in a findable
 ///     group, hidden only until the browser's find-in-page lands in one.
 /// </remarks>
-public partial class UiTabGroupTests : global::Rask.Core.RaskMarkup
+public partial class UiTabGroupTests
 {
     private static Component Group(UiTabGroup group, UiTabs row) =>
         group[

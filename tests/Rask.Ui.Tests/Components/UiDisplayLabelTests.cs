@@ -5,12 +5,14 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     As in Flux, a bound kit control draws a label only when it is given one: its member's <c>[Display(Name = …)]</c>
 ///     labels it from a field — a <c>Ui.Field</c> with no <c>Ui.Label</c>, or <c>Ui.Field.Bind</c> — and a
 ///     <c>[DisplayName]</c> never does.
 /// </summary>
-public partial class UiDisplayLabelTests : global::Rask.Core.RaskMarkup
+public partial class UiDisplayLabelTests
 {
     [Fact]
     public void A_bare_bound_input_draws_no_label_of_its_members()

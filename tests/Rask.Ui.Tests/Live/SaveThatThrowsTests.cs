@@ -6,11 +6,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A kit form whose save throws, with <c>Ui.Toast</c> in the layout: the reader is told in a danger toast,
 ///     in their language, and the change is one the live diff ships.
 /// </summary>
-public partial class SaveThatThrowsTests : global::Rask.Core.RaskMarkup
+public partial class SaveThatThrowsTests
 {
     [Theory]
     [InlineData("en-US", "The save failed. Please try again.")]

@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class EventHandlerErrorBoundaryTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class EventHandlerErrorBoundaryTests
 {
     [Fact]
     public async Task A_throwing_sync_handler_trips_the_ancestor_boundary()

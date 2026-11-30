@@ -3,9 +3,11 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 // The orders table sorts, so it follows the kit guide's "Columns that stay put": the table has a width and
 // every column but one has one, which is what keeps a sort from moving the columns.
-public sealed partial class MasterDetailDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class MasterDetailDemoTests
 {
     [Fact]
     public void The_orders_table_gives_every_column_but_one_a_width()

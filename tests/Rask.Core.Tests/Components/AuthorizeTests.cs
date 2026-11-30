@@ -9,11 +9,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // The headless Authorize component selects exactly one of three slots (Authorized / NotAuthorized /
 // Authorizing) off the current user (IUserProvider), plus optional role/policy gating. These pin that selection. The
 // gate is built INSIDE a render delegate so its generated factory runs under a live render context
 // (which fires OnMount/OnPropsChangedAsync) — building it eagerly would skip the lifecycle.
-public partial class AuthorizeTests : global::Rask.Core.RaskMarkup
+public partial class AuthorizeTests
 {
     [Fact]
     public void Anonymous_without_not_authorized_renders_nothing()

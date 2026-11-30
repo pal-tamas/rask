@@ -9,12 +9,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.SignIn</c>: the sign-in card an app places on its <c>/login</c> page — the fields, the refusal under the
 ///     form, and the way back, over <see cref="IAuth" />. A real sign-in through it is <c>SignInCardTests</c> in
 ///     <c>Rask.Server.E2E.Tests</c>.
 /// </summary>
-public partial class UiSignInTests : global::Rask.Core.RaskMarkup
+public partial class UiSignInTests
 {
     [Fact]
     public void The_card_names_the_app_and_asks_for_the_address_and_the_password()

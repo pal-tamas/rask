@@ -49,10 +49,10 @@ public class HandListedChildrenCodeFixTests
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("public sealed partial class Rack : Aggregate<Guid>", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Rack : Aggregate<Guid>", fixed_, StringComparison.Ordinal);
         Assert.Contains("/// <summary>The pistols on the rack.</summary>", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("= new();", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public partial HasMany<Pistol> Pistols { get; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public HasMany<Pistol> Pistols { get; } = [];", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Hang(Pistol p) => Pistols.Add(p);", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void HangAll(IEnumerable<Pistol> ps) => Pistols.Add(ps);", fixed_, StringComparison.Ordinal);
         Assert.Contains("public bool Take(Pistol p) => this.Pistols.Remove(p);", fixed_, StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public class HandListedChildrenCodeFixTests
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("public partial HasMany<Pistol> Pistols { get; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public HasMany<Pistol> Pistols { get; } = [];", fixed_, StringComparison.Ordinal);
         Assert.Contains("=> Pistols.Add(ps);", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("List<Pistol>", fixed_, StringComparison.Ordinal);
     }
@@ -87,7 +87,7 @@ public class HandListedChildrenCodeFixTests
 
         var fixed_ = await Fix(source);
 
-        Assert.Contains("public partial HasMany<Pistol> Pistols { get; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public HasMany<Pistol> Pistols { get; } = [];", fixed_, StringComparison.Ordinal);
         Assert.Contains("=> Pistols.Add(p);", fixed_, StringComparison.Ordinal);
     }
 

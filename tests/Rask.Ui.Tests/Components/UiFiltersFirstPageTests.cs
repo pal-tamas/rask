@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>An orders list paged by its address, its first page written with no <c>page</c> at all.</summary>
 [Route("/ui-filters-tests/paged")]
 public sealed partial class PagedOrdersPage(RouteState route) : Component
@@ -70,7 +72,7 @@ public sealed partial class TurnedOrdersPage(RouteState route) : Component
 
 /// <summary>A filter change takes the list back to its first page, and the sort stays.</summary>
 [Collection(FilteredOrdersCollection.Name)]
-public partial class UiFiltersFirstPageTests : global::Rask.Core.RaskMarkup
+public partial class UiFiltersFirstPageTests
 {
     // Each test starts with no escape-hatch tag: a test that set one and failed must not leave it to the next.
     public UiFiltersFirstPageTests() => FilteredOrders.Tag = null;

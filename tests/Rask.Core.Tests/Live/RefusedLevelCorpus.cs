@@ -2,13 +2,15 @@
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Thirty-six changes that put one node in the PLACE of another, each drawn inside the same page: a menu
 ///     of sixty links, a header with a search field, and the content that changes. They are the shapes pages
 ///     are written in — <c>cond ? A : B</c>, words that become an element, a placeholder that becomes a list,
 ///     one page in the outlet giving way to the next.
 /// </summary>
-internal sealed partial class RefusedLevelCorpus : global::Rask.Core.RaskMarkup
+internal sealed partial class RefusedLevelCorpus
 {
     internal const string Conditional = "cond ? A : B";
     internal const string TextAndElement = "text <-> element";

@@ -4,11 +4,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     "Today" is the reader's: a reader in Budapest at half past midnight is on the 20th while the server, on UTC, is
 ///     still on the 19th. The calendar's today, its presets and the datetime picker's starting time all read it.
 /// </summary>
-public sealed partial class UiReaderTodayTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiReaderTodayTests
 {
     // 2026-11-19 23:30 UTC is 2026-11-20 00:30 in Budapest (CET, +1).
     private static readonly DateTimeOffset LateUtc = new(2026, 11, 19, 23, 30, 0, TimeSpan.Zero);

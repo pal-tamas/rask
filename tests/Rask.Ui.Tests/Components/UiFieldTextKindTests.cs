@@ -3,12 +3,14 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A field whose value object is a kind of text — Email, Phone, Password, Multiline — draws the control the matching
 ///     attribute would, through <c>Ui.Field.Bind</c> and <c>Ui.Input.Bind</c> alike; and a bare <c>Ui.Input.Bind</c> over a
 ///     number, a day or a moment is told what <c>Ui.Field.Bind</c> is.
 /// </summary>
-public partial class UiFieldTextKindTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldTextKindTests
 {
     // What the generated __Field of each kind says (TextKindGeneratorTests proves the generator writes these).
     static UiFieldTextKindTests() =>

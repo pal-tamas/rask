@@ -4,6 +4,8 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's field family — field, label, description, error, fieldset, legend — and the field a control
 ///     draws around itself from its <c>Label</c> and <c>Description</c> props.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     and its error, and the error shows what the form says about the bound member. The look is held to
 ///     Flux's page by <c>FieldParity</c>.
 /// </remarks>
-public partial class UiFieldTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldTests
 {
     private sealed class SignUp
     {
@@ -218,7 +220,7 @@ public partial class UiFieldTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_control_given_a_label_draws_the_whole_field_around_itself()
     {
-        var control = FieldProbe.Label("Email").Badge("Required").Description("Work address.").DescriptionTrailing("We never share it.");
+        var control = Markup.FieldProbe.Label("Email").Badge("Required").Description("Work address.").DescriptionTrailing("We never share it.");
 
         var html = control.ToHtml();
 
@@ -234,7 +236,7 @@ public partial class UiFieldTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_control_given_no_label_is_the_control_alone()
     {
-        var control = FieldProbe;
+        var control = Markup.FieldProbe;
 
         var html = control.ToHtml();
 
@@ -250,7 +252,7 @@ public partial class UiFieldTests : global::Rask.Core.RaskMarkup
         ctx.AddValidationMessage(new FieldIdentifier(model, nameof(SignUp.Email)), "Enter an email address.");
 
         var html = global::Rask.Testing.Page.Render(() => Form.Model(model).Context(ctx)[
-            FieldProbe.Label("Email").Description("Work address.").Bind(() => model.Email)
+            Markup.FieldProbe.Label("Email").Description("Work address.").Bind(() => model.Email)
         ]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
@@ -261,7 +263,7 @@ public partial class UiFieldTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void An_inline_control_comes_before_its_label()
     {
-        var control = FieldProbe.Label("I agree").Inline(true);
+        var control = Markup.FieldProbe.Label("I agree").Inline(true);
 
         var html = control.ToHtml();
 
@@ -271,7 +273,7 @@ public partial class UiFieldTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_control_in_a_field_written_by_hand_names_that_fields_description()
     {
-        var field = Ui.Field[Ui.Label["Email"], FieldProbe, Ui.Description["Work address."], Ui.Error];
+        var field = Ui.Field[Ui.Label["Email"], Markup.FieldProbe, Ui.Description["Work address."], Ui.Error];
 
         var html = field.ToHtml();
 

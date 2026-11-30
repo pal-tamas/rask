@@ -2,11 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's tooltip: the markup it writes, and above all what joins the trigger to it — the half a
 ///     screen reader hears, and the half no screenshot shows.
 /// </summary>
-public partial class UiTooltipTests : global::Rask.Core.RaskMarkup
+public partial class UiTooltipTests
 {
     private const string Look =
         "[:where(&amp;)]:m-0 [:where(&amp;)]:rounded-md border-0 bg-zinc-800 [:where(&amp;)]:px-2.5 [:where(&amp;)]:py-2 [:where(&amp;)]:text-xs font-medium [:where(&amp;)]:text-white "

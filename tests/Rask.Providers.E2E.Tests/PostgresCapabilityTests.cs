@@ -32,9 +32,6 @@ public sealed class CapabilityDbContext(DbContextOptions<CapabilityDbContext> op
 
     public DbSet<Booking> Bookings => Set<Booking>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

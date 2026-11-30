@@ -2,6 +2,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiTable" /> and its parts: the elements they render, where a call site's attributes land,
 ///     and what each prop writes.
@@ -10,7 +12,7 @@ namespace Rask.UiTests.Components;
 ///     How it LOOKS is <c>Flux/Parity/TableParity</c>'s, measured against Flux's own page. These hold the
 ///     markup contract a stylesheet cannot see.
 /// </remarks>
-public partial class UiTableTests : global::Rask.Core.RaskMarkup
+public partial class UiTableTests
 {
     private static global::Rask.Core.Component Orders() =>
         Ui.Table[

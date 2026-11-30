@@ -6,6 +6,8 @@ using Rask.Core.Components;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux UI's <c>components/chart</c> page, example by example, drawn from the data that page drew.</summary>
 /// <remarks>
 /// <para>

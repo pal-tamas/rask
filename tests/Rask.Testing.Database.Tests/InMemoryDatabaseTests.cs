@@ -1,5 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Rask.Core.Globalization;
 using Rask.Testing.Fixture.Pumps;
 
 namespace Rask.Testing.Database.Tests;
@@ -84,14 +86,14 @@ public sealed class InMemoryDatabaseTests
     }
 
     [Fact]
-    public async Task Text_orders_and_compares_as_the_app_s_SQL_Server_collation_does()
+    public async Task Text_orders_and_compares_in_the_language_the_test_s_culture_options_name()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Hungarian, cancellationToken: Ct);
         database.Context.AddRange(Invoice.For("Csaba", 1), Invoice.For("Cecil", 2), Invoice.For("Ödön", 3), Invoice.For("Ottó", 4));
         await database.Context.SaveChangesAsync(Ct);
 
         await using var db = await database.Factory.CreateDbContextAsync(Ct);
-        var ordered = await db.Set<Invoice>().OrderBy(i => i.Customer.InTextOrder()).Select(i => i.Customer).ToListAsync(Ct);
+        var ordered = await db.Set<Invoice>().OrderBy(i => i.Customer).Select(i => i.Customer).ToListAsync(Ct);
         var found = await db.Set<Invoice>().CountAsync(i => i.Customer == "CSABA" || i.Customer.Contains("ödö"), Ct);
 
         Assert.Equal(["Cecil", "Csaba", "Ottó", "Ödön"], ordered);
@@ -99,17 +101,33 @@ public sealed class InMemoryDatabaseTests
     }
 
     [Fact]
-    public async Task The_read_face_orders_the_whole_Hungarian_alphabet_as_the_app_s_collation_does()
+    public async Task The_read_face_orders_the_whole_Hungarian_alphabet_in_a_Hungarian_app()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Hungarian, cancellationToken: Ct);
         string[] customers = ["Úr", "Csaba", "Ödön", "Cukor", "Uzsok", "Ottó", "Ügy", "Őz", "Zsolt", "Zoltán"];
         database.Context.AddRange(customers.Select(static c => Invoice.For(c, 1)));
         await database.Context.SaveChangesAsync(Ct);
 
-        var ordered = await Invoice.OrderBy(i => i.Customer.InTextOrder()).Select(i => i.Customer);
+        var ordered = await Invoice.OrderBy(i => i.Customer).Select(i => i.Customer);
 
         Assert.Equal(["Cukor", "Csaba", "Ottó", "Ödön", "Őz", "Úr", "Uzsok", "Ügy", "Zoltán", "Zsolt"], ordered);
     }
+
+    [Fact]
+    public async Task A_test_that_names_no_language_compares_in_English()
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        database.Context.AddRange(Invoice.For("Cukor", 1), Invoice.For("Csaba", 2), Invoice.For("Ödön", 3));
+        await database.Context.SaveChangesAsync(Ct);
+
+        var ordered = await Invoice.OrderBy(i => i.Customer).Select(i => i.Customer);
+
+        Assert.Equal(["Csaba", "Cukor", "Ödön"], ordered);
+    }
+
+    // The culture options the app's host registers: Hungarian, as TA's and Eszaf's.
+    private static void Hungarian(IServiceCollection services) =>
+        services.AddRaskCulture(c => c.SupportedCultures.Add("hu"));
 
     [Fact]
     public async Task A_database_over_Rask_s_own_context_starts_in_memory_too()

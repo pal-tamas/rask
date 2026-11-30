@@ -3,12 +3,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A bound control beside the one thing its value travels with: an action. A control the kit draws writes
 ///     what was chosen with the next handler that is not its own, so a test of what it writes presses this
 ///     button and reads the model after it, as a page reads it in its save.
 /// </summary>
-internal sealed partial class Acting : RaskMarkup
+internal sealed partial class Acting
 {
     private const string Button = "act-on-what-was-chosen";
 
