@@ -52,7 +52,7 @@ a **Verify** section (how to confirm it works) and a **Learn more** link to that
 
 One command in Chapter 1 wires every pillar in; each chapter then teaches you what one of them is *for* and
 how to use it. If you'd rather add them one at a time, every flag works on its own —
-`rask new Shop --no-push --no-ops` gives you everything except those two.
+Every server battery is always on, and one whose external piece is not configured stays inert; `rask new Shop --no-data` is the one way to leave something out — the database.
 
 ## Before you start
 

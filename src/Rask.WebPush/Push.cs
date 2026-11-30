@@ -53,6 +53,6 @@ public static class Push
             return fake;
         }
 
-        return Ambient.Reach<IPush>("Push", "Program.cs says c.Push.Off() or Rask:Push has no VAPID keys", "AddRaskWebPush<AppDbContext>()");
+        return Ambient.Reach<IPush>("Push", "Program.cs says c.Data.Off()", "AddRaskWebPush<AppDbContext>()");
     }
 }

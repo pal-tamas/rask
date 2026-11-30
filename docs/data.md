@@ -1925,8 +1925,8 @@ On a hand-wired host, `.OwnsSchema()` with nothing in it just applies the pendin
 
 On a `RaskApp`, `c.Data.OwnsSchema(…)` says *how* the migrations apply and `MigrateOnStart` says *whether*: with
 `c.MigrateOnStart = false` or `Rask:Database:MigrateOnStart=false`, nothing is applied or taken over at start — the
-release step running `rask db update` owns the schema then. Beside `c.Data.Off()` (or `c.Cqrs.Off()`, which leaves the
-app without a database too) it refuses the start, naming both: there is no schema to own.
+release step running `rask db update` owns the schema then. Beside `c.Data.Off()` it refuses the start, naming
+both: there is no schema to own.
 
 ### Migrations with plain `dotnet ef`
 
@@ -1941,8 +1941,8 @@ dotnet ef database update
 How EF gets the context depends on whose it is:
 
 - **`RaskAppDbContext`** — an app with no context of its own. EF runs Program.cs up to `Build()` and takes the
-  context from the container. That is on purpose: its tables follow the batteries Program.cs switches on and off
-  (`c.Mail.Off()`), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
+  context from the container. That is on purpose: its tables follow what Program.cs says
+  (`c.Data.Off()`, the database provider), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
 - **A context of your own** — Rask generates an internal `IDesignTimeDbContextFactory<YourContext>` beside it, and EF
   uses that **without running Program.cs**. A host that cannot start on a developer's machine — a vault it reads, a
   database it migrates as it starts — still gets migrations.
@@ -2027,9 +2027,9 @@ provider-specific, so moving an existing app means generating its migrations aga
 
 Moving an existing app is more than the setting:
 
-- **A `RaskApp` whose `appsettings.json` has a `Rask:Snapshots` section** refuses to start on a server database — that
-  is a backup the app asked for and cannot have. Delete the section, or turn the battery off with
-  `app.Configure(c => c.Snapshots.Off())`. Delete `Rask:Litestream` too if it names a replica.
+- **Snapshots stop** on a server database — there is no SQLite file to copy — and the dashboard lists them as not
+  configured; back the database up with its own tools. A `Rask:Litestream` replica URL refuses the start there, so
+  delete it.
 - **A context of your own** follows the setting through `UseRaskDatabase(sp)`, and on a server database it also maps
   the log table — `modelBuilder.AddRaskLogging()` — because that is where `RaskApp` keeps the log. A context that
   does not is told the line at start.

@@ -43,6 +43,6 @@ public static partial class Mail
             return fake;
         }
 
-        return Ambient.Reach<IMail>("Mail", "Program.cs says c.Mail.Off()", "AddRaskMail<AppDbContext>()");
+        return Ambient.Reach<IMail>("Mail", "Program.cs says c.Data.Off()", "AddRaskMail<AppDbContext>()");
     }
 }

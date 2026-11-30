@@ -59,8 +59,7 @@ public sealed class FeedCoverageTests
     }
 
     /// <summary>
-    ///     The batteries, all at once. Each pillar adds its own package, and <c>--all-batteries</c> is the
-    ///     combination a user reaches for most readily.
+    ///     Every choice <c>rask new</c> offers, all at once: the combination a bare <c>rask new</c> gives.
     /// </summary>
     [Fact]
     public void Every_package_the_batteries_reference_can_be_restored_from_the_local_feed()
@@ -68,16 +67,8 @@ public sealed class FeedCoverageTests
         var batteries = new ServerBatteries
         {
             Pwa = true,
-            Cqrs = true,
             Data = true,
             Docker = true,
-            Mail = true,
-            Cache = true,
-            Storage = true,
-            Push = true,
-            Snapshots = true,
-            Logs = true,
-            Ops = true,
             Tests = true,
             Localization = true,
             CultureList = "en",

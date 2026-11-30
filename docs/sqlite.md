@@ -823,11 +823,9 @@ backup: a **periodic, consistent full copy** you can grab without a sidecar or o
 last night's database." The **`Rask.SQLite.Snapshots`** package does exactly that, using SQLite's
 **Online Backup API** (never an unsafe `File.Copy` of a live WAL database):
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Snapshots.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** with a SQLite database: there is no
+> `c.Snapshots.Off()`. On PostgreSQL or SQL Server there is no file to copy, so none is taken and the dashboard lists
+> Snapshots as **not configured**.
 
 ```csharp
 builder.Services.AddRaskSqliteSnapshots();

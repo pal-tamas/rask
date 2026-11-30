@@ -4,9 +4,10 @@ namespace Rask.Cli.Scaffolding;
 /// The batteries a template can pre-wire, as resolved from <c>rask new</c>'s flags.
 /// </summary>
 /// <remarks>
-/// A record rather than a dozen <see cref="bool"/> parameters: the generator's call sites read as
-/// <c>batteries.Mail</c> instead of a row of positional <c>true, false, false, true</c>, and a new battery
-/// doesn't churn every caller and test.
+/// A record rather than a row of <see cref="bool"/> parameters: the generator's call sites read as
+/// <c>batteries.Data</c> instead of positional <c>true, false, true</c>, and a new choice doesn't churn every
+/// caller and test. The server batteries themselves are not in it: every one is always on in a RaskApp, so only
+/// the database (<c>--no-data</c>), and what a project ships beside the app, are choices.
 ///
 /// <para>
 /// <b>Every property here defaults to <c>false</c>, and that is not what <c>rask new</c> defaults to.</b>
@@ -40,144 +41,42 @@ internal sealed record ServerBatteries
         CultureList.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>An installable PWA: manifest, icon, and offline page.</summary>
+    /// <remarks>
+    /// Only the browser-WASM templates read it, as the browser app's <c>host.UsePwa</c>. A server's PWA is one of its
+    /// batteries, and every server battery is always on.
+    /// </remarks>
     public bool Pwa { get; init; }
-
-    /// <summary>The source-generated CQRS mediator.</summary>
-    public bool Cqrs { get; init; }
 
     /// <summary>A database + EF Core: an <c>AppDbContext</c> and the Rask.Data interceptors.</summary>
     /// <remarks>
-    /// Durable background jobs come with it: Rask.Jobs is not a choice any more but part of every app with a
-    /// database, so it has no property (and <c>rask new</c> no <c>--no-jobs</c>) of its own.
+    /// The one server battery a project can do without, and the only one with a flag (<c>--no-data</c>): everything else
+    /// is always on, and stays inert until its external piece is configured. The batteries that keep their rows in the
+    /// app's database (jobs, mail, cache, storage, snapshots, the console) go with it.
     /// </remarks>
     public bool Data { get; init; }
 
     /// <summary>A Dockerfile and .dockerignore.</summary>
     public bool Docker { get; init; }
 
-    /// <summary>Transactional email queued on the app's own database.</summary>
-    public bool Mail { get; init; }
-
-    /// <summary>A database-backed cache (<c>ICache</c> + <c>IDistributedCache</c>).</summary>
-    public bool Cache { get; init; }
-
-    /// <summary>File storage for uploads (<c>Files.Save</c>), with a <c>stored_files</c> row per file on the app's database.</summary>
-    public bool Storage { get; init; }
-
-    /// <summary>Server-sent Web Push (VAPID), with subscription endpoints.</summary>
-    public bool Push { get; init; }
-
-    /// <summary>Scheduled point-in-time snapshots of the SQLite file. SQLite only.</summary>
-    public bool Snapshots { get; init; }
-
-    /// <summary>
-    /// A durable log store. Alone among the batteries it does <b>not</b> imply <c>--data</c>: it keeps a
-    /// SQLite file of its own rather than mapping onto the application's <c>DbContext</c>, so it needs no
-    /// context, no migration, and works on an app that has no database at all.
-    /// </summary>
-    public bool Logs { get; init; }
-
-    /// <summary>The operator dashboard at <c>/_rask</c> over every battery's table.</summary>
-    public bool Ops { get; init; }
-
     /// <summary>A test project beside the app, with one passing test, so `dotnet test` is green from the start.</summary>
     /// <remarks>Not a battery the app runs with, but decided the same way: on unless <c>--no-tests</c>.</remarks>
     public bool Tests { get; init; }
-
-    /// <summary>True when any battery needs a <c>TContext</c> — i.e. a database-backed pillar is on.</summary>
-    public bool AnyDbPillar => Mail || Cache || Storage;
-
-    /// <summary>True when anything touches the SQLite file on disk beyond EF itself.</summary>
-    /// <remarks>
-    /// Continuous backup is not in here: <c>--data</c> wires Litestream on the golden path already, so a
-    /// battery for it would be a second, competing registration rather than an addition.
-    ///
-    /// <para>
-    /// <c>Logs</c> is not in here either, for a different reason: the log store owns a separate file, so it
-    /// neither needs the application database nor should drag <c>--data</c> in behind it — and this
-    /// property is one of the things that drives that implication in <see cref="Normalized"/>.
-    /// </para>
-    /// </remarks>
-    public bool AnySqliteOps => Snapshots;
 
     /// <summary>
     /// Applies the flags' implications, so a caller can pass just what the user typed.
     /// </summary>
     /// <remarks>
-    /// Each rule exists because the target simply cannot work without its dependency:
-    /// <list type="bullet">
-    /// <item><description>
-    /// Every DB-backed pillar registers as <c>AddRaskX&lt;TContext&gt;</c> and resolves
-    /// <c>IDbContextFactory&lt;TContext&gt;</c> — without <c>--data</c> there is no context to name.
-    /// Snapshots likewise need a database file to copy.
-    /// </description></item>
-    /// <item><description>
-    /// <c>--data</c> implies <c>--cqrs</c> because the database's batteries deliver through the mediator: a job is
-    /// sent through it, the outbox publishes through it, and <c>Rask.Data</c>'s domain events are dispatched by it.
-    /// Features themselves read through the model surface (<c>Product.Where</c>) and write through commands
-    /// whose handlers save with EF Core.
-    /// </description></item>
-    /// <item><description>
-    /// <c>--push</c> implies <c>--pwa</c>: a browser can only subscribe to Web Push through a service
-    /// worker, which is what the PWA registration installs.
-    /// </description></item>
-    /// </list>
+    /// Naming a language is asking for localization; asking for localization with no language named means English,
+    /// which is what an app gets before it adds a second one.
     /// </remarks>
     public ServerBatteries Normalized()
     {
-        // The dashboard reads AddRaskDashboard<TContext>, so it needs a context for the same reason the
-        // pillars do — even on an app that has no pillars yet, where it still shows the system panel.
-        var data = Data || AnyDbPillar || AnySqliteOps || Ops;
-
-        // Naming a language is asking for localization; asking for localization with no language named
-        // means English, which is what an app gets before it adds a second one.
         var localization = Localization || CultureList.Length > 0;
 
         return this with
         {
-            Data = data,
-            Cqrs = Cqrs || data,
-            Pwa = Pwa || Push,
             Localization = localization,
             CultureList = localization && CultureList.Length == 0 ? "en" : CultureList,
-        };
-    }
-
-    /// <summary>
-    /// Applies the implications <em>downwards</em> — turning a battery off takes with it everything that
-    /// cannot work without it.
-    /// </summary>
-    /// <remarks>
-    /// The mirror of <see cref="Normalized"/>, and it exists because the batteries are on by default:
-    /// <c>--no-data</c> has to mean "and therefore no jobs, mail, cache, storage, outbox, snapshots or dashboard",
-    /// or the command would scaffold registrations naming a <c>DbContext</c> that isn't there.
-    ///
-    /// <para>
-    /// <b>Order is load-bearing.</b> Reduce first, then normalize: <see cref="Normalized"/> turns
-    /// <c>Data</c> back on for any pillar still standing, so running it first would undo every
-    /// <c>--no-*</c> the user typed. <c>Logs</c> is untouched — it owns a file of its own and never
-    /// depended on <c>Data</c> in either direction.
-    /// </para>
-    /// </remarks>
-    public ServerBatteries Reduced()
-    {
-        // Every pillar registers as AddRaskX<TContext>, so losing the context loses all of them. And losing the
-        // mediator loses the context: jobs and Rask.Data's domain events (the outbox's too) are all delivered through it,
-        // and those packages reference Rask.Cqrs.
-        var data = Data && Cqrs;
-
-        return this with
-        {
-            Data = data,
-            Mail = Mail && data,
-            Cache = Cache && data,
-            Storage = Storage && data,
-            Snapshots = Snapshots && data,
-            Ops = Ops && data,
-
-            // A browser subscribes to Web Push through the service worker the PWA registration installs.
-            Push = Push && Pwa,
-            CultureList = Localization ? CultureList : "",
         };
     }
 }

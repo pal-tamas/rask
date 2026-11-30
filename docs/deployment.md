@@ -776,7 +776,7 @@ Two consequences worth knowing before an incident rather than during one:
 - **It is not backed up.** `rask db backup` and Litestream cover `app.db`. `logs.db` is deliberately outside
   that — logs are expendable and high-churn, and including them would make every snapshot and every WAL
   replication more expensive. Copy the file yourself if you need it archived.
-- **It shares the volume's disk.** Retention bounds it by age *and* row count (14 days / 100,000 entries by
+- **It shares the volume's disk.** Retention bounds it by age *and* row count (30 days / 100,000 entries by
   default), so it cannot grow without limit — but on a small box, size the volume with both databases in
   mind, and watch `rask.logs.dropped` to know whether the store is keeping up.
 
@@ -901,8 +901,8 @@ RaskApp.Create(args).Serve();
 
 `Serve()` is `Run<App>()` without a server-rendered root: every battery, the endpoints the browser app
 dispatches to (`MapRaskCqrs`), the operator console at `/_rask`, and `MapRaskSpa()` last, answering every
-other path. A battery the app does without is still one line —
-`var app = RaskApp.Create(args); app.Configure(c => c.Mail.Off()); app.Serve();`. The PWA belongs to the
+other path. Every battery is always on, and configured as on any `RaskApp` —
+`var app = RaskApp.Create(args); app.Configure(c => c.Mail.Configure(o => o.FromName = "Shop")); app.Serve();`. The PWA belongs to the
 browser app (`host.UsePwa` in `Client/Program.cs`), so the server maps no manifest or service worker of its
 own: a route for `rask-sw.js` would answer before the bundle's file.
 

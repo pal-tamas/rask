@@ -102,8 +102,8 @@ custom type on the interpreter.
   `HTMLFormElement<TModel>`'s type parameter is `[DynamicallyAccessedMembers]`-annotated and the generated chain
   repeats that annotation — without it the trimmer removes the model's properties and the form
   validates nothing, silently. Prefer FluentValidation (source-generated registration, no scan) or
-  inline validators when chasing a maximally lean AOT bundle, or turn the pass off with
-  `app.Configure(c => c.Validation.Off())`.
+  inline validators when chasing a maximally lean AOT bundle, or turn the form pass off with
+  `RaskValidation.AutoValidate = false`.
 
 See also: [Forms & validation](forms.md), [JS interop](js-interop.md), [Routing](routing.md), and the
 [Mobile & PWA guide](pwa.md) for the broader WASM publish story.

@@ -95,11 +95,10 @@ internal static class RaskBatteryWiring
         var services = builder.Services;
 
         var provider = ApplyConfiguration(builder, options);
-        WireMediator(services, options);
+        WireMediator(services);
 
-        // Every scaffolded feature handler dispatches through the mediator, so a database without one has
-        // nothing driving it.
-        var data = options.Data.Enabled && options.Cqrs.Enabled;
+        // The mediator is always on, so whether there is a database is the Data battery's alone.
+        var data = options.Data.Enabled;
         RefuseOwnershipWithoutData(options, data);
         if (data)
         {
@@ -146,12 +145,9 @@ internal static class RaskBatteryWiring
             return;
         }
 
-        var cause = options.Data.Enabled
-            ? "c.Cqrs.Off() leaves the app without a database (every handler that writes to one dispatches through it)"
-            : "c.Data.Off() leaves the database out of the app";
         throw new InvalidOperationException(
-            $"c.Data.OwnsSchema(…) says how this app's migrations take over its database, but {cause}, so there is "
-            + "no schema to own. Drop the OwnsSchema call, or turn the battery back on.");
+            "c.Data.OwnsSchema(…) says how this app's migrations take over its database, but c.Data.Off() leaves the "
+            + "database out of the app, so there is no schema to own. Drop the OwnsSchema call, or turn the battery back on.");
     }
 
     private static RaskDatabaseProvider ApplyConfiguration(WebApplicationBuilder builder, RaskAppOptions options)
@@ -180,35 +176,15 @@ internal static class RaskBatteryWiring
         return provider;
     }
 
-    private static void WireMediator(IServiceCollection services, RaskAppOptions options)
+    private static void WireMediator(IServiceCollection services)
     {
         // The mediator, and the query cache that rides with it. A dispatcher without a cache means every
         // render refetches, which is the first thing anyone building over IDispatcher needs solved.
-        // Validation is a property of the RENDER as much as of dispatch, so the switch is set before
-        // anything else is wired: RaskValidation.AutoValidate is what a Form reads, and it is static
-        // because a form has no options object to consult and exists on both hosts.
-        RaskValidation.AutoValidate = options.Validation.Enabled;
-
-        if (options.Cqrs.Enabled)
-        {
-            // With validation off there are no validators to run, so code turns the behavior off. With it on, the
-            // behavior's default is on and Rask:Cqrs:ValidateRequests still decides: a callback that always
-            // assigned would be code, and code beats configuration, so the setting would be silently dropped.
-            if (options.Validation.Enabled)
-            {
-                services.AddRaskCqrs();
-            }
-            else
-            {
-                services.AddRaskCqrs(o => o.ValidateRequests = false);
-            }
-            services.AddRaskQuery();
-
-            if (options.Validation.Enabled)
-            {
-                services.AddRaskRequestValidation();
-            }
-        }
+        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
+        // single form opts out with Form.Model(m).AutoValidate(false).
+        services.AddRaskCqrs();
+        services.AddRaskQuery();
+        services.AddRaskRequestValidation();
     }
 
     // The session scope, the principal source and what a save tells the session — shared with a host wired by
@@ -219,7 +195,7 @@ internal static class RaskBatteryWiring
     {
         var services = builder.Services;
 
-        if (options.Logs.Enabled && !serverDatabase)
+        if (!serverDatabase)
         {
             // Its own file, deliberately: log lines arrive at machine rates, and the line you most want is
             // the one written while a transaction is failing — which on the app's context would roll back
@@ -234,7 +210,7 @@ internal static class RaskBatteryWiring
         // Web Push needs a VAPID key pair, and AddRaskWebPush validates its options and refuses to start without
         // one. A freshly scaffolded app has to run before anybody has generated any keys, so this is wired when the
         // keys exist rather than refusing to start when they do not.
-        if (options.Push.Enabled && HasVapidKeys(builder.Configuration, options))
+        if (HasVapidKeys(builder.Configuration, options))
         {
             services.AddRaskWebPush(o => options.Push.Apply(o));
         }
@@ -244,7 +220,7 @@ internal static class RaskBatteryWiring
         // registered worker (`await Navigator.ServiceWorker.Ready`), so without this call a push subscription
         // waits forever. The default manifest is named after the entry
         // assembly so an app that configures nothing is still installable.
-        if (options.Pwa.Enabled)
+        if (!options.BrowserOwnsPwa)
         {
             var manifest = DefaultManifest(builder.Environment);
             options.Pwa.Apply(manifest);
@@ -254,21 +230,14 @@ internal static class RaskBatteryWiring
         // Above the early return, because HTTP endpoints have nothing to do with the database — an app
         // with no DbContext still has an API, and wiring this alongside the pillars would silently give
         // it none.
-        if (options.Api.Enabled)
-        {
-            services.AddRaskApi(o => options.Api.Apply(o));
-        }
+        services.AddRaskApi(o => options.Api.Apply(o));
 
         // The ASYNC half for HTTP endpoints, which the platform cannot supply: MVC's ModelState and
         // Validator.TryValidateObject are both synchronous, so the discovered AbstractValidator<T> — and
         // above all a MustAsync rule inside it — has nowhere to run on a controller action or a minimal
         // API. Registered off the validation battery rather than the API one: a minimal API is an
-        // endpoint whether or not this app maps controllers, and "validation is on" has to mean the same
-        // thing at every seam.
-        if (options.Validation.Enabled)
-        {
-            services.AddRaskApiValidation();
-        }
+        // endpoint whether or not this app maps controllers, and validation has to mean the same thing at every seam.
+        services.AddRaskApiValidation();
     }
 
     private static void WireBackups(WebApplicationBuilder builder, RaskAppOptions options, RaskDatabaseProvider provider)
@@ -291,17 +260,20 @@ internal static class RaskBatteryWiring
                     await sp.RestoreSqliteFromLitestream().ConfigureAwait(false);
             }
 
-            if (options.Snapshots.Enabled)
-            {
-                // A second line of defence beside the continuous replication. Taken through SQLite's Online
-                // Backup API rather than a file copy: with WAL on, copying the .db can capture a torn database
-                // because the committed data is split across the file and the -wal.
-                services.AddRaskSqliteSnapshots(o => options.Snapshots.Apply(o));
-            }
+            // A second line of defence beside the continuous replication. Taken through SQLite's Online
+            // Backup API rather than a file copy: with WAL on, copying the .db can capture a torn database
+            // because the committed data is split across the file and the -wal.
+            services.AddRaskSqliteSnapshots(o => options.Snapshots.Apply(o));
+            BatteryStatuses.Add(services, "Snapshots", static _ => null);
         }
         else
         {
-            RefuseSqliteOnlyBatteries(builder.Configuration, options, provider);
+            RefuseLitestream(builder.Configuration, provider);
+
+            // A snapshot copies a SQLite file and this app has none, so none is taken, whatever Rask:Snapshots says.
+            var name = RaskDatabase.Name(provider);
+            BatteryStatuses.Add(services, "Snapshots", _ =>
+                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; back the database up with its own tools");
         }
     }
 
@@ -403,45 +375,21 @@ internal static class RaskBatteryWiring
     }
 
     /// <summary>
-    /// On PostgreSQL or SQL Server: leaves out the SQLite-only batteries the app merely defaulted, and refuses the ones
-    /// it asked for.
+    /// On PostgreSQL or SQL Server: refuses a Litestream replica, which replicates a SQLite FILE this app does not have.
     /// </summary>
     /// <remarks>
-    /// Snapshots and Litestream both copy a SQLite FILE, and a server database has none. A battery that is on only
-    /// because every battery is on by default is left out without a word — a Postgres app should not have to say
-    /// <c>Snapshots.Off()</c>. One the app configured, though, is a backup it believes it has, and quietly never running
-    /// it would be the worst answer, so that refuses the start and names what to remove.
+    /// A replica URL is a backup the app believes it has, and quietly never replicating would be the worst answer, so that
+    /// refuses the start and names what to remove. Snapshots copy the file too, but they need no setting to run, so on a
+    /// server database they are simply inert and the dashboard says so.
     /// </remarks>
-    private static void RefuseSqliteOnlyBatteries(
-        ConfigurationManager configuration,
-        RaskAppOptions options,
-        RaskDatabaseProvider provider)
+    private static void RefuseLitestream(ConfigurationManager configuration, RaskDatabaseProvider provider)
     {
-        var name = RaskDatabase.Name(provider);
-
         if (!string.IsNullOrWhiteSpace(configuration["Rask:Litestream:ReplicaUrl"]))
         {
             throw new InvalidOperationException(
-                $"Rask:Litestream:ReplicaUrl is set, but {RaskDatabase.ProviderKey} is {name}. Litestream replicates a "
-                + "SQLite file, and this app has none: back the database up with its own tools, and remove "
-                + "Rask:Litestream:ReplicaUrl (Rask__Litestream__ReplicaUrl in the environment).");
-        }
-
-        if (!options.Snapshots.Enabled)
-        {
-            return;
-        }
-
-        // Only the app's own sources can hold a Rask:Snapshots value here: its default is not added off SQLite.
-        var configured = configuration.GetSection("Rask:Snapshots").AsEnumerable()
-            .Any(setting => !string.IsNullOrWhiteSpace(setting.Value));
-
-        if (configured || options.Snapshots.IsConfigured || options.Snapshots.TurnedOn)
-        {
-            throw new InvalidOperationException(
-                $"Snapshots are configured, but {RaskDatabase.ProviderKey} is {name}. A snapshot copies the SQLite file, "
-                + "and this app has none. Remove the Rask:Snapshots section and any c.Snapshots.Configure or "
-                + "c.Snapshots.On call, or turn the battery off with app.Configure(c => c.Snapshots.Off()).");
+                $"Rask:Litestream:ReplicaUrl is set, but {RaskDatabase.ProviderKey} is {RaskDatabase.Name(provider)}. "
+                + "Litestream replicates a SQLite file, and this app has none: back the database up with its own tools, "
+                + "and remove Rask:Litestream:ReplicaUrl (Rask__Litestream__ReplicaUrl in the environment).");
         }
     }
 
@@ -511,7 +459,7 @@ internal static class RaskBatteryWiring
         IServiceCollection services, RaskAppOptions options, RaskDatabaseProvider provider)
         where TContext : DbContext
     {
-        if (options.Logs.Enabled && provider != RaskDatabaseProvider.Sqlite
+        if (provider != RaskDatabaseProvider.Sqlite
             && !services.Any(static d => d.ServiceType == typeof(ILogs)))
         {
             // On PostgreSQL or SQL Server the log goes into the application database. The reasons it keeps a file of its
@@ -568,73 +516,74 @@ internal static class RaskBatteryWiring
         // RaskApp then picks up: it calls UseAuthentication/UseAuthorization before MapRask whenever a
         // scheme provider is present, so an app never has to order that middleware itself. That is the
         // mistake RASK024 exists to catch, and "auth is on by default" would otherwise reintroduce it.
-        if (options.Auth.Enabled)
-        {
-            services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
-        }
+        //
+        // Always called, and a no-op without a user type: an app that declares no User : Authenticatable gets no account
+        // services, no endpoints and no tables, and nothing is said about it.
+        services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
 
-        if (options.Mail.Enabled)
+        // Mail is always on: without an SMTP server it writes each message to the pickup directory (or the log), and
+        // the dashboard lists it as not configured until one is set.
+        services.AddRaskMail<TContext>(o => options.Mail.Apply(o));
+        BatteryStatuses.Add(services, "Mail", static sp => sp.GetRequiredService<MailOptions>() switch
         {
-            services.AddRaskMail<TContext>(o => options.Mail.Apply(o));
-        }
+            { Smtp: not null } => null,
+            { PickupDirectory: { } pickup } => $"no SMTP server, so each message is written to {pickup}; set Rask:Mail:Smtp:Host",
+            _ => "no SMTP server, so each message is written to the log; set Rask:Mail:Smtp:Host",
+        });
 
-        if (options.Cache.Enabled)
-        {
-            services.AddRaskCache<TContext>(o => options.Cache.Apply(o));
-        }
+        // The cache needs nothing but the database, so it is always on.
+        services.AddRaskCache<TContext>(o => options.Cache.Apply(o));
 
         WireStorageAndPush<TContext>(services, options);
-        WireOps<TContext>(services, options);
+        WireOps<TContext>(services);
     }
 
     private static void WireStorageAndPush<TContext>(IServiceCollection services, RaskAppOptions options)
         where TContext : DbContext
     {
-        if (options.Storage.Enabled)
-        {
-            // Uploaded files, kept by id: the bytes on disk (/data/files on the deploy volume) or in a bucket, and a
-            // StoredFile row on this context. The Rask__Storage__* keys are read inside AddRaskStorage itself rather than
-            // here, so an app wired by hand in Program.cs honours exactly the same configuration as this one.
-            services.AddRaskStorage<TContext>(o => options.Storage.Apply(o));
-        }
+        // Uploaded files, kept by id: the bytes on disk (/data/files on the deploy volume) or in a bucket, and a
+        // StoredFile row on this context. The Rask__Storage__* keys are read inside AddRaskStorage itself rather than
+        // here, so an app wired by hand in Program.cs honours exactly the same configuration as this one. A bucket whose
+        // keys are not set keeps the files on disk, and the dashboard says so.
+        services.AddRaskStorage<TContext>(o => options.Storage.Apply(o));
+        BatteryStatuses.Add(services, "Storage", static sp => sp.GetRequiredService<StorageOptions>().MissingKeys);
 
-        if (options.Push.Enabled)
-        {
-            // The browsers that subscribed, on this context, and Push.Send(message) to reach them. Wired with or
-            // without a key pair — the table and the subscribe endpoints work first, and sending names the missing
-            // keys. When a pair IS configured, the sender was already registered above with start-time validation.
-            services.AddRaskWebPush<TContext>(o => options.Push.Apply(o));
+        // The browsers that subscribed, on this context, and Push.Send(message) to reach them. Wired with or without a
+        // key pair — the table and the subscribe endpoints work first, and a broadcast without keys reaches nobody and
+        // says so. When a pair IS configured, the sender was already registered above with start-time validation.
+        services.AddRaskWebPush<TContext>(o => options.Push.Apply(o));
+        BatteryStatuses.Add(services, "Push", static sp => sp.GetRequiredService<PushOptions>().VapidKeys is null
+            ? "no VAPID key pair, so a send reaches nobody; set Rask:Push:VapidKeys:PublicKey and PrivateKey"
+            : null);
 
-            // A browser's subscription is let go as its user signs out, so the next user on it can claim it.
-            services.TryAddEnumerable(
-                ServiceDescriptor.Scoped<Rask.Auth.ISignOutStep, Rask.Server.SignOut.PushSignOutRelease>());
-        }
+        // A browser's subscription is let go as its user signs out, so the next user on it can claim it.
+        services.TryAddEnumerable(
+            ServiceDescriptor.Scoped<Rask.Auth.ISignOutStep, Rask.Server.SignOut.PushSignOutRelease>());
     }
 
-    private static void WireOps<TContext>(IServiceCollection services, RaskAppOptions options)
+    private static void WireOps<TContext>(IServiceCollection services)
         where TContext : DbContext
     {
-        if (options.Ops.Enabled)
+        // The operator dashboard at /_rask is always on while there is a database.
+        //
+        // WHO MAY OPERATE THE APP. The dashboard shows job payloads, stored email bodies and log lines, so
+        // with accounts on it is gated on the administrator — the role the first account to register holds.
+        // Merely signed-in would open all of that to anyone who registered, which on an app with open
+        // registration is everyone. An app that names the policy itself is left alone, which is why this is
+        // a PostConfigure that fills a gap rather than a Configure that would run after the app's and win.
+        if (AuthUser.Exists)
         {
-            // WHO MAY OPERATE THE APP. The dashboard shows job payloads, stored email bodies and log lines, so
-            // with accounts on it is gated on the administrator — the role the first account to register holds.
-            // Merely signed-in would open all of that to anyone who registered, which on an app with open
-            // registration is everyone. An app that names the policy itself is left alone, which is why this is
-            // a PostConfigure that fills a gap rather than a Configure that would run after the app's and win.
-            if (options.Auth.Enabled)
+            services.PostConfigure<AuthorizationOptions>(static authz =>
             {
-                services.PostConfigure<AuthorizationOptions>(static authz =>
+                if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
                 {
-                    if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
-                    {
-                        authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
-                    }
-                });
-            }
-
-            // Configured through Rask:Ops.
-            services.AddRaskDashboard<TContext>();
+                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
+                }
+            });
         }
+
+        // Configured through Rask:Ops.
+        services.AddRaskDashboard<TContext>();
     }
 
     // A manifest an app gets without asking: named after the app, standalone display, Rask's own icon.

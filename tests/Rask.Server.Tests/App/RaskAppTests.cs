@@ -119,28 +119,6 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task Turning_the_pwa_battery_off_stops_serving_the_worker()
-    {
-        // Off means off: the battery is on by default, so the only evidence that `c.Pwa.Off()` does
-        // anything is that the file stops being served.
-        var app = NewApp(a => a.Configure(c => c.Pwa.Off())).Build<MinimalApp>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        try
-        {
-            // Not a 404: the catch-all still answers this path with the app itself. What must be gone is
-            // the JavaScript — which is why the previous test checks the content type rather than the code.
-            var response = await GetAsync(app, "/rask-sw.js");
-
-            Assert.NotEqual("text/javascript", response.Content.Headers.ContentType?.MediaType);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
     public async Task An_app_with_no_configuration_serves_its_file_routes()
     {
         // The seam again: AddRaskStorage registers IFiles, but files.Url(...) and temporary links only work if the
@@ -167,9 +145,9 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task Turning_storage_off_unmaps_its_routes()
+    public async Task An_app_without_a_database_maps_no_storage_routes()
     {
-        var app = NewApp(a => a.Configure(c => c.Storage.Off())).Build<MinimalApp>();
+        var app = NewApp(a => a.Configure(c => c.Data.Off())).Build<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         try
@@ -280,26 +258,6 @@ public sealed class RaskAppTests
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
-    public async Task The_API_battery_can_be_turned_off_like_any_other()
-    {
-        var app = NewApiApp(a => a.Configure(c => c.Api.Off())).Build<MinimalApp>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        try
-        {
-            // No controller, and no guard either — the request falls through to the app.
-            var response = await GetAsync(app, "/api/probe/7");
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Contains("DOCTYPE", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         }
         finally
         {

@@ -65,6 +65,18 @@ public sealed class StorageOptions
     /// <summary>The <see cref="StorageProvider.Azure"/> settings.</summary>
     public AzureStorageOptions Azure { get; } = new();
 
+    /// <summary>
+    /// Why the files are kept on disk although <see cref="Provider"/> named a bucket: the keys it waits on, or
+    /// <see langword="null"/> when the provider is the one configured.
+    /// </summary>
+    /// <remarks>
+    /// An app pointed at <see cref="StorageProvider.S3"/> without <c>Rask__Storage__S3__AccessKeyId</c> and
+    /// <c>…__SecretAccessKey</c>, or at <see cref="StorageProvider.Azure"/> without <c>Rask__Storage__Azure__ConnectionString</c>,
+    /// still starts: its files go to <see cref="Disk"/> until the keys are set, and the dashboard says so. Settled when the
+    /// options are built; never read from configuration.
+    /// </remarks>
+    public string? MissingKeys { get; internal set; }
+
     /// <summary>The deploy volume <c>rask deploy</c> mounts; a seam so tests never write to a real one.</summary>
     internal string DataVolume { get; set; } = "/data";
 
@@ -81,6 +93,28 @@ public sealed class StorageOptions
         StorageProvider.Database => MaxDatabaseBytes,
         _ => long.MaxValue,
     };
+
+    /// <summary>
+    /// Keeps the files on disk when <see cref="Provider"/> names a bucket whose keys are not set, recording which in
+    /// <see cref="MissingKeys"/>: a fresh clone of an app configured for S3 starts without the secrets.
+    /// </summary>
+    internal void FallBackToDiskWithoutKeys()
+    {
+        MissingKeys = Provider switch
+        {
+            StorageProvider.S3 when string.IsNullOrWhiteSpace(S3.AccessKeyId) && string.IsNullOrWhiteSpace(S3.SecretAccessKey) =>
+                "Rask:Storage:Provider is S3, but Rask:Storage:S3:AccessKeyId and Rask:Storage:S3:SecretAccessKey are not set, "
+                + "so files are kept on disk",
+            StorageProvider.Azure when string.IsNullOrWhiteSpace(Azure.ConnectionString) =>
+                "Rask:Storage:Provider is Azure, but Rask:Storage:Azure:ConnectionString is not set, so files are kept on disk",
+            _ => null,
+        };
+
+        if (MissingKeys is not null)
+        {
+            Provider = StorageProvider.Disk;
+        }
+    }
 
     /// <summary>Checks the options and normalizes the ones with a canonical form. Throws naming what to change.</summary>
     internal void Validate(string? webRootPath)

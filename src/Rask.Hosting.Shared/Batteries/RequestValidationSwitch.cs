@@ -9,7 +9,7 @@ namespace Rask;
 ///         <see cref="RaskValidation.AutoValidate" /> is what a <c>Form</c> reads — set to <see langword="false" />
 ///         to stop forms validating on their own, it used to stop the server checking every request too, so a
 ///         command could reach its handler with every rule broken. Turning request validation off on the server is
-///         <c>CqrsOptions.ValidateRequests</c> (<c>c.Validation.Off()</c> clears it, and registers no validator).
+///         <c>CqrsOptions.ValidateRequests</c> (<c>Rask:Cqrs:ValidateRequests</c> clears it).
 ///     </para>
 ///     <para>
 ///         In the browser the form's switch still decides: nothing there is trusted, the server checks again, and

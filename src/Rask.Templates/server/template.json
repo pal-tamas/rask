@@ -13,53 +13,37 @@
       "docker"
     ],
     "Features/Auth/AuthMessages.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/AuthPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/ConfirmEmailPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/DevicesPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/ForgotPasswordPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/LoginPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/LogoutPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/RegisterPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Auth/ResetPasswordPage.cs": [
-      "cqrs",
       "data"
     ],
     "Features/Shared/User.cs": [
-      "cqrs",
       "data"
     ],
     "Resources/Strings.en.json": [
       "localization"
-    ],
-    "wwwroot/icon.svg": [
-      "pwa"
-    ],
-    "wwwroot/offline.html": [
-      "pwa"
     ]
   },
   "template": "server"

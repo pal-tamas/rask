@@ -18,4 +18,7 @@ internal sealed class MailModelCheck<TContext>(IDbContextFactory<TContext> conte
     protected override Type Entity => typeof(QueuedMail);
 
     protected override string MapCall => "AddRaskMail";
+
+    // Always on in a RaskApp: without an SMTP server it writes each message to the pickup directory instead.
+    protected override string Alternative => "";
 }

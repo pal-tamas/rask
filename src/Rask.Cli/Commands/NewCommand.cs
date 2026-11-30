@@ -41,8 +41,8 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
         "rask new Shop",
         "rask new Shop --template wasm-hosted",
         "rask new Shop --template wasm",
-        "rask new Blog --no-push --no-ops",
-        "rask new Tiny --no-data --no-docker --no-pwa",
+        "rask new Tiny --no-data --no-docker --no-tests",
+        "rask new Pad --template wasm --no-pwa",
     ];
 
     public override ArgumentSchema? OptionSchema => CreateSchema();
@@ -53,16 +53,8 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
             .Option("template", 't', "name", "Template to scaffold (default: server).", choices: TemplateCatalog.Keys)
             .Option("output", 'o', "dir", "Directory to create the project in (default: ./<name>).")
             .Option("name", 'n', "name", "Project name, if not given positionally.")
-            .Flag("no-pwa", description: "Leave out the PWA manifest, icon, and offline page (also drops Web Push).")
-            .Flag("no-push", description: "Leave out server-sent Web Push and its subscribe endpoints.")
-            .Flag("no-cqrs", description: "Leave out Rask.Cqrs — and with it the database, whose writes, jobs and domain events all go through it.")
-            .Flag("no-data", description: "Leave out the database and EF Core — and with it every battery that maps onto a DbContext.")
-            .Flag("no-mail", description: "Leave out transactional email.")
-            .Flag("no-cache", description: "Leave out the database-backed ICache + IDistributedCache.")
-            .Flag("no-storage", description: "Leave out file storage for uploads (IFiles) and its stored_files table.")
-            .Flag("no-snapshots", description: "Leave out scheduled point-in-time SQLite backups.")
-            .Flag("no-logs", description: "Leave out the durable log store (it keeps a database of its own).")
-            .Flag("no-ops", description: "Leave out the operator dashboard at /_rask.")
+            .Flag("no-data", description: "Leave out the database and EF Core — and with it every battery that keeps its rows there. Every other server battery is always on.")
+            .Flag("no-pwa", description: "wasm, wasm-hosted: leave the browser app's PWA manifest, icon and service worker out.")
             .Flag("no-docker", description: "Leave out the Dockerfile and .dockerignore.")
             .Flag("no-tests", description: "Leave out the <name>.Tests project and its first passing test.")
             .Flag("no-restore", description: "Don't run dotnet restore after scaffolding (for offline use). Also skips the first migration.")

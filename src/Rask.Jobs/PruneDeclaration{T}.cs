@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
 namespace Rask.Background;
@@ -14,6 +15,7 @@ internal sealed class PruneDeclaration<[DynamicallyAccessedMembers(DataTrimming.
 {
     private readonly Expression<Func<T, bool>>? _which;
     private readonly Expression<Func<T, TimeSpan, bool>>? _whichKept;
+    private readonly Func<DbContext, Expression<Func<T, bool>>>? _whichAmong;
 
     /// <summary>A prune whose predicate reads no <c>keep</c>.</summary>
     internal PruneDeclaration(string entity, Expression<Func<T, bool>> which, int batchSize)
@@ -23,9 +25,13 @@ internal sealed class PruneDeclaration<[DynamicallyAccessedMembers(DataTrimming.
     internal PruneDeclaration(string entity, Expression<Func<T, TimeSpan, bool>> which, TimeSpan keep, int batchSize)
         : base(typeof(T), entity, keep, batchSize) => _whichKept = which;
 
+    /// <summary>A prune whose predicate reads another aggregate's rows, through the context each batch runs on.</summary>
+    internal PruneDeclaration(string entity, Func<DbContext, Expression<Func<T, bool>>> which, int batchSize)
+        : base(typeof(T), entity, keep: null, batchSize) => _whichAmong = which;
+
     public override async Task<int> Run(TimeSpan? keep, CancellationToken cancellationToken)
     {
-        var which = Which(keep ?? Keep ?? TimeSpan.Zero);
+        var which = _whichAmong ?? (_ => Which(keep ?? Keep ?? TimeSpan.Zero));
         var total = 0;
         int deleted;
         do

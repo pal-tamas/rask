@@ -70,6 +70,6 @@ public static class Logs
             return fake;
         }
 
-        return Ambient.Reach<ILogs>("Logs", "Program.cs says c.Logs.Off()", "AddRaskLogging<AppDbContext>()");
+        return Ambient.Reach<ILogs>("Logs", "Program.cs says c.Data.Off() on a PostgreSQL or SQL Server database", "AddRaskLogging<AppDbContext>()");
     }
 }

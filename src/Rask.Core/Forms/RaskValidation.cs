@@ -47,9 +47,8 @@ public static class RaskValidation
     ///     Whether a <c>Form</c> validates its model with no validator declared. <see langword="true" />
     ///     by default.
     ///     <para>
-    ///         An app hosted by the <c>Rask</c> package says this as
-    ///         <c>app.Configure(c =&gt; c.Validation.Off())</c>, which sets this property; setting it
-    ///         directly is how a lean host or a WebAssembly app does the same thing.
+    ///         A <c>RaskApp</c> leaves it on and never writes it; setting it is how any host — a RaskApp, a lean
+    ///         host or a WebAssembly app — turns the form pass off for every form.
     ///     </para>
     /// </summary>
     public static bool AutoValidate { get; set; } = true;

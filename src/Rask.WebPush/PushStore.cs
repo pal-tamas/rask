@@ -135,12 +135,16 @@ internal sealed partial class PushStore<TContext>(
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var sender = Sender();
+        if (ConfiguredSender() is not { } sender)
+        {
+            return 0;
+        }
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var query = db.Set<PushSubscriber>().AsQueryable();
+            // A refused subscription is never sent to again; Prune:PushSubscriber deletes it.
+            var query = db.Set<PushSubscriber>().Where(s => s.RefusedAt == null);
             if (userId is { } user)
             {
                 query = query.Where(s => s.UserId == user);
@@ -148,7 +152,8 @@ internal sealed partial class PushStore<TContext>(
 
             var subscribers = await query.ToListAsync(cancellationToken).ConfigureAwait(false);
             var delivered = 0;
-            var gone = new ConcurrentBag<Guid>();
+            var refused = new ConcurrentBag<Guid>();
+            var malformed = new ConcurrentBag<Guid>();
 
             // Several at once, so one endpoint that never answers costs a broadcast its own timeout rather
             // than everybody's: N dead rows used to hold a send for N timeouts in a row.
@@ -157,7 +162,7 @@ internal sealed partial class PushStore<TContext>(
                 new ParallelOptions { MaxDegreeOfParallelism = SendsAtOnce, CancellationToken = cancellationToken },
                 async (subscriber, stop) =>
                 {
-                    if (await TrySend(sender, subscriber, message, gone, stop).ConfigureAwait(false) is not { } result)
+                    if (await TrySend(sender, subscriber, message, malformed, stop).ConfigureAwait(false) is not { } result)
                     {
                         return;
                     }
@@ -168,9 +173,9 @@ internal sealed partial class PushStore<TContext>(
                     }
                     else if (result.ShouldDelete)
                     {
-                        // 404/410: the browser unsubscribed or the push service dropped it. Kept, it would fail on
-                        // every send from here on, so the row goes with it.
-                        gone.Add(subscriber.Id);
+                        // 404/410: the browser unsubscribed or the push service dropped it. Sent to again, it would fail
+                        // on every send from here on, so it is marked refused and left to Prune:PushSubscriber.
+                        refused.Add(subscriber.Id);
                     }
                     else
                     {
@@ -178,15 +183,46 @@ internal sealed partial class PushStore<TContext>(
                     }
                 }).ConfigureAwait(false);
 
-            if (!gone.IsEmpty)
-            {
-                await db.Set<PushSubscriber>()
-                    .Where(s => gone.Contains(s.Id))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
+            await SetAside(db, refused, malformed, cancellationToken).ConfigureAwait(false);
             return delivered;
+        }
+    }
+
+    // Inert until the app has a key pair: a fresh clone runs the code that broadcasts, and the dashboard says Push is not
+    // configured. The send that names one browser (Send(subscription, …)) still fails naming the settings.
+    private IWebPush? ConfiguredSender()
+    {
+        try
+        {
+            return services.GetRequiredService<IWebPush>();
+        }
+        catch (InvalidOperationException) when (services.GetService<PushOptions>() is { VapidKeys: null })
+        {
+            NotConfigured(logger);
+            return null;
+        }
+    }
+
+    // A refused subscription is never sent to again, and Prune:PushSubscriber deletes it; a malformed one could never have
+    // been sent to, and anyone can post one, so it goes now.
+    private async Task SetAside(
+        TContext db, ConcurrentBag<Guid> refused, ConcurrentBag<Guid> malformed, CancellationToken cancellationToken)
+    {
+        if (!refused.IsEmpty)
+        {
+            var at = (Rask.Values.Timestamp?)Rask.Values.Timestamp.At(time.GetUtcNow());
+            await db.Set<PushSubscriber>()
+                .Where(s => refused.Contains(s.Id))
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.RefusedAt, at), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (!malformed.IsEmpty)
+        {
+            await db.Set<PushSubscriber>()
+                .Where(s => malformed.Contains(s.Id))
+                .ExecuteDeleteAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 
@@ -196,7 +232,7 @@ internal sealed partial class PushStore<TContext>(
         IWebPush sender,
         PushSubscriber subscriber,
         WebPushMessage message,
-        ConcurrentBag<Guid> gone,
+        ConcurrentBag<Guid> malformed,
         CancellationToken cancellationToken)
     {
         try
@@ -209,7 +245,7 @@ internal sealed partial class PushStore<TContext>(
             // only shows when it is used. Left to escape, that one row — anyone can post one — would
             // fail every broadcast, and never be removed.
             MalformedRemoved(logger, ex.Message);
-            gone.Add(subscriber.Id);
+            malformed.Add(subscriber.Id);
             return null;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -240,6 +276,10 @@ internal sealed partial class PushStore<TContext>(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A push to {Endpoint} was not delivered ({Status}, HTTP {StatusCode}).")]
     private static partial void NotDelivered(ILogger logger, string endpoint, WebPushStatus status, int? statusCode);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A push was sent to nobody: Web Push is not configured. Set "
+        + "Rask:Push:VapidKeys:PublicKey and PrivateKey — VapidKeys.Generate() mints a pair — and Rask:Push:Subject.")]
+    private static partial void NotConfigured(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A malformed push subscription was removed: {Problem}")]
     private static partial void MalformedRemoved(ILogger logger, string problem);

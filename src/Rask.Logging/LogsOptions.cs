@@ -30,9 +30,9 @@ public sealed class LogsOptions
 
     /// <summary>
     /// How long entries are kept. <see cref="TimeSpan.Zero"/> keeps them forever (bounded only by
-    /// <see cref="MaxRows"/>). Default 14 days.
+    /// <see cref="MaxRows"/>). Default 30 days.
     /// </summary>
-    public TimeSpan Retention { get; set; } = TimeSpan.FromDays(14);
+    public TimeSpan Retention { get; set; } = TimeSpan.FromDays(30);
 
     /// <summary>
     /// The hard cap on stored entries — the newest <see cref="MaxRows"/> survive a sweep. <c>0</c> means no

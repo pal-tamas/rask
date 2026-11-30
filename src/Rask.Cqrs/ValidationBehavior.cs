@@ -11,7 +11,7 @@ namespace Rask.Cqrs;
 ///     <see cref="RaskValidationException" /> if any rule fails.
 ///     <para>
 ///         Registered for you by <c>AddRaskCqrs</c>. An app that does without says
-///         <c>app.Configure(c =&gt; c.Validation.Off())</c>, or
+///         <c>Rask:Cqrs:ValidateRequests=false</c>, or
 ///         <c>AddRaskCqrs(o =&gt; o.ValidateRequests = false)</c> when it is not using the
 ///         <c>Rask</c> package.
 ///     </para>

@@ -373,6 +373,89 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Auth: `Prune:Passkey` deletes a passkey whose account is gone**, daily at 03:00 (`Rask:Jobs:Prune:Passkey:At|Off`):
+  Rask's own account removal took them with it already, so this clears what an app's own `User.Delete(id)` or a hand-run
+  `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
+  `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
+  runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (pwa): The PWA is always on in a RaskApp — `c.Pwa.Off()` is gone.** `RaskAppOptions.Pwa` is a
+  `Settings<WebAppManifest>` (`c.Pwa.Configure(m => …)`); `Serve()` still leaves the manifest and the worker to the
+  browser app. **Migration:** delete any server `c.Pwa.Off()` line.
+- **BREAKING (ui): A RaskApp always applies the UI kit — `RaskAppOptions.Ui` and `c.Ui.Off()` are gone.** An `App`
+  that overrides `Shell`, or a host that registers its own `RaskDocument`, still writes its own document; the WASM host's
+  `c.Ui.Off()` is unchanged. **Migration:** delete any server `c.Ui.Off()` line.
+- **BREAKING (validation): Validation is always on in a RaskApp — `RaskAppOptions.Validation` and
+  `c.Validation.Off()` are gone.** The attribute pass and the discovered `AbstractValidator<T>` run on forms, dispatched
+  requests and endpoints; a form opts out with `Form.Model(m).AutoValidate(false)`, dispatch with
+  `Rask:Cqrs:ValidateRequests=false`, and `RaskApp` no longer writes `RaskValidation.AutoValidate`. **Migration:** delete
+  any `c.Validation.Off()` line; set `RaskValidation.AutoValidate = false` in `Program.cs` if every form should skip the pass.
+- **BREAKING (cqrs): The mediator is always on in a RaskApp — `RaskAppOptions.Cqrs` and `c.Cqrs.Off()` are gone.** The
+  dispatcher, the query cache and (under `Serve()`) remote dispatch are always wired; `Rask:Cqrs` still configures them.
+  The WebAssembly host's `host.Configure(c => c.Cqrs.Off())` is unchanged. **Migration:** delete any `c.Cqrs.Off()` line in
+  a server `Program.cs`; an app that used it to have no database says `c.Data.Off()`.
+- **BREAKING (api): The API battery is always on in a RaskApp — `c.Api.Off()` is gone.** `RaskAppOptions.Api` is a
+  `Settings<ApiOptions>` (`c.Api.Configure(o => …)`; `o.Controllers = false` and `o.NotFound = false` still narrow it).
+  **Migration:** delete any `c.Api.Off()` line.
+- **BREAKING (dashboard): The operator dashboard is always on in a RaskApp — `RaskAppOptions.Ops` and `c.Ops.Off()` are
+  gone.** It is configured under `Rask:Ops` as before, and its System page now lists each battery as *configured* or
+  *not configured*. **Migration:** delete any `c.Ops.Off()` line; gate the console with the `RaskDashboard` policy instead.
+- **BREAKING (snapshots): Snapshots are always on in a SQLite RaskApp — `c.Snapshots.Off()` and `On()` are gone.**
+  `RaskAppOptions.Snapshots` is a `Settings<SqliteSnapshotOptions>`. On PostgreSQL or SQL Server a configured snapshot
+  (`Rask:Snapshots`, `c.Snapshots.Configure`) no longer refuses the start: nothing is taken, and the dashboard lists
+  Snapshots as *not configured*. A Litestream replica URL there still refuses it. **Migration:** delete any
+  `c.Snapshots.Off()`/`On()` line.
+- **BREAKING (logging): The log store is always on in a RaskApp — `c.Logs.Off()` is gone — and keeps 30 days.**
+  `RaskAppOptions.Logs` is a `Settings<LogsOptions>` (`c.Logs.Configure(o => …)` and `Rask:Logs` read as before).
+  `LogsOptions.Retention` now defaults to **30 days** (was 14), with `MaxRows` still 100,000; the store keeps its own
+  hourly sweep (`logs.db` on SQLite is outside the app's model, so it is not a `b.Prune`). On PostgreSQL or SQL Server
+  `RaskAppDbContext` always maps `log_entries`. **Migration:** an app that said `c.Logs.Off()` deletes the line (on a
+  server database, add a migration for `log_entries`); set `Rask:Logs:Retention` to `14.00:00:00` to keep the old window.
+- **BREAKING (auth): Accounts are always registered in a RaskApp — `c.Auth.Off()` is gone.** `RaskAppOptions.Auth` is
+  a `Settings<AuthOptions>` (`c.Auth.Configure(o => …)` and `Rask:Auth` read as before). An app that declares no
+  `User : Authenticatable` gets auth quietly: no tables, no sign-in endpoints or pages, and no more start-up warning
+  telling it to say `c.Auth.Off()`. With a user type it is on as before. `RaskAppDbContext` always maps the account
+  tables (which `AddRaskAuth()` makes nothing of without a user type). **Migration:** an app that said `c.Auth.Off()`
+  and declares no user type deletes the line, and nothing else changes; one that declares a user type and wants no
+  accounts deletes the type, or adds a migration (`rask db add AddAuth`) for the account tables it now has.
+- **BREAKING (cli): `rask new` has no battery flags but `--no-data`, `--no-docker` and `--no-tests`.** Every server
+  battery is always on and configured in one place (`Rask:<Area>` in appsettings.json, or `app.Configure`), and one
+  whose external piece is not configured stays inert while the dashboard's System page says so, so there is nothing
+  for `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`, `--no-logs`, `--no-ops`, `--no-cqrs` or
+  the server template's `--no-pwa` to switch: each is refused with a "--no-X is gone" message naming where to
+  configure the battery. `--no-pwa` stays on `wasm` and `wasm-hosted`, where it is the browser app's `host.UsePwa`.
+  A scaffold writes one off-switch at most, `app.Configure(c => c.Data.Off())` from `--no-data`; a server scaffold
+  always ships the PWA's icon and offline page and a development VAPID pair, and the templates' battery conditions
+  ride on the database alone. The `--auth is gone` and `--all-batteries is gone` messages no longer point at
+  switches that do not exist. **Migration:** a script that calls `rask new --no-mail …` (or any flag above) drops the
+  flag; configure the battery under `Rask` in appsettings.json instead, or leave it unconfigured and inert.
+- **BREAKING (push): Web Push is always on in a RaskApp — `c.Push.Off()` is gone.** `RaskAppOptions.Push` is a
+  `Settings<PushOptions>` (`c.Push.Configure(o => …)` and `Rask:Push` read as before). Without a VAPID key pair it is
+  inert: the subscriptions and the `/_rask/push` endpoints work, `Push.Send` reaches nobody, answers 0 and logs a warning
+  (it used to throw), and the dashboard lists Push as *not configured*. A subscription the push service refuses (404/410)
+  is now marked `PushSubscriber.RefusedAt` and never sent to again rather than deleted mid-send, and the new
+  `Prune:PushSubscriber` deletes the refused and the expired ones daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber`).
+  `RaskAppDbContext` always maps `PushSubscriber`, and an app's own context must map it (`modelBuilder.AddRaskWebPush()`).
+  **Migration:** an app that said `c.Push.Off()` deletes the line; every app adds a migration (`rask db add AddPush`),
+  which creates the `PushSubscriber` table or adds its `RefusedAt` column.
+- **BREAKING (storage): File storage is always on in a RaskApp — `c.Storage.Off()` is gone.** `RaskAppOptions.Storage`
+  is a `Settings<StorageOptions>` (`c.Storage.Configure(o => …)` and `Rask:Storage` read as before). An S3 or Azure
+  provider whose keys are not set (`Rask:Storage:S3:AccessKeyId`/`SecretAccessKey`, `Rask:Storage:Azure:ConnectionString`)
+  no longer refuses the start: the files are kept on disk, the new `StorageOptions.MissingKeys` names the keys, and the
+  dashboard lists Storage as *not configured*. A half-set pair still refuses it. `RaskAppDbContext` always maps
+  `StoredFile`, and an app's own context must map it (`modelBuilder.AddRaskStorage()`). **Migration:** an app that said
+  `c.Storage.Off()` deletes the line and adds a migration (`rask db add AddStorage`), which creates the `StoredFile` table.
+- **BREAKING (cache): The cache is always on in a RaskApp — `c.Cache.Off()` is gone.** `RaskAppOptions.Cache` is a
+  `Settings<CacheOptions>` (`c.Cache.Configure(o => …)` and `Rask:Cache` read as before): it needs nothing but the
+  database. `RaskAppDbContext` always maps `CacheEntry`, and an app's own context must map it
+  (`modelBuilder.AddRaskCache()`), or the boot names the line. **Migration:** an app that said `c.Cache.Off()` deletes
+  the line and adds a migration (`rask db add AddCache`), which creates the `CacheEntry` table.
+- **BREAKING (mail): Mail is always on in a RaskApp — `c.Mail.Off()` is gone.** `RaskAppOptions.Mail` is a
+  `Settings<MailOptions>` (`c.Mail.Configure(o => …)` reads as before, and `Rask:Mail` still binds). Without an SMTP
+  server nothing fails: each message is written to `Rask:Mail:PickupDirectory` (`mail-pickup/`) or the log, `From`
+  defaults to `no-reply@example.com`, and the dashboard's **System** page gains a **Batteries** card that lists Mail as
+  *not configured — set Rask:Mail:Smtp:Host*. `RaskAppDbContext` always maps `QueuedMail`, and an app's own context must
+  map it (`modelBuilder.AddRaskMail()`), or the boot names the line. **Migration:** an app that said `c.Mail.Off()`
+  deletes the line and adds a migration (`rask db add AddMail`), which creates the `QueuedMail` table.
 - **The moments' rewrite to UTC on SQL Server takes seconds, not tens of minutes.** The `MomentsInUtc` step ran
   `AT TIME ZONE` on every row — 5 m 16 s for a 361,551-row column. It now asks SQL Server's zone once per wall DAY of the
   column (how far it moves the day's first and last instant), moves each day in one offset by a set-based `DATEADD`, and keeps

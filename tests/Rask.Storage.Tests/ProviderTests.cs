@@ -193,6 +193,49 @@ public sealed class ProviderOptionsTests
         Assert.IsType<AzureBlobBackend>(provider.GetRequiredService<IBlobBackend>());
     }
 
+    [Theory]
+    [InlineData("S3", "Rask:Storage:S3:Bucket", "uploads", "Rask:Storage:S3:AccessKeyId")]
+    [InlineData("Azure", "Rask:Storage:Azure:Container", "files", "Rask:Storage:Azure:ConnectionString")]
+    public async Task A_bucket_whose_keys_are_not_set_keeps_the_files_on_disk_and_names_the_keys(
+        string provider, string setting, string value, string named)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Rask:Storage:Provider"] = provider,
+            [setting] = value,
+            ["Rask:Storage:Disk:Root"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
+        }).Build());
+        services.AddRaskStorage<StorageDbContext>();
+        await using var built = services.BuildServiceProvider();
+
+        var options = built.GetRequiredService<StorageOptions>();
+
+        Assert.IsType<DiskBlobBackend>(built.GetRequiredService<IBlobBackend>());
+        Assert.Equal(StorageProvider.Disk, options.Provider);
+        Assert.Contains(named, options.MissingKeys, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_store_with_its_keys_reports_nothing_missing()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Rask:Storage:Provider"] = "Azure",
+            ["Rask:Storage:Azure:ConnectionString"] = "UseDevelopmentStorage=true",
+            ["Rask:Storage:Azure:Container"] = "files",
+        }).Build());
+        services.AddRaskStorage<StorageDbContext>();
+        await using var built = services.BuildServiceProvider();
+
+        var options = built.GetRequiredService<StorageOptions>();
+
+        Assert.Null(options.MissingKeys);
+    }
+
     private static StorageOptions S3(string? url, string bucket, string? key, string? secret)
     {
         var options = new StorageOptions { Provider = StorageProvider.S3 };

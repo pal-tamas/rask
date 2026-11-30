@@ -165,18 +165,10 @@ internal static class TemplateMaterializer
     {
         ArgumentNullException.ThrowIfNull(batteries);
 
-        var on = new List<string>(16);
+        var on = new List<string>(5);
         Add(batteries.Pwa, "pwa");
-        Add(batteries.Cqrs, "cqrs");
         Add(batteries.Data, "data");
         Add(batteries.Docker, "docker");
-        Add(batteries.Mail, "mail");
-        Add(batteries.Cache, "cache");
-        Add(batteries.Storage, "storage");
-        Add(batteries.Push, "push");
-        Add(batteries.Snapshots, "snapshots");
-        Add(batteries.Logs, "logs");
-        Add(batteries.Ops, "ops");
         Add(batteries.Tests, "tests");
 
         // Not a `rask new` flag — it is whether the template ships the string catalog at all

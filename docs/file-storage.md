@@ -11,11 +11,10 @@ keep the returned id on your own entity, and later hand the file back as a publi
 download behind your own authorization check. No cloud SDK is referenced: S3 requests are signed in-process
 with SigV4, Azure requests with Shared Key or a service SAS.
 
-> Included in [`Rask.Server`](../README.md) — nothing to install. It is **on**; an app that does without it says so:
->
-> ```csharp
-> app.Configure(c => c.Storage.Off());
-> ```
+> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
+> there is no `c.Storage.Off()`. The files go to disk by default. With `Rask:Storage:Provider` set to `S3` or `Azure`
+> but its keys not set (a fresh clone without the secrets), nothing fails: the files are kept on disk instead, and the
+> dashboard's **System** page lists Storage as **not configured**, naming the keys, until they are set.
 
 ## Why a row per file
 
@@ -71,8 +70,8 @@ app.MapRaskStorage();
 
 Add a migration for the new table before running — `rask db add AddStorage && rask db update`.
 
-`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike; `--no-storage`
-leaves it out. The wiring mistakes are loud rather than
+`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike, always on while the
+app has a database. The wiring mistakes are loud rather than
 silent: a missing `modelBuilder.AddRaskStorage()` stops the boot and names the line to add, a configuration
 value that can't work (a negative size, a storage directory inside `wwwroot`) stops the boot and names what
 to change, and a host that never calls `MapRaskStorage()` logs a warning at startup — its public and

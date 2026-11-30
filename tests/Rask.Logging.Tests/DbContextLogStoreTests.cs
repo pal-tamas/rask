@@ -89,7 +89,7 @@ public sealed class DbContextLogStoreTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => check.StartAsync(CancellationToken.None));
 
         Assert.Contains("modelBuilder.AddRaskLogging();", error.Message, StringComparison.Ordinal);
-        Assert.Contains("not calling AddRaskLogging<UnmappedDbContext>()", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Turn the battery off", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

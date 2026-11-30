@@ -45,7 +45,7 @@ rask info
 
 | Command | What it does |
 |---|---|
-| `rask new <name>` | Create a project from a Rask template (`--template server\|wasm\|wasm-hosted`) with **every battery the template supports** — database, accounts, CQRS, jobs, mail, cache, outbox, snapshots, logs, the operator dashboard, PWA, Web Push, Docker, localization; `--no-<battery>` leaves one out. Every template is generated directly — no `dotnet new` needed. |
+| `rask new <name>` | Create a project from a Rask template (`--template server\|wasm\|wasm-hosted`) with **every battery the template supports** — database, accounts, CQRS, jobs, mail, cache, outbox, snapshots, logs, the operator dashboard, PWA, Web Push, Docker, localization. Every server battery is always on (configured under `Rask` in appsettings.json, inert until its external piece is set); `--no-data`, `--no-docker` and `--no-tests` leave those out, and `--no-pwa` the browser app's PWA on `wasm`/`wasm-hosted`. Every template is generated directly — no `dotnet new` needed. |
 | `rask db <add\|remove\|list\|update\|drop>` | Manage EF Core migrations — a friendly `dotnet ef` wrapper that finds the project and installs `dotnet-ef` on demand. |
 | `rask deploy` | Build and run the app on a single host over SSH (`docker -H ssh://…`). Sets a bare box up first (Docker, a non-root deploy login, firewall, SSH hardening) after asking. `--domain` fronts it with auto-HTTPS Caddy; deploys are zero-downtime and multiple apps share one box. `--github-actions` writes a workflow that deploys on push. |
 | `rask host clean` | Give the deploy box its disk back on demand: remove untagged images and trim the build cache (what every deploy does once it serves), under the box's deploy lock, and say what was freed. |
@@ -58,8 +58,8 @@ Run `rask <command> --help` for a full reference — arguments, a described opti
 wrap; piped or under `NO_COLOR` it is plain text with no escape codes and no reflowing, so `rask doctor |
 grep` and CI logs read exactly as they always have.
 
-Run `rask` with no arguments on a terminal and it opens the new-project wizard: name, project type,
-styling, Docker, and a checklist of batteries. Anything you already passed on the command line is kept
+Run `rask` with no arguments on a terminal and it opens the new-project wizard: a name and a project type,
+then a summary of what you are getting. Anything you already passed on the command line is kept
 and its question skipped, so `rask new --template wasm` only asks for what's left. Piped or scripted,
 bare `rask` still prints the help page.
 

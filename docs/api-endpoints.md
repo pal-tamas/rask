@@ -60,7 +60,6 @@ That guard is an ordinary endpoint rather than a fallback, deliberately: a fallb
 ```csharp
 app.Configure(c =>
 {
-    c.Api.Off();                       // no HTTP endpoints in this app at all
     c.Api.Configure(o =>
     {
         o.Prefix = "/services";        // where this app's endpoints live

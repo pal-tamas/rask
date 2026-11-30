@@ -59,7 +59,8 @@ public class RaskAppDbContext : RaskDbContext
     }
 
     /// <summary>What this context's model is built from besides its type — what <see cref="RaskAppModelCacheKeyFactory" /> keys on.</summary>
-    internal (BatteryTables Tables, string? MigrationsAssembly) ModelShape => (_tables, _migrationsAssembly);
+    /// <remarks>The app's user type too: the account tables are mapped for it, and for nothing when there is none.</remarks>
+    internal (BatteryTables Tables, string? MigrationsAssembly, Type? User) ModelShape => (_tables, _migrationsAssembly, AuthUser.Type);
 
     /// <inheritdoc />
     /// <remarks>

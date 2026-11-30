@@ -17,4 +17,7 @@ internal sealed class LogsModelCheck<TContext>(IDbContextFactory<TContext> conte
     protected override Type Entity => typeof(LogEntry);
 
     protected override string MapCall => "AddRaskLogging";
+
+    // Always on in a RaskApp: the log store has no switch.
+    protected override string Alternative => "";
 }

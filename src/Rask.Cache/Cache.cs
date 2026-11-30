@@ -64,7 +64,7 @@ public static class Cache
             return fake;
         }
 
-        return Ambient.Reach<ICache>("Cache", "Program.cs says c.Cache.Off()", "AddRaskCache<AppDbContext>()");
+        return Ambient.Reach<ICache>("Cache", "Program.cs says c.Data.Off()", "AddRaskCache<AppDbContext>()");
     }
 
     internal static Func<CancellationToken, Task<T>> Loader<T>(Func<Task<T>> load)

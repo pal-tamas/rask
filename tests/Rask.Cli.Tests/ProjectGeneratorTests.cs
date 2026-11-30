@@ -16,6 +16,9 @@ public sealed class ProjectGeneratorTests
         "App.csproj", "Program.cs", "GlobalUsings.cs", "Features/Shared/App.cs", "Features/Home/HomePage.cs",
         "Features/Shared/ErrorPage.cs",
         "Properties/launchSettings.json", "appsettings.json", "appsettings.Production.json",
+        // The server's PWA and Web Push are batteries, so always on: the manifest's icon, the offline page, and the
+        // development VAPID pair WebPushAssembly mints.
+        "wwwroot/icon.svg", "wwwroot/offline.html", "appsettings.Development.json",
         // For the editor, not the build: scoped TypeScript is compiled by tsgo with explicit flags,
         // but without a tsconfig an author gets no checking and no completion while writing it.
         "Styles/app.css",
@@ -84,7 +87,6 @@ public sealed class ProjectGeneratorTests
         // No opt-in artifacts leak in.
         Assert.DoesNotContain("Features/Auth/CredentialStore.cs", files.Keys);
         Assert.DoesNotContain("Dockerfile", files.Keys);
-        Assert.DoesNotContain("wwwroot/icon.svg", files.Keys);
     }
 
     /// <summary>
@@ -222,7 +224,7 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void A_scaffolded_page_names_itself_and_the_shell_writes_the_title()
     {
-        var (files, _) = Generate(pwa: true, cqrs: true, data: true);
+        var (files, _) = Generate(data: true);
 
         var shell = files["Features/Shared/App.cs"];
         var login = files["Features/Auth/LoginPage.cs"];
@@ -237,7 +239,7 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void The_shell_and_welcome_page_are_feature_slices_and_no_demo_files_are_scaffolded()
     {
-        var (files, _) = Generate(pwa: true, cqrs: true, docker: true);
+        var (files, _) = Generate(docker: true);
 
         foreach (var gone in NeverPresent)
         {
@@ -278,7 +280,7 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void Project_name_replaces_the_placeholder_namespace_everywhere()
     {
-        var (files, _) = Generate(pwa: true, cqrs: true, docker: true);
+        var (files, _) = Generate(docker: true);
 
         // The csproj is renamed to the project, and nothing retains the placeholder.
         Assert.True(files.ContainsKey("App.csproj"));
@@ -328,7 +330,7 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void Data_flag_keeps_the_database_on_and_names_its_file_in_appsettings()
     {
-        var (on, _) = Generate(data: true, cqrs: true);
+        var (on, _) = Generate(data: true);
 
         var program = on["Program.cs"];
 
@@ -344,40 +346,36 @@ public sealed class ProjectGeneratorTests
     {
         var (off, _) = Generate(data: false);
 
-        Assert.Contains("c.Data.Off();", off["Program.cs"], StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Data.Off());", off["Program.cs"], StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/User.cs", off.Keys);
         Assert.DoesNotContain("\"App\": \"Data Source=app.db\"", off["appsettings.json"], StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Pwa_flag_toggles_the_manifest_assets_and_wiring()
+    public void The_servers_pwa_is_always_scaffolded_because_it_is_a_battery()
     {
-        var (on, _) = Generate(pwa: true);
+        var lean = new ServerBatteries();
 
-        Assert.True(on.ContainsKey("wwwroot/icon.svg"));
-        Assert.True(on.ContainsKey("wwwroot/offline.html"));
-        Assert.DoesNotContain("c.Pwa.Off()", on["Program.cs"], StringComparison.Ordinal);
+        var files = Index(ProjectGenerator.GenerateServer(Root, "App", lean, Version));
 
-        var (off, _) = Generate(pwa: false);
-
-        Assert.DoesNotContain("wwwroot/icon.svg", off.Keys);
-        Assert.Contains("c.Pwa.Off();", off["Program.cs"], StringComparison.Ordinal);
+        Assert.True(files.ContainsKey("wwwroot/icon.svg"));
+        Assert.True(files.ContainsKey("wwwroot/offline.html"));
+        Assert.DoesNotContain("c.Pwa.Off()", files["Program.cs"], StringComparison.Ordinal);
     }
 
-    // --cqrs is a switch, not a package: Rask.Server carries the mediator, and no sample slice is scaffolded.
+    // CQRS is always on, and no sample slice is scaffolded: Rask.Server carries the mediator.
     [Fact]
-    public void Cqrs_flag_toggles_the_off_switch_but_scaffolds_no_sample()
+    public void Cqrs_is_always_on_but_scaffolds_no_sample()
     {
-        var (on, onResult) = Generate(cqrs: true);
+        var lean = new ServerBatteries();
 
-        Assert.DoesNotContain("c.Cqrs.Off()", on["Program.cs"], StringComparison.Ordinal);
-        Assert.DoesNotContain("Rask.Cqrs", onResult.Packages);
-        Assert.DoesNotContain("Cqrs/GreetingQuery.cs", on.Keys);
-        Assert.DoesNotContain("Cqrs/GreetingPage.cs", on.Keys);
+        var result = ProjectGenerator.GenerateServer(Root, "App", lean, Version);
 
-        var (off, _) = Generate(cqrs: false);
-
-        Assert.Contains("c.Cqrs.Off();", off["Program.cs"], StringComparison.Ordinal);
+        var files = Index(result);
+        Assert.DoesNotContain("c.Cqrs.Off()", files["Program.cs"], StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask.Cqrs", result.Packages);
+        Assert.DoesNotContain("Cqrs/GreetingQuery.cs", files.Keys);
+        Assert.Contains("global using Rask.Cqrs;", files["GlobalUsings.cs"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -420,21 +418,21 @@ public sealed class ProjectGeneratorTests
         });
     }
 
-    // "test every scenario" — all 8 flag combinations keep the invariants: core files always present,
+    // "test every scenario" — all 4 flag combinations keep the invariants: core files always present,
     // no placeholder leakage, packages always include the framework, opt-in files exactly track their flag.
     [Theory]
     [MemberData(nameof(AllFlagCombinations))]
-    public void Every_flag_combination_holds_the_invariants(bool pwa, bool cqrs, bool docker)
+    public void Every_flag_combination_holds_the_invariants(bool data, bool docker)
     {
-        var (files, result) = Generate(pwa, cqrs, docker);
+        var (files, result) = Generate(docker, data);
 
         foreach (var expected in AlwaysPresent)
         {
-            Assert.True(files.ContainsKey(expected), $"[{pwa},{cqrs},{docker}] missing {expected}");
+            Assert.True(files.ContainsKey(expected), $"[{data},{docker}] missing {expected}");
         }
 
         Assert.Equal(["Rask.Server", "Rask.DevTools"], result.Packages);
-        Assert.Equal(!cqrs, files["Program.cs"].Contains("c.Cqrs.Off();", StringComparison.Ordinal));
+        Assert.Equal(!data, files["Program.cs"].Contains("app.Configure(c => c.Data.Off());", StringComparison.Ordinal));
 
         // Tailwind is built in, so no combination REFERENCES it and every combination still gets it --
         // it rides inside Rask.Server. This assertion has now been all four things in turn: Bootstrap
@@ -444,7 +442,6 @@ public sealed class ProjectGeneratorTests
         Assert.DoesNotContain("Rask.Tailwind", result.Packages);
         Assert.DoesNotContain("Rask.Bootstrap", result.Packages);
 
-        Assert.Equal(pwa, files.ContainsKey("wwwroot/icon.svg"));
         Assert.Equal(docker, files.ContainsKey("Dockerfile"));
 
         foreach (var gone in NeverPresent)
@@ -460,9 +457,9 @@ public sealed class ProjectGeneratorTests
 
     public static IEnumerable<object[]> AllFlagCombinations()
     {
-        for (var mask = 0; mask < 8; mask++)
+        for (var mask = 0; mask < 4; mask++)
         {
-            yield return [(mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0];
+            yield return [(mask & 1) != 0, (mask & 2) != 0];
         }
     }
 
@@ -481,81 +478,39 @@ public sealed class ProjectGeneratorTests
         Assert.False(profile.GetProperty("launchBrowser").GetBoolean());
     }
 
-    // ---- Program.cs: the batteries an app does without ----
+    // ---- Program.cs: the database is the one battery an app does without ----
 
     [Fact]
-    public void An_app_with_every_battery_on_is_one_line_of_Program_cs()
+    public void An_app_with_the_database_on_is_one_line_of_Program_cs()
     {
         var everyBattery = Full();
 
         var program = Index(ProjectGenerator.GenerateServer(Root, "App", everyBattery, Version))["Program.cs"];
 
-        Assert.Empty(ProjectGenerator.OffSwitches(everyBattery));
         Assert.Contains("RaskApp.Create(args).Run<App>();", program, StringComparison.Ordinal);
         Assert.DoesNotContain("var app =", program, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Off()", program, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_battery_turned_off_is_one_Configure_line_in_Program_cs()
+    public void The_database_turned_off_is_the_one_Configure_line_in_Program_cs()
     {
-        var withoutMail = Full() with { Mail = false };
+        var withoutData = Full() with { Data = false };
 
-        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutMail, Version))["Program.cs"];
+        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutData, Version))["Program.cs"];
 
         Assert.Contains("var app = RaskApp.Create(args);", program, StringComparison.Ordinal);
-        Assert.Contains("app.Configure(c => c.Mail.Off());", program, StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Data.Off());", program, StringComparison.Ordinal);
         Assert.Contains("app.Run<App>();", program, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Several_batteries_turned_off_share_one_Configure_block()
-    {
-        var withoutMailOrCache = Full() with { Mail = false, Cache = false };
-
-        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutMailOrCache, Version))["Program.cs"];
-
-        Assert.Contains(
-            "app.Configure(c =>\n{\n    c.Mail.Off();\n    c.Cache.Off();\n});",
-            program.ReplaceLineEndings("\n"),
-            StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Turning_the_database_off_does_not_list_the_batteries_it_takes_with_it()
-    {
-        var withoutData = Full() with { Data = false, Mail = false, Storage = false };
-
-        var off = ProjectGenerator.OffSwitches(withoutData);
-
-        Assert.Equal(["Data"], off);
-    }
-
-    [Fact]
-    public void Turning_the_PWA_off_does_not_list_push()
-    {
-        var withoutPwa = Full() with { Pwa = false, Push = false };
-
-        var off = ProjectGenerator.OffSwitches(withoutPwa);
-
-        Assert.Equal(["Pwa"], off);
-    }
-
-    [Fact]
-    public void Off_switches_are_listed_outermost_first()
-    {
-        var nothing = new ServerBatteries();
-
-        var off = ProjectGenerator.OffSwitches(nothing);
-
-        Assert.Equal(["Cqrs", "Data", "Logs", "Pwa"], off);
+        Assert.Single(Regex.Matches(program, @"\.Off\(\)"));
     }
 
     [Fact]
     public void The_generated_Program_cs_names_the_apps_namespace()
     {
-        var withoutMail = Full() with { Mail = false };
+        var withoutData = Full() with { Data = false };
 
-        var program = Index(ProjectGenerator.GenerateServer(Root, "Shop", withoutMail, Version))["Program.cs"];
+        var program = Index(ProjectGenerator.GenerateServer(Root, "Shop", withoutData, Version))["Program.cs"];
 
         Assert.StartsWith("using Shop.Features.Shared;", program, StringComparison.Ordinal);
         Assert.DoesNotContain("Company.RaskServer", program, StringComparison.Ordinal);
@@ -564,25 +519,17 @@ public sealed class ProjectGeneratorTests
     private static ServerBatteries Full() => new()
     {
         Pwa = true,
-        Cqrs = true,
         Data = true,
         Docker = true,
-        Mail = true,
-        Cache = true,
-        Storage = true,
-        Push = true,
-        Snapshots = true,
-        Logs = true,
-        Ops = true,
     };
 
     private static (Dictionary<string, string> Files, ScaffoldResult Result) Generate(
-        bool pwa = false, bool cqrs = false, bool docker = false, bool data = false)
+        bool docker = false, bool data = false)
     {
         var result = ProjectGenerator.GenerateServer(
             Root,
             "App",
-            new ServerBatteries { Pwa = pwa, Cqrs = cqrs, Data = data, Docker = docker },
+            new ServerBatteries { Data = data, Docker = docker },
             Version);
         return (Index(result), result);
     }

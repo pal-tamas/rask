@@ -86,17 +86,6 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task Turning_the_console_off_hands_its_prefix_to_the_browser_app()
-    {
-        var app = NewServedApp(c => c.Ops.Off());
-
-        var (status, body) = await AskAsync(app, "/_rask");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-        Assert.Contains(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_browser_apps_messages_reach_the_dispatch_endpoint()
     {
         var app = NewServedApp();
@@ -107,17 +96,6 @@ public sealed class RaskAppServeTests
         Assert.NotEqual(HttpStatusCode.ServiceUnavailable, status);
         Assert.NotEqual(HttpStatusCode.OK, status);
         Assert.DoesNotContain(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Without_the_mediator_there_is_no_dispatch_endpoint()
-    {
-        var app = NewServedApp(c => c.Cqrs.Off());
-
-        var (status, body) = await AskAsync(app, "/_rask/cqrs/request/NoSuchMessage");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-        Assert.Contains(SpaUnavailable, body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,9 +114,10 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task Turning_auth_off_leaves_the_accounts_api_unmapped()
+    public async Task Without_a_user_type_the_accounts_api_is_unmapped()
     {
-        var app = NewServedApp(c => c.Auth.Off());
+        using var noUser = new NoUserType();
+        var app = NewServedApp();
 
         var (status, _) = await AskAsync(app, "/api/auth/me");
 

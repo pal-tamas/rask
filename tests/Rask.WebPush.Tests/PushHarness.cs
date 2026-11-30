@@ -83,6 +83,12 @@ internal sealed class PushHarness : IAsyncDisposable
     public static PushSubscription Browser(string name) =>
         new($"https://push.example/{name}", "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", "tBHItJI5svbpez7KI4CCXg");
 
+    public int Refused()
+    {
+        using var db = _provider.GetRequiredService<IDbContextFactory<PushDbContext>>().CreateDbContext();
+        return db.Set<PushSubscriber>().Count(s => s.RefusedAt != null);
+    }
+
     public int Rows()
     {
         using var db = _provider.GetRequiredService<IDbContextFactory<PushDbContext>>().CreateDbContext();
