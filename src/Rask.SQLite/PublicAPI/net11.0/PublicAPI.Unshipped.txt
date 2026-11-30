@@ -1,7 +1,6 @@
 #nullable enable
 Rask.SQLite.ISqlite
 Rask.SQLite.ISqlite.Create() -> Microsoft.Data.Sqlite.SqliteConnection!
-Rask.SQLite.ISqlite.CreateOpen() -> Microsoft.Data.Sqlite.SqliteConnection!
 Rask.SQLite.ISqlite.CreateOpenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Data.Sqlite.SqliteConnection!>!
 Rask.SQLite.ISqlite.InImmediateTransaction(System.Func<Microsoft.Data.Sqlite.SqliteConnection!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.SQLite.ISqlite.InImmediateTransaction<T>(System.Func<Microsoft.Data.Sqlite.SqliteConnection!, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! work, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
