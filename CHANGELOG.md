@@ -8,6 +8,22 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
+  aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
+  inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,
+  and `IsChanged(except: () => HeldBy)` that it changes another — a member being a column, a `BelongsTo`, a value object
+  or a collection of children (a row of it added, changed or removed); the key, `Version`, the stamps and the tenant
+  never count. Read anywhere else they throw. So a transaction a filed return holds carries
+  `BelongsTo<GasReturn>? HeldBy`, set by its own `HoldFor`/`Release` from the return's `On(ReturnFiled)` /
+  `On(ReturnWithdrawn)`, and refuses `if (HeldBy is not null && IsChanged(except: () => HeldBy))` — no hand-written
+  `SaveChanges` guard over table names. `docs/domain.md` ("Where each rule lives", "A row held by another aggregate")
+  states the line: business rules in the aggregate's code, `Configure` for what the store enforces (uniqueness,
+  existence, references, and `LockedBy`, read under the save's lock).
+- **BREAKING: `X.UpdateWhere` refuses an aggregate that declares `Validate()`**, as `DeleteWhere` already refused one
+  that declares `ValidateDelete()`: one statement loads no row, so it would write past a rule that asks each one (a
+  held row, what a change touches). The exception names the path that asks — `X.UpdateEach(where, x => x.Step(…))`.
+  **Migration:** a set write on such an aggregate becomes `UpdateEach` through its step; one on a rule-free aggregate
+  (a login session, a flag) is unchanged.
 - **BREAKING: the outbox delivers by the best practices, with nothing to configure.** An **inbox** by default:
   `OutboxOptions.HandlerInTransaction` now defaults to `true`, so a durable handler's database writes commit with the
   mark that its row is done and a retry after a crash never applies them twice (it needs the model database, which a

@@ -76,6 +76,9 @@ internal static class DomainValidation
         private readonly HashSet<object> _seen = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<object, RowPaths> _paths = new(ReferenceEqualityComparer.Instance);
 
+        // The rows of each root the save writes beside it: what its IsChanged(…) reads a changed child collection from.
+        private readonly Dictionary<object, List<EntityEntry>> _rows = new(ReferenceEqualityComparer.Instance);
+
         internal List<FieldFailure> Failures { get; } = [];
 
         internal async Task Row(EntityEntry entry)
@@ -84,6 +87,16 @@ internal static class DomainValidation
             if (root is not null && _seen.Add(root.Entity))
             {
                 _roots.Add(root);
+            }
+
+            if (root is not null && !ReferenceEquals(root.Entity, entry.Entity))
+            {
+                if (!_rows.TryGetValue(root.Entity, out var rows))
+                {
+                    _rows[root.Entity] = rows = [];
+                }
+
+                rows.Add(entry);
             }
 
             var rules = GeneratedDomainRules.Of(entry.Entity.GetType());
@@ -122,16 +135,26 @@ internal static class DomainValidation
                     continue;
                 }
 
-                if (root.State == EntityState.Deleted)
+                // What the save writes of it, for its IsNew and IsChanged(…), told only while its own rules run.
+                var ruled = root.Entity as IRuledAggregate;
+                ruled?.Asked = new RulesAsked(root, _rows.TryGetValue(root.Entity, out var rows) ? rows : []);
+                try
                 {
-                    if (rules.ValidateDelete is { } validateDelete)
+                    if (root.State == EntityState.Deleted)
                     {
-                        await Told(validateDelete(root.Entity), "").ConfigureAwait(false);
+                        if (rules.ValidateDelete is { } validateDelete)
+                        {
+                            await Told(validateDelete(root.Entity), "").ConfigureAwait(false);
+                        }
+                    }
+                    else
+                    {
+                        await Whole(root.Entity, rules, "").ConfigureAwait(false);
                     }
                 }
-                else
+                finally
                 {
-                    await Whole(root.Entity, rules, "").ConfigureAwait(false);
+                    ruled?.Asked = null;
                 }
             }
         }
