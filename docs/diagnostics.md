@@ -18,7 +18,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK043** | marks the enclosing class `[RaskMarkup]` and makes it (and every type it is nested in) `partial` |
 | **RASK071** | swaps ASP.NET's `[Route]` for Rask's own |
 | **RASK084** | makes the accessor `private set` / `private init`, or the field `private` |
-| **RASK085** | moves the collection into a `private readonly` field and exposes `IReadOnlyCollection<T>` |
+| **RASK085** | moves the collection into a `private readonly` field and exposes `IReadOnlyCollection<T>` (an aggregate's own children are RASK193's, whose fix declares a `HasMany<X>`) |
 | **RASK092** | rewrites the unit to the form its count reads with (`2.Hour` → `2.Hours`) |
 | **RASK093** | awaits the call (making the method `async`), or assigns it to a discard `_ =` |
 | **RASK095** | adds the missing required steps right after the chain so far (or moves one taken too late) |
@@ -1686,49 +1686,54 @@ resolve by hand.
 
 **Entity exposes a mutable collection of entities** · Warning
 
-A private setter does not protect a list: `order.Lines.Add(line)` changes the order without calling any
+A private setter does not protect a list: `parcel.Notes.Add(note)` changes the parcel without calling any
 of its methods. Reported for a publicly readable property of an entity whose type is a mutable collection
 (it implements `ICollection<T>`: `List<T>`, `IList<T>`, `ICollection<T>`, `HashSet<T>`, `ISet<T>`,
 `Collection<T>`) of other **entities**. A collection of strings or of value objects is not a navigation
-and is not reported; neither are `ReadOnlyCollection<T>` and the immutable collections.
+and is not reported; neither are `ReadOnlyCollection<T>`, `HasMany<T>` and the immutable collections.
+
+**An aggregate's own children are not RASK085's.** A collection of entities that are not aggregates, held by an
+aggregate, is [RASK193](#rask193)'s, which asks for one `HasMany<X>` — the private list behind a read-only view this
+fix writes is exactly the shape RASK193 reports, so the two never speak about one property. RASK085 is left with the
+collections `HasMany<X>` does not hold: a child entity's own list, and a list of other aggregates (which
+[RASK087](#rask087) also asks you to hold by id).
 
 ```csharp
 public sealed class Order : Aggregate<Guid>
 {
-    public List<OrderLine> Lines { get; private set; } = new();   // ⚠ RASK085
+    public HasMany<OrderLine> Lines { get; } = new();              // ✓ the order's children: HasMany (RASK193)
 }
 
-public sealed class OrderLine : Entity<Guid> { /* … */ }
+public sealed class OrderLine : Entity<Guid>
+{
+    public List<Part> Parts { get; private set; } = new();         // ⚠ RASK085
+}
+
+public sealed class Part : Entity<Guid> { /* … */ }
 ```
 
 **Fix:** keep the collection in a private readonly field, expose `IReadOnlyCollection<T>`,
-`IReadOnlyList<T>` or `IEnumerable<T>`, and add to it through the aggregate (**quick-fix available**: it
-writes the field and the read-only property, and points this instance's own references (`Lines`, `this.Lines`
+`IReadOnlyList<T>` or `IEnumerable<T>`, and add to it through the entity's own methods (**quick-fix available**: it
+writes the field and the read-only property, and points this instance's own references (`Parts`, `this.Parts`
 in an instance member) at the field. An access through a lambda parameter such as `Configure`'s
-`b.HasMany(o => o.Lines)`, another instance's `other.Lines` and `nameof(Lines)` keep naming the property;
+`b.HasMany(l => l.Parts)`, another instance's `other.Parts` and `nameof(Parts)` keep naming the property;
 references outside the type are yours to move onto a method):
 
 ```csharp
-public sealed class Order : Aggregate<Guid>
+public sealed class OrderLine : Entity<Guid>
 {
-    private readonly List<OrderLine> _lines = [];
+    private readonly List<Part> _parts = [];
 
-    public IReadOnlyCollection<OrderLine> Lines => _lines;         // ✓
+    public IReadOnlyCollection<Part> Parts => _parts;             // ✓
 
-    public void Add(OrderLine line) => _lines.Add(line);           // ✓ the order changes itself
+    public void Fit(Part part) => _parts.Add(part);                // ✓ the line changes itself
 }
 ```
 
-EF Core maps this with no configuration: it finds the `_lines` backing field by naming convention and
-reads and writes the navigation through it, so `Include(o => o.Lines)` and lines added through `Add` both
-round-trip. Keep the field named `_` plus the camel-cased property name.
-
-The quick-fix keeps a `HashSet<T>` as a `HashSet<T>` field and uses `List<T>` otherwise. It is not offered
-when the rewrite could not keep the meaning: an initializer with elements or arguments, a property with
-accessor bodies, a `required` property, a property assigned inside the type (the field is `readonly`), a
-type split across several files, or a member that already has the field's name.
-
----
+EF Core maps this with no configuration: it finds the `_parts` backing field by naming convention and
+reads and writes the navigation through it, so `Include(l => l.Parts)` and parts added through `Fit` both
+round-trip. Keep the field named `_` plus the camel-cased property name. On an aggregate's children the same shape is
+RASK193's, and its fix declares `public HasMany<X> Xs { get; } = new();` instead.
 
 ## RASK086
 
@@ -4251,7 +4256,9 @@ and a statement left saying nothing with it (`b.HasKey(x => x.Id);`, `b.Property
 **A child list exposed by hand** · Info (Error under `<RaskStrict>`) · quick-fix
 
 An aggregate holds its children (entities that are not aggregates) by hand: a private `List<X>` field behind an
-`IReadOnlyList<X>`, `IReadOnlyCollection<X>` or `IEnumerable<X>` view, or a public `List<X>` / `ICollection<X>`. That is
+`IReadOnlyList<X>`, `IReadOnlyCollection<X>` or `IEnumerable<X>` view, or a public mutable collection of them —
+`List<X>`, `ICollection<X>`, `IList<X>`, `HashSet<X>`, `Collection<X>`, anything [RASK085](#rask085) calls mutable,
+which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
 everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Sync` makes the rows of a form into
@@ -4277,7 +4284,8 @@ public sealed class Rack : Aggregate<RackId>
 **Fix:** declare `public HasMany<X> Xs { get; } = new();` and change the children through it (**quick-fix available**:
 it removes the field, declares the property, and renames the field's uses in the aggregate to the property, an
 `AddRange` becoming `Add`; it is withheld where the list is used in a way `HasMany` has no member for — `Insert`, `Sort`,
-an index written, a `List<X>` parameter, `RemoveAll` given a method group — or is assigned anew). Where the children's
+an index written, a `List<X>` parameter, `RemoveAll` given a method group — is assigned anew, or is a set (`HashSet<X>`,
+`ISet<X>`), whose refusal of a second equal element `HasMany` would not keep). Where the children's
 order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure` — that one is a migration, a
 `Position` column.
 

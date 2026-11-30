@@ -588,6 +588,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **RASK085 and RASK193 no longer contradict each other on an aggregate's children.** RASK085's quick-fix wrote a
+  private `List<X>` behind an `IReadOnlyCollection<X>` view — the very shape RASK193 reports (an error under
+  `<RaskStrict>`) — and both fired on one `public List<OrderLine> Lines`. An aggregate's own children (entities that are
+  no aggregate) are now RASK193's alone, whose fix declares one `HasMany<X>`; RASK193 covers every mutable collection
+  RASK085 did (`IList<X>`, `HashSet<X>`, `Collection<X>` too), its fix withheld for a set. RASK085 keeps a child
+  entity's own list and a list of other aggregates, where its field-and-view fix is what RASK193 accepts.
 - **A migration that rewrites a column of moments to UTC rewrote nothing when applied on a UTC box.** The `UPDATE`
   read the zone of the process applying it, so `TZ=UTC dotnet ef migrations script` (or a UTC container) emitted none.
   The zone is now fixed into the step as the migration is added (`[dbo].[Fueling].[At].[Europe/Budapest]`) and the

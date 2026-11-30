@@ -10,6 +10,7 @@ public class HandListedChildrenAnalyzerTests
         ModelStateAnalyzerHarness.RunAsync(new HandListedChildrenAnalyzer(), $$"""
             using System;
             using System.Collections.Generic;
+            using System.Collections.ObjectModel;
             using Rask.Data;
             namespace Armory;
             public sealed class Pistol : Entity<Guid>;
@@ -26,6 +27,9 @@ public class HandListedChildrenAnalyzerTests
     [InlineData("private readonly List<Pistol> _pistols = []; public IEnumerable<Pistol> Pistols { get { return _pistols; } }")]
     [InlineData("public List<Pistol> Pistols { get; private set; } = [];")]
     [InlineData("public ICollection<Pistol> Pistols { get; } = new List<Pistol>();")]
+    [InlineData("public IList<Pistol> Pistols { get; } = [];")]
+    [InlineData("public HashSet<Pistol> Pistols { get; } = [];")]
+    [InlineData("public Collection<Pistol> Pistols { get; } = [];")]
     public async Task A_child_list_held_by_hand_on_an_aggregate_is_RASK193(string members)
     {
         var diagnostics = await Run(members);
@@ -41,6 +45,7 @@ public class HandListedChildrenAnalyzerTests
     [InlineData("public HasMany<Pistol> Pistols { get; } = new();")]
     [InlineData("private readonly List<Gallery> _galleries = []; public IReadOnlyList<Gallery> Galleries => _galleries;")]
     [InlineData("public IReadOnlyList<Pistol> Pistols { get; } = [];")]
+    [InlineData("public ReadOnlyCollection<Pistol> Pistols { get; } = new([]);")]
     [InlineData("private readonly List<string> _names = []; public IReadOnlyList<string> Names => _names;")]
     public async Task A_HasMany_a_list_of_other_aggregates_and_lists_of_no_children_are_not_RASK193(string members)
     {

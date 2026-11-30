@@ -50,6 +50,56 @@ public class EntityCollectionExposureAnalyzerTests
     public async Task A_read_only_exposure_is_not_reported(string member) =>
         Assert.Empty(await Run(member));
 
+    // An aggregate's own children are RASK193's, which asks for one HasMany<X>: the field and view RASK085's fix writes
+    // is the shape RASK193 reports, so the two must never both speak.
+    private const string Children = """
+        using System;
+        using System.Collections.Generic;
+        using System.Collections.ObjectModel;
+        using Rask.Data;
+        namespace Shop;
+        public sealed class OrderLine : Entity<Guid> { }
+        public sealed class Order : Aggregate<Guid>
+        {
+            MEMBER
+        }
+        """;
+
+    [Theory]
+    [InlineData("public List<OrderLine> Lines { get; private set; } = [];")]
+    [InlineData("public ICollection<OrderLine> Lines { get; } = [];")]
+    [InlineData("public IList<OrderLine> Lines { get; } = [];")]
+    [InlineData("public HashSet<OrderLine> Lines { get; } = [];")]
+    [InlineData("public Collection<OrderLine> Lines { get; } = [];")]
+    public async Task An_aggregates_own_children_are_left_to_RASK193_and_reported_once(string member)
+    {
+        var source = Children.Replace("MEMBER", member, StringComparison.Ordinal);
+
+        var exposure = await ModelStateAnalyzerHarness.RunAsync(new EntityCollectionExposureAnalyzer(), source);
+        var handListed = await ModelStateAnalyzerHarness.RunAsync(new HandListedChildrenAnalyzer(), source);
+
+        Assert.Empty(exposure);
+        Assert.Equal("RASK193", Assert.Single(handListed).Id);
+    }
+
+    [Fact]
+    public async Task A_child_entitys_own_list_is_still_RASK085()
+    {
+        const string source = """
+            using System;
+            using System.Collections.Generic;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Part : Entity<Guid> { }
+            public sealed class OrderLine : Entity<Guid> { public List<Part> Parts { get; } = []; }
+            public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = new(); }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new EntityCollectionExposureAnalyzer(), source);
+
+        Assert.Equal("RASK085", Assert.Single(diagnostics).Id);
+    }
+
     [Fact]
     public async Task A_list_of_strings_on_an_entity_is_not_reported() =>
         Assert.Empty(await Run("public List<string> Tags { get; private set; } = [];"));

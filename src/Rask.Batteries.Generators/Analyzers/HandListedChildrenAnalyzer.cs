@@ -12,7 +12,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK193 — an aggregate holds a list of its children by hand: a private <c>List&lt;X&gt;</c> behind an
 ///     <c>IReadOnlyList&lt;X&gt;</c> (or <c>IReadOnlyCollection&lt;X&gt;</c>, <c>IEnumerable&lt;X&gt;</c>) view, or a
-///     public <c>List&lt;X&gt;</c> / <c>ICollection&lt;X&gt;</c> — where one <c>HasMany&lt;X&gt;</c> says the same.
+///     public mutable collection of them — <c>List&lt;X&gt;</c>, <c>ICollection&lt;X&gt;</c>, <c>IList&lt;X&gt;</c>,
+///     <c>HashSet&lt;X&gt;</c>, anything RASK085 calls mutable — where one <c>HasMany&lt;X&gt;</c> says the same.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -23,7 +24,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     </para>
 ///     <para>
 ///         Only children: the element is an entity that is not an aggregate. A list of another aggregate's rows is
-///         RASK087's. A suggestion everywhere, an error under <c>&lt;RaskStrict&gt;</c>.
+///         RASK087's. RASK085 leaves these to it, so a child list is reported once. A suggestion everywhere, an error under <c>&lt;RaskStrict&gt;</c>.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -40,7 +41,7 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "A private List<X> field with a read-only view of it, or a public List<X> or ICollection<X>, is the "
+        description: "A private List<X> field with a read-only view of it, or a public List<X>, ICollection<X> or other mutable collection, is the "
                      + "aggregate's children written by hand. Declare them as one HasMany<X>: everyone reads it, only the "
                      + "aggregate changes it (RASK180), and EF Core maps it as it mapped the list — no migration.",
         helpLinkUri: DiagnosticHelp.Link("RASK193"));
@@ -83,13 +84,13 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
                 || property.DeclaringSyntaxReferences.Length == 0
                 || property.DeclaringSyntaxReferences[0].GetSyntax(context.CancellationToken) is not PropertyDeclarationSyntax declaration
                 || held.TypeArguments[0] is not INamedTypeSymbol child
-                || !types.IsEntity(child) || AggregateShape.IsAggregate(child))
+                || !types.IsChildOfAggregate(type, child))
             {
                 continue;
             }
 
             var properties = ImmutableDictionary<string, string?>.Empty;
-            if (!IsMutableList(held))
+            if (!SymbolEqualityComparer.Default.Equals(MutableCollection.ElementOf(held), child))
             {
                 if (!IsView(held) || BackingList(type, declaration, child) is not { } field)
                 {
@@ -130,10 +131,6 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
         var get = declaration.AccessorList?.Accessors.FirstOrDefault(static a => a.Keyword.IsKind(SyntaxKind.GetKeyword));
         return (SyntaxNode?)get?.ExpressionBody?.Expression ?? get?.Body;
     }
-
-    private static bool IsMutableList(INamedTypeSymbol held) =>
-        string.Equals(held.OriginalDefinition.ToDisplayString(), "System.Collections.Generic.List<T>", StringComparison.Ordinal) ||
-        held.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T;
 
     private static bool IsView(INamedTypeSymbol held) =>
         held.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IReadOnlyList_T

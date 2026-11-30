@@ -251,4 +251,34 @@ public class ModelStateCodeFixTests
     [InlineData("public List<OrderLine> Lines { get; private set; } = [];\n    private int _lines;")]
     public async Task The_RASK085_fix_is_withheld_where_the_rewrite_could_not_keep_the_meaning(string members) =>
         Assert.False(await Offered081(Entity(members)));
+
+    // Where RASK085 still speaks — a child entity's own list, an aggregate's list of other aggregates — the field and view
+    // it writes are no hand-listed children of an aggregate, so RASK193 has nothing to say about the result.
+    [Theory]
+    [InlineData("""
+        using System;
+        using System.Collections.Generic;
+        using Rask.Data;
+        namespace Shop;
+        public sealed class Part : Entity<Guid> { }
+        public sealed class OrderLine : Entity<Guid> { public List<Part> Parts { get; } = []; }
+        public sealed class Order : Aggregate<Guid> { public HasMany<OrderLine> Lines { get; } = new(); }
+        """)]
+    [InlineData("""
+        using System;
+        using System.Collections.Generic;
+        using Rask.Data;
+        namespace Shop;
+        public sealed class OrderLine : Aggregate<Guid> { }
+        public sealed class Order : Aggregate<Guid> { public List<OrderLine> Lines { get; } = []; }
+        """)]
+    public async Task The_RASK085_fix_writes_nothing_RASK193_reports(string source)
+    {
+        var fixed_ = await Fix081(source);
+
+        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new HandListedChildrenAnalyzer(), fixed_, "Rask.Data", "Rask.Cqrs");
+
+        Assert.Contains("IReadOnlyCollection<", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK193");
+    }
 }
