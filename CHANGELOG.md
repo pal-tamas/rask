@@ -206,6 +206,10 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Rask.Storage may name Rask.Core types again.** The rule that kept it off Core (#1086) existed because Core once
+  shipped only inside the hosts that render components; Rask.Data has depended on the `Rask` package since the
+  value-object bases moved there, so every app with Storage already carries Core. The stored file's read face keeps its
+  `CreatedAt` as a `Timestamp` like every other entity's, and the instant-only `Stamps` helper is gone.
 - **BREAKING: time is always UTC — in storage AND in code.** A `Moment` holds one value, `.Utc` (a `DateTimeOffset` at
   offset 0, renamed from `.Instant`), which it is equal, ordered and subtracted by; the wall-clock `.Value` is gone from
   the public surface (the positional `DateTime Value` stays the declaration's parameter, now the UTC instant, readable

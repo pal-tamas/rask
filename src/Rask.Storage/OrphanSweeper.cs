@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rask.Data;
 using Rask.Storage.Backends;
+using Rask.Values;
 
 namespace Rask.Storage;
 
@@ -130,7 +131,9 @@ internal sealed partial class OrphanSweeper<TContext>(
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var rows = Stamps.CreatedBefore(db.Set<StoredFile>().AsNoTracking(), cutoff)
+            var before = Timestamp.At(cutoff);
+            var rows = db.Set<StoredFile>().AsNoTracking()
+                .Where(f => f.CreatedAt < before)
                 .Where(f => f.Provider == StorageProvider.Disk)
                 .Select(f => new { f.Id, f.Key })
                 .AsAsyncEnumerable();
