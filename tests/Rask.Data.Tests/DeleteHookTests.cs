@@ -11,7 +11,7 @@ public sealed partial class Hauler : Aggregate<Guid>, ISoftDeletes
 
     public string Chip { get; private set; } = "";
 
-    internal static Hauler Fitted(string chip) => new() { Id = Guid.CreateVersion7(), Chip = chip };
+    private static Hauler Fitted(string chip) => new() { Id = Guid.CreateVersion7(), Chip = chip };
 
     private void OnDelete() => Raise(new HaulerRemoved(Id, [Chip]));
 }

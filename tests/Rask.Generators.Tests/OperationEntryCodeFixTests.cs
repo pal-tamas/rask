@@ -21,12 +21,17 @@ public class OperationEntryCodeFixTests
             public string Name { get; private set; } = "";
             public void Rename(string name, bool loud) => Name = loud ? name.ToUpperInvariant() : name;
             public Task Distribute(int litres) => Task.CompletedTask;
+        }
+        public static class SupplyOperations
+        {
+            extension(Supply)
+            {
+                [GeneratedCode("Rask.Operations", "1")]
+                public static Task Rename(Guid id, {{version}}string name, bool loud, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-            [GeneratedCode("Rask.Operations", "1")]
-            public static Task Rename(Guid id, {{version}}string name, bool loud, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-            [GeneratedCode("Rask.Operations", "1")]
-            public static Task Distribute(Guid id, {{version}}int litres, CancellationToken cancellationToken = default) => Task.CompletedTask;
+                [GeneratedCode("Rask.Operations", "1")]
+                public static Task Distribute(Guid id, {{version}}int litres, CancellationToken cancellationToken = default) => Task.CompletedTask;
+            }
         }
         public static class SupplyModelExtensions
         {

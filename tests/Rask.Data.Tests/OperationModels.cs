@@ -60,7 +60,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     {
         b.Operation(e => e.Seal, roles: "Captain,Admiral");
         b.Operation(nameof(Plan), roles: "Admiral");
-        b.Operation(nameof(Delete), roles: "Admiral");
+        b.Operation("Delete", roles: "Admiral");
     }
 
     private static Expedition Plan(string title, int seats) => new() { Id = Guid.CreateVersion7(), Title = title, Seats = seats };

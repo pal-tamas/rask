@@ -275,7 +275,7 @@ public sealed class ContextWriteAnalyzer : DiagnosticAnalyzer
     {
         var names = aggregate.GetMembers()
             .OfType<IMethodSymbol>()
-            .Where(method => method.IsStatic && !OperationEntryCallAnalyzer.IsEntry(method) &&
+            .Where(method => method.IsStatic && !OperationEntries.IsEntry(method) &&
                              SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate) && EntryOf(aggregate, method) is not null)
             .Select(static method => method.Name)
             .Distinct(StringComparer.Ordinal)
@@ -285,11 +285,8 @@ public sealed class ContextWriteAnalyzer : DiagnosticAnalyzer
 
     // The generated entry of a factory: a static of the same name taking the factory's parameters and a token.
     private static IMethodSymbol? EntryOf(INamedTypeSymbol aggregate, IMethodSymbol factory) =>
-        aggregate.GetMembers(factory.Name)
-            .OfType<IMethodSymbol>()
+        OperationEntries.Named(aggregate, factory.Name)
             .FirstOrDefault(entry =>
-                entry.IsStatic &&
-                OperationEntryCallAnalyzer.IsEntry(entry) &&
                 entry.Parameters.Length == factory.Parameters.Length + 1 &&
                 string.Equals(entry.Parameters[entry.Parameters.Length - 1].Name, "cancellationToken", StringComparison.Ordinal) &&
                 factory.Parameters

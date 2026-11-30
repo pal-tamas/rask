@@ -21,9 +21,14 @@ public class ContextWriteAnalyzerTests
             private Product() { }
             public string Name { get; private set; } = "";
             internal static Product Place(string name) => new() { Name = name };
-
-            [GeneratedCode("Rask.Operations", "1")]
-            public static Task<Guid> Place(string name, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
+        }
+        public static class ProductOperations
+        {
+            extension(Product)
+            {
+                [GeneratedCode("Rask.Operations", "1")]
+                public static Task<Guid> Place(string name, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
+            }
         }
         public sealed class Note : Entity<Guid>;
         public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options)

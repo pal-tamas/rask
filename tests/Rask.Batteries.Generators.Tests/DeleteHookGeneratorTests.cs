@@ -32,9 +32,10 @@ public class DeleteHookGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "global::Rask.Data.DeleteHooks.Register(typeof(global::Fleet.Driver), static aggregate => ((global::Fleet.Driver)aggregate).OnDelete());",
+            "global::Rask.Data.DeleteHooks.Register(typeof(global::Fleet.Driver), static aggregate => __OnDelete((global::Fleet.Driver)aggregate));",
             registration,
             StringComparison.Ordinal);
+        Assert.Contains("UnsafeAccessorKind.Method, Name = \"OnDelete\")]", registration, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -53,12 +54,14 @@ public class DeleteHookGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_that_is_not_partial_is_refused()
+    public void An_aggregate_that_is_not_partial_is_registered_all_the_same()
     {
         var run = Run(Drivers.Replace("sealed partial class Driver", "sealed class Driver", StringComparison.Ordinal));
 
-        var message = Assert.Single(run.Diagnostics, static d => d.Id == "RASK190").GetMessage(CultureInfo.InvariantCulture);
+        var registration = run.GeneratedSource("Fleet.Driver.OnDelete");
 
-        Assert.Contains("it is not partial", message, StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK190");
+        Assert.Contains("file static class __DriverOnDeleteRegistration", registration, StringComparison.Ordinal);
     }
 }

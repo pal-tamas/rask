@@ -95,6 +95,12 @@ public sealed partial class OperationGenerator
         // A value object's field is held nullable, so it takes a plain value that may be null as well (`decimal? Paid`).
         if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || (inner is not null && Same(Bare(held.Type), bare)))
         {
+            // A field that may not be empty, read off a member that may be: a text starts empty, anything else unread.
+            if (optional && !nullable && !type.IsValueType)
+            {
+                return type.SpecialType == SpecialType.System_String ? path + " ?? \"\"" : null;
+            }
+
             return path;
         }
 

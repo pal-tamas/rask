@@ -24,14 +24,14 @@ public sealed class DeleteHookGenerator : IIncrementalGenerator
     internal static readonly DiagnosticDescriptor Rask190 = new(
         "RASK190",
         "An aggregate's OnDelete is not a delete hook",
-        "'{0}.OnDelete' {1} — an aggregate's delete hook is 'private void OnDelete()' on a partial aggregate",
+        "'{0}.OnDelete' {1} — an aggregate's delete hook is 'private void OnDelete()'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
         description: "A method named OnDelete on an aggregate is what Rask calls when a save deletes it, so the events it "
                      + "raises go out with the delete. That needs a private instance method with no parameters returning "
-                     + "void (a public one would be an operation of its own), on a partial, non-generic aggregate declared "
-                     + "in a namespace.",
+                     + "void (a public one would be an operation of its own), on a non-generic aggregate declared in a "
+                     + "namespace; Rask reaches it through an [UnsafeAccessor], so the aggregate needs no partial.",
         helpLinkUri: DiagnosticHelp.Link("RASK190"));
 
     /// <inheritdoc />
@@ -60,7 +60,7 @@ public sealed class DeleteHookGenerator : IIncrementalGenerator
             aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             aggregate.Name,
             aggregate.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "",
-            Problem(method) ?? AggregatePart.Problem(aggregate, token),
+            Problem(method) ?? AggregatePart.Problem(aggregate),
             SymbolLocation.From(method));
     }
 
@@ -112,14 +112,16 @@ public sealed class DeleteHookGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
-        s.Append("partial class ").AppendLine(hook.AggregateName);
+        s.Append("file static class __").Append(hook.AggregateName).AppendLine("OnDeleteRegistration");
         s.AppendLine("{");
-        s.AppendLine("    /// <summary>Registers this aggregate's <c>OnDelete()</c>, called by every save that deletes it.</summary>");
+        s.AppendLine("    /// <summary>Registers the aggregate's <c>OnDelete()</c>, called by every save that deletes it.</summary>");
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
-        s.AppendLine("    internal static void __RaskRegisterOnDelete() =>");
+        s.AppendLine("    internal static void Register() =>");
         s.Append("        global::Rask.Data.DeleteHooks.Register(typeof(").Append(hook.AggregateFqn)
-            .Append("), static aggregate => ((").Append(hook.AggregateFqn).Append(")aggregate).").Append(MethodName).AppendLine("());");
+            .Append("), static aggregate => __OnDelete((").Append(hook.AggregateFqn).AppendLine(")aggregate));");
+        s.AppendLine();
+        s.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"OnDelete\")]");
+        s.Append("    private static extern void __OnDelete(").Append(hook.AggregateFqn).AppendLine(" aggregate);");
         s.AppendLine("}");
         return s.ToString();
     }

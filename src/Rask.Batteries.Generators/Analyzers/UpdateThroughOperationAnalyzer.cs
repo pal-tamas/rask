@@ -48,7 +48,7 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Every public method of a partial aggregate gets a static entry of the same name that loads the "
+        description: "Every public method of an aggregate gets a static entry of the same name that loads the "
                      + "aggregate, asks the roles its Configure names, runs the method and saves, in one transaction. "
                      + "An Update whose lambda only calls that method does the same without the roles. "
                      + "A suggestion by default; a warning under <RaskStrict>.",
@@ -180,16 +180,13 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
             .OfType<IParameterReferenceOperation>()
             .Any(reference => SymbolEqualityComparer.Default.Equals(reference.Parameter, handed));
 
-    // The generated entry of `operation`: a static of the same name on the aggregate, written by the operation
+    // The generated entry of `operation`: a static extension of the same name, written by the operation
     // generator, taking the id, the version when there is one, the operation's own parameters and a token.
     private static IMethodSymbol? Entry(INamedTypeSymbol aggregate, IMethodSymbol operation)
     {
         var lead = AggregateShape.HasVersion(aggregate) ? 2 : 1;
-        return aggregate.GetMembers(operation.Name)
-            .OfType<IMethodSymbol>()
+        return OperationEntries.Named(aggregate, operation.Name)
             .FirstOrDefault(entry =>
-                entry.IsStatic &&
-                OperationEntryCallAnalyzer.IsEntry(entry) &&
                 entry.Parameters.Length == lead + operation.Parameters.Length + 1 &&
                 operation.Parameters
                     .Select((parameter, i) => SymbolEqualityComparer.Default.Equals(parameter.Type, entry.Parameters[lead + i].Type))

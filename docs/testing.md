@@ -345,7 +345,7 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
 
 **No test passes a `CancellationToken`.** On xUnit v3, Rask.Testing's test hook makes the test's own
 (`TestContext.Current.CancellationToken`) the ambient one (`Current.Cancellation`), and every Rask call given no token
-uses it: `TestDatabase.Start()`, `database.Load<T>(…)`, a generated entry (`await Product.Add(…)`), a read
+uses it: `TestDatabase.Start()`, `database.Load<T>(…)`, a generated entry (`await Product.Create(…)`), a read
 (`await Order.Where(…).First()`), `Jobs.Enqueue`, `Cache.Remember`. A stopped or timed-out test stops its database work
 with it. A token passed by hand still wins; a render still sets the test's aside, so what it mounts lives as long as
 the component, and the app a test boots is not cancelled with the test either. In a `<RaskStrict>` app's test project,
@@ -425,7 +425,7 @@ var ticket = await Test.Make<Ticket>(o => o.Factory = nameof(Ticket.Season));   
 ```
 
 - **Through its own factory.** The aggregate is made by a static method declared on it that returns it (or a task of
-  it) — a partial aggregate's private factory, not its generated entry, so no role is asked — and saved as
+  it) — the aggregate's private factory, not its generated entry, so no role is asked — and saved as
   `supply.Save()` saves it, its rules asked.
 - **Every parameter a value its rules take**: a value object made by `Test.Make<Vin>()` (above), a text, 1, today, an
   enum's first member, a row spec through its public constructor (each member sampled the same way), a list or an
@@ -496,10 +496,10 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
   and one about the whole under the property; `null` empties the field (a property that may not be empty says it is
   required).
 - A model given as it is goes first: `Test.FormShows(model, m => m.Name, "", Texts.NameNeeded)`. For an operation's
-  form, start it the way the page does — `await SupplyChangeInput.Of(id)` reads it from the stored aggregate, at its
-  version, every field filled as `Form.For(Supply.Change, id)` fills it (and throws when nothing is stored under the
+  form, start it the way the page does — `await SupplyUpdateInput.Of(id)` reads it from the stored aggregate, at its
+  version, every field filled as `Form.For(Supply.Update, id)` fills it (and throws when nothing is stored under the
   id) — so a rule that reads what is stored is asked against it, and only the field under test changes. A
-  hand-built `new SupplyChangeInput(id, version)` starts every field empty.
+  hand-built `new SupplyUpdateInput(id, version)` starts every field empty.
 - The message not shown fails the test with a `FormAssertionException` that says what the field showed instead, what
   the top of the form showed, and why the store's rules could not be asked when they threw.
 
@@ -525,8 +525,8 @@ as it is.
 var version = supply.Version;                        // both forms were filled from the same version
 
 (await Test.Concurrently(
-    () => Supply.Change(id, version, details, partsA),
-    () => Supply.Change(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
+    () => Supply.Update(id, version, details, partsA),
+    () => Supply.Update(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
 ```
 
 `Test.Concurrently(first, second)` starts both at the same moment, each on a thread of its own and both in the test's

@@ -22,12 +22,17 @@ public class UpdateThroughOperationAnalyzerTests
             public void Rename(string name) => Name = name;
             public Task Distribute(int litres) => Task.CompletedTask;
             public void Clear() => Name = "";
+        }
+        public static class SupplyOperations
+        {
+            extension(Supply)
+            {
+                [GeneratedCode("Rask.Operations", "1")]
+                public static Task Rename(Guid id, {{version}}string name, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-            [GeneratedCode("Rask.Operations", "1")]
-            public static Task Rename(Guid id, {{version}}string name, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-            [GeneratedCode("Rask.Operations", "1")]
-            public static Task Distribute(Guid id, {{version}}int litres, CancellationToken cancellationToken = default) => Task.CompletedTask;
+                [GeneratedCode("Rask.Operations", "1")]
+                public static Task Distribute(Guid id, {{version}}int litres, CancellationToken cancellationToken = default) => Task.CompletedTask;
+            }
         }
         public static class SupplyModelExtensions
         {

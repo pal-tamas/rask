@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
+  (`await Supply.Distribute(id, version, …)`, `SupplyId id = await Supply.Create(…)`, `Supply.MayX`, the hidden
+  `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets
+  them — `partial` is no longer needed or the signal — and an `IInfrastructure` table gets none. The names follow Rails
+  and Laravel: the factory is `private static Supply Create(…)` (the entry reaches it through `[UnsafeAccessor]`), the
+  main edit is the aggregate's own `public void Update(…)`, whose `Supply.Update(id, version, …)` / `MayUpdate` exist
+  only for an aggregate that says the new **`IUpdatable`** marker (as `Supply.Delete(id, version)` only for an
+  `IDeletable` one); every other public step keeps its name and its entry whatever the aggregate says. What the
+  aggregate does not write has no entry, so the call does not compile. Beside the entry, the aggregate in hand reads
+  the same: `var s = await Supply.Find(id, version); s.Update(…); await s.Save();` (`await s.Delete();`). Its
+  `On(E)` handlers and `OnDelete()` hook are registered from a `file` class through `[UnsafeAccessor]` too (no
+  `partial`; RASK191 now refuses only a nested or generic aggregate). New analyzers: **RASK136** (error) an
+  `IUpdatable` aggregate with no `Update`; **RASK137** (warning, fix adds `IUpdatable`) an `Update` without the
+  marker; **RASK138** (suggestion, error under `<RaskStrict>`) a factory a `Form.For` takes under another name than
+  `Create`, or a main edit named `Change` — its fix (Fix all) renames the method, its entries, `DryRun…`, `May…`, the
+  form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)`, and adds `IUpdatable` for an `Update`.
+  **RASK173** is now an error for any factory that is not private (fix: make it private). **RASK170 is retired**: a
+  bare call inside the aggregate can no longer reach an entry. An entry now refuses a missing tenant by name
+  (`MissingTenantException`), as the generated writes do. **Migration:** (1) make every factory `private` (RASK173
+  fix); (2) rename a form's factory to `Create` and a `Change` main edit to `Update` (RASK138 Fix all — it adds
+  `IUpdatable`); (3) add `IUpdatable` where an `Update` should have its entry (RASK137 fix); (4) write
+  `b.Operation("Delete", roles: …)` for `nameof(Delete)` — an extension member cannot be named by `nameof`;
+  (5) `partial` may come off every aggregate; code that called an `internal` factory from outside the aggregate calls
+  its entry, or builds through a test fixture.
 - **`public HasMany<Chip> Chips { get; } = [];` — the one way to declare an aggregate's children (RASK201).** Plain
   C#: `HasMany<T>` takes a collection expression, `[]` for none and `[Chip.Spare()]` for children the aggregate always
   starts with. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the other ways of saying it —

@@ -21,9 +21,9 @@ namespace Rask.Batteries.Generators;
 ///         renaming the aggregate or the event renames it, like renaming a handler class does.
 ///     </para>
 ///     <para>
-///         The registration is a module initializer inside the aggregate's own partial class, which is what lets it call
-///         a private <c>On</c>. RASK179 refuses an <c>On</c> of the wrong shape; RASK191 an aggregate the registration
-///         cannot be added to.
+///         The registration is a module initializer in a <c>file</c> class beside the aggregate, reaching a private
+///         <c>On</c> through an <c>[UnsafeAccessor]</c>, so the aggregate needs no <c>partial</c>. RASK179 refuses an
+///         <c>On</c> of the wrong shape; RASK191 an aggregate the registration cannot reach.
 ///     </para>
 /// </remarks>
 [Generator]
@@ -51,8 +51,9 @@ public sealed class AggregateEventHandlerGenerator : IIncrementalGenerator
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "Rask registers an aggregate's On(E) from a part of the aggregate's own class, so the method can stay "
-                     + "private. That needs a partial, non-generic aggregate declared directly in a namespace.",
+        description: "Rask registers an aggregate's On(E) from a file class beside it, reaching the method through an "
+                     + "[UnsafeAccessor], so it can stay private. That needs a non-generic aggregate declared directly in a "
+                     + "namespace.",
         helpLinkUri: DiagnosticHelp.Link("RASK191"));
 
     /// <inheritdoc />
@@ -91,7 +92,7 @@ public sealed class AggregateEventHandlerGenerator : IIncrementalGenerator
             aggregate.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "",
             eventType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "",
             ShapeProblem(method, eventType),
-            AggregatePart.Problem(aggregate, token),
+            AggregatePart.Problem(aggregate),
             SymbolLocation.From(method));
     }
 
@@ -184,24 +185,34 @@ public sealed class AggregateEventHandlerGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
-        s.Append("partial class ").AppendLine(first.AggregateName);
+        s.Append("file static class __").Append(first.AggregateName).AppendLine("OnRegistration");
         s.AppendLine("{");
-        s.AppendLine("    /// <summary>Registers this aggregate's <c>On</c> handlers as durable handlers of their events.</summary>");
+        s.AppendLine("    /// <summary>Registers the aggregate's <c>On</c> handlers as durable handlers of their events.</summary>");
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
-        s.AppendLine("    internal static void __RaskRegisterOn() =>");
+        s.AppendLine("    internal static void Register() =>");
         s.Append("        global::Rask.Cqrs.CqrsRegistry.ReplaceDurableHandlers(typeof(").Append(first.AggregateFqn).AppendLine("),");
         s.AppendLine("            new (global::System.Type, global::System.Type, global::Rask.Cqrs.CqrsRegistry.EventInvoker)[]");
         s.AppendLine("            {");
+        var index = 0;
         foreach (var handler in handlers)
         {
             s.Append("                (typeof(").Append(handler.EventFqn).Append("), typeof(").Append(handler.AggregateFqn).AppendLine("),");
             s.Append("                    static (provider, e, ct) => global::Rask.Cqrs.AggregateEvents.Handle<")
                 .Append(handler.AggregateFqn).Append(", ").Append(handler.EventFqn).Append(">(provider, (")
-                .Append(handler.EventFqn).Append(")e, static ev => ").Append(MethodName).AppendLine("(ev), ct)),");
+                .Append(handler.EventFqn).Append(")e, static ev => __On").Append(index).AppendLine("(null, ev), ct)),");
+            index++;
         }
 
         s.AppendLine("            });");
+        index = 0;
+        foreach (var handler in handlers)
+        {
+            s.AppendLine();
+            s.AppendLine("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"On\")]");
+            s.Append("    private static extern global::System.Threading.Tasks.Task __On").Append(index++).Append('(')
+                .Append(handler.AggregateFqn).Append("? aggregate, ").Append(handler.EventFqn).AppendLine(" e);");
+        }
+
         s.AppendLine("}");
         return s.ToString();
     }

@@ -907,7 +907,7 @@ Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "
 // With the aggregate's own operations: nothing of the editor's to write.
 Ui.EditorDialog.In("edit").Heading("Driver")[
     Edit == UiEditorDialog.New
-        ? Form.For(Driver.Register)[f => [Ui.Field.Bind(() => f.Name), Ui.Button.Primary.Submit["Save"]]]
+        ? Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name), Ui.Button.Primary.Submit["Save"]]]
         : Form.For(Driver.Change, DriverId.Parse(Edit!))[f => [Ui.Field.Bind(() => f.Name), Ui.Button.Primary.Submit["Save"]]]
 ].Delete(Driver.Delete)
 ```
@@ -916,7 +916,7 @@ A [form over an operation](forms.md#a-form-over-an-operation) inside it reports 
 dialog says "Saved" in a toast (`RaskString.EditorSaved`, "Mentve") and closes, and an id no row has shows "It is not
 there any more." (`EditorNotFound`) instead of the form. `.Delete(Driver.Delete)` — generated for every `partial`
 aggregate that can be deleted — adds a Delete button for a stored record whose roles admit the reader
-(`Driver.MayDelete`; roles by `b.Operation(nameof(Delete), roles: …)`). Pressed, it first tries the delete
+(`Driver.MayDelete`; roles by `b.Operation("Delete", roles: …)`). Pressed, it first tries the delete
 (`Driver.DryRunDelete`, its `ValidateDelete()`) and shows what that refuses in place of asking; otherwise it asks
 in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
 "Deleted" and closes.

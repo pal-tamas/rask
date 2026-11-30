@@ -32,7 +32,7 @@ Rask app correctly without you re-explaining the conventions.
 
 An assistant writes every Rask app in one style ([domain modelling](domain.md)), never "the old way" beside it:
 
-- **Every write is an aggregate's own method**, run through its generated entry (`Supply.Change(id, version, …)`),
+- **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
@@ -41,7 +41,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
 - **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Validate()`.
-- **The form is the operation's**: `Form.For(Supply.Change, id)`, with no rule repeated on the form.
+- **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`

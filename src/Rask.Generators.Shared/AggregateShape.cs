@@ -188,6 +188,15 @@ internal static class AggregateShape
     public static bool IsDeletable(INamedTypeSymbol entity) =>
         IsAggregate(entity) && (TraitsOf(entity) & (Deletable | SoftDelete)) != 0;
 
+    /// <summary>Whether the aggregate gets a generated <c>Update</c> entry for its own <c>Update</c>: it says <c>IUpdatable</c>.</summary>
+    public static bool IsUpdatable(INamedTypeSymbol entity) => IsAggregate(entity) && Says(entity, "IUpdatable");
+
+    /// <summary>Whether the table is plumbing beside the domain — it says <c>IInfrastructure</c> — and so gets no operation entries.</summary>
+    public static bool IsInfrastructure(INamedTypeSymbol entity) => Says(entity, "IInfrastructure");
+
+    private static bool Says(INamedTypeSymbol entity, string marker) =>
+        Traits(entity).Any(t => t.Arity == 0 && string.Equals(t.Name, marker, StringComparison.Ordinal));
+
     // Every Rask.Data interface the class has, its bases' and the groups' halves included.
     private static IEnumerable<INamedTypeSymbol> Traits(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces.Where(IsRaskDataType);

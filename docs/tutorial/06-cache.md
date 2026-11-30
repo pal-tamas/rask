@@ -28,7 +28,7 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
 
@@ -40,14 +40,14 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public Attachment? Photo { get; private set; }
 
-    private static Product Add(ProductName name, UnitPrice price, StockLevel stock)
+    private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
     {
         var product = new Product { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
         product.Raise(new CatalogChanged(product.Id));
         return product;
     }
 
-    public void Change(ProductName name, UnitPrice price, StockLevel stock)
+    public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
         (Name, Price, Stock) = (name, price, stock);
@@ -66,11 +66,11 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public static void Configure(EntityTypeBuilder<Product> b)
     {
-        b.Operation(nameof(Add), roles: "admin");
-        b.Operation(p => p.Change, roles: "admin");
+        b.Operation(nameof(Create), roles: "admin");
+        b.Operation(p => p.Update, roles: "admin");
         b.Operation(p => p.Discontinue, roles: "admin");
         b.Operation(p => p.Picture, roles: "admin");
-        b.Operation(nameof(Delete), roles: "admin");
+        b.Operation("Delete", roles: "admin");
     }
 }
 ```
@@ -163,7 +163,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({items.Count})"],
                 Ui.Spacer,
-                Product.MayAdd ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+                Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -182,7 +182,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Product.MayChange ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+                        Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
                     ])
                 ]
             ],
@@ -197,8 +197,8 @@ public sealed partial class ProductsPage(RouteState route) : Component
             : null
         ].Delete(Product.Delete);
 
-    private static OperationForm<ProductAddInput> NewProduct() =>
-        Form.For(Product.Add)[f => [
+    private static OperationForm<ProductCreateInput> NewProduct() =>
+        Form.For(Product.Create)[f => [
             Ui.Field.Bind(() => f.Name).Label("Name"),
             Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
             Ui.Field.Bind(() => f.Stock).Label("In stock"),
@@ -208,7 +208,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
     // One form per operation: what the product is, its photo, and taking it off sale.
     private static Component EditProduct(ProductId id) =>
     [
-        Form.For(Product.Change, id)[f => [
+        Form.For(Product.Update, id)[f => [
             Ui.Field.Bind(() => f.Name).Label("Name"),
             Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
             Ui.Field.Bind(() => f.Stock).Label("In stock"),

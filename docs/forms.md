@@ -3,7 +3,7 @@
 Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per-field state (touched / modified /
 messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
 
-**A form that writes is the operation's.** `Form.For(Supply.Change, id)` is a form over an aggregate's own method:
+**A form that writes is the operation's.** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
 its fields are the method's parameters, each value object's rule and the method's `Refuse` are shown under their
 field as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
 ([a form over an operation](#a-form-over-an-operation), [domain modelling](domain.md)). The rules live in the domain,
@@ -1018,11 +1018,14 @@ the control to the message `id`, and `role="alert"` on the message container. Se
 
 ## A form over an operation
 
-An operation of a `partial` aggregate ([an operation, run as one write](domain.md#an-operation-run-as-one-write)) is a
-form of its own, its fields its parameters — no model class to write, no rule to repeat:
+An operation of an aggregate ([an operation, run as one write](domain.md#an-operation-run-as-one-write)) is a
+form of its own, its fields its parameters — no model class to write, no rule to repeat. The CRUD pair reads as Rails
+and Laravel name it ([CRUD names](domain.md#crud-names-create-update-delete)): `Form.For(Note.Create)` over the private
+factory, `Form.For(Note.Update, id)` over the main edit of an `IUpdatable` aggregate, and any other step by its own
+name:
 
 ```csharp
-public sealed partial class Note : Aggregate<Guid>, IVersioned
+public sealed class Note : Aggregate<Guid>, IVersioned
 {
     public string Title { get; private set; } = "";
 
@@ -1100,7 +1103,7 @@ Form.For(Note.Rename, id)[f => [
   public void Change(IReadOnlyList<SupplyPartSpec> parts) =>
       _ = Parts.Sync(parts, s => s.Id, SupplyPart.For, (p, s) => p.Hold(s));
 
-  Form.For(Supply.Change, id)[f => [
+  Form.For(Supply.Update, id)[f => [
       Ui.Table[
           Ui.TableColumns[Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],
           Ui.TableRows[f.Parts.Select((row, i) => Ui.TableRow.Key(i)[
@@ -1133,12 +1136,12 @@ Form.For(Note.Rename, id)[f => [
   rows before it are removed; two that derive one id are numbered (`f-start-quantity-2`).
 - **Any number of parameters.** An entry past the sixteen a `Func` holds — an operation of fifteen parameters, with its
   id, version and token — is taken as a delegate the form declares for it (`SupplyOperationForms.ChangeEntry`), which
-  `Supply.Change` converts to as it does to a `Func`: `Form.For(Supply.Change, id)` reads the same. Grouping what
+  `Supply.Update` converts to as it does to a `Func`: `Form.For(Supply.Update, id)` reads the same. Grouping what
   belongs together into value objects still reads better.
 - **A saved form reads the aggregate afresh**, so its next submit is at the version the save left and a row it added
   is matched by the id it was given, not added twice. A factory's form starts empty again.
-- **The model, read as the form reads it: `await SupplyChangeInput.Of(id)`.** The fields filled from the stored
-  aggregate at its version, through the same read `Form.For(Supply.Change, id)` makes — what a test hands
+- **The model, read as the form reads it: `await SupplyUpdateInput.Of(id)`.** The fields filled from the stored
+  aggregate at its version, through the same read `Form.For(Supply.Update, id)` makes — what a test hands
   [`Test.FormShows(…)`](testing.md#the-form-says-what-the-domain-says-testformshows). It throws when nothing is stored
   under the id; a factory's input has none, as its form starts empty.
 - **Two operations of one signature each get their form.** `Form.For` picks the form by the delegate the method

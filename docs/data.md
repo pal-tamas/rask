@@ -1473,7 +1473,7 @@ An `IVersioned` aggregate's `Version` is an EF Core concurrency token, bumped on
 aggregate or any of its children. The writes check it for you, against the version the caller **read** — a freshly
 loaded row's version is whatever the database holds now, which would make every check pass:
 
-- an operation's entry takes it: `Supply.Change(id, version, …)` is `Find(id, version)`, the method and `Save()`;
+- an operation's entry takes it: `Supply.Update(id, version, …)` is `Find(id, version)`, the method and `Save()`;
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
 - `Update(id, model)` compares the `Version` the form model carries, and `Update(id, p => …)` and `Delete(id)` take a

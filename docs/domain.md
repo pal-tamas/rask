@@ -22,7 +22,7 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   stay primitive ([strongly-typed ids](#strongly-typed-ids)).
 - **A domain refusal is `Refuse`.** It names the field it is about, and a form shows it there
   ([refusing an operation](#refusing-an-operation-refuse)).
-- **The form is the operation's.** `Form.For(Supply.Change, id)` is a form whose fields are the method's
+- **The form is the operation's.** `Form.For(Supply.Update, id)` is a form whose fields are the method's
   parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
 - **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
   Rask writes it for SQLite, SQL Server and PostgreSQL alike ([provider neutrality](data.md#code-written-for-one-database)).
@@ -40,13 +40,13 @@ public readonly partial record struct ProductId(Guid Value);                    
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
-    private static Product Add(ProductName name, UnitPrice price) =>        // a factory: its entry is Product.Add(…)
+    private static Product Create(ProductName name, UnitPrice price) =>     // the factory: its entry is Product.Create(…)
         new() { Id = ProductId.Create(), Name = name, Price = price };
 
     public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
@@ -59,11 +59,11 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 }
 ```
 
-That is the whole declaration. The build turns it into a mapped table, a read face to query, and — because the class
-is `partial` — a static entry per operation that runs it as one write:
+That is the whole declaration — no `partial`. The build turns it into a mapped table, a read face to query, and a
+static entry per operation that runs it as one write:
 
 ```csharp
-ProductId id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m));   // the factory, saved
+ProductId id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
 await Product.Reprice(id, version, UnitPrice.Create(12.50m));                             // Find(id, version) → Reprice → Save()
 
 var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
@@ -86,7 +86,7 @@ And a test proves the rule on SQLite in memory, a database of its own:
 public async Task A_discontinued_product_keeps_its_price()
 {
     await using var database = await TestDatabase.Start();
-    var id = await Product.Add(Test.Make<ProductName>(), UnitPrice.Create(9.90m));
+    var id = await Product.Create(Test.Make<ProductName>(), UnitPrice.Create(9.90m));
     var product = (await Product.Find(id))!;
     product.Discontinue();
     await product.Save();
@@ -969,7 +969,7 @@ Each part's place is then stored in a `Position` column Rask adds to the child's
 property written on every save — so declaring it on children already stored is a migration), and the parts load back in
 the order the aggregate last gave them. A child that declares a `Position` of its own keeps it. Nor is the key an order: a
 version-7 id is time-ordered only to the millisecond and random below it, so two children made in one `Sync` sort either
-way by it. A form's row list (`Form.For(Supply.Change, id)`) reads the children in the order they loaded, so a list
+way by it. A form's row list (`Form.For(Supply.Update, id)`) reads the children in the order they loaded, so a list
 people edit by place — and expect back as they left it — is one to declare `InOrder`.
 
 **Children made from a form's rows: `Sync`.** When the children are whatever a list of rows says — a delivery's parts,
@@ -1001,7 +1001,7 @@ type — a `SupplyPartId?`, not its `Guid`. **A key given twice throws**: two ro
 type, are refused with an `ArgumentException` before any part is touched — de-duplicate the rows first if they can
 repeat (`parts.DistinctBy(p => p.Id)`), deliberately, since which of two rows wins is the caller's decision. The
 generated form model (`IHasForm`) does not carry a `HasMany` collection yet: an aggregate that declares one writes
-through its own methods and `Save()`, and the form over such a method is `Form.For(Supply.Change, id)` — a row per
+through its own methods and `Save()`, and the form over such a method is `Form.For(Supply.Update, id)` — a row per
 part, refused under its place ([a form over an operation](forms.md#a-form-over-an-operation)).
 
 Children matched by something other than their `Id` — a delivery note's fuellings by their transaction — take a key
@@ -1480,44 +1480,81 @@ to call it from. Rask gives each one a static entry that loads the aggregate, ru
 transaction, a dry run a form asks while it is filled in, and a `May…` that says whether the signed-in user may run
 it.
 
+### CRUD names: Create, Update, Delete
+
+An aggregate's writes carry the names Rails and Laravel give them, and each has two shapes: the **entry**, called by
+the type's name, that loads, runs and saves in one call (what a form and an API call), and the **aggregate in hand**,
+for code that reads it first and saves it itself.
+
+| Rails | Laravel | Rask: the entry (one write) | Rask: the aggregate in hand |
+|---|---|---|---|
+| `Supply.create(attrs)` | `Supply::create($attrs)` | `SupplyId id = await Supply.Create(…)` | — (the factory is private: its entry builds and saves) |
+| `s = Supply.find(id)` | `$s = Supply::find($id)` | — | `var s = await Supply.Find(id, version)` |
+| `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` | `s.Update(…); await s.Save();` |
+| `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` | `await s.Delete();` |
+| `s.distribute!(…)` | `$s->distribute(…)` | `await Supply.Distribute(id, version, …)` | `s.Distribute(…); await s.Save();` |
+
+- **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
+  aggregate that writes one; one that writes none has none, and a call to it does not compile.
+- **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
+  makes. Its entry `Supply.Update(id, version, …)` and `Supply.MayUpdate` exist only for an aggregate that says
+  **`IUpdatable`**, as `Supply.Delete(id, version)` exists only for an `IDeletable` one. `IUpdatable` without an
+  `Update` is [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
+  [RASK137](diagnostics.md#rask137), whose quick-fix adds it.
+- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry and its `May…`
+  whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
+- **Two shapes side by side.** `Supply.Update(id, version, …)` (the static extension entry, by the type's name) and
+  `supply.Update(…)` (the aggregate's own method, on an instance) never meet: called by the type, the entry; on an
+  instance, the method — which changes the aggregate in hand and saves nothing until `Save()`. From inside the
+  aggregate a bare `Update(…)` is always the method.
+- **A form names them too:** `Form.For(Supply.Create)` and `Form.For(Supply.Update, id)`. A factory a form takes under
+  another name (`Register`, `For`, `New`) and a main edit named `Change` are
+  [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
+  its entries and every call (Fix all).
+
 ### An operation, run as one write
 
-A `partial` aggregate's public methods are its **operations**, and each gets a static entry of the same name that
-runs it as one write — the load, the method and the save in one `Db.Transaction`:
+An aggregate's public methods are its **operations**, and each gets a static entry of the same name that runs it as
+one write — the load, the method and the save in one `Db.Transaction`. The entries are C# 14 extension members
+Rask writes beside the aggregate (`SupplyOperations`), so the aggregate needs no `partial`:
 
 ```csharp
-public sealed partial class Supply : Aggregate<SupplyId>, IVersioned, IBelongsTo<Tenant>
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant>
 {
-    public void Change(SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) { … }   // an operation
-    public void SetOpening(Opening opening) { … }                                           // an operation
+    private static Supply Create(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) => …;   // the factory
+    public void Update(SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) { … }   // the main edit (IUpdatable)
+    public void SetOpening(Opening opening) { … }                                           // a step of its own
     public bool IsOpen() => …;                                                              // a question: no entry
-    private static Supply Register(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) => …;   // a factory
 
     public static void Configure(EntityTypeBuilder<Supply> b)
     {
         b.Operation(s => s.SetOpening, roles: Roles.Admin);
-        b.Operation(nameof(Register), roles: Roles.Buyer);
+        b.Operation(nameof(Create), roles: Roles.Buyer);
+        b.Operation("Delete", roles: Roles.Admin);
     }
 }
 
-await Supply.Change(id, version, details, parts);           // generated: Find(id, version) → Change → Save()
+SupplyId id = await Supply.Create(company, details, parts);  // generated: Create → Save(), the id handed back
+await Supply.Update(id, version, details, parts);           // generated: Find(id, version) → Update → Save()
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
-SupplyId id = await Supply.Register(company, details, parts);   // generated: Register → Save(), the id handed back
+await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
 if (Supply.MaySetOpening) { … }                             // generated: may the signed-in user run it?
 ```
 
 - **What is an operation.** A public instance method declared on the aggregate, not generic, with no `ref`/`out`/`in`
-  parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Change(…)`). A method
+  parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Update(…)`). A method
   that returns anything else answers a question and gets no entry; neither do `Validate`, `ValidateDelete`, `On` or a
-  method named like a write (`Create`, `Find`, `Update`, `Delete`, `Save`, `Model`). Only a `partial` aggregate gets
-  entries, because they are static overloads in its own class.
-- **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), of any accessibility
-  — written `private` or `internal`, because its generated entry takes the public name: `await Supply.Register(…)`
-  asks its roles, builds the aggregate, saves it (its rules asked) in one `Db.Transaction` and hands back its id. A
-  factory left public would win every call over its entry, so it gets none ([RASK173](diagnostics.md#rask173)). Its
-  roles are named with `nameof`, since its method group holds the entry too: `b.Operation(nameof(Register), roles: …)`.
-- **A delete of its own.** A `partial` aggregate that can be deleted (`IDeletable`, `ISoftDeletes`) gets
-  `await Supply.Delete(id, version)`: the roles of `b.Operation(nameof(Delete), roles: …)` asked, then the aggregate
+  method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
+  [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
+- **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
+  its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its roles, builds the
+  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands back its id. A factory the caller can see —
+  `public` or `internal` — would win every call over its entry, so it gets none
+  ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Its roles are named with `nameof(Create)`, which
+  names the private method.
+- **A delete of its own.** An aggregate that can be deleted (`IDeletable`, `ISoftDeletes`) gets
+  `await Supply.Delete(id, version)`: the roles of `b.Operation("Delete", roles: …)` asked (an extension member cannot
+  be named by `nameof`), then the aggregate
   loaded at that version and deleted in one `Db.Transaction`, its `ValidateDelete()` asked by the delete; a hidden
   `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Supply.MayDelete` says who may. Called with
   no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. `Ui.EditorDialog`'s
@@ -1530,7 +1567,7 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
-- **Tried, not done: `Supply.DryRunChange(id, version, …)`** (hidden; a factory's is `DryRunRegister(…)`) runs the
+- **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
   `Validate()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
@@ -1555,14 +1592,15 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   one aggregate alone is keyed by, it loads the aggregate whole (`KeyNotFoundException` when there is none, the
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold
   nothing.
-- **A job or an event handler, which read no version:** `await Supply.Change(id, details, parts)` — the same entry
+- **A job or an event handler, which read no version:** `await Supply.Update(id, details, parts)` — the same entry
   without the `version`, generated beside it for an `IVersioned` aggregate — loads the aggregate as it now stands and
   runs the operation on that, its roles and rules asked as ever. It is the system actor's call (a rematch, an
   ingest), never a form's: a person changes what they read. An operation whose first parameter takes a number
   (`Book(int seats)`) gets none, since `Supply.Book(id, 3)` would read both ways — pass the version it loaded.
-- **Inside the aggregate, call the method, not the entry.** A bare `Change(id, version, …)` written in `Supply` binds
-  to the entry and saves ANOTHER copy in a transaction of its own ([RASK170](diagnostics.md#rask170)); an operation
-  whose parameter is named `id`, `version` or `cancellationToken` gets no entry ([RASK171](diagnostics.md#rask171)).
+- **Inside the aggregate, a bare call is the method.** The entries are extension members, which a bare `Update(…)`
+  written in `Supply` never reaches; `Supply.Update(id, version, …)` by the type's name is the entry, and saves
+  another copy. An operation whose parameter is named `id`, `version` or `cancellationToken` gets no entry
+  ([RASK171](diagnostics.md#rask171)).
 - **Outside the aggregate, call the entry, not a context.** `db.Products.Add(Product.Place(…))` or `db.Update(product)`
   followed by `SaveChangesAsync()` writes the aggregate past its roles and its rules
   ([RASK133](diagnostics.md#rask133)); `await Product.Place(…)` and `await Product.Reprice(id, version, …)` are the
@@ -2911,8 +2949,8 @@ public async Task Two_edits_from_one_version_keep_one()
     var version = (await Supply.Find(id))!.Version;   // both forms were filled from the same version
 
     (await Test.Concurrently(
-        () => Supply.Change(id, version, details, partsA),
-        () => Supply.Change(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
+        () => Supply.Update(id, version, details, partsA),
+        () => Supply.Update(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
 }
 ```
 

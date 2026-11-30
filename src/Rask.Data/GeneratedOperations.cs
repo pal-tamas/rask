@@ -233,13 +233,17 @@ public static class GeneratedOperations
         return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
     }
 
+    // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do.
     private static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, int? version, CancellationToken cancellationToken)
-        where TAggregate : class, IAggregate =>
-        (version is { } read
-            ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
-            : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
-        ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+        where TAggregate : class, IAggregate
+    {
+        Tenant.DemandForWrite(typeof(TAggregate));
+        return (version is { } read
+                   ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
+                   : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
+               ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+    }
 
     /// <summary>
     ///     Tries one operation without doing it — what a generated <c>Supply.DryRunChange(id, version, …)</c> does, and
