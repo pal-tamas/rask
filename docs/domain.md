@@ -757,7 +757,7 @@ Who produces the key follows the value it holds:
 existing schema's text key — the id is written as `ToString()` prints it,
 `3e18ad13-d95e-4808-97bd-918b457c006b`, rather than the provider's own spelling (SQLite's is upper case). A row an
 older tool wrote in upper case still loads. Whether a `Where` by the id still finds it is the key column's comparison:
-on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#text-in-the-app-s-language) on SQLite
+on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#text-in-the-apps-language) on SQLite
 (`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
