@@ -281,7 +281,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
     b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Number, f.Id },
             skip: f => f.MergedParentId != null)
         .Same(f => f.ParentId)                                                      // a split part has its whole one's number
-        .SkipWhen<Distribution, string>((f, shares) => shares.Any(s => s.FromFuelingId == f.Id), s => s.FromFuelingId);
+        .SkipWhen<Distribution, FuelingId>((f, shares) => shares.Any(s => s.FromFuelingId == f.Id), s => s.FromFuelingId);
 }
 ```
 

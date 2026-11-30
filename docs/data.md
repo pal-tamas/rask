@@ -831,11 +831,14 @@ public sealed class AppModel : IRaskModel
   the database — through `ToList`, `Count` and a grid's paging alike — and a bare `OrderBy(r => r.Name)` over a list in
   memory is too, because Rask makes the app's culture the process's default culture as the host starts
   (`RaskCulture.App`; `TextOrder.App` names it). `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
-  `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`. **Keys are
-  binary**: a primary, alternate or foreign key of text compares byte for byte (SQL Server aside, below). What each
-  database does:
+  `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`.
+  **Identifiers compare binary, text in the app's language** — decided by the column's type, never its name: a
+  primary or alternate key, a foreign key (a `BelongsTo` among them), the tenant column and every column of a
+  [typed id](domain.md#strongly-typed-ids) (`ProductId? Product`, with or without a foreign key) compare byte for byte
+  (SQL Server aside, below). A bare `string` holding an id is text, in the language — so comparing it with a key on
+  PostgreSQL is refused (two collations, `42P22`); make it a typed id (RASK130) or a `BelongsTo`. What each database does:
 
-  | | every text column | a key column of text | a bare `OrderBy(x => x.Name)` |
+  | | every text column | an identifier column of text | a bare `OrderBy(x => x.Name)` |
   |---|---|---|---|
   | **SQLite** (`UseRaskSqlite`, or a browser's `UseSqlite(…).UseRaskFullTextSearch()`) | `COLLATE "RASK_TEXT"`, the language's comparison registered on every connection | `COLLATE "BINARY"` | `ORDER BY "Name"` — the column's own |
   | **PostgreSQL 18+** (`UseRaskPostgres`) | `COLLATE rask_text`, a nondeterministic ICU collation (`hu-u-ks-level2`) its migrations create | `COLLATE "C"` | `ORDER BY "Name"` — the column's own |
@@ -884,8 +887,9 @@ public sealed class AppModel : IRaskModel
   `EndsWith`) compare in the language. **It needs PostgreSQL 18 or later**: `LIKE` refuses a nondeterministic collation
   before 18, so on an older server the migration stops at that statement and says so. The collation is made
   `IF NOT EXISTS`, and a database whose `rask_text` was made for **another language** stops the migration with the
-  reason rather than ordering in a language the app does not speak. **A text key is binary**: a primary or alternate key
-  column and a foreign key column of text get `COLLATE "C"`, so an id compares byte for byte, its index deduplicates,
+  reason rather than ordering in a language the app does not speak. **An identifier is binary**: a primary or alternate
+  key, a foreign key, the tenant column and a typed id's column of text get `COLLATE "C"`, so an id compares byte for
+  byte, a typed id compares with the key it names (two collations in one comparison are refused), its index deduplicates,
   and a foreign key matches its principal by an equality no ICU rule can make ambiguous. A trailing space is not padded
   away as SQL Server pads it (`'ABC' = 'ABC '` is true there, false under `rask_text` and SQLite's `RASK_TEXT`). A
   search that cuts a Hungarian double letter in two (`cs`, `sz`, `gy`, …) differs too: SQL Server's `Hungarian_100`

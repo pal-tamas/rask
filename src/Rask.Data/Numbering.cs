@@ -96,7 +96,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
 
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, string&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFuelingId == f.Id), s =&gt; s.FromFuelingId)</c>.
+    ///     <c>.SkipWhen&lt;Distribution, FuelingId&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFuelingId == f.Id), s =&gt; s.FromFuelingId)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
     /// <typeparam name="TRow">The type of its reference to the numbered row.</typeparam>
