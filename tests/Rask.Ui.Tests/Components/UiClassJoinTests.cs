@@ -5,9 +5,11 @@ using Rask.Core.Live;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 // A second `.Class(…)` on a kit component adds to the first, and so does a second `.ContainerClass(…)`. The kit also
 // writes its own classes onto inner elements during its Render, so re-rendering must not grow either list.
-public partial class UiClassJoinTests : global::Rask.Core.RaskMarkup
+public partial class UiClassJoinTests
 {
     private sealed class Page : global::Rask.Core.Component
     {

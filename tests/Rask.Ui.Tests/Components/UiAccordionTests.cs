@@ -3,10 +3,12 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's accordion on the platform's own disclosure: what each part writes, and who owns the open state.
 /// </summary>
-public partial class UiAccordionTests : global::Rask.Core.RaskMarkup
+public partial class UiAccordionTests
 {
     [Fact]
     public void An_item_is_a_details_whose_summary_is_the_heading_and_each_part_carries_its_marker()

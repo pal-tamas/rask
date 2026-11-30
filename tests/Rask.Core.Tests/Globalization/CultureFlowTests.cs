@@ -6,10 +6,12 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
+using static Rask.Core.Tests.Markup;
+
 // The culture reaches a render because the walk ASKS the session for it, never because it flowed there.
 // These tests pin that down, including the case that rules out every propagation-based design.
 [Collection(CultureCollection.Name)]
-public partial class CultureFlowTests : global::Rask.Core.RaskMarkup, IDisposable
+public partial class CultureFlowTests : IDisposable
 {
     private static readonly CultureInfo Hungarian = CultureInfo.GetCultureInfo("hu-HU");
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");

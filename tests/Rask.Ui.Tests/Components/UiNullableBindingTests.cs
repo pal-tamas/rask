@@ -2,6 +2,8 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The kit's value-type controls binding a NULLABLE property — the shape every property of a generated
 ///     form model has, so <c>Ui.Checkbox.Bind(() =&gt; model.InStock)</c> over a <c>bool?</c> has to compile,
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     half keeps a plain value. The chain adds a second <c>Bind</c> opening taking <c>Expression&lt;Func&lt;T?&gt;&gt;</c>,
 ///     which <see cref="ExpressionAccessor.NonNullable{T}" /> turns into the control's own bind.
 /// </remarks>
-public partial class UiNullableBindingTests : global::Rask.Core.RaskMarkup
+public partial class UiNullableBindingTests
 {
     private static readonly DateOnly March = new(2026, 3, 1);
 

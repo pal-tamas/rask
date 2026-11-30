@@ -1,5 +1,7 @@
 namespace Rask.Site.Tests;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 /// Every "read the guide" link on the landing page points at a guide that exists.
 /// </summary>
@@ -18,7 +20,7 @@ namespace Rask.Site.Tests;
 /// exactly the condition for the link resolving.
 /// </para>
 /// </remarks>
-public sealed partial class GuideLinkTests : global::Rask.Core.RaskMarkup
+public sealed partial class GuideLinkTests
 {
     [Fact]
     public void Every_guide_link_on_the_page_resolves_to_a_doc_that_exists()

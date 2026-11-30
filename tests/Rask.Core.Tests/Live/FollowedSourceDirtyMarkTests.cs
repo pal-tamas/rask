@@ -5,12 +5,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // StateHasChanged from a thread that is not rendering: a component follows a source outside the page — a
 // singleton's event raised by a background poller — and is asked to render from whatever thread raised it, while
 // another thread may be rendering it. The request is never lost, the component's own bookkeeping is never torn,
 // and a session asked without end says who asked.
 [Collection("ConsoleRedirect")]
-public sealed partial class FollowedSourceDirtyMarkTests : global::Rask.Core.RaskMarkup
+public sealed partial class FollowedSourceDirtyMarkTests
 {
     [Fact]
     public void A_request_from_another_thread_inside_a_render_that_then_throws_is_drawn_by_the_next_render()

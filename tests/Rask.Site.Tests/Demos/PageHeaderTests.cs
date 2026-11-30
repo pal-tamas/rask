@@ -2,7 +2,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-public sealed partial class PageHeaderTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class PageHeaderTests
 {
     [Fact]
     public void The_title_renders_as_a_heading_and_the_lead_as_a_paragraph()

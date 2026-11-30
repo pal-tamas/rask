@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The <c>Debounce</c> step on the fields that ask a store beside <c>Ui.SelectSearch</c> — the combobox's
 ///     <c>Ui.SelectInput</c>, <c>Ui.PillboxSearch</c>, <c>Ui.PillboxInput</c> and <c>Ui.Autocomplete</c> — and what
@@ -18,7 +20,7 @@ namespace Rask.UiTests.Components;
 ///     search, which <c>SearchDebounceTests</c> and <c>UiListHookTests</c> hold. Here the browser's part is
 ///     played by the test: a row's click is the pick, and the field's handler hears what the field says.
 /// </remarks>
-public partial class UiSearchDebounceTests : global::Rask.Core.RaskMarkup
+public partial class UiSearchDebounceTests
 {
     private const string Input = "input[role=\"combobox\"]";
 

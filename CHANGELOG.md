@@ -319,6 +319,23 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING — markup outside a component comes from the project's generated `Markup` class; `[RaskMarkup]` is gone
+  and `: RaskMarkup` hosts are retired (RASK134, an error).** The generator writes an internal `static partial class
+  Markup` into every project's root namespace, as it writes `Routes`: the framework's tags (forwarding to Rask.Core),
+  the project's own components and every referenced component library's, with the same precedence a component sees (an
+  own component named after a tag keeps the name). A test, a mail or job handler or a static helper writes
+  `using static Shop.Markup;` **below** its `namespace` line — C# reads a namespace's own types before the usings
+  inside it, so at the top of the file a component type would win the name (CS0119) — or `Markup.OrderReceipt.OrderId(…)`
+  from anywhere under the root namespace, which is also how a component declared in the file's own namespace is reached.
+  A test project's class carries the app it tests (`Shop.Tests.Markup`; the wasm template's test project shares the
+  app's root namespace, so `Shop.Markup`). Nothing is generated where the root namespace is not one the project's code
+  uses, where a type already spells it, or where a non-partial `Markup` is already there; a hand-written `static partial
+  class Markup` is re-opened. `RaskMarkupClass=false` turns it off; Rask's own shipped libraries do. RASK043 and RASK118
+  now name the import and their quick-fix writes it — or the `Markup.` where no import reaches the name; RASK134 reports
+  a class deriving from `RaskMarkup` or carrying `[RaskMarkup]` and its quick-fix (Fix all supported) converts it.
+  `rask new`'s `HomePageTests`, the docs, the tutorial and Rask's own ~470 test classes are converted.
+  **Migration:** run RASK134's *Fix all* over each test project, then RASK118's fix on whatever names a component of
+  its own namespace; a `partial` class needs the import in every file that names markup.
 - **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
   `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
   and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an

@@ -6,6 +6,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list whose editor holds a form over an operation and a Delete: the generated steps' shape, by hand.</summary>
 [Route("/ui-editor-dialog/notes")]
 public sealed partial class EditorDialogNotesPage : Component
@@ -47,7 +49,7 @@ public sealed partial class EditorDialogNotesPage : Component
 ///     Delete that shows what its dry run refuses instead of asking.
 /// </summary>
 [Collection(EditorDialogNotesCollection.Name)]
-public sealed partial class UiEditorDialogFormsTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiEditorDialogFormsTests
 {
     [Fact]
     public void A_form_over_a_record_that_is_gone_shows_the_editors_stand_in()

@@ -4,10 +4,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A generated form model holds an aggregate's `bool Paid` as `bool? Paid`, with the required rule over `bool?`. A
 // checkbox bound to it — as the bool? itself, or lifted to the bool a control over a value type binds — renders,
 // writes what it is ticked to, and an unticked box is a value the rule accepts.
-public partial class NullableBoolFieldRuleTests : global::Rask.Core.RaskMarkup
+public partial class NullableBoolFieldRuleTests
 {
     private const string Required = "This field is required.";
 

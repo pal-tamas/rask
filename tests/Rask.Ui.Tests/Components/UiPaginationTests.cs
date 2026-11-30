@@ -4,6 +4,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's pager: what it says about a paginator, which pages it numbers, and its two forms — buttons that
 ///     report a choice, and links to where each page lives.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     and clicked through pages 1–6, 10–12, 59, 60, 63 and 67. Pages 7, 8 and 61 sit on the edges of the rule
 ///     those show.
 /// </remarks>
-public partial class UiPaginationTests : global::Rask.Core.RaskMarkup
+public partial class UiPaginationTests
 {
     [Fact]
     public void The_summary_says_which_results_the_page_shows()

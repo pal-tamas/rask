@@ -7,12 +7,14 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A live <c>Ui.Select.Bind(f).Choices(rows)</c> — <c>.Live()</c> and an <c>AfterBind</c> — lists every row it was
 ///     handed, as the same select without <c>.Live()</c> does (TA, nightly .3033: the live one opened on "Nincs
 ///     találat" with no row at all).
 /// </summary>
-public sealed partial class LiveChoicesListEveryRowTests : global::Rask.Core.RaskMarkup
+public sealed partial class LiveChoicesListEveryRowTests
 {
     private static readonly Ui.Choice<int>[] Companies =
     [

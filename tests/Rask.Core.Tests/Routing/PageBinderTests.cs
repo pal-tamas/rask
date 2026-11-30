@@ -6,7 +6,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-public partial class PageBinderTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class PageBinderTests
 {
     private static QueryCollection Query(params (string key, string value)[] pairs)
     {

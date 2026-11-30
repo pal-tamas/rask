@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A kit component drawn again with one prop turned on, and off again: each change is one the live diff ships.
 /// </summary>
@@ -15,7 +17,7 @@ namespace Rask.UiTests.Live;
 ///     loading, a field that gains an error, a row that gains a badge. Those are here, each between two siblings,
 ///     as a page would have them.
 /// </remarks>
-public partial class KitStateChangesAreDiffsTests : global::Rask.Core.RaskMarkup
+public partial class KitStateChangesAreDiffsTests
 {
     private static readonly DateOnly Day = new(2026, 10, 9);
 

@@ -7,6 +7,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A page's callback that takes the kit component that raised it off the page, and then reloads: the reload
 ///     is the page's, so both of its reads finish.
@@ -16,7 +18,7 @@ namespace Rask.UiTests.Live;
 ///     progress. That used to be the component whose handler raised the callback — the modal, the pager, the
 ///     tabs — which the callback's first line unmounts.
 /// </remarks>
-public sealed partial class KitCallbackLifetimeTests : global::Rask.Core.RaskMarkup
+public sealed partial class KitCallbackLifetimeTests
 {
     [Theory]
     [InlineData(Kit.ModalClose, "close", 0, "{}")]
@@ -56,7 +58,7 @@ public sealed partial class KitCallbackLifetimeTests : global::Rask.Core.RaskMar
         public Turn(Kit kit)
         {
             _services = new ServiceCollection().AddSingleton(new Case(kit)).BuildServiceProvider();
-            _view = new StubComponent(() => KitCallbackPage) { RenderHandle = this };
+            _view = new StubComponent(() => Markup.KitCallbackPage) { RenderHandle = this };
             Render();
         }
 

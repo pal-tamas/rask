@@ -3,6 +3,8 @@ using RenderedPage = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Modal</c>, <c>Ui.ModalTrigger</c> and <c>Ui.ModalClose</c>: Flux's modal as markup the browser runs.
 /// </summary>
@@ -11,7 +13,7 @@ namespace Rask.UiTests.Components;
 ///     <c>flux parity-modal</c>. These hold the contract that script cannot see: which attribute
 ///     each prop writes, and what a callback hears.
 /// </remarks>
-public partial class UiModalTests : global::Rask.Core.RaskMarkup
+public partial class UiModalTests
 {
     [Fact]
     public void A_named_modal_is_a_dialog_the_browser_opens()

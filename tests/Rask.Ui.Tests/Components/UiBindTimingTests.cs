@@ -2,13 +2,15 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     When the kit's input and textarea speak: at the next action unless they say otherwise (Flux's
 ///     <c>wire:model</c>), and <c>.Live()</c>, <c>.Debounce(…)</c> and <c>.Blur()</c> — <c>wire:model.live</c>,
 ///     <c>wire:model.live.debounce</c> and <c>wire:model.blur</c> — reach the element Core draws, with the rules
 ///     written beside them.
 /// </summary>
-public partial class UiBindTimingTests : global::Rask.Core.RaskMarkup
+public partial class UiBindTimingTests
 {
     private sealed class Trip
     {

@@ -5,13 +5,15 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A date, a range or a time the reader typed outside its picker's limits (#1273) — before <c>Min</c>, after
 ///     <c>Max</c>, <c>Unavailable</c>, shorter than <c>MinRange</c> or longer than <c>MaxRange</c>, a datetime's time
 ///     outside its time limits — is not taken: the model keeps what it held, the field says why under it, and the save
 ///     is refused until a value within them arrives, as for a date half typed.
 /// </summary>
-public partial class UiPickerLimitsTests : global::Rask.Core.RaskMarkup
+public partial class UiPickerLimitsTests
 {
     private const string Whole = "[data-rask-segments] input[type=\"hidden\"]";
 

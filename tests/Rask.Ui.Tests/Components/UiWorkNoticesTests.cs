@@ -4,11 +4,13 @@ using Rask.Background;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> (#1293): a running job's bar, the badge of each way a job ends, the bell's
 ///     count of what runs and what ended since it was opened, and the polite announcement when a job seen running ends.
 /// </summary>
-public sealed partial class UiWorkNoticesTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiWorkNoticesTests
 {
     private static readonly DateTime Before = DateTime.UtcNow.AddHours(-1);
     private static readonly DateTime After = DateTime.UtcNow.AddHours(1);

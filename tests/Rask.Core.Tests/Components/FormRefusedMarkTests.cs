@@ -5,6 +5,8 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 internal sealed class Shipment
 {
     [Required]
@@ -38,7 +40,7 @@ internal sealed partial class ShipmentPage : Component
 // What the server renders so the browser can tell a refused submit from an accepted one: `data-rask-refused`,
 // the count of submits the form refused, moves with each refusal. The browser half — focus to the first invalid
 // field — is FirstInvalidTests (Jint) and FirstInvalidFieldTests (a real browser).
-public partial class FormRefusedMarkTests : global::Rask.Core.RaskMarkup
+public partial class FormRefusedMarkTests
 {
     [Fact]
     public void A_form_nobody_has_submitted_carries_no_refused_mark()

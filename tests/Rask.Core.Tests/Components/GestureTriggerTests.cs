@@ -6,11 +6,13 @@ using Rask.Core.Tests.Interop;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Trigger.Gesture (and the typed Trigger.Fullscreen / Trigger.EyeDropper) are headless like Shareable: they
 // render whatever the Template returns and hand it the data-rask-gesture bundle. The shared client runs the
 // capability inside the click gesture — so activation-gated APIs work even on the Server transport — and
 // posts any result back through GestureResultInterop. No IJSRuntime, no host-specific registration.
-public partial class GestureTriggerTests : global::Rask.Core.RaskMarkup
+public partial class GestureTriggerTests
 {
     [Fact]
     public void Fullscreen_trigger_stamps_cap_with_null_rid_data_attr_before_tag_specific()

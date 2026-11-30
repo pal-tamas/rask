@@ -7,9 +7,11 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // What an app with languages in its URLs sees: /en/about is /about's page, a generated link keeps the language of
 // the page it is on, .In("de") asks for another, and route.In("de") is the page being shown in it.
-public partial class UrlLanguageLinksTests : global::Rask.Core.RaskMarkup
+public partial class UrlLanguageLinksTests
 {
     private static readonly Route[] Table = [Route.To<AboutPage>("/about"), Route.To<HomePage>("/")];
 

@@ -6,7 +6,9 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class DependencyInjectionTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class DependencyInjectionTests
 {
     [Fact]
     public void Constructor_injection_resolves_services_via_the_generated_factory()
@@ -28,7 +30,7 @@ public partial class DependencyInjectionTests : global::Rask.Core.RaskMarkup
     public void Outside_a_context_the_chain_still_constructs_a_parameterless_component()
     {
         // A component that injects nothing needs no provider, so its chain works with no context at all.
-        Component instance = ParameterlessComponent;
+        Component instance = Markup.ParameterlessComponent;
 
         Assert.NotNull(instance);
         Assert.Equal("<span>plain</span>", instance.ToHtml());
@@ -38,7 +40,7 @@ public partial class DependencyInjectionTests : global::Rask.Core.RaskMarkup
     public void Outside_a_context_the_chain_throws_for_a_component_with_dependencies() =>
         // Nothing to resolve the constructor argument from — the chain says so rather than handing back
         // a half-built component that fails later, somewhere else.
-        Assert.Throws<InvalidOperationException>(() => { Component _ = GreetingComponent; });
+        Assert.Throws<InvalidOperationException>(() => { Component _ = Markup.GreetingComponent; });
 
     [Fact]
     public void Inside_a_context_the_chain_resolves_via_ActivatorUtilities()
@@ -50,7 +52,7 @@ public partial class DependencyInjectionTests : global::Rask.Core.RaskMarkup
         var root = new StubComponent(Span);
         using var ctx = LiveRenderContext.Begin(root, services);
 
-        Component instance = GreetingComponent;
+        Component instance = Markup.GreetingComponent;
 
         Assert.Equal("<span>hello, ctx</span>", instance.ToHtml());
     }

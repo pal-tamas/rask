@@ -5,6 +5,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Every kit control that writes a value, driven faster than the page answers: each event is read from the page
 ///     as loaded, and each one the page hears is a render — so the last arrives several pages late, and is heard.
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Live;
 ///     or a closure over the row's own value): a handler that closes over what one render worked out is a new one
 ///     every render, and an event from an older page then runs nothing (<c>Component.StaleEvents</c>).
 /// </remarks>
-public sealed partial class KitControlsHeardFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class KitControlsHeardFromAnOlderPageTests
 {
     private static readonly string[] Days = ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"];
 

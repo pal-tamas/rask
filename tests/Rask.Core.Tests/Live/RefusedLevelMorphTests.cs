@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A level where one child took the PLACE of another — `cond ? A : B`, words that become an element — used
 // to be answered with the whole page. Now its PARENT travels alone: one trusted MorphSubtree, where the
 // level's own ops were, and nothing outside that parent is named at all.
@@ -13,7 +15,7 @@ namespace Rask.Core.Tests.Live;
 // Every reply here is also REPLAYED (FrameDom, which pairs a morph's children as rask-morph.ts does): the
 // ops, applied in the order they were written, must leave the document the new render describes, and a node
 // outside the morphed parent must be the node it was.
-public partial class RefusedLevelMorphTests : global::Rask.Core.RaskMarkup
+public partial class RefusedLevelMorphTests
 {
     [Fact]
     public void An_element_in_place_of_another_is_one_morph_of_its_parent_and_nothing_outside_it_is_touched()

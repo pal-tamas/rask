@@ -4,11 +4,13 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Covers EditContext disposal on form unmount. A field's sticky-dismissal timer (default 200ms
 // tail after async validation) is a one-shot Timer that would otherwise fire once after the form
 // is torn down — pinning the context + render handle and possibly requesting a stale render. The
 // live render now disposes EditContexts that don't survive a root re-render.
-public partial class EditContextDisposalTests : global::Rask.Core.RaskMarkup
+public partial class EditContextDisposalTests
 {
     [Fact]
     public void Unmounting_the_form_disposes_its_EditContext()

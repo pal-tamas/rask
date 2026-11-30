@@ -10,12 +10,14 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A handler outside a form — the confirm button of a list's bin — whose own code says no: field failures
 // out of the store, or a DataAnnotations ValidationException. The sentence is an error toast; the page is
 // not replaced by its error boundary and goes on answering. The collection is the one that owns the
 // process-wide diagnostics sink.
 [Collection("ConsoleRedirect")]
-public partial class HandlerRefusalTests : global::Rask.Core.RaskMarkup
+public partial class HandlerRefusalTests
 {
     private const string Referenced = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá.";
     private const string InUse = "The trailer is on the road.";

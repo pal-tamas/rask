@@ -2,12 +2,14 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The forms guide's "asking before an action" demo: each row's buttons carry the question the browser asks, and
 ///     the press it guards deletes the row once it arrives.
 /// </summary>
 /// <remarks>The dialogs themselves are <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.</remarks>
-public sealed partial class FormConfirmDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class FormConfirmDemoTests
 {
     [Fact]
     public void Each_row_asks_before_it_is_deleted_and_the_prompt_waits_for_its_name()

@@ -5,7 +5,9 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-public partial class FormBindingTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class FormBindingTests
 {
     [Fact]
     public void A_bound_input_renders_its_value_from_the_getter_and_names_its_field()

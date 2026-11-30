@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Callbacks;
 
-public partial class AutoCallbackTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class AutoCallbackTests
 {
     [Fact]
     public async Task A_wrapped_sync_callback_rerenders_its_receiver_through_a_cached_intermediate()

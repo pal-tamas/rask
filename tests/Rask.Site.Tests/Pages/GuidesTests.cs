@@ -6,9 +6,11 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
+using static Rask.Site.Markup;
+
 // The Guides section: the Markdown component (renders docs/*.md with Markdig + SPA link rewriting),
 // the GuideCatalog (embedded-doc lookup), and the index/detail pages.
-public sealed partial class GuidesTests : global::Rask.Core.RaskMarkup
+public sealed partial class GuidesTests
 {
     [Fact]
     public void Markdown_renders_headings_and_inline_markup()

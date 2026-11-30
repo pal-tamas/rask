@@ -2,7 +2,9 @@
 
 namespace Rask.Core.Tests;
 
-public partial class ComponentTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ComponentTests
 {
     [Fact]
     public void Rendering_with_no_props_and_no_children_gives_open_and_close_tags() =>

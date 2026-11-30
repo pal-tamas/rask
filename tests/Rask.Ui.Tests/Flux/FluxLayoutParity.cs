@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     One layout page's demos: each a whole document, as Flux UI's docs show a layout.
 /// </summary>
@@ -18,7 +20,7 @@ namespace Rask.UiTests.Flux;
 ///     a box of the measured size (<c>slot-*</c> in <see cref="AppUtilities" />) stands where each goes until it is built.
 ///     </para>
 /// </remarks>
-public abstract partial class FluxLayoutParity : global::Rask.Core.RaskMarkup
+public abstract partial class FluxLayoutParity
 {
     /// <summary>The page's slug on fluxui.dev: <c>sidebar</c> for <c>/layouts/sidebar</c>.</summary>
     public abstract string Page { get; }

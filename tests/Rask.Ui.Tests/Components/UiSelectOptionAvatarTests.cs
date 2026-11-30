@@ -4,11 +4,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>avatar</c> and <c>avatar:*</c> on <c>flux:select.option</c>: an image's address drawn as the
 ///     extra-small round avatar Flux draws there, or an avatar of the page's own whose props win.
 /// </summary>
-public partial class UiSelectOptionAvatarTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectOptionAvatarTests
 {
     private const string Url = "https://example.com/ana.png";
 

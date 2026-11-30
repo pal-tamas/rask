@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's heading: the element its level picks, the size it is drawn at, and the accent.
 /// </summary>
-public partial class UiHeadingTests : global::Rask.Core.RaskMarkup
+public partial class UiHeadingTests
 {
     // Flux's own rule for the 8px between a heading and a subheading next to it, HTML-encoded as it is written.
     internal const string NextToSubheading =

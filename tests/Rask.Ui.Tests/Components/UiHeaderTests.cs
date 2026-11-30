@@ -1,5 +1,7 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's header and main, and the grid the three layout parts make of whatever holds them.
 /// </summary>
@@ -7,7 +9,7 @@ namespace Rask.UiTests.Components;
 ///     The look is held to Flux by <c>flux parity layouts/header</c>. Pinned here: the landmarks,
 ///     what each prop writes, and the rules of the layout grid — which live in the kit's sheet, not in a class.
 /// </remarks>
-public partial class UiHeaderTests : global::Rask.Core.RaskMarkup
+public partial class UiHeaderTests
 {
     [Fact]
     public void A_header_is_the_banner_landmark_in_the_header_area()

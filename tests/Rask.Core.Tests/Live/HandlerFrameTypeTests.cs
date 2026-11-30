@@ -5,13 +5,15 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Dispatch used to key on the message id alone. Action ids are positional per render, so a frame
 ///     that outlived the render it was issued against resolves to whatever now sits in that slot — an
 ///     <c>input</c> message landing on a parameterless callback ran it, silently. These pin the
 ///     cross-check of the frame's declared <c>type</c> against the argument the handler demands (#587).
 /// </summary>
-public partial class HandlerFrameTypeTests : global::Rask.Core.RaskMarkup
+public partial class HandlerFrameTypeTests
 {
     private static JsonElement Frame(string json) => JsonDocument.Parse(json).RootElement;
 

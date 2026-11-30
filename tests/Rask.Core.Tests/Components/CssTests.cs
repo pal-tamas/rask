@@ -4,11 +4,13 @@ using Rask.Core.Tests.Dom;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     <c>Css</c>, the typed inline style generated from the snapshot's <c>css</c> section
 ///     (src/Rask.Dom.Tasks/CssEmitter.cs): each value form, the chain, and its fit with <c>Style</c>.
 /// </summary>
-public partial class CssTests : global::Rask.Core.RaskMarkup
+public partial class CssTests
 {
     [Fact]
     public void A_length_is_written_with_its_unit()

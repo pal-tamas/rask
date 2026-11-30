@@ -5,7 +5,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-public partial class ComponentCancellationTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class ComponentCancellationTests
 {
     [Fact]
     public void The_cancellation_token_is_not_cancelled_before_dispose()

@@ -2,8 +2,10 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>What Flux's layout demos share: one sidebar, one greeting, and the classes the demos write themselves.</summary>
-internal sealed partial class LayoutDemo : global::Rask.Core.RaskMarkup
+internal sealed partial class LayoutDemo
 {
     public const string Logo = "https://fluxui.dev/img/demo/logo.png";
     public const string DarkLogo = "https://fluxui.dev/img/demo/dark-mode-logo.png";

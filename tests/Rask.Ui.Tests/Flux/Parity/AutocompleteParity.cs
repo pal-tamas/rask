@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/components/autocomplete</c>, example by example.</summary>
 /// <remarks>
 ///     One example is rendered on Flux's page. The states are the rendered page's — forty-eight, where the

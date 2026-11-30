@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Isolates the FrameDiffer keyed-reconciliation cost. The before/after frame streams are
 // pre-built in [GlobalSetup], so each [Benchmark] body measures ONLY the diff — no tree
 // build, no serialize. That makes the scratch-pooling allocation win visible independently
@@ -18,7 +20,7 @@ namespace Rask.Benchmarks;
 //   - Fresh allocates a DiffScratch per call — approximates the pre-pooling profile (every
 //     keyed parent rebuilding its working set from scratch).
 [MemoryDiagnoser]
-public partial class FrameDifferBenchmarks : global::Rask.Core.RaskMarkup
+public partial class FrameDifferBenchmarks
 {
     private readonly List<EditOp> _ops = new(64);
     private readonly FrameDiffer.DiffScratch _scratch = new();

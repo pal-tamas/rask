@@ -2,6 +2,8 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // PROTOTYPE — A4: the bound form controls on the builder surface.
 //
 // A property cannot be generic, so `Input<T>` / `Select<T>` / `Textarea<T>` get a static METHOD entry
@@ -9,13 +11,12 @@ namespace Rask.Core.Tests;
 // overloads per control for exactly one reason — `Validate` had to be a required, correctly-typed
 // parameter, and sync `Validate<T>` cannot share a parameter with async rule without
 // losing inference. On this surface that fan-out collapses: one entry, and the validator is a setter.
-public sealed partial class BoundForm : global::Rask.Core.RaskMarkup
+public sealed partial class BoundForm
 {
     public string Name { get; set; } = "";
     public int Age { get; set; }
 }
 
-[global::Rask.Core.RaskMarkup]
 internal sealed partial class BoundBuilderProbe : Component
 {
     internal readonly BoundForm Model = new() { Name = "Ada", Age = 36 };
@@ -32,14 +33,14 @@ internal sealed partial class BoundBuilderProbe : Component
         value.Length > 0 ? Array.Empty<string>() : new[] { "required" };
 }
 
-public partial class BuilderBoundControlTests : global::Rask.Core.RaskMarkup
+public partial class BuilderBoundControlTests
 {
     // The point of the entry: T comes from the bind expression, so `int` picks type="number" while the
     // string field stays text — without the caller ever writing a type argument.
     [Fact]
     public void The_entry_infers_the_value_type_from_the_bind_expression()
     {
-        var html = BoundBuilderProbe.ToHtml();
+        var html = Markup.BoundBuilderProbe.ToHtml();
 
         Assert.Contains("<input id=\"age\" type=\"number\" name=\"Age\" value=\"36\"", html, StringComparison.Ordinal);
         Assert.Contains("<input id=\"name\" class=\"field\" type=\"text\" name=\"Name\" value=\"Ada\"", html,
@@ -119,7 +120,7 @@ public partial class BuilderBoundControlTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void The_bound_setters_never_auto_wrap()
     {
-        var probe = BoundBuilderProbe;
+        var probe = Markup.BoundBuilderProbe;
         Action<string> hook = probe.Note;
 
         // Through Bind, not Of: AfterBind is a BOUND step, so it exists only on a chain that opened in

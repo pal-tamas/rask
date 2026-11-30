@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A page re-rendered around a CLEAN panel that hosts a form — the cost a form's children function adds.
 //
 // A children function (`Form.Model(m)[f => [ … ]]`) builds its fields during the walk, and only a real render
@@ -17,7 +19,7 @@ namespace Rask.Benchmarks;
 // clean panel still ran the function from its cache the child map grew by a field set per render — per-op cost
 // climbed without bound and BenchmarkDotNet never settled.)
 [MemoryDiagnoser]
-public partial class FormChildrenFunctionRerenderBenchmarks : global::Rask.Core.RaskMarkup
+public partial class FormChildrenFunctionRerenderBenchmarks
 {
     private const int Rerenders = 10;
 
@@ -29,7 +31,7 @@ public partial class FormChildrenFunctionRerenderBenchmarks : global::Rask.Core.
 
     private static string RenderAround(bool childrenFunction)
     {
-        var page = FormPanelPage.ChildrenFunction(childrenFunction);
+        var page = Markup.FormPanelPage.ChildrenFunction(childrenFunction);
         var html = page.RenderAsLiveRoot();
         for (var i = 0; i < Rerenders; i++)
         {

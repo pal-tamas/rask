@@ -6,12 +6,13 @@ using Rask.Server;
 
 namespace Rask.Benchmarks.Infrastructure;
 
+using static Rask.Benchmarks.Markup;
+
 /// <summary>
 ///     Shared plumbing for the <c>session-footprint</c> and <c>session-churn</c> reports: builds a
 ///     production-shaped host, mints live sessions against it, and drives them to a steady state —
 ///     all in-process, with no HTTP and no real socket.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class SessionHarness
 {
     /// <summary>
@@ -42,7 +43,7 @@ internal static partial class SessionHarness
         FootprintApp? app = null;
         var session = store.Create(_ =>
         {
-            app = FootprintApp.RowCount(rows);
+            app = Markup.FootprintApp.RowCount(rows);
             // Mirrors the GET endpoint, which wraps the user's App in this same implicit boundary
             // (RaskEndpointExtensions). RootErrorBoundary is framework-internal and has no public
             // factory, so this is the only way to reproduce production's real tree shape — and the

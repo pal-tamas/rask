@@ -6,12 +6,14 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
+using static Rask.Dashboard.Tests.Markup;
+
 // Asserts on what the console SHIPS and what its document carries, not on the build that produced it. The
 // console has ONE stylesheet: its own, compiled by its own Tailwind build with the kit taken in as Tailwind
 // source (Styles/dashboard.css), embedded and inlined by DashboardLayout. It inlined the kit's precompiled
 // sheet before — which carries only the classes the KIT's sources name, so a utility written in a console
 // page would have named a rule that exists nowhere.
-public sealed partial class DashboardStylesheetTests : global::Rask.Core.RaskMarkup
+public sealed partial class DashboardStylesheetTests
 {
     [Fact]
     public void The_console_ships_one_stylesheet_of_its_own()

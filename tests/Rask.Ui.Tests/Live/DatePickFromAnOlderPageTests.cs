@@ -5,6 +5,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Days picked faster than the page answers: every pick is read from the page as loaded, and each one the page
 ///     hears is a render of the picker — so the last pick arrives several pages late, and is still heard.
@@ -15,7 +17,7 @@ namespace Rask.UiTests.Live;
 ///     render resolved — the day chosen — so no two renders made the same one: the fourth pick, or a clear after
 ///     three, ran nothing.
 /// </remarks>
-public sealed partial class DatePickFromAnOlderPageTests : global::Rask.Core.RaskMarkup
+public sealed partial class DatePickFromAnOlderPageTests
 {
     private static readonly string[] Days = ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"];
 

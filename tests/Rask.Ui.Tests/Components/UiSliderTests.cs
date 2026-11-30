@@ -2,6 +2,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux UI's slider: a real range input per thumb, laid over the track that thumb can reach.
 /// </summary>
@@ -10,7 +12,7 @@ namespace Rask.UiTests.Components;
 ///     against Flux's page by hand and in the site's browser suite. Here: what is written for a value, and what a
 ///     reported value writes back.
 /// </remarks>
-public partial class UiSliderTests : global::Rask.Core.RaskMarkup
+public partial class UiSliderTests
 {
     private const string Thumb = "var(--ui-slider-thumb)";
 

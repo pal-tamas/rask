@@ -6,6 +6,8 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Full-page live-root render. Isolates the per-render cost of the framework-managed <head>/<body>
 // path in HtmlSerializer that a plain ToHtml() (no live context) never hits:
 //   * GetService<IRaskHeadContribution>() and GetService<IRaskRuntimeScript>() resolved on EVERY
@@ -14,7 +16,7 @@ namespace Rask.Benchmarks;
 // A small and a large page so the fixed two-lookup DI cost is visible at small sizes and amortised
 // across many elements at large sizes.
 [MemoryDiagnoser]
-public partial class HtmlSerializerLiveRootBenchmarks : global::Rask.Core.RaskMarkup
+public partial class HtmlSerializerLiveRootBenchmarks
 {
     private Component _small = null!;
     private Component _large = null!;

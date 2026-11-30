@@ -3,11 +3,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A lazy modal sends what it holds only while it is open: closed it is the dialog alone, and the browser's word
 ///     that it opened is answered with one frame that carries the content.
 /// </summary>
-public partial class LazyModalFramesTests : global::Rask.Core.RaskMarkup
+public partial class LazyModalFramesTests
 {
     private const string Secret = "Fields nobody asked for";
 

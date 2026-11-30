@@ -5,11 +5,13 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Between two events of a batch a host asks whether a render made now would register the next handler
 ///     again. It may run ahead of the render only when the answer is no.
 /// </summary>
-public partial class HandlerOutlivesRenderTests : global::Rask.Core.RaskMarkup
+public partial class HandlerOutlivesRenderTests
 {
     private static JsonElement EmptyPayload => JsonDocument.Parse("{}").RootElement;
 

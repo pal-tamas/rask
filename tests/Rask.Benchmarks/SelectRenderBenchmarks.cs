@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A <select> rendered end to end, which the suite had no view of.
 //
 // BoundControlRenderBenchmarks looks like it covers this and does not: every arm of it is an Input, so
@@ -23,7 +25,7 @@ namespace Rask.Benchmarks;
 // validator registration, so reading the others against it would attribute all of that to the option
 // list. ControlledPlain is the floor.
 [MemoryDiagnoser]
-public partial class SelectRenderBenchmarks : global::Rask.Core.RaskMarkup
+public partial class SelectRenderBenchmarks
 {
     private static readonly string[] Values =
         ["hu", "gb", "ie", "de", "fr", "es", "it", "nl", "pl", "pt"];

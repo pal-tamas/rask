@@ -5,12 +5,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A `.Confirm` yes presses its button again from the page the server said the browser holds (the caughtUp answer),
 // and a board drawn every few dozen ms while a long sending reports its progress is ten pages further on by the time
 // the press arrives — far past the two a slot remembers, and the delete a new closure in every one of them. The page
 // the answer followed is kept whole, and the press finds through it the handler the reader said yes to: still only
 // one the page has now that is the same as it.
-public partial class StaleClickFromAKeptPageTests : global::Rask.Core.RaskMarkup
+public partial class StaleClickFromAKeptPageTests
 {
     private const int PagesSinceTheAnswer = 10;
 

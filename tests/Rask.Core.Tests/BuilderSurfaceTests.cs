@@ -1,5 +1,7 @@
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // The chain, end to end, in one tree: attributes, children, a keyed list and a component that is not a
 // plain tag. What it pins is the SERIALIZED result, attribute order included — that order is a
 // documented invariant (id, class, style, title, the plain globals, data-*, role, tabindex, aria-* typed then bag,
@@ -26,18 +28,18 @@ internal sealed partial class BuilderProbe : Component
         ];
 }
 
-public partial class BuilderSurfaceTests : global::Rask.Core.RaskMarkup
+public partial class BuilderSurfaceTests
 {
     [Fact]
     public void The_chain_serializes_the_whole_tree() =>
         Assert.Equal(
             "<div id=\"root\" class=\"panel\"><h1 class=\"title\">Products</h1><table><thead><tr><th>#</th><th>Name</th></tr></thead><tbody><tr data-rask-key=\"1\"><td>1</td><td>Widget</td></tr><tr data-rask-key=\"2\"><td>2</td><td>Gadget</td></tr></tbody></table><a class=\"action\" data-rask-nav>New Product</a></div>",
-            BuilderProbe.ToHtml());
+            Markup.BuilderProbe.ToHtml());
 
     [Fact]
     public void The_chain_preserves_attribute_order() =>
         Assert.Contains(
             "<div id=\"root\" class=\"panel\">",
-            BuilderProbe.ToHtml(),
+            Markup.BuilderProbe.ToHtml(),
             StringComparison.Ordinal);
 }

@@ -5,9 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A static call — `Cache.Remember(…)`, `await Product.Create(model)` — takes neither services nor a token,
 // so the handler that makes it has to leave both where it can reach them.
-public sealed partial class AmbientTests : global::Rask.Core.RaskMarkup
+public sealed partial class AmbientTests
 {
     private sealed record Marker(string Name);
 

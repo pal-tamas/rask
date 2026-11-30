@@ -3,11 +3,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.ValidationTests;
 
+using static Rask.ValidationTests.Markup;
+
 // Coverage for nested model validation through a single top-of-form DataAnnotationsValidator.
 // The reference-based FieldIdentifier scheme means messages for a sub-object property land on
 // (subInstance, "Property") — these tests pin that routing across every reachable shape:
 // sub-objects, lists, deep chains, cycles, dictionaries, replaced records, per-field re-runs.
-public partial class NestedValidationTests : global::Rask.Core.RaskMarkup
+public partial class NestedValidationTests
 {
     [Fact]
     public async Task A_sub_object_property_error_lands_on_the_sub_instance_field()

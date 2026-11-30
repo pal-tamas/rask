@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A select bound to a member that may hold no value — <c>CompanyId?</c>, <c>int?</c>, <c>Guid?</c> — takes options of
 ///     the type it holds when it holds one: <c>Ui.SelectOption.Value(new CompanyId(3))</c>, as the docs say.
 /// </summary>
-public partial class UiSelectNullableOptionTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectNullableOptionTests
 {
     private static readonly Guid Second = new("0190f0a4-0000-7000-8000-000000000002");
 

@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A handler id is the handler's slot in its component's walk order, so when the Cancel button leaves, Delete is
 // given Cancel's id. A click on Cancel that was already on its way arrives with that id — and with the number
 // of the page it was read from, which is how the server knows the id meant Cancel: it runs nothing. A click on
@@ -13,7 +15,7 @@ namespace Rask.Core.Tests.Live;
 // It is decided on the server when the event is dispatched, so the shape of the reply that took Cancel away
 // makes no difference: the whole page, a keyed diff and a diff of one run all leave the same id behind. This
 // pinned the old answer — the click ran Delete — as a known defect until ids stopped meaning another handler.
-public partial class StaleClickAfterASiblingLeftTests : global::Rask.Core.RaskMarkup
+public partial class StaleClickAfterASiblingLeftTests
 {
     [Theory]
     [InlineData("the whole page")]

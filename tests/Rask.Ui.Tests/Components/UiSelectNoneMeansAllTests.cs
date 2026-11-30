@@ -3,12 +3,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>.NoneMeansAll()</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: a filter whose empty answer is every row says
 ///     the catalog's "All" while nothing is picked, and a select clears back to it.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public sealed partial class UiSelectNoneMeansAllTests : RaskMarkup
+public sealed partial class UiSelectNoneMeansAllTests
 {
     private const string ClearButton = "[aria-label=\"Clear selected\"]";
 

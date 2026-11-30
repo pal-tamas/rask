@@ -1,5 +1,7 @@
 namespace Rask.Site.Tests;
 
+using static Rask.Site.Markup;
+
 // The landing page's install block is the project's front door: for most people it is the first and only
 // place they read the install command. These tests pin the command it actually RENDERS, not the constant
 // it holds — a typo in the string, or a tab that quietly kept the old instruction, reaches the published
@@ -7,7 +9,7 @@ namespace Rask.Site.Tests;
 //
 // The cross-file half of the same problem — the README, NUGET.md, docs/ and llms.txt drifting away from
 // this page — is asserted in scripts/tests/install-script.test.sh, which greps the sources.
-public partial class InstallTabsTests : global::Rask.Core.RaskMarkup
+public partial class InstallTabsTests
 {
     private const string Installer = "curl -sSL https://rask.sh/rask.sh | sh";
     private const string WindowsInstaller = "irm https://rask.sh/rask.ps1 | iex";

@@ -3,11 +3,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A reply that falls back to the whole page says why, in Development. What it says is decided here, from the same
 // ops and by the same rule (LiveDiffGate.FirstRefused) that refused the diff, so the reason can never name a node
 // the gate would have let through. A child that changes element is a whole page only as a child of the document
 // itself; anywhere below, its parent is morphed alone (RefusedLevelMorphTests).
-public partial class FullPageReplyTests : global::Rask.Core.RaskMarkup
+public partial class FullPageReplyTests
 {
     private static (List<EditOp> Ops, string Html) Change(Component before, Component after)
     {

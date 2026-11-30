@@ -3,11 +3,13 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     A control that draws itself in C# hands what was chosen to the session: its own event draws the pick, and
 ///     the write, the rules and <c>AfterBind</c> go ahead of the next handler that is not such a control's own.
 /// </summary>
-public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
+public partial class PendingBindsTests
 {
     private sealed class Order
     {
@@ -24,7 +26,7 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var m = new Order();
         string? sizeWhenSaved = null;
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size"),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("save").OnClick(() => sizeWhenSaved = m.Size)["Save"]
         ]);
 
@@ -43,8 +45,8 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var m = new Order();
         List<string> order = [];
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(v => order.Add("size " + v)),
-            WaitingPicker.Bind(() => m.Colour).Name("colour").AfterBind(v => order.Add("colour " + v)),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(v => order.Add("size " + v)),
+            Markup.WaitingPicker.Bind(() => m.Colour).Name("colour").AfterBind(v => order.Add("colour " + v)),
             Button.Id("save").OnClick(() => order.Add("save"))["Save"]
         ]);
 
@@ -64,8 +66,8 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var m = new Order();
         string? colourWhenSizeArrived = null;
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(_ => colourWhenSizeArrived = m.Colour),
-            WaitingPicker.Bind(() => m.Colour).Name("colour"),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(_ => colourWhenSizeArrived = m.Colour),
+            Markup.WaitingPicker.Bind(() => m.Colour).Name("colour"),
             Button.Id("save").OnClick(static () => { })["Save"]
         ]);
         await page.On("#size .small").Click();
@@ -82,8 +84,8 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var m = new Order();
         string? sizeWhenColourArrived = null;
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size"),
-            WaitingPicker.Bind(() => m.Colour).Name("colour").Live().AfterBind(_ => sizeWhenColourArrived = m.Size)
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
+            Markup.WaitingPicker.Bind(() => m.Colour).Name("colour").Live().AfterBind(_ => sizeWhenColourArrived = m.Size)
         ]);
         await page.On("#size .small").Click();
 
@@ -98,7 +100,7 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
     {
         var m = new Order();
         var page = Page.Render(() => Form.Model(m)[
-            WaitingPicker.Bind(() => m.Size).Name("size").Validate(NotLarge),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size").Validate(NotLarge),
             Validation.Message.Template(messages => P[string.Join(" ", messages)]).For(() => m.Size),
             Button.Id("save").Type(ButtonType.Button).OnClick(static () => { })["Save"]
         ]);
@@ -120,7 +122,7 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
     {
         var m = new Order();
         var form = new EditContext(m);
-        var page = Page.Render(() => Form.Model(m).Context(form)[WaitingPicker.Bind(() => m.Size).Name("size")]);
+        var page = Page.Render(() => Form.Model(m).Context(form)[Markup.WaitingPicker.Bind(() => m.Size).Name("size")]);
 
         await page.On("#size .small").Click();
 
@@ -133,7 +135,7 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
     {
         var m = new Order();
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size"),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("save").OnClick(static () => { })["Save"]
         ]);
         await page.On("#size .small").Click();
@@ -154,8 +156,8 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var (dropped, kept) = (new Order(), new Order());
         var (showDropped, showKept) = (true, true);
         var page = Page.Render(() => Fragment[
-            Div[showDropped ? WaitingPicker.Bind(() => dropped.Size).Name("dropped") : null],
-            Div[showKept ? WaitingPicker.Bind(() => kept.Size).Name("kept") : null],
+            Div[showDropped ? Markup.WaitingPicker.Bind(() => dropped.Size).Name("dropped") : null],
+            Div[showKept ? Markup.WaitingPicker.Bind(() => kept.Size).Name("kept") : null],
             Button.Id("save").OnClick(() => showKept = false)["Save"]
         ]);
         await page.On("#dropped .small").Click();
@@ -175,8 +177,8 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
     {
         var m = new Order();
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size"),
-            WaitingPicker.Bind(() => m.Colour).Name("colour")
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
+            Markup.WaitingPicker.Bind(() => m.Colour).Name("colour")
         ]);
 
         await page.On("#size .small").Click();
@@ -193,7 +195,7 @@ public partial class PendingBindsTests : global::Rask.Core.RaskMarkup
         var m = new Order();
         var closed = 0;
         var page = Page.Render(() => Fragment[
-            WaitingPicker.Bind(() => m.Size).Name("size"),
+            Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("close").OnClick(() => closed++)["Close"]
         ]);
         await page.On("#size .small").Click();

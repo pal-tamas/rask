@@ -6,6 +6,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's toast: where <c>Toast.Success("Saved")</c> appears, and what one looks like once it has.
 /// </summary>
@@ -20,7 +22,7 @@ namespace Rask.UiTests.Components;
 ///     What only a browser shows — the look, to the pixel — is <c>flux parity-toast</c>'s.
 ///     </para>
 /// </remarks>
-public partial class UiToastTests : global::Rask.Core.RaskMarkup
+public partial class UiToastTests
 {
     private static ToastMessage Say(string text, ToastLevel level = ToastLevel.Info, int id = 0) => new(id, level, text);
 

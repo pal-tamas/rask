@@ -4,7 +4,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests;
 
-public partial class HtmlEncodingTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class HtmlEncodingTests
 {
     public static TheoryData<string> Values => new()
     {

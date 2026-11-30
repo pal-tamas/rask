@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A live page of 100 keyed kit rows, each holding unkeyed components — three cells and a button that acts on the
 // row — re-rendered through the live root. The components inside a keyed row are identified by that row's key
 // among the row's own children (#1309), so this is the cost of that identity on every render of a list:
@@ -10,14 +12,14 @@ namespace Rask.Benchmarks;
 //   Rerender         the same rows again: every unkeyed child finds the instance its row gave it last time
 //   RemoveFirstRow   the first row goes and comes back, every other render: each row's children follow the row
 [MemoryDiagnoser]
-public partial class KeyedRowScopeBenchmarks : global::Rask.Core.RaskMarkup
+public partial class KeyedRowScopeBenchmarks
 {
     private KeyedRowScopePage _page = null!;
 
     [GlobalSetup]
     public void Setup()
     {
-        _page = KeyedRowScopePage.RowCount(100);
+        _page = Markup.KeyedRowScopePage.RowCount(100);
         _ = _page.RenderAsLiveRoot();
     }
 

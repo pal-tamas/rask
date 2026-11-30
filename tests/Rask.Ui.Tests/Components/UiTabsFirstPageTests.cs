@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A drivers list paged and sorted in its address, its tabs above it kept there too by the page's own move.</summary>
 [Route("/ui-tabs-tests/drivers")]
 public sealed partial class TabbedDriversPage(RouteState route) : Component
@@ -71,7 +73,7 @@ public sealed partial class TabbedViewsPage(RouteState route) : Component
 
 /// <summary>A tab pressed above a list starts it at its first page, its filters and its sort kept (TA's PagingTests).</summary>
 [Collection(FilteredOrdersCollection.Name)]
-public partial class UiTabsFirstPageTests : global::Rask.Core.RaskMarkup
+public partial class UiTabsFirstPageTests
 {
     private const string Field = "[role=\"tablist\"] > input[type=\"hidden\"]";
 

@@ -3,11 +3,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Picking in a multiple select changes what its button says — the placeholder, the one option, a count. Each
 ///     of those is answered with a diff: a full page here cost 85 KB a pick and lost what was typed next.
 /// </summary>
-public partial class SelectPickIsADiffTests : global::Rask.Core.RaskMarkup
+public partial class SelectPickIsADiffTests
 {
     private static readonly string[] Pistols = ["Glock", "Beretta", "Walther"];
 

@@ -117,8 +117,10 @@ dotnet run --project src/Rask.Site
   chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
   the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
   step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
-- **Names:** elements + markup primitives are BARE (inherited by components; `using static Rask.Markup` elsewhere;
-  `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
+- **Names:** elements + markup primitives are BARE (inherited by components; ELSEWHERE — tests, mail/job handlers,
+  helpers — `using static <Root>.Markup;` BELOW the namespace line: the generated per-project class with the tags, the
+  project's own components and referenced libraries'; `Markup.X` for a component of the file's own namespace; `: RaskMarkup`
+  / `[RaskMarkup]` hosts are retired, RASK134; `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
   (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
 - **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
   on. `Build<T>`, the mode-carrying `Build<T, TMode>`, `FormBuild<T>` and `GridBuild<T, TKey>` are gone.
@@ -155,7 +157,7 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165 and RASK184–188 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–081/091/100/102 are retired and never recycled; the next free id is RASK134; RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK166 its next). **Grep `src/`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–081/091/100/102 are retired and never recycled; the next free id is RASK135; RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK166 its next). **Grep `src/`
   for the id before you claim it, AND again before you merge** — FOUR assemblies allocate in this space
   (`Rask.Generators`, `Rask.Batteries.Generators`, `Rask.Api.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and

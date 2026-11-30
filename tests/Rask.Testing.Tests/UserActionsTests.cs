@@ -2,8 +2,10 @@
 
 namespace Rask.Testing.Tests;
 
+using static Rask.Testing.Tests.Markup;
+
 // A page driven the way a person drives it — found by what they see, never by a selector.
-public sealed partial class UserActionsTests : global::Rask.Core.RaskMarkup
+public sealed partial class UserActionsTests
 {
     public sealed class Product
     {

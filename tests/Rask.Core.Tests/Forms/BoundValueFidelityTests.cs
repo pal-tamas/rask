@@ -5,9 +5,11 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // What a bound field reads back is what it showed: a moment in its own offset (not the server's zone), an enum only
 // as a member it defines, a duration that is no time of day not cut down to one.
-public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
+public partial class BoundValueFidelityTests
 {
     [Fact]
     public async Task A_moment_edited_in_a_datetime_local_field_is_shown_and_read_in_the_app_s_zone_and_held_in_UTC()

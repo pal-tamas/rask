@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A long list of options draws only the rows its scroll shows (<c>data-rask-list-window</c>): a select, a combobox and
 ///     a pillbox over the rows of a table — TA's 1098 vehicles, 873 drivers — scrolled through without typing.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     sends: a scroll saying where the box is, what is typed into the search field, the letters type-ahead writes into the
 ///     seek field. The keys themselves are walked in a browser (<c>UiKitSelectWindowTests</c>).
 /// </remarks>
-public partial class UiSelectWindowTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectWindowTests
 {
     private const string Box = "[data-rask-list-window]";
 

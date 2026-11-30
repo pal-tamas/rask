@@ -1,9 +1,11 @@
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // The SVG tags HTML also has (a, script, style, title), and path and text (System.IO.Path, Rask's Text), have
 // an Svg-prefixed entry that builds MDN's SVG type and renders the real tag. These pin both the rendering and the
 // coexistence with the HTML originals.
-public partial class SvgClashNamingTests : global::Rask.Core.RaskMarkup
+public partial class SvgClashNamingTests
 {
     [Fact]
     public void Svg_title_renders_title_tag_distinct_from_html_title()

@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiTableColumn.Width" /> and <see cref="UiTableCell.Cut" />: a list whose columns hold still while its rows
 ///     change, and a long value cut short with the whole of it in its tooltip.
 /// </summary>
-public partial class UiTableWidthTests : RaskMarkup
+public partial class UiTableWidthTests
 {
     private static Component Suppliers(string? style = null) =>
         Ui.Table.Style(style)[

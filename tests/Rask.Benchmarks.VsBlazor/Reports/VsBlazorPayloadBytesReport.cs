@@ -7,6 +7,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Reports;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Deterministic one-shot report — no BDN measurement noise. Emits a CSV row per
 ///     paired scenario with the bytes-on-wire each framework would ship for one
@@ -16,7 +18,6 @@ namespace Rask.Benchmarks.VsBlazor.Reports;
 ///         Invoke: <c>dotnet run -c Release --project Rask.Benchmarks.VsBlazor -- payload-bytes</c>
 ///     </para>
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class VsBlazorPayloadBytesReport
 {
     private const string Header =

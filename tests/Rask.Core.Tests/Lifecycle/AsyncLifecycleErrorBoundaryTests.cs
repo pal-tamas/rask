@@ -5,8 +5,10 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 [Collection("ConsoleRedirect")]
-public partial class AsyncLifecycleErrorBoundaryTests : global::Rask.Core.RaskMarkup
+public partial class AsyncLifecycleErrorBoundaryTests
 {
     [Fact]
     public async Task A_throwing_OnMountAsync_trips_the_ancestor_boundary()

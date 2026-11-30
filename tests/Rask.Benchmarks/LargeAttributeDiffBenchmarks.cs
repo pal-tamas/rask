@@ -5,13 +5,15 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // Measures FrameDiffer.DiffAttributes on an element carrying many attributes (PERF-B). Each changed
 // attribute runs FindAttribute, a linear scan of the old attribute list by name — so the diff is
 // O(n·m) in (changed × total) attributes. Real elements carry 5-10 attributes; this stress case uses
 // 50 (half changed) to size the worst case and decide whether name-indexing the old attributes is
 // worth the per-diff dictionary it would cost.
 [MemoryDiagnoser]
-public partial class LargeAttributeDiffBenchmarks : global::Rask.Core.RaskMarkup
+public partial class LargeAttributeDiffBenchmarks
 {
     private readonly List<EditOp> _ops = new(64);
     private readonly FrameDiffer.DiffScratch _scratch = new();

@@ -4,9 +4,11 @@ using Rask.Wire;
 
 namespace Rask.Data.Tests;
 
+using static Rask.Data.Tests.Markup;
+
 // The generated Form.For of an operation that takes rows for its HasMany and value objects of several values: read
 // from what is stored, each row and each member a field, refused under its place, and saved through the entry.
-public sealed class OperationFormEntryTests : global::Rask.Core.RaskMarkup, IDisposable
+public sealed class OperationFormEntryTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 11, 24, 9, 0, 0, TimeSpan.Zero));

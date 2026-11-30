@@ -4,6 +4,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Diagnostics;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     The framework's throw messages have to name the remedy, not just the cause (#611). Most of
 ///     <c>Rask.Core</c> already did — <c>Navigator</c>, <c>Context</c>, <c>RouteAuthorizationGuard</c>,
@@ -14,7 +16,7 @@ namespace Rask.Core.Tests.Diagnostics;
 ///     Each case asserts the two things that were missing — enough context to find the offending thing,
 ///     and a concrete instruction — rather than the exact sentence, so rewording stays free.
 /// </remarks>
-public partial class ActionableExceptionMessageTests : global::Rask.Core.RaskMarkup
+public partial class ActionableExceptionMessageTests
 {
     // #611 calls this "the worst one", and it turned out to be unreachable: both callers of
     // ResolveContext already gate on `Model is not null || Context is not null`, which is exactly the

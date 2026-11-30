@@ -7,11 +7,13 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     An event names the page it was read from (<c>v</c>). When the page has moved on since, the event reaches
 ///     the handler it was sent to, wherever that handler is now — or nothing. Never another handler.
 /// </summary>
-public partial class StaleEventTests : global::Rask.Core.RaskMarkup
+public partial class StaleEventTests
 {
     private sealed record Row(int Id, string Name);
 

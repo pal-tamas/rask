@@ -4,13 +4,15 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Covers the post-bind callback wired through Input.Bind / Select.Bind / Textarea.Bind:
 // `AfterBind: Action<TProp>?` and `AfterBindAsync: Func<TProp, Task>?`. Contract:
 //   - Fires *after* TrySetTyped + NotifyFieldChanged, *before* field validators run.
 //   - Receives the typed value the model now holds (read back via the accessor).
 //   - Skipped entirely when TrySetTyped rejects the input — no stale-value leakage.
 //   - Async overload is awaited before the post-handler render proceeds.
-public partial class AfterBindTests : global::Rask.Core.RaskMarkup
+public partial class AfterBindTests
 {
     [Fact]
     public async Task AfterBind_of_a_string_input_sent_at_every_keystroke_fires_on_each_with_the_new_value()

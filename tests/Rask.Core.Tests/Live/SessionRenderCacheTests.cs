@@ -3,9 +3,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Verifies the round-trip: first render is "no diff" (full HTML), subsequent renders
 // produce edit ops. The buffer rotation is steady-state allocation-free after warmup.
-public partial class SessionRenderCacheTests : global::Rask.Core.RaskMarkup
+public partial class SessionRenderCacheTests
 {
     [Fact]
     public void The_first_render_reports_no_diff_and_populates_the_html()

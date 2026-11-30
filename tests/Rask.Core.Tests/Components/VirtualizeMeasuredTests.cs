@@ -6,12 +6,14 @@ using Rask.Core.Virtualization;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     A list drawn between the context's spacers (<c>ctx.Above</c>, <c>ctx.Below</c>): its rows are measured, it opens
 ///     at <c>InitialItemIndex</c>, follows its tail under <see cref="VirtualAnchor.End" /> and scrolls to a row from code.
 ///     The browser's halves — the measuring, the holding, the scrolling — are the E2E suites'; this is the server's.
 /// </summary>
-public partial class VirtualizeMeasuredTests : global::Rask.Core.RaskMarkup
+public partial class VirtualizeMeasuredTests
 {
     private VirtualizationContext<int>? _seen;
 

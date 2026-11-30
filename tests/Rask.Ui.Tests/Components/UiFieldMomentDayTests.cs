@@ -4,12 +4,14 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Field.Bind</c> over a <c>DateTime</c> its shape says is a day — <c>[DataType(DataType.Date)]</c>, a
 ///     <see cref="FieldKind.Day" /> shape — draws a date picker alone, as for a <c>DateOnly</c>, and writes the moment
 ///     on the day picked at the time of day it had.
 /// </summary>
-public sealed partial class UiFieldMomentDayTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiFieldMomentDayTests
 {
     private const string Day = "[data-ui-date-picker] > input[type=\"hidden\"]";
 

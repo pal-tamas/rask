@@ -4,6 +4,8 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DatePicker</c> — Flux UI's date picker — for a day and for a range: what the trigger shows, what a
 ///     pick writes and when, and the markup a reader's keyboard and screen reader depend on.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     it sits are the browser's (<c>rask-calendar.ts</c>, <c>RuntimeHookCalendarTests</c>);
 ///     <c>flux parity-date</c> holds those to Flux's live page.
 /// </remarks>
-public partial class UiDatePickerTests : global::Rask.Core.RaskMarkup
+public partial class UiDatePickerTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 

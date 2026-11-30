@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What a dropdown and each kind of menu row writes:
 ///     <c>Ui.Dropdown[trigger, Ui.Menu[Ui.MenuItem…]]</c>, Flux UI's <c>flux:dropdown</c> and <c>flux:menu</c>.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     Flux by <c>flux parity</c> and <c>flux parity-menu</c>; what the keys do, by
 ///     <see cref="UiDropdownInteractionTests" />.
 /// </remarks>
-public partial class UiDropdownTests : global::Rask.Core.RaskMarkup
+public partial class UiDropdownTests
 {
     private static string Html(global::Rask.Core.Component menu) => Ui.Dropdown[Button["Options"], menu].ToHtml().AsText();
 

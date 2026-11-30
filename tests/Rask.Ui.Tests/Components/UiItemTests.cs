@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiItem" /> and its parts: Flux's markers on Flux's elements, the surface drawn once (by the group, or by
 ///     an item alone), the heading's level, and the narrow rule that moves a button with words under the text.
 /// </summary>
-public partial class UiItemTests : RaskMarkup
+public partial class UiItemTests
 {
     [Fact]
     public void Each_part_writes_flux_s_marker_on_flux_s_element()

@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The answers a pillbox, or a select of several, holds when a render brings options that no longer include
 ///     them — a search the page answers with other rows. Flux leaves each picked option stamped as a pill while
@@ -15,7 +17,7 @@ namespace Rask.UiTests.Components;
 ///     takes it off — the value is the other two, and what was typed is emptied. Backspace in the empty input
 ///     takes the last one off. A value no option was drawn for has nothing to stamp a pill from.
 /// </remarks>
-public partial class UiPillboxKeptAnswersTests : global::Rask.Core.RaskMarkup
+public partial class UiPillboxKeptAnswersTests
 {
     private static readonly string[] All = ["Design", "Development", "Marketing", "Sales"];
 

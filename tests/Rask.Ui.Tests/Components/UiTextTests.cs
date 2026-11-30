@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's text: a paragraph or a span, its size, and the ink a variant or a colour gives it.
 /// </summary>
-public partial class UiTextTests : global::Rask.Core.RaskMarkup
+public partial class UiTextTests
 {
     [Fact]
     public void Text_is_a_marked_paragraph_in_body_ink()

@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/layouts/header</c>, demo for demo.</summary>
 /// <remarks>
 ///     What a header holds — the brand, the navbars, the profile — is other pages' to draw, and compared as a box

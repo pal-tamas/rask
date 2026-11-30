@@ -4,8 +4,10 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux UI's time picker: what it binds, what it lists, and what the keyboard and the pointer do to it.</summary>
-public partial class UiTimePickerTests : global::Rask.Core.RaskMarkup
+public partial class UiTimePickerTests
 {
     [Fact]
     public void A_time_picker_is_a_combobox_button_over_a_listbox_of_times()

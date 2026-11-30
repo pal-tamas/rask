@@ -71,16 +71,9 @@ public sealed class ComponentConstructionCodeFixProvider : RaskCodeFixProvider<O
     }
 
     // Mirrors BuilderEntry.IsEntryHost, which lives in the analyzer assembly and is not visible here:
-    // a type deriving from RaskMarkup (every Component does), or one carrying [RaskMarkup] because it
-    // could not spend its base slot.
+    // a type deriving from RaskMarkup (every Component does).
     private static bool IsMarkupHost(INamedTypeSymbol type)
     {
-        if (type.GetAttributes().Any(static attribute => string.Equals(
-                attribute.AttributeClass?.ToDisplayString(), "Rask.Core.RaskMarkupAttribute", StringComparison.Ordinal)))
-        {
-            return true;
-        }
-
         for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
         {
             if (string.Equals(current.ToDisplayString(), "Rask.Core.RaskMarkup", StringComparison.Ordinal))

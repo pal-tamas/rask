@@ -5,11 +5,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Phase B clean-subtree replay: ReplayLeanFrames must reconstruct a subtree's HTML byte-for-byte
 // from its captured (leaned-down) frame span, matching what HtmlSerializer.Serialize emitted — and
 // re-produce a frame stream identical to a fresh walk's. This is the path that lets a clean component
 // re-emit without retaining its Element object graph.
-public partial class EmitFromFramesTests : global::Rask.Core.RaskMarkup
+public partial class EmitFromFramesTests
 {
     // Capture full frames by serializing the tree, lean them down (as the retained cache does), then
     // replay: assert the replayed HTML is byte-identical AND the replayed frame stream matches the

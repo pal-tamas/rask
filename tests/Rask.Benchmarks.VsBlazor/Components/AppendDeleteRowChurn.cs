@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Companion scenarios to <see cref="KeyedList" /> reorder: one row appended at
 ///     the end of a 100-row keyed list (or, in the delete variant, one row removed
@@ -11,7 +13,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     diff op kinds — the cases the live-diff gate explicitly checks for before
 ///     deciding to ship a diff vs full-HTML payload.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class AppendDeleteRowChurn
 {
     public const int InitialRowCount = 100;

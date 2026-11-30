@@ -5,7 +5,9 @@ using Rask.Core.DragAndDrop;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class DragDropTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class DragDropTests
 {
     private static JsonElement Empty => JsonDocument.Parse("{}").RootElement;
 

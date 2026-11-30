@@ -4,6 +4,8 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.DatetimePicker</c> — Flux UI's datetime picker — for a moment and for a range: what the button shows, what
 ///     the browser announces and how it is read, and the markup the popup's runtime and a screen reader depend on.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     (<c>rask-calendar.ts</c>, <c>RuntimeHookDatetimeTests</c>); <c>flux parity-date datetime-picker</c>
 ///     holds the look to Flux's live page.
 /// </remarks>
-public sealed partial class UiDatetimePickerTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDatetimePickerTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 

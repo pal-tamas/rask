@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's badge: the element it is, what each prop writes, where the icons go, and the close button.
 /// </summary>
-public partial class UiBadgeTests : global::Rask.Core.RaskMarkup
+public partial class UiBadgeTests
 {
     private const string Shape = "[:where(&amp;)]:inline-flex items-center font-medium whitespace-nowrap [:where(&amp;)]:text-sm [:where(&amp;)]:py-1 [:where(&amp;)]:rounded-md [:where(&amp;)]:px-2";
 

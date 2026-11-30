@@ -5,11 +5,13 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A kit control bound to a field that must be filled says <c>aria-required</c>, on the element that carries
 ///     its other <c>aria-*</c>, whether the model's type registered the field or the member is <c>[Required]</c>.
 /// </summary>
-public partial class UiRequiredFieldTests : global::Rask.Core.RaskMarkup
+public partial class UiRequiredFieldTests
 {
     static UiRequiredFieldTests()
     {

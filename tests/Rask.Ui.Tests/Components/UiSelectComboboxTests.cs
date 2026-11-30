@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>variant="combobox"</c>: a text input that filters the list under it, shows its answer when it is
 ///     not being typed into, and offers to create the option that is not there.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     <c>flux parity-select</c>). Here: what a render writes for the browser to read, and what the
 ///     page hears — a pick, and the text where it asked for it.
 /// </remarks>
-public partial class UiSelectComboboxTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectComboboxTests
 {
     private static readonly string[] Industries =
         ["Photography", "Design services", "Web development", "Accounting", "Legal services", "Consulting", "Other"];

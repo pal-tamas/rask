@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's empty state, which no component page shows: its account overview demo draws it when a search matches
 ///     nothing (https://fluxui.dev/demo/account-overview). <c>flux parity --prepare empty-state</c> searches there and sets

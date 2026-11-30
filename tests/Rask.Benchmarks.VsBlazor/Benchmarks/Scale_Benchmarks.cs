@@ -10,6 +10,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Benchmarks;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 // Scale_* — large-input sweeps. Validates that the render hot path stays linear and
 // the diff codec stays sub-linear on representative-but-bigger workloads. The existing
 // suite tops out around 200 rows; these classes push to 10,000 to expose any super-
@@ -241,7 +243,6 @@ public class Scale_KeyedAppendMiddleBenchmarks : ScaleDiffBase
     }
 }
 
-[global::Rask.Core.RaskMarkup]
 
 [MemoryDiagnoser]
 public partial class Scale_DeepTreeMutationByDepthBenchmarks : ScaleDiffBase

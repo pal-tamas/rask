@@ -5,12 +5,14 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 // Behavioural binding mechanics (input change → model update, AfterBind delegate
 // firing, etc.) are exercised end-to-end in Rask.Core.Tests/Forms and at the E2E
 // level in SharedSmokeTests.Binding_*. These tests assert the demo's own
 // composition: that the right input shapes, IDs, options, and initial echo
 // content are rendered, and that the demos' internal Holder defaults are intact.
-public sealed partial class BindingDemosTests : global::Rask.Core.RaskMarkup
+public sealed partial class BindingDemosTests
 {
     [Fact]
     public void BindingManualDemo_renders_a_text_input_and_an_empty_echo()

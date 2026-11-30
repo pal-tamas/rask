@@ -5,7 +5,9 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class LiveRenderContextSyncGuardTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class LiveRenderContextSyncGuardTests
 {
     [Fact]
     public void CurrentSync_reads_as_null_while_the_thread_holds_a_disposed_context()

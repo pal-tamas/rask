@@ -144,7 +144,7 @@ public sealed class ChainAssignedAfterwardsAnalyzer : DiagnosticAnalyzer
     // actually about, because that is where the two answers disagree.
     private static bool IsEntry(ISymbol property) =>
         property.ContainingType?.Name.StartsWith("RaskEntries", System.StringComparison.Ordinal) == true
-        || string.Equals(property.ContainingType?.ToDisplayString(), "Rask.Markup", StringComparison.Ordinal)
+        || BuilderEntry.IsMarkupClass(property.ContainingType)
         || (property is IPropertySymbol { Type: INamedTypeSymbol component }
             && BuilderEntry.IsGroupedEntry(property, component));
 

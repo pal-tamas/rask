@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A form over a model whose Nick may be cleared, registered as a generated operation form registers it.</summary>
 [Route("/ui-bound-field/clearing")]
 public sealed partial class BoundFieldClearingPage : Component
@@ -39,7 +41,7 @@ public sealed partial class BoundFieldClearingPage : Component
 }
 
 /// <summary>F-09: a field whose value may be taken away gets a Clear beside it, bound to the model's own flag.</summary>
-public sealed partial class UiBoundFieldClearingTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiBoundFieldClearingTests
 {
     [Fact]
     public void A_field_that_may_be_cleared_has_a_Clear_beside_it_and_one_that_may_not_has_none()

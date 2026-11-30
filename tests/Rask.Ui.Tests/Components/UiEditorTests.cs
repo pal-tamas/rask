@@ -4,12 +4,14 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's editor, as far as markup goes: the contract the engine (<c>Resources/editor/ui-editor.ts</c>)
 ///     finds its controls by, the first paint of the value, and what a prop writes. What the editor DOES is
 ///     the browser's to prove — <c>flux parity-editor</c> and the site's E2E.
 /// </summary>
-public partial class UiEditorTests : global::Rask.Core.RaskMarkup
+public partial class UiEditorTests
 {
     private sealed class Post
     {
