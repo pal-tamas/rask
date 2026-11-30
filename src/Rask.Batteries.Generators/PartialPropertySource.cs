@@ -9,29 +9,11 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Writes the half of a partial property Rask completes — a <c>BelongsTo</c>, a <c>HasMany</c> — into the types the
-///     declaration sits in: the namespace, each containing type re-opened as <c>partial</c>, the declaration's own access.
+///     Writes the half of a partial property Rask completes — a <c>BelongsTo</c>'s key — into the types the declaration
+///     sits in: the namespace, each containing type re-opened as <c>partial</c>, the declaration's own access.
 /// </summary>
 internal static class PartialPropertySource
 {
-    /// <summary>
-    ///     The refusal of a declaration a generator cannot complete. One id for both kinds — the message names which.
-    /// </summary>
-    public static readonly DiagnosticDescriptor Rask194 = new(
-        "RASK194",
-        "A BelongsTo or HasMany cannot be generated",
-        "'{0}.{1}' cannot be a {2}: {3}",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "public partial BelongsTo<Vehicle>? Vehicle { get; } on a partial entity is completed with the stored "
-                     + "VehicleId, of Vehicle's key type, and maps it as a relationship that never cascades; public partial "
-                     + "HasMany<Chip> Chips { get; } is completed with the empty collection EF Core maps. That needs a "
-                     + "partial property and class Rask can add to — and for a BelongsTo an aggregate to refer to that is "
-                     + "neither the tenant nor the root holding this row, and a free name for the key. A form model carries "
-                     + "a BelongsTo as that id.",
-        helpLinkUri: DiagnosticHelp.Link("RASK194"));
-
     /// <summary><c>partial class Outer</c> for each type <paramref name="type" /> is nested in, outermost first, then its own.</summary>
     public static EquatableArray<string> ContainersOf(INamedTypeSymbol type)
     {

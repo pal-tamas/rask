@@ -8,16 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
-- **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
-  `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
-  over the same `<Chips>k__BackingField` EF Core maps, so mapping, loading, saving, `InOrder` and every rule (RASK180,
-  RASK193) are unchanged and the move is **no migration** (SQLite differ test). RASK194 now refuses a `HasMany` Rask
-  cannot complete as well as a `BelongsTo` (a setter or body, `static`, `HasMany<X>?`, a class that is not `partial`) and
-  has a quick-fix that makes the class — and each type it is nested in — `partial`. RASK193's quick-fix now writes the
-  partial form. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the older
-  `public HasMany<Chip> Chips { get; } = new();` (`= new HasMany<Chip>()`, `= []`), and its quick-fix — Fix all over a
-  document, project or solution — converts it. **Deprecation:** the older form keeps compiling for one release, then
-  goes. **Migration:** none in the schema; a `<RaskStrict>` app runs the RASK201 Fix all once.
+- **`public HasMany<Chip> Chips { get; } = [];` — the one way to declare an aggregate's children (RASK201).** Plain
+  C#: `HasMany<T>` takes a collection expression, `[]` for none and `[Chip.Spare()]` for children the aggregate always
+  starts with. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the other ways of saying it —
+  `= new()`, `= new HasMany<Chip>()` and `partial HasMany<Chip> Chips { get; }` — and its quick-fix, Fix all over a
+  document, project or solution included, writes `= []`. Every form is the same property over the same backing field,
+  so the move is **no migration** (SQLite differ and round-trip tests). RASK193's quick-fix now writes `= []`, and
+  RASK180 also refuses a non-empty `[…]` that starts a `HasMany` property from another type (an `init`). The generated
+  partial form (`public partial HasMany<Chip> Chips { get; }`, completed by a `HasManyGenerator`) was **replaced before
+  release**: no generator, no `partial`, and RASK194 is again the `BelongsTo`'s alone (with a new quick-fix that makes the class, and each type it is nested in,
+  `partial`). **Migration:** none in the
+  schema; run the RASK201 Fix all once (an app that took the partial form from a nightly gets the same fix).
 - **No more `= null!` on an aggregate's or an entity's members: RASKSUP004, RASK198, RASK199.** A non-nullable
   reference-typed auto-property of an aggregate or an entity with a `private` or `init` setter is declared bare —
   `public ChipValidity Valid { get; private set; }` — since EF Core materializes it and the type's factories set it:

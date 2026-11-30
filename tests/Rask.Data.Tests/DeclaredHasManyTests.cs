@@ -3,13 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using DeclaredRack = Rask.Data.Tests.Shapes.Declared.Rack;
 using DeclaredShelf = Rask.Data.Tests.Shapes.Declared.Shelf;
 using OrderedDeclaredRackContext = Rask.Data.Tests.Shapes.Declared.OrderedDeclaredRackContext;
+using StockedRack = Rask.Data.Tests.Shapes.Declared.StockedRack;
 
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     <c>public partial HasMany&lt;Shelf&gt; Shelves { get; }</c>, completed by Rask, under <c>InOrder</c>: its children are
-///     inserted, load back, and a child let go leaves the rack — on SQLite, through the same field as the older form. (The order
-///     an aggregate's save keeps is OperationFormEntryTests', over Convoy's partial HasMany.)
+///     <c>public HasMany&lt;Shelf&gt; Shelves { get; } = [];</c> under <c>InOrder</c>: its children are inserted, load back,
+///     and a child let go leaves the rack — on SQLite, through the same field as <c>= new()</c>. (The order an aggregate's
+///     save keeps is OperationFormEntryTests', over Convoy's HasMany.)
 /// </summary>
 public sealed class DeclaredHasManyTests : IDisposable
 {
@@ -22,7 +23,7 @@ public sealed class DeclaredHasManyTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_partial_HasMany_inserts_its_children_loads_them_back_and_lets_one_go()
+    public async Task A_HasMany_declared_with_a_collection_expression_inserts_its_children_loads_them_back_and_lets_one_go()
     {
         await using (var created = Context())
         {
@@ -44,6 +45,16 @@ public sealed class DeclaredHasManyTests : IDisposable
         var stored = await read.Set<DeclaredRack>().Include(static r => r.Shelves).SingleAsync(Token);
 
         Assert.Equal([2, 3], stored.Shelves.Select(static s => s.Slots).Order());
+    }
+
+    [Fact]
+    public void A_collection_expression_of_children_starts_the_HasMany_with_them_in_their_order()
+    {
+        var rack = new StockedRack();
+
+        var slots = rack.Shelves.Select(static s => s.Slots);
+
+        Assert.Equal([3, 1], slots);
     }
 
     private OrderedDeclaredRackContext Context() =>

@@ -24,6 +24,19 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class BelongsToGenerator : IIncrementalGenerator
 {
+    internal static readonly DiagnosticDescriptor Rask194 = new(
+        "RASK194",
+        "A BelongsTo cannot be generated",
+        "'{0}.{1}' cannot be a BelongsTo: {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "public partial BelongsTo<Vehicle>? Vehicle { get; } on a partial entity is completed with the stored "
+                     + "VehicleId, of Vehicle's key type, and maps it as a relationship that never cascades. That needs a "
+                     + "partial property and class Rask can add to, an aggregate to refer to that is neither the tenant "
+                     + "nor the root holding this row, and a free name for the key. A form model carries it as that id.",
+        helpLinkUri: DiagnosticHelp.Link("RASK194"));
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -86,7 +99,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 foreach (var problem in reference.Problems)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
-                        PartialPropertySource.Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, "BelongsTo", problem));
+                        Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
                 }
             }
 
