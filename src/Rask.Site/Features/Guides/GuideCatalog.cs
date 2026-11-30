@@ -429,11 +429,6 @@ public static class GuideCatalog
         },
 
         // ---- Browser API reference ----
-        new("background-sync", "IBackgroundSync", "Typed browser API: IBackgroundSync.", "Browser API reference", "apis/background-sync.md")
-        {
-            SearchTitle = "Background Sync API in C# and .NET (IBackgroundSync)",
-            Description = "Register one-off and periodic Background Sync from C# and get the woken tag in a callback. WASM-only; needs a service worker and runs while a tab is open.",
-        },
         new("indexeddb", "IIndexedDb", "Typed browser API: IIndexedDb.", "Browser API reference", "apis/indexeddb.md")
         {
             SearchTitle = "IndexedDB in C# and .NET (IIndexedDb)",
@@ -537,6 +532,8 @@ public static class GuideCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string> Moved { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // IBackgroundSync left Rask.Wasm: a sync is registered through MDN's SyncManager in Rask.Web, which the PWA guide shows.
+        ["background-sync"] = "pwa",
         ["broadcast"] = "subscriptions",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",

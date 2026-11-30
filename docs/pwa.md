@@ -18,7 +18,7 @@ share sheet, geolocation, clipboard) through typed C# — the same component cod
 - [Installable — the web app manifest](#installable--the-web-app-manifest)
 - [Custom install button (`Window.OnBeforeInstallPrompt`)](#custom-install-button-windowonbeforeinstallprompt)
 - [Offline — the service worker](#offline--the-service-worker)
-- [Background sync (`IBackgroundSync`)](#background-sync-ibackgroundsync)
+- [Background sync](#background-sync)
 - [Push notifications (`PushManager`)](#push-notifications-pushmanager)
 - [PWA on the Server host](#pwa-on-the-server-host)
 - [Device capabilities for mobile](#device-capabilities-for-mobile)
@@ -197,80 +197,24 @@ worker the page registered is the one `await Navigator.ServiceWorker.Ready` answ
 
 ---
 
-## Background sync (`IBackgroundSync`)
+## Background sync
 
 Ask the browser to wake the app **when connectivity returns** — so an edit made on a train is flushed
-without the user coming back to the tab and waiting for a spinner. `IBackgroundSync` (in
-`Rask.Wasm.Browser`, injected through the constructor) wraps both the
-[Background Synchronization API](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API)
-and [Periodic Background Sync](https://developer.mozilla.org/en-US/docs/Web/API/Web_Periodic_Background_Synchronization_API).
-It rides the service worker above, so it is **WASM-only** and needs no extra wiring in a scaffolded app.
-
-### Know the boundary before you design around it
-
-The browser fires the sync **even with the tab closed**. Rask's guarantee is narrower, and that gap is
-the thing to design around: **the .NET runtime lives in the page, not in the service worker.** Your C#
-runs only while a client is open. Rask's service worker forwards the woken-up tag to every open client;
-with none open, the registration is consumed without your handler seeing it.
-
-So:
-
-- **Re-request your tags at boot.** A registration is best-effort, not durable queue state. Keep the
-  work itself in `IIndexedDb` or OPFS and let the sync be the *nudge* to drain it, never the store.
-- **The realistic win is a backgrounded tab, not a closed one.** A hidden or frozen tab is still a
-  client, so it wakes and drains the moment the network is back — which is the case most offline-first
-  apps actually hit.
-
-Support is Chromium-only at the time of writing. Every call degrades to "unavailable" rather than
-throwing, so a feature check is optional and a fallback is not.
-
-### Draining an offline queue
+without the user coming back to the tab and waiting for a spinner. Registering is MDN's own
+[`SyncManager`](https://developer.mozilla.org/en-US/docs/Web/API/SyncManager) and
+[`PeriodicSyncManager`](https://developer.mozilla.org/en-US/docs/Web/API/PeriodicSyncManager) from
+[`Rask.Web`](web-apis.md), off the service-worker registration — there is no Rask wrapper:
 
 ```csharp
-public sealed class DraftQueue(IBackgroundSync sync) : Component, IAsyncDisposable
-{
-    private IAsyncDisposable? _subscription;
-
-    protected override async Task OnFirstRender()
-    {
-        // Subscribe BEFORE requesting. A sync that landed while the page was still booting is held for
-        // the first subscriber, so an event that beat your startup code still reaches it.
-        _subscription = await sync.OnSync(async e =>
-        {
-            if (e.Tag == "flush-drafts") await Flush();
-            StateHasChanged();
-        });
-
-        await sync.RequestSync("flush-drafts");   // best-effort, and re-requested every boot
-    }
-
-    public async ValueTask DisposeAsync() =>
-        await (_subscription?.DisposeAsync() ?? ValueTask.CompletedTask);
-}
+await using var worker = await Navigator.ServiceWorker.Ready;
+await worker.Sync.Register("flush-drafts");   // best-effort: re-register it every boot
 ```
 
-`OnSync` is a subscription handler, not a chain-set callback, so calling `StateHasChanged()` in it
-is correct and [RASK026](diagnostics.md) does not apply — the same rule as every other pushed API here.
-
-### Periodic sync
-
-Periodic sync is gated on a permission the browser grants on **its** terms (Chromium ties it to the app
-being installed and to site engagement). There is no API to request it, so check, don't ask:
-
-```csharp
-if (await sync.IsPeriodicSupported() && await sync.GetPeriodicPermission() == "granted")
-{
-    // A floor, not a schedule: the browser decides the real cadence from engagement and battery, and
-    // in practice fires far less often than you ask.
-    await sync.RequestPeriodicSync("refresh-feed", 12.Hours);
-}
-```
-
-`OnSync` delivers both kinds — check `BackgroundSyncEvent.Periodic` to tell them apart.
-`GetPendingTags()` / `GetPeriodicTags()` list what is registered, and
-`UnregisterPeriodic(tag)` removes a recurring one.
-
-Full reference: [`IBackgroundSync`](apis/background-sync.md).
+The browser then fires a `sync` event **in the service worker**, even with the tab closed. The .NET runtime
+lives in the page, not in the worker, so handling that event is your own worker's job: register a worker of
+your own in `index.html` (it can `importScripts` the default one's caching, or copy it) with a
+`self.addEventListener("sync", …)` that drains the queue you keep in `IIndexedDb` or OPFS. Rask's default
+`rask-sw.js` does not handle `sync`. Support is Chromium-only at the time of writing.
 
 ---
 
@@ -383,7 +327,7 @@ push, add **[`Rask.WebPush`](#sending-from-your-backend-raskwebpush)**.
 > carries a one-shot session id and is served `no-store`), so offline navigations show `offline.html`
 > rather than a dead cached page. The activation-bound imperative calls (the install event's `Prompt()`,
 > `GetDisplayMedia()`, `RequestFullscreen()`, …) are not available on Server (`Trigger.Install` and the other
-> gesture triggers run them in the click instead), and neither is [**background sync**](#background-sync-ibackgroundsync) — it rides
+> gesture triggers run them in the click instead), and neither is [**background sync**](#background-sync) — it rides
 > the service-worker registration and needs a client-side runtime to wake into, which a WebSocket-rendered
 > app does not have. The honest framing: *installable + push + native-feel, not an offline app.* (Sharing
 > still works on Server via the headless `Shareable` in `Rask.Core`, which fires `navigator.share` in the
@@ -398,8 +342,7 @@ The browser APIs that make a web app feel native. Rows marked *(Rask.Web)* are M
 works on **both transports** (and is registered on Server too), as do the screen wake lock from `Rask.Web` and the
 headless declarative `Shareable` *(all hosts)*. The
 `*(WASM)*` ones need a live user gesture or the installed-app instance the Server round-trip can't carry: the
-device/handle set is `Rask.Web` members that run on WebAssembly alone, background sync is `IBackgroundSync` in
-`Rask.Wasm.Browser`, and none is registered on Server.
+device/handle set is `Rask.Web` members that run on WebAssembly alone, and none is registered on Server.
 
 | Capability | API | Use |
 | --- | --- | --- |
@@ -436,7 +379,7 @@ device/handle set is `Rask.Web` members that run on WebAssembly alone, backgroun
 | **USB device** | `Navigator.Usb` *(Rask.Web, WASM)* | Pair with and drive a USB device — `RequestDevice(…)`, then `Open()` / `TransferIn` / `TransferOut` |
 | **HID device** | `Navigator.Hid` *(Rask.Web, WASM)* | Talk to a HID device — `RequestDevice(…)`, then `SendReport` / `OnInputReport` |
 | **Bluetooth (BLE)** | `Navigator.Bluetooth` *(Rask.Web, WASM)* | Pair with a BLE device — `RequestDevice(…)`, then read a characteristic's `ReadValue()` as `byte[]` |
-| **Background sync** | `IBackgroundSync` *(WASM)* | Wake the app to drain an offline queue when connectivity returns, or on a schedule |
+| **Background sync** | `worker.Sync.Register(tag)` *(Rask.Web)* | Wake your service worker to drain an offline queue when connectivity returns; `PeriodicSync` for a schedule |
 
 **App badge.** `await Navigator.SetAppBadge(3)` from [`Rask.Web`](web-apis.md) sets a count on the **installed**
 app's icon. `SetAppBadge()` shows a plain dot and `ClearAppBadge()` removes it. It does nothing in a normal browser

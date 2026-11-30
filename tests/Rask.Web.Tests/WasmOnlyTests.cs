@@ -65,13 +65,43 @@ public sealed class WasmOnlyTests
     [Fact]
     public void A_family_driven_every_frame_is_WebAssemblys_whole()
     {
-        var server = Web.GetType("Rask.Web.Types.GPUDevice");
-        var browser = Wasm.GetType("Rask.Web.Types.GPUDevice");
+        var server = Web.GetType("Rask.Web.Types.AudioWorkletNode");
+        var browser = Wasm.GetType("Rask.Web.Types.AudioWorkletNode");
 
         Assert.Null(server);
         Assert.NotNull(browser);
-        Assert.Null(typeof(Rask.Web.Types.Navigator).GetProperty("Gpu"));
-        Assert.Null(Web.GetType("Rask.Web.Types.OES_vertex_array_object"));
+        Assert.Null(typeof(Rask.Web.Types.BaseAudioContext).GetProperty("AudioWorklet"));
+    }
+
+    // WebGL, WebGPU and WebXR are left out of the generated surface whole (WebSurface.Excluded): no proxy on either
+    // host, and no member elsewhere that hands one out.
+    [Theory]
+    [InlineData("WebGL2RenderingContext")]
+    [InlineData("WebGLRenderingContext")]
+    [InlineData("OES_vertex_array_object")]
+    [InlineData("GPUDevice")]
+    [InlineData("XRSession")]
+    public void A_family_left_out_is_generated_on_neither_host(string type)
+    {
+        var onServer = Web.GetType("Rask.Web.Types." + type);
+        var inBrowser = Wasm.GetType("Rask.Web.Types." + type);
+
+        Assert.Null(onServer);
+        Assert.Null(inBrowser);
+        Assert.True(WebSurface.IsExcluded(type));
+    }
+
+    [Fact]
+    public void Navigator_hands_out_no_member_of_a_family_left_out()
+    {
+        var navigator = typeof(Rask.Web.Types.Navigator);
+
+        var gpu = navigator.GetProperty("Gpu");
+        var xr = navigator.GetProperty("Xr");
+
+        Assert.Null(gpu);
+        Assert.Null(xr);
+        Assert.False(Declares(typeof(WasmMembers), "get_Gpu"));
     }
 
     [Fact]

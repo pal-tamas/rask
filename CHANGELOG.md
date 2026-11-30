@@ -319,6 +319,20 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `IBackgroundSync` removed, and Rask.Web no longer generates WebGL, WebGPU or WebXR.** Rask.Wasm's
+  `IBackgroundSync`, `BackgroundSync`, `BackgroundSyncEvent`, `BackgroundSyncInterop` and the now-empty
+  `RaskWasmBrowserApis.AddWasmBrowserApis` are gone, with the default `rask-sw.js`'s `sync`/`periodicsync`
+  forwarding: a sync is MDN's own `SyncManager` from Rask.Web (`await using var w = await Navigator.ServiceWorker.Ready;
+  await w.Sync.Register("flush-drafts")`), and the `sync` event is handled by the app's own service worker, where it
+  fires (no .NET runs there, so the wrapper could only ever reach an open tab). The browser-API generator leaves out
+  the WebGL (1, 2 and its `OES_`/`EXT_`/`WEBGL_` extension objects), WebGPU (`GPU*`, `Navigator.Gpu`) and WebXR
+  (`XR*`, `Navigator.Xr`) families — about 2,800 public members a frame-by-frame renderer cannot use one round trip
+  per call; draw in the component's scoped TypeScript against the canvas instead. The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`: deleting a family's line generates it again. The `/docs/guides/background-sync/`
+  page now answers with the PWA guide's [Background sync](docs/pwa.md#background-sync). **Migration:** inject nothing;
+  `sync.RequestSync(tag)` → `worker.Sync.Register(tag)`, `RequestPeriodicSync(tag, 12.Hours)` →
+  `worker.PeriodicSync.Register(tag, new() { MinInterval = (long)12.Hours.TotalMilliseconds })`, `OnSync` → a
+  `sync` listener in your own service worker; drop `AddWasmBrowserApis(…)` from a hand-built container.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

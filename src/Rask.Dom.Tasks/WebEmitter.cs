@@ -126,7 +126,7 @@ internal static class WebEmitter
 
         // An event is the payload its handler gets, not a proxy, but its class can have statics of its own all the same:
         // `await DeviceOrientationEvent.RequestPermission()`, which iOS asks before it fires one.
-        foreach (var name in (root["web"]?.Items ?? new List<JsonNode>()).Select(n => n.AsString()!)
+        foreach (var name in WebNames(root)
                      .Where(n => interfaces[n]?["statics"] is not null && DomValueTypes.Derives(interfaces, n, "Event")))
         {
             extras[name] = WebMember.StaticsOf(name, interfaces[name]!, types, proxies, new HashSet<string>(Reserved, StringComparer.Ordinal));
@@ -203,13 +203,17 @@ internal static class WebEmitter
         return sb.ToString();
     }
 
+    // The interfaces generated from: the snapshot's `web` list, less the families WebSurface leaves out.
+    private static IEnumerable<string> WebNames(JsonNode root) =>
+        (root["web"]?.Items ?? new List<JsonNode>()).Select(n => n.AsString()!).Where(n => !WebSurface.IsExcluded(n));
+
     // The interfaces that become live proxies: the web ones that are not values, not DOM nodes, since Rask owns the DOM,
     // and not events, which Core models as the payload a handler gets. Document stays, for what it knows beyond its tree.
     private static HashSet<string> Proxies(JsonNode root, DomValueTypes types)
     {
         var interfaces = root["interfaces"]!;
         var result = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var name in (root["web"]?.Items ?? new List<JsonNode>()).Select(n => n.AsString()!))
+        foreach (var name in WebNames(root))
         {
             var node = DomValueTypes.Derives(interfaces, name, "Node") && !string.Equals(name, "Document", StringComparison.Ordinal);
             if (!node && !DomValueTypes.Derives(interfaces, name, "Event") && !types.IsValue(name))

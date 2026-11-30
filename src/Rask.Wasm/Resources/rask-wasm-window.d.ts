@@ -1,6 +1,6 @@
 // The browser APIs the WASM-only device shims drive, which lib.dom does not declare.
 //
-// Web Serial, WebUSB, Web Bluetooth, the Idle Detection API and the two Background Sync registrations
+// Web Serial, WebUSB, Web Bluetooth and the Idle Detection API
 // are all Chromium-family and outside the standard lib. Declared here rather than in Rask.Core's
 // rask-window.d.ts because they are reachable only from the WASM host — the Server client has no
 // [JSImport] surface for them, and putting them in Core would advertise a capability that host does
@@ -107,24 +107,6 @@ declare var IdleDetector: {
     new(): IdleDetectorLike;
     requestPermission(): Promise<string>;
 } | undefined;
-
-// ---- Background Sync -----------------------------------------------------
-
-interface SyncManagerLike {
-    register(tag: string): Promise<void>;
-    getTags(): Promise<string[]>;
-}
-
-interface PeriodicSyncManagerLike {
-    register(tag: string, options?: { minInterval?: number }): Promise<void>;
-    unregister(tag: string): Promise<void>;
-    getTags(): Promise<string[]>;
-}
-
-interface ServiceWorkerRegistration {
-    sync?: SyncManagerLike;
-    periodicSync?: PeriodicSyncManagerLike;
-}
 
 interface Navigator {
     serial?: SerialLike;
