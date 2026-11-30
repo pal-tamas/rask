@@ -216,10 +216,10 @@ public sealed class RaskBatteryTests
     [Fact]
     public void Turning_one_off_leaves_the_rest_alone()
     {
-        var workers = Workers(a => a.Configure(c => c.Jobs.Off()));
+        var workers = Workers(a => a.Configure(c => c.Mail.Off()));
 
-        Assert.DoesNotContain(Jobs, workers);
-        Assert.Contains(Mail, workers);
+        Assert.DoesNotContain(Mail, workers);
+        Assert.Contains(Jobs, workers);
         Assert.Contains(Cache, workers);
         Assert.Contains(Files, workers);
         Assert.Contains(Outbox, workers);

@@ -84,7 +84,7 @@ internal sealed class ProviderFeatureCheck<[DynamicallyAccessedMembers(DataTrimm
         {
             throw new InvalidOperationException(
                 $"{Subject(pruned)} b.Prune(…), but nothing in this app runs it: a prune is a recurring job. Register the job "
-                + $"queue with services.AddRaskJobs<{typeof(TContext).Name}>() (a RaskApp has it while its Jobs battery is on), "
+                + $"queue with services.AddRaskJobs<{typeof(TContext).Name}>() (a RaskApp always has it), "
                 + "or remove the declaration.");
         }
 

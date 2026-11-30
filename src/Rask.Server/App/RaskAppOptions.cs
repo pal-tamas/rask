@@ -25,7 +25,7 @@ namespace Rask;
 /// <code>
 /// app.Configure(c =>
 /// {
-///     c.Jobs.Off();                                            // no background work in this app
+///     c.Push.Off();                                            // no Web Push in this app
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
 ///     c.Snapshots.Configure(o => o.Retain = 7);
 /// });
@@ -79,8 +79,12 @@ public sealed class RaskAppOptions
     /// </summary>
     public Battery Validation { get; } = new();
 
-    /// <summary>Durable background jobs on the app's own database.</summary>
-    public Battery<JobsOptions> Jobs { get; } = new();
+    /// <summary>
+    /// Durable background jobs on the app's own database. Always on while <see cref="Data"/> is — every <c>b.Prune(…)</c>,
+    /// Rask's own retention among them, is a recurring job — and configured here: <c>c.Jobs.Run&lt;T&gt;()</c>,
+    /// <c>c.Jobs.Configure(o =&gt; …)</c>.
+    /// </summary>
+    public Settings<JobsOptions> Jobs { get; } = new();
 
     /// <summary>Transactional email queued on the app's own database.</summary>
     public Battery<MailOptions> Mail { get; } = new();

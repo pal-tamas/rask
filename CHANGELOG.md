@@ -319,6 +319,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (jobs): Jobs are always on in a RaskApp — `c.Jobs.Off()` is gone.** `RaskAppOptions.Jobs` is a
+  `Settings<JobsOptions>` like the outbox's (`c.Jobs.Run<T>()`, `c.Jobs.Limit<T>()`, `c.Jobs.Configure(o => …)` read as
+  before), since every `b.Prune(…)` — Rask's own retention among them — is a recurring job. `RaskAppDbContext` always maps
+  the `Job` and `RecurringJobState` tables, and an app's own context must map them (`modelBuilder.AddRaskJobs()`), or the
+  boot names the line. Only `c.Data.Off()` leaves jobs out now. A hand-wired host (or the browser's SQLite) still
+  registers them with `AddRaskJobs<TContext>()`, the one call that names its context. **Migration:** an app that said
+  `c.Jobs.Off()` deletes the line and adds a migration (`rask db add AddJobs`), which creates the two tables.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
