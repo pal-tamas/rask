@@ -217,10 +217,30 @@ public class BelongsToGeneratorTests
         Assert.Contains("DeclareBelongsTo<global::Fleet.Leg, global::Fleet.Vehicle, global::Fleet.VehicleId>", run.GeneratedSource("Fleet.Leg.BelongsTo"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_get_only_reference_is_mapped_and_written_back_through_its_backing_field()
+    {
+        var run = Run(Fleet + """
+            public sealed class Fueling : Aggregate<Guid>
+            {
+                private Fueling() { }
+                public Fueling(VehicleId vehicle) { Id = Guid.NewGuid(); Vehicle = vehicle; }
+                public BelongsTo<Vehicle> Vehicle { get; }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Fleet.Fueling.BelongsTo");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(Rask194(run));
+        Assert.Contains("UnsafeAccessorKind.Field, Name = \"<Vehicle>k__BackingField\")]", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("set_Vehicle", generated, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("public partial BelongsTo<Vehicle>? Vehicle { get; }", "it is partial, and a reference is a plain property: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'")]
-    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; }", "it has no setter")]
-    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; init; }", "it has no setter")]
+    [InlineData("public BelongsTo<Vehicle>? Vehicle => default;", "it has no setter and no field of its own")]
+    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; init; }", "it has no setter and no field of its own")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; } public int? VehicleId { get; private set; }", "'Fueling' already has a 'VehicleId'")]
     public void A_declaration_Rask_cannot_map_is_RASK194(string members, string reason)
     {

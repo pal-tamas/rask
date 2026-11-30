@@ -44,8 +44,20 @@ internal static class FactorySetMembers
         property.Type is { IsReferenceType: true } and not ITypeParameterSymbol &&
         property.NullableAnnotation == NullableAnnotation.NotAnnotated &&
         (IsFormField(property) || ((setter.IsInitOnly || setter.DeclaredAccessibility == Accessibility.Private) && holders.Contains(property.ContainingType))) &&
-        !property.GetAttributes().Any(static a => a.AttributeClass is { Name: NotMapped } attribute &&
-                                                  string.Equals(attribute.ContainingNamespace?.ToDisplayString(), NotMappedNamespace, StringComparison.Ordinal)) &&
+        !IsNotMapped(property) &&
+        Declaration(property, cancellationToken) is { } declaration && IsAuto(declaration);
+
+    /// <summary>
+    ///     Whether <paramref name="property" /> is a <c>{ get; }</c> auto-property of a domain type: set where the type is
+    ///     built and never again, and loaded by EF Core through the compiler's backing field. What RASKSUP004 spares CS8618 on
+    ///     beside <see cref="IsMember" />; RASK198 and RASK199 keep to the members with a setter.
+    /// </summary>
+    public static bool IsGetOnlyMember(IPropertySymbol property, Holders holders, CancellationToken cancellationToken) =>
+        property is { IsStatic: false, IsRequired: false, IsAbstract: false, IsIndexer: false, SetMethod: null } &&
+        property.Type is { IsReferenceType: true } and not ITypeParameterSymbol &&
+        property.NullableAnnotation == NullableAnnotation.NotAnnotated &&
+        holders.Contains(property.ContainingType) &&
+        !IsNotMapped(property) &&
         Declaration(property, cancellationToken) is { } declaration && IsAuto(declaration);
 
     /// <summary>The members of <paramref name="type" /> that start without a value: no initializer, so a factory sets them.</summary>
@@ -72,6 +84,10 @@ internal static class FactorySetMembers
     public static bool IsNullForgiven(ExpressionSyntax value) =>
         value is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } forgiven &&
         forgiven.Operand.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression;
+
+    private static bool IsNotMapped(IPropertySymbol property) =>
+        property.GetAttributes().Any(static a => a.AttributeClass is { Name: NotMapped } attribute &&
+                                                 string.Equals(attribute.ContainingNamespace?.ToDisplayString(), NotMappedNamespace, StringComparison.Ordinal));
 
     // A Rask value record, which a form holds required and starts empty.
     private static bool IsFormField(IPropertySymbol property) =>

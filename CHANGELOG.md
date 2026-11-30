@@ -24,6 +24,19 @@ them until tagged releases begin.
   held row, what a change touches). The exception names the path that asks — `X.UpdateEach(where, x => x.Step(…))`.
   **Migration:** a set write on such an aggregate becomes `UpdateEach` through its step; one on a rule-free aggregate
   (a login session, a flag) is unchanged.
+- **`{ get; }` on an aggregate or an entity is a column, the same one `{ get; private set; }` is.** The two now say who
+  changes a value: `{ get; private set; }` a step of the type, `{ get; }` nothing after it is built (a data-shaped
+  aggregate's fields, a value only its constructors set). EF Core maps a `{ get; }` auto-property of an entity — and of a
+  value object stored in one — through the compiler's backing field (a convention `ModelRegistry.ApplyConventions`
+  registers: a string, a number, an enum, a nullable one, a typed id; value objects, `BelongsTo` and `HasMany` already
+  were), loading, saving and change-tracking it there; a generated form write reaches the field through an
+  `[UnsafeAccessor]` (`readonly` is no obstacle, and only the changed column is written); a `{ get; }` `BelongsTo` is
+  accepted (RASK194 now refuses only one with neither a setter nor a backing field) and written back through its field;
+  RASKSUP004 answers CS8618 on one. The migration differ finds nothing between the two forms on SQLite, SQL Server and
+  PostgreSQL. **RASK166** (info, also under `<RaskStrict>`) suggests `{ get; }` for a `{ get; private set; }` nothing in
+  the type assigns outside its constructors, and its Fix all converts a project; assigning a `{ get; }` property in a
+  method is the compiler's CS0200 — give it `private set`. A `{ get; }` auto-property of an entity that was left unmapped
+  before is a column now: an app with one meant as a constant adds `[NotMapped]`.
 - **BREAKING: the outbox delivers by the best practices, with nothing to configure.** An **inbox** by default:
   `OutboxOptions.HandlerInTransaction` now defaults to `true`, so a durable handler's database writes commit with the
   mark that its row is done and a retry after a crash never applies them twice (it needs the model database, which a
