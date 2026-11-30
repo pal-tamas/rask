@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace Rask;
 
 /// <summary>
-/// Keys <see cref="RaskAppDbContext" />'s model on what it maps besides its type: the batteries that are on, and the
-/// migrations an existing battery table is kept for.
+/// Keys <see cref="RaskAppDbContext" />'s model on what it maps besides its type: the app's migrations assembly and its
+/// user type.
 /// </summary>
 /// <remarks>
 /// EF Core caches a model per context TYPE for the life of the process, so without this the first app (or test) to
-/// build one would pin its battery switches on every other.
+/// build one would pin its user type on every other.
 /// </remarks>
 internal sealed class RaskAppModelCacheKeyFactory : IModelCacheKeyFactory
 {

@@ -45,10 +45,8 @@ public static class RaskDatabaseDbContextOptionsExtensions
         ArgumentNullException.ThrowIfNull(optionsBuilder);
         ArgumentNullException.ThrowIfNull(services);
 
-        // Which batteries are on rides on every context this builds, Rask's own or not, so they all keep sharing one
+        // Rask's app-model extension rides on every context this builds, Rask's own or not, so they all keep sharing one
         // set of EF Core's internal services: an extension only some of them carried would split it in two.
-        var tables = services.GetService<BatteryTablesExtension>()?.Tables ?? BatteryTables.All;
-
         // And what a RaskDbContext configures for itself, said here so its constructor and its OnConfiguring see the
         // same options: EF Core builds its internal services once for each when they differ.
         return Rask.Data.RaskDbContext.WithSharedWarnings((RaskDatabase.Provider(services.GetService<IConfiguration>()) switch
@@ -56,7 +54,7 @@ public static class RaskDatabaseDbContextOptionsExtensions
             RaskDatabaseProvider.Postgres => PostgresLoader.Use(optionsBuilder, services),
             RaskDatabaseProvider.SqlServer => optionsBuilder.UseRaskSqlServer(services),
             _ => optionsBuilder.UseRaskSqlite(services),
-        }).WithBatteryTables(tables));
+        }).WithRaskAppModel());
     }
 
     /// <summary>
