@@ -12,6 +12,8 @@ app's own database, with no broker or Redis.
   (`o.Run<T>().Every(1.Hour)`, `.Daily.At(3, 0)`, `.Weekly.On(DayOfWeek.Monday).At(9, 0)`) jobs — recurring
   runs are tracked in the DB, so a restart never double-runs them. Read the schedule back from
   `JobsOptions.RecurringJobs`.
+- **Pruning** declared on the aggregate: `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)` in its `Configure`
+  deletes the matching rows on that schedule, in batches, across every tenant.
 - **Metrics** on the `Rask.Jobs` meter: processed / failed / **dead-lettered** counters, a duration
   histogram, and pending / dead-letter gauges. `rask.jobs.deadletters` is the one to alert on.
 - A **source generator** registers every `IJob` type for reflection-free rehydration on the run path.

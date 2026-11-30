@@ -201,6 +201,21 @@ public sealed partial class QueuedFile : Aggregate<int>, IBelongsTo<Tenant>
 - Without the step the handler is not a job, and `b.Job<E>()` for an event the aggregate has no `On` for is
   [RASK189](diagnostics.md#rask189). The job runs as the tenant and user the event was raised for, as the handler would.
 
+### Pruning old rows
+
+An aggregate's `Configure` can also declare which of its rows go, and when — a recurring job without a job class:
+
+```csharp
+public static void Configure(EntityTypeBuilder<LoginSession> b) =>
+    b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0);
+```
+
+At boot every `b.Prune(…)` of the model is put on the recurring schedule as `Prune:{Aggregate}`, beside the
+`o.Run<T>()` ones — the same steps, the same `TimeZone`, the same row in `RecurringJobState`, the same line on the
+dashboard. Each run deletes the matching rows across every tenant, `batchSize` (1000) to a `DELETE`, re-reading
+`Clock.Now` in the predicate. What it deletes, what it refuses at boot (`ValidateDelete()`, `OnDelete()`, `LockedBy`, no
+schedule) and what it does to a soft-deleted aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
+
 ### Await a job's answer: `Jobs.Run`
 
 Some work belongs in a lane **and** has a caller waiting for it — an operator presses "send to pump" and wants to see

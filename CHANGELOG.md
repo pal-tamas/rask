@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`b.Prune(x => …)` — an aggregate's old rows deleted on a schedule, declared in its own `Configure`** (Laravel's
+  `Prunable`): `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)`, `b.Prune(f => f.Done && f.DoneAt < Clock.Now -
+  30.Days, batchSize: 500).Every(1.Hour)`. Rask.Jobs puts each on the recurring schedule at boot as `Prune:{Aggregate}`
+  (every `RecurringJob` step, `Clock.Zone`, listed on the dashboard), and each run deletes the matching rows through the
+  set write's `DELETE` — `batchSize` (1000) rows by key per statement and transaction, until a batch comes back short,
+  the data-changed notices after each commit — re-reading `Clock.Now` in the predicate every run. A prune runs across
+  every tenant and deletes for good: an `ISoftDeletes` aggregate's rows are removed, its predicate seeing the stamped
+  ones too. The boot refuses a prune with no schedule, one of an aggregate (or a child a cascade deletes) declaring
+  `ValidateDelete()`, `OnDelete()` or `LockedBy`, and one in an app without `AddRaskJobs<TContext>()`. The declaration
+  reaches the built model as a runtime annotation, never a migration's snapshot. `JobsOptions.Adopt` now keeps a
+  schedule's `RunOnFirstStart()`, which a battery-declared `c.Jobs.Run<T>()…RunOnFirstStart()` lost.
 - **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
   user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
   (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),

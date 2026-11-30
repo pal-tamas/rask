@@ -570,3 +570,5 @@ Rask.Background.UninterruptibleRun.Type.init -> void
 Rask.Background.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Timestamp? StartedAt) -> void
 static Rask.Background.UninterruptibleRun.operator !=(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool
 static Rask.Background.UninterruptibleRun.operator ==(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool
+Rask.Background.PruneBuilderExtensions
+static Rask.Background.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, bool>!>! which, int batchSize = 1000) -> Rask.Background.RecurringJob!

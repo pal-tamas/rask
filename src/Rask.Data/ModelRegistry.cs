@@ -137,6 +137,9 @@ public static class ModelRegistry
         configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
         configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
 
+        // A b.Prune(…) reaches the built model as a runtime annotation, and no migration's snapshot.
+        configurationBuilder.Conventions.Add(static _ => new PruneConvention());
+
         // A table that belongs to the app's tenant refers to its key, so a tenant with rows is not deleted.
         configurationBuilder.Conventions.Add(static _ => new TenantReferenceConvention());
 

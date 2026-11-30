@@ -11,7 +11,8 @@ namespace Rask.Data;
 /// <summary>
 /// Model metadata the context's provider would silently ignore — a
 /// <c>NoOverlap(…)</c> rule or a
-/// <see cref="FullTextSearchBuilderExtensions.HasFullTextSearch{TEntity}"/> index — reported at boot.
+/// <see cref="FullTextSearchBuilderExtensions.HasFullTextSearch{TEntity}"/> index — or that nothing in the app would act
+/// on — a <c>b.Prune(…)</c> with no job processor to run it — reported at boot.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -75,6 +76,16 @@ internal sealed class ProviderFeatureCheck<[DynamicallyAccessedMembers(DataTrimm
                 + "read the whole table. JSON indexes are SQLite-only for now: configure "
                 + $"{typeof(TContext).Name} with UseRaskSqlite(services) from Rask.SQLite.EntityFrameworkCore, or "
                 + "remove the declaration.");
+        }
+
+        // A prune is a recurring job: without Rask.Jobs' processor in the app, the rows it was declared to clear pile up.
+        if (scope.ServiceProvider.GetService<PruneRunner>() is null &&
+            BulkPrune.Declaring(db.Model).Select(static e => e.DisplayName()).Order(StringComparer.Ordinal).ToList() is { Count: > 0 } pruned)
+        {
+            throw new InvalidOperationException(
+                $"{Subject(pruned)} b.Prune(…), but nothing in this app runs it: a prune is a recurring job. Register the job "
+                + $"queue with services.AddRaskJobs<{typeof(TContext).Name}>() (a RaskApp has it while its Jobs battery is on), "
+                + "or remove the declaration.");
         }
 
         return Task.CompletedTask;
