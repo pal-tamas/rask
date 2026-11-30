@@ -42,8 +42,8 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Sc
 
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public ProductName Name { get; private set; } = null!;
-    public UnitPrice Price { get; private set; } = null!;
+    public ProductName Name { get; private set; }
+    public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
     private static Product Add(ProductName name, UnitPrice price) =>        // a factory: its entry is Product.Add(…)
@@ -199,9 +199,9 @@ public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
 
 public sealed class Delivery : Aggregate<Guid>, IHasForm
 {
-    public DriverName Driver { get; private set; } = null!;   // no made-up value: a new form starts it empty (RASK150)
-    public Litres Fuel { get; private set; } = null!;
-    public KmRange Km { get; private set; } = null!;
+    public DriverName Driver { get; private set; }   // no made-up value, no null!: a new form starts it empty (RASK150), Start sets it (RASK198)
+    public Litres Fuel { get; private set; }
+    public KmRange Km { get; private set; }
 
     public static Delivery Start(string driver) => new() { Driver = DriverName.Create(driver, nameof(Driver)), Fuel = Litres.Create(1), Km = KmRange.Create(0, 1) };
 
@@ -443,7 +443,7 @@ A table whose columns were already `StartKm` and `EndKm` — read by reports and
 the entity's `Configure`:
 
 ```csharp
-public KmRange Km { get; private set; } = null!;
+public KmRange Km { get; private set; }
 
 public static void Configure(EntityTypeBuilder<DeliveryNote> b) =>
     b.Columns(n => n.Km, "{Member}Km").Columns(n => n.Trip, "{Member}Date");   // StartKm, EndKm; StartDate, EndDate
@@ -1764,7 +1764,7 @@ public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLengt
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // no IHasForm, no IDeletable: operations only
 {
-    public OrderReference Reference { get; private set; } = null!;
+    public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
 
@@ -1839,8 +1839,8 @@ time of day and no zone. An aggregate, an entity, a value object, a domain event
 public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);
 public sealed partial record DueDay(DateOnly Value) : Day(Value);
 
-public FuelingMoment FueledAt { get; private set; } = null!;
-public DueDay Due { get; private set; } = null!;
+public FuelingMoment FueledAt { get; private set; }
+public DueDay Due { get; private set; }
 ```
 
 **A moment is UTC; local time is for people and devices only.** Compute with `.Utc` (`b.At.Utc - a.At.Utc`, `<`, `>`),
@@ -2507,7 +2507,7 @@ says only that it is required; a problem about the whole value (`Problem.Whole`)
 ```csharp
 // before                                               // after
 [Required(ErrorMessage = "A destination needs a name.")]
-public DestinationName Name { get; private set; }       public DestinationName Name { get; private set; } = null!;
+public DestinationName Name { get; private set; }       public DestinationName Name { get; private set; }   // its factory sets it (RASK198)
 ```
 
 - a **text** value object is asked about `""` when the field holds nothing, and `Text` answers that it is
@@ -2637,7 +2637,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
    public sealed partial class Order : Aggregate<OrderId>, IVersioned
    {
        public StockItemId Stock { get; private set; }
-       public Quantity Quantity { get; private set; } = null!;
+       public Quantity Quantity { get; private set; }
 
        public void Confirm() => Raise(new OrderPlaced(Id, Stock, Quantity));   // what happened, said once
    }

@@ -69,6 +69,16 @@ dotnet_diagnostic.RASK177.severity = warning
 # the move, and it is no migration.
 dotnet_diagnostic.RASK193.severity = error
 
+# A factory of an aggregate or an entity that leaves unset a non-nullable member only it can set (RASK198): CS8618 is
+# suppressed on that member (RASKSUP004), since EF Core fills it on a load, so a factory that forgets it makes one
+# holding null. A warning everywhere else; under <RaskStrict> an error.
+dotnet_diagnostic.RASK198.severity = error
+
+# A member started as '= null!' or '= default!' (RASK199): a value said to be there that is not. On an aggregate's or
+# an entity's member EF Core materializes and the factories set, it says nothing (RASKSUP004, RASK198). A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix deletes it, Fix all included.
+dotnet_diagnostic.RASK199.severity = error
+
 # Children declared the older way (RASK201): public HasMany<X> Xs { get; } = new(); where public partial HasMany<X> Xs
 # { get; } says the same and Rask writes the = new(). A suggestion everywhere else; under <RaskStrict> an error — the
 # quick-fix (Fix all) makes the move, and it is no migration.

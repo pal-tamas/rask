@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK197, RASK201, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK199, RASK201, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -36,7 +36,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
-| **RASK150** | starts the required value object as `= null!` instead of a made-up value |
+| **RASK150** | takes the made-up value off the required value object: no initializer on a private or init setter (RASKSUP004 answers CS8618), `= null!` on a public one |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
@@ -45,6 +45,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public partial HasMany<Pistol> Pistols { get; }`, the class made `partial`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK194** | makes the class around a `partial` `BelongsTo` or `HasMany` — and every type it is nested in — `partial` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
+| **RASK199** | deletes the `= null!` (or `= default!`) a member of an aggregate or an entity needs no more: `public ChipValidity Valid { get; private set; } = null!;` → `public ChipValidity Valid { get; private set; }` (Fix all supported) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` → `public partial HasMany<Chip> Chips { get; }`, the class made `partial` (Fix all supported) |
 
@@ -207,6 +208,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's id held by hand |
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
+| [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
+| [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` started by hand |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
@@ -2079,7 +2082,7 @@ public sealed class Money                       // ✗ RASK105: compares by refe
 
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
-    public Money Total { get; private set; } = null!;
+    public Money Total { get; private set; }
 }
 ```
 
@@ -3219,7 +3222,7 @@ the build: moving a model onto value objects is done one aggregate at a time.
 public sealed class Delivery : Aggregate<Guid>
 {
     public string Driver { get; private set; } = "";               // ℹ RASK130
-    public DriverName Mate { get; private set; } = null!;          // ✓ — public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
+    public DriverName Mate { get; private set; }          // ✓ — public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
 }
 ```
 
@@ -3235,7 +3238,7 @@ off the property:
 static void Rules(InlineValidator<Supplier> rules) => rules.RuleFor(s => s.Code).NotEmpty().Length(3).Matches("^[A-Z]+$");
 
 // after
-public SupplierName Name { get; private set; } = null!;
+public SupplierName Name { get; private set; }
 public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200, Required: false);
 // …and for Code: Text(Value, MaxLength: 3, MinLength: 3), the rule left as RuleFor(s => s.Code).Matches("^[A-Z]+$")
 ```
@@ -3471,7 +3474,7 @@ EF Core honours the attribute and keys the table on the marked member too.
 ```csharp
 public sealed class Order : Aggregate<Guid>
 {
-    [Key] public OrderNumber Number { get; private set; } = null!;   // ℹ RASK143
+    [Key] public OrderNumber Number { get; private set; }   // ℹ RASK143
 }
 ```
 
@@ -3611,7 +3614,7 @@ member are then the compiler's to name:
 public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);
 public sealed partial record DeliveryDueDate(DateOnly Value) : Day(Value);
 
-public DeliveryFueledAt FueledAt { get; private set; } = null!;
+public DeliveryFueledAt FueledAt { get; private set; }
 public DeliveryDueDate? DueDate { get; private set; }
 ```
 
@@ -3686,7 +3689,7 @@ A non-nullable value-object property of an aggregate or an entity — declared f
 an initializer that makes a value. The initializer is what every new row holds before anything sets it, so it is
 what a new form over the generated model starts from (the field already says `Unknown`), and what the save's rules
 are asked about when a path forgets to set it: a made-up value passing as a real one. A nullable property, a
-get-only one (a constant of the type), one initialized with `null!`, and any type that is not an entity are left
+get-only one (a constant of the type), one with no initializer or `null!`, and any type that is not an entity are left
 alone.
 
 ```csharp
@@ -3694,15 +3697,17 @@ public sealed class Delivery : Aggregate<Guid>, IHasForm
 {
     public DriverName Driver { get; private set; } = DriverName.Create("Unknown");   // ⚠ RASK150
     public DriverName? Mate { get; private set; }                                     // ✓ optional
-    public Litres Fuel { get; private set; } = null!;                                 // ✓ no value until one is given
+    public Litres Fuel { get; private set; }                                          // ✓ no value until its factory gives one
 }
 ```
 
 > 'Driver' on 'Delivery' starts as a made-up 'DriverName': a new form shows it and the rules are asked about it —
-> initialize it with 'null!' and set it in the factory
+> leave it without an initializer and set it in the factory
 
-**Fix:** initialize it with `null!` and set it where the aggregate is made (its factory, or the generated
-`Delivery.Create(model)`); the form then starts the field empty, and required. The quick-fix writes the `null!`.
+**Fix:** take the initializer off and set it where the aggregate is made (its factory, or the generated
+`Delivery.Create(model)`); the form then starts the field empty, and required. No `= null!` is needed: on a private or
+init setter Rask suppresses CS8618 (RASKSUP004, EF Core fills the member on a load) and [RASK198](#rask198) checks every
+factory sets it. The quick-fix deletes the initializer, or writes `= null!` on a public setter.
 A placeholder that stands for "none" — `Opening Start = Opening.None` over `Opening(DateTime? Date, decimal? Quantity)`
 — is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
 loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
@@ -4460,6 +4465,56 @@ b.HasIndex(u => u.Username).IsUnique("This name is taken.")
 
 An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
 an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.
+
+## RASK198
+
+**A factory leaves a member unset** · Warning (Error under `<RaskStrict>`)
+
+A non-nullable member of an aggregate or an entity with a `private` or `init` setter and no initializer has its value
+from two places only: EF Core, when a row is loaded, and the type's factories, when one is made. Rask suppresses CS8618
+on it (**RASKSUP004**), so the compiler no longer asks — and this rule checks the second place instead: every static
+method of the type that answers the type and makes one with an object initializer (`new() { … }`, `new Chip { … }`)
+sets every such member, in the initializer, as `chip.Member = …` on the local it is held in before the return, or in a
+method of the type called on that local.
+
+```csharp
+public sealed class Chip : Aggregate<ChipId>
+{
+    public ChipCode Code { get; private set; }
+    public ChipValidity Valid { get; private set; }
+
+    public static Chip For(ChipCode code) => new() { Code = code };   // ⚠ RASK198
+}
+```
+
+> Chip.For leaves Valid unset
+
+**Fix:** set it where the aggregate is made: `new() { Code = code, Valid = ChipValidity.Create(from, to) }`. An
+optional member is declared nullable (`ChipValidity?`), which no factory has to set.
+
+The rule stays silent rather than guess: a factory whose new instance is handed to another method, that makes two, that
+returns something else, or that calls a constructor taking arguments is not read. A navigation (another aggregate or
+entity, or a collection of them), a `[NotMapped]` member, a computed or `required` one and generated code are not
+looked at.
+
+## RASK199
+
+**A member starts as `null!`** · Warning (Error under `<RaskStrict>`)
+
+`= null!` (or `= default!`) says a value is there when it is not. On a non-nullable member of an aggregate or an
+entity with a `private` or `init` setter it says nothing at all any more: EF Core fills it on a load, Rask suppresses
+CS8618 on it (RASKSUP004), and [RASK198](#rask198) checks every factory sets it.
+
+```csharp
+public sealed class Chip : Aggregate<ChipId>
+{
+    public ChipValidity Valid { get; private set; } = null!;   // ⚠ RASK199
+}
+```
+
+> 'Valid' on 'Chip' needs no '= null!': EF Core loads it and every factory sets it (RASK198) — remove it
+
+**Fix:** delete it (**quick-fix available**, Fix all included): `public ChipValidity Valid { get; private set; }`.
 
 ## RASK201
 

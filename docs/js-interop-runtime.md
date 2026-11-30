@@ -125,8 +125,9 @@ These are one-shot request/response calls. A *subscription* — `ISignaling`, `I
 Open it from a lifecycle hook and dispose of it on unmount. See
 [the push pattern](browser-apis.md#subscriptions--the-push-pattern).
 
-This is the rule for the whole surface: **shared APIs live in `Rask.Core.Browser`; APIs that can't
-work on Server live in `Rask.Wasm.Browser`** (the home for upcoming PWA-only APIs too).
+This is the rule for the whole surface: **the typed wrappers live in `Rask.Core.Browser` and work on both hosts; a
+browser call that can't work on Server is a `Rask.Web` member generated into `Rask.Wasm` alone**, so a server app
+does not compile it.
 
 Under the hood: the wrappers' helpers (and `__raskEl`) live in `src/Rask.Core/Resources/rask-api.ts` and are
 imported by both client runtimes at build time, so the two transports never drift. The types they deserialize are

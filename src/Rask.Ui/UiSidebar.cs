@@ -95,7 +95,7 @@ public sealed partial class UiSidebar : Component
             // A click anywhere on the rail widens it again, as in Flux: a label for the same checkbox, under
             // everything else in the sidebar.
             rails
-                ? RaskMarkup.Label
+                ? Markup.Label
                     .For(UiSidebarState.Rail)
                     .Class("absolute inset-0 -z-10 hidden cursor-e-resize sidebar-rail:block")
                     .Attributes(("data-ui-mechanism", ""), ("aria-hidden", "true"))
@@ -110,7 +110,7 @@ public sealed partial class UiSidebar : Component
 
         return
         [
-            RaskMarkup.Label
+            Markup.Label
                 .For(UiSidebarState.Open)
                 .Class("fixed inset-0 z-20 cursor-auto bg-black/10")
                 .Attributes(("data-ui-sidebar-backdrop", "")),

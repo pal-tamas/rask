@@ -13,8 +13,8 @@ public sealed partial record UnitPrice(decimal Value)
 public sealed partial class Product
     : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public ProductName Name { get; private set; } = null!;
-    public UnitPrice Price { get; private set; } = null!;
+    public ProductName Name { get; private set; }
+    public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
     // A factory: Product.Add(…) saves what it makes.

@@ -41,9 +41,9 @@ public enum OrderStatus
 
 public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public CustomerEmail Customer { get; private set; } = null!;
+    public CustomerEmail Customer { get; private set; }
 
-    public ShippingAddress ShipTo { get; private set; } = null!;
+    public ShippingAddress ShipTo { get; private set; }
 
     public GiftNote? Gift { get; private set; }
 
@@ -108,7 +108,7 @@ public sealed class OrderLine : Entity<OrderLineId>
 {
     public ProductId Product { get; private set; }
 
-    public Quantity Quantity { get; private set; } = null!;
+    public Quantity Quantity { get; private set; }
 
     internal static OrderLine For(OrderLineSpec spec)
     {
@@ -311,11 +311,11 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public ProductName Name { get; private set; } = null!;
+    public ProductName Name { get; private set; }
 
-    public UnitPrice Price { get; private set; } = null!;
+    public UnitPrice Price { get; private set; }
 
-    public StockLevel Stock { get; private set; } = null!;
+    public StockLevel Stock { get; private set; }
 
     public bool Discontinued { get; private set; }
 

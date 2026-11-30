@@ -98,9 +98,9 @@ public sealed partial class UiFileUpload : Component, IUiFormControl
     {
         var field = UiWithField.For(this, Label, Description, error: Error);
 
-        // RaskMarkup.Label, qualified: this type's Label property hides the chain entry of the same name.
+        // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
         return field.Wrap(
-            RaskMarkup.Label
+            Markup.Label
                 .Class(Root, Class)
                 .Data(Disabled == true ? Marker.With(null) : Droppable)[
                 Input
