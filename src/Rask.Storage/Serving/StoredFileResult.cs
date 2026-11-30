@@ -55,7 +55,7 @@ internal sealed partial class StoredFileResult(Guid id, StoredFileAccess access)
             stream,
             ContentTypePolicy.ServedType(file.ContentType),
             fileDownloadName: null,
-            lastModified: Stamps.CreatedOf(file),
+            lastModified: file.CreatedAt.Utc,
             entityTag: new EntityTagHeaderValue("\"" + file.Sha256 + "\""),
             enableRangeProcessing: true);
 
