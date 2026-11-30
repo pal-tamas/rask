@@ -714,3 +714,6 @@ static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string
 static Rask.Data.GeneratedOperations.CreatedBy<TAggregate>(string! roles) -> void
 static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
+Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
+Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
+Rask.Data.Aggregate<TId>.IsNew.get -> bool

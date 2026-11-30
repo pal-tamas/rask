@@ -30,6 +30,18 @@ public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned, IDeleta
     }
 }
 
+// A tun: a firkin with no rule of its own, so a set statement may change it (UpdateWhere refuses a ruled aggregate).
+public sealed class Tun : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
+{
+    private Tun() { } // EF materialization
+
+    public string Shelf { get; private set; } = "";
+
+    public int Units { get; private set; }
+
+    public static Tun On(string shelf, int units) => new() { Shelf = shelf, Units = units };
+}
+
 // A slip filed into a ledger period: a closed period keeps its slips, whatever writes them.
 public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
 {

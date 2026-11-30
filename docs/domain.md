@@ -1561,16 +1561,25 @@ step and the save in one call, called by the type's name — and **several steps
 ### Where each rule lives
 
 Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
+The line between the homes is one principle: **every business rule lives in the aggregate's code** — its value
+objects, its steps, its `Validate()` and `ValidateDelete()` — and **`Configure` holds only what the store enforces**:
+uniqueness, existence, references, the column's shape, and the one cross-aggregate lock read under the save's own
+transaction, [`LockedBy`](#a-row-closed-by-its-parent-lockedby), which is of the same family as a unique index (the
+store answers it, with no race). A rule that depends on another aggregate's business state — a filed return holding
+its transactions — is not a lock declared in `Configure` but state the held aggregate carries:
+[`HeldBy`](#a-row-held-by-another-aggregate-heldby), set by its own step and asked by its own rules.
 
 | The rule | Where it is written | When it is asked | Where its refusal lands |
 |---|---|---|---|
 | A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
-| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)) | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
+| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)); `IsNew` and `IsChanged(…)` tell it what the save writes | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
 | Whether it may go | its `ValidateDelete()` | by every delete, and an editor's Delete before it asks | the whole form |
+| Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Validate()` / `ValidateDelete()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
 | What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
 | What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
+| Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
 ### An operation, run as one write
 
@@ -1807,6 +1816,21 @@ A deleted aggregate is asked its `ValidateDelete()` instead. Both are plain meth
 with no parameters returning `IEnumerable<Problem>`, or `IAsyncEnumerable<Problem>` when it reads something. Private
 is fine, and the aggregate needs no `partial`.
 
+**What the save writes, asked from inside.** A rule that depends on the write — not on the state alone — asks the
+aggregate's own protected members, which answer only while the save asks its rules (anywhere else they throw):
+
+| Asked inside `Validate()` / `ValidateDelete()` | True when |
+|---|---|
+| `IsNew` | the save inserts the aggregate |
+| `IsChanged()` | the save changes anything of it — a new aggregate changes everything, a deleted one nothing |
+| `IsChanged(() => Quantity)`, `IsChanged(() => Quantity, () => Lines)` | the save changes one of those members |
+| `IsChanged(except: () => HeldBy)` | the save changes a member other than those |
+
+A member is the aggregate's own, written as `() => Member` (as `Refuse.When(…, () => Title, …)` names one): a column,
+a `BelongsTo` (`HeldBy`, not its column `HeldById`), a value object (`() => Total.Amount` asks about `Total`), or a
+collection of children, changed when a row of it is added, changed or removed. A value set back to what was read is
+no change; the key, `Version`, the stamps and the tenant are the save's own bookkeeping, never one.
+
 What they refuse is ONE `RaskValidationException`, with every failure under the field the generated model names —
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
@@ -1873,6 +1897,54 @@ public static void Configure(EntityTypeBuilder<Transaction> b) =>
   and its `Row`, as the save would write it.
 - **`Including(p => p.Navigation)`** loads that navigation of each locked parent before the message reads it; without
   it the parent comes back as its own columns only.
+
+### A row held by another aggregate: `HeldBy`
+
+A transaction a filed gas-refund return claims stays as it was filed — but "filed" is the **return's** business state,
+not the database's. So the held aggregate carries it as state of its own, changed only by its own steps, and its own
+rules hold to it:
+
+```csharp
+public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, IDeletable
+{
+    public decimal Litres { get; private set; }
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    public void Correct(decimal litres) => Litres = litres;
+    public void HoldFor(GasReturnId filed) => HeldBy = filed;  // its own steps — and the only ones that touch HeldBy
+    public void Release() => HeldBy = null;
+
+    IEnumerable<Problem> Validate()
+    {
+        if (HeldBy is not null && IsChanged(except: () => HeldBy))
+            yield return Problem.Whole("A filed return holds it: it cannot change.");
+    }
+
+    IEnumerable<Problem> ValidateDelete()
+    {
+        if (HeldBy is not null) yield return Problem.Whole("A filed return holds it: it cannot be deleted.");
+    }
+
+    // The return's step raises ReturnFiled; the transactions take hold in their own steps — another aggregate's
+    // step, then its event, then this aggregate's own step, in a handler on the aggregate it changes.
+    static Task On(ReturnFiled e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.HoldFor(e.Return));
+
+    static Task On(ReturnWithdrawn e) => Transaction.UpdateEach(t => t.HeldBy == e.Return, t => t.Release());
+}
+```
+
+- **Every write holds to it**, whoever makes it — a page, a loader, a job: `Validate()` refuses any change but
+  `HoldFor`/`Release` themselves while the row is held, `ValidateDelete()` refuses the delete, and a change through a
+  child (`IsChanged` counts `Lines`) is a change too.
+- **A set write cannot skip it**: `X.UpdateWhere` on an aggregate that declares `Validate()`, and `X.DeleteWhere` on
+  one that declares `ValidateDelete()`, are refused and name the path that asks — `UpdateEach`, `Delete(id)`
+  ([writes over many rows](data-writes.md#writes-over-many-rows)).
+- **It reads as the domain says it**: `HeldBy` is a column a page can show and a query can filter
+  (`Transaction.Where(t => t.HeldBy == null)`), with no join through the other aggregate's tables.
+- **When to choose [`LockedBy`](#a-row-closed-by-its-parent-lockedby) instead**: the row's parent already says it
+  (`Period.Closed`) and the lock must be read in the save's own transaction — a close racing a write. `LockedBy` is the
+  parent shortcut the store enforces, `HeldBy` the general pattern: another aggregate's step, its event, this
+  aggregate's own step.
 
 ### Behaviour-rich aggregates
 
