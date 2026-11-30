@@ -8,6 +8,11 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`Ui.EditorDialogHeading[text]` — the heading a form draws inside `Ui.EditorDialog`, and the dialog's accessible name.**
+  The dialog's own `.Heading(…)` now draws through it, so the classes (`Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")`,
+  `.Class(…)` joining them) live once; inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`
+  and the dialog's `aria-labelledby` names it — before, no editor dialog had an accessible name. No text draws nothing.
+  An app's own copy (TA's `EditorHeading.Of`, Eszaf's `EditorDialog.Heading`) can go.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
