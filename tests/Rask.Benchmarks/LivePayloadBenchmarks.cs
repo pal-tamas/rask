@@ -11,7 +11,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class LivePayloadBenchmarks
 {
-    private string _html = null!;
+    private string _html;
 
     [GlobalSetup]
     public void Setup()

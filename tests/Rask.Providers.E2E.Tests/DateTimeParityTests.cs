@@ -24,7 +24,7 @@ public sealed class FueledRow
 
     public string Code { get; set; } = "";
 
-    public ParityFueled Fueled { get; set; } = null!;
+    public ParityFueled Fueled { get; set; }
 }
 
 /// <summary>A date and time and a moment with its offset, as EF Core maps them on each provider.</summary>

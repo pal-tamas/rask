@@ -13,7 +13,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class CachedFragmentBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private IServiceProvider _services = null!;
+    private IServiceProvider _services;
 
     [Params(50, 500)]
     public int Rows { get; set; }

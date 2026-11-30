@@ -18,8 +18,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class SqliteWriteContentionBenchmarks
 {
-    private string _dbPath = null!;
-    private string _connectionString = null!;
+    private string _dbPath;
+    private string _connectionString;
     private readonly SqliteBusyRetryOptions _retry = new();
 
     [Params(1, 8, 32)]

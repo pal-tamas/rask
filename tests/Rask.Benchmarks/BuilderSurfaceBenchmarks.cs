@@ -34,7 +34,7 @@ public partial class BuilderSurfaceBenchmarks
 {
     private const int Rows = 50;
 
-    private BuilderRowsHost _entry = null!;
+    private BuilderRowsHost _entry;
 
     [GlobalSetup]
     public void Setup()

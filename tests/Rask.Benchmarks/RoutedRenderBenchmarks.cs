@@ -31,8 +31,8 @@ public partial class RoutedRenderBenchmarks
         new Route(typeof(LayoutPage), "/app", [new Route(typeof(ListPage), "list")])
     ];
 
-    private RouterHost _host = null!;
-    private IServiceProvider _services = null!;
+    private RouterHost _host;
+    private IServiceProvider _services;
 
     [GlobalSetup]
     public void Setup()

@@ -14,11 +14,11 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class AccessibilityAttributesBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private Component _large = null!;
-    private Component _medium = null!;
-    private Component _small = null!;
-    private Component _typedLarge = null!;
-    private Component _typedSmall = null!;
+    private Component _large;
+    private Component _medium;
+    private Component _small;
+    private Component _typedLarge;
+    private Component _typedSmall;
 
     [GlobalSetup]
     public void Setup()

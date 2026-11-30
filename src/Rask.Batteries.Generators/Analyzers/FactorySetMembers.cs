@@ -10,40 +10,49 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The members of an aggregate or an entity that hold a value without an initializer: EF Core materializes them,
-///     and the type's factories set them. What RASKSUP004 spares CS8618 on, what RASK198 checks every factory sets, and
-///     what RASK199 says needs no <c>= null!</c>.
+///     The members of a Rask domain type that hold a value without an initializer: EF Core materializes them, and the
+///     type's factories set them. What RASKSUP004 spares CS8618 on, what RASK198 checks every factory sets, and what
+///     RASK199 says needs no <c>= null!</c>.
 /// </summary>
 /// <remarks>
-///     A non-nullable, reference-typed, instance auto-property declared on the type itself, whose setter is
-///     <c>private</c> or <c>init</c> (nothing outside the type can leave it unset, then), that is not <c>required</c>
-///     (the compiler checks that one already), not <c>partial</c> (a generated half owns it) and not <c>[NotMapped]</c>
-///     (EF Core never fills it).
+///     <para>
+///         The domain types (<see cref="Holders" />) are the aggregates and the entities, and the value objects that are
+///         classes: one derived from <c>Rask.Data.ValueObject</c>, and a plain class an entity holds as a complex type.
+///         A record needs nothing — its positional constructor sets every member.
+///     </para>
+///     <para>
+///         The member is a non-nullable, reference-typed, instance auto-property declared on the type itself, whose
+///         setter is <c>private</c> or <c>init</c> (nothing outside the type can leave it unset, then), that is not
+///         <c>required</c> (the compiler checks that one already), not <c>partial</c> (a generated half owns it) and not
+///         <c>[NotMapped]</c> (EF Core never fills it).
+///     </para>
 /// </remarks>
 internal static class FactorySetMembers
 {
     private const string NotMapped = "NotMappedAttribute";
     private const string NotMappedNamespace = "System.ComponentModel.DataAnnotations.Schema";
 
-    /// <summary>Whether <paramref name="type" /> is one whose members EF Core materializes and its factories set.</summary>
-    public static bool IsHolder(INamedTypeSymbol type) => type is { TypeKind: TypeKind.Class } && AggregateShape.IsEntity(type);
-
     /// <summary>Whether <paramref name="property" /> is one of them, its initializer aside.</summary>
-    public static bool IsMember(IPropertySymbol property, CancellationToken cancellationToken) =>
+    /// <remarks>
+    ///     A property typed as one of Rask's value records is one on any class, whatever its setter: a form over a model
+    ///     of the app's own starts it empty and refuses to submit it unset (forms-validation.md), so it is never null
+    ///     where it is read — and making it <c>required</c> or nullable would break the <c>new()</c> the form makes, or
+    ///     make the field optional.
+    /// </remarks>
+    public static bool IsMember(IPropertySymbol property, Holders holders, CancellationToken cancellationToken) =>
         property is { IsStatic: false, IsRequired: false, IsAbstract: false, IsIndexer: false, SetMethod: { } setter } &&
-        (setter.IsInitOnly || setter.DeclaredAccessibility == Accessibility.Private) &&
         property.Type is { IsReferenceType: true } and not ITypeParameterSymbol &&
         property.NullableAnnotation == NullableAnnotation.NotAnnotated &&
-        IsHolder(property.ContainingType) &&
+        (IsFormField(property) || ((setter.IsInitOnly || setter.DeclaredAccessibility == Accessibility.Private) && holders.Contains(property.ContainingType))) &&
         !property.GetAttributes().Any(static a => a.AttributeClass is { Name: NotMapped } attribute &&
                                                   string.Equals(attribute.ContainingNamespace?.ToDisplayString(), NotMappedNamespace, StringComparison.Ordinal)) &&
         Declaration(property, cancellationToken) is { } declaration && IsAuto(declaration);
 
     /// <summary>The members of <paramref name="type" /> that start without a value: no initializer, so a factory sets them.</summary>
-    public static IEnumerable<IPropertySymbol> Unset(INamedTypeSymbol type, CancellationToken cancellationToken) =>
+    public static IEnumerable<IPropertySymbol> Unset(INamedTypeSymbol type, Holders holders, CancellationToken cancellationToken) =>
         type.GetMembers()
             .OfType<IPropertySymbol>()
-            .Where(p => IsMember(p, cancellationToken) && Declaration(p, cancellationToken) is { Initializer: null });
+            .Where(p => IsMember(p, holders, cancellationToken) && Declaration(p, cancellationToken) is { Initializer: null });
 
     /// <summary>
     ///     Whether <paramref name="property" /> holds another aggregate or entity, or a collection of them: a navigation
@@ -63,6 +72,10 @@ internal static class FactorySetMembers
     public static bool IsNullForgiven(ExpressionSyntax value) =>
         value is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } forgiven &&
         forgiven.Operand.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression;
+
+    // A Rask value record, which a form holds required and starts empty.
+    private static bool IsFormField(IPropertySymbol property) =>
+        property.Type is INamedTypeSymbol type && AggregateShape.IsValueRecord(type);
 
     // `{ get; private set; }`: no body, no arrow, nothing generated behind it.
     private static bool IsAuto(PropertyDeclarationSyntax declaration) =>

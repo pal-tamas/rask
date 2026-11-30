@@ -12,7 +12,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class KeyedRowScopeBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private KeyedRowScopePage _page = null!;
+    private KeyedRowScopePage _page;
 
     [GlobalSetup]
     public void Setup()
