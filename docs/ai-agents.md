@@ -47,7 +47,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
-  `Test.Concurrently`, `Test.Make<T>()` ([testing the domain](testing.md#testing-the-domain)).
+  `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
 
 ## The current tenant and user
 

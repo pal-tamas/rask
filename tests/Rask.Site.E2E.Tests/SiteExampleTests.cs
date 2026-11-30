@@ -114,6 +114,8 @@ public sealed partial class SiteExampleTests
             await Expect(page.Locator(".hero-grid pre")).Not.ToContainTextAsync(": Aggregate<");
             await page.Locator(".hero-code-tab", new PageLocatorOptions { HasTextString = "ProductTests.cs" }).ClickAsync();
             await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("await using var db = await TestDatabase.Start();");
+            // The test makes its data as the app does, through the aggregate's own entry, the values written out.
+            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Product.Add(ProductName.Create(\"Tea\"),");
 
             // The install tabs are Rask state too — switching re-renders the selected terminal.
             // Both terminals must lead with the one-line installer: the tabs pick a TEMPLATE, not an

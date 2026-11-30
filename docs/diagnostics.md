@@ -2193,7 +2193,7 @@ var order = Order.Place("A-1");                // ✓ then: await order.Save();
 The message names the static factories the call site can reach — every static method of the type that returns it,
 or a `Task` or `ValueTask` of it, the generated `Create` included — or, with none, says one belongs on the type.
 Inside the type every `new` is allowed: its members, its other `partial` parts, the types nested in it. Tests are
-analyzed too: a test makes an aggregate through its factory, or with `Test.Make<Order>()`, which calls it.
+analyzed too: a test makes an aggregate through its factory, as the app does.
 The empty private constructor that used to say this is [RASK149](#rask149)'s, and can go.
 
 Generated code is not analyzed — the generated writes start from `new Order()` on purpose — and EF Core builds a

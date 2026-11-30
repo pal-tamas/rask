@@ -86,7 +86,7 @@ And a test proves the rule on SQLite in memory, a database of its own:
 public async Task A_discontinued_product_keeps_its_price()
 {
     await using var database = await TestDatabase.Start();
-    var id = await Product.Create(Test.Make<ProductName>(), UnitPrice.Create(9.90m));
+    var id = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));
     var product = (await Product.Find(id))!;
     product.Discontinue();
     await product.Save();
@@ -352,8 +352,7 @@ any rule of its own in `Rules()`. It is one column of the enum's own type — EF
 `HasConversion` the app gives the enum — the generated model carries `Fuel? Fuel`, and a control bound to it is
 offered the enum's members, labelled by their `[Display(Name)]`, as for a bare enum.
 
-**A test that needs a valid one and does not care which** asks `Test.Make<Vin>()` (Rask.Testing): it reads the rules
-the record hands its base and makes one through `Create` — see [testing](testing.md#a-valid-value-object-testmake).
+**A test makes one as the app does**: `Vin.Create("WVWZZZ1JZXW000001")` — see [testing](testing.md#test-data-written-out-through-the-apps-own-entries).
 
 **A `Moment` is an instant, and always UTC — in storage and in code.** `.Utc` is the one value it holds (a
 `DateTimeOffset` at offset 0 — what every database keeps, and what two moments are equal, ordered and subtracted by);
@@ -2921,9 +2920,9 @@ An operation's rule is asked of the aggregate itself — found, and its method c
 public async Task An_unpaid_order_does_not_ship()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var order = (await Order.Find(await Order.Place(Test.Make<OrderReference>())))!;
+    var order = (await Order.Find(await Order.Place(OrderReference.Create("PO-1"))))!;
 
-    Test.Refuses(() => order.Ship(Test.Make<TrackingNumber>())).Whole();
+    Test.Refuses(() => order.Ship(TrackingNumber.Create("1Z999"))).Whole();
 }
 ```
 
@@ -2964,14 +2963,11 @@ public async Task Two_edits_from_one_version_keep_one()
   the app writes is neutral ([code written for one database](data.md#code-written-for-one-database)), and Rask's own
   conformance suite proves each of those behaves the same on SQLite, SQL Server and PostgreSQL
   ([the conformance suite](data.md#the-conformance-suite)). An app's tests need no SQL Server of their own.
-- **`Test.Make<T>()`** hands back a value object its rules accept, so a test that does not
-  care about a value never writes a literal a tightened rule would one day refuse.
 - **`Events.Fake()`** records what a save published; **`Test.Concurrently`** proves exactly one of two writers wins —
   a version check, a unique index, a `LockRead.ForUpdate` lock or a `Db.Lock`.
 
-A test that needs an aggregate to work on and does not care which asks `await Test.Make<Order>()`
-(`Rask.Testing.Data`): it is made through the aggregate's own factory, what it refers to is made and stored first, and
-it is saved with its rules asked ([testing](testing.md#a-stored-aggregate-its-rules-accept-await-testmakesupply)).
+A test makes its data as the app does — through the aggregate's generated entries, the values written out
+([testing](testing.md#test-data-written-out-through-the-apps-own-entries)).
 
 [Testing the domain](testing.md#testing-the-domain) has all of it — fixtures shared by a class, what a save runs, the
 fake clock, a signed-in user.

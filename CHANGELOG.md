@@ -8,6 +8,15 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: `Test.Make<T>()` is retired, in both forms — a test makes its data the way the app does.** The
+  value-object sampler (`Test.Make<Vin>()`, Rask.Testing) and the stored-aggregate maker (`await Test.Make<Supply>(o =>
+  o.Use(acme).With("parts", parts))`, `MakeOptions`, Rask.Testing.Data) are gone: there is one way to make data, the
+  app's own — the aggregate's generated entries and the value objects' `Create`, the values written out — so a test
+  runs into exactly the rules a page does. Rask.Testing.Data keeps `Test.SignIn`, `database.Arrange` and
+  `database.ArrangeGone`. **Migration:** replace `Test.Make<Vin>()` with `Vin.Create("…")`, and
+  `await Test.Make<Supply>(…)` with `await Supply.Create(…)` (then `Supply.Find(id)` for the aggregate), making what it
+  refers to first the same way; data many tests share goes in a helper of the test project's own that calls the same
+  entries.
 - **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
   (`await Supply.Distribute(id, version, …)`, `SupplyId id = await Supply.Create(…)`, `Supply.MayX`, the hidden
   `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets

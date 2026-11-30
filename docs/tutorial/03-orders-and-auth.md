@@ -411,7 +411,7 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Test.Refuses(
@@ -433,7 +433,7 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         await Test.FormShows(
@@ -449,7 +449,7 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
 
         var refusal = await Test.Concurrently(
             () => Product.Update(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
@@ -462,22 +462,35 @@ public sealed class ProductTests
     public async Task A_shopper_may_not_change_a_product()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        Product product;
+        using (Signed.As("admin"))
+        {
+            product = await Anvil();
+        }
+
         using var shopper = Signed.As("shopper");
 
         await Assert.ThrowsAsync<ForbiddenException>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
     }
+
+    // An anvil, made as the app makes one: through its generated entry, the values written out.
+    private static async Task<Product> Anvil()
+    {
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        return (await Product.Find(id))!;
+    }
 }
 ```
 
-`Test.Make<Product>()` builds through the private factory, not its entry, so it asks no role: test data is never held
-up by the rule under test.
+The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
+an admin first, then signs in as the shopper whose change is refused.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
 ```csharp
 using Shop.Features.Orders;
+using Shop.Features.Products;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -489,7 +502,8 @@ public sealed class OrderTests
         await using var database = await TestDatabase.Start();
 
         var refusal = await Test.Refuses(
-            () => Order.Place(Test.Make<CustomerEmail>(), Test.Make<ShippingAddress>(), null, []));
+            () => Order.Place(
+                CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
 
         refusal.Only("Lines");
     }
@@ -498,7 +512,7 @@ public sealed class OrderTests
     public async Task A_shipped_order_is_not_deleted()
     {
         await using var database = await TestDatabase.Start();
-        var order = await Test.Make<Order>();
+        var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
         var refusal = await Test.Refuses(() => Order.Delete(order.Id, order.Version + 1));
@@ -513,13 +527,27 @@ public sealed class OrderTests
     [Fact]
     public Task A_short_post_code_is_refused_on_the_form() =>
         Test.FormShows<OrderPlaceInput>(m => m.ShipTo.PostCode, "1", "A post code is 3 to 10 characters.");
+
+    // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
+    private static async Task<Order> Placed()
+    {
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        }
+
+        var id = await Order.Place(
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+        return (await Order.Find(id))!;
+    }
 }
 ```
 
-`Test.Make<Order>()` made an order whose one line names a product — and made and stored that product first, because
-the spec asks for a `ProductId`. `Test.Make<CustomerEmail>()` and `Test.Make<ShippingAddress>()` are values their rules
-accept, and `m.Lines[0].Quantity` adds the row the form does not have yet
-([a stored aggregate its rules accept](../testing.md#a-stored-aggregate-its-rules-accept-await-testmakesupply)).
+`Placed()` makes what an order needs the way the app does — the product first, through `Product.Create` as an admin,
+then the order through `Order.Place` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
+does not have yet ([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)).
 
 ## Verify
 

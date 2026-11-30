@@ -2,7 +2,7 @@ namespace Rask.Values;
 
 /// <summary>
 ///     Reads the rules a value object hands its base, by making one while a read is open: the base notes what it was
-///     given and checks nothing, so a sample that satisfies the rules can be built from them (<c>Test.Make&lt;T&gt;()</c>).
+///     given and checks nothing, so what is made from them can follow them (a kit control reads a value object's bounds this way).
 /// </summary>
 /// <remarks>Per thread: a constructor runs on the thread that calls it, and a read never awaits.</remarks>
 internal static class DeclaredRules

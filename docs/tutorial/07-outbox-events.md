@@ -251,20 +251,25 @@ public sealed class OrderPlacedTests
     {
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
-        var anvil = await Test.Make<Product>(o => o.With("stock", StockLevel.Create(5)));
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5));
+        }
 
         var order = await Order.Place(
-            Test.Make<CustomerEmail>(), Test.Make<ShippingAddress>(), null,
-            [new OrderLineSpec(null, anvil.Id, Quantity.Create(2))]);
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(2))]);
 
-        var stored = await Product.Where(p => p.Id == anvil.Id).First();
+        var stored = await Product.Where(p => p.Id == anvil).First();
         Assert.Equal(3, stored.Stock.Value);
         Assert.Equal(order, batteries.Jobs.Enqueued<SendOrderReceipt>().Only().Job.Order);
     }
 }
 ```
 
-`o.With("stock", …)` hands the factory's own parameter to `Test.Make`, where the test cares about it.
+The anvil starts with five in stock, written out where the test cares about it; it is made as an admin, since the
+product's entry asks that role.
 
 ## Verify
 
