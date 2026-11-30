@@ -388,8 +388,26 @@ internal static class AggregateShape
             ? named.TypeArguments[0]
             : null;
 
-    /// <summary>Whether <paramref name="type" /> is a <c>Rask.Values.Secret&lt;T&gt;</c>: stored, never shown.</summary>
-    public static bool IsSecret(ITypeSymbol type) => SecretValueOf(type) is not null;
+    /// <summary>
+    ///     Whether <paramref name="type" /> is stored but never shown: a <c>Rask.Values.Secret&lt;T&gt;</c>, or a
+    ///     <c>Rask.Auth.PasswordHash</c> — a hash of a password a person chose, which an offline guess could still open.
+    /// </summary>
+    public static bool IsSecret(ITypeSymbol type) => SecretValueOf(type) is not null || IsAuthValue(type, PasswordHashName);
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is one of Rask.Auth's hashed values — <c>PasswordHash</c> or
+    ///     <c>SecretToken</c> — each a column of the hash text through its own converter (<c>{Type}Converter</c>), and never
+    ///     a form's field: it is made from what a person typed or was handed, never edited.
+    /// </summary>
+    public static bool IsHashedValue(ITypeSymbol type) => IsAuthValue(type, PasswordHashName) || IsAuthValue(type, SecretTokenName);
+
+    private const string PasswordHashName = "PasswordHash";
+    private const string SecretTokenName = "SecretToken";
+
+    private static bool IsAuthValue(ITypeSymbol type, string name) =>
+        type is INamedTypeSymbol { Arity: 0, ContainingType: null } named &&
+        string.Equals(named.Name, name, StringComparison.Ordinal) &&
+        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     /// <summary>
     ///     Whether <paramref name="type" /> is a <c>Secret&lt;T&gt;</c> or holds one — a member of a value object, however

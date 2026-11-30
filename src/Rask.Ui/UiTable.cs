@@ -33,8 +33,8 @@ public sealed partial class UiTable : UiElement, IUiHost
 {
     /// <summary>
     ///     The direction a sorted column runs backwards, as <see cref="SortIn(string)" /> writes it into the address: a
-    ///     page reads its own <c>[QueryParam("dir")] string? Dir</c> with <c>Dir == UiTable.Descending</c>. Ascending
-    ///     leaves the key out.
+    ///     page reads its own <c>[QueryParam("dir")] string? Dir</c> with <c>SortDirection.Of(Dir)</c>, which a model
+    ///     query orders by — <c>.OrderBy(s =&gt; s.Name, SortDirection.Of(Dir))</c>. Ascending leaves the key out.
     /// </summary>
     public const string Descending = "desc";
 

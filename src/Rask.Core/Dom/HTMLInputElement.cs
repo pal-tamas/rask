@@ -162,7 +162,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
     private bool _saidMaxLength;
     private bool _saidMinLength;
     private bool _saidReadOnly;
-    private bool _saidUpper;
+    private bool _saidCase;
     private bool _saidAutocomplete;
     private bool _saidInputMode;
     private bool _saidPattern;
@@ -230,7 +230,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             MaxLength = SaidMaxLength(acc, MaxLength, takesLength, ref _saidMaxLength);
             MinLength = SaidMinLength(acc, MinLength, takesLength, ref _saidMinLength);
             ReadOnly = SaidReadOnly(acc, ReadOnly, BindingHelpers.IsTypedInto(resolvedType), ref _saidReadOnly);
-            Style = SaidUpper(acc, takesLength, ref _saidUpper);
+            Style = SaidCase(acc, takesLength, ref _saidCase);
             SayShaped(RaskValidation.ShapeOf(acc), resolvedType, takesLength);
         }
 

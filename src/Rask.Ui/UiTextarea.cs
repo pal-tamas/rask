@@ -167,12 +167,12 @@ public sealed partial class UiTextarea<T> : Component, IFormControl<T>, IUiFormC
                 UiInputLook.Outline,
                 rows.Count is null ? "field-sizing-content" : null,
                 ResizeClass(Resize ?? Ui.TextareaResize.Vertical),
-                KeptUpper ? UiInputLook.Upper : null,
+                KeptCase,
                 Class));
     }
 
-    // Whether the bound field is kept in capitals, so the textarea draws its text in them, as Ui.Input does.
-    private bool KeptUpper => Bind is { } bind && RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind)) is { Upper: true };
+    // The case the bound field is kept in, so the textarea draws its text in it, as Ui.Input does.
+    private string? KeptCase => Bind is { } bind ? UiInputLook.Case(RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))) : null;
 
     private static string ResizeClass(Ui.TextareaResize resize) => resize switch
     {

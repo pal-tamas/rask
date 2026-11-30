@@ -32,7 +32,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being queried.</typeparam>
 // Not sealed for ModelQuery<TEntity, TIncluded> alone, the query an Include returns: no constructor is reachable outside Rask.Data.
-public class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>
+public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>
     where TEntity : class
 {
     private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>>? _compose;
@@ -70,7 +70,7 @@ public class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntit
     /// </summary>
     /// <remarks>
     ///     Text with no word in it filters nothing, so an empty search box lists everything. A later
-    ///     <see cref="OrderBy{TKey}" /> replaces best-match order. See
+    ///     <see cref="OrderBy{TKey}(Expression{Func{TEntity, TKey}})" /> replaces best-match order. See
     ///     <see cref="FullTextQueryableExtensions.Search{TEntity}" />.
     /// </remarks>
     public ModelQuery<TEntity> Search(string? text)

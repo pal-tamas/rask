@@ -395,7 +395,7 @@ public class ReadModelGeneratorTests
 
         var source = Run(Shop).GeneratedSource("Shop_OrderRead");
 
-        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<\w+>)?\(", source));
+        Assert.All(operators, name => Assert.Matches($@"public static [^\n]* {name}(<[\w, ]+>)?\(", source));
         Assert.Contains("public static global::Rask.Data.ModelQuery<global::Shop.OrderRead> All =>", source, StringComparison.Ordinal);
     }
 

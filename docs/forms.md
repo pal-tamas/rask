@@ -941,7 +941,7 @@ text and placeholder are the member's `[Display(Name, Description, Prompt)]`, it
 *Required*, and the control what the member holds — its [field shape](forms-validation.md) on a generated
 model, else its type. Text is a `Ui.Input` (`email`/`tel`/`url`/`password` from `[EmailAddress]`, `[Phone]`,
 `[Url]`, `[DataType(DataType.Password)]`; its `maxlength`/`minlength` from `[StringLength]`, `[MaxLength]`,
-`[MinLength]`, `[Length]`; drawn in capitals for a value object declared `Upper: true`; `.Multiline()` or
+`[MinLength]`, `[Length]`; drawn in capitals for a value object declared `Upper: true` (small letters for `Lower: true`); `.Multiline()` or
 `[DataType(DataType.MultilineText)]` a `Ui.Textarea`), a `DateTime` its shape says is a day (`[DataType(DataType.Date)]`,
 a `FieldKind.Day` shape) a `Ui.DatePicker` alone — a day picked keeps the time of day the value had, a first one is
 midnight —
