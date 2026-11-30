@@ -36,7 +36,7 @@ public sealed class Clerk : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<
         builder.Property(c => c.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.Property(c => c.Username).HasMaxLength(255);
 
-        builder.HasIndex(c => c.Username).HasDatabaseName(UsernameKey).IsUnique(UsernameTaken);
+        builder.HasIndex(c => c.Username).HasDatabaseName(UsernameKey).IsUnique(UsernameTaken).AcrossTenants("a sign-in name is unique across every tenant");
         builder.HasIndex(c => new { c.TenantId, c.Badge }).HasDatabaseName(BadgeKey).IsUnique(BadgeTaken);
     }
 }

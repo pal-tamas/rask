@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
+using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 
 namespace Rask.Batteries.Generators.Analyzers;
 

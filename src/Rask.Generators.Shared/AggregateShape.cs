@@ -157,7 +157,11 @@ internal static class AggregateShape
     ///     none.
     /// </summary>
     public static string? TenantParentOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault()?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        TenantParentTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+    /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, or null when the class names none.</summary>
+    public static INamedTypeSymbol? TenantParentTypeOf(INamedTypeSymbol symbol) =>
+        TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault();
 
     /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
     public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);

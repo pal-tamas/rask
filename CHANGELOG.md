@@ -8,6 +8,15 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **RASK149: a unique index on a tenant's aggregate that leaves the tenant out.** On an aggregate that says
+  `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), a unique `HasIndex(…)` (`IsUnique()`, `IsUnique(true)`,
+  `IsUnique("…")`), a `HasAlternateKey(…)` or a `NoOverlap(…)` rule whose columns leave out `TenantId` (or the key the
+  tenant is read through) is a warning — an error under `<RaskStrict>` — since Rask adds nothing to an index and the
+  uniqueness then holds across all tenants. The quick-fix puts `TenantId` first (`x => x.Name` →
+  `x => new { x.TenantId, x.Name }`). A crossing that is the rule says so with the new `.AcrossTenants("why")` on the
+  index, the alternate key or the `NoOverlap` rule: the reason is required, and nothing in the model changes.
+  **Migration:** an app under `<RaskStrict>` with such an index adds `TenantId` to it (a migration) or states
+  `.AcrossTenants("why")` (none).
 - **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
   user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
   (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),

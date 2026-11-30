@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using Rask.Generators.Shared;
+using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 
 namespace Rask.Batteries.Generators.Analyzers;
 
@@ -260,27 +261,6 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
             : null;
     }
 
-    // The receiver of a call, written as an instance call or as an extension method's first argument.
-    private static IOperation? Receiver(IInvocationOperation call) =>
-        Unwrapped(call.Instance ?? (call.TargetMethod.IsExtensionMethod && call.Arguments.Length > 0 ? call.Arguments[0].Value : null));
-
-    private static IOperation? Unwrapped(IOperation? operation)
-    {
-        while (operation is IConversionOperation { IsImplicit: true } conversion)
-        {
-            operation = conversion.Operand;
-        }
-
-        return operation;
-    }
-
-    // The call's `ordinal`th argument after its receiver, whether it is an instance or an extension method.
-    private static IOperation? Argument(IInvocationOperation call, int ordinal)
-    {
-        var at = ordinal + ReceiverCount(call);
-        return call.Arguments.FirstOrDefault(a => a.Parameter?.Ordinal == at)?.Value;
-    }
-
     // The call named `name` this chain was made on: `b.Property(x => x.A).HasMaxLength(9)` for HasColumnName.
     private static IInvocationOperation? Down(IOperation? receiver, string name)
     {
@@ -308,13 +288,6 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
 
         return Builder(receiver);
     }
-
-    private static INamedTypeSymbol? Builder(IOperation? operation) =>
-        operation?.Type is INamedTypeSymbol { Name: "EntityTypeBuilder", TypeArguments.Length: 1 } builder &&
-        builder.TypeArguments[0] is INamedTypeSymbol entity &&
-        Is(builder.ContainingNamespace?.ToDisplayString(), EfCore + ".Metadata.Builders")
-            ? entity
-            : null;
 
     // The property's path: its name, after the value objects (ComplexProperty) holding it. Null inside an owned type, a
     // JSON column, or anything this cannot follow.
@@ -380,17 +353,6 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
                 Unwrapped(body) is IPropertyReferenceOperation { Instance: IParameterReferenceOperation } member ? member.Property.Name : null,
             _ => null,
         };
-
-    // What an expression lambda returns: `x.A` of `x => x.A`.
-    private static IOperation? Returned(IAnonymousFunctionOperation? lambda) =>
-        lambda?.Body.Operations.Length == 1 && lambda.Body.Operations[0] is IReturnOperation { ReturnedValue: { } body } ? body : null;
-
-    private static IAnonymousFunctionOperation? Lambda(IOperation? operation) => Unwrapped(operation) switch
-    {
-        IDelegateCreationOperation { Target: IAnonymousFunctionOperation lambda } => lambda,
-        IAnonymousFunctionOperation lambda => lambda,
-        _ => null,
-    };
 
     // The columns an index, key or foreign key names, as Rask names each: `x => x.A`, `x => new { x.A, x.B }`, "A", "B".
     private static List<string>? Members(IInvocationOperation call, INamedTypeSymbol entity)
@@ -470,9 +432,6 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
     private static bool IsEntityOwnTable(INamedTypeSymbol type) => IsRootEntity(type);
 
     private static bool Is(string? text, string expected) => string.Equals(text, expected, StringComparison.Ordinal);
-
-    // An extension method takes its receiver as its first parameter.
-    private static int ReceiverCount(IInvocationOperation call) => call.TargetMethod.IsExtensionMethod ? 1 : 0;
 
     private sealed record Expected(Restated Kind, string Name);
 

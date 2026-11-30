@@ -694,15 +694,26 @@ never quietly becomes a cross-tenant read the day an aggregate says `IBelongsTo<
 ## An index is what you write
 
 Rask adds nothing to an index. A key that is unique **within a tenant** names `TenantId` in the index; a key that
-is unique **across every tenant** — a sign-in name, an external reference — does not:
+is unique **across every tenant** — a sign-in name, an external reference — does not, and says so with
+`.AcrossTenants("why")`:
 
 ```csharp
 public static void Configure(EntityTypeBuilder<User> builder)
 {
-    builder.HasIndex(u => u.Username).IsUnique("Ez a felhasználónév foglalt.");              // every tenant's rows
+    builder.HasIndex(u => u.Username).IsUnique("Ez a felhasználónév foglalt.")
+        .AcrossTenants("a sign-in name is unique across every partner");                    // every tenant's rows
     builder.HasIndex(u => new { u.TenantId, u.Badge }).IsUnique("This badge is handed out."); // one tenant's rows
 }
 ```
+
+On an aggregate that says `IBelongsTo<Tenant>`, a unique index, a `HasAlternateKey` or a `NoOverlap` rule whose
+columns leave `TenantId` out is [RASK149](diagnostics.md#rask149) — a warning, an error under `<RaskStrict>` —
+because the uniqueness then holds across all tenants: one partner's `"kovacs"` refuses another's. The quick-fix puts
+`TenantId` first (`u => u.Username` becomes `u => new { u.TenantId, u.Username }`). On an
+`IBelongsToTenantThrough<T>` aggregate the column it asks for is the key its tenant is read through. When the
+crossing IS the rule, `.AcrossTenants("why")` says it on the index (or the key, or the rule) — the reason is required
+and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s, so it is read where a reviewer
+reads the index. It is a declaration and nothing else: the index, the model and the migration are what they were.
 
 Put `TenantId` first in an index that holds per tenant: the filtered query reads it from the front. A declared
 `TenantId` is what the second line needs; for a shadow one, name it as a string —

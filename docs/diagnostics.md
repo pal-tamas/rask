@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK148, RASK150, RASK165, RASK170–RASK196, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK149, RASK150, RASK165, RASK170–RASK196, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -35,6 +35,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
+| **RASK149** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
 | **RASK150** | starts the required value object as `= null!` instead of a made-up value |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
@@ -173,6 +174,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
 | [RASK148](#rask148) | Info (Error under `<RaskStrict>`) | An entity is keyed by a Guid that is not strictly increasing |
+| [RASK149](#rask149) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK170](#rask170) | Warning | An aggregate calls an operation's generated entry by its bare name |
@@ -3633,6 +3635,50 @@ public static Note Write(string text) => new() { Id = Uuid.Create(), Text = text
 
 A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
 stamps them, counting within its millisecond on a sequence of its own.
+
+## RASK149
+
+**A unique index on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
+
+An aggregate says `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), and its configuration declares a unique
+index — `HasIndex(…).IsUnique()`, `IsUnique(true)` or Rask's `IsUnique("…")` — a `HasAlternateKey(…)`, or a
+`NoOverlap(…)` rule whose columns leave the tenant out. Rask adds nothing to an index
+([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so the uniqueness holds across **all** tenants:
+one partner's user name refuses another's, and the refusal tells the second partner the name exists elsewhere. The
+tenant column is `TenantId`; on an `IBelongsToTenantThrough<T>` aggregate it is the key the tenant is read through
+(the property typed as `T`'s id).
+
+```csharp
+public sealed class User : Aggregate<UserId>, IBelongsTo<Partner>
+{
+    public static void Configure(EntityTypeBuilder<User> b) =>
+        b.HasIndex(u => u.Username).IsUnique("This name is taken.");   // ⚠ RASK149
+}
+```
+
+> The unique index on 'User' leaves out TenantId, so it holds across all tenants — put TenantId first, or say
+> .AcrossTenants("why")
+
+**Fix:** put the tenant column first, where the tenant-filtered query reads it from (**quick-fix available**, Fix all
+included; withheld for a lambda over a shadow `TenantId`, which no member names — write
+`HasIndex(Columns.TenantId, "Username")`):
+
+```csharp
+b.HasIndex(u => new { u.TenantId, u.Username }).IsUnique("This name is taken.");   // ✓ one tenant's rows
+```
+
+When a uniqueness across every tenant IS the rule — a sign-in name, an external reference — say so on the index,
+with the reason: `.AcrossTenants("why")`, on an index, an alternate key or a `NoOverlap` rule. The reason is required
+and never empty, as [`X.Across(reason)`](multi-tenancy.md#one-read-across-tenants-xacrossreason)'s is. It changes
+nothing in the model or the migration; it is the line that says the crossing is meant, and RASK149 is silent with it:
+
+```csharp
+b.HasIndex(u => u.Username).IsUnique("This name is taken.")
+    .AcrossTenants("a sign-in name is unique across every partner");   // ✓ every tenant's rows, on purpose
+```
+
+An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
+an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.
 
 ## RASK150
 
