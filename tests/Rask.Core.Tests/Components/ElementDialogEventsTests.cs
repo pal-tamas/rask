@@ -5,12 +5,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // OnCancel / OnClose on Element: a <dialog>'s two endings (#1116).
 //
 // close fires for every way a dialog closes; cancel only for a DISMISSAL — Escape, or a light dismiss —
 // and before close. Without cancel a component could not tell "the user backed out" from "the user
 // finished", which is the difference between discarding a draft and keeping it.
-public partial class ElementDialogEventsTests : global::Rask.Core.RaskMarkup
+public partial class ElementDialogEventsTests
 {
     [Fact]
     public void Dialog_handlers_outside_live_context_not_emitted() =>

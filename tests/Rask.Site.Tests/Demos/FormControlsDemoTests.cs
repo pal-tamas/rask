@@ -2,12 +2,14 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 // The /form-controls showcase page demonstrates every control in both shapes — controlled (Value +
 // OnChange) and bound (two-way Bind). These tests drive the live change/input/click handlers directly and
 // assert the derived readout updates, proving the consumer re-renders for every (control × mode). The
 // controlled cases are the regression guard for the controlled-OnChange dirty-mark fix; the bound cases
 // pin two-way parity. The full browser walk is covered in SharedSmokeTests.
-public sealed partial class FormControlsDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class FormControlsDemoTests
 {
     // ---- Select ----
 

@@ -4,12 +4,14 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What a datetime picker's button writes between a moment's date and its time, by the picker's locale — Unicode
 ///     CLDR's, as the browser's Intl writes it on Flux's (measured 2026-10-26: <c>Oct 29, 2026 at 2:00 PM</c>,
 ///     <c>29 oct. 2026 à 14:00</c>, <c>2026年10月29日 14:00</c>).
 /// </summary>
-public sealed partial class UiDatetimePickerJoinsTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDatetimePickerJoinsTests
 {
     private static readonly DateTime Moment = new(2026, 10, 29, 14, 0, 0);
 

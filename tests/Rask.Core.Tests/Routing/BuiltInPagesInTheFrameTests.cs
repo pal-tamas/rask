@@ -7,10 +7,12 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // The built-in 404 and 403 stand inside the app's frame: the 404 under the root layout its pages nest under, the 403
 // in the outlet of the page it refuses. With the kit on, the host hands Core the kit's look for both.
 [Collection("RouteRegistry")]
-public sealed partial class BuiltInPagesInTheFrameTests : global::Rask.Core.RaskMarkup, IDisposable
+public sealed partial class BuiltInPagesInTheFrameTests : IDisposable
 {
     public BuiltInPagesInTheFrameTests() => RouteRegistry.Reset();
 

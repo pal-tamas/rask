@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     Conditional rendering — a 50-item panel appears between a fixed header and
 ///     footer when a boolean flag flips. Models the "expand/collapse" or
@@ -17,7 +19,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     <c>min(diff, full)</c> calculation in <c>vs-blazor.md</c> stays honest
 ///     about what the wire actually carries.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class ConditionalPanel
 {
     public const int PanelRowCount = 50;

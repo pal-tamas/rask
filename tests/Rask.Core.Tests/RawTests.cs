@@ -1,6 +1,8 @@
 namespace Rask.Core.Tests;
 
-public partial class RawTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RawTests
 {
     [Fact]
     public void Rendering_html_input_gives_it_verbatim() => Assert.Equal("<b>x</b>", Raw.Value("<b>x</b>").ToHtml());

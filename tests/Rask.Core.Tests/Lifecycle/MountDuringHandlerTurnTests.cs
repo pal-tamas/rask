@@ -7,11 +7,13 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 // A handler makes its owner's lifetime the ambient cancellation for the calls that take no token. A render
 // that happens during that handler's turn mounts and updates OTHER components, and each of those loads under
 // its own lifetime — the handler's owner is often the very component the render is about to unmount.
 [Collection("RouteRegistry")]
-public sealed partial class MountDuringHandlerTurnTests : global::Rask.Core.RaskMarkup
+public sealed partial class MountDuringHandlerTurnTests
 {
     private static readonly Route[] Routes = [Route.To<FormPage>("/form"), Route.To<ListPage>("/list")];
 

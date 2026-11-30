@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     <see cref="ElementCount" /> div elements, each carrying <c>Class</c>, <c>Id</c>,
 ///     <c>Style</c>, and <c>(attrCount - 3)</c> data-* attributes. Stresses
@@ -13,7 +15,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     wrapper libraries that emit data-test-id, data-state, data-component, etc. on
 ///     every element.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class AttributeHeavyElements
 {
     public const int ElementCount = 100;

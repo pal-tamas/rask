@@ -1,5 +1,7 @@
 namespace Rask.Core.Tests.Performance;
 
+using static Rask.Core.Tests.Markup;
+
 // Quantifies Counter render allocation against the Blazor 1.46x loss baseline from
 // Rask.Benchmarks.VsBlazor/Benchmarks/RenderHotPathBenchmarks.cs (Counter). Splits the
 // allocation into "page shell" (Fragment > Doctype + Html > Body) and "inner div"
@@ -8,7 +10,7 @@ namespace Rask.Core.Tests.Performance;
 // Pinned ceilings catch regression in CI; the diagnostic Trait test prints exact deltas
 // for manual inspection. Run the diagnostic via:
 //   dotnet test Rask.Core.Tests --filter "FullyQualifiedName~Counter_allocation_diagnostic"
-public partial class CounterAllocationPinTests : global::Rask.Core.RaskMarkup
+public partial class CounterAllocationPinTests
 {
     private readonly ITestOutputHelper _output;
 

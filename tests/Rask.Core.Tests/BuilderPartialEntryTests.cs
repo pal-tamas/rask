@@ -1,6 +1,8 @@
 
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // PROTOTYPE — how a user's OWN components become entries without a base class.
 //
 // Framework tags ride on Component itself (Rask.Core declares that class, so it can carry them).
@@ -30,11 +32,11 @@ internal sealed partial class ChipHost
     internal static Type Probe() => typeof(Chip);
 }
 
-public partial class BuilderPartialEntryTests : global::Rask.Core.RaskMarkup
+public partial class BuilderPartialEntryTests
 {
     [Fact]
     public void A_user_component_is_an_entry_without_a_base_class() =>
-        Assert.Equal("<div><strong>new</strong></div>", ChipHost.ToHtml());
+        Assert.Equal("<div><strong>new</strong></div>", Markup.ChipHost.ToHtml());
 
     // The entry DOES shadow the type's static members now, because it hands back `Build<ChipHost>`
     // rather than a `ChipHost` — C#'s "Color Color" rule only merges the two when the property's type

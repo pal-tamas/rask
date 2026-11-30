@@ -6,11 +6,13 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // An edit page reads its record in a hook and draws the form once the record is there. Two things have to
 // hold for that to be the whole recipe: the page ends on the form however the read was awaited, and a form
 // component that is handed the model as a prop follows the model it is handed — a second instance under the
 // same Key is a second form, with its own EditContext and nothing left of what was typed into the first.
-public partial class EditPageFormTests : global::Rask.Core.RaskMarkup
+public partial class EditPageFormTests
 {
     private const string NoSuch = "no such trailer";
 

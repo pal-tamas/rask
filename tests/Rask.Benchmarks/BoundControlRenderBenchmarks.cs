@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // A BOUND form control, rendered end to end — the shape the suite had no view of (#802).
 //
 // ExpressionAccessorBenchmarks already covers ExpressionAccessor.Parse across the Bind shapes, and
@@ -23,7 +25,7 @@ namespace Rask.Benchmarks;
 // Rask code and nothing here can make it cheaper — measured at 46% of a single bound control's cost in
 // #793 — so a regression hunt starts at BoundHoisted, not at Bound.
 [MemoryDiagnoser]
-public partial class BoundControlRenderBenchmarks : global::Rask.Core.RaskMarkup
+public partial class BoundControlRenderBenchmarks
 {
     private readonly TypingModel _model = new();
 

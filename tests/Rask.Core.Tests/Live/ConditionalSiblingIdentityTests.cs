@@ -8,6 +8,8 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A child without a Key is identified by its ORDER AMONG THE CHILDREN OF ITS TYPE that its owner writes —
 // the owner being the component whose Render() builds it, not the element it sits under. It used to be the
 // order among ALL the owner's children, so one child coming or going rebuilt every component written after
@@ -15,7 +17,7 @@ namespace Rask.Core.Tests.Live;
 //
 // Every row prints "<id>:<instance number>", the number being handed out when it mounts — a row that was
 // built again shows a new one.
-public partial class ConditionalSiblingIdentityTests : global::Rask.Core.RaskMarkup
+public partial class ConditionalSiblingIdentityTests
 {
     private readonly RowTally _rows = new();
     private readonly RowTally _notes = new();

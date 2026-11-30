@@ -5,10 +5,12 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A failure a submit handler throws is drawn by the kit's controls exactly as a rule's message is.
 /// </summary>
-public partial class UiFieldFailureTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldFailureTests
 {
     private const string Said = "Not this one.";
 

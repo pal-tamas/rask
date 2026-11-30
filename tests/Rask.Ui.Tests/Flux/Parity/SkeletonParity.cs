@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux UI's <c>components/skeleton</c> page, example by example.</summary>
 /// <remarks>
 /// The classes Flux's examples put on a skeleton — <c>size-10 rounded-full</c>, <c>w-1/2</c> — are the call

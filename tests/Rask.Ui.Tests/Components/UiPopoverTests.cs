@@ -3,6 +3,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What <c>Ui.Dropdown[trigger, Ui.Popover[…]]</c> writes: Flux UI's <c>flux:popover</c>, the panel a
 ///     dropdown opens when what it holds is not a menu.
@@ -11,7 +13,7 @@ namespace Rask.UiTests.Components;
 ///     The markup contract. How the panel LOOKS, where it lands and what the pointer and the keys do are held
 ///     to Flux's page by <c>flux parity popover</c> and <c>flux parity-popover</c>.
 /// </remarks>
-public partial class UiPopoverTests : global::Rask.Core.RaskMarkup
+public partial class UiPopoverTests
 {
     private static string Html(Func<UiDropdown, UiDropdown>? shape = null, string? panel = null)
     {

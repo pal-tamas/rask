@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>fluxui.dev/components/toast</c> as it loads, example for example.
 /// </summary>

@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A vehicle list filtered by a range of weights, as Eszaf's vehicles page has one.</summary>
 [Route("/ui-filter-range-tests/vehicles")]
 public sealed partial class RangedVehiclesPage(RouteState route) : Component
@@ -60,7 +62,7 @@ public sealed partial class UnkeptRangePage : Component
 
 /// <summary><c>Ui.Filter.Range(…)</c> (#1360): two ends kept in the address, said on one badge in the reader's words.</summary>
 [Collection(FilteredOrdersCollection.Name)]
-public partial class UiFilterRangeTests : global::Rask.Core.RaskMarkup
+public partial class UiFilterRangeTests
 {
     private const string Vehicles = "/ui-filter-range-tests/vehicles";
 

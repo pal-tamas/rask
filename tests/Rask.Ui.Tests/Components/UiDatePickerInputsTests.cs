@@ -3,12 +3,14 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The typed date as Flux's reference draws it beyond its examples: <c>flux:date-picker.input</c>'s
 ///     <c>variant</c>, and <c>with-inputs</c> on the date picker and the calendar.
 /// </summary>
 /// <remarks>What is typed and picked in the browser is <c>CalendarInputsTests</c>' (Server E2E).</remarks>
-public sealed partial class UiDatePickerInputsTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiDatePickerInputsTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 

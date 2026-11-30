@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     A theme switch on a moderate tree: one state bit flips five attributes on the
 ///     root element at once (class, style, four <c>data-*</c> theme tokens). Models
@@ -13,7 +15,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     per-element attribute diff in <c>FrameDiffer.DiffAttributes</c> picks up all
 ///     N changes without falling out into a sibling Remove/Insert.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class ThemeSwitch
 {
     public static Component BuildRask(bool dark)

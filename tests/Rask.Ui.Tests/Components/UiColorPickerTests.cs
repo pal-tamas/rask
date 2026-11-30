@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's color picker as the page draws it: the trigger, the popover, and the one field the colour reaches
 ///     the page through.
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     browser's (<c>rask-color.ts</c>), and asserted in a browser (<c>RuntimeHookColorTests</c>). What reaches the
 ///     page is the value field's <c>change</c>, which is what these tests raise.
 /// </remarks>
-public partial class UiColorPickerTests : global::Rask.Core.RaskMarkup
+public partial class UiColorPickerTests
 {
     private const string Thumb = "[data-ui-color-picker-area-thumb]";
     private const string Swatch = "[data-ui-color-picker-swatch]";

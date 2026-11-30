@@ -2,16 +2,18 @@
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // What a chain does when it builds a component: take the required property as its opening step, leave an
 // optional one null until a step names it, and — inside a live context — hand back the SAME instance on
 // every render with the properties re-applied. That last one is the load-bearing part: it is what makes a
 // component's own state survive a re-render of its parent.
-public partial class ChainPropBindingTests : global::Rask.Core.RaskMarkup
+public partial class ChainPropBindingTests
 {
     [Fact]
     public void A_required_step_sets_its_property_and_leaves_the_optional_one_null()
     {
-        GreetCard instance = GreetCard.Name("world");
+        GreetCard instance = Markup.GreetCard.Name("world");
 
         Assert.Equal("world", instance.Name);
         Assert.Null(instance.Subtitle);
@@ -21,7 +23,7 @@ public partial class ChainPropBindingTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void An_optional_step_sets_its_property()
     {
-        GreetCard instance = GreetCard.Name("hello").Subtitle("world");
+        GreetCard instance = Markup.GreetCard.Name("hello").Subtitle("world");
 
         Assert.Equal("hello", instance.Name);
         Assert.Equal("world", instance.Subtitle);
@@ -37,7 +39,7 @@ public partial class ChainPropBindingTests : global::Rask.Core.RaskMarkup
         GreetCard? captured = null;
         var root = new StubComponent(() =>
         {
-            GreetCard card = GreetCard.Name(currentName);
+            GreetCard card = Markup.GreetCard.Name(currentName);
             captured = card;
             return card;
         });

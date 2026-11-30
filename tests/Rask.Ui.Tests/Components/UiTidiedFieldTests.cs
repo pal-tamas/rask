@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A fuel card's number: its quotes and equals signs dropped, kept in capitals.</summary>
 /// <param name="Value">The number.</param>
 public sealed partial record FuelCardNumber(string Value) : Text(Value, MaxLength: 50, Upper: true)
@@ -20,7 +22,7 @@ public sealed partial record LowerAddress(string Value) : Email(Value, Lower: tr
 ///     reader leaves it — the record's C# runs where the handler does, never in the browser — and one kept in small
 ///     letters draws what is typed in them.
 /// </summary>
-public sealed partial class UiTidiedFieldTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiTidiedFieldTests
 {
     static UiTidiedFieldTests() =>
         RaskValidation.RegisterFieldShapes(typeof(TypedCardForm), static name => name == nameof(TypedCardForm.Number)

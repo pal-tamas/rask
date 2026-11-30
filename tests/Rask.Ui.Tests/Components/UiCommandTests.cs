@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>flux:command</c>: <c>Ui.Command[Ui.CommandInput, Ui.CommandItems[Ui.CommandItem…]]</c>.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     (<c>flux parity-command</c>, <c>UiCommandBrowserTests</c>). What C# owns is pinned here — the
 ///     markup those hooks read — and the rules are <c>CommandPaletteTests</c>' in Rask.Core.Tests.
 /// </remarks>
-public partial class UiCommandTests : RaskMarkup
+public partial class UiCommandTests
 {
     private string _pressed = "nothing";
 

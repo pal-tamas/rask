@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiEmpty" />: what a list says when it has nothing to show, drawn as Flux's own demo draws it — a status
 ///     line, centred, 24px above and below, in the ink of the table cell it sits in.
 /// </summary>
-public partial class UiEmptyTests : RaskMarkup
+public partial class UiEmptyTests
 {
     [Fact]
     public void It_is_a_status_line_centred_with_room_above_and_below_and_no_ink_of_its_own()

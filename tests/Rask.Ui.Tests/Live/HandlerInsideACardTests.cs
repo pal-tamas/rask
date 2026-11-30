@@ -5,19 +5,21 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A kit button inside a kit card, whose click adds to a list the component around both owns, through a lambda that
 ///     captures no <c>this</c> — only that list and a delegate of the component's own: the component that wrote the
 ///     button draws the row it added.
 /// </summary>
-public sealed partial class HandlerInsideACardTests : global::Rask.Core.RaskMarkup
+public sealed partial class HandlerInsideACardTests
 {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task A_kit_button_in_a_card_that_adds_to_a_local_list_redraws_the_component_that_wrote_it(bool insideAnOuterCard)
     {
-        var view = new StubComponent(() => insideAnOuterCard ? CardRowsPage : CardRowsEditor);
+        var view = new StubComponent(() => insideAnOuterCard ? Markup.CardRowsPage : Markup.CardRowsEditor);
         var before = view.RenderAsLiveRoot();
         var add = Regex.Match(before, "data-rask-on-click=\"([^\"]+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
         using var payload = JsonDocument.Parse("{}");

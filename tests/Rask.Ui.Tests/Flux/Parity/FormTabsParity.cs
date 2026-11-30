@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.FormTabs</c>' row held to Flux's: the kit's own part (owner-approved, not Flux's) is drawn of Flux's tabs, so
 ///     with no message on its form it is Flux's scrollable tab group to the pixel. Measured against

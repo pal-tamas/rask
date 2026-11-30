@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/components/calendar</c>, example by example.</summary>
 /// <remarks>
 ///     Every calendar is told the day the measuring browser tells Flux's (<see cref="FluxClock" />) and the

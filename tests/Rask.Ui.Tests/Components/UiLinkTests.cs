@@ -2,10 +2,12 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's link: its three variants, the accent, and the destinations it tells apart.
 /// </summary>
-public partial class UiLinkTests : global::Rask.Core.RaskMarkup
+public partial class UiLinkTests
 {
     private static readonly RouteUrl Orders = new("/orders", null, typeof(UiLinkTests));
 

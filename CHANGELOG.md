@@ -29,8 +29,10 @@ them until tagged releases begin.
   data whose every `new X { … }` in the solution sets every member — they are rewritten to `new X(…)`), or on an
   `…Options` class *Start it as ""* / *Start it as []*. A member every constructor sets, or a test's or benchmark's
   setup sets (`IAsyncLifetime.InitializeAsync`, `[GlobalSetup]`, `[SetUp]`, `[TestInitialize]`), is told to drop it
-  (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
-  reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
+  (CS8618 suppressed on the setup's). Generated code is not reported. On a component, a `[RouteParam]`, `[QueryParam]` or
+  `[SkipFactory]` prop loses its `= null!` (`[RouteParam] public Loader Loader { get; set; }`: the router fills it, the
+  chain keeps a router-filled prop an optional step with no initializer, CS8618 is answered), and any other prop is
+  told to be nullable (`string?`, an optional step) — written bare it would be a required one (RASK001). Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
   **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
 - **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
   `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
@@ -454,6 +456,31 @@ them until tagged releases begin.
   *not configured — set Rask:Mail:Smtp:Host*. `RaskAppDbContext` always maps `QueuedMail`, and an app's own context must
   map it (`modelBuilder.AddRaskMail()`), or the boot names the line. **Migration:** an app that said `c.Mail.Off()`
   deletes the line and adds a migration (`rask db add AddMail`), which creates the `QueuedMail` table.
+- **The moments' rewrite to UTC on SQL Server takes seconds, not tens of minutes.** The `MomentsInUtc` step ran
+  `AT TIME ZONE` on every row — 5 m 16 s for a 361,551-row column. It now asks SQL Server's zone once per wall DAY of the
+  column (how far it moves the day's first and last instant), moves each day in one offset by a set-based `DATEADD`, and keeps
+  `AT TIME ZONE` only for the rows of a day the clocks change on: the same rows as before, row for row (the hour shown
+  twice, the hour skipped, NULLs), proved against the per-row form on a real SQL Server in the provider suite, which also
+  logs both times on a million rows. The SQL is written as the migration applies, so a step already added needs nothing
+  regenerated. See [docs/data.md](docs/data.md#dates-and-moments-what-each-database-keeps).
+
+- **BREAKING — markup outside a component comes from the project's generated `Markup` class; `[RaskMarkup]` is gone
+  and `: RaskMarkup` hosts are retired (RASK134, an error).** The generator writes an internal `static partial class
+  Markup` into every project's root namespace, as it writes `Routes`: the framework's tags (forwarding to Rask.Core),
+  the project's own components and every referenced component library's, with the same precedence a component sees (an
+  own component named after a tag keeps the name). A test, a mail or job handler or a static helper writes
+  `using static Shop.Markup;` **below** its `namespace` line — C# reads a namespace's own types before the usings
+  inside it, so at the top of the file a component type would win the name (CS0119) — or `Markup.OrderReceipt.OrderId(…)`
+  from anywhere under the root namespace, which is also how a component declared in the file's own namespace is reached.
+  A test project's class carries the app it tests (`Shop.Tests.Markup`; the wasm template's test project shares the
+  app's root namespace, so `Shop.Markup`). Nothing is generated where the root namespace is not one the project's code
+  uses, where a type already spells it, or where a non-partial `Markup` is already there; a hand-written `static partial
+  class Markup` is re-opened. `RaskMarkupClass=false` turns it off; Rask's own shipped libraries do. RASK043 and RASK118
+  now name the import and their quick-fix writes it — or the `Markup.` where no import reaches the name; RASK134 reports
+  a class deriving from `RaskMarkup` or carrying `[RaskMarkup]` and its quick-fix (Fix all supported) converts it.
+  `rask new`'s `HomePageTests`, the docs, the tutorial and Rask's own ~470 test classes are converted.
+  **Migration:** run RASK134's *Fix all* over each test project, then RASK118's fix on whatever names a component of
+  its own namespace; a `partial` class needs the import in every file that names markup.
 - **BREAKING (data): the app's culture alone decides how text orders and compares — on every database and in memory.**
   The language `AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture` names first
   (**English** when the app names none) makes every text column case-insensitive, accent-sensitive and in the

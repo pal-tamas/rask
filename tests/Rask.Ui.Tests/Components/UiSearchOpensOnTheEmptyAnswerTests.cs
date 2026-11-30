@@ -3,13 +3,15 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A searched select opened without typing offers what an empty search finds, and the rows the value holds — written
 ///     as TA's pickers write it: a keyed select, keyed rows for both the answer and the held children, an answer that is
 ///     already there (2026-11-10: it opened on "Nincs találat", so a vehicle could not be picked).
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiSearchOpensOnTheEmptyAnswerTests : global::Rask.Core.RaskMarkup
+public partial class UiSearchOpensOnTheEmptyAnswerTests
 {
     private static readonly (string Id, string Name)[] Vehicles =
     [

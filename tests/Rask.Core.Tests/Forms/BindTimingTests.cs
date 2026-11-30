@@ -4,10 +4,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // When a bound control speaks: by default at the next action, and what `.Live()`, `.Debounce(…)` and `.Blur()`
 // make of that — which handler the control renders, the marks the runtime reads beside it, and what that
 // handler does when the value arrives. Plain Core controls here; the kit's forward to them (UiBindTimingTests).
-public partial class BindTimingTests : global::Rask.Core.RaskMarkup
+public partial class BindTimingTests
 {
     private static IEnumerable<string> AtLeastThree(string value) =>
         value.Length < 3 ? ["too short"] : [];

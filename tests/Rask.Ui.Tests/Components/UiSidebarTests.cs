@@ -1,5 +1,7 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's sidebar and its parts: the markup contract the layout's CSS and a keyboard depend on.
 /// </summary>
@@ -8,7 +10,7 @@ namespace Rask.UiTests.Components;
 ///     what no measurement sees: that each state has somewhere to live with no script (a checkbox, and a label
 ///     for it), that the parts say what they are to a screen reader, and that C# can own either state.
 /// </remarks>
-public partial class UiSidebarTests : global::Rask.Core.RaskMarkup
+public partial class UiSidebarTests
 {
     [Fact]
     public void A_sidebar_that_is_never_put_away_carries_no_state_at_all()

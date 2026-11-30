@@ -76,8 +76,9 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 Add a migration for the new table before running — `rask db add AddMail && rask db update`
 (or `dotnet ef migrations add AddMail` directly). Then send from a handler, a render, a request or a job — nothing injected.
-The body is a component built through its chain, so the sending class must be a component or a markup host: outside
-one, mark it `[RaskMarkup]` and `partial` (RASK118 says so, and its quick-fix does it):
+The body is a component built through its chain. Inside a component its name is in reach already; anywhere else
+(a handler, a job, an endpoint) add `using static Shop.Markup;` below the file's `namespace` line — the class Rask
+generates into your root namespace with every entry the app can build (RASK118 says so, and its quick-fix adds it):
 
 ```csharp
 await Mail.Send(Mail.Message

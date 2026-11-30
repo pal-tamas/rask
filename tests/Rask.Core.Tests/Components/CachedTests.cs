@@ -11,9 +11,11 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // Cached.Name(…)[Widget]: the widget's markup is drawn once, stored, and handed to every later render that keys the
 // same — with the widget never mounted. Each "visit" below is a fresh root over the same store, as a later request is.
-public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
+public sealed partial class CachedTests
 {
     private readonly ManualClock _time = new();
     private readonly MemoryFragmentStore _store;
@@ -26,8 +28,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        var first = Render(() => Cached.Name("sales")[CachedProbe.Counts(_counts)], visit);
-        var second = Render(() => Cached.Name("sales")[CachedProbe.Counts(_counts)], visit);
+        var first = Render(() => Cached.Name("sales")[Markup.CachedProbe.Counts(_counts)], visit);
+        var second = Render(() => Cached.Name("sales")[Markup.CachedProbe.Counts(_counts)], visit);
 
         Assert.Equal("<p>sales 1</p>", first);
         Assert.Equal(first, second);
@@ -40,8 +42,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        Render(() => Cached.Name("sales")[CachedProbe.Counts(_counts)], visit);
-        Render(() => Cached.Name("stock")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("sales")[Markup.CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("stock")[Markup.CachedProbe.Counts(_counts)], visit);
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -49,10 +51,10 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_query_value_it_varies_by_keys_a_fragment_of_its_own_and_one_it_does_not_vary_by_is_ignored()
     {
-        Render(() => Cached.Name("orders").VaryByQuery("status")[CachedProbe.Counts(_counts)], Visitor(query: "status=open&page=1"));
+        Render(() => Cached.Name("orders").VaryByQuery("status")[Markup.CachedProbe.Counts(_counts)], Visitor(query: "status=open&page=1"));
 
-        Render(() => Cached.Name("orders").VaryByQuery("status")[CachedProbe.Counts(_counts)], Visitor(query: "status=open&page=2"));
-        Render(() => Cached.Name("orders").VaryByQuery("status")[CachedProbe.Counts(_counts)], Visitor(query: "status=shipped"));
+        Render(() => Cached.Name("orders").VaryByQuery("status")[Markup.CachedProbe.Counts(_counts)], Visitor(query: "status=open&page=2"));
+        Render(() => Cached.Name("orders").VaryByQuery("status")[Markup.CachedProbe.Counts(_counts)], Visitor(query: "status=shipped"));
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -60,10 +62,10 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void Varying_by_route_keys_each_path_apart()
     {
-        Render(() => Cached.Name("crumbs").VaryByRoute()[CachedProbe.Counts(_counts)], Visitor(path: "/orders/1"));
+        Render(() => Cached.Name("crumbs").VaryByRoute()[Markup.CachedProbe.Counts(_counts)], Visitor(path: "/orders/1"));
 
-        Render(() => Cached.Name("crumbs").VaryByRoute()[CachedProbe.Counts(_counts)], Visitor(path: "/orders/1"));
-        Render(() => Cached.Name("crumbs").VaryByRoute()[CachedProbe.Counts(_counts)], Visitor(path: "/orders/2"));
+        Render(() => Cached.Name("crumbs").VaryByRoute()[Markup.CachedProbe.Counts(_counts)], Visitor(path: "/orders/1"));
+        Render(() => Cached.Name("crumbs").VaryByRoute()[Markup.CachedProbe.Counts(_counts)], Visitor(path: "/orders/2"));
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -71,11 +73,11 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_header_it_varies_by_keys_apart_and_with_no_request_to_read_it_is_drawn_live_and_never_stored()
     {
-        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[CachedProbe.Counts(_counts)], Visitor(userAgent: "Firefox"));
+        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[Markup.CachedProbe.Counts(_counts)], Visitor(userAgent: "Firefox"));
 
-        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[CachedProbe.Counts(_counts)], Visitor(userAgent: "Firefox"));
-        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[CachedProbe.Counts(_counts)], Visitor(userAgent: "Safari"));
-        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[CachedProbe.Counts(_counts)], Visitor(noRequest: true));
+        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[Markup.CachedProbe.Counts(_counts)], Visitor(userAgent: "Firefox"));
+        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[Markup.CachedProbe.Counts(_counts)], Visitor(userAgent: "Safari"));
+        Render(() => Cached.Name("ua").VaryByHeader("User-Agent")[Markup.CachedProbe.Counts(_counts)], Visitor(noRequest: true));
 
         Assert.Equal(3, _counts.Mounts);
         Assert.Equal(2, _store.Count);
@@ -84,10 +86,10 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_value_of_the_apps_own_keys_apart()
     {
-        Render(() => Cached.Name("product").VaryBy(7)[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("product").VaryBy(7)[Markup.CachedProbe.Counts(_counts)], Visitor());
 
-        Render(() => Cached.Name("product").VaryBy(7)[CachedProbe.Counts(_counts)], Visitor());
-        Render(() => Cached.Name("product").VaryBy(8)[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("product").VaryBy(7)[Markup.CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("product").VaryBy(8)[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -99,10 +101,10 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("en-US");
-            Render(() => Cached.Name("totals")[CachedProbe.Counts(_counts)], Visitor());
+            Render(() => Cached.Name("totals")[Markup.CachedProbe.Counts(_counts)], Visitor());
 
             CultureInfo.CurrentCulture = new CultureInfo("hu-HU");
-            Render(() => Cached.Name("totals")[CachedProbe.Counts(_counts)], Visitor());
+            Render(() => Cached.Name("totals")[Markup.CachedProbe.Counts(_counts)], Visitor());
         }
         finally
         {
@@ -115,10 +117,10 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void One_users_markup_is_never_served_to_another_and_never_to_a_visitor_signed_out()
     {
-        var ann = Render(() => Cached.Name("inbox")[CachedProbe.Counts(_counts)], Visitor(user: "ann"));
+        var ann = Render(() => Cached.Name("inbox")[Markup.CachedProbe.Counts(_counts)], Visitor(user: "ann"));
 
-        var bob = Render(() => Cached.Name("inbox")[CachedProbe.Counts(_counts)], Visitor(user: "bob"));
-        var guest = Render(() => Cached.Name("inbox")[CachedProbe.Counts(_counts)], Visitor());
+        var bob = Render(() => Cached.Name("inbox")[Markup.CachedProbe.Counts(_counts)], Visitor(user: "bob"));
+        var guest = Render(() => Cached.Name("inbox")[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         Assert.Equal(3, _counts.Mounts);
         Assert.NotEqual(ann, bob);
@@ -128,9 +130,9 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void Across_users_one_copy_serves_every_user_of_the_tenant()
     {
-        Render(() => Cached.Name("filters").AcrossUsers()[CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "acme"));
+        Render(() => Cached.Name("filters").AcrossUsers()[Markup.CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "acme"));
 
-        Render(() => Cached.Name("filters").AcrossUsers()[CachedProbe.Counts(_counts)], Visitor(user: "bob", tenant: "acme"));
+        Render(() => Cached.Name("filters").AcrossUsers()[Markup.CachedProbe.Counts(_counts)], Visitor(user: "bob", tenant: "acme"));
 
         Assert.Equal(1, _counts.Mounts);
     }
@@ -138,9 +140,9 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void Across_users_still_never_crosses_a_tenant()
     {
-        Render(() => Cached.Name("filters").AcrossUsers()[CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "acme"));
+        Render(() => Cached.Name("filters").AcrossUsers()[Markup.CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "acme"));
 
-        Render(() => Cached.Name("filters").AcrossUsers()[CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "globex"));
+        Render(() => Cached.Name("filters").AcrossUsers()[Markup.CachedProbe.Counts(_counts)], Visitor(user: "ann", tenant: "globex"));
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -148,9 +150,9 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_signed_in_user_with_no_id_to_tell_them_apart_is_drawn_live_and_never_stored()
     {
-        Render(() => Cached.Name("inbox")[CachedProbe.Counts(_counts)], Visitor(user: string.Empty));
+        Render(() => Cached.Name("inbox")[Markup.CachedProbe.Counts(_counts)], Visitor(user: string.Empty));
 
-        Render(() => Cached.Name("inbox")[CachedProbe.Counts(_counts)], Visitor(user: string.Empty));
+        Render(() => Cached.Name("inbox")[Markup.CachedProbe.Counts(_counts)], Visitor(user: string.Empty));
 
         Assert.Equal(2, _counts.Mounts);
         Assert.Equal(0, _store.Count);
@@ -159,12 +161,12 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void It_is_drawn_afresh_once_its_lifetime_has_passed()
     {
-        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         _time.Advance(TimeSpan.FromMinutes(9));
-        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[Markup.CachedProbe.Counts(_counts)], Visitor());
         _time.Advance(TimeSpan.FromMinutes(2));
-        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("sales").For(TimeSpan.FromMinutes(10))[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         Assert.Equal(2, _counts.Mounts);
     }
@@ -172,17 +174,17 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_sliding_fragment_lives_while_it_is_read_and_lapses_once_it_is_not()
     {
-        Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         for (var read = 0; read < 3; read++)
         {
             _time.Advance(TimeSpan.FromMinutes(1.5));
-            Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[CachedProbe.Counts(_counts)], Visitor());
+            Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[Markup.CachedProbe.Counts(_counts)], Visitor());
         }
 
         var stillOne = _counts.Mounts;
         _time.Advance(TimeSpan.FromMinutes(3));
-        Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("sales").Sliding(TimeSpan.FromMinutes(2))[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         Assert.Equal(1, stillOne);
         Assert.Equal(2, _counts.Mounts);
@@ -191,9 +193,9 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     [Fact]
     public async Task Forgetting_a_tag_or_a_name_draws_its_fragments_afresh()
     {
-        Render(() => Cached.Name("price-list").Tags("catalog")[CachedProbe.Counts(_counts)], Visitor());
-        Render(() => Cached.Name("menu").Tags("catalog")[CachedProbe.Counts(_counts)], Visitor());
-        Render(() => Cached.Name("footer")[CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("price-list").Tags("catalog")[Markup.CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("menu").Tags("catalog")[Markup.CachedProbe.Counts(_counts)], Visitor());
+        Render(() => Cached.Name("footer")[Markup.CachedProbe.Counts(_counts)], Visitor());
 
         await _store.Forget(FragmentKeys.Tag("catalog"), TestContext.Current.CancellationToken);
         var afterTag = _store.Count;
@@ -207,7 +209,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     public async Task Cached_fragments_forget_reaches_the_store_of_the_work_in_flight()
     {
         var services = Visitor();
-        Render(() => Cached.Name("menu").Tags("catalog")[CachedProbe.Counts(_counts)], services);
+        Render(() => Cached.Name("menu").Tags("catalog")[Markup.CachedProbe.Counts(_counts)], services);
 
         using (Ambient.Enter(services))
         {
@@ -223,17 +225,17 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         // Each probe's markup is 14 chars, 28 bytes: room for two, not three.
         var store = new MemoryFragmentStore(new CachedOptions { SizeLimit = 70 }, _time);
         var visit = Visitor(store: store);
-        Render(() => Cached.Name("a")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("a")[Markup.CachedProbe.Counts(_counts)], visit);
         _time.Advance(TimeSpan.FromSeconds(1));
-        Render(() => Cached.Name("b")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("b")[Markup.CachedProbe.Counts(_counts)], visit);
         _time.Advance(TimeSpan.FromSeconds(1));
-        Render(() => Cached.Name("a")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("a")[Markup.CachedProbe.Counts(_counts)], visit);
 
         _time.Advance(TimeSpan.FromSeconds(1));
-        Render(() => Cached.Name("c")[CachedProbe.Counts(_counts)], visit);
-        Render(() => Cached.Name("a")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("c")[Markup.CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("a")[Markup.CachedProbe.Counts(_counts)], visit);
         var beforeB = _counts.Mounts;
-        Render(() => Cached.Name("b")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("b")[Markup.CachedProbe.Counts(_counts)], visit);
 
         Assert.Equal(3, beforeB);
         Assert.Equal(4, _counts.Mounts);
@@ -246,8 +248,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         var store = new MemoryFragmentStore(new CachedOptions { MaxEntrySize = 10 }, _time);
         var visit = Visitor(store: store);
 
-        Render(() => Cached.Name("big")[CachedProbe.Counts(_counts)], visit);
-        Render(() => Cached.Name("big")[CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("big")[Markup.CachedProbe.Counts(_counts)], visit);
+        Render(() => Cached.Name("big")[Markup.CachedProbe.Counts(_counts)], visit);
 
         Assert.Equal(2, _counts.Mounts);
         Assert.Equal(0, store.Count);
@@ -258,7 +260,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name("cart")[CachedClickable], visit));
+        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name("cart")[Markup.CachedClickable], visit));
 
         var message = Innermost(refused).Message;
         Assert.Contains("Cached.Name(\"cart\") holds an event handler (data-rask-on-click)", message, StringComparison.Ordinal);
@@ -270,7 +272,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name("form")[CachedBoundInput], visit));
+        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name("form")[Markup.CachedBoundInput], visit));
 
         Assert.Contains("an event handler", Innermost(refused).ToString(), StringComparison.Ordinal);
         Assert.Equal(0, _store.Count);
@@ -281,8 +283,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        var first = Render(() => Cached.Name("notes")[CachedQuotesMarkers], visit);
-        var second = Render(() => Cached.Name("notes")[CachedQuotesMarkers], visit);
+        var first = Render(() => Cached.Name("notes")[Markup.CachedQuotesMarkers], visit);
+        var second = Render(() => Cached.Name("notes")[Markup.CachedQuotesMarkers], visit);
 
         Assert.Contains("data-rask-on-click", first, StringComparison.Ordinal);
         Assert.Equal(first, second);
@@ -295,7 +297,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         QuiescenceScope.ResetSyncForTests();
         var gate = new TaskCompletionSource();
         var visit = Visitor();
-        var page = new StubComponent(() => Cached.Name("slow")[CachedSlowProbe.Gate(gate.Task)]);
+        var page = new StubComponent(() => Cached.Name("slow")[Markup.CachedSlowProbe.Gate(gate.Task)]);
         var waves = new List<(string Html, int Stored)>();
 
         // The first GET's wave loop: it waits for the hook's own paint, then draws again — no clock involved.
@@ -308,7 +310,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
                 return html;
             },
             WaitFor.HangCeiling, cancellationToken: TestContext.Current.CancellationToken);
-        var later = Render(() => Cached.Name("slow")[CachedSlowProbe.Gate(gate.Task)], visit);
+        var later = Render(() => Cached.Name("slow")[Markup.CachedSlowProbe.Gate(gate.Task)], visit);
 
         Assert.False(result.TimedOut);
         Assert.Equal(("<p>loading</p>", 0), waves[0]);
@@ -323,7 +325,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         var gate = new TaskCompletionSource();
         var hook = new CachedHookSeen();
         var visit = Visitor();
-        var page = new StubComponent(() => Cached.Name("gap")[CachedSeenProbe.Gate(gate.Task).Seen(hook)]);
+        var page = new StubComponent(() => Cached.Name("gap")[Markup.CachedSeenProbe.Gate(gate.Task).Seen(hook)]);
         var inTheGap = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var first = page.RenderAsLiveRoot(visit);
 
@@ -334,7 +336,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         gate.SetResult();
         var gapWalk = await inTheGap.Task.WaitAsync(TestContext.Current.CancellationToken);
-        var later = Render(() => Cached.Name("gap")[CachedSeenProbe.Gate(gate.Task).Seen(new CachedHookSeen())], visit);
+        var later = Render(() => Cached.Name("gap")[Markup.CachedSeenProbe.Gate(gate.Task).Seen(new CachedHookSeen())], visit);
 
         Assert.Equal("<p>loading</p>", first);
         Assert.Equal("<p>loaded</p>", gapWalk);
@@ -350,8 +352,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         var visit = Visitor();
         var pass = 0;
         var page = new StubComponent(() => Cached.Name("mid")[
-            CachedSeenProbe.Gate(gate.Task).Seen(hook),
-            CachedGateOpener.Pass(pass).Opens(gate).Seen(hook)]);
+            Markup.CachedSeenProbe.Gate(gate.Task).Seen(hook),
+            Markup.CachedGateOpener.Pass(pass).Opens(gate).Seen(hook)]);
         page.RenderAsLiveRoot(visit);
 
         // The second walk draws the probe from the render cache, still loading; the opener after it then lets the
@@ -361,8 +363,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
         var storedAfterMiddle = _store.Count;
         var next = page.RenderAsLiveRoot(visit);
         var later = Render(() => Cached.Name("mid")[
-            CachedSeenProbe.Gate(gate.Task).Seen(new CachedHookSeen()),
-            CachedGateOpener.Pass(0).Opens(gate).Seen(new CachedHookSeen())], visit);
+            Markup.CachedSeenProbe.Gate(gate.Task).Seen(new CachedHookSeen()),
+            Markup.CachedGateOpener.Pass(0).Opens(gate).Seen(new CachedHookSeen())], visit);
 
         Assert.Equal("<p>loading</p>", middle);
         Assert.Equal(0, storedAfterMiddle);
@@ -374,8 +376,8 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     public void A_live_page_keeps_its_stored_markup_as_one_verbatim_frame_while_the_key_holds()
     {
         var visit = Visitor();
-        Render(() => Cached.Name("sales")[CachedProbe.Counts(_counts)], visit);
-        var page = new StubComponent(() => Div[Cached.Name("sales")[CachedProbe.Counts(_counts)]]);
+        Render(() => Cached.Name("sales")[Markup.CachedProbe.Counts(_counts)], visit);
+        var page = new StubComponent(() => Div[Cached.Name("sales")[Markup.CachedProbe.Counts(_counts)]]);
 
         var first = page.RenderAsLiveRoot(visit);
         page.StateHasChanged();
@@ -391,7 +393,7 @@ public sealed partial class CachedTests : global::Rask.Core.RaskMarkup
     {
         var visit = Visitor();
 
-        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name(" ")[CachedProbe.Counts(_counts)], visit));
+        var refused = Assert.ThrowsAny<Exception>(() => Render(() => Cached.Name(" ")[Markup.CachedProbe.Counts(_counts)], visit));
 
         Assert.Contains("Cached.Name(\"sales-summary\")", Innermost(refused).Message, StringComparison.Ordinal);
     }

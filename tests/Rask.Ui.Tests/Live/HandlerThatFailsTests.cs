@@ -9,12 +9,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     An app as a host mounts it, with <c>Ui.Toast</c> in its layout and no error boundary of its own: a
 ///     handler that throws — a dialog's confirm, a pager's page, a select's pick — is a danger toast with a
 ///     reference, in the reader's language, and the page is as the handler left it.
 /// </summary>
-public partial class HandlerThatFailsTests : global::Rask.Core.RaskMarkup
+public partial class HandlerThatFailsTests
 {
     [Theory]
     [InlineData("en-US", "That did not work. Please try again. The problem has been recorded. If it keeps happening, quote this reference: ")]

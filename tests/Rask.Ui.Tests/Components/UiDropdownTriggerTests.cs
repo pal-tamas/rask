@@ -2,11 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A dropdown's trigger that is a kit component rather than an element: the profile row, a navbar item, an
 ///     avatar drawn as a button. Each wires the button it draws, as the dropdown wires an element it is handed.
 /// </summary>
-public partial class UiDropdownTriggerTests : global::Rask.Core.RaskMarkup
+public partial class UiDropdownTriggerTests
 {
     private static string Button(string html, string marker) =>
         Buttons().Matches(html).Select(match => match.Value).Single(tag => tag.Contains(marker, StringComparison.Ordinal));

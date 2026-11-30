@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Builder;
 
+using static Rask.Core.Tests.Markup;
+
 // A second `.Class(…)` ADDS to the first, the way Blade's `$attributes->merge(['class' => …])` does — it used to
 // replace it, and `Ui.Table.Class("w-full").Class("mb-8")` lost `w-full` with nothing to say so. A chain re-runs
 // on every render against the instance the last render left, so the join starts again from nothing each pass.
@@ -33,7 +35,7 @@ internal sealed partial class ClassAfterKeyHost : Component
         Div[ClassLeaf.Class("a").Key(1).Class("b")];
 }
 
-public partial class ClassJoinTests : RaskMarkup
+public partial class ClassJoinTests
 {
     private static string RenderLive(Component host, IServiceProvider sp)
     {

@@ -2,12 +2,14 @@
 
 namespace Rask.Testing.Tests;
 
+using static Rask.Testing.Tests.Markup;
+
 // #555: Page.Render wraps the component under test in a forwarding root, and RenderAsLiveRootCore
 // fires the lifecycle on the ROOT only — so the component itself was rendered but never mounted. Mount
 // and Mount never ran, which left anything that loads asynchronously stuck on its placeholder
 // forever and pushed coverage that belongs in a unit test out to E2E. These pin the mount, the repaint
 // that follows an asynchronous mount, and the guarantees that had to survive the fix.
-public partial class RaskTestMountTests : global::Rask.Core.RaskMarkup
+public partial class RaskTestMountTests
 {
     private sealed class Probe : Component
     {

@@ -39,6 +39,7 @@
     <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>
     <Compile Include="..\Rask.Generators.Shared\NullableShape.cs" Link="Shared\NullableShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CodeText.cs" Link="Shared\CodeText.cs"/>

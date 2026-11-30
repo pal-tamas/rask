@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 // Regression: an unmounted component's StateHasChanged must be a no-op. Pre-fix,
 // a long-running Mount (a poll loop, say) left in-flight
 // LifecycleSyncContext continuations that, on cancellation, still called
@@ -11,7 +13,7 @@ namespace Rask.Core.Tests.Lifecycle;
 // against the newly-mounted page. The visible symptom was 11+ spurious
 // OnRendered(firstRender:false) entries on a freshly-mounted LifecycleProbe
 // after navigating from /realtime/BTC → /lifecycle.
-public partial class StateHasChangedAfterUnmountTests : global::Rask.Core.RaskMarkup
+public partial class StateHasChangedAfterUnmountTests
 {
     [Fact]
     public void StateHasChanged_after_unmount_does_nothing()

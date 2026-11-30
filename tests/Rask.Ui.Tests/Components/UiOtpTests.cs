@@ -3,6 +3,8 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux UI's OTP input: one real text input per character, and the code they spell kept in one string.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     contract the component owes that hook — cells with no value and no handler, one bound hidden field — and
 ///     what the server decides: which characters a code keeps, and when it is complete.
 /// </remarks>
-public partial class UiOtpTests : global::Rask.Core.RaskMarkup
+public partial class UiOtpTests
 {
     private const string Field = "input[type=\"hidden\"]";
 

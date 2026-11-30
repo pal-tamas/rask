@@ -4,9 +4,11 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // What a field's shape tells the input bound to it beyond its lengths: a kind of text (Email, Phone, Password) its type,
 // autocomplete and keyboard; a Number or an Integer its bounds and its step; a day and a moment their input type.
-public partial class ShapedInputAttributesTests : global::Rask.Core.RaskMarkup
+public partial class ShapedInputAttributesTests
 {
     static ShapedInputAttributesTests()
     {

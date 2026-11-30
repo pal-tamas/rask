@@ -4,6 +4,8 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A part of a model that may be left wholly empty: nothing under it has to be filled, and the rule its fields'
 // type carries is asked only about a value that was filled in. It is said of the PROPERTY that holds the part,
 // so one type held both ways — an address that must be there and one that may be absent — answers per place.

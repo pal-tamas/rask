@@ -68,8 +68,7 @@ namespace Shop.Features.Orders;
 
 public sealed record SendOrderReceipt(OrderId Order) : IJob;
 
-[RaskMarkup]   // so this class can build your components by their chain — OrderReceipt below
-public sealed partial class SendOrderReceiptHandler : IJobHandler<SendOrderReceipt>
+public sealed class SendOrderReceiptHandler : IJobHandler<SendOrderReceipt>
 {
     public async Task Handle(SendOrderReceipt job)
     {
@@ -82,7 +81,7 @@ public sealed partial class SendOrderReceiptHandler : IJobHandler<SendOrderRecei
         await Mail.Send(
             Mail.Message.To(order.Customer.Value)
                 .Subject($"Your order {order.Id}")
-                .Body(OrderReceipt.Order(order.Id).Lines(order.Lines.Count)));
+                .Body(Markup.OrderReceipt.Order(order.Id).Lines(order.Lines.Count)));
 
         await Order.MarkReceiptSent(job.Order);
     }
@@ -97,10 +96,14 @@ public sealed partial class SendOrderReceiptHandler : IJobHandler<SendOrderRecei
   records that its receipt went. A worker that dies between the two sends again on the retry: mail is
   at-least-once, and the order's `ReceiptSent` keeps it to one in every other case.
 
-A component's chain entry — the bare `OrderReceipt` that starts `OrderReceipt.Order(…)` — is injected into every
-component of yours. A job handler is not a component, so it says it builds markup with `[RaskMarkup]`, and is
-`partial` so the entries have somewhere to go. Leave the attribute off and the build fails on `OrderReceipt.Order(…)`
-with *CS0120: An object reference is required*. Every Rask component is built by its chain, never `new`
+A component's chain entry — the `OrderReceipt` that starts `OrderReceipt.Order(…)` — is in reach by its bare name
+inside a component. A job handler is not one, so it reaches the entry through `Markup`: the class Rask generates into
+your root namespace, `Shop.Markup`, with every entry the app can build — found from anywhere under `Shop` with no
+`using`, like `Routes`. Here the handler sits in `OrderReceipt`'s own namespace, where the bare name is the component's
+TYPE, so `Markup.` is spelled out; a file in another namespace can write `using static Shop.Markup;` below its
+`namespace` line and drop it. Write the bare name here and the build fails on `OrderReceipt.Order(…)` with *CS0120: An
+object reference is required* — [RASK118](../diagnostics.md#rask118) says why, and its quick-fix adds the `Markup.`.
+Every Rask component is built by its chain, never `new`
 ([RASK014](../diagnostics.md#rask014)).
 
 ## 4. Prove it

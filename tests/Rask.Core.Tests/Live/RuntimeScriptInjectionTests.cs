@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Core.Tests.Live;
 
-public partial class RuntimeScriptInjectionTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RuntimeScriptInjectionTests
 {
     private const string ScriptHtml = "<script src=\"/rask/rask.js\"></script>";
 
@@ -145,7 +147,7 @@ public partial class RuntimeScriptInjectionTests : global::Rask.Core.RaskMarkup
     }
 
     // Names Content only sometimes, which is what makes the reset observable.
-    private sealed partial class ConditionalHeadContribution : global::Rask.Core.RaskMarkup, IRaskHeadContribution
+    private sealed partial class ConditionalHeadContribution : IRaskHeadContribution
     {
         public string? Color { get; set; }
 
@@ -172,7 +174,7 @@ public partial class RuntimeScriptInjectionTests : global::Rask.Core.RaskMarkup
 
     // Pushes a slot through the chain, then throws while the serializer is still inside the bracket.
     private sealed partial class ThrowingChainRuntimeScriptProvider
-        : global::Rask.Core.RaskMarkup, IRaskRuntimeScript
+        : IRaskRuntimeScript
     {
         public Component Render()
         {
@@ -182,12 +184,12 @@ public partial class RuntimeScriptInjectionTests : global::Rask.Core.RaskMarkup
     }
 
     // Builds through the chain rather than handing back a ready-made component — see the note above.
-    private sealed partial class ChainRuntimeScriptProvider : global::Rask.Core.RaskMarkup, IRaskRuntimeScript
+    private sealed partial class ChainRuntimeScriptProvider : IRaskRuntimeScript
     {
         public Component Render() => Script.Src("/rask/rask.js");
     }
 
-    private sealed partial class ChainHeadContribution : global::Rask.Core.RaskMarkup, IRaskHeadContribution
+    private sealed partial class ChainHeadContribution : IRaskHeadContribution
     {
         public Component Render() => Meta.Name("theme-color").Content("#000");
     }

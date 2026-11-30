@@ -5,15 +5,16 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Messaging;
 
+using static Rask.Core.Tests.Markup;
+
 // ToastOutlet is the headless display half: it drains the scoped IToaster into its own list (on mount and
 // on Changed) and hands the messages to a caller-owned Template with a dismiss callback. These pin the
 // drain-on-mount path, the drain-on-Changed path, the consumed-once contract, dismissal, and the opt-in
 // AutoDismissAfter timer.
-public partial class ToastOutletTests : global::Rask.Core.RaskMarkup
+public partial class ToastOutletTests
 {
     // The Template renders each message's text and captures the dismiss callback so a test can drive it.
-    // `new`: hides the ToastOutlet entry named Outlet that the markup host brings in (CS0108).
-    private static new Func<Component> Outlet(out Func<Action<int>?> dismiss)
+    private static Func<Component> Outlet(out Func<Action<int>?> dismiss)
     {
         Action<int>? captured = null;
         dismiss = () => captured;

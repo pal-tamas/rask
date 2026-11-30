@@ -6,9 +6,11 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Security;
 
+using static Rask.Core.Tests.Markup;
+
 // A bag key is an attribute's NAME, which HTML has no escape for: one taken from input with a space or a quote in it
 // used to end the name and write attributes of the sender's own. A key outside the grammar is not written at all.
-public partial class AttributeNameInjectionTests : global::Rask.Core.RaskMarkup
+public partial class AttributeNameInjectionTests
 {
     [Theory]
     [InlineData("x onmouseover=alert(1)")]

@@ -3,12 +3,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Phase 1 PR #2: pin down the diff codec's behavior on the three headline scenarios.
 // Each test renders two trees (the "before" and "after" state), captures frame
 // streams, runs the diff, and asserts the edit-op count + shape. The acceptance
 // criteria from the plan (≤ 200 bytes for CounterOnLargePage, etc.) starts with
 // these ops — minimal ops yield minimal wire bytes.
-public partial class FrameDifferTests : global::Rask.Core.RaskMarkup
+public partial class FrameDifferTests
 {
     [Fact]
     public void Identical_trees_diff_to_zero_ops()

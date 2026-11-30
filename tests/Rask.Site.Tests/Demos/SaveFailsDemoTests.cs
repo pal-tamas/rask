@@ -3,11 +3,13 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The "a save that fails" demo, without a browser: the demo handles nothing, and the reader is told all
 ///     the same.
 /// </summary>
-public sealed partial class SaveFailsDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class SaveFailsDemoTests
 {
     [Fact]
     public async Task A_save_that_throws_raises_the_forms_own_toast_and_keeps_what_was_typed()

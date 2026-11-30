@@ -6,10 +6,12 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
+using static Rask.Core.Tests.Markup;
+
 // The framework's own text: the app's translation first, then a library's, then the English at the call
 // site. One process-wide chain, so these share CultureFlowTests' collection and never overlap it.
 [Collection(CultureCollection.Name)]
-public partial class RaskStringsTests : global::Rask.Core.RaskMarkup, IDisposable
+public partial class RaskStringsTests : IDisposable
 {
     private static readonly CultureInfo Hungarian = CultureInfo.GetCultureInfo("hu-HU");
 

@@ -7,7 +7,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class DefaultNotFoundPageTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class DefaultNotFoundPageTests
 {
     [Fact]
     public void It_carries_a_page_not_found_heading()

@@ -7,12 +7,14 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The kit's fixed text — a pager's summary, a select's "No results found", the name of a close button —
 ///     is read from the <c>RaskStrings</c> catalog: the app's translation, then the kit's own Hungarian, then
 ///     the English at the call site.
 /// </summary>
-public partial class KitStringsTests : global::Rask.Core.RaskMarkup
+public partial class KitStringsTests
 {
     private static readonly string Kit = Path.Combine(RepoRoot.FullPath, "src", "Rask.Ui");
 

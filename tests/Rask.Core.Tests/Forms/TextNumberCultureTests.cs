@@ -5,10 +5,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A number in a TEXT field was shown in the parsers' spelling ("1234.5") and read by guessing, so a German reader's
 // "1.234" was 1.234. It is shown and read in the reader's culture now, and comes back as it went out; a number
 // input (type=number) is untouched — the browser sends it in the parsers' spelling whatever the language.
-public partial class TextNumberCultureTests : global::Rask.Core.RaskMarkup
+public partial class TextNumberCultureTests
 {
     [Theory]
     [InlineData("de-DE", "1234,5")]

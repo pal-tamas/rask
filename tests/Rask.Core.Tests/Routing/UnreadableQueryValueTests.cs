@@ -8,10 +8,12 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // A link with filters in it gets mailed around, kept for a year and edited by hand: a value the property
 // cannot hold is ordinary input, and is read as if the parameter were not in the URL at all.
 [Collection("ConsoleRedirect")]
-public partial class UnreadableQueryValueTests : global::Rask.Core.RaskMarkup
+public partial class UnreadableQueryValueTests
 {
     private static readonly Dictionary<string, string?> NoSegments = new(StringComparer.Ordinal);
 

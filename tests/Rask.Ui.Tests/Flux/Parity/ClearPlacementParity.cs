@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Every control with a clear button, holding a value, in the containers an app lays a form out with: for
 ///     <c>flux clear-placement</c>, which holds each button to its trigger's box.

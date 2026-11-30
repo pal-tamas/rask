@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>flux:autocomplete</c>: an input that suggests what to type and writes the picked suggestion into
 ///     itself.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     browser (<c>flux parity-autocomplete</c>, <c>UiListHookTests</c>). The page hears the input's
 ///     text as it hears any input's. Here: what a render writes, and that text arriving.
 /// </remarks>
-public partial class UiAutocompleteTests : global::Rask.Core.RaskMarkup
+public partial class UiAutocompleteTests
 {
     private static readonly string[] States = ["Alabama", "Arkansas", "California", "New Mexico", "Texas"];
 

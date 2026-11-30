@@ -6,10 +6,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // One question says whether a field must be filled — the model's type registered it, or the member is
 // [Required] — and a bound control announces the answer as aria-required. Every RegisterRequiredFields call of
 // this assembly is in this class, whose tests run one after another: the count of questions below relies on it.
-public partial class RequiredFieldTests : global::Rask.Core.RaskMarkup
+public partial class RequiredFieldTests
 {
     static RequiredFieldTests()
     {

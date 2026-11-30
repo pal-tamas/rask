@@ -5,6 +5,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
+using static Rask.Benchmarks.Markup;
+
 // RASK022 is suppressed for this file. Its rows ARE keyless, and correctly reported — but this benchmark
 // renders the bare minimum around the one attribute it measures, and giving every row a Key would add a
 // per-element write to both arms and move the absolute figures already recorded in the CHANGELOG
@@ -27,7 +29,7 @@ namespace Rask.Benchmarks;
 // rows would fold an unrelated cost into both arms and blunt the very difference being measured.
 #pragma warning disable RASK022
 [MemoryDiagnoser]
-public partial class AttrBagBenchmarks : global::Rask.Core.RaskMarkup
+public partial class AttrBagBenchmarks
 {
     private const int Rows = 100;
 

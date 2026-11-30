@@ -3,11 +3,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Filter.Shown(choices, ids)</c>: a filter's badge says the words of the rows its select or pillbox offers,
 ///     by the ids it holds.
 /// </summary>
-public sealed partial class UiFilterShownTests : RaskMarkup
+public sealed partial class UiFilterShownTests
 {
     private static readonly Ui.Choice<int>[] Vehicles = [new(1, "ABC-123"), new(2, "DEF-456"), new(3, "GHI-789")];
 

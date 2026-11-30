@@ -6,10 +6,12 @@ using Rask.Core.Tests.Live;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 // Eszaf, nightly .425, as the app writes it: kit rows keyed by their record, a cell of a checkbox and a cell of
 // Up / Down / Remove buttons keyed by what they do. Moving a row past its neighbour left the old order on the
 // page, or the old row's text under the new handlers, so the next click acted on the wrong row.
-public partial class KeyedTableRowSwapTests : global::Rask.Core.RaskMarkup
+public partial class KeyedTableRowSwapTests
 {
     [Fact]
     public async Task Moving_a_kit_row_up_shows_the_new_order_and_each_button_acts_on_its_own_row()

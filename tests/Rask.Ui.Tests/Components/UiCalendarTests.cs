@@ -5,6 +5,8 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Calendar</c> — Flux UI's calendar — for a day, several days and a range: what a pick writes, what
 ///     the keyboard does, and the markup a screen reader depends on.
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     What the keys, a press and the pointer do is the browser's (<c>rask-calendar.ts</c>), asserted in
 ///     <c>RuntimeHookCalendarTests</c>. How it looks is <c>flux parity calendar</c>'s to hold.
 /// </remarks>
-public partial class UiCalendarTests : global::Rask.Core.RaskMarkup
+public partial class UiCalendarTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 

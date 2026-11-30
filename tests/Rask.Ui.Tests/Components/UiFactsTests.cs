@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiFacts" /> and <see cref="Ui.Fact" />: a summary card's description list, each label over its value in
 ///     Flux's typography.
 /// </summary>
-public partial class UiFactsTests : RaskMarkup
+public partial class UiFactsTests
 {
     [Fact]
     public void Facts_are_a_description_list_whose_every_fact_groups_its_term_over_its_value()

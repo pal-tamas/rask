@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary><c>fluxui.dev/components/composer</c>, example by example, as the live page renders them.</summary>
 /// <remarks>
 ///     The live examples are fuller than the markdown's: each carries the same five buttons, the first a

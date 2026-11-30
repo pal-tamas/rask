@@ -2,6 +2,8 @@ using System.Collections;
 
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 // `.Data("test-id", "primary")` and `.Aria("label", "Close")` beside the dictionary setter. The pair
 // form is what real markup is full of, and a Dictionary for one attribute costs three allocations —
 // the dictionary, its bucket array and its entry array — on every render of every element carrying one.
@@ -9,7 +11,7 @@ namespace Rask.Core.Tests;
 // Every test here asserts against the DICTIONARY spelling's own output rather than a hand-written
 // string wherever the two must agree: the whole claim is that the ergonomic form is the same markup,
 // so comparing it to a literal I typed would only prove I can type.
-public partial class BuilderAttrBagTests : global::Rask.Core.RaskMarkup
+public partial class BuilderAttrBagTests
 {
     [Fact]
     public void A_pair_renders_what_the_dictionary_renders() =>

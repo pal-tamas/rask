@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Where a tank's stock count starts: a day and a quantity, both or neither — a value object of several values, as
 ///     a domain declares it, its rules about one member said under that member and one about the whole under it.
@@ -46,7 +48,7 @@ public sealed partial record TripKm(int Start, int End) : Rask.Values.Range(Star
 ///     <c>Change&lt;TankOpening?&gt;</c> — bound a member at a time: each member is typed into on its own, and the
 ///     property is set only to a value object its rules take whole.
 /// </summary>
-public sealed partial class UiValueObjectGroupTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiValueObjectGroupTests
 {
     private static readonly DateOnly March = new(2026, 3, 1);
 

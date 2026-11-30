@@ -5,12 +5,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Which handlers of a kit control say they only draw it (<c>data-rask-draws</c>): the runtime sends those
 ///     alone, and nothing that waits for the reader's next action is written for them. A handler that reaches
 ///     a callback the app gave, or writes a value now, is never named.
 /// </summary>
-public partial class UiDrawsTests : global::Rask.Core.RaskMarkup
+public partial class UiDrawsTests
 {
     private const string Mark = "data-rask-draws";
 

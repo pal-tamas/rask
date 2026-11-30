@@ -5,6 +5,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A form that asks before it is left (<c>ConfirmLeave</c>) is unsaved from the reader's first change — and
 ///     a control the kit draws in C# changes on a press the browser raises no <c>input</c> for. The page hears
@@ -15,7 +17,7 @@ namespace Rask.UiTests.Live;
 ///     One row per control the kit draws, and <see cref="Every_control_that_chooses_is_in_the_table_or_heard_by_the_browser" />
 ///     fails for a control that is in neither list: a new one cannot forget to say what the reader did.
 /// </remarks>
-public partial class ReaderChangesMakeTheFormUnsavedTests : global::Rask.Core.RaskMarkup
+public partial class ReaderChangesMakeTheFormUnsavedTests
 {
     private const string Edited = "data-rask-edited";
 

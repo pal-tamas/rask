@@ -8,11 +8,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A list's bin whose confirm dialog deletes, with <c>Ui.Toast</c> in the layout: when the store refuses the
 ///     delete, the reader is told why in a danger toast, and the page is as the handler left it.
 /// </summary>
-public partial class HandlerThatRefusesTests : global::Rask.Core.RaskMarkup
+public partial class HandlerThatRefusesTests
 {
     private const string Referenced = "The trailer cannot be deleted: a waybill refers to it.";
 

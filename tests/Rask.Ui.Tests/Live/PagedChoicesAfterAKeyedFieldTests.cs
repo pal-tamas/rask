@@ -5,6 +5,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A form with a keyed field holding a paged picker and, after it, an unkeyed field holding another of the same type
 ///     (Eszaf's vehicle form: the company under <c>Ui.Field.Key("company")</c>, then the category). The second picker's
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Live;
 ///     as its last, takes its own for a new one, asks it again, and every answer asks again: a socket that never fell
 ///     quiet, and a form too busy to say why it refused a save.
 /// </summary>
-public sealed partial class PagedChoicesAfterAKeyedFieldTests : global::Rask.Core.RaskMarkup
+public sealed partial class PagedChoicesAfterAKeyedFieldTests
 {
     private sealed class Vehicle
     {

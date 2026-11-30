@@ -5,11 +5,13 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // A component whose whole render is bare text has no element of its own for the diff to address, so every
 // change to it is a text node appearing, changing or leaving inside SOMEBODY ELSE'S element. Reported as "renders
 // once and is never patched": the leaf was written `Text[service.Value]`, and Text dropped the words it was handed
 // as children, so there was never anything to patch. Each spelling of a bare text root is pinned here.
-public partial class TextRootRerenderTests : global::Rask.Core.RaskMarkup
+public partial class TextRootRerenderTests
 {
     public static TheoryData<string> Spellings => ["indexer", "value", "string"];
 

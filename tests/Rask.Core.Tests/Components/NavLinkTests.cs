@@ -7,7 +7,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Components;
 
-public partial class NavLinkTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class NavLinkTests
 {
     // A sub-path deploy (#975). The generated Routes.* URL is the route's own path, so the anchor used to
     // come out root-relative: served at /docs/, the link said /guides/x. Clicking it in the app worked —

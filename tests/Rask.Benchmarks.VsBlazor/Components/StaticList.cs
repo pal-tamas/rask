@@ -4,11 +4,12 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     A list of N identically-shaped rows. Scales the render hot path linearly. Used at
 ///     [Params(5, 100, 1000)] to expose any per-row constant in either framework.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class StaticList
 {
     public static Component BuildRask(int rowCount)

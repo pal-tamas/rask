@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's <c>flux:pillbox</c>: several answers out of a list, each shown as a pill that can be taken off again.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     <c>UiListHookTests</c> counts what they send. Here: what a render writes for the browser to read, and what
 ///     the page hears — a row or a cross pressed.
 /// </remarks>
-public partial class UiPillboxTests : global::Rask.Core.RaskMarkup
+public partial class UiPillboxTests
 {
     private static readonly string[] Tags = ["Design", "Development", "Marketing", "Sales", "Support"];
 

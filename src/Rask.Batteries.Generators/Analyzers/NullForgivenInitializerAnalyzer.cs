@@ -24,8 +24,11 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         a real default (<c>""</c>, <c>[]</c>) on an options class.
 ///     </para>
 ///     <para>
-///         A warning; an error under <c>&lt;RaskStrict&gt;</c>. Generated code is left alone, and so is a component's
-///         property — its <c>= null!</c> declares an optional chain step (RASK001), which the chain generator reads.
+///         On a component a non-nullable prop with no initializer is a required chain step (RASK001): a
+///         <c>[RouteParam]</c>, <c>[QueryParam]</c> or <c>[SkipFactory]</c> one loses its <c>= null!</c> (the router or
+///         the component fills it; RASKSUP004 answers CS8618, and the chain keeps a router-filled one optional), and any
+///         other is told to be nullable — an optional step. A warning; an error under <c>&lt;RaskStrict&gt;</c>.
+///         Generated code is left alone.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -91,8 +94,14 @@ public sealed class NullForgivenInitializerAnalyzer : DiagnosticAnalyzer
         var declaration = (PropertyDeclarationSyntax)context.Node;
         if (declaration.Initializer is not { } initializer || !FactorySetMembers.IsNullForgiven(initializer.Value) ||
             context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not { } property ||
-            !SaysNull(property.Type) || DerivesFrom(property.ContainingType, component))
+            !SaysNull(property.Type))
         {
+            return;
+        }
+
+        if (IsComponent(property.ContainingType, component))
+        {
+            AnalyzeComponentProperty(context, initializer, property);
             return;
         }
 
@@ -135,6 +144,24 @@ public sealed class NullForgivenInitializerAnalyzer : DiagnosticAnalyzer
             ? "starts as '= null!', a value said to be there that is not — make it 'required', or nullable ('?')"
             : "starts as '= null!', a value said to be there that is not — make it nullable ('?'), or set it in a constructor");
     }
+
+    // On a component a non-nullable prop with no initializer is a REQUIRED chain step (RASK001), so only one the router
+    // or the component fills loses its `= null!`; any other is an optional step, which `?` says.
+    private static void AnalyzeComponentProperty(SyntaxNodeAnalysisContext context, EqualsValueClauseSyntax initializer, IPropertySymbol property)
+    {
+        if (ComponentFilledProperty.IsFilled(property))
+        {
+            Report(context, initializer, property, [Remove],
+                "needs no '= null!': the router or the component fills it, and the chain leaves it optional — remove it");
+            return;
+        }
+
+        Report(context, initializer, property, [Nullable],
+            "starts as '= null!', a value said to be there that is not — make it nullable ('?'), an optional chain step, or drop the initializer to make it a required one");
+    }
+
+    /// <summary>Whether <paramref name="type" /> is a Rask component.</summary>
+    public static bool IsComponent(INamedTypeSymbol type, INamedTypeSymbol? component) => DerivesFrom(type, component);
 
     private static void AnalyzeField(SyntaxNodeAnalysisContext context)
     {

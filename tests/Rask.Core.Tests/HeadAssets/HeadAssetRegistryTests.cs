@@ -5,7 +5,9 @@ using Rask.Core.HeadAssets;
 
 namespace Rask.Core.Tests.HeadAssets;
 
-public partial class HeadAssetRegistryTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class HeadAssetRegistryTests
 {
     [Fact]
     public void Adding_identical_html_dedups_it()

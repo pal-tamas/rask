@@ -3,9 +3,11 @@ using Rask.Core.Dom.Build;
 
 namespace Rask.Core.Tests.Dom;
 
+using static Rask.Core.Tests.Markup;
+
 // HTML's enumerated attributes as the enums the build generates from MDN's keywords: what each renders, what stays a
 // string, and the checks the emitter makes on the way.
-public partial class KeywordAttributeTests : RaskMarkup
+public partial class KeywordAttributeTests
 {
     [Fact]
     public void A_keyword_attribute_renders_the_keyword_its_member_names()

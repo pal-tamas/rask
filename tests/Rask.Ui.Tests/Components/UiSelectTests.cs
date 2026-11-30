@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's select in its default variant — the browser's own <c>&lt;select&gt;</c> — and what every variant
 ///     shares: options as children, the typed binding, the field it draws around itself.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     hold what a class string cannot say. The drawn variants are in <c>UiSelectListboxTests</c>,
 ///     <c>UiSelectSearchTests</c> and <c>UiSelectComboboxTests</c>.
 /// </remarks>
-public partial class UiSelectTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectTests
 {
     private enum Plan
     {

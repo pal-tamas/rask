@@ -6,6 +6,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What one page appended to a paging <c>.Choices((typed, page) =&gt; …)</c> costs on the wire (#1354): the scroll that
 ///     reaches the end of the rows here sends the rows the box now shows, as any scroll of a windowed list does, and the
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Live;
 /// </summary>
 /// <remarks>The budget is the exact count, so a byte more is a red. Lower it when a change takes bytes off.</remarks>
 [Collection(Components.AskedSearchCollection.Name)]
-public partial class PagedChoicesBytesTests(ITestOutputHelper output) : global::Rask.Core.RaskMarkup
+public partial class PagedChoicesBytesTests(ITestOutputHelper output)
 {
     private const int AppendBudget = 18_388;
 

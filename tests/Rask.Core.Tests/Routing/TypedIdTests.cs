@@ -5,6 +5,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 public readonly partial record struct TruckId(int Value);
 
 public readonly partial record struct TrailerId(long Value);
@@ -16,7 +18,7 @@ public readonly partial record struct PlateId(string Value);
 public sealed record Shift(TruckId Truck, DriverId Driver, PlateId Plate, TrailerId? Trailer);
 
 // `public readonly partial record struct TruckId(int Value);` is the whole declaration; TypedIdGenerator does the rest.
-public partial class TypedIdTests : global::Rask.Core.RaskMarkup
+public partial class TypedIdTests
 {
     private static readonly Guid Known = Guid.Parse("3E18AD13-D95E-4808-97BD-918B457C006B");
 

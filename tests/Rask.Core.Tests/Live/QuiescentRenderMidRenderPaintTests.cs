@@ -4,6 +4,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // #1074: a child whose hook awaits with ConfigureAwait(false) was occasionally served as its PLACEHOLDER at 200. The wave
 // loop tracked the child's work in time; what went wrong was the child's render clearing its dirty flag AFTER reading its
 // state, so a hook that resumed on the pool while that render was mid-flight had its StateHasChanged wiped, the stale
@@ -11,7 +13,7 @@ namespace Rask.Core.Tests.Live;
 //
 // RenderSkipTests pins the flag order for one render. This pins the whole wave loop — the path a GET and a prerender take
 // — with the race held open at the exact point it used to be lost, instead of hoping load hits it.
-public partial class QuiescentRenderMidRenderPaintTests : global::Rask.Core.RaskMarkup
+public partial class QuiescentRenderMidRenderPaintTests
 {
     [Fact]
     public async Task A_ConfigureAwaitFalse_hook_resolving_mid_render_is_served_loaded()

@@ -3,11 +3,13 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Text the kit's input cannot read into the bound member is said under the field, in the reader's language,
 ///     out of the kit's own catalog: the app writes no rule and ships no translation for it.
 /// </summary>
-public partial class UiUnreadValueTests : global::Rask.Core.RaskMarkup
+public partial class UiUnreadValueTests
 {
     [Theory]
     [InlineData(nameof(Tank.Weight), "1.5", "Egész számot adjon meg.")]

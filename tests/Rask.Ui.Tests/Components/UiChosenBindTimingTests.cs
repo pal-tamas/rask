@@ -5,13 +5,15 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     When the kit's chosen controls write: with the next action unless they say <c>.Live()</c> — Flux's
 ///     <c>wire:model</c> and <c>wire:model.live</c>. A control of one bound element waits in the browser, as
 ///     <c>Ui.Input</c> does. One the kit draws still hears its own event, to draw the pick, and the write, the
 ///     rules and <c>AfterBind</c> wait in the session until a handler that is not such a control's own.
 /// </summary>
-public partial class UiChosenBindTimingTests : global::Rask.Core.RaskMarkup
+public partial class UiChosenBindTimingTests
 {
     // The one field a calendar's page hears the choice through: the browser picks (rask-calendar.ts).
     private const string CalendarField = "[data-ui-calendar] > input[type=\"hidden\"]";

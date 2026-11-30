@@ -6,11 +6,13 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     What a store's rule or a property's own rule says, with no step on the field, is drawn by the kit's
 ///     controls exactly as a written rule's message is.
 /// </summary>
-public partial class UiStoreRuleTests : global::Rask.Core.RaskMarkup
+public partial class UiStoreRuleTests
 {
     private const string Said = "Not this one.";
 

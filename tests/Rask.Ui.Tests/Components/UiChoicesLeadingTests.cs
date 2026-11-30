@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>.Leading(…)</c> after <c>.Choices(…)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c> (#1361): hand rows pinned
 ///     before the sorted, searched or paged choices — Eszaf's "Nincs cég" first in its company filter.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiChoicesLeadingTests : global::Rask.Core.RaskMarkup
+public partial class UiChoicesLeadingTests
 {
     private const string Field = "[data-ui-select-search] input";
 

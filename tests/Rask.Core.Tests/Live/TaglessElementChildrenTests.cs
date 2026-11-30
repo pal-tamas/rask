@@ -5,11 +5,13 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // An element that names no tag is drawn by its Render(), which wraps the children it was handed in markup of
 // its own — the shape of most kit components. Its render used to be served from the cache as a tag's is,
 // children and all: handed other children on a later render, it went on showing the earlier ones, and once
 // its instance had moved to another place in its owner it showed ANOTHER element's.
-public partial class TaglessElementChildrenTests : global::Rask.Core.RaskMarkup
+public partial class TaglessElementChildrenTests
 {
     [Fact]
     public void A_tagless_element_shows_the_children_it_is_handed_on_each_render()

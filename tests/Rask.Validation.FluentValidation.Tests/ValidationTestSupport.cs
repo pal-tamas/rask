@@ -3,6 +3,8 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
+using static Rask.FluentValidationTests.Markup;
+
 /// <summary>
 ///     Shared helper for the FluentValidation suite. Points <c>RaskValidators</c> at the supplied
 ///     <paramref name="validator" /> for <c>T</c>, renders a real <c>Form</c> over
@@ -24,7 +26,6 @@ namespace Rask.FluentValidationTests;
 ///         model on its own.
 ///     </para>
 /// </remarks>
-[global::Rask.Core.RaskMarkup]
 internal static partial class ValidationTestSupport
 {
     /// <param name="model">The model to validate.</param>

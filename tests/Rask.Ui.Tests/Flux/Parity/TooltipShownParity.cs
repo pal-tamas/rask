@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The page <c>flux parity-tooltip</c> shows every tooltip on, case by case.
 /// </summary>

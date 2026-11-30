@@ -6,8 +6,10 @@ using Rask.Server;
 
 namespace Rask.Core.Tests.Lifecycle;
 
+using static Rask.Core.Tests.Markup;
+
 [Collection("ConsoleRedirect")]
-public partial class DisposeErrorTests : global::Rask.Core.RaskMarkup
+public partial class DisposeErrorTests
 {
     [Fact]
     public void Disposing_the_tree_logs_a_throwing_child_and_continues()

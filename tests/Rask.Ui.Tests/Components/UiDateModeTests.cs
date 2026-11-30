@@ -2,11 +2,13 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux UI's <c>mode</c> on <c>Ui.Calendar</c> and <c>Ui.DatePicker</c>: the step that opens the control picks
 ///     the one that binds that mode's type, and a mode stated as a value has to agree with what is bound.
 /// </summary>
-public partial class UiDateModeTests : global::Rask.Core.RaskMarkup
+public partial class UiDateModeTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 

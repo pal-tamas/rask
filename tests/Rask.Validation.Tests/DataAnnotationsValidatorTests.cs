@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.ValidationTests;
 
-public partial class DataAnnotationsValidatorTests : global::Rask.Core.RaskMarkup
+using static Rask.ValidationTests.Markup;
+
+public partial class DataAnnotationsValidatorTests
 {
     [Fact]
     public async Task A_form_submitted_invalid_then_filled_in_reaches_OnSubmit()

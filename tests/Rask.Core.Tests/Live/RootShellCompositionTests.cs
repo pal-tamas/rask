@@ -4,12 +4,14 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     The framework owns the document: an app renders into <c>&lt;body&gt;</c> and
 ///     <see cref="RootErrorBoundary" /> — the wrapper every host installs — builds the doctype,
 ///     <c>&lt;html&gt;</c>, <c>&lt;head&gt;</c> and <c>&lt;body&gt;</c> around it.
 /// </summary>
-public partial class RootShellCompositionTests : global::Rask.Core.RaskMarkup
+public partial class RootShellCompositionTests
 {
     private static IServiceProvider Services() => RenderHarness.EmptyServices();
 

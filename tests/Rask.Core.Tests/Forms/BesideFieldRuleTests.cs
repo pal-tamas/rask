@@ -4,9 +4,11 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // A type-carried rule that reads the fields beside its own — a range's end against its start — is registered as a
 // Func<object, T, IEnumerable<string>> and handed the object that holds the field, so it runs live like any other.
-public partial class BesideFieldRuleTests : global::Rask.Core.RaskMarkup
+public partial class BesideFieldRuleTests
 {
     static BesideFieldRuleTests() =>
         RaskValidation.RegisterFieldRules(typeof(Span), static name => name == nameof(Span.End) ? EndRule : null);

@@ -6,7 +6,9 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-public sealed partial class ValidationDemosTests : global::Rask.Core.RaskMarkup
+using static Rask.Site.Markup;
+
+public sealed partial class ValidationDemosTests
 {
     // --- Render smoke: every demo renders the expected field/button identifiers ---
 

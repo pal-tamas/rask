@@ -3,12 +3,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A bound select that waits holds its pick in the browser (<c>held</c>, <c>rask-list-held.ts</c>): its rows
 ///     carry their form value and no handler, and the answer travels in one bound field that waits for the next
 ///     action — Flux's <c>wire:model</c>, which sends nothing at the pick.
 /// </summary>
-public partial class UiSelectHeldTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectHeldTests
 {
     private const string Field = "[data-ui-select] > input[type=\"hidden\"]";
 

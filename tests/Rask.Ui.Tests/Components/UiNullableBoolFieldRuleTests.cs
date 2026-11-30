@@ -4,11 +4,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The kit's checkbox and switch over a generated form model's <c>bool?</c>, which carries the required rule over
 ///     <c>bool?</c> the generator writes for an aggregate's <c>bool</c>: they bind it as <c>bool</c>, and still ask it.
 /// </summary>
-public partial class UiNullableBoolFieldRuleTests : global::Rask.Core.RaskMarkup
+public partial class UiNullableBoolFieldRuleTests
 {
     private const string Required = "This field is required.";
 

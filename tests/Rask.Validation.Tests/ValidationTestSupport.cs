@@ -1,5 +1,7 @@
 namespace Rask.ValidationTests;
 
+using static Rask.ValidationTests.Markup;
+
 /// <summary>
 ///     Shared helper for the built-in validation suite. Renders a real <c>Form</c> over
 ///     <paramref name="model" /> and hands its <c>EditContext</c> back for assertions.
@@ -17,7 +19,6 @@ namespace Rask.ValidationTests;
 ///         does, so it covers the real registration path instead of an approximation of it.
 ///     </para>
 /// </remarks>
-[global::Rask.Core.RaskMarkup]
 internal static partial class ValidationTestSupport
 {
     /// <param name="model">The model to validate.</param>

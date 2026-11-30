@@ -4,7 +4,9 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-public partial class InputDelegateValidateTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class InputDelegateValidateTests
 {
     [Fact]
     public async Task An_inline_Validate_appends_its_message_on_each_keystroke()

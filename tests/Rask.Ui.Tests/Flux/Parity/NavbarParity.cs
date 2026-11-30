@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>fluxui.dev/components/navbar</c>, example for example: the navbar, then the navlist and its groups.
 /// </summary>

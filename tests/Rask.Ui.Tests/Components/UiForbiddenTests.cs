@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiForbidden" />: what a page says, inside the app's frame, to a reader whose account may not open it —
 ///     Flux's danger callout with the catalog's one sentence.
 /// </summary>
-public partial class UiForbiddenTests : RaskMarkup
+public partial class UiForbiddenTests
 {
     [Fact]
     public void It_is_a_danger_callout_that_alerts_with_the_sentence()

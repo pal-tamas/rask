@@ -6,6 +6,8 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Core.Tests.HeadAssets;
 
+using static Rask.Core.Tests.Markup;
+
 /// <summary>
 ///     Covers <see cref="HeadAssetRegistry.EmitScopedBundles" /> — the single scoped-CSS-bundle /
 ///     scoped-JS-bundle <c>&lt;link&gt;</c>/<c>&lt;script&gt;</c> emission — and its integration into
@@ -14,7 +16,7 @@ namespace Rask.Core.Tests.HeadAssets;
 ///     single content-hashed bundle, so the head carries exactly one tag per kind.
 /// </summary>
 [Collection("ScopedAssets")]
-public partial class HeadAssetEmissionTests : global::Rask.Core.RaskMarkup
+public partial class HeadAssetEmissionTests
 {
     public HeadAssetEmissionTests() => ScopedAssetRegistry.InvalidateAll();
 

@@ -155,7 +155,7 @@ event handler, or from a page's lifecycle hook to
 > front door, and the symptom — a boot screen and a re-render on a link that "works" — reads as a
 > performance problem rather than a markup one.
 
-> **Inside a markup host, the bare page name is the chain's builder entry, not the type.** Every component —
+> **Inside a component — or below a `using static <Root>.Markup;` — the bare page name is the chain's builder entry, not the type.** Every component —
 > a page included — has a builder entry of the same name, and within a component class that entry wins name
 > resolution and *constructs* the component. So `HomePage.Go()` written inside another page's `Render()` or
 > handler does not compile: the entry hands back a `HomePage` *instance*, and `Go()` is a static extension
@@ -168,7 +168,7 @@ event handler, or from a page's lifecycle hook to
 > Routes.HomePage().Go();                  // or go through Routes, which never collides
 > ```
 >
-> `HomePage.Go()` unqualified is at its best from code that is *not* a markup host — a service, a handler
+> `HomePage.Go()` unqualified is at its best from code that does not import the entries — a service, a handler
 > class, `Program.cs`.
 
 > **These need the page's namespace imported.** They are C# 14 static extension members, which resolve only

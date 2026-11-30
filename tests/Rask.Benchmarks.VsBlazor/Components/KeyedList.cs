@@ -4,11 +4,12 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     100 keyed rows. Re-renders shuffle two entries; the diff should encode the move
 ///     rather than the whole list. Rask uses data-rask-key; Blazor uses SetKey().
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class KeyedList
 {
     public static Component BuildRask(int[] order)

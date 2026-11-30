@@ -7,6 +7,8 @@ using Virtualize = Rask.Core.Components.Virtualize;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     1000-row list, item height 24px, viewport ~240px (10 rows visible). The Rask
 ///     side wires <c>Rask.Core.Components.VirtualizeModel&lt;int&gt;</c>; the Blazor side
@@ -22,7 +24,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///         measuring that in-proc isn't possible.
 ///     </para>
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class VirtualizationScroll
 {
     public const int ItemCount = 1000;

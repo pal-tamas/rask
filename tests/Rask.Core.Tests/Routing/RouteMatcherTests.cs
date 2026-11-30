@@ -3,7 +3,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-public partial class RouteMatcherTests : global::Rask.Core.RaskMarkup
+using static Rask.Core.Tests.Markup;
+
+public partial class RouteMatcherTests
 {
     private static IReadOnlyList<RouteLeaf> Flat(params Route[] routes) => RouteFlattener.Flatten(routes);
 

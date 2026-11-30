@@ -6,10 +6,12 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
+using static Rask.Core.Tests.Markup;
+
 // Phase B: a persistent, pure-element, handler-free user component caches its rendered subtree as a
 // frame span and RELEASES its Element object graph; a clean re-render replays from frames (identical
 // HTML, zero diff). A dirty re-render, a nested user component, or a handler keeps the element path.
-public partial class CleanSubtreeReplayTests : global::Rask.Core.RaskMarkup
+public partial class CleanSubtreeReplayTests
 {
     private static string Render(SessionRenderCache cache, Component tree, List<EditOp> ops, bool rotate = true)
     {

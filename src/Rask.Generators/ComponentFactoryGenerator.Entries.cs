@@ -178,8 +178,8 @@ public sealed partial class ComponentFactoryGenerator
     {
         // …and the same entries a second time, as the public `RaskEntriesRaskCore` class every other
         // assembly's own components already publish. Inheritance is how a host normally reaches the
-        // framework tags, and it is the cheap way — but a `[RaskMarkup]` host whose base slot is taken
-        // (or that is `static`) cannot inherit anything, so its entries have to be injected as members,
+        // framework tags, and it is the cheap way — but a project's generated Markup class is `static` and
+        // cannot inherit anything, so its entries have to be injected as members,
         // and a member has to forward to something nameable from another assembly. `protected` is not
         // that; this is. Written from the SAME EntryCandidates list, in the same loop, so the two cannot
         // disagree about which components have an entry or about what it resets.

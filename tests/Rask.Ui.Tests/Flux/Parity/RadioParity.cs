@@ -2,6 +2,8 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>fluxui.dev/components/radio, example by example.</summary>
 /// <remarks>
 ///     The words and the chosen radios are the LIVE page's, which differ here and there from the code printed

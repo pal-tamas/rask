@@ -2,11 +2,13 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiPageHeader" />: the row a page opens with — its <c>&lt;h1&gt;</c>, a line under it, the actions at the
 ///     end and the trail above — laid out as Flux's demos lay out a heading and its actions.
 /// </summary>
-public partial class UiPageHeaderTests : RaskMarkup
+public partial class UiPageHeaderTests
 {
     [Fact]
     public void A_heading_alone_is_the_pages_h1_in_the_extra_large_size_and_keeps_no_room_around_itself()

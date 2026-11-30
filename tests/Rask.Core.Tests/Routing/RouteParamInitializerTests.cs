@@ -5,9 +5,11 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
+using static Rask.Core.Tests.Markup;
+
 // `[Route("/items/{count?}")]` with `[RouteParam] public int Count { get; set; } = 5;` — one rule with the
 // query parameter: what the address does not carry leaves the property at what the page was built with.
-public partial class RouteParamInitializerTests : global::Rask.Core.RaskMarkup
+public partial class RouteParamInitializerTests
 {
     private static readonly Guid Todo = Guid.Parse("3e18ad13-d95e-4808-97bd-918b457c006b");
 

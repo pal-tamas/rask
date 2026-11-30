@@ -5,11 +5,13 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The browser's own select (Ui.Select with no variant) takes only a value one of the options it drew sends
 ///     (#1268) — the rule the held list already keeps. An id the reader was never offered leaves the model as it was.
 /// </summary>
-public sealed partial class NativeSelectOffersTests : global::Rask.Core.RaskMarkup
+public sealed partial class NativeSelectOffersTests
 {
     [Fact]
     public async Task A_bound_native_select_refuses_an_id_none_of_its_options_offered()

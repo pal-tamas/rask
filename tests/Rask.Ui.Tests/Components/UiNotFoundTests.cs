@@ -3,11 +3,13 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <see cref="UiNotFound" />: what an address no page answers says inside the app's frame — Flux's warning callout
 ///     with one sentence and the way home.
 /// </summary>
-public partial class UiNotFoundTests : RaskMarkup
+public partial class UiNotFoundTests
 {
     [Fact]
     public void It_is_a_warning_callout_with_the_sentence_and_a_button_home()

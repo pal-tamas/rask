@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux UI's phone field: the markup the phone engine takes over, and the files it ships as.
 /// </summary>
@@ -12,7 +14,7 @@ namespace Rask.UiTests.Components;
 ///     is the engine's, pinned key by key against Flux's live page in <c>tests/Rask.Server.E2E.Tests/UiPhoneTests</c>.
 ///     These hold the contract the component owes the engine and the runtime's hook (<c>data-rask-phone</c>).
 /// </remarks>
-public partial class UiPhoneTests : global::Rask.Core.RaskMarkup
+public partial class UiPhoneTests
 {
     private static readonly string Resources = Path.Combine(RepoRoot.FullPath, "src", "Rask.Ui", "Resources");
 

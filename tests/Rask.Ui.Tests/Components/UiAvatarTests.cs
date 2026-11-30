@@ -1,9 +1,11 @@
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's avatar: what it shows for a person, what it is written as, and the colour it picks.
 /// </summary>
-public partial class UiAvatarTests : global::Rask.Core.RaskMarkup
+public partial class UiAvatarTests
 {
     [Theory]
     [InlineData("Caleb Porzio", "CP")]

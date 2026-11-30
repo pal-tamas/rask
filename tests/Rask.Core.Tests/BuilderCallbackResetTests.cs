@@ -2,13 +2,15 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests;
 
+using static Rask.Core.Tests.Markup;
+
 #pragma warning disable RASK014 // the tests need the very instance they hand to the render context
 
 // The eager reset's callback block is guarded by a per-component bit (Component.FlagCallbackAssigned)
 // so an element that never names a callback skips ~88 delegate writes per render. These pin the thing
 // that guard could plausibly break: a callback the chain named LAST render and does not name this one
 // must still be gone.
-public partial class BuilderCallbackResetTests : global::Rask.Core.RaskMarkup
+public partial class BuilderCallbackResetTests
 {
     private static string Render(Component host, IServiceProvider sp)
     {

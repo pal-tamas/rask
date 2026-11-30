@@ -5,6 +5,8 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
+using static Rask.Core.Tests.Markup;
+
 // A change on an Element-derived form control (Select/Input/Textarea) must re-render the CONSUMER
 // that owns the affected state, not just the control.
 //
@@ -15,7 +17,7 @@ namespace Rask.Core.Tests.Components;
 // consumer after invoking it. Bound mode (two-way Bind) never had the bug: its handler is a
 // BoundFieldHandlers closure whose Target is not a Component, so the owner stays the consumer that
 // rendered the control. Both are pinned here.
-public partial class FormControlChangeRerenderTests : global::Rask.Core.RaskMarkup
+public partial class FormControlChangeRerenderTests
 {
     [Fact]
     public async Task Controlled_select_on_change_rerenders_consumer_not_just_select()

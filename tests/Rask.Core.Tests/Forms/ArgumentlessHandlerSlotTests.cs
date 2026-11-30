@@ -4,10 +4,12 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
+using static Rask.Core.Tests.Markup;
+
 // Every event slot whose frame carries a typed payload — a value, the picked values, the posted form, the chosen
 // files — runs a handler written without that argument (`() => …`, `async () => …`), fed the frame a browser sends.
 // A parameterless delegate in such a slot used to be refused as a stale id and silently never ran.
-public partial class ArgumentlessHandlerSlotTests : global::Rask.Core.RaskMarkup
+public partial class ArgumentlessHandlerSlotTests
 {
     // Fed through Callback.Invoke by their component rather than registered as a handler, so the argument-less
     // shape runs there: Callback<T>.Invoke has its own arm for it.

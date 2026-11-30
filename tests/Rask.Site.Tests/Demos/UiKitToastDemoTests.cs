@@ -4,9 +4,11 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 // The toast page's examples: every button raises a toast through the Toast facade, and the placement example
 // chooses which of Flux's layouts (Ui.Toast, inverted, another corner, a stack) every toast on the page shows in.
-public sealed partial class UiKitToastDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class UiKitToastDemoTests
 {
     [Fact]
     public async Task A_raised_toast_shows_in_the_toast_the_page_places()

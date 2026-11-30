@@ -6,6 +6,8 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A document rendered with no host — what a WASM app's prerender writes — takes as many waves as its reads
 ///     take to come back, and says the same thing whatever that number is.
@@ -15,7 +17,7 @@ namespace Rask.UiTests.Live;
 ///     button used to be described by the tooltip that already named it, so a page was one document after one
 ///     wave and another after two.
 /// </remarks>
-public sealed partial class TooltipLinkAcrossWavesTests : global::Rask.Core.RaskMarkup
+public sealed partial class TooltipLinkAcrossWavesTests
 {
     public const int Rows = 5;
 
@@ -40,7 +42,7 @@ public sealed partial class TooltipLinkAcrossWavesTests : global::Rask.Core.Rask
             .BuildServiceProvider();
 
         return await RaskPrerender.RenderDocument(
-            new StubComponent(() => TooltipWavesAbove), services, TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
+            new StubComponent(() => Markup.TooltipWavesAbove), services, TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
     }
 
     /// <summary>How many reads follow the rows', and the moment the rows' own is back.</summary>

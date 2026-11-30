@@ -48,8 +48,8 @@ Any `Rask:Mail:Smtp` key turns SMTP delivery on. A callback — `AddRaskMail<App
 after the section and wins.
 
 ```csharp
-// send from a handler, a render, a request or a job — nothing injected. The body is a component, so build it
-// where the chain lives: a component, or any class marked [RaskMarkup].
+// send from a handler, a render, a request or a job — nothing injected. The body is a component, built by its
+// chain: bare inside a component, and anywhere else with `using static <Root>.Markup;` below the namespace line.
 await Mail.Send(Email
     .To(user.Email, user.Name)
     .Subject("Welcome")

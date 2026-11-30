@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     The answer a select holds when a render brings options that no longer include it — a search the page
 ///     answers with other rows. Flux leaves the picked option stamped in its button while the value stands.
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     three rows have gone. A value written from script that no option matches leaves a page as loaded on its
 ///     placeholder.
 /// </remarks>
-public partial class UiSelectKeptAnswerTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectKeptAnswerTests
 {
     private static readonly string[] All = ["Glock", "Beretta", "Walther", "Bersa"];
 

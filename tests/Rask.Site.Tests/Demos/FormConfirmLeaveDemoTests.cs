@@ -2,6 +2,8 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     The forms guide's unsaved-changes demo renders a guarded form, and its save is what tells the browser the
 ///     form is clean.
@@ -11,7 +13,7 @@ namespace Rask.Site.Tests.Demos;
 ///     <c>SharedSmokeTests</c>. What a browser cannot say when that step fails is which half broke; this one
 ///     answers for the server's.
 /// </remarks>
-public sealed partial class FormConfirmLeaveDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class FormConfirmLeaveDemoTests
 {
     [Fact]
     public void The_demo_form_carries_the_question_it_asks()

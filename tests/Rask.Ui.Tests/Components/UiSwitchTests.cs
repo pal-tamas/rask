@@ -4,9 +4,11 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>Flux's switch: what it binds, what it tells assistive tech, and which side of its label it sits on.</summary>
 /// <remarks>The look is held to fluxui.dev by <c>SwitchParity</c>; these hold what a class string cannot say.</remarks>
-public partial class UiSwitchTests : global::Rask.Core.RaskMarkup
+public partial class UiSwitchTests
 {
     private sealed class Settings
     {

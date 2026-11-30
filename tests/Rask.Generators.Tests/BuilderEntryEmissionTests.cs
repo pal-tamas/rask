@@ -460,29 +460,6 @@ public class BuilderEntryEmissionTests
             StringComparison.Ordinal);
     }
 
-    // The same, for the host shape whose inheritance does not exist YET: `[RaskMarkup]` on a free base
-    // slot is given `: RaskMarkup` by the very partial being generated, so asking the SYMBOL what it
-    // inherits answers "nothing" and the modifier would be missed on exactly the host that needs it.
-    // The framework entry SET is what decides, not the base chain.
-    [Fact]
-    public void An_attributed_host_given_the_base_also_hides_the_tag_it_is_about_to_inherit()
-    {
-        var entries = BuilderGeneratorHarness.Run("""
-                                                  using Rask.Core;
-                                                  namespace Demo;
-                                                  public partial class Section : Component { }
-                                                  [RaskMarkup]
-                                                  public partial class SectionTests { }
-                                                  """).Source(Entries);
-
-        Assert.Contains("partial class SectionTests : global::Rask.Core.RaskMarkup", entries,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "private static new global::Demo.Section Section",
-            entries,
-            StringComparison.Ordinal);
-    }
-
     // …and the `new` is reserved for exactly that. A component whose name no framework tag carries is
     // hiding nothing, and `new` on it would be CS0109 under warnings-as-errors.
     [Fact]
@@ -698,110 +675,90 @@ public class BuilderEntryEmissionTests
         Assert.Empty(run.WithId("RASK036"));
     }
 
-    // [RaskMarkup] on a type whose base slot is still free costs nothing extra: the generated partial
-    // writes `: RaskMarkup` for it, so the framework tags arrive by the same inheritance the base-class
-    // form uses, and the attribute is only a way of saying it without spending the slot YOURSELF. What
-    // must NOT happen is the expensive delivery — forwarding to a name you already inherit is CS0108.
+    // The project's own Markup class: `using static <Root>.Markup;` is how code outside a component names markup. It is
+    // an injected host like a component, only static and in the root namespace (the harness's assembly is
+    // TestAssembly), and its forwarders are `internal` so a reader can import them.
     [Fact]
-    public void An_attributed_host_with_a_free_base_slot_is_given_the_base_rather_than_the_entries()
+    public void The_project_gets_an_internal_static_markup_class_with_the_tags_and_its_own_components()
     {
         var entries = BuilderGeneratorHarness.Run("""
                                                   using Rask.Core;
-                                                  namespace Demo;
+                                                  namespace TestAssembly.Cards;
                                                   public partial class Card : Component { }
-                                                  [RaskMarkup]
-                                                  public partial class CardTests { }
-                                                  """).Source(Entries);
+                                                  """).Source(Entries).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        Assert.Contains("partial class CardTests : global::Rask.Core.RaskMarkup", entries,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("global::RaskEntriesRask_Core.", entries, StringComparison.Ordinal);
-        Assert.Equal(1, Count(entries, "private static global::Demo.Card Card =>"));
-    }
+        var markup = entries[entries.IndexOf("namespace TestAssembly\n{", StringComparison.Ordinal)..];
 
-    // The shape the attribute exists for: the base slot belongs to someone else, so no amount of
-    // generated source can make this type inherit anything. The framework tags are injected as members
-    // instead, forwarding to the `RaskEntriesRaskCore` class Rask.Core publishes for exactly this.
-    [Fact]
-    public void An_attributed_host_whose_base_is_taken_receives_the_framework_entries_as_members()
-    {
-        var entries = BuilderGeneratorHarness.Run("""
-                                                  using Rask.Core;
-                                                  namespace Demo;
-                                                  public abstract class TestBed { }
-                                                  public partial class Card : Component { }
-                                                  [RaskMarkup]
-                                                  public partial class CardTests : TestBed { }
-                                                  """).Source(Entries);
-
-        Assert.Contains("partial class CardTests\n", entries.Replace("\r\n", "\n", StringComparison.Ordinal),
-            StringComparison.Ordinal);
+        Assert.Contains("\nstatic partial class Markup\n", markup, StringComparison.Ordinal);
         Assert.Contains(
-            "private static global::Rask.Core.HTMLDivElement Div => global::RaskEntriesRask_Core.Div;", entries,
+            "    internal static global::Rask.Core.HTMLDivElement Div => global::RaskEntriesRask_Core.Div;", markup,
             StringComparison.Ordinal);
-        // The consumer's own components come the usual way, alongside them.
-        Assert.Equal(1, Count(entries, "private static global::Demo.Card Card =>"));
+        Assert.Contains("    internal static global::TestAssembly.Cards.Card Card => global::RaskEntriesTestAssembly.Card;",
+            markup, StringComparison.Ordinal);
     }
 
-    // A `static class` can derive from nothing at all, which is why DemoRegistry had to stop being one.
-    // With the attribute it does not: the generated partial repeats the `static` modifier and carries
-    // the same injected surface.
+    // The nearer component keeps a name a tag also has, as it does inside a component: the app's `Kbd`, not <kbd>.
     [Fact]
-    public void An_attributed_static_class_is_a_host_and_stays_static()
+    public void An_own_component_named_after_a_tag_takes_the_name_in_the_markup_class()
     {
         var entries = BuilderGeneratorHarness.Run("""
                                                   using Rask.Core;
-                                                  namespace Demo;
-                                                  public partial class Card : Component { }
-                                                  [RaskMarkup]
-                                                  public static partial class Demos { }
+                                                  namespace TestAssembly;
+                                                  public partial class Kbd : Component { }
                                                   """).Source(Entries);
 
-        Assert.Contains("static partial class Demos", entries, StringComparison.Ordinal);
-        Assert.DoesNotContain("static partial class Demos : ", entries, StringComparison.Ordinal);
-        Assert.Contains(
-            "private static global::Rask.Core.HTMLDivElement Div => global::RaskEntriesRask_Core.Div;", entries,
-            StringComparison.Ordinal);
+        var markup = entries[entries.IndexOf("partial class Markup", StringComparison.Ordinal)..];
+
+        Assert.Contains("internal static global::TestAssembly.Kbd Kbd =>", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("RaskEntriesRask_Core.Kbd", markup, StringComparison.Ordinal);
     }
 
-    // The contagion rule, restated for the attribute. It holds by construction rather than by policy:
-    // GetAttributes() reports what was written on THIS declaration, so a subclass of an attributed host
-    // is never one — no 'partial' is demanded of it, and no RASK036 lands in a file that names no markup.
+    // A project whose code does not live under its root namespace gets none: an internal class would still make the
+    // namespace exist for every referencing compilation, and there it would capture a simple name (Rask.Mail's code
+    // is all Rask.Mailing, and a `Rask.Mail` namespace takes `Mail` from the type a using brought in).
     [Fact]
-    public void A_subclass_of_an_attributed_host_is_not_itself_a_host()
+    public void A_project_whose_code_is_outside_its_root_namespace_gets_no_markup_class()
     {
         var run = BuilderGeneratorHarness.Run("""
                                               using Rask.Core;
-                                              namespace Demo;
-                                              public abstract class TestBed { }
+                                              namespace Elsewhere;
                                               public partial class Card : Component { }
-                                              [RaskMarkup]
-                                              public partial class TestBase : TestBed { }
-                                              public class ConcreteTests : TestBase { }
                                               """);
 
-        Assert.Empty(run.WithId("RASK036"));
-        Assert.DoesNotContain("partial class ConcreteTests", run.Source(Entries), StringComparison.Ordinal);
+        Assert.DoesNotContain("partial class Markup", run.Source(Entries), StringComparison.Ordinal);
     }
 
-    // Same rule again, and a harder consequence: an attributed host with no partial loses the framework
-    // tags too, because the generated partial is where its base would have come from. RASK036 has to say
-    // so rather than repeating the sentence written for a component.
+    // A type that already spells the root namespace would make `namespace X { … }` CS0101 (Rask.Ui's default root
+    // namespace is `Rask.Ui`, the kit's group class), and a non-partial Markup of the project's own leaves no room.
+    [Theory]
+    [InlineData("namespace TestAssembly.Parts { } public class TestAssembly { }")]
+    [InlineData("namespace TestAssembly { public static class Markup { } }")]
+    public void A_name_that_is_not_free_gets_no_markup_class(string declarations)
+    {
+        var run = BuilderGeneratorHarness.Run("using Rask.Core;\n" + declarations
+                                              + "\nnamespace TestAssembly.Cards { public partial class Card : Component { } }");
+
+        Assert.DoesNotContain("static partial class Markup", run.Source(Entries), StringComparison.Ordinal);
+    }
+
+    // A hand-written `static partial class Markup` is re-opened instead: a project can add helpers to its own.
     [Fact]
-    public void A_non_partial_attributed_host_is_told_it_loses_the_framework_tags_as_well()
+    public void A_hand_written_partial_markup_class_is_reopened()
     {
         var run = BuilderGeneratorHarness.Run("""
                                               using Rask.Core;
-                                              namespace Demo;
-                                              public partial class Card : Component { }
-                                              [RaskMarkup]
-                                              public class CardTests { }
+                                              namespace TestAssembly
+                                              {
+                                                  public static partial class Markup
+                                                  {
+                                                      public static Component Spinner => Div.Class("spinner");
+                                                  }
+
+                                                  public partial class Card : Component { }
+                                              }
                                               """);
 
-        var message = Assert.Single(run.WithId("RASK036")).GetMessage();
-
-        Assert.Contains("CardTests", message, StringComparison.Ordinal);
-        Assert.Contains("framework tags", message, StringComparison.Ordinal);
+        Assert.Contains("static partial class Markup", run.Source(Entries), StringComparison.Ordinal);
     }
 
     private static int Count(string haystack, string needle)

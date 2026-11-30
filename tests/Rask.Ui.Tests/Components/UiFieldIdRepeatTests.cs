@@ -4,11 +4,13 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Two fields on one page that derive the same id (#1378): the first keeps it, the next takes it with a number,
 ///     and each field's label, error and description follow its own control.
 /// </summary>
-public partial class UiFieldIdRepeatTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldIdRepeatTests
 {
     private readonly Person _first = new();
     private readonly Person _second = new();

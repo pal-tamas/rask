@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>A list keeping its sort and page in the address, its editor over it, and a way to one of its records.</summary>
 [Route("/ui-form-buttons/suppliers")]
 public sealed partial class FormButtonsSuppliersPage : Component
@@ -46,7 +48,7 @@ public sealed partial class FormButtonsDriversPage : Component
 /// <summary>
 ///     <see cref="UiFormButtons" />: a form's Delete, Cancel back to the list and Save, as Flux draws a form's footer.
 /// </summary>
-public partial class UiFormButtonsTests : RaskMarkup
+public partial class UiFormButtonsTests
 {
     private static readonly RouteUrl Suppliers = new("/suppliers");
 

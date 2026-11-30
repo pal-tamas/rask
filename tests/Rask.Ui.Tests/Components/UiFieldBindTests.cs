@@ -5,11 +5,13 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>Ui.Field.Bind(() =&gt; m.X)</c> draws the field its member calls for — the control its shape or its type asks for,
 ///     labelled, described and placeheld by its <c>[Display]</c> — while <c>Ui.Field[…]</c> stays the hand-made field.
 /// </summary>
-public partial class UiFieldBindTests : global::Rask.Core.RaskMarkup
+public partial class UiFieldBindTests
 {
     private static readonly FieldOption[] Levels = [new(Level.Low, "Kicsi"), new(Level.High, "Nagy")];
 

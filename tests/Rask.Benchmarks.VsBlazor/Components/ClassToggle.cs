@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
+using static Rask.Benchmarks.VsBlazor.Markup;
+
 /// <summary>
 ///     One element in a moderate tree gains/loses a CSS class. Models the most
 ///     common UI mutation in real apps — route highlight, hover state, validation
@@ -14,7 +16,6 @@ namespace Rask.Benchmarks.VsBlazor.Components;
 ///     (a real-world hot attribute with strict equality semantics) and uses a
 ///     navigation-shaped tree rather than an attribute-heavy synthetic one.
 /// </summary>
-[global::Rask.Core.RaskMarkup]
 internal static partial class ClassToggle
 {
     public const int SidebarItemCount = 20;

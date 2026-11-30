@@ -3,6 +3,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     Flux's searchable listbox and its multiple selection: the search field over the options, what a search
 ///     matches, the "no results" row, and several answers held in a collection.
@@ -13,7 +15,7 @@ namespace Rask.UiTests.Components;
 ///     keys are held to Flux in a browser (<c>UiListHookTests</c>, <c>flux parity-select</c>) and
 ///     in the runtime's own fixture. Here: what a render writes for it to read, and what the page hears.
 /// </remarks>
-public partial class UiSelectSearchTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectSearchTests
 {
     private static readonly string[] Industries =
         ["Photography", "Design services", "Web development", "Accounting", "Legal services", "Consulting", "Other"];

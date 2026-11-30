@@ -4,6 +4,8 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     A select whose search the page answers through <c>Search</c> (#1284): what both apps wrote as a picker of their
 ///     own — TA's in memory, best 20; Eszaf's from the database — held by the select.
@@ -14,7 +16,7 @@ namespace Rask.UiTests.Components;
 ///     is the page's <c>$search</c> and a query over it, behind <c>:filter="false"</c>.
 /// </remarks>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiSelectAskedSearchTests : global::Rask.Core.RaskMarkup
+public partial class UiSelectAskedSearchTests
 {
     private const string Field = "[data-ui-select-search] input";
 

@@ -4,12 +4,14 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.UiTests.Markup;
+
 /// <summary>
 ///     <c>.Choices(Company.Choices(c =&gt; c.Name))</c>: a read face's rows, searched and paged by the source, the picked row
 ///     named on no page the reader reached — what TA's ChoicePages and Eszaf's PagedChoices wrote around a paging select.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
-public partial class UiSourceChoicesTests : global::Rask.Core.RaskMarkup
+public partial class UiSourceChoicesTests
 {
     private const string Box = "[data-rask-list-window]";
 

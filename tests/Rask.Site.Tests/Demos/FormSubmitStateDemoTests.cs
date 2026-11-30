@@ -2,6 +2,8 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
+using static Rask.Site.Markup;
+
 /// <summary>
 ///     A BOUND kit field inside a <c>Form</c> writes what was typed back to the model.
 /// </summary>
@@ -19,7 +21,7 @@ namespace Rask.Site.Tests.Demos;
 ///     <c>Form</c>, inside a children FUNCTION that takes the submitting flag.
 ///     </para>
 /// </remarks>
-public sealed partial class FormSubmitStateDemoTests : global::Rask.Core.RaskMarkup
+public sealed partial class FormSubmitStateDemoTests
 {
     [Fact]
     public async Task What_was_typed_into_the_bound_field_reaches_the_model_when_it_arrives()
