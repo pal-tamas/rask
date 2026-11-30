@@ -729,3 +729,6 @@ static Rask.Data.ViolationMessageBuilderExtensions.IsUnique<TEntity, TRead>(this
 static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TPrincipal, TDependent, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
 static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced<TReferencing>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, System.Func<Rask.Data.ReferencingRows<TReferencing!>!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
+Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
+Rask.Data.Aggregate<TId>.IsNew.get -> bool

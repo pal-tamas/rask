@@ -12,13 +12,15 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASKSUP004 — suppresses "non-nullable member uninitialized" (<b>CS8618</b>) on a member of an aggregate, an
 ///     entity or a value-object class that EF Core materializes and the type's factories set:
-///     <c>public ChipValidity Valid { get; private set; }</c>, with no <c>= null!</c> — and on a property typed as a Rask
+///     <c>public ChipValidity Valid { get; private set; }</c> or <c>public ChipCode Code { get; }</c>, with no <c>= null!</c> — and on a property typed as a Rask
 ///     value record, which a form starts empty and never submits unset.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Which members are spared is <see cref="FactorySetMembers.IsMember" />: a private or init setter, so nothing
-///         outside the type can leave it unset, and RASK198 checks every factory sets it. A record, a plain class's
+///         outside the type can leave it unset, and RASK198 checks every factory sets it — and
+///         <see cref="FactorySetMembers.IsGetOnlyMember" />: a <c>{ get; }</c> auto-property, set only where the type is
+///         built, which EF Core loads through its backing field. A record, a plain class's
 ///         other members and a public setter of anything but a value record still hear CS8618.
 ///     </para>
 ///     <para>
@@ -59,7 +61,9 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
         var node = tree.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
         var member = Member(model, node, diagnostic, context.CancellationToken);
         return (member is IPropertySymbol property &&
-                (FactorySetMembers.IsMember(property, holders, context.CancellationToken) || IsComponentFilled(property, context.Compilation))) ||
+                (FactorySetMembers.IsMember(property, holders, context.CancellationToken) ||
+                 FactorySetMembers.IsGetOnlyMember(property, holders, context.CancellationToken) ||
+                 IsComponentFilled(property, context.Compilation))) ||
                (member is not null && LifecycleSetMembers.SetBy(member, context.CancellationToken) is not null);
     }
 

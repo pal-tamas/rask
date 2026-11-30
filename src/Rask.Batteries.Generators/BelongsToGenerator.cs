@@ -32,8 +32,8 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         DiagnosticSeverity.Error,
         true,
         description: "public BelongsTo<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
-                     + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property with a "
-                     + "setter the row's id is written back through, on an entity Rask's generated code can name, an aggregate "
+                     + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property the "
+                     + "row's id is written back through — a setter, or { get; } and its backing field — on an entity Rask's generated code can name, an aggregate "
                      + "to refer to that is neither the tenant nor the root holding this row, and a free name for the column. "
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
@@ -83,6 +83,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             keyName,
             optional && key is { IsValueType: true } ? keyName + "?" : keyName,
             optional,
+            property.SetMethod is null,
             new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
             Target.Of(target, key, ctx.SemanticModel.Compilation),
             SymbolLocation.From(property));
@@ -149,12 +150,25 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         foreach (var reference in references)
         {
+            var type = "global::Rask.Data.BelongsTo<" + reference.TargetTypeName + ">" + (reference.Optional ? "?" : "");
             s.AppendLine();
+            if (reference.GetOnly)
+            {
+                // `{ get; }`: its constructors set it, and the id is written back into the compiler's backing field.
+                s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<")
+                    .Append(reference.Property).AppendLine(">k__BackingField\")]");
+                s.Append("    private static extern ref ").Append(type).Append(" __Field").Append(reference.Property).Append('(')
+                    .Append(reference.EntityTypeName).AppendLine(" entity);");
+                s.AppendLine();
+                s.Append("    private static void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
+                    .Append(" entity, ").Append(type).Append(" value) => __Field").Append(reference.Property).AppendLine("(entity) = value;");
+                continue;
+            }
+
             s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_")
                 .Append(reference.Property).AppendLine("\")]");
             s.Append("    private static extern void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
-                .Append(" entity, global::Rask.Data.BelongsTo<").Append(reference.TargetTypeName).Append('>')
-                .Append(reference.Optional ? "?" : "").AppendLine(" value);");
+                .Append(" entity, ").Append(type).AppendLine(" value);");
         }
 
         s.AppendLine("}");
@@ -264,6 +278,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         string KeyTypeName,
         string ColumnTypeName,
         bool Optional,
+        bool GetOnly,
         EquatableArray<string> Problems,
         Target? Target,
         SymbolLocation? Location);
