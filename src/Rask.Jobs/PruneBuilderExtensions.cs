@@ -6,8 +6,9 @@ using Rask.Data;
 namespace Rask.Background;
 
 /// <summary>
-///     <c>b.Prune(s =&gt; s.ExpiresAt &lt; Clock.Now).Daily.At(3, 0)</c> — an aggregate's old rows deleted on a schedule, declared
-///     in its own <c>Configure</c>.
+///     <c>b.Prune(s =&gt; s.ExpiresAt &lt; Clock.Now)</c>, <c>b.Prune((f, keep) =&gt; f.DoneAt &lt; Clock.Now - keep, keep: 30.Days)</c>
+///     — an aggregate's old rows deleted on a schedule, declared in its own <c>Configure</c>, and configured by the app
+///     (<see cref="JobsOptions.Prune" />).
 /// </summary>
 public static class PruneBuilderExtensions
 {
@@ -29,7 +30,10 @@ public static class PruneBuilderExtensions
     ///     of the model's build. It sees every tenant's rows, and a soft-deleted aggregate's stamped rows too.
     /// </param>
     /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>
-    /// <returns>The schedule's steps: <c>.Daily.At(3, 0)</c>, <c>.Every(1.Hour)</c>, <c>.Weekly.On(…).At(…)</c>.</returns>
+    /// <returns>
+    ///     The schedule's steps: <c>.Daily.At(3, 0)</c>, <c>.Every(1.Hour)</c>, <c>.Weekly.On(…).At(…)</c>. Without one it runs
+    ///     daily at 03:00; <c>Rask:Jobs:Prune:{Aggregate}:At</c> or <c>…:Every</c> moves it, <c>…:Off</c> stops it.
+    /// </returns>
     /// <remarks>
     ///     <para>
     ///         Rask.Jobs runs it as a recurring job named <c>Prune:{Aggregate}</c>, on the same schedules and in the same zone
@@ -54,8 +58,48 @@ public static class PruneBuilderExtensions
         ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, MaxBatchSize);
 
-        // Rask's conventions move it onto the built model, where the job reads it, and off a migration's snapshot.
-        var declared = new PruneDeclaration<T>(builder.Metadata.Name, which, batchSize);
+        return Declare(builder, new PruneDeclaration<T>(builder.Metadata.Name, which, batchSize));
+    }
+
+    /// <summary>
+    ///     Deletes, on the schedule the next step names, every row <paramref name="which" /> matches with how long a row is
+    ///     kept in it — <paramref name="keep" />, unless the app configures another:
+    ///     <c>b.Prune((f, keep) =&gt; f.Done &amp;&amp; f.DoneAt &lt; Clock.Now - keep, keep: 30.Days)</c>, and
+    ///     <c>Rask:Jobs:Prune:QueuedFile:Keep</c> is <c>60.00:00:00</c> where the files are kept two months.
+    /// </summary>
+    /// <typeparam name="T">The aggregate whose rows are pruned.</typeparam>
+    /// <param name="builder">The aggregate's builder, in its <c>Configure</c>.</param>
+    /// <param name="which">
+    ///     Which rows, given how long a row is kept: translated to the database's SQL on every run, with that run's
+    ///     <c>keep</c> sent as a parameter — so a changed setting applies on the next run, and <c>Clock.Now</c> is the time of
+    ///     the run. It sees every tenant's rows, and a soft-deleted aggregate's stamped rows too.
+    /// </param>
+    /// <param name="keep">How long a row is kept when the app configures nothing: the default its <c>Keep</c> overrides.</param>
+    /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>
+    /// <returns>
+    ///     The schedule's steps, as for <see cref="Prune{T}(EntityTypeBuilder{T}, Expression{Func{T, bool}}, int)" />: daily
+    ///     at 03:00 without one.
+    /// </returns>
+    /// <remarks>The same job, across the same tenants, refused at boot for the same rules, as the prune without a <c>keep</c>.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="keep" /> is negative, or <paramref name="batchSize" /> is outside 1 to 100 000.
+    /// </exception>
+    public static RecurringJob Prune<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+        this EntityTypeBuilder<T> builder, Expression<Func<T, TimeSpan, bool>> which, TimeSpan keep, int batchSize = DefaultBatchSize)
+        where T : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(which);
+        ArgumentOutOfRangeException.ThrowIfLessThan(keep, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(batchSize, MaxBatchSize);
+
+        return Declare(builder, new PruneDeclaration<T>(builder.Metadata.Name, which, keep, batchSize));
+    }
+
+    // Rask's conventions move it onto the built model, where the job reads it, and off a migration's snapshot.
+    private static RecurringJob Declare(EntityTypeBuilder builder, PruneDeclaration declared)
+    {
         builder.Metadata.SetAnnotation(BulkPrune.DeclaredAnnotation, declared);
         return declared.Schedule;
     }

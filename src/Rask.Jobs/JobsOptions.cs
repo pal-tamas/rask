@@ -77,6 +77,14 @@ public sealed class JobsOptions
     private TimeZoneInfo? _timeZone;
 
     /// <summary>
+    /// The settings of each <c>b.Prune(…)</c>, by the pruned aggregate's name, over what its declaration says:
+    /// <c>o.Prune["QueuedMail"].Keep = 60.Days</c>, <c>o.Prune["CacheEntry"].Every = 1.Minute</c>,
+    /// <c>o.Prune["Visit"].Off = true</c>. Bound from <c>Rask:Jobs:Prune:&lt;Aggregate&gt;:Keep|At|Every|Off</c>; what code
+    /// says wins. <see cref="PruneSettings.Keep" /> is read again at each run, the schedule and <c>Off</c> at start.
+    /// </summary>
+    public PruneSettingsByName Prune { get; } = new();
+
+    /// <summary>
     /// What the queue and the processor of this app say to each other about an awaited job. Carried here because these
     /// options are the one instance both are handed — the processor is built by <c>ActivatorUtilities</c>, so it can take
     /// nothing internal through its constructor.
@@ -151,7 +159,7 @@ public sealed class JobsOptions
     public void Adopt(RecurringJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        var adopted = new RecurringJob(job.Name, job.Factory, Recurring);
+        var adopted = new RecurringJob(job.Name, job.Factory, Recurring) { Keep = job.Keep };
         adopted.RefuseADuplicateName(job.Name);
         if (job.RunsOnFirstStart)
         {

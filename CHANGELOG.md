@@ -15,7 +15,13 @@ them until tagged releases begin.
   set write's `DELETE` — `batchSize` (1000) rows by key per statement and transaction, until a batch comes back short,
   the data-changed notices after each commit — re-reading `Clock.Now` in the predicate every run. A prune runs across
   every tenant and deletes for good: an `ISoftDeletes` aggregate's rows are removed, its predicate seeing the stamped
-  ones too. The boot refuses a prune with no schedule, one of an aggregate (or a child a cascade deletes) declaring
+  ones too. **Every prune is configurable in one place, by its aggregate's name**: `b.Prune((f, keep) => f.DoneAt <
+  Clock.Now - keep, keep: 30.Days)` reads how long a row is kept, and `o.Prune["QueuedFile"].Keep = 60.Days` (or
+  `Rask:Jobs:Prune:QueuedFile:Keep=60.00:00:00`) overrides it — read again at each run, sent as a SQL parameter, so an
+  edited setting applies on the next one; `…:At` (`04:00`) or `…:Every` (`00:30:00`) moves its schedule and `…:Off`
+  stops it; a declaration without a schedule step runs daily at 03:00 in `Clock.Zone`. The dashboard's recurring list
+  shows each prune's schedule and `RecurringJob.Keep` as running. A setting no prune answers to, or a `Keep` for a prune
+  that reads none, fails the start. The boot refuses a prune of an aggregate (or a child a cascade deletes) declaring
   `ValidateDelete()`, `OnDelete()` or `LockedBy`, and one in an app without `AddRaskJobs<TContext>()`. The declaration
   reaches the built model as a runtime annotation, never a migration's snapshot. `JobsOptions.Adopt` now keeps a
   schedule's `RunOnFirstStart()`, which a battery-declared `c.Jobs.Run<T>()…RunOnFirstStart()` lost.
