@@ -314,6 +314,9 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   BCrypt.Net-Next).
   EVERY format is read — Rask PBKDF2, bcrypt $2a$/$2b$/$2y$ (hashes from other web stacks import), ASP.NET Identity V3 — and a successful sign-in rehashes to the configured one;
   bcrypt refuses >72-byte passwords instead of truncating.
+  **PASSWORDS AND TOKENS ON YOUR OWN AGGREGATES** (Rails has_secure_password / has_secure_token; namespace Rask.Auth, in every Rask.Server app): `public PasswordHash Password { get; private set; }` — `PasswordHash.Of(typed)` hashes with the sign-in's hasher (o.PasswordHashing + cost; PBKDF2 600k when AddRaskAuth is absent), `Password.Accepts(typed)` (constant-time; reads PBKDF2, bcrypt $2a/$2b/$2y, Identity V3), `if (Password.NeedsRehash) Password = PasswordHash.Of(typed)` on a successful sign-in; column = the hash text, max 256 (an existing bcrypt column keeps working); NOT on the read face — check it on the aggregate.
+  `public SecretToken Token { get; private set; }` — `var (token, stored) = SecretToken.Create()` (32 random bytes default, ≥16; token = base64url, 43 chars, handed out ONCE), stored = SHA-256 of the token text as 64 lowercase hex (collation-safe), fixed-length char(64); `ApiKey.Where(k => k.Token == SecretToken.Of(presented)).FirstOrDefault()` translates (read face keeps it); equality constant-time.
+  Both print/serialize/log as "••••", are never a form field, and are mapped by the generated model (own DbContext: `configurationBuilder.Properties<PasswordHash>().HaveConversion<PasswordHashConverter>()`, same for SecretToken/SecretTokenConverter) ([docs](docs/authentication.md#passwords-and-tokens-outside-sign-in)).
   **THROTTLE, NEVER LOCKOUT**: `SignInAttemptsPerMinute` (5) failures per address+client → `AuthError.TooManyAttempts` (HTTP 429;
   renamed from LockedOut);
   the owner on another client is unaffected;

@@ -128,6 +128,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         var name = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var (configures, configureProblem) = FindConfigure(symbol, name);
         var valueObjects = ValueObjectPaths(symbol, out var unbuildable, out var referenceValues);
+        var (secrets, hashedValues) = StoredOnlyHeldBy(symbol);
 
         return new Candidate(
             name,
@@ -151,7 +152,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.IsAggregate(symbol),
             unbuildable,
             referenceValues,
-            SecretsHeldBy(symbol));
+            secrets,
+            hashedValues);
     }
 
     // The child entities this aggregate holds. Needed because tenancy is declared on the ROOT and a child
@@ -1042,5 +1044,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         bool IsAggregate,
         EquatableArray<UnbuildableHolder> UnbuildableHolders,
         EquatableArray<ReferenceValue> ReferenceValues,
-        EquatableArray<string> Secrets);
+        EquatableArray<string> Secrets,
+        EquatableArray<string> HashedValues);
 }

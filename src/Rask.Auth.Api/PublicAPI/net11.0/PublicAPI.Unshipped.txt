@@ -473,3 +473,26 @@ Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Timestamp!
 Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Timestamp!
 Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Timestamp!
+override Rask.Auth.PasswordHash.Equals(object? obj) -> bool
+override Rask.Auth.PasswordHash.GetHashCode() -> int
+override Rask.Auth.PasswordHash.ToString() -> string!
+override Rask.Auth.SecretToken.Equals(object? obj) -> bool
+override Rask.Auth.SecretToken.GetHashCode() -> int
+override Rask.Auth.SecretToken.ToString() -> string!
+Rask.Auth.PasswordHash
+Rask.Auth.PasswordHash.Accepts(string! typed) -> bool
+Rask.Auth.PasswordHash.Equals(Rask.Auth.PasswordHash? other) -> bool
+Rask.Auth.PasswordHash.NeedsRehash.get -> bool
+Rask.Auth.PasswordHashConverter
+Rask.Auth.PasswordHashConverter.PasswordHashConverter() -> void
+Rask.Auth.SecretToken
+Rask.Auth.SecretToken.Equals(Rask.Auth.SecretToken? other) -> bool
+Rask.Auth.SecretTokenConverter
+Rask.Auth.SecretTokenConverter.SecretTokenConverter() -> void
+static Rask.Auth.PasswordHash.Of(string! password) -> Rask.Auth.PasswordHash!
+static Rask.Auth.PasswordHash.operator !=(Rask.Auth.PasswordHash? left, Rask.Auth.PasswordHash? right) -> bool
+static Rask.Auth.PasswordHash.operator ==(Rask.Auth.PasswordHash? left, Rask.Auth.PasswordHash? right) -> bool
+static Rask.Auth.SecretToken.Create(int bytes = 32) -> (string! Token, Rask.Auth.SecretToken! Stored)
+static Rask.Auth.SecretToken.Of(string! presented) -> Rask.Auth.SecretToken!
+static Rask.Auth.SecretToken.operator !=(Rask.Auth.SecretToken? left, Rask.Auth.SecretToken? right) -> bool
+static Rask.Auth.SecretToken.operator ==(Rask.Auth.SecretToken? left, Rask.Auth.SecretToken? right) -> bool

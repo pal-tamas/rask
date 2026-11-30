@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`PasswordHash` and `SecretToken` — a password or a token kept as its hash on an aggregate of the app's own (Rails'
+  `has_secure_password` / `has_secure_token`).** `public PasswordHash Password { get; private set; }`:
+  `PasswordHash.Of(typed)` hashes with the sign-in's own hasher (`o.PasswordHashing` at its configured cost, PBKDF2 at
+  600,000 iterations where Rask.Auth is not registered), `Accepts(typed)` checks in constant time and reads every format
+  the sign-in reads (PBKDF2, bcrypt `$2a$`/`$2b$`/`$2y$`, Identity V3), and `NeedsRehash` says a hash in another format or
+  under weaker parameters, so `if (Password.NeedsRehash) Password = PasswordHash.Of(typed)` renews it on sign-in; it is a
+  text column of the hash (at most 256), so a column of bcrypt hashes keeps working, and the read face leaves it out.
+  `var (token, stored) = SecretToken.Create()` draws 32 random bytes (at least 16) as base64url text to hand out once and
+  keeps the SHA-256 of it as 64 lowercase hex characters in a fixed-length column; `SecretToken.Of(presented)` looks it up
+  (`ApiKey.Where(k => k.Token == SecretToken.Of(presented))` translates), with constant-time equality. Both say `"••••"`
+  in `ToString`, the debugger, JSON and a log line, are never a form's field, and are mapped by the generated model
+  (`PasswordHashConverter` / `SecretTokenConverter` for a context of the app's own). **Migration:** an app that hashes
+  with BCrypt.Net-Next or BCrypt-Core itself holds a `PasswordHash` over its existing column and drops the package.
 - **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
   user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
   (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),
