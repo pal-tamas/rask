@@ -415,6 +415,63 @@ Call it through the type — `Product.Where(…)`, not a bare `Where(…)` — a
 `InStock.Where(…)`. Every operator returns a new query, so a scope held in a static is never changed by
 the caller who composes on it. It is a read: the rows are `ProductRead`, as for any other query.
 
+### Lists: paging, sorting, filters, totals
+
+A list page reads the same four things every time — the filters it was given, the order its address names, one page of
+rows with how many there are, and a total under the table. A model query says each in one step, and every one runs in
+the database:
+
+```csharp
+[QueryParam("name")] public string? Name { get; set; }
+[QueryParam("from")] public DateOnly? From { get; set; }
+[QueryParam("dir")] public string? Dir { get; set; }
+[QueryParam("page")] public int? Page { get; set; }
+
+var shown = Supplier.All
+    .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed
+    .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
+    .OrderBy(s => s.Name, SortDirection.Of(Dir));                          // "desc" runs backwards, anything else forwards
+
+RowPage<SupplierRead> page = await shown.Page(Page ?? 1, UiPaginator.DefaultPerPage);
+decimal owed = await shown.Sum(s => s.Balance.Value);
+IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c => c.Name.Value);
+```
+
+- **`Page(number, size)`** hands back a `RowPage<T>` (namespace `Rask`): `Rows`, `Total`, `Number` and `Size`. The rows
+  are read in the query's order **and then by the row's key** — unless the order already ends with it — so rows that
+  tie (two suppliers of one name) keep one place and no row is on two pages; a query with no order is read by its key.
+  The page and the count are two short reads, and the count is skipped when the page can say it (a last page that is
+  not full). A page below one is the first. It works after `Select` too: `Supplier.OrderBy(…).Select(s => new
+  Row(s.Id, s.Name)).Page(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
+  `Ui.Table.PageIn("page", page.Total)`.
+- **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`);
+  `SortDirection.Of(Dir)` reads the word a table's [`SortIn`](ui-kit.md#a-list-page) writes into the address — `desc`,
+  in any case — and treats anything else, none included, as ascending.
+- **`When(value, (q, v) => …)`** applies the step only when the value was given: a text that is null, empty or only
+  spaces is not given, and one that is reaches the step trimmed; a `DateOnly?`, an `int?`, an enum or a value object
+  that is null is not given. Every filter of a page's form is one line, with no `if` around it.
+- **`ToDictionary(key, value)`** reads those two columns alone, into a lookup — for the names beside the ids of a
+  report, without reading whole rows. Two rows of one key throw, as LINQ's does.
+- **`Sum`, `Average`, `Min`, `Max`** of one column are SQL's `SUM`, `AVG`, `MIN` and `MAX`: a sum of no rows is 0, and
+  the mean, least and greatest of no rows are `null`. A value object's number is its `.Value` — `f => f.Litres.Value`,
+  read straight from its column; `Min` and `Max` take any value the database orders (a `DateOnly`, a `DateTime`). Like
+  `Count`, they are refused on a query read `ForUpdate()`.
+
+From Rails or Laravel:
+
+| Rails (ActiveRecord) | Laravel (Eloquent) | Rask |
+|---|---|---|
+| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Page(n, 15)` → `RowPage<T>` |
+| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, SortDirection.Of(dir))` |
+| `.where(...) if params[:q].present?` | `->when($q, fn ($q, $v) => ...)` | `.When(Q, (q, v) => q.Where(…))` |
+| `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
+| `.sum(:total)`, `.maximum(:day)` | `->sum('total')`, `->max('day')` | `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
+| `.average(:x)`, `.minimum(:x)` | `->avg('x')`, `->min('x')` | `.Average(…)`, `.Min(…)` |
+| `.left_joins(:orders).group(:id).count` | `->withCount('orders')` | `.Select(c => new { c.Name, Orders = c.Orders.Count })` — the read face's [collection of the rows that point here](#the-rows-that-point-here) |
+| `.where(...).sum` through an association | `->withSum('orders', 'total')` | `.Select(c => new { c.Name, Owed = c.Orders.Sum(o => o.Total.Value) })` |
+| `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
+| `.exists?` | `->exists()` | `.Any()` |
+
 ### Handing a query to a component: `AsQueryable()`
 
 A component that composes its own LINQ — sorting with `OrderBy`, paging with `Skip`/`Take`, counting with

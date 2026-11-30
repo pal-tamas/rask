@@ -1,0 +1,252 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rask.Data.Tests;
+
+/// <summary>
+/// What every list page writes, on a model query: a page of the rows and the total, the order its address names, the
+/// filters it was given, a lookup of two columns, and the totals under the table — all in the database.
+/// </summary>
+public sealed class ModelQueryListTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose() => _sqlite.Dispose();
+
+    // ---- Page ---------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_page_holds_its_rows_the_total_its_number_and_its_size()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var page = await Rig.OrderBy(r => r.Driver).Page(2, 2, Token);
+
+        Assert.Equal(["Cid", "Dan"], page.Rows.Select(r => r.Driver.Value));
+        Assert.Equal((5, 2, 2), (page.Total, page.Number, page.Size));
+    }
+
+    [Fact]
+    public async Task Rows_that_tie_on_the_order_are_each_on_one_page_in_the_order_of_their_key()
+    {
+        await using var database = await StartWithRigsAsync();
+        var query = Rig.OrderBy(r => r.Axles);
+
+        var pages = new[] { await query.Page(1, 2, Token), await query.Page(2, 2, Token), await query.Page(3, 2, Token) };
+
+        var ids = pages.SelectMany(p => p.Rows.Select(r => r.Id)).ToList();
+        Assert.Equal(5, ids.Distinct().Count());
+        Assert.Equal(ids.Order(), ids);
+    }
+
+    [Fact]
+    public async Task A_page_is_read_in_its_order_then_by_the_key_unless_the_order_ends_with_it()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var byAxles = await Sql(Rig.OrderBy(r => r.Axles).Window(0, 2));
+        var byKey = await Sql(Rig.OrderByDescending(r => r.Id).Window(0, 2));
+        var unordered = await Sql(Rig.Where(r => r.Tank.Value > 1).Window(2, 2));
+
+        Assert.Matches(@"ORDER BY ""r""\.""axles"", ""r""\.""id""\s", byAxles);
+        Assert.Matches(@"ORDER BY ""r""\.""id"" DESC\s", byKey);
+        Assert.Matches(@"WHERE .*\s+ORDER BY ""r""\.""id""\s+LIMIT", unordered);
+    }
+
+    [Fact]
+    public async Task A_page_below_the_first_is_the_first_and_one_past_the_end_counts_every_row()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var below = await Rig.OrderBy(r => r.Driver).Page(0, 2, Token);
+        var past = await Rig.OrderBy(r => r.Driver).Page(9, 2, Token);
+        var last = await Rig.OrderBy(r => r.Driver).Page(3, 2, Token);
+
+        Assert.Equal(1, below.Number);
+        Assert.Equal(["Ada", "Bea"], below.Rows.Select(r => r.Driver.Value));
+        Assert.Equal((9, 5), (past.Number, past.Total));
+        Assert.Empty(past.Rows);
+        Assert.Equal(5, last.Total);
+        Assert.Equal(["Eve"], last.Rows.Select(r => r.Driver.Value));
+    }
+
+    [Fact]
+    public async Task A_page_of_a_projection_holds_the_projected_rows_and_the_total()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var page = await Rig.Where(r => r.Tank.Value >= 20).OrderByDescending(r => r.Tank).Select(r => r.Driver.Value).Page(1, 2, Token);
+
+        Assert.Equal(["Eve", "Cid"], page.Rows);
+        Assert.Equal(4, page.Total);
+    }
+
+    [Fact]
+    public async Task A_page_of_no_rows_or_of_a_locked_read_is_refused()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var none = await Record.ExceptionAsync(() => Rig.All.Page(1, 0, Token));
+        var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Page(1, 2, Token));
+        var lockedTotal = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Sum(r => r.Id, Token));
+
+        Assert.IsType<ArgumentOutOfRangeException>(none);
+        Assert.Contains("ForUpdate().Page()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
+        Assert.Contains("ForUpdate().Sum()", Assert.IsType<InvalidOperationException>(lockedTotal).Message, StringComparison.Ordinal);
+    }
+
+    // ---- OrderBy / ThenBy with a direction -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_direction_orders_the_rows_that_way()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var up = await Rig.OrderBy(r => r.Driver, SortDirection.Ascending).Take(2).Select(r => r.Driver.Value);
+        var down = await Rig.OrderBy(r => r.Driver, SortDirection.Of("desc")).Take(2).Select(r => r.Driver.Value);
+        var then = await Rig.OrderBy(r => r.Axles).ThenBy(r => r.Driver, SortDirection.Descending).Take(2).Select(r => r.Driver.Value);
+
+        Assert.Equal(["Ada", "Bea"], up);
+        Assert.Equal(["Eve", "Dan"], down);
+        Assert.Equal(["Cid", "Bea"], then);
+    }
+
+    // ---- When ---------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_filter_applies_only_when_its_value_was_given_and_gets_text_trimmed()
+    {
+        await using var database = await StartWithRigsAsync();
+        string? handed = null;
+
+        var blank = await Rig.All.When("   ", (q, name) => q.Where(r => r.Driver.Value == name)).Count(Token);
+        var none = await Rig.All.When((string?)null, (q, name) => q.Where(r => r.Driver.Value == name)).Count(Token);
+        var named = await Rig.All.When(" Bea ", (q, name) => { handed = name; return q.Where(r => r.Driver.Value == name); }).Count(Token);
+
+        Assert.Equal((5, 5, 1), (blank, none, named));
+        Assert.Equal("Bea", handed);
+    }
+
+    [Fact]
+    public async Task A_filter_of_a_number_or_a_value_object_applies_only_when_it_has_one()
+    {
+        await using var database = await StartWithRigsAsync();
+        long? noAxles = null;
+        long? fourAxles = 4;
+        RigPlate? noPlate = null;
+        var plate = RigPlate.Create("ABC-124");
+
+        var everyAxle = await Rig.All.When(noAxles, (q, a) => q.Where(r => r.Axles.Value == a)).Count(Token);
+        var four = await Rig.All.When(fourAxles, (q, a) => q.Where(r => r.Axles.Value == a)).Count(Token);
+        var everyPlate = await Rig.All.When(noPlate, (q, p) => q.Where(r => r.Plate == p)).Count(Token);
+        var one = await Rig.When(plate, (q, p) => q.Where(r => r.Plate == p)).Count(Token);
+
+        Assert.Equal((5, 2, 5, 1), (everyAxle, four, everyPlate, one));
+    }
+
+    // ---- ToDictionary -------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_lookup_maps_each_rows_key_to_its_value()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var drivers = await Rig.Where(r => r.Tank.Value > 25).ToDictionary(r => r.Plate, r => r.Driver.Value, Token);
+
+        Assert.Equal(["Cid", "Eve"], drivers.Values.Order(StringComparer.Ordinal));
+        Assert.Equal("Eve", drivers[RigPlate.Create("ABC-127")]);
+    }
+
+    [Fact]
+    public async Task A_lookup_reads_its_two_columns_alone()
+    {
+        await using var database = await StartDatabaseAsync();
+        var pair = ModelQuery<RigRead>.Pair(r => r.Id, r => r.Driver);
+
+        var sql = await Rig.All.Query((q, _) => Task.FromResult(q.Select(pair).ToQueryString()), Token);
+
+        Assert.Matches(@"^SELECT ""r""\.""id"", ""r""\.""driver""\s+FROM", sql);
+    }
+
+    [Fact]
+    public async Task Two_rows_of_one_key_are_refused_as_a_lookup()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var shared = await Record.ExceptionAsync(() => Rig.All.ToDictionary(r => r.Axles, r => r.Driver, Token));
+
+        Assert.IsType<ArgumentException>(shared);
+    }
+
+    // ---- Sum / Average / Min / Max ------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task The_totals_of_a_column_are_worked_out_in_the_database()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var litres = await Rig.Sum(r => r.Tank.Value, Token);
+        var axles = await Rig.Where(r => r.Tank.Value > 15).Sum(r => r.Axles.Value, Token);
+        var ids = await Rig.Sum(r => r.Id, Token);
+        var mean = await Rig.Average(r => r.Tank.Value, Token);
+        var meanId = await Rig.Average(r => r.Id, Token);
+        var least = await Rig.Min(r => r.Tank.Value, Token);
+        var most = await Rig.Max(r => r.Id, Token);
+        var latest = await Rig.Max(r => r.Inspected!.Value, Token);
+
+        Assert.Equal(120.5m, litres);
+        Assert.Equal(14L, axles);
+        Assert.Equal(15, ids);
+        Assert.Equal(24.1m, mean);
+        Assert.Equal(3d, meanId);
+        Assert.Equal(10.5m, least);
+        Assert.Equal(5, most);
+        Assert.Equal(new DateOnly(2024, 5, 1), latest);
+    }
+
+    [Fact]
+    public async Task The_totals_of_no_rows_are_a_zero_sum_and_no_least_greatest_or_mean()
+    {
+        await using var database = await StartWithRigsAsync();
+        var none = Rig.Where(r => r.Tank.Value > 1000);
+
+        var sum = await none.Sum(r => r.Tank.Value, Token);
+        var count = await none.Sum(r => r.Id, Token);
+        var mean = await none.Average(r => r.Tank.Value, Token);
+        var least = await none.Min(r => r.Id, Token);
+        var most = await none.Max(r => r.Tank.Value, Token);
+        var latest = await none.Max(r => r.Inspected!.Value, Token);
+
+        Assert.Equal((0m, 0), (sum, count));
+        Assert.Null(mean);
+        Assert.Null(least);
+        Assert.Null(most);
+        Assert.Null(latest);
+    }
+
+    // The SQL a query writes, through the read context it runs on.
+    private static Task<string> Sql<TRow>(ModelQuery<TRow> query)
+        where TRow : class =>
+        query.Query((q, _) => Task.FromResult(Regex.Replace(q.ToQueryString(), @"^\.param.*\n", "", RegexOptions.Multiline)), Token);
+
+    // Not async: a TestDatabase binds the flow that starts it, and a binding made inside an async helper ends when the
+    // helper returns — so the database is started here, in the test's flow, and only the seeding awaits.
+    private Task<TestDatabase> StartWithRigsAsync() => WithRigs(StartDatabaseAsync());
+
+    // Five rigs: three of three axles and two of four, so an order by axles ties.
+    private static async Task<TestDatabase> WithRigs(Task<TestDatabase> starting)
+    {
+        var database = await starting;
+        await Rig.Of("Ada", "ABC-123", 10.5m, 3).Save(cancellationToken: Token);
+        await Rig.Of("Bea", "ABC-124", 20, 3).Save(cancellationToken: Token);
+        await Rig.Of("Cid", "ABC-125", 30, 3, inspected: new DateOnly(2024, 5, 1)).Save(cancellationToken: Token);
+        await Rig.Of("Dan", "ABC-126", 25, 4, inspected: new DateOnly(2024, 2, 1)).Save(cancellationToken: Token);
+        await Rig.Of("Eve", "ABC-127", 35, 4).Save(cancellationToken: Token);
+        return database;
+    }
+
+    private Task<TestDatabase> StartDatabaseAsync() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

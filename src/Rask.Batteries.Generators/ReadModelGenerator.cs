@@ -39,6 +39,47 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private const string Token = "global::System.Threading.CancellationToken cancellationToken = default";
     private const string Predicate = "global::System.Linq.Expressions.Expression<global::System.Func<{R}, bool>> predicate";
 
+    private const string Selector = "global::System.Linq.Expressions.Expression<global::System.Func<{R}, {V}>> value";
+
+    // A list page's operators: the order its address names, the filters it was given, a page of rows, a lookup.
+    private static readonly (string Summary, string Signature, string Call)[] ListForwarders =
+    [
+        ("Orders the rows by <paramref name=\"keySelector\" /> in <paramref name=\"direction\" />.",
+            "{Q} OrderBy<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> keySelector, global::Rask.SortDirection direction)",
+            "OrderBy(keySelector, direction)"),
+        ("Applies <paramref name=\"apply\" /> only when a text was given, handing it the text trimmed.",
+            "{Q} When(string? value, global::System.Func<{Q}, string, {Q}> apply)", "When(value, apply)"),
+        ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> is not null.",
+            "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : class", "When(value, apply)"),
+        ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> has a value.",
+            "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : struct", "When(value, apply)"),
+        ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Page(int number, int size, " + Token + ")",
+            "Page(number, size, cancellationToken)"),
+        ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
+            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "
+            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TValue>> value, " + Token + ") where TKey : notnull",
+            "ToDictionary(key, value, cancellationToken)"),
+    ];
+
+    // A list's totals, worked out in the database.
+    private static readonly (string Summary, string Signature, string Call)[] TotalForwarders =
+    [
+        Total("The sum of <paramref name=\"value\" />; 0 for no rows.", "int", "Sum", "int?"),
+        Total("The sum of <paramref name=\"value\" />; 0 for no rows.", "long", "Sum", "long?"),
+        Total("The sum of <paramref name=\"value\" />; 0 for no rows.", "decimal", "Sum", "decimal?"),
+        Total("The sum of <paramref name=\"value\" />; 0 for no rows.", "double", "Sum", "double?"),
+        Total("The mean of <paramref name=\"value\" />; null for no rows.", "double?", "Average", "int?"),
+        Total("The mean of <paramref name=\"value\" />; null for no rows.", "double?", "Average", "long?"),
+        Total("The mean of <paramref name=\"value\" />; null for no rows.", "decimal?", "Average", "decimal?"),
+        Total("The mean of <paramref name=\"value\" />; null for no rows.", "double?", "Average", "double?"),
+        Total("The least <paramref name=\"value\" />; null for no rows.", "TValue?", "Min<TValue>", "TValue", " where TValue : struct"),
+        Total("The least <paramref name=\"value\" />; null for no rows.", "TValue?", "Min<TValue>", "TValue?", " where TValue : struct"),
+        Total("The greatest <paramref name=\"value\" />; null for no rows.", "TValue?", "Max<TValue>", "TValue", " where TValue : struct"),
+        Total("The greatest <paramref name=\"value\" />; null for no rows.", "TValue?", "Max<TValue>", "TValue?", " where TValue : struct"),
+    ];
+
     // Every opening operator of ModelQuery, reachable off the type itself: `Product.Where(…)`. ThenBy is not
     // here — it continues an order, so it only exists once a query does. A test holds this list to
     // ModelQuery's public surface, so an operator added there cannot be missing here.
@@ -94,12 +135,24 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("How many rows there are.", "global::System.Threading.Tasks.Task<long> LongCount(" + Token + ")", "LongCount(cancellationToken)"),
         ("Whether there is any row.", "global::System.Threading.Tasks.Task<bool> Any(" + Token + ")", "Any(cancellationToken)"),
         ("Whether any row matches.", "global::System.Threading.Tasks.Task<bool> Any(" + Predicate + ", " + Token + ")", "Any(predicate, cancellationToken)"),
+        .. ListForwarders,
+        .. TotalForwarders,
         ("Streams every row.", "global::System.Collections.Generic.IAsyncEnumerable<{R}> AsAsyncEnumerable(" + Token + ")",
             "AsAsyncEnumerable(cancellationToken)"),
         ("Runs <paramref name=\"query\" /> over the rows, in a context opened and disposed around it.",
             "global::System.Threading.Tasks.Task<TResult> Query<TResult>(global::System.Func<global::System.Linq.IQueryable<{R}>, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<TResult>> query, " + Token + ")",
             "Query(query, cancellationToken)"),
     ];
+
+    // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
+    private static (string Summary, string Signature, string Call) Total(
+        string summary, string result, string terminal, string value, string constraint = "")
+    {
+        var name = terminal.Split('<')[0];
+        return (summary,
+            "global::System.Threading.Tasks.Task<" + result + "> " + terminal + "(" + Selector.Replace("{V}", value) + ", " + Token + ")" + constraint,
+            name + "(value, cancellationToken)");
+    }
 
     private static readonly DiagnosticDescriptor Rask089 = new(
         "RASK089",

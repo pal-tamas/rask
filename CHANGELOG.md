@@ -8,6 +8,25 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A list page in one query: `Page`, a sort direction, `When`, `ToDictionary` and the totals.** A model query (and
+  the read face's type: `Supplier.Page(…)`) now reads what every list page wrote by hand. `await query.Page(number,
+  size)` hands back a `RowPage<T>` (`Rows`, `Total`, `Number`, `Size`, namespace `Rask`), read in the query's order
+  and then by the row's key — unless the order ends with it — so rows that tie are never on two pages; the count is a
+  second short read, skipped when the page is a short last one; a page below one is the first; a projection pages
+  too (`.Select(…).Page(…)`), and `Ui.Pagination.Paginator(page)` draws its pager. `OrderBy(key, direction)` and
+  `ThenBy(key, direction)` take the new `SortDirection` (`Ascending`, `Descending`), and `SortDirection.Of(Dir)` reads
+  the `desc` a table's `SortIn` writes (anything else is ascending) — the `Paging.Descending` helpers apps kept go.
+  `When(value, (q, v) => …)` applies a step only when the value was given: a null, empty or blank text is not, and
+  one that is arrives trimmed; a null struct or reference is not. `ToDictionary(key, value)` reads two columns into an
+  `IReadOnlyDictionary`. `Sum` (0 over no rows), `Average`, `Min` and `Max` (null over no rows) of an `int`, `long`,
+  `decimal` or `double` column — a value object by its `.Value`; `Min`/`Max` of any struct, a `DateOnly` say — run
+  as SQL's `SUM`/`AVG`/`MIN`/`MAX` on SQLite, SQL Server and PostgreSQL, and are refused under `ForUpdate()` as `Count`
+  is. `docs/data.md` gains [Lists: paging, sorting, filters, totals](docs/data.md#lists-paging-sorting-filters-totals),
+  with a Rails/Laravel mapping (paginate, `order(dir)`, `when`, `pluck`, `sum`/`max`, `withCount`, filtered include).
+  **Upgrading an app:** replace each list's `Skip((page - 1) * size).Take(size)` + `Count()` pair with `.Page(page,
+  size)` and read `Rows`/`Total`; each filter's `if (x is not null) q = q.Where(…)` (an app's `Part`/`Matches` helpers)
+  with `.When(x, (q, v) => q.Where(…))`; each `Order`/`Then` helper pair and `Paging.Descending` with
+  `OrderBy(key, SortDirection.Of(Dir))`; then delete the app's own `Shared/Paging.cs`.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;

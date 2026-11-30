@@ -9554,3 +9554,5 @@ static RaskBuilderSettersRask_Ui.Title(this Rask.UiSignIn! __b, string? value) -
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSignIn(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSignIn(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSignIn(Rask.Core.Component! __c0, ulong __p) -> void
+Rask.UiPaginationRowPage
+static Rask.UiPaginationRowPage.Paginator<T>(this Rask.RaskSeed_UiPagination pagination, Rask.RowPage<T>! page) -> Rask.UiPagination!
