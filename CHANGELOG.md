@@ -319,6 +319,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
+  unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
+  `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides
+  now start every app with `RaskApp.Create(args).Run<App>()`; the hand-assembled `AddRask`/`MapRask` host is one
+  advanced section, [Assembling the host by hand](docs/configuration.md#assembling-the-host-by-hand).
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

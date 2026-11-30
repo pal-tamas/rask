@@ -327,14 +327,20 @@ In the environment: `Rask__Live__MaxSessions=1000`.
 
 In the environment: `Rask__Server__SessionGracePeriod=00:00:20`, `Rask__Server__QuiescenceTimeout=00:00:02`.
 
-`AddRask` still takes the two callbacks — `configure` for `RaskLiveOptions` and `configureServer` for
-`RaskServerOptions` — and they run after the sections, so a value set there wins:
+In code, `c.Live` and `c.Server` configure the same two option types, and they run after the sections, so a value
+set there wins:
 
 ```csharp
-builder.Services.AddRask(
-    live   => live.MaxSessions = 1000,
-    server => server.SessionGracePeriod = 20.Seconds);
+RaskApp.Create(args)
+    .Configure(c =>
+    {
+        c.Live.Configure(live => live.MaxSessions = 1000);
+        c.Server.Configure(server => server.SessionGracePeriod = 20.Seconds);
+    })
+    .Run<App>();
 ```
+
+A host [assembled by hand](#assembling-the-host-by-hand) passes the same two callbacks to `AddRask(live => …, server => …)`.
 
 ### Page compression
 
@@ -356,7 +362,7 @@ an account token) next to something a visitor controls, such as a search term or
 compression off:
 
 ```csharp
-builder.Services.AddRask(configureServer: server => server.CompressPageHtml = false);
+app.Configure(c => c.Server.Configure(server => server.CompressPageHtml = false));
 ```
 
 Or `"Rask": { "Server": { "CompressPageHtml": false } }`.
@@ -735,3 +741,27 @@ substitute for edge protection. For precise admission control and rate limiting,
 reverse proxy (nginx, Envoy, a cloud load balancer) and the `MaxSessions` cap + the
 [live-session health check](observability.md#health-checks) so an orchestrator can shed load before
 the host starts refusing sessions.
+
+## Assembling the host by hand
+
+**Advanced.** `RaskApp.Create(args).Run<App>()` is the way to start a Rask app: it registers every battery, orders
+the middleware (forwarded headers, authentication, the batteries' endpoints, then the page catch-all) and runs the
+`rask db` commands. Everything above is written for it.
+
+The two calls it is built from stay public for a host that has to own its own `WebApplicationBuilder` — an existing
+ASP.NET app [moving onto Rask a page at a time](routing.md#moving-an-existing-app-onto-rask-a-page-at-a-time), or a host that
+[serves a WebAssembly app and mounts the dashboard](dashboard.md#where-it-can-run):
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddRask(live => live.MaxSessions = 1000, server => server.CompressPageHtml = false);
+
+var app = builder.Build();
+app.UseAuthentication();   // before MapRask, when the app has a scheme (RASK024)
+app.UseAuthorization();
+app.MapRask<App>();
+app.Run();
+```
+
+Such a host reads the same configuration sections, and wires each battery it wants itself (`AddRaskMail<TContext>()`,
+`AddRaskStorage<TContext>()` + `app.MapRaskStorage()`, …): every battery's guide has its hand-wired lines.
