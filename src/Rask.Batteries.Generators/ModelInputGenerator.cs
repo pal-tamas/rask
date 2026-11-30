@@ -194,15 +194,6 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         CompositeKey,
     }
 
-    // Who produces the key of a row Create(model) inserts. See KeySourceOf.
-    private enum KeySource
-    {
-        None,
-        Caller,
-        Store,
-        Guid,
-    }
-
     private sealed record Entity(
         string FullyQualifiedName,
         string Name,
@@ -342,16 +333,6 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         /// <summary>The name the store knows it by: its own, or a BelongsTo's column — <c>VehicleId</c>.</summary>
         public string StoreName => Stored ?? Name;
     }
-
-    private sealed record Write(
-        ModelWriteKind Kind,
-        string AccessorName,
-        string TargetType,
-        string ValueType,
-        string? TypeParameters,
-        string? TypeArguments,
-        string Constraints,
-        bool ByRef);
 
     private sealed record ValueObjectShape(
         string ModelName,

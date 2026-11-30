@@ -57,7 +57,7 @@ public sealed partial class UiFileItem : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var detail = Text ?? (Size is { } bytes ? UiFileSize.Format(bytes) : null);
+        var detail = Text ?? (Size is { } bytes ? Rask.Values.FileSize.Format(bytes) : null);
 
         return Div.Class(Invalid == true ? InvalidFrame : Frame, Class).Data(Marker.With(null))[
             Lead(detail is not null),

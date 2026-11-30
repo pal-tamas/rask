@@ -5,7 +5,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK203, RASK204, RASK205 and RASK208: the one subscription shape, held.</summary>
+/// <summary>RASK206, RASK204, RASK205 and RASK208: the one subscription shape, held.</summary>
 public class EventShapeAnalyzerTests
 {
     private const string Fuel = """
@@ -67,6 +67,6 @@ public class EventShapeAnalyzerTests
             }
             """);
 
-        Assert.Equal(["RASK203", "RASK204", "RASK208"], ids.Order(StringComparer.Ordinal));
+        Assert.Equal(["RASK204", "RASK206", "RASK208"], ids.Order(StringComparer.Ordinal));
     }
 }

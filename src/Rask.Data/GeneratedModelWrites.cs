@@ -80,6 +80,13 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
 
+        // `x.Delete(); await x.Save();`: the aggregate's own Delete() asked its rules, and the save deletes it.
+        if (entity is IStoredAggregate { DeleteMarked: true })
+        {
+            await Delete(entity, db, cancellationToken).ConfigureAwait(false);
+            return entity;
+        }
+
         if (db is not null)
         {
             AmbientTransaction.Admit(db);

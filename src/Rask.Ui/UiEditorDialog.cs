@@ -27,7 +27,7 @@ namespace Rask;
 ///     says "Saved" (or the form's own <c>.Saved("Driver saved.")</c>) in a toast and closes, and an id no row has shows "It is not there any more." instead of the form.
 ///     <c>.Delete(Driver.Delete)</c> — a generated step for an aggregate that can be deleted — adds a Delete button for
 ///     a stored record whose roles admit the reader (<c>Driver.MayDelete</c>). Pressed, it first tries the delete
-///     (<c>Driver.DryRunDelete</c>: its <c>ValidateDelete()</c>) and shows what that refuses instead of asking;
+///     (<c>Driver.DryRunDelete</c>: its <c>DeletionRules()</c>) and shows what that refuses instead of asking;
 ///     otherwise it asks (<c>Ui.Confirm</c>), deletes, says "Deleted" and closes.
 ///     </para>
 ///     <para>

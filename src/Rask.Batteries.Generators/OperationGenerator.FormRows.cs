@@ -37,9 +37,9 @@ public sealed partial class OperationGenerator
     /// <param name="ByInitializer">Whether the spec is built by a parameterless constructor and an object initializer.</param>
     private sealed record FormRows(string Model, string Spec, EquatableArray<FormField> Members, EquatableArray<string> Arguments, bool ByInitializer);
 
-    private static FormField? RowsFieldOf(IParameterSymbol parameter, INamedTypeSymbol aggregate, string input)
+    private static FormField? RowsFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input)
     {
-        if (RowOf(parameter.Type) is not { } spec || SpecMembers(spec) is not { } members)
+        if (RowsOf(parameter) is not { } members)
         {
             return null;
         }
@@ -52,11 +52,10 @@ public sealed partial class OperationGenerator
         foreach (var member in members.Properties)
         {
             var kept = child is null ? null : PropertyNamed(child, member.Name);
-            var optional = member.NullableAnnotation == NullableAnnotation.Annotated ||
-                           member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+            var optional = member.Optional;
             if (MemberField(member.Name, member.Type, optional, kept, held, lift: true) is { } field)
             {
-                fields.Add(field with { Shape = StatedShape(field, member.Type, kept is null ? null : owner, kept ?? member) });
+                fields.Add(field with { Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated) });
                 continue;
             }
 
@@ -82,7 +81,7 @@ public sealed partial class OperationGenerator
         {
             Rows = new FormRows(
                 model,
-                spec.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                members.Spec,
                 new EquatableArray<FormField>(fields),
                 new EquatableArray<string>(members.Arguments),
                 members.ByInitializer),
@@ -111,11 +110,31 @@ public sealed partial class OperationGenerator
             : null;
     }
 
-    private sealed record SpecShape(List<IPropertySymbol> Properties, List<string> Arguments, bool ByInitializer);
+    /// <summary>What one row is made into, and from what.</summary>
+    /// <param name="Spec">The C# of the row type.</param>
+    /// <param name="Properties">Its members, a field each.</param>
+    /// <param name="Arguments">How it is built from the members' made values.</param>
+    /// <param name="ByInitializer">Whether by a parameterless constructor and an object initializer.</param>
+    private sealed record SpecShape(string Spec, List<EntryValue> Properties, List<string> Arguments, bool ByInitializer);
+
+    // The rows a list parameter holds: of a spec the app declares, or of the row type a default write generated.
+    private static SpecShape? RowsOf(EntryValue parameter)
+    {
+        if (parameter.Rows is { } generated)
+        {
+            return new SpecShape(
+                generated.Spec,
+                [.. generated.Members],
+                [.. generated.Members.Select(static m => Identifier(m.Name) + ": __m_" + m.Name)],
+                ByInitializer: false);
+        }
+
+        return RowOf(parameter.Type) is { } spec ? SpecMembers(spec, parameter.Operation) : null;
+    }
 
     // How a spec is built: a public constructor naming every member (a positional record), else a public parameterless
     // one and a public setter on each. Null for a spec generated code cannot build.
-    private static SpecShape? SpecMembers(INamedTypeSymbol spec)
+    private static SpecShape? SpecMembers(INamedTypeSymbol spec, string operation)
     {
         var properties = spec.GetMembers().OfType<IPropertySymbol>()
             .Where(static p => !p.IsStatic && !p.IsIndexer && p.DeclaredAccessibility == Accessibility.Public &&
@@ -134,17 +153,20 @@ public sealed partial class OperationGenerator
         {
             var named = constructor.Parameters.Select(p => properties.First(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase))).ToList();
             var arguments = constructor.Parameters.Select(p => Identifier(p.Name) + ": __m_" + properties.First(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase)).Name).ToList();
-            return new SpecShape(named, arguments, ByInitializer: false);
+            return new SpecShape(Display(spec), named.ConvertAll(m => EntryValue.Of(m, operation)), arguments, ByInitializer: false);
         }
 
         if (spec.InstanceConstructors.Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public) &&
             properties.All(static p => p.SetMethod is { DeclaredAccessibility: Accessibility.Public }))
         {
-            return new SpecShape(properties, properties.Select(static p => p.Name + " = __m_" + p.Name).ToList(), ByInitializer: true);
+            return new SpecShape(
+                Display(spec), properties.ConvertAll(m => EntryValue.Of(m, operation)), properties.Select(static p => p.Name + " = __m_" + p.Name).ToList(), ByInitializer: true);
         }
 
         return null;
     }
+
+    private static string Display(INamedTypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     // The child a row stands for: the entity of the aggregate's list of that name — `HasMany<SupplyPart> Parts`.
     private static INamedTypeSymbol? ChildrenOf(INamedTypeSymbol aggregate, string property) =>

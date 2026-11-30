@@ -61,7 +61,7 @@ public sealed class HookedRow : Aggregate<Guid>
     static Task On(HookedRowDeleted e) => Task.CompletedTask;
 }
 
-/// <summary>An aggregate whose ValidateDelete() asks each row: its prune is refused too.</summary>
+/// <summary>An aggregate whose DeletionRules() asks each row: its prune is refused too.</summary>
 public sealed class CheckedRow : Aggregate<Guid>
 {
     private CheckedRow() { }
@@ -103,7 +103,7 @@ public sealed class HookedPruneContext(DbContextOptions<HookedPruneContext> opti
     }
 }
 
-/// <summary>A prune of an aggregate with a ValidateDelete().</summary>
+/// <summary>A prune of an aggregate with DeletionRules().</summary>
 public sealed class CheckedPruneContext(DbContextOptions<CheckedPruneContext> options) : RaskDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -111,7 +111,8 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
         await Db.Transaction(async () =>
         {
             found.MarkDeleted();
-            await found.Delete(cancellationToken: TestContext.Current.CancellationToken);
+            found.Delete();
+            await found.Save(cancellationToken: TestContext.Current.CancellationToken);
             eventsBeforeCommit = _events.Events.Count - eventsBefore;
         }, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -132,7 +133,8 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
             found.MarkDeleted();
-            await found.Delete(cancellationToken: TestContext.Current.CancellationToken);
+            found.Delete();
+            await found.Save(cancellationToken: TestContext.Current.CancellationToken);
             throw new InvalidOperationException("roll back");
         }, cancellationToken: TestContext.Current.CancellationToken));
 

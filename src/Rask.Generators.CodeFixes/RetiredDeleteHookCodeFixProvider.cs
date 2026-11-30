@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK203 — turns an aggregate's retired <c>private void OnDelete() =&gt; Raise(new E(…))</c> into its handler of the
+///     RASK206 — turns an aggregate's retired <c>private void OnDelete() =&gt; Raise(new E(…))</c> into its handler of the
 ///     generated delete event: <c>static Task On(XDeleted e) =&gt; Dispatcher.Publish(new E(…))</c>, reading what the hook
 ///     read off the aggregate from the row as it was (<c>e.Was.Chips</c>, <c>e.Id</c>).
 /// </summary>
@@ -23,11 +23,11 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class RetiredDeleteHookCodeFixProvider : RaskCodeFixProvider<MethodDeclarationSyntax>
 {
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK203"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK206"];
 
     protected override string Title => "Hear the delete with On(XDeleted e)";
 
-    protected override string EquivalenceKey => "RASK203_OnDeleted";
+    protected override string EquivalenceKey => "RASK206_OnDeleted";
 
     protected override Task<bool> CanFixAsync(CodeFixContext context, MethodDeclarationSyntax node) =>
         Task.FromResult(Raises(node).Length > 0 && (node.ExpressionBody is not null || node.Body!.Statements.All(static s => Raise(s) is not null)));

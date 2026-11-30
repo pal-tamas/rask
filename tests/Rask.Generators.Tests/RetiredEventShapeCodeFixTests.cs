@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>The fixes of RASK203 (OnDelete → On(XDeleted)), RASK204 (a handler class → On) and RASK208 (drop IBroadcasts).</summary>
+/// <summary>The fixes of RASK206 (OnDelete → On(XDeleted)), RASK204 (a handler class → On) and RASK208 (drop IBroadcasts).</summary>
 public class RetiredEventShapeCodeFixTests
 {
     [Fact]
@@ -79,7 +79,7 @@ public class RetiredEventShapeCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK203_fix_publishes_what_OnDelete_raised_from_the_row_as_it_was()
+    public async Task The_RASK206_fix_publishes_what_OnDelete_raised_from_the_row_as_it_was()
     {
         const string source = """
             using System.Collections.Generic;
@@ -96,7 +96,7 @@ public class RetiredEventShapeCodeFixTests
             """;
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new EventShapeAnalyzer(), new RetiredDeleteHookCodeFixProvider(), "RASK203", source, "Rask.Data", "Rask.Cqrs");
+            new EventShapeAnalyzer(), new RetiredDeleteHookCodeFixProvider(), "RASK206", source, "Rask.Data", "Rask.Cqrs");
 
         Assert.Contains("static Task On(DriverDeleted e) => Dispatcher.Publish(new ChipsChanged(", fixed_, StringComparison.Ordinal);
         Assert.Contains("e.Was.Chips.Select(c => c)", fixed_, StringComparison.Ordinal);

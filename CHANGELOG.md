@@ -23,15 +23,54 @@ them until tagged releases begin.
   that has it. **Live pages refresh by themselves**: a save is announced while a live query reads what it wrote, so
   `IBroadcasts` has nothing left to say. **Testing**: `events.Raised<T>()` (the new name of `Published<T>()`), every
   lifecycle event recorded while a fake is open, and **`await Events.Deliver()`** runs the recorded events' handlers, the
-  durable ones inline. New diagnostics: **RASK202** (Info, a type takes a lifecycle event's name), **RASK203**
+  durable ones inline. New diagnostics: **RASK202** (Info, a type takes a lifecycle event's name), **RASK206**
   (`OnDelete()` retired, quick fix to `static Task On(XDeleted e)`), **RASK204** (`IEventHandler`/`IDurableHandler`
   retired, quick fix: a component's `Handle` becomes `On`, a handler class a static class whose `On` takes its
   constructor's services, `[Immediate]` for an in-memory one), **RASK205** (an `On` that changes another aggregate itself
   instead of through its entry), **RASK208** (`IBroadcasts` retired, quick fix removes it). RASK179/RASK191 now cover
-  static classes and components; RASK189 and RASK190 are retired. **Migration:** run the RASK204 and RASK203 quick fixes
+  static classes and components; RASK189 and RASK190 are retired. **Migration:** run the RASK204 and RASK206 quick fixes
   (a durable handler's stored name stays `{Type}:{Event}`, so rows waiting for it still find it); move `b.Job<E>()…`
   onto the handler as `[Job(…)]`; remove `IBroadcasts` (RASK208); rename `events.Published<T>()` to `Raised<T>()` at
   leisure. A type the app already named `XCreated`/`XUpdated`/`XDeleted` keeps the name (RASK202).
+- **An uploaded file is a value object, declared like a `Text`:** `public sealed partial record InvoiceScan(Upload File) :
+  FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);` (namespace `Rask.Values`, optional
+  `Message:`). Its constructor — synchronous, no I/O, the `Upload`'s bytes are in hand — refuses a missing or empty file,
+  one over `MaxSize`, an extension `Types` does not name, and bytes that are not of the type the name says (the magic
+  numbers of PDF, JPEG, PNG, GIF, WebP, BMP, TIFF, ZIP and the Office/OpenDocument formats, OLE, gzip, 7z, RAR, MP4; a
+  type without one, `.csv`, by its name alone); Rask's catalog words each refusal, in Hungarian too
+  (`ValidationFileEmpty`, `ValidationFileTooLarge`, `ValidationFileContent`, and `ValidationFileType`). The aggregate keeps
+  it with `Scan = Attachment.Of(scan)` (a new `Attachment.Of(FileValue)`), stored through Rask.Storage with the row. An
+  operation that takes one gets a file field (`Upload? Scan`, made through `InvoiceScan.Create`), and `Ui.FilePicker` —
+  which `Ui.Field.Bind` draws for it — is told the rules (`FieldShape` of `FieldKind.File`: `Accept`, `MaxSize`,
+  `FileRefusal`): its `accept` is the types, and a file too large or of another type is refused before a byte of it is
+  read, in the browser, before the upload, with the value object's own message under the field.
+  `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `:Types` override the declared values, read once as the host maps Rask —
+  an app needs no upload-settings class of its own. **BREAKING:** the picked file a form holds, `Rask.Core.Forms.PickedFile`,
+  is `Rask.Values.Upload` (same members), so a file value object reads `InvoiceScan(Upload File)`.
+- **A generated Create and Update for an aggregate that writes none.** An aggregate that declares no factory gets
+  `await X.Create(…)` (and `X.New(…)`), and an `IUpdatable` one that declares no `Update` gets `await X.Update(id,
+  version, …)`, each taking one parameter per stored `{ get; }` / `{ get; private set; }` property — required when it
+  cannot be null, optional (`= null`) when it can; a `BelongsTo<Depot>?` as `DepotId?`; children with fields of their own
+  (`HasMany<Wheel>`) as `IEnumerable<WheelRow>?`, a generated `public sealed record WheelRow(…, WheelId? Id = null)` beside
+  the child, added on a create and synced by id on an update (a refusal under `Wheels[1].Pressure`); links as the list of
+  ids they name. They are entries like any other — New, the dry run, `May…`, roles named `b.Operation("Create", roles:
+  …)`, and `Form.For(X.Create)` / `Form.For(X.Update, id)`, whose edit form fills from the aggregate by name (a
+  `BelongsTo` as its id). A written `Create`/`Update` wins; an aggregate holding a secret, a non-`HasMany` child
+  collection, a grandchild or a caller-keyed child gets none (RASK136 says so for an `IUpdatable` one). The form
+  generator now reads an entry's parameters through one abstraction fed by symbols or synthesized properties, and two
+  file fields on one form no longer clash.
+- **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
+  `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,
+  every delete asks `DeletionRules()` (`X.Delete(id, version)`, `x.Delete(); await x.Save();`, an editor's Delete before it
+  asks), every problem at once. They are async because an aggregate's rule may ask the store — a value object's
+  `Rules()` stays synchronous, being pure — and a body that awaits nothing needs no `await`. A rule that only asks whether a row exists, is taken or is referenced belongs in
+  `Configure` (`IsUnique`, `WhenMissing`, `WhenReferenced`). **Migration:** `Validate()` / `ValidateDelete()` found by
+  name are asked no more — [RASK203](docs/diagnostics.md#rask203), an error whose quick-fix rewrites the signature to the
+  override and keeps the body (Fix all).
+- **BREAKING: `x.Delete()` marks, `Save()` deletes.** The instance `await x.Delete()` is now `x.Delete(); await
+  x.Save();` — the save deletes it from what `Find` read, its `DeletionRules()` asked then. **Migration:** `await
+  x.Delete(db: d, cancellationToken: t)` → `x.Delete(); await x.Save(d, t);`.
+
 - **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
   aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
   inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,

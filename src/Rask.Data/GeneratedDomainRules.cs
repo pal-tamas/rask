@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What each aggregate and entity is asked before a save writes it: the validation attributes on its properties,
-///     the attributes on its type, and its own <c>Validate()</c> and <c>ValidateDelete()</c>.
+///     the attributes on its type, and its own <c>Rules()</c> and <c>DeletionRules()</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -30,8 +30,8 @@ public static class GeneratedDomainRules
     /// <typeparam name="TEntity">The aggregate or entity.</typeparam>
     /// <param name="properties">Each property that carries a validation attribute.</param>
     /// <param name="typeChecks">The validation attributes on the type itself.</param>
-    /// <param name="validate">Its <c>Validate()</c>, or <see langword="null" /> when it declares none.</param>
-    /// <param name="validateDelete">Its <c>ValidateDelete()</c>, or <see langword="null" /> when it declares none.</param>
+    /// <param name="validate">Its <c>Rules()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="validateDelete">Its <c>DeletionRules()</c>, or <see langword="null" /> when it overrides none.</param>
     /// <param name="words">
     ///     How a built-in attribute's failure is worded in the reader's language — Rask.Core's catalog, where the app
     ///     has it — or <see langword="null" /> for .NET's own text: what the generated <c>Create(model)</c> words it with.
@@ -55,6 +55,18 @@ public static class GeneratedDomainRules
             words);
         _any = true;
     }
+
+    /// <summary>What <paramref name="entity" />'s own <c>Rules()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="entity">An entity.</param>
+    /// <returns>Its problems.</returns>
+    public static IAsyncEnumerable<Problem> RulesOf(object entity) =>
+        entity is IRuled ruled ? ruled.Rules() : throw new ArgumentException($"{entity?.GetType().Name} is no Rask entity.", nameof(entity));
+
+    /// <summary>What <paramref name="aggregate" />'s own <c>DeletionRules()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="aggregate">An aggregate.</param>
+    /// <returns>Why it may not go.</returns>
+    public static IAsyncEnumerable<Problem> DeletionRulesOf(object aggregate) =>
+        aggregate is IDeletionRuled ruled ? ruled.DeletionRules() : throw new ArgumentException($"{aggregate?.GetType().Name} is no Rask aggregate.", nameof(aggregate));
 
     /// <summary>What <paramref name="type" /> is asked, or null when it declares nothing.</summary>
     internal static DomainRules? Of(Type type) => ByType.GetValueOrDefault(type);

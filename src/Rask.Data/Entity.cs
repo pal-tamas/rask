@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Runtime.CompilerServices;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -24,7 +25,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
-public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity
+public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled
 #pragma warning restore S4035
 {
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
@@ -131,4 +132,27 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
 
         UpdatedAt = at;
     }
+
+    /// <summary>
+    ///     The rules across the entity's members, asked by every save before anything is written — an aggregate's
+    ///     whenever anything in it changes, a child's when it is added or changed — and by a form's dry run as it is
+    ///     filled. Every problem is told at once, each under the member it names: <c>Problem.At(Km, "…")</c>, or
+    ///     <c>Problem.Whole("…")</c> for the form as a whole.
+    /// </summary>
+    /// <remarks>
+    ///     A value object's <c>Rules()</c> is pure and so synchronous; an entity's may ask the store, so it is an async
+    ///     sequence — a body with no <c>await</c> needs none, and one that awaits passes
+    ///     <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
+    ///     <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
+    ///     what cannot be said that way.
+    /// </remarks>
+    /// <returns>What the entity breaks; nothing by default.</returns>
+#pragma warning disable CS1998 // the default asks nothing
+    protected virtual async IAsyncEnumerable<Problem> Rules()
+#pragma warning restore CS1998
+    {
+        yield break;
+    }
+
+    IAsyncEnumerable<Problem> IRuled.Rules() => Rules();
 }

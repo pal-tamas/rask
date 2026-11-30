@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The one subscription shape, held: RASK203 — an aggregate's <c>OnDelete()</c> hook, retired for its generated
+///     The one subscription shape, held: RASK206 — an aggregate's <c>OnDelete()</c> hook, retired for its generated
 ///     <c>XDeleted</c>; RASK204 — an <c>IEventHandler&lt;E&gt;</c>/<c>IDurableHandler&lt;E&gt;</c> class, retired for
 ///     <c>static Task On(E e, …)</c>; RASK205 — an <c>On(E)</c> that changes another aggregate itself instead of calling its
 ///     entry; RASK208 — <c>IBroadcasts</c>, retired now a live page's save announces itself.
@@ -17,8 +17,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 {
-    internal static readonly DiagnosticDescriptor Rask203 = new(
-        "RASK203",
+    internal static readonly DiagnosticDescriptor Rask206 = new(
+        "RASK206",
         "OnDelete() is retired",
         "'{0}.OnDelete()' is retired: every delete raises '{0}Deleted' carrying the row as it was — move what it raises into 'static Task On({0}Deleted e)'",
         DiagnosticHelp.Category,
@@ -27,7 +27,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         description: "Every save that deletes an aggregate raises its generated XDeleted(XId Id, XRead Was), stored and "
                      + "published with the delete. What OnDelete() raised is said by a handler of it — on the aggregate it "
                      + "changes, or a static class for side effects — or by a Raise in an operation of its own.",
-        helpLinkUri: DiagnosticHelp.Link("RASK203"));
+        helpLinkUri: DiagnosticHelp.Link("RASK206"));
 
     internal static readonly DiagnosticDescriptor Rask204 = new(
         "RASK204",
@@ -66,7 +66,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK208"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask203, Rask204, Rask205, Rask208);
+        ImmutableArray.Create(Rask206, Rask204, Rask205, Rask208);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -112,7 +112,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         if (method is { Name: "OnDelete", Parameters.Length: 0, IsStatic: false } &&
             method.ContainingType is { } aggregate && AggregateShape.IsAggregate(aggregate))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask203, method.Locations.FirstOrDefault(), aggregate.Name));
+            context.ReportDiagnostic(Diagnostic.Create(Rask206, method.Locations.FirstOrDefault(), aggregate.Name));
         }
     }
 

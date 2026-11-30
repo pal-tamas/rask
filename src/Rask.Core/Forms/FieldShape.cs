@@ -123,4 +123,20 @@ public sealed record FieldShape(
     ///     <c>Ui.TableColumn.For</c> and every <c>Ui.TableCell.For</c> of it.
     /// </summary>
     public bool Listed { get; init; } = true;
+
+    /// <summary>
+    ///     The extensions a <see cref="FieldKind.File" /> takes, as an input's <c>accept</c> writes them —
+    ///     <c>".pdf,.jpg"</c>, a value object's <c>FileValue(Types: …)</c> — or null for any file.
+    /// </summary>
+    public string? Accept { get; init; }
+
+    /// <summary>The most bytes a <see cref="FieldKind.File" /> may hold — <c>FileValue(MaxSize: …)</c> — or null for its control's own limit.</summary>
+    public long? MaxSize { get; init; }
+
+    /// <summary>
+    ///     What a <see cref="FieldKind.File" /> of this name and size is told before a byte of it is read — empty, too large,
+    ///     of a type it does not take — in its value object's own words; null when it may be read. Its picker refuses such a
+    ///     file in the browser, before it is uploaded.
+    /// </summary>
+    public Func<string, long, string?>? FileRefusal { get; init; }
 }

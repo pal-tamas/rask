@@ -35,11 +35,11 @@ session, a pairing a pump re-sends). What a save keeps it still keeps:
 - the data-changed notices a live page repaints on, after the commit;
 - the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates), counted as one write of the type.
 
-What it cannot keep it refuses, rather than write past it: a `Validate()` or `ValidateDelete()` asks each row in C# —
+What it cannot keep it refuses, rather than write past it: a `Rules()` or `DeletionRules()` asks each row in C# —
 whether [another aggregate holds it](domain.md#a-row-held-by-another-aggregate-heldby), what the change touches — as
 does a lock declared on a child the delete would cascade to. So `UpdateWhere` on an aggregate that declares
-`Validate()` throws and names `X.UpdateEach(where, x => x.Step(…))`, which loads each one, runs its step and asks its
-rules; and `DeleteWhere` on one that declares `ValidateDelete()` (or a child's lock) throws and names `X.Delete(id)`.
+`Rules()` throws and names `X.UpdateEach(where, x => x.Step(…))`, which loads each one, runs its step and asks its
+rules; and `DeleteWhere` on one that overrides `DeletionRules()` (or a child's lock) throws and names `X.Delete(id)`.
 A `b.Prune(…)` of such an aggregate is refused as the app starts, for the same reason.
 Both run in a `Db.Transaction` of their own, or join the one in progress, and hand back how many rows they wrote.
 Joined, they are part of that one transaction and no other: the same connection as everything else the block writes —
@@ -79,7 +79,7 @@ await fueling.Save();
 Back the predicate with a unique index. Two callers that both find none both build one; the index lets the first insert
 through and refuses the second — and FindOrCreate takes that refusal as the race lost, reads the match again and hands
 the second caller the row that won, so both get the same one and no error. Only a refusal by a unique index whose
-columns the predicate names is taken so (the tenant aside, which the filter already pins); another index, `Validate()`
+columns the predicate names is taken so (the tenant aside, which the filter already pins); another index, `Rules()`
 or any other rule surfaces as from any save. Inside a `Db.Transaction` the refusal surfaces too — the database has
 refused that transaction, and PostgreSQL has ended it.
 
@@ -88,7 +88,7 @@ unique index that still holds the soft-deleted row then refuses the new one unde
 rows not deleted when a deleted one may be made again.
 
 **`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
-by the aggregate's factory and saved through its rules — `Validate()`, the unique checks, `LockedBy`, events —
+by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
 `BatchSize` (500) to a transaction, each batch from an empty change tracker, so memory stays flat. A row refused by
 its factory or its rules stops the import by default (the batches before stay committed); `ImportFailure.Collect`
 sets it aside in `result.Failures` — its `Index` among the rows, the row, the `RaskValidationException` — and saves
@@ -171,7 +171,7 @@ own](jobs.md#what-still-sweeps-on-its-own).
   `b.Prune(d => d.DeletedAt < Clock.Now - 90.Days)` clears only what was retired long enough ago, and
   `b.Prune(d => d.SavedAt < cutoff)` would remove live rows too.
 - **What one statement cannot keep, the boot refuses**: an aggregate — or a child a cascade deletes — that declares
-  `ValidateDelete()`, a heard `XDeleted` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
+  `DeletionRules()`, a heard `XDeleted` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
   to loading each row through `X.Delete(id)`: a rule that may refuse a row makes the delete a decision of the domain's,
   which a [job](jobs.md) of your own that calls `X.Delete(id)` words better, and a prune that loaded every row would
   cost what its one line does not read as.
@@ -219,7 +219,7 @@ ask the domain as one does.**
 | the roles of `Create` (`b.Operation(nameof(Create), roles: …)`) | asked | **not asked** | **not asked** |
 | the tenant — stamped, another tenant's row refused | asked | asked | asked |
 | a value object's rules | asked as it is made, by the factory | the caller's: whatever made the row | the caller's |
-| `Validate()` and the validation attributes | asked | asked | **not asked** |
+| `Rules()` and the validation attributes | asked | asked | **not asked** |
 | the domain events | published after the commit | published after the commit | refused: a row carrying one throws |
 
 A loader that must hold to every rule — an import a person starts, rows from a partner — builds each row with the
@@ -230,7 +230,7 @@ await Db.Transaction(async () =>
 {
     foreach (var row in rows)
     {
-        await Supply.New(row).Save();      // Create's roles, the tenant, Validate(), the events — as Supply.Create(row)
+        await Supply.New(row).Save();      // Create's roles, the tenant, Rules(), the events — as Supply.Create(row)
     }
 }, manyAggregates: "One file's supplies are loaded together");
 ```
