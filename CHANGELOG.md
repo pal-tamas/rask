@@ -18,8 +18,10 @@ them until tagged releases begin.
   data whose every `new X { … }` in the solution sets every member — they are rewritten to `new X(…)`), or on an
   `…Options` class *Start it as ""* / *Start it as []*. A member every constructor sets, or a test's or benchmark's
   setup sets (`IAsyncLifetime.InitializeAsync`, `[GlobalSetup]`, `[SetUp]`, `[TestInitialize]`), is told to drop it
-  (CS8618 suppressed on the setup's). Generated code and a component's properties (an optional chain step) are not
-  reported. Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
+  (CS8618 suppressed on the setup's). Generated code is not reported. On a component, a `[RouteParam]`, `[QueryParam]` or
+  `[SkipFactory]` prop loses its `= null!` (`[RouteParam] public Loader Loader { get; set; }`: the router fills it, the
+  chain keeps a router-filled prop an optional step with no initializer, CS8618 is answered), and any other prop is
+  told to be nullable (`string?`, an optional step) — written bare it would be a required one (RASK001). Rask's own `QueuedMail`, `CacheEntry` and `AuthInstanceClaim` drop theirs.
   **Migration:** under `<RaskStrict>` it is an error: apply the fixes (each but the record is a Fix all).
 - **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
   `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property

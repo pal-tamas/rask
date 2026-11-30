@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rask.Generators.Shared;
 using static Rask.Generators.ComponentSymbols;
 
 namespace Rask.Generators.Analyzers;
@@ -547,7 +548,8 @@ internal static class BuilderEntry
         if (prop.Type.NullableAnnotation == NullableAnnotation.Annotated
             || (prop.Type.IsValueType
                 && prop.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-            || CallbackCarrier.IsNonNullable(prop.Type))
+            || CallbackCarrier.IsNonNullable(prop.Type)
+            || ComponentFilledProperty.IsRouterFilled(prop))
         {
             return false;
         }

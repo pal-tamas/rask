@@ -221,6 +221,13 @@ initializer if it is genuinely optional. Skip one and [RASK095](diagnostics.md#r
 `'ProductCard' needs 'Title' before anything else — write ProductCard.Title(…).Subtitle(…)` — and its
 quick-fix inserts the step.
 
+**Never `= null!`** ([RASK199](diagnostics.md#rask199)). It made a non-nullable prop an optional step whose value is
+a lie. An optional prop says so with `?` — `public string? Subtitle { get; set; }` — which the lightbulb writes. A
+prop something else fills is written bare: `[RouteParam] public Loader Loader { get; set; }` and
+`[QueryParam] public string Tab { get; set; }` (the router binds them, and the chain keeps them optional steps), or
+`[SkipFactory] public Grid Grid { get; set; }` (no step at all). Rask answers their CS8618, and the lightbulb deletes the
+`= null!`.
+
 ## Lists of components
 
 A chain that ends at the `[...]` children indexer is already a component, so projecting one has always

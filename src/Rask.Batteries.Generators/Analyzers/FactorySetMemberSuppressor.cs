@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Analyzers;
 
@@ -57,9 +58,14 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
         var model = context.GetSemanticModel(tree);
         var node = tree.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
         var member = Member(model, node, diagnostic, context.CancellationToken);
-        return (member is IPropertySymbol property && FactorySetMembers.IsMember(property, holders, context.CancellationToken)) ||
+        return (member is IPropertySymbol property &&
+                (FactorySetMembers.IsMember(property, holders, context.CancellationToken) || IsComponentFilled(property, context.Compilation))) ||
                (member is not null && LifecycleSetMembers.SetBy(member, context.CancellationToken) is not null);
     }
+
+    // A component's [RouteParam], [QueryParam] or [SkipFactory] property: the router or the component fills it.
+    private static bool IsComponentFilled(IPropertySymbol property, Compilation compilation) =>
+        ComponentFilledProperty.IsFilled(property) && NullForgivenInitializerAnalyzer.IsComponent(property.ContainingType, compilation.GetTypeByMetadataName("Rask.Core.Component"));
 
     // The member CS8618 names: the property or field it is reported on, or the one a parameterless constructor leaves unset.
     private static ISymbol? Member(SemanticModel model, SyntaxNode node, Diagnostic diagnostic, System.Threading.CancellationToken cancellationToken)

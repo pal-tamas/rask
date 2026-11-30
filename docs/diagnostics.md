@@ -4503,7 +4503,18 @@ looked at.
 **A member starts as `null!`** · Warning (Error under `<RaskStrict>`)
 
 `= null!` (or `= default!`) on a property or a field says a value is there when it is not. Reported everywhere in
-the app's own code; generated code is not, nor a component's property, whose `= null!` declares an optional chain step.
+the app's own code, a component's included; generated code is not.
+
+**On a component** a non-nullable prop with no initializer is a *required* chain step ([RASK001](#rask001)), so the fix
+depends on who fills it. A `[RouteParam]`, `[QueryParam]` or `[SkipFactory]` prop loses its `= null!`: the router (or
+the component) fills it, Rask answers its CS8618, and the chain keeps a router-filled one an optional step. Any other
+prop is offered *Make it nullable* — `public string? Heading { get; set; }`, an optional step — or written bare by hand,
+which makes it a required one.
+
+```csharp
+[RouteParam] public Loader Loader { get; set; } = null!;   // ⚠ RASK199 → [RouteParam] public Loader Loader { get; set; }
+public string Heading { get; set; } = null!;               // ⚠ RASK199 → public string? Heading { get; set; }
+```
 
 **On a Rask domain member it says nothing at all.** A non-nullable member of an aggregate, an entity or a value-object
 class with a `private` or `init` setter: EF Core fills it on a load, Rask suppresses CS8618 on it (**RASKSUP004**), and
