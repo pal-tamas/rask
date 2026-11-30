@@ -1004,8 +1004,8 @@ index names in index order — `TenantId` aside, which is never a field — and 
   It replaces the index's properties as the field — a child row still carries its row — and the checks
   [before a save](#when-the-index-may-not-be-there) name the same field.
 
-- **The message is a constant, and stays one.** It is shown to whoever sent the value, and nothing is appended
-  to it — not the value, and not which row it collided with.
+- **The message is written as you wrote it.** Nothing is appended to it — not the value, and not which row it
+  collided with. To name that row, say so with a function: [naming the row it collided with](#naming-the-row-it-collided-with).
 - **An index with no message keeps the provider's error**, exactly as before. `IsUnique()` and `IsUnique(false)`
   are still EF Core's own; only a string is Rask's.
 - **The index is recognised by the provider's own error**, not by the text of a message a server may
@@ -1024,6 +1024,36 @@ such a failure where it can be corrected instead of failing the submit. Over
 and the client's exception names its fields too, rebuilt from that dictionary: one failure per distinct
 message, over every field that carries it. Thrown from a handler that is no form's submit — a list's delete — its
 message is an error toast: [a handler that refuses](composition-lists.md#a-handler-that-refuses).
+
+#### Naming the row it collided with
+
+"Already taken" leaves the person asking *by whom*. Give `IsUnique` a function of the row instead of a string, and the
+message names it:
+
+```csharp
+b.HasIndex(d => new { d.TenantId, d.Card }).IsUnique(taken => $"The card is already {taken.Name}'s.");
+b.HasIndex(p => new { p.TenantId, p.Year, p.Number }).IsUnique(taken => $"{taken.Year}/{taken.Number} is \"{taken.Title}\".");
+```
+
+`taken` is the conflicting row as its [read face](#what-the-read-face-is) — `DriverRead` for `Driver`, columns,
+value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`.
+
+- **The database still decides.** Nothing is read before the save, so there is no pre-query to race: the index refuses,
+  and only THEN does Rask make ONE read — the row holding the index's values (a [filtered index](#computed-columns-defaults-and-filtered-indexes-in-c)'s
+  `Where(…)` too), never the row that collided with itself — and words the message. The read runs on a fresh read
+  context once EF Core has rolled the failed save back (to its savepoint, inside a caller's `Db.Transaction`), so it
+  never runs in an aborted transaction on PostgreSQL or SQL Server.
+- **It never names another tenant's row.** The read goes through the tenant in flight. On an index that holds across
+  tenants ([`.AcrossTenants("…")`](multi-tenancy.md#an-index-is-what-you-write)) the row may be somebody else's — then
+  the failure says the strings catalog's neutral `ValidationTaken` ("This is already taken.", Hungarian in the kit),
+  as it does when the read finds nothing, fails, or your function throws. A soft-deleted row still holds its value in
+  the index, and is named.
+- **The field is the same** as a string's: under the index's properties, `Field("…")`, a child row's place.
+- **The checks before the save name it too** — a form's dry run as a field is left ([F-47](domain.md#where-each-rule-lives)),
+  a generated form's field check, and the [declared-rule check](#when-the-index-may-not-be-there) — with the one read
+  made only for a rule that is taken.
+- A save that writes several colliding rows at once, which the error does not tell apart, and an `ExecuteUpdate` say the
+  neutral sentence.
 
 #### When the index may not be there
 
@@ -1249,7 +1279,8 @@ Which sentence, in this order:
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
   and on a one-to-one.
-- **The message is a constant**, shown as written; the original exception is the `InnerException`, for the log.
+- **The message is shown as written**; the original exception is the `InnerException`, for the log. To say how many
+  rows still point at it and name one, see below.
 - **Recognised by the provider's own error**, with no provider package of Rask's: SQLSTATE `23503` on
   PostgreSQL, error `547` on SQL Server, and SQLite's `FOREIGN KEY constraint failed`. On a table that already
   exists the constraint's name in the database has to be the one in the model
@@ -1258,9 +1289,32 @@ Which sentence, in this order:
 - **A soft delete is never refused.** An aggregate that says `ISoftDeletes` keeps its row, so
   the database is not asked and the rows that reference it stay as they are.
 - **The other side — a key that points at no row of the tenant in flight — is refused before the database is
-  asked**, for a row that says `IBelongsTo<Tenant>`: a field error under the key, in the relationship's `WhenMissing("…")`, else the
+  asked**, for a row that says `IBelongsTo<Tenant>`: a field error under the key, in the relationship's `WhenMissing("…")`
+  — or `WhenMissing(id => $"No such company: {id}.")`, which names the id — else the
   referenced entity's `b.WhenMissing("…")`, else the catalog's `ValidationNotFound`
   ([multi-tenancy.md](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
+
+#### Naming the rows that still point at it
+
+Say it per referencing entity with a function, and the refusal counts them and names the first:
+
+```csharp
+b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).");
+b.WhenReferenced("The vehicle is still in use.");   // every other reference, and the neutral fallback
+```
+
+`refs.Count` is how many rows of `Fueling` point at the deleted one; `refs.First` is the first of them by key, as its
+read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
+
+- **The database still decides; only a refused delete pays** for the read — a count and the first row over the foreign
+  key's columns — on a fresh read context after the rollback, through the tenant in flight with the soft delete's
+  filter lifted (a row only marked deleted still points). It answers for a delete refused by a reference FROM
+  `Fueling`; any other reference says what it said before.
+- **A row of another tenant is neither counted nor named.** When none is left to name — or the read fails, or the
+  function throws — the relationship's own `OnDelete(behavior, "…")` answers, else the entity's `WhenReferenced("…")`,
+  else the catalog's neutral `ValidationInUse` ("This is still in use, so it cannot be deleted.").
+- **`DryRunDelete` (an editor's Delete) counts and names the same way.** An `ExecuteDelete`, whose rows the error does
+  not name, says the neutral sentence.
 
 ### How long between two dates, in a query
 

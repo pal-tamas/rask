@@ -88,12 +88,12 @@ internal static class ReferencedTenantCheck
             var missing = await MissingAsync(context, principalKey, [.. rows.Select(static r => r.Values)], cancellationToken)
                 .ConfigureAwait(false);
 
-            foreach (var (entry, key, _) in rows.Where(r => missing.Contains(Joined(r.Values))))
+            foreach (var (entry, key, values) in rows.Where(r => missing.Contains(Joined(r.Values))))
             {
                 var fields = FieldsOf(context, entry, key);
                 if (said.Add(string.Join('\u001f', fields)))
                 {
-                    failures.Add(new FieldFailure(SentenceOf(key), fields, Source: key.GetConstraintName()));
+                    failures.Add(new FieldFailure(SentenceOf(key, values), fields, Source: key.GetConstraintName()));
                 }
             }
         }
@@ -267,8 +267,15 @@ internal static class ReferencedTenantCheck
         return [.. key.Properties.Select(p => row + BelongsToRelationships.FieldOf(p))];
     }
 
-    internal static string SentenceOf(IForeignKey key) =>
-        key.FindAnnotation(RelationshipAnnotation)?.Value as string
+    /// <summary>
+    ///     What a reference through <paramref name="key" /> holding <paramref name="values" /> that names no row says: the
+    ///     relationship's sentence — its function's (<see cref="MissingNaming" />), then its string — then the referenced
+    ///     entity's, in the same order, then the catalog's.
+    /// </summary>
+    internal static string SentenceOf(IForeignKey key, IReadOnlyList<object?> values) =>
+        MissingNaming.OfRelationship(key, values)
+        ?? key.FindAnnotation(RelationshipAnnotation)?.Value as string
+        ?? MissingNaming.OfEntity(key, values)
         ?? key.PrincipalEntityType.FindAnnotation(EntityAnnotation)?.Value as string
         ?? HeldRowReference.Sentence();
 

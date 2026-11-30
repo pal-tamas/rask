@@ -722,3 +722,10 @@ static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this 
 Rask.Data.IUpdatable
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.CreatedBy<TAggregate>(string! roles) -> void
+Rask.Data.ReferencingRows<TReferencing>
+Rask.Data.ReferencingRows<TReferencing>.Count.get -> int
+Rask.Data.ReferencingRows<TReferencing>.FirstRow.get -> object!
+static Rask.Data.ViolationMessageBuilderExtensions.IsUnique<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Func<TRead!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TPrincipal, TDependent, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced<TReferencing>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, System.Func<Rask.Data.ReferencingRows<TReferencing!>!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!

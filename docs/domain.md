@@ -1544,7 +1544,7 @@ Every rule has one home, and every write — an entry, a form, `Find → step �
 | What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
-| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
+| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) | by the save, and as queries by a dry run; a function's row is read only once the store refused, never another tenant's | under that field |
 
 ### An operation, run as one write
 

@@ -39,6 +39,11 @@ public static class ReadModelRegistry
     internal static ReadEntityMapping? MappingOf(Type read) =>
         Contributions.Values.SelectMany(static e => e).FirstOrDefault(m => m.ReadType == read);
 
+    /// <summary>The read face of the entity <paramref name="write" />, or null when no assembly contributed one.</summary>
+    [return: DynamicallyAccessedMembers(DataTrimming.Entity)]
+    internal static Type? ReadTypeOf(Type write) =>
+        Contributions.Values.SelectMany(static e => e).FirstOrDefault(m => m.WriteType == write)?.ReadType;
+
     /// <summary>Whether any assembly has contributed a read face.</summary>
     public static bool IsEmpty => Contributions.IsEmpty;
 

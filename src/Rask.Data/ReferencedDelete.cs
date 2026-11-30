@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Cqrs;
 using Rask.Wire;
@@ -68,7 +69,7 @@ internal static class ReferencedDelete
         Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask =
             context is null ? null : keys => Asking(() => ReferenceProbe.Ask(context, keys, entries));
 
-        return deleted.Count > 0 && Refusal(provider, deleted, ask) is { } refusal
+        return deleted.Count > 0 && Refusal(provider, deleted, ask, key => NamedRows(key, entries)) is { } refusal
             ? new RaskValidationException([refusal], failure)
             : null;
     }
@@ -90,7 +91,7 @@ internal static class ReferencedDelete
         var deleted = delete.TypesIn(context.Model);
 
         return deleted.Count > 0 &&
-               Refusal(provider, deleted, keys => Asking(() => ReferenceProbe.Ask(context, keys, command, delete))) is { } refusal
+               Refusal(provider, deleted, keys => Asking(() => ReferenceProbe.Ask(context, keys, command, delete)), named: null) is { } refusal
             ? new RaskValidationException([refusal], failure)
             : null;
     }
@@ -122,15 +123,34 @@ internal static class ReferencedDelete
         string.Equals(provider.Data[SqlServerErrorNumber]?.ToString(), SqlServerConstraintConflict, StringComparison.Ordinal) ||
         provider.Message.Contains(SqliteMarker, StringComparison.Ordinal);
 
+    // The rows of the save's delete that the relationship refused, worded by its WhenReferenced<T>(refs => …): an
+    // ExecuteDelete names no rows, so it says the neutral sentence.
+    private static string? NamedRows(IForeignKey key, List<EntityEntry> entries)
+    {
+        if (ReferencingNaming.Of(key) is null)
+        {
+            return null;
+        }
+
+        var rows = entries
+            .Where(entry => key.PrincipalEntityType.IsAssignableFrom(entry.Metadata))
+            .Select(entry => key.PrincipalKey.Properties.Select(p => entry.OriginalValues[p]).ToArray())
+            .ToList();
+        return ReferencingNaming.Named(key, rows);
+    }
+
     private static FieldFailure? Refusal(
-        DbException provider, List<IEntityType> deleted, Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask)
+        DbException provider,
+        List<IEntityType> deleted,
+        Func<List<IForeignKey>, (bool Asked, IForeignKey? Key)>? ask,
+        Func<IForeignKey, string?>? named)
     {
         var referencing = deleted.SelectMany(static type => type.GetReferencingForeignKeys()).Distinct().ToList();
         var reported = provider.Data[PostgresConstraintName] as string;
 
         if (Violated(provider, reported, referencing) is { } violated)
         {
-            return Answer(violated, deleted);
+            return Answer(violated, deleted, named);
         }
 
         // A constraint was named and the model does not know it — a table that is not mapped — so no
@@ -143,12 +163,12 @@ internal static class ReferencedDelete
             var (asked, holding) = ask?.Invoke(ReferenceProbe.Refusing(deleted)) ?? (false, null);
             if (holding is not null)
             {
-                return Answer(holding, deleted);
+                return Answer(holding, deleted, named);
             }
 
-            if (!asked && referencing.Where(static key => SentenceOf(key) is not null).ToList() is [var only])
+            if (!asked && referencing.Where(HasSentence).ToList() is [var only])
             {
-                return About(SentenceOf(only)!, only.GetConstraintName());
+                return About(named?.Invoke(only) ?? SentenceOf(only) ?? ReferencingNaming.NeutralOf(only), only.GetConstraintName());
             }
         }
 
@@ -156,10 +176,11 @@ internal static class ReferencedDelete
     }
 
     // The database said — or was asked — which relationship: its sentence, or the general one, never another's.
-    private static FieldFailure? Answer(IForeignKey violated, List<IEntityType> deleted)
+    private static FieldFailure? Answer(IForeignKey violated, List<IEntityType> deleted, Func<IForeignKey, string?>? named)
     {
         var principals = deleted.Where(type => violated.PrincipalEntityType.IsAssignableFrom(type)).ToList();
-        var message = SentenceOf(violated) ?? OnlySentenceOf(principals)?.Message;
+        var message = (ReferencingNaming.Of(violated) is null ? null : named?.Invoke(violated) ?? ReferencingNaming.NeutralOf(violated))
+                      ?? SentenceOf(violated) ?? OnlySentenceOf(principals)?.Message;
 
         return message is null ? null : About(message, violated.GetConstraintName());
     }
@@ -196,6 +217,12 @@ internal static class ReferencedDelete
 
     internal static string? SentenceOf(IReadOnlyForeignKey key) =>
         key.FindAnnotation(RelationshipAnnotation)?.Value as string;
+
+    /// <summary>
+    ///     Whether a delete refused by <paramref name="key" /> has a sentence of the relationship's own, or one a
+    ///     <c>WhenReferenced&lt;T&gt;(refs =&gt; …)</c> words.
+    /// </summary>
+    internal static bool HasSentence(IReadOnlyForeignKey key) => SentenceOf(key) is not null || ReferencingNaming.Of(key) is not null;
 
     // The one general sentence among the rows being deleted. Two aggregates deleted in one command, each with
     // a sentence of its own, is a question the error does not answer.

@@ -68,10 +68,16 @@ internal static class UniqueRulesOfSave
                 var twice = !values.Contains(null) && DeclaredUniqueRules.Kept(rule, value) &&
                             !inThisSave.Add(rule.GetDatabaseName() + "\u001f" + string.Join('\u001f', values));
 
-                if (twice || await DeclaredUniqueRules.TakenAsync(context, row.Metadata, rule, value, key, cancellationToken, rowValueOf: value)
-                        .ConfigureAwait(false))
+                if (twice)
                 {
+                    // Neither row is stored to be named.
                     failures.Add(UniqueViolation.FailureOf(rule, [placeOf(row)]));
+                }
+                else if (await DeclaredUniqueRules.TakenAsync(context, row.Metadata, rule, value, key, cancellationToken, rowValueOf: value)
+                             .ConfigureAwait(false))
+                {
+                    var said = await DeclaredUniqueRules.NamedAsync(row.Metadata, rule, value, key, cancellationToken).ConfigureAwait(false);
+                    failures.Add(UniqueViolation.FailureOf(rule, [placeOf(row)], said));
                 }
             }
         }

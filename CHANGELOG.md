@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A store rule's sentence can name the row it is about** (Rask.Data). `b.HasIndex(d => new { d.TenantId, d.Card })
+  .IsUnique(taken => $"The card is already {taken.Name}'s.")` names the conflicting row (`taken` is its read face,
+  `DriverRead`); `b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).")`
+  counts the rows that still point at a deleted one and names the first (`FuelingRead`); `b.Reference(t => t.Company)
+  .WhenMissing(id => $"No such company: {id}.")` (and `b.WhenMissing(id => …)` on the referenced entity) names the typed
+  id a reference holds. The database still decides — nothing is read before the save; only after a refusal does Rask make
+  ONE read, on a fresh read context once EF Core rolled the failed save back, through the tenant in flight, so a row of
+  another tenant is never named: the neutral `RaskString.ValidationTaken` / `ValidationInUse` (new, Hungarian in the kit)
+  or the static `WhenReferenced("…")` is said instead. Filtered and composite indexes, the save, a form's dry run, the
+  generated form's field checks and `DryRunDelete` all name the row the same way; the field the failure lands under is
+  unchanged. The read face generates the typed overloads (`IsUnique(Func<DriverRead, string>)`, `ReferencingRows<Fueling>
+  .First`, `WhenMissing(Func<CompanyId, string>)`); the string overloads stay. NoOverlap rules keep their constant message.
 - **BREAKING: the outbox delivers by the best practices, with nothing to configure.** An **inbox** by default:
   `OutboxOptions.HandlerInTransaction` now defaults to `true`, so a durable handler's database writes commit with the
   mark that its row is done and a retry after a crash never applies them twice (it needs the model database, which a

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Cqrs;
 using Rask.Wire;
@@ -53,9 +54,33 @@ internal static class UniqueViolation
         }
 
         return Violated(provider, Candidates(context)) is { } index
-            ? new RaskValidationException([FailureOf(index, RowsOf(context, update, index))], failure)
+            ? new RaskValidationException([FailureOf(index, RowsOf(context, update, index), Said(update, index))], failure)
             : null;
     }
+
+    // A message that names the row the value collided with, read now that the save has failed: for ONE row written, the
+    // only one the error can be about. Several, and the neutral sentence goes under each.
+    private static string Said(DbUpdateException failure, IIndex index)
+    {
+        if (UniqueNaming.Of(index) is null ||
+            Written(failure, index).ToList() is not [var row])
+        {
+            return UniqueNaming.MessageOf(index);
+        }
+
+        Func<IReadOnlyProperty, object?> valueOf = property => ValueOf(row, property);
+        return UniqueNaming.Named(index, valueOf, UniqueNaming.SelfOf(row.Metadata, valueOf));
+    }
+
+    private static IEnumerable<EntityEntry> Written(DbUpdateException failure, IIndex index) =>
+        failure.Entries.Where(entry => entry.State is EntityState.Added or EntityState.Modified &&
+                                       index.DeclaringEntityType.IsAssignableFrom(entry.Metadata));
+
+    // A member of a complex property is read through it.
+    private static object? ValueOf(EntityEntry row, IReadOnlyProperty property) =>
+        property.DeclaringType is IReadOnlyComplexType complex
+            ? row.ComplexProperty(complex.ComplexProperty.Name).Property(property.Name).CurrentValue
+            : row.Property(property.Name).CurrentValue;
 
     /// <summary>
     ///     The same for an <c>ExecuteUpdate</c> the database refused, which no save surrounds: the failure is the
@@ -87,9 +112,7 @@ internal static class UniqueViolation
     // Only an added or changed row can collide; several of them, and the error does not say which, take one each.
     private static List<string> RowsOf(DbContext context, DbUpdateException failure, IIndex index)
     {
-        var rows = failure.Entries
-            .Where(entry => entry.State is EntityState.Added or EntityState.Modified &&
-                            index.DeclaringEntityType.IsAssignableFrom(entry.Metadata))
+        var rows = Written(failure, index)
             .Select(entry => RowPath.Of(context, entry))
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -163,12 +186,16 @@ internal static class UniqueViolation
     internal static FieldFailure FailureOf(IReadOnlyIndex index) => FailureOf(index, [""]);
 
     /// <summary>The same, under each of <paramref name="rows" /> — what leads to the row on its form, or <c>""</c>.</summary>
-    internal static FieldFailure FailureOf(IReadOnlyIndex index, IReadOnlyList<string> rows)
+    internal static FieldFailure FailureOf(IReadOnlyIndex index, IReadOnlyList<string> rows) =>
+        FailureOf(index, rows, UniqueNaming.MessageOf(index));
+
+    /// <summary>The same, saying <paramref name="message" /> — the row it collided with named (<see cref="UniqueNaming" />).</summary>
+    internal static FieldFailure FailureOf(IReadOnlyIndex index, IReadOnlyList<string> rows, string message)
     {
         var fields = FieldsOf(index);
 
         return new(
-            (string)index.FindAnnotation(Annotation)!.Value!,
+            message,
             [.. rows.SelectMany(row => fields.Select(field => row + field))],
             Source: index.GetDatabaseName());
     }

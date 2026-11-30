@@ -338,6 +338,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationNotFound), nameof(RaskString.ValidationDuplicateRow),
         // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
         nameof(RaskString.ValidationChangedSince),
+        // A unique rule or a refused delete that names a row, when none is the reader's to name: Rask.Data's neutral sentences.
+        nameof(RaskString.ValidationTaken), nameof(RaskString.ValidationInUse),
         nameof(RaskString.FormSaveFailed),
         nameof(RaskString.ErrorHeading), nameof(RaskString.ErrorTryAgain), nameof(RaskString.ErrorReload), nameof(RaskString.ErrorReference),
         nameof(RaskString.HandlerFailed),
