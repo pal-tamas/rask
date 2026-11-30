@@ -161,6 +161,8 @@ internal static class AggregateSave
                 throw DeletedSinceRead<TEntity>(keyValues);
             }
 
+            // No row after all — one whose first save was refused after it was marked, say: still a Create.
+            GeneratedOperations.DemandCreate(typeof(TEntity));
             context.Add(aggregate);
             return;
         }

@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data.Tests;
+
+/// <summary>A cask's mark, at most eight characters: a value object's rule, asked as it is made.</summary>
+public sealed partial record CaskMark(string Value) : Text(Value, MaxLength: 8);
+
+/// <summary>What a cask's factory raises.</summary>
+public sealed record CaskLoaded(Guid Id, string Mark) : IEvent;
+
+// The aggregate a loader makes many of, carrying every rule a Create asks: its tenant (IBelongsTo), the role its Create
+// names, a value object made by the factory, a Validate() over its members, and an event the factory raises
+// (LoaderBatchTests, BulkRulesTests).
+public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+{
+    public const string TooHeavy = "A cask weighs at most 1000 kg.";
+
+    private Cask() { } // EF materialization
+
+    public Guid? TenantId { get; private set; }
+
+    public CaskMark Mark { get; private set; }
+
+    public int Weight { get; private set; }
+
+    public void Weigh(int weight) => Weight = weight;
+
+    public static void Configure(EntityTypeBuilder<Cask> b) => b.Operation(nameof(Create), roles: "Stevedore");
+
+    // A loader that reads whose cask it is passes the tenant; every other caller leaves it to the stamp.
+    private static Cask Create(string mark, int weight, Guid? tenant)
+    {
+        var cask = new Cask { Id = Guid.CreateVersion7(), Mark = CaskMark.Create(mark), Weight = weight, TenantId = tenant };
+        cask.Raise(new CaskLoaded(cask.Id, mark));
+        return cask;
+    }
+
+    private IEnumerable<Problem> Validate()
+    {
+        if (Weight > 1000)
+        {
+            yield return Problem.At(Weight, TooHeavy);
+        }
+    }
+}

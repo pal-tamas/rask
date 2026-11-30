@@ -1510,7 +1510,10 @@ step and the save in one call, called by the type's name — and **several steps
   loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
   needs no cast: the form is made over the first declared overload (a later one is told so by
   [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
-  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant and its events.
+  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
+  roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
+  the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
+  path no `Validate()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
@@ -1776,8 +1779,9 @@ What they refuse is ONE `RaskValidationException`, with every failure under the 
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
-request, live session, handler or job in progress (`validationContext.GetService<T>()`). Bulk insert asks nothing — it
-runs no interceptor ([bulk insert](data-writes.md#bulk-insert)).
+request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
+`Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
+`Validate()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
 ### A row closed by its parent: `LockedBy`
 

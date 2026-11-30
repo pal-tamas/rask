@@ -50,7 +50,8 @@ public sealed class BulkInsertOptions
     /// <para>
     /// It is opt-in because of what it skips. <b>No <c>ISaveChangesInterceptor</c> runs</b> — not Rask.Data's,
     /// and not any you registered yourself. The writer stamps <see cref="Entity{TId}"/> audit columns in
-    /// <see cref="AuditingInterceptor"/>'s place, but nothing stands in for the rest: entities carrying domain
+    /// <see cref="AuditingInterceptor"/>'s place, and stamps and checks the tenant of a per-tenant table, but nothing
+    /// stands in for the rest — no <c>Validate()</c> and no validation attribute is asked: entities carrying domain
     /// events are rejected rather than inserted with their events undelivered, and an outbox never sees the
     /// load. Anything the writer cannot map faithfully — store-generated keys, shadow properties, navigations,
     /// an inheritance hierarchy — throws and names the reason instead of quietly writing the wrong rows.
