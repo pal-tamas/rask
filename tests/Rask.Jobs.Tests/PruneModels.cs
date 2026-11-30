@@ -13,6 +13,16 @@ public sealed class Login : Aggregate<Guid>
     public static Login Until(DateTime expiresAt) => new() { Id = Guid.CreateVersion7(), ExpiresAt = expiresAt };
 }
 
+/// <summary>A receipt kept for a while after it was issued: what a prune with a <c>keep</c> clears.</summary>
+public sealed class Receipt : Aggregate<Guid>
+{
+    private Receipt() { }
+
+    public DateTime IssuedAt { get; private set; }
+
+    public static Receipt Issued(DateTime at) => new() { Id = Guid.CreateVersion7(), IssuedAt = at };
+}
+
 /// <summary>The tenant a <see cref="Visit" /> belongs to.</summary>
 public sealed class PruneShop : Aggregate<Guid>
 {
@@ -63,6 +73,7 @@ public sealed class PruneContext(DbContextOptions<PruneContext> options) : RaskD
         modelBuilder.Entity<Login>().Prune(l => l.ExpiresAt < Clock.Now.UtcDateTime, batchSize: 2).Every(TimeSpan.FromHours(1)).RunOnFirstStart();
         modelBuilder.Entity<Visit>().Prune(v => v.Old).Daily.At(3, 0);
         modelBuilder.Entity<Draft>().Prune(d => d.DeletedAt != null).Weekly.On(DayOfWeek.Sunday).At(4, 0);
+        modelBuilder.Entity<Receipt>().Prune((r, keep) => r.IssuedAt < Clock.Now.UtcDateTime - keep, keep: TimeSpan.FromDays(30));
     }
 }
 

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Rask.Background;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.Auth;
 
@@ -112,7 +114,16 @@ public static class AuthModelBuilderExtensions
         b.Property(s => s.UserAgent).HasMaxLength(Session.UserAgentLength);
         ValueObjectColumn.MapTimestamp(b.Property(s => s.LastSeenAt));
         ValueObjectColumn.MapTimestamp(b.Property(s => s.ExpiresAt));
+
+        // A session that ended or expired keeps its row a day, so a device list can still say "signed out yesterday", then
+        // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). The prune
+        // sees the soft-deleted rows, which is what an ended session is.
+        b.Prune((s, keep) => s.DeletedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
+            .Every(TimeSpan.FromHours(1));
     }
+
+    /// <summary>How long an ended or expired session's row is kept, unless <c>Rask:Jobs:Prune:Session:Keep</c> says otherwise.</summary>
+    internal static readonly TimeSpan SessionGrace = TimeSpan.FromDays(1);
 
     private static void MapPasskey(EntityTypeBuilder<Passkey> b)
     {

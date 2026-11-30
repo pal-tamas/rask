@@ -201,28 +201,4 @@ public sealed class JobProcessorTests
             await restarted.Processor.StopAsync(CancellationToken.None);
         }
     }
-
-    [Fact]
-    public async Task Completed_jobs_are_purged_after_the_retention_period()
-    {
-        await using var h = new JobsHarness(o => o.Retention = TimeSpan.FromHours(2));
-        await h.Queue.Enqueue(new RecordJob("done"), TestContext.Current.CancellationToken);
-
-        await h.Processor.StartAsync(CancellationToken.None);
-        try
-        {
-            await h.WaitUntilAsync(async () =>
-            {
-                await using var db = h.NewContext();
-                return await db.Set<Job>().AnyAsync(j => j.ProcessedAt != null);
-            });
-
-            h.Clock.Advance(TimeSpan.FromHours(3)); // past retention (2h) and the 1h purge throttle
-            await h.WaitUntilAsync(async () => await h.CountJobsAsync() == 0);
-        }
-        finally
-        {
-            await h.Processor.StopAsync(CancellationToken.None);
-        }
-    }
 }

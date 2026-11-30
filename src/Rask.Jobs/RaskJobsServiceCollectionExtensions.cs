@@ -35,6 +35,8 @@ public static class RaskJobsServiceCollectionExtensions
         // fill it. Every other property binds, and RaskJobsOptionsBindingTests pins that each settable one does.
         services.AddRaskOptions("Rask:Jobs", static (section, o) => Bind(section, o), configure, validate: null);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobsOptions>, JobsOptionsValidator>());
+        // Rebuilt when Rask:Jobs changes, so a prune's Keep, read at each of its runs, follows an edited setting.
+        services.TryAddSingleton<IOptionsChangeTokenSource<JobsOptions>>(static sp => new JobsOptionsReload(sp.GetService<IConfiguration>()));
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
         services.TryAddSingleton<JobMetrics>();
         services.TryAddSingleton<IJobs, JobBacklog<TContext>>();
@@ -80,6 +82,7 @@ public static class RaskJobsServiceCollectionExtensions
     {
         section.Bind(options);
         BindLimits(section.GetSection("Limit"), options);
+        BindPrunes(section.GetSection("Prune"), options);
 
         if (section["TimeZone"] is not { Length: > 0 } id)
         {
@@ -123,6 +126,41 @@ public static class RaskJobsServiceCollectionExtensions
         }
     }
 
+    /// <summary>
+    /// Binds <c>Rask:Jobs:Prune:&lt;Aggregate&gt;:Keep|At|Every|Off</c> onto <see cref="JobsOptions.Prune" />, keyed by the
+    /// pruned aggregate's name — a lookup the binder cannot fill, since it makes each entry on first use.
+    /// </summary>
+    private static void BindPrunes(IConfigurationSection prunes, JobsOptions options)
+    {
+        foreach (var aggregate in prunes.GetChildren())
+        {
+            var settings = options.Prune[aggregate.Key];
+            settings.Keep = Duration(aggregate, "Keep") ?? settings.Keep;
+            settings.Every = Duration(aggregate, "Every") ?? settings.Every;
+            settings.At = TimeOfDay(aggregate, "At") ?? settings.At;
+            if (aggregate["Off"] is { Length: > 0 } off)
+            {
+                settings.Off = bool.TryParse(off, out var isOff)
+                    ? isOff
+                    : throw new InvalidOperationException(
+                        $"{aggregate.Path}:Off is '{off}', which is neither true nor false.");
+            }
+        }
+    }
+
+    private static TimeOnly? TimeOfDay(IConfigurationSection prune, string key)
+    {
+        if (prune[key] is not { Length: > 0 } value)
+        {
+            return null;
+        }
+
+        return TimeOnly.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var time)
+            ? time
+            : throw new InvalidOperationException(
+                $"{prune.Path}:{key} is '{value}', which is not a time of day. Write it as hh:mm: '04:00' is four in the morning.");
+    }
+
     private static TimeSpan? Duration(IConfigurationSection type, string key)
     {
         if (type[key] is not { Length: > 0 } value)
@@ -133,7 +171,7 @@ public static class RaskJobsServiceCollectionExtensions
         return TimeSpan.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var duration)
             ? duration
             : throw new InvalidOperationException(
-                $"Rask:Jobs:Limit:{type.Key}:{key} is '{value}', which is not a duration. Write it as hh:mm:ss: '00:30:00' is "
-                + "thirty minutes.");
+                $"{type.Path}:{key} is '{value}', which is not a duration. Write it as hh:mm:ss: '00:30:00' is thirty "
+                + "minutes, '7.00:00:00' seven days.");
     }
 }

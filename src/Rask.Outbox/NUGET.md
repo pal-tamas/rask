@@ -12,8 +12,8 @@ durably, on the app's own database, with no broker or Redis.
   meets half its work; `DurableEvent.Current.MessageId` keys a call outside the database.
 - A background **`OutboxProcessor`** is woken by every save that wrote rows and runs each row's handler, **at
   least once**, with retries and an attempt count. Each durable handler is its own row, retried on its own.
-- Published messages are **purged after `Retention`** (default 7 days) so the table doesn't grow
-  forever. Dead letters are never purged, because they have no `ProcessedAt` for the predicate to match.
+- Published messages are **pruned after a week** by `OutboxMessage`'s own `b.Prune(…)` (`Prune:OutboxMessage`, daily
+  at 03:00; `Rask:Jobs:Prune:OutboxMessage:Keep`), so the table doesn't grow forever. Dead letters are never pruned, because they have no `ProcessedAt` for the predicate to match.
 - **Metrics** on the `Rask.Outbox` meter: processed / failed / **dead-lettered** counters, a duration
   histogram, and pending / dead-letter gauges. `rask.outbox.deadletters` is the one to alert on.
 

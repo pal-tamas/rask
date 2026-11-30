@@ -75,11 +75,6 @@ internal sealed class JobsOptionsValidator : IValidateOptions<JobsOptions>
         {
             failures.Add("Rask:Jobs:MaxRetryDelay cannot be less than BaseRetryDelay.");
         }
-
-        if (options.Retention < TimeSpan.Zero)
-        {
-            failures.Add("Rask:Jobs:Retention cannot be negative.");
-        }
     }
 
     // A limit of zero or less would stop every job of its type the moment it starts: refused, naming the key that says it.

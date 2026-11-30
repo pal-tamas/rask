@@ -63,9 +63,8 @@ public sealed class ExternalStoreCacheTests
     [Fact]
     public void No_purger_is_registered()
     {
-        // The trap this overload exists to remove. AddRaskCache<TContext> always registers CachePurger,
-        // which needs the CacheEntry table — so an app backing ICache with Redis still had to map that
-        // table and run a migration for it, or watch the purger throw every five minutes.
+        // The trap this overload exists to remove. AddRaskCache<TContext> needs the CacheEntry table (and prunes
+        // it) — so an app backing ICache with Redis would still have to map that table and run a migration for it.
         using var provider = Build(services =>
         {
             services.AddDistributedMemoryCache();
