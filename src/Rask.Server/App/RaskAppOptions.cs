@@ -175,9 +175,6 @@ public sealed class RaskAppOptions
     /// </summary>
     public ToastOptions Toasts { get; } = new();
 
-    /// <summary>The operator dashboard at <c>/_rask</c>, over every battery's table.</summary>
-    public Battery Ops { get; } = new();
-
     /// <summary>
     /// An installable PWA: the web app manifest, and the service worker that receives Web Push.
     /// </summary>

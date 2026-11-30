@@ -126,7 +126,6 @@ public sealed class BatteriesTogetherTests
                 o.PollInterval = TimeSpan.FromMilliseconds(20);
             });
             c.Outbox.Configure(o => o.PollInterval = TimeSpan.FromMilliseconds(20));
-            c.Ops.Off();
         });
         return app.Build<TogetherApp>();
     }

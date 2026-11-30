@@ -86,17 +86,6 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task Turning_the_console_off_hands_its_prefix_to_the_browser_app()
-    {
-        var app = NewServedApp(c => c.Ops.Off());
-
-        var (status, body) = await AskAsync(app, "/_rask");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-        Assert.Contains(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_browser_apps_messages_reach_the_dispatch_endpoint()
     {
         var app = NewServedApp();

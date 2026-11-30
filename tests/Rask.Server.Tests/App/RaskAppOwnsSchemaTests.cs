@@ -146,7 +146,6 @@ public sealed class RaskAppOwnsSchemaTests : IDisposable
         });
         app.Configure(c =>
         {
-            c.Ops.Off();
             configure(c);
         });
         app.Services.AddDbContextFactory<LedgerContext>(o =>

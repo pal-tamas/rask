@@ -7,7 +7,6 @@ RaskApp.Create(args, builder => builder.Services
     .Configure(c =>
     {
         c.Data.Off();
-        c.Ops.Off();
         // The kit stays ON: this app has no Tailwind build and writes no precompiled sheet, and the host serves the
         // /css/rask-ui.css its pages link out of the kit itself (#1315) — RaskSiteWalkTests, which walks this app, fails
         // on any stylesheet that does not answer.

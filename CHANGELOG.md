@@ -376,6 +376,9 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (dashboard): The operator dashboard is always on in a RaskApp — `RaskAppOptions.Ops` and `c.Ops.Off()` are
+  gone.** It is configured under `Rask:Ops` as before, and its System page now lists each battery as *configured* or
+  *not configured*. **Migration:** delete any `c.Ops.Off()` line; gate the console with the `RaskDashboard` policy instead.
 - **BREAKING (snapshots): Snapshots are always on in a SQLite RaskApp — `c.Snapshots.Off()` and `On()` are gone.**
   `RaskAppOptions.Snapshots` is a `Settings<SqliteSnapshotOptions>`. On PostgreSQL or SQL Server a configured snapshot
   (`Rask:Snapshots`, `c.Snapshots.Configure`) no longer refuses the start: nothing is taken, and the dashboard lists

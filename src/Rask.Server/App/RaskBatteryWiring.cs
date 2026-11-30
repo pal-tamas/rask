@@ -566,7 +566,7 @@ internal static class RaskBatteryWiring
         services.AddRaskCache<TContext>(o => options.Cache.Apply(o));
 
         WireStorageAndPush<TContext>(services, options);
-        WireOps<TContext>(services, options);
+        WireOps<TContext>(services);
     }
 
     private static void WireStorageAndPush<TContext>(IServiceCollection services, RaskAppOptions options)
@@ -592,30 +592,29 @@ internal static class RaskBatteryWiring
             ServiceDescriptor.Scoped<Rask.Auth.ISignOutStep, Rask.Server.SignOut.PushSignOutRelease>());
     }
 
-    private static void WireOps<TContext>(IServiceCollection services, RaskAppOptions options)
+    private static void WireOps<TContext>(IServiceCollection services)
         where TContext : DbContext
     {
-        if (options.Ops.Enabled)
+        // The operator dashboard at /_rask is always on while there is a database.
+        //
+        // WHO MAY OPERATE THE APP. The dashboard shows job payloads, stored email bodies and log lines, so
+        // with accounts on it is gated on the administrator — the role the first account to register holds.
+        // Merely signed-in would open all of that to anyone who registered, which on an app with open
+        // registration is everyone. An app that names the policy itself is left alone, which is why this is
+        // a PostConfigure that fills a gap rather than a Configure that would run after the app's and win.
+        if (AuthUser.Exists)
         {
-            // WHO MAY OPERATE THE APP. The dashboard shows job payloads, stored email bodies and log lines, so
-            // with accounts on it is gated on the administrator — the role the first account to register holds.
-            // Merely signed-in would open all of that to anyone who registered, which on an app with open
-            // registration is everyone. An app that names the policy itself is left alone, which is why this is
-            // a PostConfigure that fills a gap rather than a Configure that would run after the app's and win.
-            if (AuthUser.Exists)
+            services.PostConfigure<AuthorizationOptions>(static authz =>
             {
-                services.PostConfigure<AuthorizationOptions>(static authz =>
+                if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
                 {
-                    if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
-                    {
-                        authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
-                    }
-                });
-            }
-
-            // Configured through Rask:Ops.
-            services.AddRaskDashboard<TContext>();
+                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
+                }
+            });
         }
+
+        // Configured through Rask:Ops.
+        services.AddRaskDashboard<TContext>();
     }
 
     // A manifest an app gets without asking: named after the app, standalone display, Rask's own icon.

@@ -144,7 +144,6 @@ public sealed class AppCommandTests : IDisposable
         app.Configure(c =>
         {
             c.MigrateOnStart = migrateOnStart;
-            c.Ops.Off();
         });
         if (rekeyed)
         {
