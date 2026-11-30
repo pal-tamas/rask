@@ -475,11 +475,8 @@ public sealed class ProductTests
     }
 
     // An anvil, made as the app makes one: through its generated entry, the values written out.
-    private static async Task<Product> Anvil()
-    {
-        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
-        return (await Product.Find(id))!;
-    }
+    private static Task<Product> Anvil() =>
+        Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 }
 ```
 
@@ -534,13 +531,12 @@ public sealed class OrderTests
         ProductId anvil;
         using (Signed.As("admin"))
         {
-            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
         }
 
-        var id = await Order.Place(
+        return await Order.Place(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
-        return (await Order.Find(id))!;
     }
 }
 ```

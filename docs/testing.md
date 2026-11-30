@@ -283,7 +283,7 @@ public async Task A_company_that_still_has_contacts_is_not_removed()
 {
     using var clock = Clock.Fake(at: monday9am);
     await using var database = await TestDatabase.Start<CrmContext>();   // SQLite in memory, its own
-    var company = await Company.Register(CompanyName.Create("Acme"));
+    var company = await Company.Create(CompanyName.Create("Acme"));
     await Contact.Add(company, ContactName.Create("Ann"));
 
     (await Test.Refuses(() => Company.Delete(company))).Whole();   // its ValidateDelete() says why

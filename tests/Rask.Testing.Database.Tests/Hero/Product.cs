@@ -10,15 +10,15 @@ public sealed partial record UnitPrice(decimal Value)
     : Number(Value, Min: 0, Scale: 2);
 
 // The aggregate is the table, and each method is one write.
-public sealed partial class Product
+public sealed class Product
     : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
-    // A factory: Product.Add(…) saves what it makes.
-    private static Product Add(ProductName n, UnitPrice p) =>
+    // The factory: Product.Create(…) saves what it makes.
+    private static Product Create(ProductName n, UnitPrice p) =>
         new() { Id = ProductId.Create(), Name = n, Price = p };
 
     public void Reprice(UnitPrice price)

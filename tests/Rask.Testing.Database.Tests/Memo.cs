@@ -9,10 +9,10 @@ public sealed partial record Litres(decimal Value) : Number(Value, Min: 0.005m, 
 public sealed record MemoLineSpec(Litres Quantity);
 
 /// <summary>
-///     A partial aggregate, so its private factory has a generated entry beside it and a form of its own
-///     (<c>MemoWriteInput</c>) that Test.FormShows fills in.
+///     An aggregate whose private factory has a generated entry beside it and a form of its own
+///     (<c>MemoCreateInput</c>) that Test.FormShows fills in.
 /// </summary>
-public sealed partial class Memo : Aggregate<Guid>, IVersioned
+public sealed class Memo : Aggregate<Guid>, IVersioned
 {
     public const string NeedsATitle = "A memo needs a title.";
     public const string TooMuch = "At most a hundred litres a line.";
@@ -24,7 +24,7 @@ public sealed partial class Memo : Aggregate<Guid>, IVersioned
 
     public decimal Litres { get; private set; }
 
-    private static Memo Write(string title, IReadOnlyList<MemoLineSpec> lines)
+    private static Memo Create(string title, IReadOnlyList<MemoLineSpec> lines)
     {
         Refuse.When(string.IsNullOrWhiteSpace(title), () => title, NeedsATitle);
         for (var i = 0; i < lines.Count; i++)

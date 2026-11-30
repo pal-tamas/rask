@@ -397,11 +397,8 @@ public sealed class ProductTests
     }
 
     // An anvil, made as the app makes one: through its generated entry, the values written out.
-    private static async Task<Product> Anvil()
-    {
-        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
-        return (await Product.Find(id))!;
-    }
+    private static Task<Product> Anvil() =>
+        Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 }
 ```
 

@@ -3785,15 +3785,15 @@ a `const string` or a literal.
 **A factory is not private, so its generated entry cannot be called** · Error
 
 A static method of an aggregate that returns it is its factory, and gets a public static extension entry of the same
-name — `SupplyId id = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
-and returns its id. A member the caller can see wins over an extension, so a public or internal factory would take
+name — `var supply = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
+and hands it back. A member the caller can see wins over an extension, so a public or internal factory would take
 every call and the entry would never run; no entry is generated for it. The entry reaches a private factory through an
 `[UnsafeAccessor]`, so the aggregate needs no `partial`.
 
 ```csharp
 public static Supply Create(CompanyId company, SupplyDetails details) => …;     // ⛔ RASK173
 internal static Supply Create(CompanyId company, SupplyDetails details) => …;   // ⛔ RASK173
-private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ SupplyId id = await Supply.Create(…)
+private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ var supply = await Supply.Create(…)
 ```
 
 **Fix:** make the factory `private` (the quick-fix does). Code inside the aggregate still calls it by name; code

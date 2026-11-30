@@ -63,8 +63,8 @@ That is the whole declaration — no `partial`. The build turns it into a mapped
 static entry per operation that runs it as one write:
 
 ```csharp
-ProductId id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
-await Product.Reprice(id, version, UnitPrice.Create(12.50m));                             // Find(id, version) → Reprice → Save()
+var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
+await Product.Reprice(product, UnitPrice.Create(12.50m));                                // Find(id, version) → Reprice → Save()
 
 var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
 ```
@@ -1481,18 +1481,31 @@ it.
 
 ### CRUD names: Create, Update, Delete
 
-An aggregate's writes carry the names Rails and Laravel give them, and each has two shapes: the **entry**, called by
-the type's name, that loads, runs and saves in one call (what a form and an API call), and the **aggregate in hand**,
-for code that reads it first and saves it itself.
+An aggregate's writes carry the names Rails and Laravel give them. **The rule: an entry is ONE step** — the load, the
+step and the save in one call, called by the type's name — and **several steps in one save are the aggregate flow**:
+`Find` (or `New`), the steps on the aggregate in hand, then `Save()`.
 
-| Rails | Laravel | Rask: the entry (one write) | Rask: the aggregate in hand |
+| What | Rails | Laravel | Rask |
 |---|---|---|---|
-| `Supply.create(attrs)` | `Supply::create($attrs)` | `SupplyId id = await Supply.Create(…)` | — (the factory is private: its entry builds and saves) |
-| `s = Supply.find(id)` | `$s = Supply::find($id)` | — | `var s = await Supply.Find(id, version)` |
-| `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` | `s.Update(…); await s.Save();` |
-| `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` | `await s.Delete();` |
-| `s.distribute!(…)` | `$s->distribute(…)` | `await Supply.Distribute(id, version, …)` | `s.Distribute(…); await s.Save();` |
+| make and save | `Supply.create(attrs)` | `Supply::create($attrs)` | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
+| make, save later | `Supply.new(attrs)` | `new Supply($attrs)` | `var s = Supply.New(…)` — in memory; `await s.Save()` inserts it |
+| read | `s = Supply.find(id)` | `$s = Supply::find($id)` | `var s = await Supply.Find(id, version)` |
+| edit, one call | `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
+| a step, one call | `s.close!` | `$s->close()` | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
+| delete, one call | `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` or `await Supply.Delete(s)` |
+| several steps, one save | `s.assign_attributes(…); s.close; s.save` | `$s->fill(…); $s->close(); $s->save()` | `s.Update(…); s.Close(); await s.Save();` |
 
+- **Every step entry also takes the aggregate** in place of `(id, version)`: `Supply.Close(supply)` is
+  `Supply.Close(supply.Id, supply.Version)` — the stored aggregate is loaded at the version the one in hand was read
+  at, so a save somebody made since is refused as stale. The one in hand is not changed; read it again for what was
+  saved.
+- **`Supply.Create(…)` hands back the saved aggregate** (as Rails' `create` does): its id and version set and its state
+  remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
+  s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
+- **`Supply.New(…)`** runs the same private `Create` and saves nothing (Rails' `new`): the value objects' rules, the
+  tenant and the id are there at once; `Validate()` and the roles of `Create` are asked when `Save()` inserts it, so
+  a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
+  `Create`.
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
@@ -1533,7 +1546,7 @@ public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDelet
     }
 }
 
-SupplyId id = await Supply.Create(company, details, parts);  // generated: Create → Save(), the id handed back
+var supply = await Supply.Create(company, details, parts);   // generated: Create → Save(), the aggregate handed back
 await Supply.Update(id, version, details, parts);           // generated: Find(id, version) → Update → Save()
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
 await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
@@ -1547,7 +1560,7 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
 - **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
   its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its roles, builds the
-  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands back its id. A factory the caller can see —
+  aggregate, saves it (its rules asked) in one `Db.Transaction` and hands it back. A factory the caller can see —
   `public` or `internal` — would win every call over its entry, so it gets none
   ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Its roles are named with `nameof(Create)`, which
   names the private method.

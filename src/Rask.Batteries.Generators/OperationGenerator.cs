@@ -21,7 +21,7 @@ namespace Rask.Batteries.Generators;
 /// <remarks>
 /// <para>
 /// The names are the CRUD ones Rails and Laravel use: the factory is <c>private static Supply Create(…)</c> and its entry
-/// <c>Supply.Create(…)</c> builds, checks and saves it, handing back its id; the main edit is the aggregate's own public
+/// <c>Supply.Create(…)</c> builds, checks and saves it, handing it back; the main edit is the aggregate's own public
 /// <c>Update(…)</c>, whose entry <c>Supply.Update(id, version, …)</c> exists only for an <c>IUpdatable</c> aggregate; and
 /// <c>Supply.Delete(id, version)</c> only for an <c>IDeletable</c> one. Every other public step keeps its own name. What
 /// the aggregate does not write has no entry, so a call to it does not compile.
@@ -112,7 +112,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         true,
         description: "A static method of an aggregate that returns it is its factory, and gets a public static extension "
                      + "entry of the same name that builds it, asks its roles and rules, saves it in one transaction and "
-                     + "returns its id. A member the caller can see wins over an extension, so a factory that is not "
+                     + "hands it back. A member the caller can see wins over an extension, so a factory that is not "
                      + "private would take every call and the entry would never run; the entry reaches a private one "
                      + "through an [UnsafeAccessor].",
         helpLinkUri: DiagnosticHelp.Link("RASK173"));

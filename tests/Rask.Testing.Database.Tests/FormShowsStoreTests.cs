@@ -32,7 +32,7 @@ public sealed class FormShowsStoreTests
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         using var acme = Tenant.Use(Acme);
         await Wharf.Build("North", Ct);
-        var south = await Wharf.Build("South", Ct);
+        var south = (await Wharf.Build("South", Ct)).Id;
 
         var shows = Test.FormShows(await WharfRenameInput.Of(south, Ct), m => m.Name, "North", Wharf.NameTaken);
 

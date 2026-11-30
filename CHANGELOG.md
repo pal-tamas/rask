@@ -17,8 +17,18 @@ them until tagged releases begin.
   `await Test.Make<Supply>(…)` with `await Supply.Create(…)` (then `Supply.Find(id)` for the aggregate), making what it
   refers to first the same way; data many tests share goes in a helper of the test project's own that calls the same
   entries.
+- **BREAKING: an entry is one step, `Create` hands back the aggregate, and `New` builds one unsaved.** `var s = await
+  Supply.Create(…)` now returns the saved aggregate (its `Id` and `Version` set, its state remembered), as Rails'
+  `create` does, so `s.Close(); await s.Save();` continues it; a form over it gets the aggregate, its id by `.Id`.
+  Every step entry also takes the aggregate in place of `(id, version)`: `await Supply.Close(s)`,
+  `await Supply.Update(s, …)`, `await Supply.Delete(s)` — loaded at the version it was read at, a stale one refused.
+  `Supply.New(…)` (for the factory named `Create`) runs it without saving; `Save()` inserts it, asking `Create`'s
+  roles as the entry does (a save that inserts any aggregate now does). Several steps in one save are the aggregate
+  flow: `Find` or `New`, the steps, `Save()`. The rask.sh hero and the tutorials show it. **Migration:**
+  `var id = await X.Create(…)` → `var id = (await X.Create(…)).Id`, or keep the aggregate;
+  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only).
 - **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
-  (`await Supply.Distribute(id, version, …)`, `SupplyId id = await Supply.Create(…)`, `Supply.MayX`, the hidden
+  (`await Supply.Distribute(id, version, …)`, `var supply = await Supply.Create(…)`, `Supply.MayX`, the hidden
   `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets
   them — `partial` is no longer needed or the signal — and an `IInfrastructure` table gets none. The names follow Rails
   and Laravel: the factory is `private static Supply Create(…)` (the entry reaches it through `[UnsafeAccessor]`), the
