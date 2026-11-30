@@ -20,7 +20,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         <see cref="Was{TValue}" /> reads what a column, a value object or a collection of values held before the save.
-///         Children carry no old value — what changed among them is the child rows' own business, and a handler reloads
+///         Children and a <c>BelongsTo</c> carry no old value — what changed among them is the child rows' own business, and a handler reloads
 ///         what it needs.
 ///     </para>
 ///     <para>Stored with the event, so it travels through the outbox like any other event's fields.</para>
@@ -67,7 +67,7 @@ public sealed class Changes<TAggregate>
     /// <typeparam name="TValue">The member's type.</typeparam>
     /// <param name="member">The member, as a lambda over the aggregate.</param>
     /// <returns>The value before the save.</returns>
-    /// <exception cref="InvalidOperationException">The save did not change it, or it is a collection of children.</exception>
+    /// <exception cref="InvalidOperationException">The save did not change it, or it is a collection of children or a <c>BelongsTo</c>.</exception>
     public TValue Was<TValue>(Expression<Func<TAggregate, TValue>> member)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -82,7 +82,7 @@ public sealed class Changes<TAggregate>
         if (!Before.TryGetValue(top.Name, out var old))
         {
             throw new InvalidOperationException(
-                $"{typeof(TAggregate).Name}.{top.Name} is a collection of children, which carries no old value: reload what the handler needs.");
+                $"{typeof(TAggregate).Name}.{top.Name} is a collection of children or a BelongsTo, which carries no old value: reload what the handler needs.");
         }
 
         var value = Read(old, Type(top));

@@ -127,6 +127,26 @@ public sealed class LifecycleEventTests : IDisposable
     }
 
     [Fact]
+    public async Task A_BelongsTo_changed_is_named_as_the_rules_name_it_and_carries_no_old_value()
+    {
+        await using var database = await Start();
+        var filed = LedgerReturn.Named("Q3");
+        var fill = HeldFill.Of(40);
+        database.Context.AddRange(filed, fill);
+        await database.Context.SaveChangesAsync(Token);
+        using var events = Events.Fake();
+
+        fill.HoldFor(filed);
+        await database.Context.SaveChangesAsync(Token);
+
+        var changed = events.Raised<HeldFillUpdated>().Only().Changed;
+        Assert.Equal(["HeldBy"], changed.Members);
+        Assert.True(changed.Has(f => f.HeldBy));
+        Assert.False(changed.Has(f => f.Litres));
+        Assert.Throws<InvalidOperationException>(() => changed.Was(f => f.HeldBy));
+    }
+
+    [Fact]
     public async Task A_save_that_changes_nothing_raises_no_Updated()
     {
         await using var database = await Start();

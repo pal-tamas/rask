@@ -94,7 +94,8 @@ internal sealed class LifecycleInterceptor : SaveChangesInterceptor
                 continue;
             }
 
-            var (root, member) = entry.Entity is IAggregate ? (entry, null) : ChildPlace.Of(context, entry);
+            var root = entry.Entity is IAggregate ? entry : RootOf(context, entry);
+            var member = root is null || ReferenceEquals(root, entry) ? null : MemberDiff.NavigationTo(root.Metadata, entry.Metadata.ClrType);
             if (root is null || LifecycleEvents.Of(root.Metadata.ClrType) is null)
             {
                 continue;
@@ -113,6 +114,18 @@ internal sealed class LifecycleInterceptor : SaveChangesInterceptor
         }
 
         return touched;
+    }
+
+    // Up its foreign key; a row a save let go is a detached copy whose parent key nobody kept, so its root says — as the
+    // rules' own walk finds it (DomainValidation).
+    private static EntityEntry? RootOf(DbContext context, EntityEntry entry)
+    {
+        if (entry.Entity is not IEntity)
+        {
+            return null;
+        }
+
+        return AuditingInterceptor.RootOf(context, entry) ?? (ChildWrites.RootThatLetGo(entry.Entity) is { } root ? context.Entry(root) : null);
     }
 
     // Raises the root's lifecycle event when it is heard; returns it when its key is still the store's to give.
