@@ -111,6 +111,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         var now = Timestamp.At(_timeProvider.GetUtcNow());
         var rows = new List<OutboxMessage>();
         var held = new List<(OutboxFake Fake, OutboxFake.Held Held)>();
+        List<(IEvent Event, List<OutboxMessage> Rows)>? beforeKey = null;
         foreach (var entity in context.ChangeTracker.Entries<IHasDomainEvents>().Select(static entry => entry.Entity))
         {
             foreach (var e in entity.DomainEvents)
@@ -125,7 +126,12 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                     }
                     else
                     {
-                        rows.AddRange(Rows(e, handlers, now));
+                        var stored = Rows(e, handlers, now);
+                        rows.AddRange(stored);
+                        if (LifecycleEvents.IsBeforeKey(e))
+                        {
+                            (beforeKey ??= []).Add((e, stored));
+                        }
                     }
 
                     // So the publish after the commit runs only the in-memory handlers.
@@ -144,6 +150,27 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         if (held.Count > 0)
         {
             _held.AddOrUpdate(context, held);
+        }
+
+        if (beforeKey is not null)
+        {
+            // Made before the store keyed its aggregate: written again with the key, in the save's transaction.
+            SaveFollowUps.Add(context, ct => StoreKeyed(context, beforeKey, ct));
+        }
+    }
+
+    private static async Task StoreKeyed(DbContext context, List<(IEvent Event, List<OutboxMessage> Rows)> beforeKey, CancellationToken cancellationToken)
+    {
+        foreach (var (e, rows) in beforeKey)
+        {
+            var keyed = LifecycleEvents.Keyed(e);
+            DurableEvents.MarkStored(keyed);
+            var (_, payload) = OutboxSerializerRegistry.Serialize(keyed);
+            var ids = rows.Select(static r => r.Id).ToList();
+            await context.Set<OutboxMessage>()
+                .Where(m => ids.Contains(m.Id))
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.Payload, payload), cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 

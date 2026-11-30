@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
+using Rask.Generators.Shared;
+
+namespace Rask.Batteries.Generators.Analyzers;
+
+/// <summary>
+///     The one subscription shape, held: RASK203 — an aggregate's <c>OnDelete()</c> hook, retired for its generated
+///     <c>XDeleted</c>; RASK204 — an <c>IEventHandler&lt;E&gt;</c>/<c>IDurableHandler&lt;E&gt;</c> class, retired for
+///     <c>static Task On(E e, …)</c>; RASK205 — an <c>On(E)</c> that changes another aggregate itself instead of calling its
+///     entry; RASK208 — <c>IBroadcasts</c>, retired now a live page's save announces itself.
+/// </summary>
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
+{
+    internal static readonly DiagnosticDescriptor Rask203 = new(
+        "RASK203",
+        "OnDelete() is retired",
+        "'{0}.OnDelete()' is retired: every delete raises '{0}Deleted' carrying the row as it was — move what it raises into 'static Task On({0}Deleted e)'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "Every save that deletes an aggregate raises its generated XDeleted(XId Id, XRead Was), stored and "
+                     + "published with the delete. What OnDelete() raised is said by a handler of it — on the aggregate it "
+                     + "changes, or a static class for side effects — or by a Raise in an operation of its own.",
+        helpLinkUri: DiagnosticHelp.Link("RASK203"));
+
+    internal static readonly DiagnosticDescriptor Rask204 = new(
+        "RASK204",
+        "IEventHandler and IDurableHandler are retired",
+        "'{0}' implements {1}: an event is heard by 'static Task On(E e, …services)' on a static class ({2}), or on a component by 'void On(E e)'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "There is one way to hear an event: a static Task On(E e, …) on the aggregate it changes or on a static "
+                     + "class, durable by default, [Immediate] for in-memory work after the commit; on a component an "
+                     + "instance On(E e). The quick fix turns a handler class into a static class whose constructor's "
+                     + "services become the On's parameters, and a component's Handle into On.",
+        helpLinkUri: DiagnosticHelp.Link("RASK204"));
+
+    internal static readonly DiagnosticDescriptor Rask205 = new(
+        "RASK205",
+        "An event handler changes another aggregate itself",
+        "'{0}.On' calls '{1}.{2}' on a {1} it holds: change another aggregate through its entry ('{1}.{2}(id, …)'), in its own transaction",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "An On(E) changes at most its own aggregate. Another aggregate is changed by its own operation's entry, "
+                     + "which loads it, asks its rules and saves it alone; calling its method on an instance the handler "
+                     + "loaded skips the entry and writes two aggregates as one.",
+        helpLinkUri: DiagnosticHelp.Link("RASK205"));
+
+    internal static readonly DiagnosticDescriptor Rask208 = new(
+        "RASK208",
+        "IBroadcasts is retired",
+        "'{0}' says IBroadcasts, which is retired: a save of any aggregate a live page reads refreshes that page — remove it",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Warning,
+        true,
+        description: "A save announces itself to every page whose live query reads the aggregate, and to none otherwise, so "
+                     + "there is nothing left to declare.",
+        helpLinkUri: DiagnosticHelp.Link("RASK208"));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+        ImmutableArray.Create(Rask203, Rask204, Rask205, Rask208);
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.EnableConcurrentExecution();
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
+        context.RegisterSymbolAction(AnalyzeMethod, SymbolKind.Method);
+        context.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
+    }
+
+    /// <summary>Whether <paramref name="type" /> implements a retired handler interface, and which.</summary>
+    internal static INamedTypeSymbol[] RetiredHandlers(INamedTypeSymbol type) =>
+    [
+        .. type.Interfaces.Where(static i => i is { Arity: 1, Name: "IEventHandler" or "IDurableHandler" } &&
+                                            string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", StringComparison.Ordinal)),
+    ];
+
+    private static void AnalyzeType(SymbolAnalysisContext context)
+    {
+        var type = (INamedTypeSymbol)context.Symbol;
+        var retired = RetiredHandlers(type);
+        if (retired.Length > 0)
+        {
+            var component = CqrsDispatchGenerator.IsComponent(type);
+            context.ReportDiagnostic(Diagnostic.Create(
+                Rask204,
+                type.Locations.FirstOrDefault(),
+                type.Name,
+                string.Join(", ", retired.Select(static i => i.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))),
+                component ? "a component's Handle becomes On" : "its constructor's services become On's parameters"));
+        }
+
+        if (type.Interfaces.Any(static i => i is { Arity: 0, Name: "IBroadcasts" } &&
+                                            string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask208, type.Locations.FirstOrDefault(), type.Name));
+        }
+    }
+
+    private static void AnalyzeMethod(SymbolAnalysisContext context)
+    {
+        var method = (IMethodSymbol)context.Symbol;
+        if (method is { Name: "OnDelete", Parameters.Length: 0, IsStatic: false } &&
+            method.ContainingType is { } aggregate && AggregateShape.IsAggregate(aggregate))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask203, method.Locations.FirstOrDefault(), aggregate.Name));
+        }
+    }
+
+    private static void AnalyzeInvocation(OperationAnalysisContext context)
+    {
+        var invocation = (IInvocationOperation)context.Operation;
+        if (context.ContainingSymbol is not IMethodSymbol { Name: "On" } handler ||
+            !EventHandlerGenerator.IsHandler(handler) ||
+            invocation.TargetMethod is not { IsStatic: false, MethodKind: MethodKind.Ordinary } target ||
+            invocation.Instance?.Type is not INamedTypeSymbol held ||
+            !AggregateShape.IsAggregate(held) ||
+            SymbolEqualityComparer.Default.Equals(held, handler.ContainingType) ||
+            !SymbolEqualityComparer.Default.Equals(target.ContainingType, held) ||
+            target.DeclaredAccessibility != Accessibility.Public)
+        {
+            return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(Rask205, invocation.Syntax.GetLocation(), handler.ContainingType.Name, held.Name, target.Name));
+    }
+}

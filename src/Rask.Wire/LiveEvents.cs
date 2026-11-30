@@ -14,12 +14,16 @@ internal static class LiveEvents
     private static readonly Lock Gate = new();
     private static readonly Dictionary<object, (Type Component, Type Event, Func<object, object, Task> Handle)[]> Groups = [];
     private static volatile Dictionary<Type, Listener[]> _byComponent = [];
+    private static volatile HashSet<Type> _events = [];
 
     /// <summary>One event a component type handles, and how to hand it one.</summary>
     internal readonly record struct Listener(Type Event, Func<object, object, Task> Handle);
 
     /// <summary>Whether any component of the app handles an event: false, and mounting one asks nothing more.</summary>
     internal static bool Any => _byComponent.Count > 0;
+
+    /// <summary>Whether a component of the app handles <paramref name="eventType" />.</summary>
+    internal static bool Handles(Type eventType) => _events.Contains(eventType);
 
     /// <summary>Hands an event to every mounted component that handles it, each in its own session. Set by Rask.Core.</summary>
     internal static Action<object>? Deliver { get; set; }
@@ -60,6 +64,7 @@ internal static class LiveEvents
                 .SelectMany(static l => l)
                 .GroupBy(static l => l.Component)
                 .ToDictionary(static g => g.Key, static g => g.Select(static l => new Listener(l.Event, l.Handle)).ToArray());
+            _events = [.. Groups.Values.SelectMany(static l => l).Select(static l => l.Event)];
         }
     }
 }

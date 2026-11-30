@@ -37,6 +37,29 @@ public static class AggregateEvents
         return on(e);
     }
 
+    /// <summary>Runs <paramref name="on" /> for <paramref name="e" />, or hands it to its declared route.</summary>
+    /// <typeparam name="TEvent">The event it handles.</typeparam>
+    /// <param name="provider">The scope the handler runs in.</param>
+    /// <param name="handler">The type that declares the handler: an aggregate, or a static class.</param>
+    /// <param name="e">The event.</param>
+    /// <param name="on">The type's <c>On</c>, its services resolved from <paramref name="provider" />.</param>
+    /// <param name="cancellationToken">Cancels a hand-off.</param>
+    /// <returns>A task that completes once the handler ran, or once the route took it.</returns>
+    public static Task Handle<TEvent>(
+        IServiceProvider provider, Type handler, TEvent e, Func<TEvent, Task> on, CancellationToken cancellationToken)
+        where TEvent : IEvent
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(on);
+        if (!Routed.Value && provider.GetService<IAggregateEventRoute>() is { } route && route.Takes(handler, typeof(TEvent)))
+        {
+            return route.HandOff(handler, e, CqrsRegistry.DurableNameOf(handler, typeof(TEvent)), cancellationToken);
+        }
+
+        return on(e);
+    }
+
     /// <summary>
     ///     Runs the durable handler stored as <paramref name="handler" /> for <paramref name="e" /> itself — what a route
     ///     calls once it is the route's turn.
