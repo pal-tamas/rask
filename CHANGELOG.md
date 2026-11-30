@@ -949,6 +949,29 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask deploy` no longer runs an exclusive migration beside the version it rewrites the rows of.** A host wired by
+  hand (`WebApplication.CreateBuilder` + `AddRask()` + `AddRaskData(…).OwnsSchema(…)`) ignored `dotnet App.dll rask db
+  pending`: the deploy's one-off started the server instead, which began migrating, failed, and the CLI read the
+  failure as "nothing exclusive" — so the new colour started and migrated beside the running one (a production deploy
+  refused only because the key rebuild's guard found waiting jobs). Now: **(1)** a hand-wired host answers `rask …`
+  commands like a `RaskApp` (`AddRask()` and `OwnsSchema(…)` wrap the host's lifetime, which runs the command and
+  exits before any hosted service, migration or Kestrel starts), and `OwnsSchema(…)` registers what `rask db pending`
+  reads; **(2)** a new image that cannot answer — a failed or unknown command, a database it cannot reach, a server
+  started instead — **stops the deploy before anything is stopped or started**, saying why, never a side-by-side
+  fallback; **(3)** an exclusive migration says which instance it stops and why (`! Stopping app-blue:
+  20261130082536_RaskMomentsInUtc must run alone …`); **(4)** the app-command one-offs (`db pending`, `jobs busy`) are
+  cut after two minutes, not the five of an ordinary step, since one still running is a second copy of the app at work.
+  `rask db pending` of an app with no migrations of its own answers nothing pending, and one that cannot read the
+  database exits 1, never an empty answer.
+- **The store-key rebuild of `Job`, `OutboxMessage` and `QueuedMail` carries waiting rows over instead of refusing.**
+  On a busy app the queue is never empty (and after a stop a claimed row keeps `ProcessedAt` null until its claim
+  lapses), so the guard *"rows with no ProcessedAt are still waiting"* made the migration impossible to apply. A
+  waiting row — fresh, claimed, scheduled for later, recurring or a dead letter — now gets a deterministic version-7 id
+  like the processed ones (from `CreatedAt`; an outbox message's from `OccurredAt`) and loses only its claim
+  (`ClaimToken`, `ClaimedUntil`), so the new version runs it at once; its lane and waiting key stay. Processed outbox
+  messages are still dropped as history. The guard stays only for a table with no instant to key a row by.
+  **Migration:** a migration added on an earlier Rask has the refusing guard written into it — if it has not applied,
+  remove it and add it again (`rask db remove`, then `rask db add <Name>`).
 - **RASK085 and RASK193 no longer contradict each other on an aggregate's children.** RASK085's quick-fix wrote a
   private `List<X>` behind an `IReadOnlyCollection<X>` view — the very shape RASK193 reports (an error under
   `<RaskStrict>`) — and both fired on one `public List<OrderLine> Lines`. An aggregate's own children (entities that are

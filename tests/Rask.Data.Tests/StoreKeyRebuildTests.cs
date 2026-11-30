@@ -19,6 +19,8 @@ public sealed class NumberedTicket
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ProcessedAt { get; set; }
+
+    public Guid? ClaimToken { get; set; }
 }
 
 /// <summary>The same row today: a Guid key Rask makes before the insert.</summary>
@@ -33,6 +35,8 @@ public sealed class GuidTicket
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ProcessedAt { get; set; }
+
+    public Guid? ClaimToken { get; set; }
 }
 
 /// <summary>The table before: an identity key.</summary>
@@ -48,8 +52,11 @@ public sealed class NumberedTicketContext(DbContextOptions<NumberedTicketContext
         });
 }
 
-/// <summary>The table after, marked for the rebuild: <paramref name="keepBy" /> null drops the rows.</summary>
-public sealed class GuidTicketContext(DbContextOptions<GuidTicketContext> options, string? keepBy, bool marked = true) : DbContext(options)
+/// <summary>
+///     The table after, marked for the rebuild: <paramref name="keepBy" /> null drops the rows, <paramref name="history" />
+///     false carries only the waiting ones; a waiting row is carried without its claim.
+/// </summary>
+public sealed class GuidTicketContext(DbContextOptions<GuidTicketContext> options, string? keepBy, bool marked = true, bool history = true) : DbContext(options)
 {
     public DbSet<GuidTicket> Tickets => Set<GuidTicket>();
 
@@ -65,14 +72,15 @@ public sealed class GuidTicketContext(DbContextOptions<GuidTicketContext> option
             b.HasIndex(x => new { x.ProcessedAt, x.Id });
             if (marked)
             {
-                b.RebuildsStoreKey(nameof(GuidTicket.ProcessedAt), keepBy);
+                b.RebuildsStoreKey(nameof(GuidTicket.ProcessedAt), keepBy, history, nameof(GuidTicket.ClaimToken));
             }
         });
 }
 
 /// <summary>
 ///     A battery table whose key turns from a store-numbered integer into a client-made Guid is rebuilt by its migration:
-///     refused while a row waits, its processed rows kept under ids made from their time, or dropped as history.
+///     a waiting row carried over without its claim, its processed rows kept under ids made from their time, or dropped as
+///     history — and refused while a row waits only where no row can be carried.
 /// </summary>
 public sealed class StoreKeyRebuildTests : IDisposable
 {
@@ -96,9 +104,10 @@ public sealed class StoreKeyRebuildTests : IDisposable
 
         var operations = Differences(before, after);
 
-        var guard = Assert.IsType<SqlOperation>(operations[0]).Sql;
-        Assert.StartsWith(ExclusiveMigrations.Prefix + ": rebuilds the key of \"Tickets\" as a client-made Guid", guard, StringComparison.Ordinal);
-        Assert.Contains("\"ProcessedAt\" IS NULL", guard, StringComparison.Ordinal);
+        var aside = Assert.IsType<SqlOperation>(operations[0]).Sql;
+        Assert.StartsWith(ExclusiveMigrations.Prefix + ": rebuilds the key of \"Tickets\" as a client-made Guid", aside, StringComparison.Ordinal);
+        Assert.Contains("CASE WHEN rask_rows.\"ProcessedAt\" IS NULL THEN NULL ELSE rask_rows.\"ClaimToken\" END", aside, StringComparison.Ordinal);
+        Assert.DoesNotContain("still waiting", aside, StringComparison.Ordinal);
         Assert.IsType<DropTableOperation>(operations[1]);
         Assert.IsType<CreateTableOperation>(operations[2]);
         Assert.Contains(operations, static o => o is CreateIndexOperation);
@@ -123,10 +132,41 @@ public sealed class StoreKeyRebuildTests : IDisposable
     }
 
     [Fact]
-    public async Task A_waiting_row_refuses_the_migration_and_leaves_the_table_as_it_was()
+    public async Task A_waiting_row_is_carried_over_under_a_v7_id_without_its_claim()
     {
         using var before = Numbered();
         using var after = Guids(nameof(GuidTicket.CreatedAt));
+        await SeedAsync(before, waiting: true);
+
+        await MigrateAsync(before, after);
+
+        var rows = await after.Tickets.OrderBy(t => t.Id).ToListAsync(Cancellation);
+        Assert.Equal(["later", "waiting"], rows.Select(r => r.Subject));
+        Assert.Equal(Expected(Monday, 9), rows[1].Id);
+        Assert.Null(rows[1].ProcessedAt);
+        Assert.Null(rows[1].ClaimToken);
+        Assert.Equal(Owner, rows[0].ClaimToken);
+    }
+
+    [Fact]
+    public async Task Without_history_only_the_waiting_rows_are_carried_over()
+    {
+        using var before = Numbered();
+        using var after = Guids(nameof(GuidTicket.CreatedAt), history: false);
+        await SeedAsync(before, waiting: true);
+
+        await MigrateAsync(before, after);
+
+        var carried = Assert.Single(await after.Tickets.ToListAsync(Cancellation));
+        Assert.Equal("waiting", carried.Subject);
+        Assert.Null(carried.ClaimToken);
+    }
+
+    [Fact]
+    public async Task A_waiting_row_refuses_the_migration_where_no_row_is_carried_and_leaves_the_table_as_it_was()
+    {
+        using var before = Numbered();
+        using var after = Guids(keepBy: null);
         await SeedAsync(before, waiting: true);
 
         var refused = await Assert.ThrowsAsync<SqliteException>(() => MigrateAsync(before, after));
@@ -180,10 +220,11 @@ public sealed class StoreKeyRebuildTests : IDisposable
         await before.Database.EnsureCreatedAsync(Cancellation);
 
         // Numbered out of time order: the kept ids sort by the time first, the old number second.
-        before.Tickets.Add(new NumberedTicket { Id = 1, Subject = "later", CreatedAt = Monday, ProcessedAt = Monday });
+        // A processed row's claim stays as it was; a waiting one's is released.
+        before.Tickets.Add(new NumberedTicket { Id = 1, Subject = "later", CreatedAt = Monday, ProcessedAt = Monday, ClaimToken = waiting ? Owner : null });
         if (waiting)
         {
-            before.Tickets.Add(new NumberedTicket { Id = 9, Subject = "waiting", CreatedAt = Monday });
+            before.Tickets.Add(new NumberedTicket { Id = 9, Subject = "waiting", CreatedAt = Monday, ClaimToken = Guid.CreateVersion7() });
         }
         else
         {
@@ -210,8 +251,8 @@ public sealed class StoreKeyRebuildTests : IDisposable
     private NumberedTicketContext Numbered() =>
         new(OptionsLayout.LikeAddDbContext<NumberedTicketContext>().UseSqlite(_connection).Options);
 
-    private GuidTicketContext Guids(string? keepBy) =>
-        new(OptionsLayout.LikeAddDbContext<GuidTicketContext>().UseSqlite(_connection).Options, keepBy);
+    private GuidTicketContext Guids(string? keepBy, bool history = true) =>
+        new(OptionsLayout.LikeAddDbContext<GuidTicketContext>().UseSqlite(_connection).Options, keepBy, history: history);
 
     private sealed class Written(IReadOnlyList<MigrationOperation> operations) : Migration
     {

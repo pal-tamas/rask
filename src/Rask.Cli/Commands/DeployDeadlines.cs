@@ -31,6 +31,13 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
     /// </summary>
     internal static readonly TimeSpan Prune = TimeSpan.FromMinutes(4);
 
+    /// <summary>
+    /// The most one of the app's own commands (<c>rask db pending</c>, <c>rask jobs busy</c>) in a one-off container may
+    /// take. It answers in seconds; one still running after this started its server instead — a host that ignores the
+    /// command — and every second more is a second copy of the app at work beside the one serving, so it is cut short.
+    /// </summary>
+    internal static readonly TimeSpan AppCommand = TimeSpan.FromMinutes(2);
+
     /// <summary>Every other docker call — a tag, a run, an inspect, a probe, a proxy reload — answers in seconds.</summary>
     internal static DeployDeadlines Default { get; } = new(TimeSpan.FromMinutes(5), DefaultBuild, DefaultBuildIdle, TimeSpan.FromMinutes(1));
 
@@ -48,6 +55,7 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
             "image" or "builder" when arguments.Contains("prune", StringComparer.Ordinal) => Step < Prune ? Step : Prune,
             "logs" when arguments.Contains("--follow", StringComparer.Ordinal) || arguments.Contains("-f", StringComparer.Ordinal) => null,
             "stop" when StopSeconds(arguments) is { } seconds => Step + TimeSpan.FromSeconds(seconds),
+            "run" when IsAppCommand(arguments) => Step < AppCommand ? Step : AppCommand,
             _ => Step,
         };
 
@@ -57,6 +65,10 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
         var at = arguments.Count > 1 && string.Equals(arguments[0], "-H", StringComparison.Ordinal) ? 2 : 0;
         return arguments.Count > at ? arguments[at] : string.Empty;
     }
+
+    // `… <image> rask <group> <command>`: one of the app's own commands, run in a one-off container.
+    private static bool IsAppCommand(IReadOnlyList<string> arguments) =>
+        arguments.Count > 3 && string.Equals(arguments[^3], "rask", StringComparison.Ordinal);
 
     private static int? StopSeconds(IReadOnlyList<string> arguments)
     {

@@ -86,19 +86,32 @@ internal static class AppCommand
         }
     }
 
-    // One line a migration, in the order they apply: what `rask deploy` reads off a new image before it starts it.
+    // One line a migration, in the order they apply: what `rask deploy` reads off a new image before it starts it. An app
+    // that applies no migrations of its own — no database (c.Data.Off()), or a hand-wired host whose schema is owned
+    // elsewhere (no OwnsSchema) — has nothing pending for a deploy to order around. A database it cannot read is a
+    // failure (1), never an empty answer: the deploy stops on it rather than guess.
     private static async Task<int> PendingAsync(
         IServiceProvider services, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         if (services.GetService<IAppMigration>() is not { } migration)
         {
-            await Say(error, "rask db pending needs the app's database: this app has the Data battery off.", cancellationToken).ConfigureAwait(false);
-            return Usage;
+            return Done;
         }
 
-        foreach (var pending in await migration.PendingAsync(cancellationToken).ConfigureAwait(false))
+        IReadOnlyList<PendingMigration> pending;
+        try
         {
-            await Say(output, pending.Exclusive ? pending.Id + ExclusiveMark : pending.Id, cancellationToken).ConfigureAwait(false);
+            pending = await migration.PendingAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            await Say(error, "rask db pending could not read the database: " + e.Message, cancellationToken).ConfigureAwait(false);
+            return Failed;
+        }
+
+        foreach (var each in pending)
+        {
+            await Say(output, each.Exclusive ? each.Id + ExclusiveMark : each.Id, cancellationToken).ConfigureAwait(false);
         }
 
         return Done;

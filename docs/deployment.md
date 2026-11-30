@@ -66,9 +66,13 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   the app's network and volume). One marked *exclusive* — Rask's one-time rewrite of a SQL Server app's Guid columns
   into [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread
   every row it touched once it ran, so the deploy says so, stops the old version first and starts the new one after
-  it: the app is down until the new version is healthy. A start that then fails is not rolled back onto the old
-  image, which could not read the rewritten rows: the deploy says nothing serves the app, and the fix is a new
-  deploy. An image that cannot answer (no Rask `RaskApp`, no database to reach) deploys blue-green as always. Do not
+  it (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run alone …`): the app is down until the new
+  version is healthy. A start that then fails is not rolled back onto the old image, which could not read the
+  rewritten rows: the deploy says nothing serves the app, and the fix is a new deploy. **An image that cannot answer
+  stops the deploy before anything is stopped or started** — a database the one-off cannot reach, a Rask from before
+  `rask db pending`, a host that started its server instead of answering (cut short after two minutes) — and the
+  old version keeps serving: without the answer the deploy cannot know the two may run side by side. A `RaskApp` and a
+  host wired by hand (`AddRask()`, `AddRaskData(…).OwnsSchema(…)`) both answer, without starting anything. Do not
   run any other instance of the old version against the database while such a migration applies, and do not
   `rask deploy rollback` past it.
 - Apps scaffolded with `rask new` ship the `/health` endpoint; probe a

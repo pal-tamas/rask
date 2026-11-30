@@ -4,7 +4,8 @@ namespace Rask.Cli.Tests;
 
 /// <summary>
 /// A new image whose pending migrations rewrite the rows — Rask's time-ordered Guid rewrite on SQL Server — is never
-/// started beside the old version: the deploy asks it <c>rask db pending</c> first, and stops the old one before it.
+/// started beside the old version: the deploy asks it <c>rask db pending</c> first, and stops the old one before it. An
+/// image that cannot answer stops the deploy before anything moves — never a side-by-side start on a guess.
 /// </summary>
 public sealed partial class DeployCommandTests
 {
@@ -26,8 +27,58 @@ public sealed partial class DeployCommandTests
         var stopped = all.FindIndex(static i => i.Arguments.Contains("stop") && i.Arguments.Contains("demo-blue"));
         var started = all.FindIndex(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo-green"));
         Assert.True(asked >= 0 && asked < stopped && stopped < started, "asked, then the old colour stopped, then the new one started");
-        Assert.Contains("20261127000001_OrderGuidsByTime rewrites what the rows hold", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Stopping demo-blue: 20261127000001_OrderGuidsByTime must run alone", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains("stop-then-start", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, "", "rask db pending could not read the database: Login failed for user 'ta'.", "it exited 1")]
+    [InlineData(134, "", "Unhandled exception. System.InvalidOperationException: Applying 20261130082536_RaskMomentsInUtc failed", "it exited 134")]
+    [InlineData(2, "", "Unknown command 'rask db pending'.", "does not know `rask db pending`")]
+    public async Task A_new_image_that_cannot_say_what_it_would_migrate_stops_the_deploy_before_anything_moves(
+        int exitCode, string output, string error, string said)
+    {
+        var fs = new FakeFileSystem();
+        var runner = new FakeProcessRunner { CaptureHandler = Answering(Captures("demo-blue\tdemo\tdemo.example.com\tblue\n"), new ProcessResult(exitCode, output, error)) };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "demo.example.com", "--app", "demo"], CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("stop") && i.Arguments.Contains("demo-blue"));
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo-green"));
+        Assert.Contains("Could not ask the new image of demo which migrations are pending", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains(said, console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains(error, console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Not deploying — nothing was stopped or started", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_port_deploy_whose_new_image_cannot_answer_leaves_the_old_container_running()
+    {
+        var fs = new FakeFileSystem();
+        var runner = new FakeProcessRunner { CaptureHandler = Answering(Captures(), new ProcessResult(1, "", "rask db pending could not read the database")) };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "shop", "--port", "9000"], CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("stop") && i.Arguments.Contains("shop"));
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("-d") && i.Arguments.Contains("shop:current"));
+        Assert.Contains("the running shop keeps serving", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_app_command_one_off_is_cut_short_long_before_an_ordinary_step()
+    {
+        var pending = DockerCommands.BuildPendingMigrationsArguments("deploy@box", "demo", "demo.example.com", []);
+        var busy = DockerCommands.BuildJobsBusyArguments("deploy@box", "demo", "demo.example.com", [], "sha256:abc");
+
+        Assert.Equal(DeployDeadlines.AppCommand, DeployDeadlines.Default.For(pending));
+        Assert.Equal(DeployDeadlines.AppCommand, DeployDeadlines.Default.For(busy));
+        Assert.True(DeployDeadlines.AppCommand < DeployDeadlines.Default.Step);
     }
 
     [Fact]
@@ -104,6 +155,10 @@ public sealed partial class DeployCommandTests
     }
 
     // The deploy flow's captures, with the new image answering `rask db pending` with `pending`.
-    private static Func<IReadOnlyList<string>, ProcessResult> Pending(Func<IReadOnlyList<string>, ProcessResult> captures, string pending) => args =>
-        args.Count > 3 && args[^1] == "pending" ? new ProcessResult(0, pending, string.Empty) : captures(args);
+    private static Func<IReadOnlyList<string>, ProcessResult> Pending(Func<IReadOnlyList<string>, ProcessResult> captures, string pending) =>
+        Answering(captures, new ProcessResult(0, pending, string.Empty));
+
+    // The deploy flow's captures, with the new image's `rask db pending` ending as `answer` says.
+    private static Func<IReadOnlyList<string>, ProcessResult> Answering(Func<IReadOnlyList<string>, ProcessResult> captures, ProcessResult answer) => args =>
+        args.Count > 3 && args[^1] == "pending" ? answer : captures(args);
 }

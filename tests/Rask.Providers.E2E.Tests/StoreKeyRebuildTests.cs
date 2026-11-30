@@ -19,6 +19,8 @@ public sealed class NumberedQueueRow
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ProcessedAt { get; set; }
+
+    public Guid? ClaimToken { get; set; }
 }
 
 /// <summary>The same row today: a Guid key made before the insert.</summary>
@@ -33,6 +35,8 @@ public sealed class GuidQueueRow
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ProcessedAt { get; set; }
+
+    public Guid? ClaimToken { get; set; }
 }
 
 /// <summary>
@@ -84,7 +88,7 @@ public sealed class GuidQueueContext(DbContextOptions<GuidQueueContext> options)
             b.Property(x => x.Id).ValueGeneratedNever();
             b.Property(x => x.Subject).HasMaxLength(100);
             b.HasIndex(x => new { x.ProcessedAt, x.Id });
-            b.RebuildsStoreKey(nameof(GuidQueueRow.ProcessedAt), nameof(GuidQueueRow.CreatedAt));
+            b.RebuildsStoreKey(nameof(GuidQueueRow.ProcessedAt), nameof(GuidQueueRow.CreatedAt), history: true, nameof(GuidQueueRow.ClaimToken));
         });
     }
 }
@@ -95,8 +99,8 @@ internal sealed class QueueModelKey : IModelCacheKeyFactory
 }
 
 /// <summary>
-///     The rebuild of a store-numbered key into a Guid on a real server: a waiting row refuses it, and the processed rows
-///     come back under ids made from their time, in that order, their other Guids read as they were written.
+///     The rebuild of a store-numbered key into a Guid on a real server: a waiting row is carried over without its claim,
+///     and the processed rows come back under ids made from their time, in that order, their other Guids read as they were written.
 /// </summary>
 /// <param name="leg">The provider.</param>
 /// <param name="ordered">Whether the database before already stored its Guids by time.</param>
@@ -129,15 +133,20 @@ public abstract class StoreKeyRebuildParityTests(ProviderLeg leg, bool ordered) 
     }
 
     [Fact]
-    public async Task A_waiting_row_refuses_the_rebuild_and_the_rows_stay()
+    public async Task A_waiting_row_is_carried_over_without_its_claim()
     {
         Assert.SkipUnless(leg.Available, leg.SkipReason);
         await SeedAsync(waiting: true);
 
-        await Assert.ThrowsAnyAsync<Exception>(MigrateAsync);
+        await MigrateAsync();
 
-        await using var before = Before();
-        Assert.Equal(2, await before.Set<NumberedQueueRow>().CountAsync(Ct));
+        await using var after = After();
+        var rows = await after.Set<GuidQueueRow>().AsNoTracking().OrderBy(r => r.Subject).ToListAsync(Ct);
+        Assert.Equal(["later", "waiting"], rows.Select(static r => r.Subject));
+        Assert.Null(rows[1].ProcessedAt);
+        Assert.Null(rows[1].ClaimToken);
+        Assert.Equal(Owner, rows[0].ClaimToken);
+        Assert.Equal(Monday.ToUnixTimeMilliseconds(), Millisecond(rows[1].Id));
     }
 
     [Fact]
@@ -162,10 +171,10 @@ public abstract class StoreKeyRebuildParityTests(ProviderLeg leg, bool ordered) 
     {
         await using var before = Before();
         var rows = before.Set<NumberedQueueRow>();
-        rows.Add(new NumberedQueueRow { Subject = "later", CreatedAt = Monday, ProcessedAt = Monday });
+        rows.Add(new NumberedQueueRow { Subject = "later", CreatedAt = Monday, ProcessedAt = Monday, ClaimToken = waiting ? Owner : null });
         if (waiting)
         {
-            rows.Add(new NumberedQueueRow { Subject = "waiting", CreatedAt = Monday });
+            rows.Add(new NumberedQueueRow { Subject = "waiting", CreatedAt = Monday, ClaimToken = Guid.CreateVersion7() });
         }
         else
         {
