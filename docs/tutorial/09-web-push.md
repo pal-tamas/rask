@@ -111,15 +111,11 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
+using Shop.Features.Shared;
+
 namespace Shop.Features.Orders;
 
 public readonly partial record struct OrderId(Guid Value);
-
-// The signed-in account an order was placed by: the user's Guid, typed so it is never mistaken for another id.
-public readonly partial record struct AccountId(Guid Value)
-{
-    public static AccountId? Of(Guid? user) => user is { } id ? new AccountId(id) : null;
-}
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
 
@@ -156,13 +152,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public TrackingNumber? Tracking { get; private set; }
 
-    public AccountId? Account { get; private set; }
+    public UserId? Account { get; private set; }
 
     public HasMany<OrderLine> Lines { get; } = new();
 
     private static Order Place(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = AccountId.Of(Current.UserId) };
+        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = Current.UserId };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
@@ -204,7 +200,8 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 }
 ```
 
-- **`AccountId`** is the signed-in user's `Guid`, typed like every other id, so it can never be handed where an
+- **`UserId`** is the scaffold's own id for a user (`Features/Shared/User.cs`), so the order names the account that
+  placed it by that id, never a bare `Guid` ([RASK130](../diagnostics.md#rask130)), and it can never be handed where an
   `OrderId` belongs. `Current.UserId` is the signed-in user, or `null` for nobody, and the factory reads it the way it
   reads its parameters.
 - **`Ship` raises `OrderShipped`.** What happened is said once, by the aggregate, in the operation that made it happen.
@@ -251,18 +248,18 @@ public sealed class OrderShippedHandler : IDurableHandler<OrderShipped>
         }
 
         await Push.Send(WebPushMessage.Text("Order shipped", $"Order {order.Id} is on its way.", "/orders"))
-            .To(account);
+            .To(account.Value);
     }
 }
 ```
 
-`.To(account)` reaches every browser that account subscribed from; leave it off and the push goes to everyone. A
+`.To(account.Value)` reaches every browser that account subscribed from; leave it off and the push goes to everyone. A
 subscription the push service says is gone — the browser unsubscribed, the app was uninstalled — is dropped as the
 send finds it, so the table never fills with dead endpoints.
 
 It runs from the **outbox**, for the same reason as the receipt: the notification is derived from the order
 committing as shipped, so it should not go missing because the push service was slow. On the read face the account
-is its `Guid`, which is what `Push.Send(…).To(…)` takes.
+is the `UserId` itself, and its `Value` is the `Guid` that `Push.Send(…).To(…)` takes.
 
 ## 6. Prove it
 
@@ -288,7 +285,7 @@ public sealed class OrderShippedTests
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        push.Sent().To(Current.UserId!.Value).WithTitle("Order shipped").Once();
+        push.Sent().To(Current.RequiredUserId.Value).WithTitle("Order shipped").Once();
     }
 }
 ```

@@ -258,7 +258,7 @@ public sealed class OrderPlacedTests
             [new OrderLineSpec(null, anvil.Id, Quantity.Create(2))]);
 
         var stored = await Product.Where(p => p.Id == anvil.Id).First();
-        Assert.Equal(3, stored.Stock);
+        Assert.Equal(3, stored.Stock.Value);
         Assert.Equal(order, batteries.Jobs.Enqueued<SendOrderReceipt>().Only().Job.Order);
     }
 }
