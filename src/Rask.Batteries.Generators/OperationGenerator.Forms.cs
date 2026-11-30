@@ -78,14 +78,37 @@ public sealed partial class OperationGenerator
 
         /// <summary>Whether the aggregate gates the member it writes (<c>b.Gated</c>): hidden, and unread, while shut.</summary>
         public bool Gated { get; init; }
+
+        /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
+        public bool Values { get; init; }
     }
 
-    private static FormField? FieldOf(IParameterSymbol parameter, INamedTypeSymbol aggregate)
+    private static FormField? FieldOf(EntryValue value, INamedTypeSymbol aggregate)
     {
-        var input = InputName(aggregate.Name, parameter.ContainingSymbol.Name);
-        var field = ParameterFieldOf(parameter, aggregate) ?? GroupFieldOf(parameter, aggregate, input) ?? RowsFieldOf(parameter, aggregate, input);
+        var input = InputName(aggregate.Name, value.Operation);
+        FormField? field;
+        if (value.Ids is { } ids)
+        {
+            field = IdsFieldOf(value, ids);
+        }
+        else if (value.Rows is not null)
+        {
+            field = RowsFieldOf(value, aggregate, input);
+        }
+        else
+        {
+            field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input) ?? RowsFieldOf(value, aggregate, input);
+        }
+
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
+
+    // A list of links as the ids each names: a field that holds a list of ids (a multiple select), filled from the links.
+    private static FormField IdsFieldOf(EntryValue value, IdList ids) =>
+        new(Capitalised(value.Name), "global::System.Collections.Generic.List<" + ids.Element + ">", null, Optional: false, Required: false, Text: false, ids.Fill)
+        {
+            Values = true,
+        };
 
     // The members the aggregate's static Configure gates — `b.Gated(x => x.Card, Module.Tachograph)` — read as written.
     private static HashSet<string> GatedNames(INamedTypeSymbol aggregate)
@@ -120,7 +143,7 @@ public sealed partial class OperationGenerator
     private static string ShutCall(OperatedAggregate aggregate, FormField field) =>
         "global::Rask.Data.GeneratedGates.IsShut(typeof(" + aggregate.FullyQualifiedName + "), " + SymbolDisplay.FormatLiteral(field.Property, quote: true) + ")";
 
-    private static FormField? ParameterFieldOf(IParameterSymbol parameter, INamedTypeSymbol aggregate)
+    private static FormField? ParameterFieldOf(EntryValue parameter, INamedTypeSymbol aggregate)
     {
         // Change<T>: an empty field keeps the value, so nothing is read into it; a nullable T may be cleared too.
         if (parameter.Type is INamedTypeSymbol { Name: "Change", TypeArguments.Length: 1, ContainingNamespace: { Name: "Values", ContainingNamespace.Name: "Rask" } } change)
@@ -162,11 +185,10 @@ public sealed partial class OperationGenerator
 
     private static string Optionally(string type) => type.EndsWith("?", StringComparison.Ordinal) ? type : type + "?";
 
-    private static FormField? ValueFieldOf(IParameterSymbol parameter, ITypeSymbol parameterType, INamedTypeSymbol aggregate)
+    private static FormField? ValueFieldOf(EntryValue parameter, ITypeSymbol parameterType, INamedTypeSymbol aggregate)
     {
         var property = Capitalised(parameter.Name);
-        var optional = parameter.NullableAnnotation == NullableAnnotation.Annotated ||
-                       parameterType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+        var optional = parameter.Optional || parameterType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         // A file: the field holds what the reader picked, and the operation is given it as an attachment to store.
         if (IsAttachment(parameterType))
         {
@@ -180,12 +202,10 @@ public sealed partial class OperationGenerator
         if (field is not null)
         {
             var value = parameterType is INamedTypeSymbol named && OneValueOf(named) is { } inner ? inner : parameterType;
-            field = field with { Shape = FieldShapeHints.Annotated(parameter, value, field.Shape) };
+            field = field with { Shape = FieldShapeHints.Annotated(parameter.Annotated, value, field.Shape) };
         }
 
-        return field is { ValueObject: null } && parameter is { HasExplicitDefaultValue: true, ExplicitDefaultValue: not null }
-            ? field with { Default = DefaultOf(parameter) }
-            : field;
+        return field is { ValueObject: null } && parameter.StartsFrom is { } start ? field with { Default = start } : field;
     }
 
     // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
@@ -645,7 +665,7 @@ public sealed partial class OperationGenerator
         {
             s.Append(" = new();");
         }
-        else if (field.Rows is not null)
+        else if (field.Rows is not null || field.Values)
         {
             s.Append(" = [];");
         }

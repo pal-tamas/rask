@@ -917,7 +917,7 @@ dialog says "Saved" in a toast (`RaskString.EditorSaved`, "Mentve") and closes, 
 there any more." (`EditorNotFound`) instead of the form. `.Delete(Driver.Delete)` — generated for every `partial`
 aggregate that can be deleted — adds a Delete button for a stored record whose roles admit the reader
 (`Driver.MayDelete`; roles by `b.Operation("Delete", roles: …)`). Pressed, it first tries the delete
-(`Driver.DryRunDelete`, its `ValidateDelete()`) and shows what that refuses in place of asking; otherwise it asks
+(`Driver.DryRunDelete`, its `DeletionRules()`) and shows what that refuses in place of asking; otherwise it asks
 in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
 "Deleted" and closes.
 

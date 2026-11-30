@@ -78,6 +78,12 @@ public sealed partial class OperationGenerator
         }
 
         var path = owner + "." + held.Name;
+        // A BelongsTo is filled as the id it holds: `aggregate.Vehicle.Id`, null for none.
+        if (BelongsToShape.Is(held))
+        {
+            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key) ? path + ".Id" : null;
+        }
+
         var optional = held.NullableAnnotation == NullableAnnotation.Annotated ||
                        held.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         // A moment's one value is its UTC instant, read through the public Utc.
@@ -137,7 +143,7 @@ public sealed partial class OperationGenerator
 
     // What a plain member's field is told: its kind, and what the rules stated for it on `owner` add (FluentValidation's
     // RuleFor), tightened by what its attributes say. A value object of one value tells its own (`X.__Field`).
-    private static string? StatedShape(FormField field, ITypeSymbol type, string? owner, IPropertySymbol? annotated)
+    private static string? StatedShape(FormField field, ITypeSymbol type, string? owner, ISymbol? annotated)
     {
         if (field.Shape is { } own)
         {
@@ -148,7 +154,7 @@ public sealed partial class OperationGenerator
             ? "global::Rask.Core.Forms.StatedRules.Shape(typeof(" + owner + "), " + SymbolDisplay.FormatLiteral(field.Property, quote: true) +
               ", new " + FieldShapeFqn + "(" + FieldKindFqn + "." + kind + "))"
             : null;
-        return annotated is null ? shaped : FieldShapeHints.Annotated(annotated, shaped);
+        return annotated is null ? shaped : FieldShapeHints.Annotated(annotated, TypeOf(annotated), shaped);
     }
 
     /// <summary>The C# that makes what the operation takes from what the field holds, a refusal added to <c>failures</c>.</summary>
@@ -160,7 +166,8 @@ public sealed partial class OperationGenerator
         // A picked file is handed on as an attachment the save stores; a refusal of the store comes back under this field.
         if (field.Attachment)
         {
-            var made = given + " is { } __picked ? " + AttachmentOf("__picked", name) + " : ";
+            var picked = "__picked_" + field.Property;
+            var made = given + " is { } " + picked + " ? " + AttachmentOf(picked, name) + " : ";
             return field.Optional
                 ? made + "null"
                 : "global::Rask.Data.GeneratedOperations.Given(() => " + made + "throw " + Missing(name) + ", failures)!";

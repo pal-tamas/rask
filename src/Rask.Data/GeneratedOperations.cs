@@ -160,7 +160,7 @@ public static class GeneratedOperations
     /// <summary>
     ///     Deletes one aggregate as one write — what a generated <c>await Supply.Delete(id, version)</c> does: the roles of
     ///     <c>b.Operation(nameof(Delete), roles: …)</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate
-    ///     loaded at <paramref name="version" /> and deleted, its <c>ValidateDelete()</c> asked by the delete.
+    ///     loaded at <paramref name="version" /> and deleted, its <c>DeletionRules()</c> asked by the delete.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
     /// <param name="operation">The entry's name, for the refusal a missing role gets.</param>
@@ -195,7 +195,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
-    ///     does, and an editor's delete asks before it confirms: its <c>ValidateDelete()</c> and a stale version, with
+    ///     does, and an editor's delete asks before it confirms: its <c>DeletionRules()</c> and a stale version, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
@@ -305,6 +305,24 @@ public static class GeneratedOperations
             }
             return default;
         }
+    }
+
+    /// <summary>
+    ///     Marks <paramref name="aggregate" /> deleted: its next <c>Save()</c> deletes it — what <c>x.Delete()</c> does, after
+    ///     the aggregate's own <c>Delete()</c> has run its rules. Written by generated code only.
+    /// </summary>
+    /// <param name="aggregate">The aggregate.</param>
+    /// <exception cref="InvalidOperationException">It is no aggregate a save can delete.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void MarkDeleted(object aggregate)
+    {
+        ArgumentNullException.ThrowIfNull(aggregate);
+        if (aggregate is not IStoredAggregate stored)
+        {
+            throw new InvalidOperationException($"{aggregate.GetType().Name} is no aggregate, so nothing deletes it on Save().");
+        }
+
+        stored.MarkDeleted();
     }
 
     /// <summary>

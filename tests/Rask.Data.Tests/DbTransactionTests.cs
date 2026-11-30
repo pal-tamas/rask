@@ -77,7 +77,8 @@ public sealed class DbTransactionTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await basket.Delete(cancellationToken: TestContext.Current.CancellationToken);
+            basket.Delete();
+            await basket.Save(cancellationToken: TestContext.Current.CancellationToken);
             throw new InvalidOperationException("roll back");
         }, cancellationToken: TestContext.Current.CancellationToken));
 
@@ -95,7 +96,8 @@ public sealed class DbTransactionTests : IDisposable
 
         await Db.Transaction(async () =>
         {
-            await basket.Delete(cancellationToken: TestContext.Current.CancellationToken);
+            basket.Delete();
+            await basket.Save(cancellationToken: TestContext.Current.CancellationToken);
             await using var other = database.OpenRead();
             outside = await other.Set<BasketRead>().CountAsync(TestContext.Current.CancellationToken);
         }, cancellationToken: TestContext.Current.CancellationToken);
@@ -114,7 +116,8 @@ public sealed class DbTransactionTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await found.Delete(cancellationToken: TestContext.Current.CancellationToken);
+            found.Delete();
+            await found.Save(cancellationToken: TestContext.Current.CancellationToken);
             throw new InvalidOperationException("roll back");
         }, cancellationToken: TestContext.Current.CancellationToken));
 
@@ -129,7 +132,7 @@ public sealed class DbTransactionTests : IDisposable
         var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
 
         await Db.Transaction(
-            () => found.Delete(cancellationToken: TestContext.Current.CancellationToken),
+            () => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); },
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));

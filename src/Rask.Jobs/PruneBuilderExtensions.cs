@@ -45,7 +45,7 @@ public static class PruneBuilderExtensions
     ///     <para>
     ///         It is infrastructure: it runs across every tenant, and it deletes for good — an <see cref="ISoftDeletes" />
     ///         aggregate's rows are removed, not stamped, so say <c>x =&gt; x.DeletedAt &lt; Clock.Now - 90.Days</c> to clear
-    ///         only the retired ones. A rule Rask asks of each row — <c>ValidateDelete()</c>, <c>OnDelete()</c>, a
+    ///         only the retired ones. A rule Rask asks of each row — <c>DeletionRules()</c>, <c>OnDelete()</c>, a
     ///         <c>LockedBy</c> on the aggregate or a child — is one a statement would skip, so the app refuses to start.
     ///     </para>
     /// </remarks>

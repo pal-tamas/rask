@@ -47,7 +47,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Voyage.DeleteWhere(v => v.Seats > 0, Token));
 
-        Assert.Contains("ValidateDelete()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("DeletionRules()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Voyage.Delete(id)", refused.Message, StringComparison.Ordinal);
     }
 
@@ -72,15 +72,29 @@ public sealed class BulkWritesTests : IDisposable
     public async Task UpdateWhere_sets_the_columns_and_stamps_UpdatedAt_and_Version_as_a_save_would()
     {
         await using var database = await StartAsync();
-        var firkin = await GeneratedModelWrites.Create(Firkin.On("A", "a1", 1), cancellationToken: Token);
-        var before = (await database.Load<Firkin>(firkin.Id, Token))!;
+        var tun = await GeneratedModelWrites.Create(Tun.On("A", 1), cancellationToken: Token);
+        var before = (await database.Load<Tun>(tun.Id, Token))!;
 
-        var changed = await Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 9), Token);
+        var changed = await Tun.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 9), Token);
 
-        var after = (await database.Load<Firkin>(firkin.Id, Token))!;
+        var after = (await database.Load<Tun>(tun.Id, Token))!;
         Assert.Equal(1, changed);
         Assert.Equal((9, before.Version + 1), (after.Units, after.Version));
         Assert.True(after.UpdatedAt >= before.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task UpdateWhere_refuses_an_aggregate_whose_Validate_asks_each_row_and_changes_nothing()
+    {
+        await using var database = await StartAsync();
+        await FirkinsAsync(("A", "a1", 1));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, -5), Token));
+
+        Assert.Contains("overrides Rules()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Firkin.UpdateEach", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(1, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
     }
 
     [Fact]
@@ -126,16 +140,16 @@ public sealed class BulkWritesTests : IDisposable
     public async Task A_set_write_counts_as_one_aggregate_so_a_second_one_beside_it_is_refused()
     {
         await using var database = await StartAsync();
-        await FirkinsAsync(("A", "a1", 1));
+        await GeneratedModelWrites.Create(Tun.On("A", 1), cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
         {
-            await Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 2), Token);
+            await Tun.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 2), Token);
             await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: Token);
         }, cancellationToken: Token));
 
-        Assert.Contains("Firkin (set)", refused.Aggregates);
-        Assert.Equal(1, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
+        Assert.Contains("Tun (set)", refused.Aggregates);
+        Assert.Equal(1, (await database.Context.Set<Tun>().AsNoTracking().SingleAsync(Token)).Units);
     }
 
     [Fact]

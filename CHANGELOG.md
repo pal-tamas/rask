@@ -23,6 +23,46 @@ them until tagged releases begin.
   `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `:Types` override the declared values, read once as the host maps Rask —
   an app needs no upload-settings class of its own. **BREAKING:** the picked file a form holds, `Rask.Core.Forms.PickedFile`,
   is `Rask.Values.Upload` (same members), so a file value object reads `InvoiceScan(Upload File)`.
+- **A generated Create and Update for an aggregate that writes none.** An aggregate that declares no factory gets
+  `await X.Create(…)` (and `X.New(…)`), and an `IUpdatable` one that declares no `Update` gets `await X.Update(id,
+  version, …)`, each taking one parameter per stored `{ get; }` / `{ get; private set; }` property — required when it
+  cannot be null, optional (`= null`) when it can; a `BelongsTo<Depot>?` as `DepotId?`; children with fields of their own
+  (`HasMany<Wheel>`) as `IEnumerable<WheelRow>?`, a generated `public sealed record WheelRow(…, WheelId? Id = null)` beside
+  the child, added on a create and synced by id on an update (a refusal under `Wheels[1].Pressure`); links as the list of
+  ids they name. They are entries like any other — New, the dry run, `May…`, roles named `b.Operation("Create", roles:
+  …)`, and `Form.For(X.Create)` / `Form.For(X.Update, id)`, whose edit form fills from the aggregate by name (a
+  `BelongsTo` as its id). A written `Create`/`Update` wins; an aggregate holding a secret, a non-`HasMany` child
+  collection, a grandchild or a caller-keyed child gets none (RASK136 says so for an `IUpdatable` one). The form
+  generator now reads an entry's parameters through one abstraction fed by symbols or synthesized properties, and two
+  file fields on one form no longer clash.
+- **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
+  `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,
+  every delete asks `DeletionRules()` (`X.Delete(id, version)`, `x.Delete(); await x.Save();`, an editor's Delete before it
+  asks), every problem at once. They are async because an aggregate's rule may ask the store — a value object's
+  `Rules()` stays synchronous, being pure — and a body that awaits nothing needs no `await`. A rule that only asks whether a row exists, is taken or is referenced belongs in
+  `Configure` (`IsUnique`, `WhenMissing`, `WhenReferenced`). **Migration:** `Validate()` / `ValidateDelete()` found by
+  name are asked no more — [RASK203](docs/diagnostics.md#rask203), an error whose quick-fix rewrites the signature to the
+  override and keeps the body (Fix all).
+- **BREAKING: `x.Delete()` marks, `Save()` deletes.** The instance `await x.Delete()` is now `x.Delete(); await
+  x.Save();` — the save deletes it from what `Find` read, its `DeletionRules()` asked then. **Migration:** `await
+  x.Delete(db: d, cancellationToken: t)` → `x.Delete(); await x.Save(d, t);`.
+
+- **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
+  aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
+  inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,
+  and `IsChanged(except: () => HeldBy)` that it changes another — a member being a column, a `BelongsTo`, a value object
+  or a collection of children (a row of it added, changed or removed); the key, `Version`, the stamps and the tenant
+  never count. Read anywhere else they throw. So a transaction a filed return holds carries
+  `BelongsTo<GasReturn>? HeldBy`, set by its own `HoldFor`/`Release` from the return's `On(ReturnFiled)` /
+  `On(ReturnWithdrawn)`, and refuses `if (HeldBy is not null && IsChanged(except: () => HeldBy))` — no hand-written
+  `SaveChanges` guard over table names. `docs/domain.md` ("Where each rule lives", "A row held by another aggregate")
+  states the line: business rules in the aggregate's code, `Configure` for what the store enforces (uniqueness,
+  existence, references, and `LockedBy`, read under the save's lock).
+- **BREAKING: `X.UpdateWhere` refuses an aggregate that declares `Validate()`**, as `DeleteWhere` already refused one
+  that declares `ValidateDelete()`: one statement loads no row, so it would write past a rule that asks each one (a
+  held row, what a change touches). The exception names the path that asks — `X.UpdateEach(where, x => x.Step(…))`.
+  **Migration:** a set write on such an aggregate becomes `UpdateEach` through its step; one on a rule-free aggregate
+  (a login session, a flag) is unchanged.
 - **`{ get; }` on an aggregate or an entity is a column, the same one `{ get; private set; }` is.** The two now say who
   changes a value: `{ get; private set; }` a step of the type, `{ get; }` nothing after it is built (a data-shaped
   aggregate's fields, a value only its constructors set). EF Core maps a `{ get; }` auto-property of an entity — and of a

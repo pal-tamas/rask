@@ -49,7 +49,7 @@ internal static class DryRun
         Of(change, static (context, aggregate, token) => AggregateSave.StageAsync(context, aggregate, token), SaveRefusalsAsync, cancellationToken);
 
     /// <summary>
-    ///     What the delete of what <paramref name="find" /> loads would be refused for — its <c>ValidateDelete()</c>, and a
+    ///     What the delete of what <paramref name="find" /> loads would be refused for — its <c>DeletionRules()</c>, and a
     ///     row that still points at it (<c>WhenReferenced("…")</c>).
     /// </summary>
     internal static Task<IReadOnlyList<FieldFailure>> OfDelete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
