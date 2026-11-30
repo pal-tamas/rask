@@ -353,6 +353,12 @@ them until tagged releases begin.
   `Counting<T>`, which Rask.Outbox and Rask.Mail each compiled a public copy of, now comes from Rask.Jobs alone (same
   namespace). **Migration:** `Rask:Outbox:Retention` → `Rask:Jobs:Prune:OutboxMessage:Keep`; zero (keep forever) →
   `Rask:Jobs:Prune:OutboxMessage:Off=true`.
+- **BREAKING (mail): a sent mail is pruned by `QueuedMail`'s own `b.Prune(…)` — `MailOptions.Retention` is gone, and a
+  sent mail is now kept 30 days, not 7.** The processor's hourly purge becomes the `Prune:QueuedMail` recurring job: the
+  same rows (sent before the cutoff; a dead letter never), 1000 per statement, now **daily at 03:00**, and a month
+  rather than a week so "did it go out?" can be answered after a fortnight's holiday. Rask.Mail depends on Rask.Jobs.
+  **Migration:** `Rask:Mail:Retention` → `Rask:Jobs:Prune:QueuedMail:Keep` (set `7.00:00:00` for the old week); zero
+  (keep forever) → `Rask:Jobs:Prune:QueuedMail:Off=true`.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
