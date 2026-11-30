@@ -8,6 +8,29 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Choice helpers for filters: `.NoneMeansAll()`, `.Placeholder()`, `choices.Name(id)` / `Names(ids)`.** `.NoneMeansAll()`
+  on `Ui.Select` and `Ui.Pillbox` says a filter that holds nothing is in force for every row: the catalog's "All" (new
+  `RaskString.SelectAll`, "Mind" in Hungarian) while nothing is picked, and on a select the clear button; an explicit
+  `.Placeholder(…)`/`.Clearable(…)` wins in any order, and a member that cannot hold nothing (`int`) throws. A
+  parameterless `.Placeholder()` on `Ui.Select` is the catalog's "Choose...". C# 14 extension members on
+  `IEnumerable<Ui.Choice<T>>` name rows back by value — `Name(id)` (null for none or an unknown id, struct and class ids)
+  and `Names(ids)` (the ids' order, `?` for an unknown one) — and `Ui.Filter.Shown(choices, ids)` says them on a badge.
+- **`Ui.EditorDialogHeading[text]` — the heading a form draws inside `Ui.EditorDialog`, and the dialog's accessible name.**
+  The dialog's own `.Heading(…)` now draws through it, so the classes (`Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")`,
+  `.Class(…)` joining them) live once; inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`
+  and the dialog's `aria-labelledby` names it — before, no editor dialog had an accessible name. No text draws nothing.
+  An app's own copy (TA's `EditorHeading.Of`, Eszaf's `EditorDialog.Heading`) can go.
+- **`double.ToDecimal()` — a double as the decimal a person means by it.** From .NET 11 `(decimal)d` and
+  `Convert.ToDecimal(d)` are exact: `(decimal)533.01` is `533.00999999999999090505298227`, and an hour and twenty
+  minutes' `TotalHours` is `1.3333333333333332593184650250`. `d.ToDecimal()` (namespace `Rask`, `Rask.Decimals`) rounds
+  to the 15 significant digits a double holds, the way Excel and earlier .NET read one: `533.01m`, `1.33333333333333m`,
+  `0.1 + 0.2` → `0.3m`; `-0.0` and a number too small for 28 places are `0m`; NaN, ±∞ and a number beyond ±7.9e28 throw
+  an `OverflowException` saying which. Culture-independent and allocation-free. The same rule now reads a value
+  object's double bound (`Range(From, To, Max: 533.01)` tells its field `Max: 533.01m`, as do RASK130's fix and a
+  FluentValidation rule's stated bound), and **`Xlsx.Read` rounds a number cell Excel wrote past 15 digits**
+  (`0.30000000000000004` → `0.3m`; a date's serial and a number of 15 digits or fewer keep their exact text, a number
+  beyond a decimal stays a `double`) — a `long` or `decimal` of more than 15 digits written by `Xlsx.Write` now reads
+  back rounded to 15, as Excel itself would show and save it. JSON into a decimal value object stays exact.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;

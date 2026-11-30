@@ -788,6 +788,7 @@ they say when you set nothing.
 | `SignOut` | A menu item's `.SignOut()` (its words where it has none, and the title of its question) | `Sign out` |
 | `SignOutQuestion` | A menu item's `.SignOut()`: what it asks first | `Are you sure you want to sign out?` |
 | `SelectChoose` | Select and pillbox given rows by `.Choices(…)`, while nothing is chosen | `Choose...` |
+| `SelectAll` | Select and pillbox given `.NoneMeansAll()`, while nothing is chosen | `All` |
 | `FormTabsInvalid` | Form tabs: what a tab's red count says to a screen reader | `Fields to correct: {0}` |
 | `ChartLine` | Chart (a screen reader's name for a chart of lines) | `Line chart` |
 | `ChartArea` | Chart (… of areas) | `Area chart` |

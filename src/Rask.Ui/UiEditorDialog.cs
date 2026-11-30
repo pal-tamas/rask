@@ -80,7 +80,10 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
     /// <summary>Opens it as a sheet from the right, as wide as the screen allows, for a form with rows of its own.</summary>
     public bool? Flyout { get; set; }
 
-    /// <summary>The dialog's heading, clear of its cross: "Edit driver".</summary>
+    /// <summary>
+    ///     The dialog's heading, clear of its cross: "Edit driver". A form that names its record once it has read it draws
+    ///     its own instead, <c>Ui.EditorDialogHeading["Ada módosítása"]</c>; either names the dialog for a screen reader.
+    /// </summary>
     public string? Heading { get; set; }
 
     /// <summary>What the dialog holds — the form — handing the dialog back, so a <c>.Delete(…)</c> can follow it.</summary>
@@ -115,9 +118,11 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
             _refused = [];
         }
 
-        return Ui.Modal.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class).Open(editing is not null).OnClose(Close)[
-            editing is null ? null : Body(editing)
-        ];
+        // Named by its heading, the dialog's own or the one its form draws (Ui.EditorDialogHeading), for a screen reader.
+        return Ui.Modal.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class)
+            .NamedBy(UiEditorDialogHeading.IdIn(In)).Open(editing is not null).OnClose(Close)[
+                editing is null ? null : Body(editing)
+            ];
     }
 
     /// <inheritdoc />
@@ -152,7 +157,7 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
     // The form reports to the dialog it is in, found in its context.
     private Component Body(string editing) =>
         Context.Provide<IOperationFormHost>(this)[
-            Heading is { } heading ? Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")[heading] : null,
+            Ui.EditorDialogHeading[Heading],
             Children is { } content ? Fragment[content] : null,
             Refusals(),
             DeleteButton(editing)
