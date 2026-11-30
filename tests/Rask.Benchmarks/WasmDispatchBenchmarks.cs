@@ -14,8 +14,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class WasmDispatchBenchmarks
 {
-    private byte[] _eventBytes = null!;
-    private string _eventString = null!;
+    private byte[] _eventBytes;
+    private string _eventString;
 
     [GlobalSetup]
     public void Setup()

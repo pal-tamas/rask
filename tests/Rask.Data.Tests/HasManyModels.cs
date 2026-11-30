@@ -12,7 +12,7 @@ public sealed class Cargo : Aggregate<Guid>
 
     public string Ship { get; private set; } = "";
 
-    public HasMany<CargoPart> Parts { get; } = new();
+    public HasMany<CargoPart> Parts { get; } = [];
 
     public static Cargo Load(string ship, IReadOnlyList<CargoPartSpec> parts)
     {
@@ -48,7 +48,7 @@ public sealed class Cargo : Aggregate<Guid>
     public void UnloadAll() => Parts.Clear();
 
     // The ports the cargo calls at: a link, each call naming one port's id and nothing more.
-    public HasMany<CargoCall> Calls { get; } = new();
+    public HasMany<CargoCall> Calls { get; } = [];
 
     public SyncResult<CargoCall> CallAt(params Guid[] ports) => Calls.Sync(ports, c => c.PortId, CargoCall.At);
 
@@ -106,7 +106,7 @@ public sealed class Barge : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public HasMany<BargeHold> Holds { get; } = new();
+    public HasMany<BargeHold> Holds { get; } = [];
 
     public static Barge Named(string name, params string[] holds)
     {

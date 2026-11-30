@@ -22,33 +22,33 @@ public partial class FrameDifferBenchmarks : global::Rask.Core.RaskMarkup
 {
     private readonly List<EditOp> _ops = new(64);
     private readonly FrameDiffer.DiffScratch _scratch = new();
-    private RenderFrame[] _afterReorder = null!;
+    private RenderFrame[] _afterReorder;
     private string _afterReorderHtml = "";
-    private RenderFrame[] _afterReverse = null!;
+    private RenderFrame[] _afterReverse;
     private string _afterReverseHtml = "";
-    private RenderFrame[] _afterText = null!;
+    private RenderFrame[] _afterText;
 
     // Realistic partial-shuffle shapes the 2-swap / full-reverse pair didn't cover. TopNRerank
     // reverses just the first 10 rows (a table sort that only reranks the head) — a localized
     // permutation with a near-full LIS, so only ~10 rows are off-LIS and the move loop stays
     // sub-quadratic. AppendWithDeletes drops every 10th row and appends the same number of new keys
     // at the tail (a feed/log churn) — survivors keep order, so it's removes + inserts, not moves.
-    private RenderFrame[] _afterTopN = null!;
+    private RenderFrame[] _afterTopN;
     private string _afterTopNHtml = "";
-    private RenderFrame[] _afterAppendDel = null!;
+    private RenderFrame[] _afterAppendDel;
     private string _afterAppendDelHtml = "";
 
-    private RenderFrame[] _before = null!;
+    private RenderFrame[] _before;
 
     // Rows nothing keys, under a heading. A callout arrives between the heading and the rows' list (one
     // run among siblings of other tags), a row arrives at the top of the list (one run among same-tag
     // siblings, which is scored), and a row is appended (the tail the positional walk already wrote).
-    private RenderFrame[] _beforeUnkeyed = null!;
-    private RenderFrame[] _afterCallout = null!;
+    private RenderFrame[] _beforeUnkeyed;
+    private RenderFrame[] _afterCallout;
     private string _afterCalloutHtml = "";
-    private RenderFrame[] _afterPrepend = null!;
+    private RenderFrame[] _afterPrepend;
     private string _afterPrependHtml = "";
-    private RenderFrame[] _afterAppend = null!;
+    private RenderFrame[] _afterAppend;
     private string _afterAppendHtml = "";
 
     // Raw-tainted guide-page shape: a "sample" container mixing a Raw block (highlighted code) with a
@@ -63,15 +63,15 @@ public partial class FrameDifferBenchmarks : global::Rask.Core.RaskMarkup
         " <span class=\"m\">Render</span>() =&gt; <span class=\"m\">Div</span>()[<span class=\"m\">Span</span>()" +
         "[<span class=\"p\">Count</span>.<span class=\"m\">ToString</span>()]]; }";
 
-    private RenderFrame[] _beforeGuide = null!;
-    private RenderFrame[] _afterGuide = null!;
+    private RenderFrame[] _beforeGuide;
+    private RenderFrame[] _afterGuide;
     private string _afterGuideHtml = "";
 
     // Insert scenario: a sparse list (even keys only) grows into the full list, so every odd
     // key is an InsertSubtree carrying its freshly-sliced HTML fragment. _fullHtml is the diff's
     // newHtml source, so each insert op runs FrameDiffer.SliceHtml (one Substring per inserted row).
-    private RenderFrame[] _beforeSparse = null!;
-    private RenderFrame[] _afterFull = null!;
+    private RenderFrame[] _beforeSparse;
+    private RenderFrame[] _afterFull;
     private string _fullHtml = "";
 
     // 5000 exposes the ReverseReorder move loop's O(n²) at scale (a full reversal has an LIS of 1,

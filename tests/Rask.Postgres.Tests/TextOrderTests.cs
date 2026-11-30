@@ -11,13 +11,10 @@ public sealed class Payee
     public string Name { get; set; } = "";
 }
 
-/// <summary>A model that names how text compares by its SQL Server collation, as an app moved from SQL Server does.</summary>
+/// <summary>A model of an app whose language is Hungarian: nothing in it says how text compares.</summary>
 public sealed class HungarianPayees(DbContextOptions<HungarianPayees> options) : DbContext(options)
 {
     public DbSet<Payee> Payees => Set<Payee>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
 }
 
 public sealed class Ledger
@@ -43,9 +40,6 @@ public sealed class HungarianLedgers(DbContextOptions<HungarianLedgers> options)
 
     public DbSet<Posting> Postings => Set<Posting>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Ledger>().HasKey(l => l.Code);
@@ -53,22 +47,11 @@ public sealed class HungarianLedgers(DbContextOptions<HungarianLedgers> options)
     }
 }
 
-/// <summary>The same model under a collation that tells case and accents apart.</summary>
-public sealed class CaseSensitivePayees(DbContextOptions<CaseSensitivePayees> options) : DbContext(options)
-{
-    public DbSet<Payee> Payees => Set<Payee>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CS_AS");
-}
-
-// OrderTextBy on PostgreSQL: through UseRaskPostgres a case-insensitive collation is a nondeterministic ICU one its
-// migrations create; a plain UseNpgsql orders by the language's ICU collation and changes no column.
+// The app's language on PostgreSQL: through UseRaskPostgres a nondeterministic ICU collation its migrations create,
+// keys binary; a plain UseNpgsql changes no column.
 public sealed class TextOrderTests
 {
-    internal static readonly IServiceProvider Services = new ConfigurationServices(new ConfigurationBuilder()
-        .AddInMemoryCollection([new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", "Host=localhost;Database=rask")])
-        .Build());
+    internal static readonly IServiceProvider Services = ServicesIn("hu");
 
     [Fact]
     public void Through_UseRaskPostgres_every_text_column_is_created_with_the_case_insensitive_collation()
@@ -77,7 +60,7 @@ public sealed class TextOrderTests
 
         var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("CREATE COLLATION IF NOT EXISTS rask_text (PROVIDER = icu, LOCALE = 'hu-HU-u-ks-level2', DETERMINISTIC = false);", script, StringComparison.Ordinal);
+        Assert.Contains("CREATE COLLATION IF NOT EXISTS rask_text (PROVIDER = icu, LOCALE = 'hu-u-ks-level2', DETERMINISTIC = false);", script, StringComparison.Ordinal);
         Assert.Contains("server_version_num", script, StringComparison.Ordinal);
         Assert.Contains("\"Name\" text COLLATE rask_text NOT NULL", script, StringComparison.Ordinal);
         Assert.True(
@@ -98,36 +81,49 @@ public sealed class TextOrderTests
     }
 
     [Fact]
-    public void Through_UseRaskPostgres_text_in_the_app_s_order_is_ordered_by_that_collation()
+    public void Through_UseRaskPostgres_a_bare_order_by_is_the_column_s_own_collation()
     {
         using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(Services).Options);
 
+        var sql = context.Payees.OrderBy(p => p.Name).ToQueryString();
+
+        Assert.Contains("ORDER BY p.\"Name\"", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("COLLATE", sql, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Through_UseRaskPostgres_the_obsolete_InTextOrder_is_ordered_by_that_collation()
+    {
+        using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(Services).Options);
+
+#pragma warning disable RASK200 // What an app that has not taken it out yet still gets.
         var sql = context.Payees.OrderBy(p => p.Name.InTextOrder()).ToQueryString();
+#pragma warning restore RASK200
 
         Assert.Contains("ORDER BY p.\"Name\" COLLATE rask_text", sql, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_case_and_accent_sensitive_collation_needs_no_collation_of_its_own()
+    public void An_app_that_names_no_language_compares_in_English()
     {
-        using var context = new CaseSensitivePayees(new DbContextOptionsBuilder<CaseSensitivePayees>().UseRaskPostgres(Services).Options);
+        using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(ServicesIn(culture: null)).Options);
 
         var script = context.Database.GenerateCreateScript();
-        var sql = context.Payees.OrderBy(p => p.Name.InTextOrder()).ToQueryString();
 
-        Assert.DoesNotContain("COLLATE", script, StringComparison.Ordinal);
-        Assert.Contains("ORDER BY p.\"Name\" COLLATE \"hu-HU-x-icu\"", sql, StringComparison.Ordinal);
+        Assert.Contains("LOCALE = 'en-u-ks-level2'", script, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Through_a_plain_UseNpgsql_text_in_the_app_s_order_is_ordered_by_the_language_s_ICU_collation()
+    public void A_database_whose_collation_is_another_language_s_stops_the_migration()
     {
-        using var context = Plain();
+        using var context = new HungarianPayees(new DbContextOptionsBuilder<HungarianPayees>().UseRaskPostgres(Services).Options);
 
-        var sql = context.Payees.Where(p => p.Name == "Csaba").OrderBy(p => p.Name.InTextOrder()).ToQueryString();
+        var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("ORDER BY p.\"Name\" COLLATE \"hu-HU-x-icu\"", sql, StringComparison.Ordinal);
-        Assert.Contains("WHERE p.\"Name\" = 'Csaba'", sql, StringComparison.Ordinal);
+        Assert.Contains("to_regcollation('rask_text')", script, StringComparison.Ordinal);
+        Assert.Contains("split_part(colllocale, '-', 1) <> 'hu'", script, StringComparison.Ordinal);
+        Assert.True(
+            script.IndexOf("to_regcollation", StringComparison.Ordinal) < script.IndexOf("CREATE COLLATION IF NOT EXISTS rask_text", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -143,9 +139,24 @@ public sealed class TextOrderTests
     private static HungarianPayees Plain() =>
         new(new DbContextOptionsBuilder<HungarianPayees>().UseNpgsql("Host=localhost;Database=rask").Options);
 
-    // Just the configuration: that is all UseRaskPostgres asks the provider for.
-    private sealed class ConfigurationServices(IConfiguration configuration) : IServiceProvider
+    internal static IServiceProvider ServicesIn(string? culture) =>
+        new ConfigurationServices(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection([new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", "Host=localhost;Database=rask")])
+                .Build(),
+            culture is null ? null : new Language(culture));
+
+    // The configuration, and the app's language: all UseRaskPostgres asks the provider for.
+    private sealed class ConfigurationServices(IConfiguration configuration, IAppLanguageSource? language) : IServiceProvider
     {
-        public object? GetService(Type serviceType) => serviceType == typeof(IConfiguration) ? configuration : null;
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(IConfiguration) ? configuration
+            : serviceType == typeof(IAppLanguageSource) ? language
+            : null;
+    }
+
+    private sealed class Language(string culture) : IAppLanguageSource
+    {
+        public string AppLanguage => culture;
     }
 }

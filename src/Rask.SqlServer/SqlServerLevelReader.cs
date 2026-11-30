@@ -3,8 +3,8 @@ using Microsoft.Data.SqlClient;
 namespace Rask.SqlServer;
 
 /// <summary>
-/// Reads the compatibility level off the server itself: the database's own when it exists, otherwise the one the
-/// server's version gives a new database.
+/// Reads the compatibility level off the server itself — the database's own when it exists, otherwise the one the
+/// server's version gives a new database — and, in the same query, the database's default collation.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,11 +27,12 @@ internal sealed class SqlServerLevelReader : ISqlServerLevelReader
     // "Cannot open database requested by the login": the server is up, the database is not there yet.
     private const int CannotOpenDatabase = 4060;
 
-    private const string DatabaseLevel = "SELECT CAST(compatibility_level AS int) FROM sys.databases WHERE name = DB_NAME();";
+    private const string DatabaseLevel =
+        "SELECT CAST(compatibility_level AS int), CAST(collation_name AS nvarchar(128)) FROM sys.databases WHERE name = DB_NAME();";
 
     private const string ServerMajorVersion = "SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS int);";
 
-    public int? Read(string connectionString)
+    public SqlServerDatabaseReading Read(string connectionString)
     {
         var probe = new SqlConnectionStringBuilder(connectionString) { Pooling = false };
 
@@ -43,17 +44,34 @@ internal sealed class SqlServerLevelReader : ISqlServerLevelReader
 
         try
         {
-            return Scalar(probe.ConnectionString, DatabaseLevel);
+            return Database(probe.ConnectionString);
         }
         catch (SqlException ex) when (ex.Number == CannotOpenDatabase)
         {
             probe.InitialCatalog = "master";
-            return FromMajorVersion(Scalar(probe.ConnectionString, ServerMajorVersion));
+            return new SqlServerDatabaseReading(FromMajorVersion(Scalar(probe.ConnectionString, ServerMajorVersion)), Collation: null);
         }
     }
 
     /// <summary>The level a new database gets on a server of <paramref name="majorVersion"/>, when Rask knows it.</summary>
     internal static int? FromMajorVersion(int? majorVersion) => majorVersion >= 13 ? majorVersion * 10 : null;
+
+    private static SqlServerDatabaseReading Database(string connectionString)
+    {
+        using var connection = new SqlConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseLevel;
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return new SqlServerDatabaseReading(Level: null, Collation: null);
+        }
+
+        int? level = reader.IsDBNull(0) ? null : reader.GetInt32(0);
+        var collation = reader.IsDBNull(1) ? null : reader.GetString(1);
+        return new SqlServerDatabaseReading(level, collation);
+    }
 
     private static int? Scalar(string connectionString, string query)
     {

@@ -20,7 +20,7 @@ public sealed partial class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, 
     public string? Body { get; private set; }
 
     /// <summary>The note's checklist, in the order its form lists the items (<see cref="Configure" />).</summary>
-    public HasMany<NoteItem> Items { get; } = new();
+    public HasMany<NoteItem> Items { get; } = [];
 
     /// <summary>The checklist keeps its order: each item's place is stored, and they load back in it.</summary>
     /// <param name="note">The note's builder.</param>

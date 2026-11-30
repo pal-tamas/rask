@@ -36,7 +36,7 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask192 = new(
         "RASK193",
         "A child list exposed by hand",
-        "'{0}.{1}' holds its '{2}' children by hand — declare 'public HasMany<{2}> {1} {{ get; }} = new();', which only "
+        "'{0}.{1}' holds its '{2}' children by hand — declare 'public HasMany<{2}> {1} {{ get; }} = [];', which only "
         + "'{0}' changes",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,

@@ -9,11 +9,8 @@ public sealed class SearchContext(DbContextOptions<SearchContext> options) : DbC
 {
     public DbSet<Driver> Drivers => Set<Driver>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-    }
 }
 
 // x.Loosely() on SQLite: case and accents aside, in no one language's order.
@@ -104,7 +101,7 @@ public sealed class SqliteSearchTextTests : IAsyncLifetime
     {
         await using var keeper = new SqliteConnection($"Data Source=rask-sqlite-loose-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
         await keeper.OpenAsync(Cancellation);
-        await using var context = new SearchContext(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(keeper.ConnectionString).Options);
+        await using var context = new SearchContext(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(keeper.ConnectionString, culture: "hu").Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         context.Drivers.AddRange(Named("Magyarország", "m-1"), Named("Ürbő", "u-1"), Named("Zsolt", "z-1"));
         await context.SaveChangesAsync(Cancellation);
@@ -119,5 +116,5 @@ public sealed class SqliteSearchTextTests : IAsyncLifetime
     private static Driver Named(string name, string code) => new() { Name = name, Code = code, Plate = code };
 
     private SearchContext Search() =>
-        new(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(_database.ConnectionString).Options);
+        new(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
 }

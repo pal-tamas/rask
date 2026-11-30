@@ -13,8 +13,8 @@ namespace Rask.SQLite;
 /// The per-connection pragmas (<c>foreign_keys</c>, <c>busy_timeout</c>, <c>synchronous</c>, …) do not
 /// persist, and EF Core pools connections, so they must run on <b>every</b> open — hence the
 /// <see cref="ConnectionOpened"/> / <see cref="ConnectionOpenedAsync"/> hook rather than a one-time setup.
-/// The collating sequences (<see cref="SqliteCollations"/>: the invariant <c>EF_DECIMAL</c>, and the text order a model
-/// names with <c>OrderTextBy</c>) are registered on the same opens by an interceptor of their own, which
+/// The collating sequences (<see cref="SqliteCollations"/>: the invariant <c>EF_DECIMAL</c>, and the text order of the
+/// app's language) are registered on the same opens by an interceptor of their own, which
 /// <c>UseRaskSqlite</c> and <c>UseRaskFullTextSearch</c> both add.
 /// </remarks>
 public sealed class RaskSqliteConnectionInterceptor : DbConnectionInterceptor

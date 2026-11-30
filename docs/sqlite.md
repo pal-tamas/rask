@@ -191,31 +191,38 @@ converting an existing table means rebuilding it. `rask new` therefore scaffolds
 `decimal` is unaffected: it is `TEXT` in SQLite, which STRICT allows, and it still orders through the
 [invariant collation](data-access.md#does-sqlite-support-decimal).
 
-## Text that compares as SQL Server does
+## Text in the app's language
 
-An app whose production database is SQL Server says how that database compares text once, in its `IRaskModel`:
-`c.OrderTextBy("Hungarian_100_CI_AS")` ([Data](data.md#app-wide-model-rules-one-iraskmodel)). On SQLite, through
-`UseRaskSqlite(...)`, the same model then compares text the way that collation does — so its tests can run on SQLite
-and mean what they would on the server:
+The app's culture decides how its text compares — `AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures`, a browser
+app's `UseCulture`; English when it names none ([Data](data.md#app-wide-model-rules-one-iraskmodel)). Through
+`UseRaskSqlite(...)` nothing more is said, and the database compares as the language does — case aside, accents kept
+apart, in its alphabet — so the app's tests on SQLite mean what they would on SQL Server or PostgreSQL:
 
-- every connection registers the collating sequence `RASK_TEXT` (`SqliteCollations.TextOrder`): the collation's
-  language (Hungarian → `hu-HU`) compared through .NET's `CompareInfo` with its sensitivities (`CI` → ignore case, `AS`
-  → keep accents, kana and width ignored unless `KS`/`WS` say otherwise; `BIN`/`BIN2` → ordinal);
+- every connection registers the collating sequence `RASK_TEXT` (`SqliteCollations.TextOrder`): the language compared
+  through .NET's `CompareInfo`, ignoring case, kana and width and never accents;
 - every text column of the model is created `COLLATE "RASK_TEXT"`, so `=`, `IN`, a unique index, `GROUP BY`,
-  `DISTINCT` and `ORDER BY` compare by it — `"csaba"` finds `Csaba`, and a unique index refuses `CSABA` beside it;
+  `DISTINCT` and a bare `ORDER BY` compare by it — `"csaba"` finds `Csaba`, a unique index refuses `CSABA` beside it,
+  and `OrderBy(d => d.Name)` puts `Cukor` before `Csaba` in Hungarian;
+- **a key is binary**: a primary, alternate or foreign key column of text is created `COLLATE "BINARY"`, so an id
+  compares byte for byte, as on every other database;
 - a collation does not reach a function, and EF Core writes `Contains` as `instr(…) > 0` and `StartsWith`/`EndsWith`
   as `LIKE` — which SQLite folds for ASCII alone. So the connection replaces `instr` and `like` with the culture's
   (SQLite lets an application redefine both): `Contains("árv")` finds `Árvíztűrő`, `EF.Functions.Like` keeps its
-  `%`, `_` and `ESCAPE`, and `IndexOf` still counts characters from 1 as SQLite does;
-- `x.Name.InTextOrder()` is written `COLLATE "RASK_TEXT"`. STRICT tables take the collation like any other.
+  `%`, `_` and `ESCAPE`, and `IndexOf` still counts characters from 1 as SQLite does. STRICT tables take the collation
+  like any other.
+
+**An existing database** gets the collations through its next migration (`dotnet ef migrations add`), which EF Core
+writes as a rebuild of each table — SQLite cannot change a column's collation in place, so it copies the rows into a
+new table and swaps it in. Back the file up first. A Guid id an older build wrote in upper case is not found by its id
+once keys are binary: lower the column once (`UPDATE "Bins" SET "Id" = lower("Id")`).
 
 What it costs. Each comparison is a managed callback, as `EF_DECIMAL`'s is, and a `LIKE` pattern cannot use an index
 (it could not under SQLite's own `LIKE` either). The collation's name is in the schema: a tool that opens the file
 without registering it — the `sqlite3` shell, a viewer — answers `no such collation sequence: RASK_TEXT` for those
 columns. Rask's own connections always register it — `UseRaskSqlite` on a server, and `UseRaskFullTextSearch()` on a
-browser app's plain `UseSqlite(BrowserSqlite.ConnectionString(…))`, so every Rask SQLite compares alike (the invariant
-decimal order and `end - start` come with it there too). A `UseSqlite` with neither leaves the columns as they are,
-and `InTextOrder()` orders by the column as it is.
+browser app's plain `UseSqlite(BrowserSqlite.ConnectionString(…))`, which reads the language the browser host started
+with, so every Rask SQLite compares alike (the invariant decimal order and `end - start` come with it there too). A
+`UseSqlite` with neither leaves the columns as they are.
 
 A search beside that order, [`x.Loosely()`](data.md#app-wide-model-rules-one-iraskmodel), compares case and accents
 aside under a second collation every Rask connection registers, `RASK_SEARCH` (the invariant culture, ignoring case,

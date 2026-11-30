@@ -14,9 +14,9 @@ public class ExpressionAccessorBenchmarks
     private readonly Model _model = new();
     private readonly int _index = 1;
 
-    private Expression<Func<string>> _simple = null!;
-    private Expression<Func<string>> _nested = null!;
-    private Expression<Func<string>> _listIndexer = null!;
+    private Expression<Func<string>> _simple;
+    private Expression<Func<string>> _nested;
+    private Expression<Func<string>> _listIndexer;
 
     [GlobalSetup]
     public void Setup()

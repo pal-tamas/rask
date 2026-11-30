@@ -11,9 +11,9 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class DataAttributesBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private Component _large = null!;
-    private Component _medium = null!;
-    private Component _small = null!;
+    private Component _large;
+    private Component _medium;
+    private Component _small;
 
     [GlobalSetup]
     public void Setup()

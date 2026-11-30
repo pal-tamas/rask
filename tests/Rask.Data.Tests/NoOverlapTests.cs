@@ -160,7 +160,7 @@ public sealed class NoOverlapTests
 
         public long EndsAt { get; set; }
 
-        public Span Period { get; set; } = null!;
+        public required Span Period { get; set; }
     }
 
     // Each test builds a one-off model; EF caches one per context type and options otherwise.

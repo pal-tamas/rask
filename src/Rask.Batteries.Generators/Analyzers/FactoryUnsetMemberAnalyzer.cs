@@ -10,7 +10,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK198 — a factory of an aggregate or an entity makes one and leaves a member unset that only it can set:
+///     RASK198 — a factory of an aggregate, an entity or a value-object class makes one and leaves a member unset that only it can set:
 ///     <c>public static Chip For(ChipCode code) =&gt; new() { Code = code };</c> beside
 ///     <c>public ChipValidity Valid { get; private set; }</c>.
 /// </summary>
@@ -56,22 +56,26 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.MethodDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            var holders = new Holders(start.Compilation);
+            start.RegisterSyntaxNodeAction(c => Analyze(c, holders), SyntaxKind.MethodDeclaration);
+        });
     }
 
-    private static void Analyze(SyntaxNodeAnalysisContext context)
+    private static void Analyze(SyntaxNodeAnalysisContext context, Holders holders)
     {
         var method = (MethodDeclarationSyntax)context.Node;
         if (!method.Modifiers.Any(SyntaxKind.StaticKeyword) ||
             context.SemanticModel.GetDeclaredSymbol(method, context.CancellationToken) is not { } factory ||
             factory.ContainingType is not { IsAbstract: false } type ||
             !SymbolEqualityComparer.Default.Equals(factory.ReturnType, type) ||
-            !FactorySetMembers.IsHolder(type))
+            !holders.Contains(type))
         {
             return;
         }
 
-        var members = FactorySetMembers.Unset(type, context.CancellationToken).Where(static p => !FactorySetMembers.IsNavigation(p)).ToList();
+        var members = FactorySetMembers.Unset(type, holders, context.CancellationToken).Where(static p => !FactorySetMembers.IsNavigation(p)).ToList();
         if (members.Count == 0 || Made(method, type, context.SemanticModel, context.CancellationToken) is not { } made)
         {
             return;

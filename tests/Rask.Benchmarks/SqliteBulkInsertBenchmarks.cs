@@ -32,9 +32,9 @@ namespace Rask.Benchmarks;
 [SimpleJob(RunStrategy.Monitoring, RuntimeMoniker.Net10_0, warmupCount: 1, iterationCount: 5, invocationCount: 1)]
 public class SqliteBulkInsertBenchmarks
 {
-    private string _dbPath = null!;
-    private string _connectionString = null!;
-    private BenchProduct[] _rows = null!;
+    private string _dbPath;
+    private string _connectionString;
+    private BenchProduct[] _rows;
 
     /// <summary>Row counts: a page of seed data, a realistic import, a big one.</summary>
     [Params(1_000, 10_000, 100_000)]

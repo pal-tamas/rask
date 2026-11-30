@@ -14,10 +14,10 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class LivePayloadUtf8Benchmarks
 {
-    private string _html = null!;
-    private string _largeHtml = null!;
-    private ArrayBufferWriter<byte> _largeWriter = null!;
-    private ArrayBufferWriter<byte> _pooledWriter = null!;
+    private string _html;
+    private string _largeHtml;
+    private ArrayBufferWriter<byte> _largeWriter;
+    private ArrayBufferWriter<byte> _pooledWriter;
 
     [GlobalSetup]
     public void Setup()

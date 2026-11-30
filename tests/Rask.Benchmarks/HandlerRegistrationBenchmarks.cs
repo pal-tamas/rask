@@ -18,8 +18,8 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class HandlerRegistrationBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private Action _action = null!;
-    private RegHost _host = null!;
+    private Action _action;
+    private RegHost _host;
 
     [GlobalSetup]
     public void GlobalSetup() => _action = () => { };

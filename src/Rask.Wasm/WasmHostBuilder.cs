@@ -297,6 +297,10 @@ public sealed class WasmHostBuilder
         BrowserConsoleLoggerProvider.AddIfNoneRegistered(Services);
         var provider = Services.BuildServiceProvider();
 
+        // The app's language, which its text is ordered in (RaskCulture.App); the visitor's is pinned as the process's
+        // default culture by WasmCultureSeeder, and in a one-language app they are the same.
+        RaskCulture.UseApp(provider.GetService<RaskCultureOptions>());
+
         // The render path looks for a culture only once some host has named one. The options exist only
         // now, so this is the first point it can be told — before the first render either path makes.
         if (provider.GetService<RaskCultureOptions>() is { SupportedCultures.Count: > 0 } cultures)

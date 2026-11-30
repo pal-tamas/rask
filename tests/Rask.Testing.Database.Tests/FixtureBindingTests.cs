@@ -10,7 +10,7 @@ public abstract class SeededDatabase(int companies) : IAsyncLifetime
 {
     public int Companies { get; } = companies;
 
-    public TestDatabase<PumpsContext> Database { get; private set; } = null!;
+    public TestDatabase<PumpsContext> Database { get; private set; }
 
     public async ValueTask InitializeAsync()
     {

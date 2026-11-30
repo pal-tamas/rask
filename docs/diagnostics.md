@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK199, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK133, RASK139–RASK150, RASK165, RASK170–RASK201, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -42,10 +42,13 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
-| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = new();`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
+| **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
+| **RASK194** | makes the class around a `partial` `BelongsTo` — and every type it is nested in — `partial` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public partial BelongsTo<Vehicle>? Vehicle { get; }`, the class made `partial` |
-| **RASK199** | deletes the `= null!` (or `= default!`) a member of an aggregate or an entity needs no more: `public ChipValidity Valid { get; private set; } = null!;` → `public ChipValidity Valid { get; private set; }` (Fix all supported) |
+| **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
+| **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -208,6 +211,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK197](#rask197) | Warning (Error under `<RaskStrict>`) | A unique index on a tenant's aggregate leaves the tenant out |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
+| [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
+| [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1708,7 +1713,7 @@ collections `HasMany<X>` does not hold: a child entity's own list, and a list of
 ```csharp
 public sealed class Order : Aggregate<Guid>
 {
-    public HasMany<OrderLine> Lines { get; } = new();              // ✓ the order's children: HasMany (RASK193)
+    public HasMany<OrderLine> Lines { get; } = [];                 // ✓ the order's children: HasMany (RASK193)
 }
 
 public sealed class OrderLine : Entity<Guid>
@@ -1740,7 +1745,7 @@ public sealed class OrderLine : Entity<Guid>
 EF Core maps this with no configuration: it finds the `_parts` backing field by naming convention and
 reads and writes the navigation through it, so `Include(l => l.Parts)` and parts added through `Fit` both
 round-trip. Keep the field named `_` plus the camel-cased property name. On an aggregate's children the same shape is
-RASK193's, and its fix declares `public HasMany<X> Xs { get; } = new();` instead.
+RASK193's, and its fix declares `public HasMany<X> Xs { get; } = [];` instead.
 
 ## RASK086
 
@@ -2010,7 +2015,7 @@ public sealed class Route
 {
     private Route() { }
 
-    public Label Label { get; private set; } = null!;
+    public Label Label { get; private set; }
     public string Carrier { get; private set; } = "";
 
     public static Route Of(Label label, string carrier) => new() { Label = label, Carrier = carrier };
@@ -3953,14 +3958,14 @@ b.Property(s => s.Price).HasColumnType("decimal(18, 9)");                     //
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Scale: 9); // ✓ the scale on every database
 
 db.Drivers.OrderBy(d => EF.Functions.Collate(d.Name, "Hungarian_100_CI_AS"));  // ℹ RASK177
-db.Drivers.OrderBy(d => d.Name.InTextOrder());                                 // ✓ in the order OrderTextBy names
+db.Drivers.OrderBy(d => d.Name);                                               // ✓ in the app's language, on every database
 
 await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = 'pump'"); // ℹ RASK177
 await using var turn = await Db.Lock("pump").For(30.Seconds);                  // ✓ held on every database
 ```
 
 **Fix:** the message names the neutral form. `EF.Functions.Like` → `Contains`/`StartsWith`/`EndsWith`;
-`EF.Functions.Collate` and `UseCollation` → `OrderTextBy(…)` once and `InTextOrder()` where a query sorts, and `x.Loosely()` where it searches case and accents aside;
+`EF.Functions.Collate` and `UseCollation` → nothing where a query sorts (a bare `OrderBy` is in the app's language), and `x.Loosely()` where it searches case and accents aside;
 `EF.Functions.DateDiff*` → `end - start`; `HasColumnType` → the value object's `Scale`/`MaxLength`, or `HasPrecision`
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
@@ -4047,19 +4052,24 @@ several), `Remove`, `RemoveAll`, `Clear` and every `Sync` — are public and thi
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
 aggregate, and `Parts.Add` handed over as a delegate. Children held in a local or returned from a method cannot be
-traced to their aggregate, so they are refused even inside it. Reading them — `Count`, an index, a `foreach`, LINQ, an
+traced to their aggregate, so they are refused even inside it. A collection expression with children in it that starts
+the property adds them too: `Parts { get; } = [SupplyPart.Spare()]` (or `Parts = [spare]` in a constructor) is the
+aggregate's own, and `new Supply { Parts = [part] }` through an `init` from another type is refused. One no property
+holds — an argument, a local, an expected value in a test — is no aggregate's children, and the empty `[]` changes
+nothing. Reading them — `Count`, an index, a `foreach`, LINQ, an
 `IReadOnlyList<T>` — is anyone's.
 
 ```csharp
 public sealed class Supply : Aggregate<SupplyId>
 {
-    public HasMany<SupplyPart> Parts { get; } = new();
+    public HasMany<SupplyPart> Parts { get; } = [];
     public void Take(SupplyPart part) => Parts.Add(part);   // ✓ the aggregate's own method
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
 supply.Parts.Sync(rows, r => r.Id, SupplyPart.For, …);       // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
+new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
 ```
 
@@ -4322,12 +4332,12 @@ public sealed class Rack : Aggregate<RackId>
 
 public sealed class Rack : Aggregate<RackId>
 {
-    public HasMany<Pistol> Pistols { get; } = new();         // ✓
+    public HasMany<Pistol> Pistols { get; } = [];            // ✓
     public void Hang(Pistol p) => Pistols.Add(p);
 }
 ```
 
-**Fix:** declare `public HasMany<X> Xs { get; } = new();` and change the children through it (**quick-fix available**:
+**Fix:** declare `public HasMany<X> Xs { get; } = [];` and change the children through it (**quick-fix available**:
 it removes the field, declares the property, and renames the field's uses in the aggregate to the property, an
 `AddRange` becoming `Add`; it is withheld where the list is used in a way `HasMany` has no member for — `Insert`, `Sort`,
 an index written, a `List<X>` parameter, `RemoveAll` given a method group — is assigned anew, or is a set (`HashSet<X>`,
@@ -4337,11 +4347,12 @@ order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure
 
 ## RASK194
 
-**A `BelongsTo` cannot be generated** · Error
+**A `BelongsTo` cannot be generated** · Error · quick-fix
 
 `public partial BelongsTo<Vehicle>? Vehicle { get; }` is completed by Rask with the stored `VehicleId` — of `Vehicle`'s key
 type, nullable exactly when the reference is — and mapped as a relationship that never cascades
-([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is generated, when:
+([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is generated,
+when:
 
 - the property is not `partial … { get; }` (a setter, a body, an initializer, or no `partial`), or is static;
 - the class, or a type it is nested in, is not `partial`, or the class is no entity;
@@ -4359,9 +4370,15 @@ public sealed partial class Fueling : Aggregate<FuelingId>
     public BelongsTo<Vehicle>? Vehicle { get; }            // ✗ RASK194: not partial
     public partial BelongsTo<Vehicle>? Vehicle { get; }    // ✓ VehicleId generated
 }
+
+public sealed class Shift : Aggregate<ShiftId>             // ✗ RASK194: 'Shift' is not partial
+{
+    public partial BelongsTo<Dealer>? Dealer { get; }
+}
 ```
 
-**Fix:** declare it as the message says.
+**Fix:** declare it as the message says (**quick-fix available** where the class is what stands in the way: it makes the
+class, and every type it is nested in, `partial`; Fix all does each class once).
 
 ## RASK195
 
@@ -4457,7 +4474,8 @@ an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` 
 
 **A factory leaves a member unset** · Warning (Error under `<RaskStrict>`)
 
-A non-nullable member of an aggregate or an entity with a `private` or `init` setter and no initializer has its value
+A non-nullable member of an aggregate, an entity or a value object that is a class (derived from `ValueObject`, or a
+plain class an entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
 from two places only: EF Core, when a row is loaded, and the type's factories, when one is made. Rask suppresses CS8618
 on it (**RASKSUP004**), so the compiler no longer asks — and this rule checks the second place instead: every static
 method of the type that answers the type and makes one with an object initializer (`new() { … }`, `new Chip { … }`)
@@ -4488,9 +4506,19 @@ looked at.
 
 **A member starts as `null!`** · Warning (Error under `<RaskStrict>`)
 
-`= null!` (or `= default!`) says a value is there when it is not. On a non-nullable member of an aggregate or an
-entity with a `private` or `init` setter it says nothing at all any more: EF Core fills it on a load, Rask suppresses
-CS8618 on it (RASKSUP004), and [RASK198](#rask198) checks every factory sets it.
+`= null!` (or `= default!`) on a property or a field says a value is there when it is not. Reported everywhere in
+the app's own code; generated code is not, nor a component's property, whose `= null!` declares an optional chain step.
+
+**On a Rask domain member it says nothing at all.** A non-nullable member of an aggregate, an entity or a value-object
+class with a `private` or `init` setter: EF Core fills it on a load, Rask suppresses CS8618 on it (**RASKSUP004**), and
+[RASK198](#rask198) checks every factory sets it. So is a property typed as one of Rask's value records on any class —
+a form over the model starts it empty and does not submit it unset ([forms-validation.md](forms-validation.md)), and
+`required` would break the form's `new()` while `?` would make the field optional.
+
+**Nor on a member that is set before anything reads it**: one every constructor sets in its own body, and one a test's
+or a benchmark's setup sets — xUnit's `IAsyncLifetime.InitializeAsync`, BenchmarkDotNet's `[GlobalSetup]` /
+`[IterationSetup]`, NUnit's `[SetUp]` / `[OneTimeSetUp]`, MSTest's `[TestInitialize]`. RASKSUP004 suppresses CS8618 on
+the setup's, and the fix deletes the `= null!` on all of them.
 
 ```csharp
 public sealed class Chip : Aggregate<ChipId>
@@ -4502,3 +4530,79 @@ public sealed class Chip : Aggregate<ChipId>
 > 'Valid' on 'Chip' needs no '= null!': EF Core loads it and every factory sets it (RASK198) — remove it
 
 **Fix:** delete it (**quick-fix available**, Fix all included): `public ChipValidity Valid { get; private set; }`.
+
+**Anywhere else nothing is suppressed**, and the lightbulb offers what is true instead:
+
+```csharp
+public sealed class ExportRow                          // ⚠ RASK199 on each member
+{
+    public string Plate { get; set; } = null!;
+    public string Company { get; init; } = null!;
+}
+
+public sealed record ExportRow(string Plate, string Company);   // ✓ Make it a positional record
+public required string Plate { get; init; }                     // ✓ Make it 'required'
+public string? Plate { get; set; }                              // ✓ Make it nullable
+```
+
+- **Make it a positional record** — offered for a plain holder of data (no base class, interface, attribute, method or
+  documentation comment; only public `get; set;`/`get; init;` auto-properties), and only when the whole solution can be
+  rewritten: every `new ExportRow { … }` (or `new() { … }`) sets every member and becomes `new ExportRow(p, c)`, no
+  member is written after the object is made, and the class is a type argument of nothing but a collection or a task
+  (`DbSet<X>`, `Get<X>()` or `Deserialize<X>()` may need its parameterless constructor). One class at a time.
+- **Make it 'required'** — where the setter is as visible as the type (`required` needs that); not offered for a
+  `private set` on a public type.
+- **Make it nullable** — always, for a member that may be read before it is set.
+- **An options class** (named `…Options`, built by the configuration binder through its parameterless constructor) is
+  told to take a real default: *Start it as ""* for a text, *Start it as []* for a list, an array or a set; any other
+  type is only reported.
+
+## RASK200
+
+**`InTextOrder()` is obsolete** · Warning · quick-fix
+
+The app's culture decides how its text orders and compares on every database
+([Data](data.md#app-wide-model-rules-one-iraskmodel)): every text column of SQLite and PostgreSQL is created in the
+language's collation, and on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY`. So `x.Name.InTextOrder()`
+says what a bare `OrderBy` says already. It is the compiler's own warning — `[Obsolete]` on the method carries the id —
+so it fires in every build, with no analyzer to load.
+
+```csharp
+db.Drivers.OrderBy(d => d.Name.InTextOrder());   // ⚠ RASK200
+db.Drivers.OrderBy(d => d.Name);                 // ✓ in the app's language, on every database
+```
+
+> A bare OrderBy(x => x.Name) is in the app's language's order on every database: take InTextOrder() out (its
+> quick-fix does).
+
+**Fix:** take the call out (**quick-fix available**, Fix all included — a solution's ~150 calls in one pass). Until
+then it still orders as it did, by the language's collation (`COLLATE Hungarian_100_CI_AS_SC` on SQL Server,
+`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). `c.OrderTextBy(…)`, which named that collation, is gone: name
+the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).
+
+## RASK201
+
+**A `HasMany` not declared with `= []`** · Info (Error under `<RaskStrict>`) · quick-fix
+
+An aggregate's children have one declaration — `public HasMany<Chip> Chips { get; } = [];`, plain C#
+([children](domain.md#children)) — and this reports the other ways of saying it: `= new()`, `= new HasMany<Chip>()`, and
+a `partial HasMany<Chip> Chips { get; }` with no other half (the partial form, which no generator completes, and which no
+longer compiles on its own). All of them are the same property over the same backing field, so EF Core maps them alike:
+the move is **no migration** and changes nothing that loads, tracks or saves the children. A `HasMany` with a setter, a
+body, a collection initializer (`new() { chip }`) or a collection expression with children in it is not reported.
+
+```csharp
+public sealed class Table : Aggregate<TableId>
+{
+    public HasMany<Chip> Chips { get; } = new();           // ℹ RASK201
+    public partial HasMany<Chip> Stacks { get; }           // ℹ RASK201
+}
+
+public sealed class Table : Aggregate<TableId>
+{
+    public HasMany<Chip> Chips { get; } = [];              // ✓ the one way
+}
+```
+
+**Fix:** declare it `{ get; } = [];` (**quick-fix available**: it writes `= []` in place of the initializer, or after
+`{ get; }` with `partial` taken off; **Fix all** does a document, a project or the solution).

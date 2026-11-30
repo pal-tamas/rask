@@ -16,8 +16,8 @@ namespace Rask.Benchmarks;
 public class AttributeDiffPayloadBenchmarks
 {
     private readonly ArrayBufferWriter<byte> _buffer = new(4096);
-    private List<EditOp> _burst = null!;
-    private List<EditOp> _small = null!;
+    private List<EditOp> _burst;
+    private List<EditOp> _small;
 
     [GlobalSetup]
     public void Setup()

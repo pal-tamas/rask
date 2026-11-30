@@ -19,8 +19,8 @@ public class LiveSessionSendBenchmarks
 {
     private static readonly byte[] OutOfBandFrame = """{"type":"toast","message":"saved"}"""u8.ToArray();
 
-    private ServiceProvider _services = null!;
-    private LiveSessionStore _store = null!;
+    private ServiceProvider _services;
+    private LiveSessionStore _store;
     private SessionHarness.SessionHandle _handle;
 
     [GlobalSetup]

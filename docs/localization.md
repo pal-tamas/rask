@@ -345,19 +345,37 @@ unspecified `DateTime` is a wall-clock time already and is written as it is.
 > An app with a `Format` class of its own keeps working while its namespace encloses the page; where it is imported
 > with a `using` beside `Rask`, the two are ambiguous (CS0104) — delete the app's, or name it.
 
-**Text in the language's order.** An ordinal sort puts every accented letter after `Z`. `TextOrder` orders a list in
-memory as the language does — Hungarian puts `Á` with `A`, `Cs` after `Cu` and `Ö` after every `O`, whatever the case:
+**Text in the language's order.** The app's culture alone decides how its text is ordered and compared — the one
+`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture` names first (`DefaultCulture`, else
+the first language), and **English** when the app names none. There is nothing to say anywhere else:
 
 ```csharp
-var names = drivers.Select(d => d.Name).Order(TextOrder.Current);   // the visitor's language
-var rows  = rows.OrderBy(r => r.Name, TextOrder.In("hu"));          // a named one
+var page = await Driver.OrderBy(d => d.Name).ToListAsync();   // in the database, in Hungarian
+var rows = drivers.OrderBy(d => d.Name).ToList();             // in memory, in Hungarian too
 ```
 
-A query orders in the database's order instead: the model names the collation once — `c.OrderTextBy("Hungarian_100_CI_AS")`
-in its `IRaskModel` — and a query asks for it with `OrderBy(d => d.Name.InTextOrder())`. On SQL Server only that
-`ORDER BY` changes; on SQLite the columns compare by the same collation, case-insensitively, so a test there behaves as
-the server does, and on PostgreSQL 18+ through `UseRaskPostgres` too (see
-[Data](data.md#app-wide-model-rules-one-iraskmodel)).
+It is case aside, accents kept apart, in the language's alphabet: Hungarian puts `Á` with `A` (after it on a tie), `Cs`
+after every `Cu`, `Dzs` after `Dz`, `Gy`, `Ly`, `Ny`, `Sz`, `Ty` and `Zs` after their first letter, `Ö`/`Ő` after
+every `O`, and a doubled letter as two (`kassza` after `kasza`) — where an ordinal sort puts every accented letter
+after `Z`. **In the database** every text column of SQLite and PostgreSQL is created in the language's collation, and
+on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY` of a database made before (see
+[Data](data.md#app-wide-model-rules-one-iraskmodel) for each database, and what SQL Server's equality keeps). **In
+memory** a bare `OrderBy` reads the current culture, and Rask makes the app's culture the process's default as the
+host starts (`CultureInfo.DefaultThreadCurrentCulture`/`UICulture`; on the server the formatting one is the language's
+country, `hu-HU`), so a job, a handler and a page order alike. `RaskCulture.App` is that culture.
+
+A render is still in the reader's culture: in a one-language app it is the app's, and in an app of several languages
+the page writes dates and numbers in the visitor's while the database orders in the app's. `TextOrder` names an order
+on purpose — a picker's rows (`Ui.Select`, `Ui.Autocomplete`) are in `TextOrder.App`, as the database's are:
+
+```csharp
+var names = drivers.Select(d => d.Name).Order(TextOrder.App);       // the app's language, said out loud
+var mine  = drivers.Select(d => d.Name).Order(TextOrder.Current);   // the visitor's language
+var rows  = rows.OrderBy(r => r.Name, TextOrder.In("de"));          // another one
+```
+
+A language Rask cannot order alike on SQL Server, PostgreSQL and SQLite (one SQL Server has no `_100_` collation of,
+such as Japanese) is refused as the database is configured, naming the languages it can.
 
 ## What stays culture-neutral, on purpose
 

@@ -17,8 +17,8 @@ public class SqliteLogSearchBenchmarks
 {
     private const string Needle = "ORD-7F3A91";
 
-    private string _indexed = null!;
-    private string _plain = null!;
+    private string _indexed;
+    private string _plain;
     private int _next;
 
     [Params(100_000, 500_000)]

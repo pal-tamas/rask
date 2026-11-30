@@ -13,7 +13,7 @@ public static class SearchTextExtensions
     ///     <para>
     ///         <c>Contains</c>, <c>StartsWith</c>, <c>EndsWith</c>, <c>==</c> and <c>OrderBy</c> on it ignore case, accents,
     ///         kana and width — the comparison is no one language's, so <c>"c"</c> is found in <c>Csaba</c> even where the
-    ///         app's own order (<c>OrderTextBy("Hungarian_100_CI_AS")</c>) counts <c>cs</c> as one letter. Only the query
+    ///         app's own order (its language's — Hungarian's) counts <c>cs</c> as one letter. Only the query
     ///         it is written in changes; the column, its collation and every other comparison on it stay as they are.
     ///     </para>
     ///     <para>

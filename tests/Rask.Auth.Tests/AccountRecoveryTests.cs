@@ -331,7 +331,7 @@ public sealed class AccountRecoveryTests
         public string EnvironmentName { get; set; } = name;
         public string ApplicationName { get; set; } = "Rask.Auth.Tests";
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 
     [Fact]

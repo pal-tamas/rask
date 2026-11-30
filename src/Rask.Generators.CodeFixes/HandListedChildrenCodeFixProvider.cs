@@ -15,9 +15,9 @@ namespace Rask.Generators.CodeFixes;
 
 // Quick-fix for RASK193 (a child list exposed by hand). Rewrites the aggregate's children into one HasMany of them: a
 // private List of Pistol named _pistols with a read-only view named Pistols becomes one HasMany property named
-// Pistols, initialized empty, the field goes, and every use of the field in the aggregate names the property instead
-// (AddRange is called as Add). A public List, ICollection, IList or other mutable collection property becomes the
-// same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
+// Pistols — `public HasMany<Pistol> Pistols { get; } = [];` — the field goes, and every use of the field in the
+// aggregate names the property instead (AddRange is called as Add). A public List, ICollection, IList or other mutable
+// collection property becomes the same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
 //
 // Withheld when the edit could not keep the meaning mechanically:
 // - the list is used in a way HasMany has no member for — Insert, Sort, an index written, a List<X> parameter,
@@ -226,9 +226,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
                         .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken))))
                 .NormalizeWhitespace()
                 .WithTrailingTrivia(SyntaxFactory.Space))
-            .WithInitializer(SyntaxFactory.EqualsValueClause(
-                SyntaxFactory.Token(SyntaxKind.EqualsToken).WithTrailingTrivia(SyntaxFactory.Space),
-                SyntaxFactory.ImplicitObjectCreationExpression()))
+            .WithInitializer(HasManyInitializer.Empty)
             .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken))
             .WithLeadingTrivia(node.GetLeadingTrivia())
             .WithTrailingTrivia(node.GetTrailingTrivia());

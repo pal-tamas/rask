@@ -69,6 +69,32 @@ internal static class CodeFixHarness
         return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
     }
 
+    // Applies the fix for a diagnostic the COMPILER reports — an [Obsolete] carrying a RASK id (RASK200) is one.
+    public static async Task<string> ApplyCompilerFixAsync(
+        CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
+    {
+        var document = CreateDocument(source, extraAssemblies);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        return await ApplyAsync(provider, document, FirstOf(compilation.GetDiagnostics(), diagnosticId));
+    }
+
+    // Fix All over the document for every `diagnosticId` the compiler reports, through the provider's FixAllProvider.
+    public static async Task<string> ApplyCompilerFixAllAsync(
+        CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
+    {
+        var document = CreateDocument(source, extraAssemblies);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        var diagnostics = compilation.GetDiagnostics().Where(d => d.Id == diagnosticId).ToImmutableArray();
+        var first = (await CollectActionsAsync(provider, document, FirstOf(diagnostics, diagnosticId)))[0];
+        var context = new FixAllContext(
+            document, provider, FixAllScope.Document, first.EquivalenceKey, [diagnosticId],
+            new FixedDiagnostics(diagnostics), CancellationToken.None);
+
+        var action = await provider.GetFixAllProvider()!.GetFixAsync(context);
+        var applied = (await action!.GetOperationsAsync(CancellationToken.None)).OfType<ApplyChangesOperation>().Single();
+        return (await applied.ChangedSolution.GetDocument(document.Id)!.GetTextAsync()).ToString();
+    }
+
     private sealed class FixedDiagnostics(ImmutableArray<Diagnostic> diagnostics) : FixAllContext.DiagnosticProvider
     {
         public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken) =>
@@ -112,9 +138,10 @@ internal static class CodeFixHarness
     // True when the provider offers a fix for a generator diagnostic — lets a test assert that a fix is
     // deliberately withheld (e.g. the RASK001 fix is suppressed for a DI-constructor component).
     public static async Task<bool> IsGeneratorFixOfferedAsync(
-        IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source)
+        IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source,
+        params string[] extraAssemblies)
     {
-        var (document, diagnostic) = await GeneratorDiagnosticAsync(generator, diagnosticId, source);
+        var (document, diagnostic) = await GeneratorDiagnosticAsync(generator, diagnosticId, source, extraAssemblies);
         return (await CollectActionsAsync(provider, document, diagnostic)).Count > 0;
     }
 

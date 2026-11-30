@@ -51,8 +51,8 @@ public class AssetLoadingBenchmarks
         typeof(AssetRow016), typeof(AssetRow017), typeof(AssetRow018), typeof(AssetRow019)
     ];
 
-    private string[] _cssHashes = null!;
-    private string[] _jsHashes = null!;
+    private string[] _cssHashes;
+    private string[] _jsHashes;
 
     [GlobalSetup]
     public void Setup()
