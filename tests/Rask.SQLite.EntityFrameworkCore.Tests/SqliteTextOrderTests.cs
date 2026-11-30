@@ -64,12 +64,22 @@ public sealed class Worn
     public string BadgeId { get; set; } = "";
 }
 
+/// <summary>A row of a tenant keyed by text: its tenant column, which Rask's tenant reference refers to that key by.</summary>
+public sealed class Lap
+{
+    public int Id { get; set; }
+
+    public string? TenantId { get; set; }
+}
+
 /// <summary>Text keys and a foreign key to one.</summary>
 public sealed class BadgeContext(DbContextOptions<BadgeContext> options) : DbContext(options)
 {
     public DbSet<Badge> Badges => Set<Badge>();
 
     public DbSet<Worn> Worn => Set<Worn>();
+
+    public DbSet<Lap> Laps => Set<Lap>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Worn>().HasOne<Badge>().WithMany().HasForeignKey(w => w.BadgeId);
@@ -123,6 +133,17 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
         Assert.Contains("\"Id\" TEXT COLLATE \"BINARY\" NOT NULL", script, StringComparison.Ordinal);
         Assert.Contains("\"BadgeId\" TEXT COLLATE \"BINARY\" NOT NULL", script, StringComparison.Ordinal);
         Assert.Contains("\"Label\" TEXT COLLATE \"RASK_TEXT\" NOT NULL", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_tenant_column_is_binary_like_the_key_it_refers_to()
+    {
+        using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
+            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("\"TenantId\" TEXT COLLATE \"BINARY\" NULL", script, StringComparison.Ordinal);
     }
 
     [Fact]
