@@ -123,7 +123,6 @@ Rask.RaskAppOptions.RunBeforeDatabaseOpens.get -> System.Func<System.IServicePro
 Rask.RaskAppOptions.RunBeforeDatabaseOpens.set -> void
 Rask.RaskAppOptions.Snapshots.get -> Rask.Settings<Rask.SQLite.Snapshots.SqliteSnapshotOptions!>!
 Rask.RaskAppOptions.Storage.get -> Rask.Settings<Rask.Storage.StorageOptions!>!
-Rask.RaskAppOptions.Validation.get -> Rask.Battery!
 Rask.RaskDatabaseDbContextOptionsExtensions
 override Rask.RaskAppDbContext.OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
 override Rask.RaskAppDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void

@@ -233,6 +233,7 @@ public sealed class RaskBatteryTests
     [Theory]
     [InlineData("Cqrs")]
     [InlineData("Ops")]
+    [InlineData("Validation")]
     public void A_battery_with_nothing_to_configure_is_no_option_at_all(string battery)
     {
         var property = typeof(RaskAppOptions).GetProperty(battery);

@@ -376,6 +376,11 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (validation): Validation is always on in a RaskApp — `RaskAppOptions.Validation` and
+  `c.Validation.Off()` are gone.** The attribute pass and the discovered `AbstractValidator<T>` run on forms, dispatched
+  requests and endpoints; a form opts out with `Form.Model(m).AutoValidate(false)`, dispatch with
+  `Rask:Cqrs:ValidateRequests=false`, and `RaskApp` no longer writes `RaskValidation.AutoValidate`. **Migration:** delete
+  any `c.Validation.Off()` line; set `RaskValidation.AutoValidate = false` in `Program.cs` if every form should skip the pass.
 - **BREAKING (cqrs): The mediator is always on in a RaskApp — `RaskAppOptions.Cqrs` and `c.Cqrs.Off()` are gone.** The
   dispatcher, the query cache and (under `Serve()`) remote dispatch are always wired; `Rask:Cqrs` still configures them.
   The WebAssembly host's `host.Configure(c => c.Cqrs.Off())` is unchanged. **Migration:** delete any `c.Cqrs.Off()` line in

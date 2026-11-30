@@ -412,10 +412,7 @@ public sealed partial class RaskApp
         {
             var group = app.MapGroup(string.Empty);
 
-            if (_options.Validation.Enabled)
-            {
-                group.RequireRaskValidation();
-            }
+            group.RequireRaskValidation();
 
             foreach (var map in _endpoints)
             {

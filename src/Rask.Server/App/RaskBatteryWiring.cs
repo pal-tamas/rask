@@ -95,7 +95,7 @@ internal static class RaskBatteryWiring
         var services = builder.Services;
 
         var provider = ApplyConfiguration(builder, options);
-        WireMediator(services, options);
+        WireMediator(services);
 
         // The mediator is always on, so whether there is a database is the Data battery's alone.
         var data = options.Data.Enabled;
@@ -176,32 +176,15 @@ internal static class RaskBatteryWiring
         return provider;
     }
 
-    private static void WireMediator(IServiceCollection services, RaskAppOptions options)
+    private static void WireMediator(IServiceCollection services)
     {
         // The mediator, and the query cache that rides with it. A dispatcher without a cache means every
         // render refetches, which is the first thing anyone building over IDispatcher needs solved.
-        // Validation is a property of the RENDER as much as of dispatch, so the switch is set before
-        // anything else is wired: RaskValidation.AutoValidate is what a Form reads, and it is static
-        // because a form has no options object to consult and exists on both hosts.
-        RaskValidation.AutoValidate = options.Validation.Enabled;
-
-        // With validation off there are no validators to run, so code turns the behavior off. With it on, the
-        // behavior's default is on and Rask:Cqrs:ValidateRequests still decides: a callback that always
-        // assigned would be code, and code beats configuration, so the setting would be silently dropped.
-        if (options.Validation.Enabled)
-        {
-            services.AddRaskCqrs();
-        }
-        else
-        {
-            services.AddRaskCqrs(o => o.ValidateRequests = false);
-        }
+        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
+        // single form opts out with Form.Model(m).AutoValidate(false).
+        services.AddRaskCqrs();
         services.AddRaskQuery();
-
-        if (options.Validation.Enabled)
-        {
-            services.AddRaskRequestValidation();
-        }
+        services.AddRaskRequestValidation();
     }
 
     // The session scope, the principal source and what a save tells the session — shared with a host wired by
@@ -253,12 +236,8 @@ internal static class RaskBatteryWiring
         // Validator.TryValidateObject are both synchronous, so the discovered AbstractValidator<T> — and
         // above all a MustAsync rule inside it — has nowhere to run on a controller action or a minimal
         // API. Registered off the validation battery rather than the API one: a minimal API is an
-        // endpoint whether or not this app maps controllers, and "validation is on" has to mean the same
-        // thing at every seam.
-        if (options.Validation.Enabled)
-        {
-            services.AddRaskApiValidation();
-        }
+        // endpoint whether or not this app maps controllers, and validation has to mean the same thing at every seam.
+        services.AddRaskApiValidation();
     }
 
     private static void WireBackups(WebApplicationBuilder builder, RaskAppOptions options, RaskDatabaseProvider provider)

@@ -65,17 +65,6 @@ public sealed class RaskAppOptions
     public Settings<AuthOptions> Auth { get; } = new();
 
     /// <summary>
-    ///     Validation, in forms and on dispatched requests: a model's
-    ///     <c>System.ComponentModel.DataAnnotations</c> attributes and any
-    ///     <c>AbstractValidator&lt;T&gt;</c> you wrote, both applied with nothing declared.
-    ///     <para>
-    ///         Turning it off stops both. A single form opts out on its own with
-    ///         <c>Form.Model(m).AutoValidate(false)</c>.
-    ///     </para>
-    /// </summary>
-    public Battery Validation { get; } = new();
-
-    /// <summary>
     /// Durable background jobs on the app's own database. Always on while <see cref="Data"/> is — every <c>b.Prune(…)</c>,
     /// Rask's own retention among them, is a recurring job — and configured here: <c>c.Jobs.Run&lt;T&gt;()</c>,
     /// <c>c.Jobs.Configure(o =&gt; …)</c>.

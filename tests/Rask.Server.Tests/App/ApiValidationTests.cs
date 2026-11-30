@@ -341,35 +341,4 @@ public sealed class ApiValidationTests
             await app.StopAsync(TestContext.Current.CancellationToken);
         }
     }
-
-    // ---- the off switch -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Turning_validation_off_turns_the_discovered_validator_off_on_both_seams()
-    {
-        var app = await StartAsync(host => host.Configure(c => c.Validation.Off()));
-        var before = OrderRules.Runs;
-
-        try
-        {
-            var body = $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""";
-
-            var controller = await PostAsync(app, "/api/orders", body);
-
-            Assert.Equal(HttpStatusCode.OK, controller.StatusCode);
-
-            var minimal = await PostAsync(app, "/api/minimal-orders", body);
-
-            Assert.Equal(HttpStatusCode.OK, minimal.StatusCode);
-            Assert.Equal(before, OrderRules.Runs);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-
-            // Process-wide, so it is put back rather than left for whatever runs next. RaskApp.Build sets
-            // it, which is why every test in this assembly is serialised (AssemblyInfo.cs).
-            RaskValidation.AutoValidate = true;
-        }
-    }
 }

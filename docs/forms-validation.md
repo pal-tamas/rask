@@ -970,7 +970,6 @@ inline and wants only those says so once:
 
 ```csharp
 RaskValidation.AutoValidate = false;          // every form, on any host
-app.Configure(c => c.Validation.Off());       // the same switch, from a RaskApp
 Form.Model(_model).AutoValidate(false)[ … ]   // this form only
 ```
 
