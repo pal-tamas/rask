@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Rask.Background;
 using Rask.Data;
 using Rask.Mailing;
 using Rask.Tests.Shared;
@@ -93,6 +94,7 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddRaskAuth();
+        modelBuilder.AddRaskJobs(); // what runs Session's prune, when a test registers the queue
 
         // Last, as in a scaffolded app: the soft-delete filter that hides an ended session, the concurrency token.
         modelBuilder.ApplyRaskConventions();

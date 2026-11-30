@@ -215,10 +215,8 @@ public static class RaskAuthServiceCollectionExtensions
 
         // A PasswordHash an app's own aggregate makes outside any work (a seeder) hashes as the sign-in does.
         services.AddHostedService<PasswordHashingAtStart>();
-        // The poll is Rask's bookkeeping, not the application's query log, so it runs on a context
-        // whose SQL logs at Debug — see HousekeepingContextFactory. Deduplicates on repeat, as
-        // AddHostedService does.
-        services.AddHousekeepingService<SessionSweep<TContext>, TContext>();
+
+        // Ended and expired sessions are pruned by Session's own b.Prune(…) (Prune:Session), which Rask.Jobs runs.
     }
 
     private static void AddCookieScheme(IServiceCollection services)

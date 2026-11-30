@@ -53,6 +53,8 @@
     <!-- The user is an aggregate (Authenticatable : Aggregate<Guid>) and so is a Session. Rask.Data carries no Rask.Core,
          so this keeps the package runnable on hosts that render nothing. -->
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its ended sessions are a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
 
     <!-- The confirmation and reset links go out through the app's own mail queue. A REAL package
          dependency: Rask.Mail is its own package rather than something a host re-packs.

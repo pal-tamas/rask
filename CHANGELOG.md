@@ -364,6 +364,10 @@ them until tagged releases begin.
   before now) every 5 minutes as before, now 1000 per statement and transaction rather than one unbounded `DELETE`
   holding SQLite's write lock. Rask.Cache depends on Rask.Jobs; a hand-wired host prunes its cache only with
   `AddRaskJobs<TContext>()`. **Migration:** `Rask:Cache:SweepInterval` → `Rask:Jobs:Prune:CacheEntry:Every`.
+- **Auth: an ended or expired session is pruned by `Session`'s own `b.Prune(…)`.** The hourly `SessionSweep` becomes
+  the `Prune:Session` recurring job: the same rows (soft-deleted or expired more than a day ago), every hour, now 1000
+  per statement and transaction instead of one unbounded `DELETE`; `Rask:Jobs:Prune:Session:Keep` moves the day's grace.
+  It no longer runs at each host start — only hourly. Rask.Auth.Api depends on Rask.Jobs.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
