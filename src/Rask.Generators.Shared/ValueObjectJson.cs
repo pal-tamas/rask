@@ -28,7 +28,7 @@ internal static class ValueObjectJson
     public static BareJson? Of(INamedTypeSymbol type)
     {
         if (AggregateShape.IsPassword(type) || DeclaresOwnConverter(type) || Held(type) is not ({ } held, { } parameter) ||
-            IsNullable(held.Type) || IsNullable(parameter.Type))
+            NullableShape.IsNullable(held.Type) || NullableShape.IsNullable(parameter.Type))
         {
             return null;
         }
@@ -100,8 +100,4 @@ internal static class ValueObjectJson
             !(a.ConstructorArguments.Length == 1 &&
               a.ConstructorArguments[0].Value is INamedTypeSymbol { Name: ConverterName } converter &&
               SymbolEqualityComparer.Default.Equals(converter.ContainingType, type)));
-
-    private static bool IsNullable(ITypeSymbol type) =>
-        type.NullableAnnotation == NullableAnnotation.Annotated ||
-        type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
 }
