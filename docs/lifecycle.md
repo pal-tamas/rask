@@ -668,12 +668,12 @@ lifecycle hook. Have the producer — a singleton, a hosted service, a timer, a 
 // Anywhere: a BackgroundService, a job, a handler — any thread.
 await Dispatcher.Publish(new PumpStatusChanged(pumpId));
 
-// The page: a component that implements IEventHandler<T>.
-public sealed partial class PumpsPage : Component, IEventHandler<PumpStatusChanged>
+// The page: a component with an On(E e).
+public sealed partial class PumpsPage : Component
 {
     private List<Pump> _pumps = [];
 
-    public async Task Handle(PumpStatusChanged e) => _pumps = await Pump.Where(p => p.Active).ToList();
+    async Task On(PumpStatusChanged e) => _pumps = await Pump.Where(p => p.Active).ToList();
 
     protected override Component? Render() => …;
 }
@@ -684,15 +684,15 @@ across navigations (and, on the Server, across every session), and no first rend
 
 ### A page that handles an event
 
-A component that implements `IEventHandler<T>` is the page's listener. **A service handler runs once per event; a
-component handler runs once per open page** that has that component mounted — each in its own page's session:
+A component's instance `On(E e)` (returning `void` or `Task`) is the page's listener. **A static `On` runs once per
+event; a component's runs once per open page** that has that component mounted — each in its own page's session:
 
 - **After what the page is doing, never beside it.** It is queued behind the page's own events, under the session's
   lock, like a click: a click in flight finishes first, and the handlers of one page run in the order the events were
   published.
 - **As that page's user, with the event's own services.** It gets a fresh scope, as every event does
   ([above](#each-event-gets-its-own-scoped-services)): the session's current user and tenant, a `DbContext` of its own.
-- **Drawn once.** The page renders once when `Handle` returns; no `StateHasChanged()` to call.
+- **Drawn once.** The page renders once when `On` returns; no `StateHasChanged()` to call.
 - **Never dropped.** A page between two connections handles it and is sent the result when it reconnects.
 - **Only while mounted.** A component that has left the page hears nothing more; there is nothing to unsubscribe.
 - **A fault stays on its page.** One that throws is logged and shown as the handler-fault toast, as a click's would be;

@@ -99,12 +99,20 @@ internal sealed class LocalDispatcher : IDispatcher
         // Durable first, so an in-memory handler that throws cannot cost the ones that must not be lost. Stored with
         // the caller's own token, not the scope's: a page closing must not drop what was promised to run later.
         var durable = CqrsRegistry.DurableHandlersOf(type);
-        var runDurableHere = durable.Count > 0 && !DurableEvents.Take(e) && !await Stored(e, durable, cancellationToken).ConfigureAwait(false);
+        // A test's Events.Deliver() runs them here and now, whatever the outbox stored.
+        var stored = durable.Count > 0 && DurableEvents.Take(e);
+        var runDurableHere = durable.Count > 0 &&
+                             (Events.Inline.Value || (!stored && !await Stored(e, durable, cancellationToken).ConfigureAwait(false)));
 
         // An event with no handlers has no generated invoker, and reaches only its subscribers.
         if (CqrsRegistry.GetEventInvoker(type) is { } invoker)
         {
             await invoker(provider, e, token).ConfigureAwait(false);
+        }
+
+        foreach (var immediate in CqrsRegistry.ImmediateHandlersOf(type))
+        {
+            await immediate(provider, e, token).ConfigureAwait(false);
         }
 
         if (runDurableHere)

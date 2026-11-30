@@ -92,10 +92,12 @@ public sealed class OutboxFake : IDisposable
     /// <summary>Records what <see cref="Hold" /> kept back: the save that raised it committed.</summary>
     internal void Keep(Held held)
     {
+        // Committed, so a lifecycle event made before its aggregate was keyed has its key now.
+        var keyed = LifecycleEvents.Keyed(held.Event);
         lock (_gate)
         {
-            _stored.Add(held.Event);
-            _pending.AddRange(held.Runs);
+            _stored.Add(keyed);
+            _pending.AddRange(held.Runs.Select(run => run with { Event = keyed }));
         }
     }
 

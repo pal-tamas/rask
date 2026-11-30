@@ -82,7 +82,7 @@ internal static class BulkPrune
 
     /// <summary>
     ///     Why a <c>DELETE</c> statement cannot prune <paramref name="type" />, or <see langword="null" /> when it can: a rule
-    ///     Rask asks of each row in C# — its <c>DeletionRules()</c>, an <c>OnDelete()</c> that raises events, a <c>LockedBy</c>
+    ///     Rask asks of each row in C# — its <c>DeletionRules()</c>, a handler of its <c>XDeleted</c>, a <c>LockedBy</c>
     ///     on it or on a child a cascade deletes — which one statement would skip.
     /// </summary>
     internal static string? WhyNot(IEntityType type)
@@ -95,9 +95,9 @@ internal static class BulkPrune
                 return $"{named} overrides DeletionRules()";
             }
 
-            if (DeleteHooks.Of(held.ClrType) is not null)
+            if (LifecycleEvents.Of(held.ClrType)?.Deleted is { } deleted && Cqrs.CqrsRegistry.IsHandled(deleted))
             {
-                return $"{named} declares OnDelete()";
+                return $"{named}'s delete is heard (On({deleted.Name}))";
             }
 
             if (!ParentLocks.Of(held.ClrType).IsEmpty)

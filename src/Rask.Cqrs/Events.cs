@@ -37,6 +37,27 @@ public static class Events
     /// </remarks>
     public static EventsFake Fake() => new();
 
+    /// <summary>
+    ///     Whether a fake of this flow is recording: a save raises every lifecycle event then, heard or not, so a test can
+    ///     assert it. Read by Rask.Data.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static bool Recording => Volatile.Read(ref _open) > 0 && Faked.Value is not null;
+
+    /// <summary>Whether this flow delivers durable handlers here and now (<see cref="EventsFake.Deliver" />).</summary>
+    internal static readonly AsyncLocal<bool> Inline = new();
+
+    /// <summary>
+    ///     Delivers every event the test's open fake recorded — to its durable handlers too, here and now:
+    ///     <c>await Events.Deliver();</c> after the save whose handlers the test is about.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the handlers.</param>
+    /// <exception cref="InvalidOperationException">No <c>Events.Fake()</c> is open in this test.</exception>
+    public static Task Deliver(CancellationToken cancellationToken = default) =>
+        (Faked.Value ?? throw new InvalidOperationException(
+            "Events.Deliver() delivers what Events.Fake() recorded: open one first — using var events = Events.Fake();"))
+        .Deliver(cancellationToken);
+
     internal static void Opened() => Interlocked.Increment(ref _open);
 
     internal static void Closed() => Interlocked.Decrement(ref _open);

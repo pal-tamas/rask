@@ -519,18 +519,24 @@ using var events = Events.Fake();
 
 await Dispatcher.Send(new ChangeDriverChips(driver.Id, chips));
 
-events.Published<DriverChipsChanged>().Once();
-events.Published<DriverChipsChanged>().Where(e => e.DriverId == driver.Id).Once();
-events.Published<DriverRetired>().None();
-var changed = events.Published<DriverChipsChanged>().Only();   // the event itself; .All for every one
+events.Raised<DriverChipsChanged>().Once();
+events.Raised<DriverChipsChanged>().Where(e => e.DriverId == driver.Id).Once();
+events.Raised<DriverUpdated>().Where(e => e.Changed.Has(d => d.Chips)).Once();   // a lifecycle event
+events.Raised<DriverRetired>().None();
+var changed = events.Raised<DriverChipsChanged>().Only();   // the event itself; .All for every one
+
+await Events.Deliver();   // now run their handlers — the durable ones too, here
 ```
 
 It records every event handed to `Dispatcher.Publish` or an injected `IDispatcher` in the test's own flow —
 and so the domain events an aggregate raises, which its save publishes once the change commits (with
 `AddRaskCqrs()` registered, as a `RaskApp` has it). As with `Jobs.Fake()`, **nothing hears a recorded event**:
 no handler, no subscription, no open page. `await events.Run()` publishes every recorded event for real, and
-what its handlers publish in turn. A durable handler the outbox stored in the save's transaction stays the
-outbox's to run (`Outbox.Fake()`). `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
+what its handlers publish in turn; a durable handler the outbox stored in the save's transaction stays the
+outbox's to run (`Outbox.Fake()`). **`await Events.Deliver()`** runs every recorded event's handlers, its durable ones
+included, inline — the way to test what a save sets off, end to end. While a fake is open every
+[lifecycle event](domain.md#domain-events) a save makes is recorded, whether or not anything handles it.
+`Published<T>()` is the older name of `Raised<T>()`. `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
 published instead.
 
 ### A real database server, in CI

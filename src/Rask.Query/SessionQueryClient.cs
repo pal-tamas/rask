@@ -23,6 +23,9 @@ internal sealed class SessionQueryClient : IQueryClient
     // Order has to invalidate typeof(GetOrders). One listener for the whole session serves both.
     private readonly Dictionary<string, HashSet<Type>> _live = new(StringComparer.Ordinal);
     private CancellationTokenSource? _listening;
+
+    // What this session watches process-wide, let go with the session.
+    private readonly List<IDisposable> _watches = [];
     private DateTimeOffset _listeningSince;
 
     // The session's own lifetime, cancelled by Stop: a fetch or a poll still running when the session ends is work
@@ -84,10 +87,18 @@ internal sealed class SessionQueryClient : IQueryClient
         }
 
         CancellationTokenSource? listening;
+        IDisposable[] watches;
         lock (_gate)
         {
             listening = _listening;
             _listening = null;
+            watches = [.. _watches];
+            _watches.Clear();
+        }
+
+        foreach (var watch in watches)
+        {
+            watch.Dispose();
         }
 
         listening?.Cancel();
@@ -389,8 +400,8 @@ internal sealed class SessionQueryClient : IQueryClient
 
     /// <summary>
     ///     Watches the entity a key names, for a query keyed by the thing it reads rather than by a message —
-    ///     <c>QueryKey.For&lt;Order&gt;(…)</c>, a Rask.Data read face. Nothing is published unless that entity
-    ///     said <c>IBroadcasts</c>, so this costs an unwatched table nothing.
+    ///     <c>QueryKey.For&lt;Order&gt;(…)</c>, a Rask.Data read face. A save of the entity is announced only while a
+    ///     page watches it, so this costs an unwatched table nothing.
     /// </summary>
     internal void WatchKeyed(QueryKey key)
     {
@@ -425,6 +436,12 @@ internal sealed class SessionQueryClient : IQueryClient
             if (!_live.TryGetValue(name, out var prefixes))
             {
                 _live[name] = prefixes = [];
+            }
+
+            if (prefixes.Count == 0)
+            {
+                // Process-wide, so a save anywhere announces the entity while this session reads it.
+                _watches.Add(LiveQueries.Watch(name));
             }
 
             prefixes.Add(invalidates);

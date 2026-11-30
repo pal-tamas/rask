@@ -57,6 +57,7 @@ own for `MapRask<TApp>` to name.
 | --- | --- |
 | **Overview** | Is anything wrong? One card per queue, plus a banner the moment any dead letter exists. |
 | **Queues** — outbox / jobs / mail | Due, delayed, **failed**, processed, as a navbar of counts that is also the filter. Open a row for its last error and stored payload. |
+| **Events** | At `/_rask/events`, the event catalogue: every event the app hears, who raises it (a lifecycle event says *every save of Supply*), each handler and how it runs (durable, job, immediate, page), and for a durable one its outbox backlog — waiting, retrying, dead letters (replayed from the outbox queue) and the oldest one's lag. |
 | **Cache** | Keys, sizes, expiry, and how many are expired but not yet swept. |
 | **Storage** | At `/_rask/storage`, read-only: how many files and bytes [`Rask.Storage`](file-storage.md) holds, how many are public, usage per provider, and a searchable list of recent files — plus a notice when files are on disk, which no backup covers. |
 | **Logs** | A live tail of the `ILogger` pipeline — the failures that leave no row anywhere — plus a searchable **History** over the stored log when [`Rask.Logging`](logging.md) is installed. |

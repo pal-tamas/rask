@@ -8,6 +8,30 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: every aggregate raises its own lifecycle events, and an event is heard one way.** Rask generates
+  `XCreated(XId Id)`, `XUpdated(XId Id, Changes<X> Changed)` and `XDeleted(XId Id, XRead Was)` beside every aggregate
+  (top-level records, no `partial`), raised by every save that inserts, really changes or deletes it — a generated entry,
+  Find → change → `Save`, a form, `db.Remove` — after its rules passed, stored and published with the save and never on a
+  rollback, and **only when something hears it**: an aggregate nothing listens to pays nothing. `e.Changed.Has(s =>
+  s.InvoiceNumber)` asks what changed (a child added, removed or changed counts for its collection) and
+  `e.Changed.Was(s => s.Quantity)` reads the old value; `e.Was` is the deleted row's read face, children included;
+  `XCreated` of a store-keyed aggregate carries the store's key. A bulk `ExecuteUpdate`/`ExecuteDelete` raises nothing,
+  and a prune of an aggregate whose delete is heard is refused at boot. **One subscription shape**: `static Task On(E e,
+  …services)` on an aggregate or on any static class is durable (the outbox), its parameters after the event resolved per
+  call (a `CancellationToken` too); **`[Immediate]`** runs it in memory after the commit; **`[Job(Lane, TenantLane, LaneOf,
+  UnlessWaiting, Uninterruptible)]`** hands it to a job; a component's instance **`On(E e)`** is heard on every open page
+  that has it. **Live pages refresh by themselves**: a save is announced while a live query reads what it wrote, so
+  `IBroadcasts` has nothing left to say. **Testing**: `events.Raised<T>()` (the new name of `Published<T>()`), every
+  lifecycle event recorded while a fake is open, and **`await Events.Deliver()`** runs the recorded events' handlers, the
+  durable ones inline. New diagnostics: **RASK202** (Info, a type takes a lifecycle event's name), **RASK206**
+  (`OnDelete()` retired, quick fix to `static Task On(XDeleted e)`), **RASK204** (`IEventHandler`/`IDurableHandler`
+  retired, quick fix: a component's `Handle` becomes `On`, a handler class a static class whose `On` takes its
+  constructor's services, `[Immediate]` for an in-memory one), **RASK205** (an `On` that changes another aggregate itself
+  instead of through its entry), **RASK208** (`IBroadcasts` retired, quick fix removes it). RASK179/RASK191 now cover
+  static classes and components; RASK189 and RASK190 are retired. **Migration:** run the RASK204 and RASK206 quick fixes
+  (a durable handler's stored name stays `{Type}:{Event}`, so rows waiting for it still find it); move `b.Job<E>()…`
+  onto the handler as `[Job(…)]`; remove `IBroadcasts` (RASK208); rename `events.Published<T>()` to `Raised<T>()` at
+  leisure. A type the app already named `XCreated`/`XUpdated`/`XDeleted` keeps the name (RASK202).
 - **An uploaded file is a value object, declared like a `Text`:** `public sealed partial record InvoiceScan(Upload File) :
   FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);` (namespace `Rask.Values`, optional
   `Message:`). Its constructor — synchronous, no I/O, the `Upload`'s bytes are in hand — refuses a missing or empty file,

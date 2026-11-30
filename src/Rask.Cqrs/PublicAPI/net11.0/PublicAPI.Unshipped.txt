@@ -303,12 +303,63 @@ Rask.Cqrs.DurableEvent.MessageId.get -> System.Guid
 static Rask.Cqrs.DurableEvent.Current.get -> Rask.Cqrs.DurableEvent?
 static Rask.Cqrs.DurableEvent.Use(Rask.Cqrs.DurableEvent! running) -> System.IDisposable!
 Rask.Cqrs.AggregateEvents
-static Rask.Cqrs.AggregateEvents.Handle<TAggregate, TEvent>(System.IServiceProvider! provider, TEvent e, System.Func<TEvent, System.Threading.Tasks.Task!>! on, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.AggregateEvents.Run(System.IServiceProvider! provider, string! handler, Rask.Cqrs.IEvent! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rask.Cqrs.IAggregateEventRoute
 Rask.Cqrs.IAggregateEventRoute.HandOff(System.Type! aggregate, Rask.Cqrs.IEvent! e, string! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rask.Cqrs.IAggregateEventRoute.Takes(System.Type! aggregate, System.Type! eventType) -> bool
+static Rask.Cqrs.CqrsRegistry.IsHandled(System.Type! eventType) -> bool
+static Rask.Cqrs.CqrsRegistry.Version.get -> int
+static Rask.Cqrs.Events.Recording.get -> bool
+Rask.Cqrs.ImmediateAttribute
+Rask.Cqrs.ImmediateAttribute.ImmediateAttribute() -> void
+Rask.Cqrs.JobAttribute
+Rask.Cqrs.JobAttribute.JobAttribute() -> void
+Rask.Cqrs.JobAttribute.Lane.get -> string?
+Rask.Cqrs.JobAttribute.Lane.set -> void
+Rask.Cqrs.JobAttribute.LaneOf.get -> string?
+Rask.Cqrs.JobAttribute.LaneOf.set -> void
+Rask.Cqrs.JobAttribute.TenantLane.get -> bool
+Rask.Cqrs.JobAttribute.TenantLane.set -> void
+Rask.Cqrs.JobAttribute.Uninterruptible.get -> bool
+Rask.Cqrs.JobAttribute.Uninterruptible.set -> void
+Rask.Cqrs.JobAttribute.UnlessWaiting.get -> string?
+Rask.Cqrs.JobAttribute.UnlessWaiting.set -> void
+Rask.Cqrs.JobRoute
+Rask.Cqrs.JobRoute.JobRoute(System.Func<Rask.Cqrs.IEvent!, string!>? lane, bool tenantLane, System.Func<Rask.Cqrs.IEvent!, string!>? key, bool uninterruptible) -> void
+Rask.Cqrs.JobRoute.Key.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
+Rask.Cqrs.JobRoute.Lane.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
+Rask.Cqrs.JobRoute.TenantLane.get -> bool
+Rask.Cqrs.JobRoute.Uninterruptible.get -> bool
+static Rask.Cqrs.AggregateEvents.Handle<TEvent>(System.IServiceProvider! provider, System.Type! handler, TEvent e, System.Func<TEvent, System.Threading.Tasks.Task!>! on, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.CqrsRegistry.DeclareJob(System.Type! handler, System.Type! eventType, Rask.Cqrs.JobRoute! route) -> void
+static Rask.Cqrs.CqrsRegistry.JobOf(System.Type! handler, System.Type! eventType) -> Rask.Cqrs.JobRoute?
+static Rask.Cqrs.CqrsRegistry.ReplaceImmediateHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.Cqrs.CqrsRegistry.EventInvoker! Invoker)>! registrations) -> void
+Rask.Cqrs.EventsFake.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Cqrs.EventsFake.Raised<TEvent>() -> Rask.Cqrs.PublishedEvents<TEvent>!
+static Rask.Cqrs.Events.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Cqrs.LiveQueries
+static Rask.Cqrs.LiveQueries.IsWatched(string! entity) -> bool
+static Rask.Cqrs.LiveQueries.Watch(string! entity) -> System.IDisposable!
 Rask.Cqrs.EventAttribute
 Rask.Cqrs.EventAttribute.EventAttribute(string! name) -> void
 Rask.Cqrs.EventAttribute.Name.get -> string!
 static Rask.Cqrs.CqrsRegistry.EventNameOf(System.Type! eventType) -> string!
+Rask.Cqrs.EventSubscriber
+Rask.Cqrs.EventSubscriber.<Clone>$() -> Rask.Cqrs.EventSubscriber!
+Rask.Cqrs.EventSubscriber.Deconstruct(out System.Type! Event, out System.Type! Handler, out string! Kind, out string? Stored) -> void
+Rask.Cqrs.EventSubscriber.Equals(Rask.Cqrs.EventSubscriber? other) -> bool
+Rask.Cqrs.EventSubscriber.Event.get -> System.Type!
+Rask.Cqrs.EventSubscriber.Event.init -> void
+Rask.Cqrs.EventSubscriber.EventSubscriber(System.Type! Event, System.Type! Handler, string! Kind, string? Stored) -> void
+Rask.Cqrs.EventSubscriber.Handler.get -> System.Type!
+Rask.Cqrs.EventSubscriber.Handler.init -> void
+Rask.Cqrs.EventSubscriber.Kind.get -> string!
+Rask.Cqrs.EventSubscriber.Kind.init -> void
+Rask.Cqrs.EventSubscriber.Stored.get -> string?
+Rask.Cqrs.EventSubscriber.Stored.init -> void
+override Rask.Cqrs.EventSubscriber.Equals(object? obj) -> bool
+override Rask.Cqrs.EventSubscriber.GetHashCode() -> int
+override Rask.Cqrs.EventSubscriber.ToString() -> string!
+static Rask.Cqrs.CqrsRegistry.Subscribers() -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.EventSubscriber!>!
+static Rask.Cqrs.EventSubscriber.operator !=(Rask.Cqrs.EventSubscriber? left, Rask.Cqrs.EventSubscriber? right) -> bool
+static Rask.Cqrs.EventSubscriber.operator ==(Rask.Cqrs.EventSubscriber? left, Rask.Cqrs.EventSubscriber? right) -> bool
