@@ -40,7 +40,6 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 | [Web APIs from MDN](web-apis.md) | Every web API the browser ships, generated from MDN into C# (`Rask.Web`): `await Navigator.Clipboard.WriteText("hi")`, one round trip per await, kept objects as handles. |
 | [Browser APIs](browser-apis.md) | The map of the typed Web-API wrappers and where `Rask.Web` takes over — shared vs WASM-only, declarative Web Share and gesture triggers on the server, the inject-from-ctor and push/`[JSInvokable]` subscription patterns. |
 | [Browser APIs — reference & demos](browser-apis-reference.md) | Where each typed wrapper works (Server / WASM), then a runnable demo per API with the C# beside the result: storage, environment, location, sensors, observers, media, crypto and files. |
-| [`IBackgroundSync`](apis/background-sync.md) | Ask the browser to wake a WASM app when connectivity returns, or on a recurring schedule. |
 | [`IIndexedDb`](apis/indexeddb.md) | A large async key/value store for strings and bytes, on both hosts. |
 | [`ISignaling`](apis/signaling.md) | The relay two peers trade an offer, an answer and their ICE candidates over (`AddRaskSignaling()` + `MapRaskSignaling()`). |
 | [`IWebAuthn`](apis/webauthn.md) | Register and sign in with passkeys. |

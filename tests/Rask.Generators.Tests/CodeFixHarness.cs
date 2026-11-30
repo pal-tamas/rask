@@ -138,9 +138,10 @@ internal static class CodeFixHarness
     // True when the provider offers a fix for a generator diagnostic — lets a test assert that a fix is
     // deliberately withheld (e.g. the RASK001 fix is suppressed for a DI-constructor component).
     public static async Task<bool> IsGeneratorFixOfferedAsync(
-        IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source)
+        IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source,
+        params string[] extraAssemblies)
     {
-        var (document, diagnostic) = await GeneratorDiagnosticAsync(generator, diagnosticId, source);
+        var (document, diagnostic) = await GeneratorDiagnosticAsync(generator, diagnosticId, source, extraAssemblies);
         return (await CollectActionsAsync(provider, document, diagnostic)).Count > 0;
     }
 

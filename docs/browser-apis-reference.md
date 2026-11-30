@@ -23,7 +23,6 @@ page of its own links to it. Everything else the browser ships is MDN's own surf
 | [`ISignaling`](apis/signaling.md) | WebSocket | Join a room on Rask's signaling relay and pass payloads to one peer | **subscription** | ✅ | ✅ |
 | [`IWebRtc`](apis/webrtc.md) | WebRTC | Peer-to-peer data channels between two browsers (you supply the signaling) | **subscription** | ✅ | ✅ |
 | [`IViewTransitions`](#environment--capabilities) | View Transition API | Animate the live runtime's own DOM commit between routes | one-shot | ✅ | ✅ |
-| [`IBackgroundSync`](apis/background-sync.md) | Background Sync + Periodic Background Sync | Wake the app when connectivity returns, or on a schedule, to drain an offline queue | one-shot | ⬜ | ✅ |
 
 - **Server** is the ASP.NET host (per-session, over WebSocket). An activation-gated browser call can't run from a
   handler there, but the declarative **gesture components** run it inside the click gesture: `Trigger.Fullscreen`,

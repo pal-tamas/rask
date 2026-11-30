@@ -77,8 +77,8 @@ await Product.Create(model);
 `await` already says the call is asynchronous; `ForgetAsync` says it twice. A Rask method drops the suffix.
 The exceptions are the ones the compiler or the BCL impose — an override of `BackgroundService.ExecuteAsync`,
 an implementation of `IDistributedCache.GetAsync` — and a synchronous twin, which gets a *different word*,
-never a suffix. Two twins keep the suffix because they mirror ADO.NET's own `Open`/`OpenAsync` on the
-connection they hand back: `ISqlite.CreateOpen`/`CreateOpenAsync` and `SqlitePragmas.Apply`/`ApplyAsync`.
+never a suffix. One twin keeps the suffix because it mirrors ADO.NET's own `Open`/`OpenAsync` on the
+connection it is handed: `SqlitePragmas.Apply`/`ApplyAsync`.
 
 A cancellation token is still the **last** parameter and still defaulted, so a hosted service or a shutdown
 drain has somewhere to put its lifetime. But the call site that leaves it out is not uncancellable: it runs
@@ -212,7 +212,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Durations and sizes | `Units` (ambient) | `3.Seconds`, `1.Hour`, `50.Megabytes`, `3.Days.Ago`, `2.Hours.FromNow` |
 | Web Push | `Push` (static) / `IPush` | `Subscribe`, `Send`, `Unsubscribe` |
 | Is the battery running | every static | `IsOn` |
-| Battery settings | `JobsOptions`, `LogsOptions`, `PushOptions`, `OpsOptions`… | `Retention`, `SweepInterval`, `PollInterval`, `ShutdownGracePeriod`, `DefaultLifetime` |
+| Battery settings | `JobsOptions`, `LogsOptions`, `PushOptions`, `OpsOptions`… | `PollInterval`, `ShutdownGracePeriod`, `DefaultLifetime`; a prune's `Prune["QueuedMail"].Keep` / `.At` / `.Every` / `.Off` |
 | Test fakes | `Jobs.Fake()`, `Mail.Fake()`, `Outbox.Fake()`, `Events.Fake()`… | `Run()`, `Enqueued<T>()`, `Sent()`, `Stored<T>()`, `Published<T>()`; `.Once()`, `.Twice()`, `.None()`, `.Exactly(n)` |
 
 The browser subscribes through MDN's own `PushManager` from `Rask.Web`; `Push.Subscribe` keeps what its

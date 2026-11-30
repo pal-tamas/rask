@@ -66,7 +66,7 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
     ///     </para>
     ///     <para>
     ///         It exists because <c>Multiple</c> binding is only as wide as
-    ///         <see cref="BindingHelpers.IsBindableSelectionType{T}" />, whose element type is
+    ///         <see cref="Binding.IsBindableSelectionType{T}" />, whose element type is
     ///         <c>string</c> for a documented AOT reason. A control that renders its own options knows how
     ///         to turn those strings back into its own type — it maps them through its own option list — so
     ///         it takes them raw and needs none of that machinery.
@@ -214,7 +214,7 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
     // which keeps the single-value path on its existing string compare.
     private HashSet<string>? SelectionSet(object? bound)
     {
-        if (Multiple is not true || !BindingHelpers.IsBindableSelectionType<T>())
+        if (Multiple is not true || !Binding.IsBindableSelectionType<T>())
         {
             return null;
         }
@@ -234,7 +234,7 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
     protected override void WriteAttributes(StringBuilder sb)
     {
         var acc = Bind is not null ? ExpressionAccessor.Parse(Bind) : null;
-        var bindCtx = acc is not null ? BindingHelpers.ResolveBindingContext(acc.Target) : null;
+        var bindCtx = acc is not null ? Binding.ResolveBindingContext(acc.Target) : null;
         if (acc is not null)
         {
             SayInvalid(bindCtx, acc.Field, ref _saidInvalid);
@@ -280,13 +280,13 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
         if (acc is not null)
         {
             _bound = true;
-            _selectedValue = BindingHelpers.FormatValue(acc.Getter());
+            _selectedValue = Binding.FormatValue(acc.Getter());
             _selectedValues = SelectionSet(acc.Getter());
         }
         else if (Value is not null)
         {
             _bound = true;
-            _selectedValue = BindingHelpers.FormatValue(Value);
+            _selectedValue = Binding.FormatValue(Value);
             _selectedValues = SelectionSet(Value);
         }
     }
@@ -295,7 +295,7 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
         StringBuilder sb, LiveRenderContext ctx, ExpressionAccessor.Accessor acc, EditContext? bindCtx, string? name)
     {
         var fid = acc.Field;
-        var afterBind = BindingHelpers.BuildAfterBind(acc, AfterBind);
+        var afterBind = BoundFieldHandlers.BuildAfterBind(acc, AfterBind);
         ((IFormControl<T>)this).RegisterValidator(acc, bindCtx);
         // A multi-select bound to a collection takes the whole selection the client now reports
         // (`values`), not the single `value` the DOM exposes — which is only the FIRST selected
@@ -303,9 +303,9 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
         // A multi-select bound to a scalar keeps the single-value handler: that is a control whose
         // model can hold one answer, and silently widening it would be the more surprising change.
         // Either takes only what this render's options offer: a value no option sent is not the reader's.
-        var handler = Multiple is true && BindingHelpers.IsBindableSelectionType<T>()
-            ? OfferedGuard.Many(BindingHelpers.MultiSelectSetHandler<T>(acc, bindCtx, fid, afterBind), Offering(name))
-            : (Delegate)OfferedGuard.One(BindingHelpers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), Offering(name));
+        var handler = Multiple is true && Binding.IsBindableSelectionType<T>()
+            ? OfferedGuard.Many(Binding.MultiSelectSetHandler<T>(acc, bindCtx, fid, afterBind), Offering(name))
+            : (Delegate)OfferedGuard.One(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), Offering(name));
         WriteChosenBind(sb, ctx, Live is true, handler, bindCtx, fid);
     }
 

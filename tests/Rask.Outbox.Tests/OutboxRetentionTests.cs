@@ -2,44 +2,48 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Rask.Tests.Shared;
+using Rask.Background;
 
 namespace Rask.Outbox.Tests;
 
 /// <summary>
-/// Retention. The outbox was the only DB-backed pillar with none, so its table grew for the life of the
-/// application — every domain event ever raised, payload included, on the same SQLite file the app serves
-/// from (and that Litestream replicates and snapshots copy).
+/// Retention: a published message is history, kept a week and then pruned by <c>OutboxMessage</c>'s own
+/// <c>b.Prune(…)</c> — the rows the processor's hourly purge deleted before, now on the schedule every prune has by
+/// default, and a dead letter never.
 /// </summary>
 public sealed class OutboxRetentionTests : IDisposable
 {
     private readonly InMemorySqlite _db = new();
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
+    private readonly IDisposable _ambient;
     private ServiceProvider _provider = null!;
 
+    public OutboxRetentionTests() => _ambient = AmbientClock.Use(_clock);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     [Fact]
-    public async Task Published_messages_older_than_the_retention_period_are_purged()
+    public async Task Published_messages_older_than_a_week_are_pruned()
     {
-        Build(o => o.Retention = TimeSpan.FromDays(7));
+        Build();
         var now = _clock.GetUtcNow().UtcDateTime;
 
         await SeedAsync(
-            Message(processedAt: now.AddDays(-10)),   // published, stale  -> goes
-            Message(processedAt: now.AddDays(-1)));   // published, recent -> stays
+            Message(processedAt: now.AddDays(-8)),    // published, stale  -> goes
+            Message(processedAt: now.AddDays(-6)));   // published, recent -> stays
 
-        await RunCycleAsync();
+        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
-        Assert.Equal(Timestamp.Create(now.AddDays(-1)), survivor.ProcessedAt);
+        Assert.Equal(Timestamp.Create(now.AddDays(-6)), survivor.ProcessedAt);
     }
 
     [Fact]
-    public async Task A_dead_letter_is_never_purged_however_old_it_is()
+    public async Task A_dead_letter_is_never_pruned_however_old_it_is()
     {
-        // The row an operator still needs. It has no ProcessedAt, so the retention predicate can't see it —
-        // and that has to hold for a message far older than any cutoff.
-        Build(o => o.Retention = TimeSpan.FromDays(7));
+        // The row an operator still needs. It has no ProcessedAt, so the predicate can't see it — and that has to hold
+        // for a message far older than any cutoff.
+        Build();
         var now = _clock.GetUtcNow().UtcDateTime;
 
         await SeedAsync(
@@ -47,7 +51,7 @@ public sealed class OutboxRetentionTests : IDisposable
             Message(occurredAt: now.AddYears(-1)),                                   // still pending
             Message(processedAt: now.AddDays(-30)));                                 // published -> goes
 
-        await RunCycleAsync();
+        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
 
         var rows = await AllAsync();
         Assert.Equal(2, rows.Count);
@@ -55,31 +59,53 @@ public sealed class OutboxRetentionTests : IDisposable
     }
 
     [Fact]
-    public async Task A_non_positive_retention_period_keeps_everything_forever()
+    public async Task A_configured_keep_replaces_the_week()
     {
-        Build(o => o.Retention = TimeSpan.Zero);
+        Build(o => o.Prune["OutboxMessage"].Keep = TimeSpan.FromDays(1));
         var now = _clock.GetUtcNow().UtcDateTime;
 
-        await SeedAsync(Message(processedAt: now.AddYears(-5)));
+        await SeedAsync(Message(processedAt: now.AddDays(-2)), Message(processedAt: now.AddHours(-12)));
 
-        await RunCycleAsync();
+        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
 
-        Assert.Single(await AllAsync());
+        var survivor = Assert.Single(await AllAsync());
+        Assert.Equal(Timestamp.Create(now.AddHours(-12)), survivor.ProcessedAt);
     }
 
     [Fact]
-    public async Task Times_either_side_of_the_autumn_hour_are_stored_and_purged_as_the_utc_instants_they_are()
+    public async Task Turning_the_prune_off_keeps_every_message_and_takes_it_off_the_schedule()
+    {
+        Build(o => o.Prune["OutboxMessage"].Off = true);
+
+        await BatteryPrune.Schedule(_provider, Ct);
+
+        Assert.DoesNotContain(_provider.GetRequiredService<JobsOptions>().RecurringJobs, r => r.Name == "Prune:OutboxMessage");
+    }
+
+    [Fact]
+    public async Task The_prune_runs_daily_at_three_and_keeps_a_week_by_default()
+    {
+        Build();
+
+        await BatteryPrune.Schedule(_provider, Ct);
+
+        var prune = BatteryPrune.Of(_provider, "OutboxMessage");
+        Assert.Equal(("daily at 03:00", TimeSpan.FromDays(7)), (prune.Schedule!.ToString(), prune.Keep));
+    }
+
+    [Fact]
+    public async Task Times_either_side_of_the_autumn_hour_are_stored_and_pruned_as_the_utc_instants_they_are()
     {
         // In Budapest both rows were published at 02:30 on the wall: only their instants tell them apart, and the
         // cutoff (01:00Z) falls between them.
         using var zone = AmbientClock.UseZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
         _clock.Advance(new DateTimeOffset(2026, 11, 1, 1, 0, 0, TimeSpan.Zero) - _clock.GetUtcNow());
-        Build(o => o.Retention = TimeSpan.FromDays(7));
+        Build();
         var first = new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc);
         var second = new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc);
         await SeedAsync(Message(occurredAt: first, processedAt: first), Message(occurredAt: second, processedAt: second));
 
-        await RunCycleAsync();
+        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
         Assert.Equal(new DateTimeOffset(second), survivor.OccurredAt.Utc);
@@ -89,66 +115,36 @@ public sealed class OutboxRetentionTests : IDisposable
     }
 
     [Fact]
-    public async Task Retention_defaults_to_seven_days_matching_jobs_and_mail()
+    public async Task A_backlog_larger_than_one_batch_is_fully_drained_in_a_single_run()
     {
-        Assert.Equal(TimeSpan.FromDays(7), new OutboxOptions().Retention);
-    }
-
-    [Fact]
-    public async Task A_backlog_larger_than_one_page_is_fully_drained_in_a_single_sweep()
-    {
-        // The first sweep on an app that has been running without retention has to catch up rather than
-        // remove one page an hour — otherwise a large table never shrinks.
-        Build(o => o.Retention = TimeSpan.FromDays(7));
+        // The first run on an app that has been running without retention has to catch up rather than remove one
+        // batch a day — otherwise a large table never shrinks.
+        Build();
         var now = _clock.GetUtcNow().UtcDateTime;
 
         await SeedAsync([.. Enumerable.Range(0, 2500).Select(_ => Message(processedAt: now.AddDays(-30)))]);
 
-        await RunCycleAsync();
+        await BatteryPrune.Run(_provider, "OutboxMessage", Ct);
 
-        Assert.Empty(await AllAsync());
-    }
-
-    [Fact]
-    public async Task The_sweep_runs_at_most_once_an_hour()
-    {
-        Build(o => o.Retention = TimeSpan.FromDays(7));
-        var now = _clock.GetUtcNow().UtcDateTime;
-
-        await SeedAsync(Message(processedAt: now.AddDays(-30)));
-        await RunCycleAsync();
-        Assert.Empty(await AllAsync());
-
-        // A second stale row moments later must survive: the sweep is throttled, so it isn't a per-poll
-        // table scan on a 5-second timer.
-        await SeedAsync(Message(processedAt: now.AddDays(-30)));
-        await RunCycleAsync();
-        Assert.Single(await AllAsync());
-
-        // …and is collected once the interval has elapsed.
-        _clock.Advance(TimeSpan.FromHours(2));
-        await RunCycleAsync();
         Assert.Empty(await AllAsync());
     }
 
     public void Dispose()
     {
         _provider?.Dispose();
+        _ambient.Dispose();
         _db.Dispose();
     }
 
-    private void Build(Action<OutboxOptions> configure)
+    private void Build(Action<JobsOptions>? jobs = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(_clock);
         services.AddRaskCqrs();
-        services.AddRaskData();
-        services.AddRaskOutbox<OutboxDbContext>(o =>
-        {
-            o.PollInterval = TimeSpan.FromMilliseconds(50);
-            configure(o);
-        });
+        services.AddRaskData<OutboxDbContext>();
+        services.AddRaskOutbox<OutboxDbContext>();
+        services.AddRaskJobs<OutboxDbContext>(jobs);
         services.AddDbContextFactory<OutboxDbContext>((sp, o) => o
             .UseSqlite(_db.ConnectionString)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
@@ -156,20 +152,6 @@ public sealed class OutboxRetentionTests : IDisposable
         _provider = services.BuildServiceProvider();
         using var db = NewContext();
         db.Database.EnsureCreated();
-    }
-
-    // One poll cycle, deterministically: start the processor, wait for the sweep, stop. Driving the real
-    // hosted service (rather than calling a private method) is what proves the purge is actually wired
-    // into the cycle — a PurgeAsync nobody calls would pass every other assertion here.
-    // Drives exactly one poll, rather than starting the hosted service and sleeping for a fixed 500 ms.
-    // That sleep was a race against the machine: under a full-suite load the first cycle had not finished
-    // when the processor was stopped, so the retention sweep never ran and the assertions below read as
-    // "the sweep is broken" instead of "the sweep never happened". Retention is throttled on the injected
-    // clock, so one explicit cycle per step is exactly what these tests mean.
-    private Task RunCycleAsync()
-    {
-        var processor = _provider.GetServices<IHostedService>().OfType<OutboxProcessor<OutboxDbContext>>().Single();
-        return processor.RunCycleAsync(CancellationToken.None);
     }
 
     private OutboxDbContext NewContext() =>

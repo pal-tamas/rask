@@ -151,13 +151,13 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
         if (Bind is not null)
         {
             acc = ExpressionAccessor.Parse(Bind);
-            bindCtx = BindingHelpers.ResolveBindingContext(acc.Target);
-            _content = BindingHelpers.FormatValue(acc.Getter());
+            bindCtx = Binding.ResolveBindingContext(acc.Target);
+            _content = Binding.FormatValue(acc.Getter());
             SayShape(acc, bindCtx);
         }
         else if (Value is not null)
         {
-            _content = BindingHelpers.FormatValue(Value);
+            _content = Binding.FormatValue(Value);
         }
 
         base.WriteAttributes(sb);
@@ -176,7 +176,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
         if (acc is not null)
         {
             // Bound: the model is written when the field's timing says (Component.BindTiming.cs).
-            var afterBind = BindingHelpers.BuildAfterBind(acc, AfterBind);
+            var afterBind = BoundFieldHandlers.BuildAfterBind(acc, AfterBind);
             ((IFormControl<T>)this).RegisterValidator(acc, bindCtx);
             if (Disabled is true)
             {
@@ -184,7 +184,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
                 // keystroke write: it is written, like a choice, only when it is chosen.
                 WriteChosenBind(
                     sb, ctx, !_timing.WaitsForAction,
-                    BindingHelpers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc.Field);
+                    BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc.Field);
                 return;
             }
 
@@ -195,7 +195,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
             }
 
             WriteTypedBind(
-                sb, ctx, _timing, acc, bindCtx, afterBind, BindingHelpers.IsImmediateUpdateType(typeof(T)),
+                sb, ctx, _timing, acc, bindCtx, afterBind, BoundFieldHandlers.IsImmediateUpdateType(typeof(T)),
                 secret: SecretField.Is(null, Autocomplete, Data));
             return;
         }

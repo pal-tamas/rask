@@ -1,6 +1,4 @@
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
-using Rask.Wasm.Browser;
 
 namespace Rask.Site.Tests.Pages;
 
@@ -122,14 +120,9 @@ public sealed partial class HomePageTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void The_browser_api_count_is_every_registered_wrapper()
     {
-        var wasmOnly = new ServiceCollection()
-            .AddWasmBrowserApis(ServiceLifetime.Singleton)
-            .Select(d => d.ServiceType)
-            .Where(t => t.IsInterface)
-            .Distinct()
-            .Count();
+        var registered = RaskHostContracts.BrowserApis.Count;
 
-        Assert.Equal(BrowserApiCount, RaskHostContracts.BrowserApis.Count + wasmOnly);
+        Assert.Equal(BrowserApiCount, registered);
     }
 
     /// <summary>The diagnostics count on the page is the number of sections the guide documents.</summary>

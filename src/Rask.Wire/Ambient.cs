@@ -81,7 +81,7 @@ public static class Ambient
     ///     facade gives when there is no work, or when its battery is not running.
     /// </summary>
     /// <param name="facade">The static the app called: <c>Jobs</c>.</param>
-    /// <param name="unless">What switches the battery off in a RaskApp: <c>Program.cs says c.Jobs.Off()</c>.</param>
+    /// <param name="unless">What switches the battery off in a RaskApp: <c>Program.cs says c.Mail.Off()</c>.</param>
     /// <param name="wiring">The registration a hand-wired host makes: <c>AddRaskJobs&lt;AppDbContext&gt;()</c>.</param>
     /// <exception cref="InvalidOperationException">No work is in progress, or the battery is not running.</exception>
     public static T Reach<T>(string facade, string unless, string wiring)

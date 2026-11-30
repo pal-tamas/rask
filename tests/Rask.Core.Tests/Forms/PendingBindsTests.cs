@@ -230,7 +230,7 @@ public sealed partial class WaitingPicker : Component, IDeferredBind
     protected override Component? Render()
     {
         var bound = ExpressionAccessor.Parse(Bind!);
-        var form = BindingHelpers.ResolveBindingContext(bound.Target);
+        var form = Binding.ResolveBindingContext(bound.Target);
         form?.RegisterFieldValidator(bound.Field, Validate?.Rule, () => bound.Getter());
         var shown = PendingBinds.TryPeek(this, bound.Field, out var chosen) ? chosen : bound.Getter();
 
@@ -253,7 +253,7 @@ public sealed partial class WaitingPicker : Component, IDeferredBind
 
         async Task Settle()
         {
-            await BindingHelpers.NotifyAndValidateField(form, bound.Field);
+            await Binding.NotifyAndValidateField(form, bound.Field);
             await AfterBind.Invoke(value);
         }
     }

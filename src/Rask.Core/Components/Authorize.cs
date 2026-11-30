@@ -62,7 +62,12 @@ public sealed class Authorize : Component
     ///     Roles the gate accepts; it passes when the user is in <b>any</b> of them. Null/empty means
     ///     "any authenticated user". Written <c>Authorize.Role("admin")</c> or <c>Authorize.Roles("admin", "editor")</c>.
     /// </summary>
-    public string[]? Roles { get; set; }
+    /// <remarks>
+    ///     The setter is internal, so the chain has no <c>Roles(string[])</c> step: <c>Role</c>/<c>Roles</c>
+    ///     (<see cref="Rask.AuthorizeSteps" />) are the two ways to say it, and both keep the reset and the
+    ///     <c>Key</c> copy a generated step has.
+    /// </remarks>
+    public string[]? Roles { get; internal set; }
 
     /// <summary>
     ///     A named ASP.NET authorization policy, evaluated via <see cref="IAuthorizationService" />.

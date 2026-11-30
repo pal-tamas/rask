@@ -56,6 +56,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
+    <Compile Include="..\Shared.Prune\BatteryPrune.cs" Link="BatteryPrune.cs"/>
     <Using Include="Rask.Tests.Shared"/>
   </ItemGroup>
 

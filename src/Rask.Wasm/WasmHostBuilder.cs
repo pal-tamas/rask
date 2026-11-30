@@ -15,7 +15,6 @@ using Rask.Core.Live;
 using Rask.Core.Messaging;
 using Rask.Core.Routing;
 using Rask.Wasm.Authentication;
-using Rask.Wasm.Browser;
 using Rask.Wasm.Diagnostics;
 using Rask.Wasm.Files;
 
@@ -64,13 +63,11 @@ public sealed class WasmHostBuilder
         Services.TryAddSingleton<IRaskCulturePersistence, Rask.Web.CookieCulturePersistence>();
         Services.AddSingleton(_ => CultureOptions());
         Services.AddRaskCulture(configure: null, ServiceLifetime.Singleton);
-        // Typed browser/device API wrappers, Singleton (one per app instance). Registered via the shared
-        // helpers (RaskBrowserApis / RaskWasmBrowserApis) so the interface → impl list lives in one place
-        // instead of duplicated across hosts. TryAdd inside the helpers means an app can pre-register a
-        // better implementation and win. WASM serves both tiers: the transport-agnostic Core set, and the
-        // WASM-only set that needs a live document, a device chooser or a user gesture.
+        // Typed browser API wrappers, Singleton (one per app instance). Registered via the shared helper
+        // (RaskBrowserApis) so the interface → impl list lives in one place for both hosts. TryAdd inside it
+        // means an app can pre-register a better implementation and win. What only WebAssembly can run is
+        // Rask.Web's, generated into this assembly as extension members — nothing to register.
         Services.AddCoreBrowserApis(ServiceLifetime.Singleton);
-        Services.AddWasmBrowserApis(ServiceLifetime.Singleton);
         AddUserServices();
         Services.AddAuthorizationCore();
         // IJSRuntime backed by the WASM JSImport/JSExport bridge. Singleton — one

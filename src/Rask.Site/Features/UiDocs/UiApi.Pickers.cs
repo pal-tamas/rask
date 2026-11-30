@@ -25,7 +25,6 @@ internal static partial class UiApi
             new("Validate", typeof(Validator<DateOnly>?), "A rule the value is checked by when it is written.", Validates),
             new("Live", typeof(bool?), "Writes the model as soon as a day is picked, not with the next action."),
             new("Mode", typeof(Ui.CalendarMode?), "What is picked, as a value. The opening step says it; this has to agree with what is bound."),
-            new("Multiple", typeof(bool?), "Flux's multiple: the same as Mode(Ui.CalendarMode.Multiple)."),
             new("Min", typeof(DateOnly?), "The earliest day that can be picked. Days before it are disabled.", Day),
             new("Max", typeof(DateOnly?), "The latest day that can be picked.", Day),
             new("Unavailable", typeof(IReadOnlyCollection<DateOnly>), "Days that cannot be picked: holidays, booked days.", Days),

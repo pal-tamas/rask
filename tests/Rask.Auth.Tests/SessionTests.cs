@@ -2,6 +2,9 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Rask.Background;
+using Rask.Cqrs;
+using Rask.Data;
 
 namespace Rask.Auth.Tests;
 
@@ -113,23 +116,30 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public async Task The_sweep_keeps_an_ended_session_for_a_day()
+    public async Task The_prune_keeps_an_ended_session_for_a_day_and_runs_hourly()
     {
-        // The sweep also runs as the host starts. It used to delete every ended row at once, so one that ran late
-        // removed a session a device list was still meant to show as signed out.
+        // The sweep before it deleted every ended row at once, so one that ran late removed a session a device list was
+        // still meant to show as signed out; the prune keeps the day's grace.
         var clock = new ManualClock(DateTimeOffset.UtcNow);
-        await using var harness = await ClaimedAsync(clock: clock);
+        using var ambient = AmbientClock.Use(clock);
+        await using var harness = await ClaimedAsync(clock: clock, extraServices: s =>
+        {
+            s.AddRaskCqrs();
+            s.AddRaskData<AuthDbContext>();
+            s.AddRaskJobs<AuthDbContext>();
+        });
         var owner = (await harness.UserAsync(Owner))!;
         var sessionId = await Sessions(harness).StartAsync(owner.Id, null, null, persistent: false, cancellationToken: TestContext.Current.CancellationToken);
         await Sessions(harness).EndAsync(sessionId, TestContext.Current.CancellationToken);
-        var sweep = harness.Services.GetServices<IHostedService>().OfType<SessionSweep<AuthDbContext>>().Single();
 
-        await sweep.SweepAsync(CancellationToken.None);
-        Assert.True(await RowExistsAsync(harness, sessionId));
-
+        await BatteryPrune.Run(harness.Services, "Session", TestContext.Current.CancellationToken);
+        var keptForADay = await RowExistsAsync(harness, sessionId);
         clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromMinutes(1));
-        await sweep.SweepAsync(CancellationToken.None);
+        await BatteryPrune.Run(harness.Services, "Session", TestContext.Current.CancellationToken);
+
+        Assert.True(keptForADay);
         Assert.False(await RowExistsAsync(harness, sessionId));
+        Assert.Equal(("every 1h", TimeSpan.FromDays(1)), (BatteryPrune.Of(harness.Services, "Session").Schedule!.ToString(), BatteryPrune.Of(harness.Services, "Session").Keep));
     }
 
     // The row is read; only building an identical principal from it is saved, and the page's own check then costs nothing.
@@ -364,9 +374,10 @@ public sealed class SessionTests
     private static IAuthSessions Sessions(AuthHarness harness) =>
         harness.Services.GetRequiredService<IAuthSessions>();
 
-    private static async Task<AuthHarness> ClaimedAsync(Action<AuthOptions>? configure = null, TimeProvider? clock = null)
+    private static async Task<AuthHarness> ClaimedAsync(
+        Action<AuthOptions>? configure = null, TimeProvider? clock = null, Action<IServiceCollection>? extraServices = null)
     {
-        var harness = new AuthHarness(configure, clock: clock);
+        var harness = new AuthHarness(configure, clock: clock, extraServices: extraServices);
         await harness.StartAsync();
 
         using var scope = harness.NewScope();

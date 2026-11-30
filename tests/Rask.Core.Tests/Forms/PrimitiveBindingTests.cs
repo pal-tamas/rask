@@ -49,7 +49,7 @@ public partial class PrimitiveBindingTests : global::Rask.Core.RaskMarkup
     [InlineData(typeof(char), "text")]
     [InlineData(typeof(Guid), "text")]
     public void Every_primitive_maps_to_its_default_input_type(Type clrType, string expected) =>
-        Assert.Equal(expected, BindingHelpers.DefaultInputType(clrType));
+        Assert.Equal(expected, Binding.DefaultInputType(clrType));
 
     [Theory]
     [InlineData(typeof(int?), "number")]
@@ -60,7 +60,7 @@ public partial class PrimitiveBindingTests : global::Rask.Core.RaskMarkup
     [InlineData(typeof(bool?), "checkbox")]
     [InlineData(typeof(DateOnly?), "date")]
     public void A_nullable_is_unwrapped_to_its_default_input_type(Type clrType, string expected) =>
-        Assert.Equal(expected, BindingHelpers.DefaultInputType(clrType));
+        Assert.Equal(expected, Binding.DefaultInputType(clrType));
 
     [Fact]
     public async Task A_float_property_round_trips_through_the_invariant_culture_on_change()
@@ -300,9 +300,9 @@ public partial class PrimitiveBindingTests : global::Rask.Core.RaskMarkup
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("de-DE"); // comma-decimal
-            Assert.Equal("3.14", BindingHelpers.FormatValue(3.14f));
-            Assert.Equal("3.14", BindingHelpers.FormatValue(3.14d));
-            Assert.Equal("3.14", BindingHelpers.FormatValue(3.14m));
+            Assert.Equal("3.14", Binding.FormatValue(3.14f));
+            Assert.Equal("3.14", Binding.FormatValue(3.14d));
+            Assert.Equal("3.14", Binding.FormatValue(3.14m));
         }
         finally
         {

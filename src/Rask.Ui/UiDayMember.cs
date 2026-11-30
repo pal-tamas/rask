@@ -44,7 +44,7 @@ internal sealed class UiDayMember<TMember> : UiPickerBinding<DateOnly>
     internal override (ExpressionAccessor.Accessor? Accessor, EditContext? Context, DateOnly Current) Resolve(IFormControl<DateOnly> control)
     {
         var accessor = ExpressionAccessor.Parse(_bind);
-        var context = BindingHelpers.ResolveBindingContext(accessor.Target);
+        var context = Binding.ResolveBindingContext(accessor.Target);
         if (context is not null)
         {
             // The member's own rules, with the picker's `.Validate(…)` asked of the day it holds; every render, as

@@ -1,11 +1,11 @@
 namespace Rask.Caching;
 
-/// <summary>Options for the cache and its background <see cref="CachePurger{TContext}"/>.</summary>
+/// <summary>
+/// Options for the cache. Its expired entries are pruned every 5 minutes by <c>CacheEntry</c>'s own <c>b.Prune(…)</c>,
+/// configured with the other prunes: <c>Rask:Jobs:Prune:CacheEntry:Every</c>.
+/// </summary>
 public sealed class CacheOptions
 {
-    /// <summary>How often the background purge sweeps expired entries out of the table. Default 5 minutes.</summary>
-    public TimeSpan SweepInterval { get; set; } = TimeSpan.FromMinutes(5);
-
     /// <summary>
     /// A default sliding expiration applied to entries written without any explicit expiration. <c>null</c> keeps
     /// such entries until they are explicitly removed (they never expire on their own). Default <c>null</c>.

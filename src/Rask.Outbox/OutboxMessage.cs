@@ -40,7 +40,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     public string Payload { get; private set; } = "";
 
     /// <summary>When the event was enqueued.</summary>
-    public Timestamp OccurredAt { get; private set; } = null!;
+    public Timestamp OccurredAt { get; private set; }
 
     /// <summary>When the event was successfully published, or <c>null</c> while it is pending.</summary>
     public Timestamp? ProcessedAt { get; private set; }

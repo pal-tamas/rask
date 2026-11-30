@@ -56,11 +56,6 @@ internal sealed class OutboxOptionsValidator : IValidateOptions<OutboxOptions>
         {
             failures.Add("Rask:Outbox:MaxAttempts must be at least 1.");
         }
-
-        if (options.Retention < TimeSpan.Zero)
-        {
-            failures.Add("Rask:Outbox:Retention cannot be negative.");
-        }
     }
 
     // CancellationTokenSource.CancelAfter throws above int.MaxValue milliseconds, and it would throw

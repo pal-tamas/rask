@@ -119,7 +119,7 @@ public sealed partial class UiRadio : Component, IUiFormControl, IDeferredBind
     private string Segment() =>
         UiClass.Compose(UiOptionLook.Segment, UiOptionLook.SegmentSize(_group?.Size ?? Ui.RadioGroupSize.Base));
 
-    // RaskMarkup.Label, qualified: this type's Label property hides the chain entry of the same name.
+    // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
     private HTMLLabelElement Mark(string look, string marker, bool on)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -144,7 +144,7 @@ public sealed partial class UiRadio : Component, IUiFormControl, IDeferredBind
             marks["data-invalid"] = "";
         }
 
-        return RaskMarkup.Label.Class(look, Class).Attributes(marks);
+        return Markup.Label.Class(look, Class).Attributes(marks);
     }
 
     private HTMLInputElement<string> Native(UiWithField field, bool on) =>

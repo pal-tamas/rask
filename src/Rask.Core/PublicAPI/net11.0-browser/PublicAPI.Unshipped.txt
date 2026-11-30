@@ -594,7 +594,6 @@ Rask.Core.Components.Authorize.NotAuthorized.set -> void
 Rask.Core.Components.Authorize.Policy.get -> string?
 Rask.Core.Components.Authorize.Policy.set -> void
 Rask.Core.Components.Authorize.Roles.get -> string![]?
-Rask.Core.Components.Authorize.Roles.set -> void
 Rask.Core.Components.Context
 Rask.Core.Components.Context.Context() -> void
 Rask.Core.Components.Context.Name.get -> string?
@@ -3900,7 +3899,6 @@ Rask.Core.Fn<TOut>.Fn() -> void
 Rask.Core.Fn<TOut>.Fn(System.Func<TOut>! fn) -> void
 Rask.Core.Fn<TOut>.HasValue.get -> bool
 Rask.Core.Fn<TOut>.Invoke() -> TOut?
-Rask.Core.Forms.BindingHelpers
 Rask.Core.Forms.DataAnnotationsFieldValidator
 Rask.Core.Forms.DataAnnotationsFieldValidator.DataAnnotationsFieldValidator(System.IServiceProvider? services = null) -> void
 Rask.Core.Forms.DataAnnotationsFieldValidator.Validate(Rask.Core.Forms.EditContext! context) -> void
@@ -3916,7 +3914,6 @@ Rask.Core.Forms.EditContext.EditContext(object! model) -> void
 Rask.Core.Forms.EditContext.GetValidationEntries() -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.ValidationEntry>!
 Rask.Core.Forms.EditContext.GetValidationMessages() -> System.Collections.Generic.IEnumerable<string!>!
 Rask.Core.Forms.EditContext.GetValidationMessages(Rask.Core.Forms.FieldIdentifier field) -> System.Collections.Generic.IReadOnlyList<string!>!
-Rask.Core.Forms.EditContext.HasAsyncDelegateValidators.get -> bool
 Rask.Core.Forms.EditContext.HasAsyncValidators.get -> bool
 Rask.Core.Forms.EditContext.HasValidationMessages() -> bool
 Rask.Core.Forms.EditContext.IsModified(Rask.Core.Forms.FieldIdentifier field) -> bool
@@ -4061,9 +4058,6 @@ Rask.Core.Globalization.IRaskCulturePersistence
 Rask.Core.Globalization.IRaskCulturePersistence.Save(string! culture, string! uiCulture, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Core.Globalization.IRaskStringSource
 Rask.Core.Globalization.IRaskStringSource.Get(Rask.Core.Globalization.RaskString key, string! cultureTag) -> string?
-Rask.Core.Globalization.NullCulturePersistence
-Rask.Core.Globalization.NullCulturePersistence.NullCulturePersistence() -> void
-Rask.Core.Globalization.NullCulturePersistence.Save(string! culture, string! uiCulture, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Core.Globalization.RaskCulture
 Rask.Core.Globalization.RaskCultureCookie
 Rask.Core.Globalization.RaskCultureNegotiator
@@ -4397,11 +4391,6 @@ Rask.Core.Live.FormData.this[string! key].get -> string!
 Rask.Core.Live.FrameDiffer
 Rask.Core.Live.FrameDiffer.DiffScratch
 Rask.Core.Live.FrameDiffer.DiffScratch.DiffScratch() -> void
-Rask.Core.Live.FrameSinkScope
-Rask.Core.Live.FrameSinkScope.Popper
-Rask.Core.Live.FrameSinkScope.Popper.Dispose() -> void
-Rask.Core.Live.FrameSinkScope.Popper.Popper() -> void
-Rask.Core.Live.FrameSinkScope.Popper.Popper(Rask.Core.Live.FrameWriter? previous) -> void
 Rask.Core.Live.FrameWriter
 Rask.Core.Live.FrameWriter.AdjustOffsetsFrom(int from, int delta) -> void
 Rask.Core.Live.FrameWriter.Attribute(string! name, string? value) -> void
@@ -4431,7 +4420,6 @@ Rask.Core.Live.IRenderHandle.RequestPublishRender() -> System.Threading.Tasks.Ta
 Rask.Core.Live.IRenderHandle.RequestRender() -> System.Threading.Tasks.Task!
 Rask.Core.Live.ISessionWorkScope
 Rask.Core.Live.ISessionWorkScope.Enter(System.IServiceProvider! sessionServices) -> System.IDisposable?
-Rask.Core.Live.KeyForwardScope
 Rask.Core.Live.LeanFrame
 Rask.Core.Live.LeanFrame.LeanFrame() -> void
 Rask.Core.Live.LiveDiffMode
@@ -4441,12 +4429,10 @@ Rask.Core.Live.LiveDiffMode.Forced = 2 -> Rask.Core.Live.LiveDiffMode
 Rask.Core.Live.LiveOptions
 Rask.Core.Live.LivePayload
 Rask.Core.Live.LiveRenderContext
-Rask.Core.Live.LiveRenderContext.CurrentScopeId.get -> string?
 Rask.Core.Live.LiveRenderContext.Dispose() -> void
 Rask.Core.Live.LiveRenderContext.GetOrCreate(System.Type! type, System.Func<System.IServiceProvider!, Rask.Core.Component!>! factory) -> Rask.Core.Component!
 Rask.Core.Live.LiveRenderContext.GetOrCreate<T>(System.Func<System.IServiceProvider!, T!>! factory) -> T!
 Rask.Core.Live.LiveRenderContext.GetOrCreateEditContext(object! model, System.Func<Rask.Core.Forms.EditContext!>? factory = null) -> Rask.Core.Forms.EditContext!
-Rask.Core.Live.LiveRenderContext.RegisterEditContext(Rask.Core.Forms.EditContext! ctx) -> void
 Rask.Core.Live.LiveRenderContext.RegisterHandler(System.Delegate! handler) -> string!
 Rask.Core.Live.LiveRenderContext.Services.get -> System.IServiceProvider?
 Rask.Core.Live.PendingJsInvoke
@@ -4867,7 +4853,6 @@ const Rask.Core.BuilderRuntime.SharedComponentPending = 0 -> ulong
 const Rask.Core.Diagnostics.DevTools.PropsDescriber.MaxLength = 256 -> int
 const Rask.Core.Diagnostics.DevTools.PropsDescriber.Redacted = "••••" -> string!
 const Rask.Core.Forms.EditContext.DefaultValidatingStickyMs = 200 -> int
-const Rask.Core.Live.QuiescentRender.DefaultMaxWaves = 16 -> int
 const Rask.Core.Live.QuiescentRender.MaxRequestedWaves = 2 -> int
 const Rask.Core.ScopedAssets.ScopedAssetRegistry.HashHexLength = 12 -> int
 override Rask.Core.Authentication.AuthInstruction.Equals(object? obj) -> bool
@@ -7587,20 +7572,6 @@ static Rask.Core.ElementRefMembers.ScrollTo(this Rask.Core.IElementRef<Rask.Core
 static Rask.Core.ElementRefMembers.ScrollTo(this Rask.Core.IElementRef<Rask.Core.Element!>! element, double x, double y) -> System.Threading.Tasks.ValueTask<Rask.Core.ScrollResult!>
 static Rask.Core.ElementRefMembers.ScrollTo(this Rask.Core.IElementRef<Rask.Core.Element!>! element, Rask.Core.ScrollToOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.ScrollResult!>
 static Rask.Core.ElementRefMembers.SetReferrerPolicy(this Rask.Core.IElementRef<Rask.Core.SVGScriptElement!>! element, string! value) -> System.Threading.Tasks.ValueTask
-static Rask.Core.Forms.BindingHelpers.BoolSetHandler(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<string!, System.Threading.Tasks.Task!>!
-static Rask.Core.Forms.BindingHelpers.BuildAfterBind<TProp>(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Callback<TProp> hook) -> System.Func<System.Threading.Tasks.Task!>?
-static Rask.Core.Forms.BindingHelpers.DefaultInputType(System.Type! propType) -> string!
-static Rask.Core.Forms.BindingHelpers.DefaultStep(System.Type! propType) -> string?
-static Rask.Core.Forms.BindingHelpers.FormatValue(object? value) -> string!
-static Rask.Core.Forms.BindingHelpers.IsBindableSelectionType<T>() -> bool
-static Rask.Core.Forms.BindingHelpers.IsImmediateUpdateType(System.Type! propType) -> bool
-static Rask.Core.Forms.BindingHelpers.MultiSelectSetHandler<T>(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<System.Collections.Generic.IReadOnlyList<string!>!, System.Threading.Tasks.Task!>!
-static Rask.Core.Forms.BindingHelpers.NotifyAndValidateField(Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier field) -> System.Threading.Tasks.Task!
-static Rask.Core.Forms.BindingHelpers.ResolveBindingContext(object! model) -> Rask.Core.Forms.EditContext?
-static Rask.Core.Forms.BindingHelpers.SetCollectionMembership<T>(System.Collections.Generic.ICollection<T>! collection, T item, bool include, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> bool
-static Rask.Core.Forms.BindingHelpers.StringSetHandler(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, bool validateOnSet, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<string!, System.Threading.Tasks.Task!>!
-static Rask.Core.Forms.BindingHelpers.TouchAndValidateHandler(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, bool setOnChange, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<string!, System.Threading.Tasks.Task!>!
-static Rask.Core.Forms.BindingHelpers.TryParseValue(System.Type! targetType, string! raw, out object? value) -> bool
 static Rask.Core.Forms.DataAnnotationsFieldValidator.Validate(object! model, System.IServiceProvider? services = null) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.ValidationEntry>!
 static Rask.Core.Forms.EditContextScope.Current.get -> Rask.Core.Forms.EditContext?
 static Rask.Core.Forms.ExpressionAccessor.Accessor.operator !=(Rask.Core.Forms.ExpressionAccessor.Accessor? left, Rask.Core.Forms.ExpressionAccessor.Accessor? right) -> bool
@@ -7615,7 +7586,6 @@ static Rask.Core.Forms.RaskBinding.RegisterParsable<T>() -> void
 static Rask.Core.Forms.RaskValidation.AutoValidate.get -> bool
 static Rask.Core.Forms.RaskValidation.AutoValidate.set -> void
 static Rask.Core.Forms.RaskValidation.HasStoreRulesFor(System.Type! modelType) -> bool
-static Rask.Core.Forms.RaskValidation.HasValidatorFor(System.Type! modelType) -> bool
 static Rask.Core.Forms.RaskValidation.IsRequired(System.Linq.Expressions.LambdaExpression! bound) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterFieldRules(System.Type! modelType, System.Func<string!, System.Delegate?>! rule) -> void
 static Rask.Core.Forms.RaskValidation.RegisterOptionalFields(System.Type! modelType, System.Func<string!, bool>! isOptional) -> void
@@ -7668,11 +7638,6 @@ static Rask.Core.Live.DevErrorInfo.operator ==(Rask.Core.Live.DevErrorInfo? left
 static Rask.Core.Live.FrameDiffer.Diff(System.ReadOnlySpan<Rask.Core.Live.RenderFrame> oldFrames, System.ReadOnlySpan<Rask.Core.Live.RenderFrame> newFrames, System.Collections.Generic.List<Rask.Core.Live.EditOp>! output, Rask.Core.Live.FrameDiffer.DiffScratch! scratch, out bool usedKeyedPath, System.ReadOnlySpan<char> newHtml = default(System.ReadOnlySpan<char>)) -> int
 static Rask.Core.Live.FrameDiffer.Diff(System.ReadOnlySpan<Rask.Core.Live.RenderFrame> oldFrames, System.ReadOnlySpan<Rask.Core.Live.RenderFrame> newFrames, System.Collections.Generic.List<Rask.Core.Live.EditOp>! output, System.ReadOnlySpan<char> newHtml = default(System.ReadOnlySpan<char>)) -> int
 static Rask.Core.Live.FrameDiffer.Diff(System.ReadOnlySpan<Rask.Core.Live.RenderFrame> oldFrames, System.ReadOnlySpan<Rask.Core.Live.RenderFrame> newFrames, System.Collections.Generic.List<Rask.Core.Live.EditOp>! output, out bool usedKeyedPath, System.ReadOnlySpan<char> newHtml = default(System.ReadOnlySpan<char>)) -> int
-static Rask.Core.Live.FrameSinkScope.Current.get -> Rask.Core.Live.FrameWriter?
-static Rask.Core.Live.FrameSinkScope.Push(Rask.Core.Live.FrameWriter? writer) -> Rask.Core.Live.FrameSinkScope.Popper
-static Rask.Core.Live.KeyForwardScope.Arm(string! key) -> void
-static Rask.Core.Live.KeyForwardScope.Clear() -> void
-static Rask.Core.Live.KeyForwardScope.Consume() -> string?
 static Rask.Core.Live.LiveOptions.IsDevelopment.get -> bool?
 static Rask.Core.Live.LiveOptions.IsDevelopment.set -> void
 static Rask.Core.Live.LiveOptions.MinifyScopedAssets.get -> bool?
@@ -8142,7 +8107,6 @@ static RaskBuilderSettersRask_Core.PopoverTargetAction<T>(this Rask.Core.HTMLInp
 static RaskBuilderSettersRask_Core.Ref<T>(this T! __b, Rask.Core.ElementRef? value) -> T!
 static RaskBuilderSettersRask_Core.ReferrerPolicy(this Rask.Core.SVGImageElement! __b, string? value) -> Rask.Core.SVGImageElement!
 static RaskBuilderSettersRask_Core.Role<T>(this T! __b, string? value) -> T!
-static RaskBuilderSettersRask_Core.Roles(this Rask.Core.Components.Authorize! __b, string![]? value) -> Rask.Core.Components.Authorize!
 static RaskBuilderSettersRask_Core.Routes(this Rask.Core.Routing.Router! __b, System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>? value) -> Rask.Core.Routing.Router!
 static RaskBuilderSettersRask_Core.Scroller(this Rask.Core.Components.VirtualizeModel! __b, Rask.Core.Virtualization.VirtualScroller? value) -> Rask.Core.Components.VirtualizeModel!
 static RaskBuilderSettersRask_Core.Sizes(this Rask.Core.HTMLImageElement! __b, Rask.Core.Sizes? value) -> Rask.Core.HTMLImageElement!
@@ -9312,8 +9276,6 @@ Rask.Core.Live.LeanFrame.SubtreeLength.set -> void
 Rask.Core.Live.LeanFrame.Value.get -> string?
 Rask.Core.Live.LeanFrame.Value.set -> void
 Rask.Core.Live.LiveRenderContext.MountedTypes.get -> System.Collections.Generic.IReadOnlySet<System.Type!>!
-Rask.Core.Live.RenderFrame.ComponentRef.get -> Rask.Core.Component?
-Rask.Core.Live.RenderFrame.ComponentRef.set -> void
 Rask.Core.Live.RenderFrame.HtmlEnd.get -> int
 Rask.Core.Live.RenderFrame.HtmlEnd.set -> void
 Rask.Core.Live.RenderFrame.HtmlStart.get -> int
@@ -20652,3 +20614,13 @@ Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal
 static Rask.Decimals.ToDecimal(this double value) -> decimal
+Rask.Core.Forms.Binding
+static Rask.Core.Forms.Binding.DefaultInputType(System.Type! propType) -> string!
+static Rask.Core.Forms.Binding.FormatValue(object? value) -> string!
+static Rask.Core.Forms.Binding.IsBindableSelectionType<T>() -> bool
+static Rask.Core.Forms.Binding.MultiSelectSetHandler<T>(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<System.Collections.Generic.IReadOnlyList<string!>!, System.Threading.Tasks.Task!>!
+static Rask.Core.Forms.Binding.NotifyAndValidateField(Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier field) -> System.Threading.Tasks.Task!
+static Rask.Core.Forms.Binding.ResolveBindingContext(object! model) -> Rask.Core.Forms.EditContext?
+static Rask.Core.Forms.Binding.SetCollectionMembership<T>(System.Collections.Generic.ICollection<T>! collection, T item, bool include, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> bool
+static Rask.Core.Forms.Binding.StringSetHandler(Rask.Core.Forms.ExpressionAccessor.Accessor! acc, Rask.Core.Forms.EditContext? ctx, Rask.Core.Forms.FieldIdentifier fid, bool validateOnSet, System.Func<System.Threading.Tasks.Task!>? afterBind = null) -> System.Func<string!, System.Threading.Tasks.Task!>!
+static Rask.Core.Forms.Binding.TryParseValue(System.Type! targetType, string! raw, out object? value) -> bool

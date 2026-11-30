@@ -10,23 +10,7 @@ Rask.Server.Diagnostics.RaskLiveHealthCheck.CheckHealthAsync(Microsoft.Extension
 Rask.Server.Diagnostics.RaskLiveHealthCheck.RaskLiveHealthCheck(Rask.Server.LiveSessionStore! store) -> void
 Rask.Server.Diagnostics.RaskMetrics
 Rask.Server.Diagnostics.RaskMetrics.Dispose() -> void
-Rask.Server.Diagnostics.RaskMetrics.FrameRejected(string! reason) -> void
-Rask.Server.Diagnostics.RaskMetrics.HandlerDispatched() -> void
-Rask.Server.Diagnostics.RaskMetrics.HandlerFaulted() -> void
-Rask.Server.Diagnostics.RaskMetrics.HandlerTimedOut() -> void
 Rask.Server.Diagnostics.RaskMetrics.RaskMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
-Rask.Server.Diagnostics.RaskMetrics.RecordHandlerDuration(double milliseconds) -> void
-Rask.Server.Diagnostics.RaskMetrics.RecordPayloadBytes(long bytes) -> void
-Rask.Server.Diagnostics.RaskMetrics.RecordRenderDuration(double milliseconds) -> void
-Rask.Server.Diagnostics.RaskMetrics.ResumeRejected(string! reason) -> void
-Rask.Server.Diagnostics.RaskMetrics.SessionCreated() -> void
-Rask.Server.Diagnostics.RaskMetrics.SessionEvicted() -> void
-Rask.Server.Diagnostics.RaskMetrics.SessionRejected() -> void
-Rask.Server.Diagnostics.RaskMetrics.SessionResumed() -> void
-Rask.Server.Diagnostics.RaskMetrics.SessionsAbandonedAtDrain(int count) -> void
-Rask.Server.Diagnostics.RaskMetrics.TrackActiveSessions(System.Func<int>! readCount) -> void
-Rask.Server.Diagnostics.RaskMetrics.TrackConnectedSessions(System.Func<int>! readCount) -> void
-Rask.Server.Diagnostics.RaskMetrics.TrackPendingHandlers(System.Func<int>! readCount) -> void
 Rask.Server.Diagnostics.RaskReadinessHealthCheck
 Rask.Server.Diagnostics.RaskReadinessHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>!
 Rask.Server.Diagnostics.RaskTelemetry
@@ -39,7 +23,6 @@ Rask.Server.Files.RaskUploadOptions.MaxFilesPerRequest.get -> int
 Rask.Server.Files.RaskUploadOptions.MaxFilesPerRequest.set -> void
 Rask.Server.Files.RaskUploadOptions.RaskUploadOptions() -> void
 Rask.Server.LiveSessionStore
-Rask.Server.LiveSessionStore.AtCapacity.get -> bool
 Rask.Server.LiveSessionStore.Broadcast(System.ReadOnlyMemory<byte> payload) -> System.Threading.Tasks.Task!
 Rask.Server.LiveSessionStore.ConnectedCount.get -> int
 Rask.Server.LiveSessionStore.Count.get -> int
@@ -131,7 +114,7 @@ Rask.RaskAppOptions.HealthPath.get -> string!
 Rask.RaskAppOptions.HealthPath.set -> void
 Rask.RaskAppOptions.MigrateOnStart.get -> bool
 Rask.RaskAppOptions.MigrateOnStart.set -> void
-Rask.RaskAppOptions.Jobs.get -> Rask.Battery<Rask.Background.JobsOptions!>!
+Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Background.JobsOptions!>!
 Rask.RaskAppOptions.Logs.get -> Rask.Battery<Rask.Logging.LogsOptions!>!
 Rask.RaskAppOptions.Mail.get -> Rask.Battery<Rask.Mailing.MailOptions!>!
 Rask.RaskAppOptions.Ops.get -> Rask.Battery!
@@ -168,15 +151,15 @@ Rask.Configurable<TOptions>
 Rask.Configurable<TOptions>.Configurable() -> void
 Rask.Configurable<TOptions>.Configure(System.Action<TOptions!>! configure) -> Rask.Configurable<TOptions!>!
 Rask.JobsBattery
-Rask.JobsBattery.extension(Rask.Battery<Rask.Background.JobsOptions!>!)
-Rask.JobsBattery.extension(Rask.Battery<Rask.Background.JobsOptions!>!).Limit<TJob>() -> Rask.Background.Limiting<TJob>!
-Rask.JobsBattery.extension(Rask.Battery<Rask.Background.JobsOptions!>!).Run<TJob>() -> Rask.Background.RecurringJob!
-Rask.JobsBattery.extension(Rask.Battery<Rask.Background.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Background.RecurringJob!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!)
+Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Limit<TJob>() -> Rask.Background.Limiting<TJob>!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Run<TJob>() -> Rask.Background.RecurringJob!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Background.RecurringJob!
 Rask.RaskAppOptions.Live.get -> Rask.Configurable<Rask.Core.Live.RaskLiveOptions!>!
 Rask.RaskAppOptions.Server.get -> Rask.Configurable<Rask.Server.RaskServerOptions!>!
-static Rask.JobsBattery.Limit<TJob>(this Rask.Battery<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.Limiting<TJob>!
-static Rask.JobsBattery.Run<TJob>(this Rask.Battery<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.RecurringJob!
-static Rask.JobsBattery.Run<TJob>(this Rask.Battery<Rask.Background.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Background.RecurringJob!
+static Rask.JobsBattery.Limit<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.Limiting<TJob>!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.RecurringJob!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Background.RecurringJob!
 Rask.RaskAppOptions.Outbox.get -> Rask.Settings<Rask.Outbox.OutboxOptions!>!
 Rask.WebPush.BrowserPushSubscriptions
 Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!)

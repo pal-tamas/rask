@@ -47,7 +47,7 @@ public sealed class Contact : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<G
 
     public int? TenantId { get; private set; }
 
-    public ContactName Name { get; private set; } = null!;
+    public ContactName Name { get; private set; }
 
     public ContactCode? Code { get; private set; }
 

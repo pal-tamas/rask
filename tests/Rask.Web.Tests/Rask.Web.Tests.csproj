@@ -23,6 +23,7 @@
   <ItemGroup>
     <!-- Which web APIs only WebAssembly runs: the list the emitter keeps, checked against what it generated (WasmOnlyTests). -->
     <Compile Include="..\..\src\Rask.Dom.Tasks\WebHost.cs" Link="Shared\WebHost.cs"/>
+    <Compile Include="..\..\src\Rask.Dom.Tasks\WebSurface.cs" Link="Shared\WebSurface.cs"/>
   </ItemGroup>
 
   <ItemGroup Condition="false">

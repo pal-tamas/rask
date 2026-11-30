@@ -551,7 +551,7 @@ public sealed partial class ComponentFactoryGenerator
             foreach (var member in current.GetMembers())
             {
                 // A name already seen is shadowed by a more-derived declaration we already visited.
-                if (member is IPropertySymbol prop && seen.Add(prop.Name) && IsFactoryProperty(prop))
+                if (member is IPropertySymbol prop && seen.Add(prop.Name) && IsFactoryProperty(prop, compilation))
                 {
                     result.Add(ToPropInfo(prop, current, depth, isElement, isFormControl, compilation));
                 }
@@ -562,10 +562,10 @@ public sealed partial class ComponentFactoryGenerator
         return result;
     }
 
-    private static bool IsFactoryProperty(IPropertySymbol prop) =>
+    private static bool IsFactoryProperty(IPropertySymbol prop, Compilation compilation) =>
         !prop.IsStatic && !prop.IsIndexer && !prop.IsImplicitlyDeclared
         && prop.DeclaredAccessibility == Accessibility.Public
-        && prop.SetMethod is { DeclaredAccessibility: Accessibility.Public }
+        && (prop.SetMethod is { DeclaredAccessibility: Accessibility.Public } || IsInternalStep(prop, compilation))
         && !HasSkipFactoryAttribute(prop)
         && !IsOverrideOfRaskCoreMember(prop)
         // Children is exposed via the `Component this[params Component[]]` indexer, not as
@@ -576,6 +576,15 @@ public sealed partial class ComponentFactoryGenerator
                 .WithMiscellaneousOptions(
                     SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
                     | SymbolDisplayMiscellaneousOptions.UseSpecialTypes))));
+
+    // `public T? X { get; internal set; }` on a component of THIS compilation: a prop with no public step. The value
+    // is still the component's, so it keeps the reset and the Key copy every generated step has; only the step is
+    // `internal`, for a hand-written step to write it through. Optional only — a required step would be public by
+    // nature — and only here, where the setter is reachable: from another assembly it is no prop at all.
+    private static bool IsInternalStep(IPropertySymbol prop, Compilation compilation) =>
+        prop.SetMethod is { DeclaredAccessibility: Accessibility.Internal, IsInitOnly: false }
+        && prop.Type.NullableAnnotation == NullableAnnotation.Annotated
+        && SymbolEqualityComparer.Default.Equals(prop.ContainingAssembly, compilation.Assembly);
 
     private static PropInfo ToPropInfo(
         IPropertySymbol prop, INamedTypeSymbol declaring, int depth, bool isElement, bool isFormControl,
@@ -603,7 +612,8 @@ public sealed partial class ComponentFactoryGenerator
         // valid, so key off the type-parameter kind rather than the constraint set.)
         var isTypeParameter = prop.Type is ITypeParameterSymbol;
 
-        var (enumType, enumMembers) = EnumStepSource(prop.Type);
+        var internalStep = prop.SetMethod is { DeclaredAccessibility: Accessibility.Internal };
+        var (enumType, enumMembers) = internalStep ? ("", "") : EnumStepSource(prop.Type);
 
         return new PropInfo(
             prop.Name,
@@ -624,7 +634,8 @@ public sealed partial class ComponentFactoryGenerator
             SummaryOf(prop),
             IsSensitiveProp(prop),
             enumType,
-            enumMembers);
+            enumMembers,
+            internalStep);
     }
 
     // Where the property is declared, and what its member initializer says. A constant member initializer

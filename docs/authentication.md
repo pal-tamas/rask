@@ -371,8 +371,9 @@ await auth.SignIn(username, password);
 when it was last seen, when it expires, whether it is remembered) and the cookie carries only that session's id,
 sealed. Every request loads the session and rebuilds the user's claims from it, so a role granted or removed shows
 up without signing in again. Signing out ends the row — `Session` says `ISoftDeletes`, so an ended
-session is stamped rather than removed, and the device list can still say "signed out yesterday". A sweep removes
-the rows of sessions that ended or expired more than a day ago, once an hour and when the host starts.
+session is stamped rather than removed, and the device list can still say "signed out yesterday". `Session`'s own
+[`b.Prune(…)`](data-writes.md#pruning-old-rows) removes the rows of sessions that ended or expired more than a day ago,
+once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a batch at a time.
 
 ```csharp
 var devices = await Session.Where(s => s.UserId == me)
@@ -793,7 +794,7 @@ the aggregate renews it on the sign-in that proves the password:
 public sealed class User : Aggregate<Guid>
 {
     public Username Username { get; private set; }
-    public PasswordHash Password { get; private set; } = null!;
+    public PasswordHash Password { get; private set; }
 
     public static User Register(Username name, SignInPassword password) =>
         new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
@@ -825,7 +826,7 @@ presented token the same way, and the lookup translates to an equality of the co
 public sealed class ApiKey : Aggregate<Guid>
 {
     public string Label { get; private set; } = "";
-    public SecretToken Token { get; private set; } = null!;
+    public SecretToken Token { get; private set; }
 
     public static (ApiKey Key, string Token) Issue(string label)
     {

@@ -33,18 +33,18 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
 
     public string Name { get; private set; } = "";
 
-    public HasMany<ConvoyTruck> Trucks { get; } = new();
+    public partial HasMany<ConvoyTruck> Trucks { get; }
 
     // The trucks are the form's row list, edited by place and saved in the order its rows give: that order is the data, so
     // it is stored. Left out, they load in the store's order — for two trucks made in one millisecond, whichever of their
     // version-7 ids (random below the millisecond) sorts first.
     public static void Configure(EntityTypeBuilder<Convoy> builder) => builder.InOrder(c => c.Trucks);
 
-    public RigOpening Opening { get; private set; } = null!;
+    public RigOpening Opening { get; private set; }
 
     public ConvoyWindow? Window { get; private set; }
 
-    public RigKm Km { get; private set; } = null!;
+    public RigKm Km { get; private set; }
 
     public void Line(IReadOnlyList<ConvoyTruckSpec> trucks)
     {

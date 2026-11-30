@@ -123,8 +123,8 @@ public sealed partial class UiSwitch : Component, IFormControl<bool>, IUiFormCon
             ? Finish(Input.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live), field)
             : Finish(Input.Value((string?)null).Type(InputType.Checkbox).Checked(Value).OnChange(Changed), field);
 
-        // RaskMarkup.Label, qualified: this type's Label property hides the chain entry of the same name.
-        var track = RaskMarkup.Label.Class(Track, Class).Attributes(Marks(on))[input, Span.Class(Thumb)];
+        // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
+        var track = Markup.Label.Class(Track, Class).Attributes(Marks(on))[input, Span.Class(Thumb)];
 
         return field.Wrap(track, ((IUiFieldControl)this).FieldVariant, ((IUiFieldControl)this).ControlFirst);
     }

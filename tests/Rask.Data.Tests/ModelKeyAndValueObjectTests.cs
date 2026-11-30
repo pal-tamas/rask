@@ -50,9 +50,9 @@ public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IH
 
     public string Label { get; private set; } = "";
 
-    public DeliveryAddress Destination { get; private set; } = null!;
+    public DeliveryAddress Destination { get; private set; }
 
-    public ParcelWeight Weight { get; private set; } = null!;
+    public ParcelWeight Weight { get; private set; }
 
     public static Parcel Send(string label, DeliveryAddress destination, ParcelWeight weight) => new()
     {

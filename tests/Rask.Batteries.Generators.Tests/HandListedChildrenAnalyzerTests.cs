@@ -37,7 +37,7 @@ public class HandListedChildrenAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("RASK193", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("'Rack.Pistols' holds its 'Pistol' children by hand — declare 'public HasMany<Pistol> Pistols { get; } = new();'",
+        Assert.Contains("'Rack.Pistols' holds its 'Pistol' children by hand — declare 'public partial HasMany<Pistol> Pistols { get; }'",
             diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 

@@ -138,8 +138,8 @@ public sealed partial record Discount(decimal Value) : Number(Value, Min: 0, Max
 
 public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps
 {
-    public SupplierName Name { get; private set; } = null!;
-    public Discount Discount { get; private set; } = null!;
+    public SupplierName Name { get; private set; }
+    public Discount Discount { get; private set; }
 }
 ```
 
@@ -150,7 +150,8 @@ What the quick-fixes do, and what they leave:
 | [RASK130](diagnostics.md#rask130) | declares the value object from a property's rules (`[StringLength(200)]`, a FluentValidation `MaximumLength(200)`), types the property as it and removes the rules its base now says |
 | [RASK127](diagnostics.md#rask127) | `new KmRange(a, b)` → `KmRange.Create(a, b)`, a `with` → a new `Create` |
 | [RASK084](diagnostics.md#rask084) / [RASK085](diagnostics.md#rask085) | public setters → `private set`; a mutable child collection → a private list behind `IReadOnlyCollection<T>` |
-| [RASK150](diagnostics.md#rask150) | a made-up starting value (`= SupplierName.Create("x")`) → `= null!`, so a new form starts empty |
+| [RASK150](diagnostics.md#rask150) | a made-up starting value (`= SupplierName.Create("x")`) taken off, so a new form starts empty |
+| [RASK199](diagnostics.md#rask199) | a `= null!` on a private or init member deleted: EF Core loads it, and RASK198 checks every factory sets it |
 | [RASK140](diagnostics.md#rask140) | `DateTime.Now`, `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC; show it with `Format.Moment`) |
 
 **By hand:** choosing which ids get a type (all of them — an `int` passed where another table's `int` was meant is
@@ -190,7 +191,7 @@ public sealed class SupplierService(IDbContextFactory<AppDbContext> contexts)
 // After: the method is the write
 public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IVersioned
 {
-    public SupplierName Name { get; private set; } = null!;
+    public SupplierName Name { get; private set; }
     public bool Blocked { get; private set; }
 
     private static Supplier Register(SupplierName name) => new() { Name = name };   // a factory: Supplier.Register(…)

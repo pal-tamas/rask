@@ -28,11 +28,11 @@ public sealed class Fuelboat : Aggregate<FuelboatId>, IHasTimestamps, ISoftDelet
 {
     private Fuelboat() { }
 
-    public FuelboatPlate Plate { get; private set; } = null!;
+    public FuelboatPlate Plate { get; private set; }
 
     public FuelboatLitres? Tank { get; private set; }
 
-    public FuelboatAxles Axles { get; private set; } = null!;
+    public FuelboatAxles Axles { get; private set; }
 
     public FuelboatInspected? Inspected { get; private set; }
 

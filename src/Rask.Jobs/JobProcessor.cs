@@ -14,7 +14,7 @@ namespace Rask.Background;
 /// <c>Rask.Cqrs</c>' <see cref="IDispatcher"/> to its <see cref="IJobHandler{TJob}"/>. At-least-once:
 /// a job runs at least once and, on failure, is retried with exponential backoff up to
 /// <see cref="JobsOptions.MaxAttempts"/> (after which it is left as a dead letter). Also enqueues due
-/// interval-recurring jobs and purges completed jobs past <see cref="JobsOptions.Retention"/>. A failing
+/// interval-recurring jobs; completed ones are pruned by <c>Job</c>'s own <c>b.Prune(…)</c> (<c>Prune:Job</c>). A failing
 /// job never crashes the app. Each processor <b>leases</b> the batch it claims, so several instances is
 /// safe; see <c>docs/scaling.md</c> for what a lease does and does not guarantee.
 /// </summary>
@@ -28,8 +28,6 @@ public sealed partial class JobProcessor<TContext>(
     ILogger<JobProcessor<TContext>> logger) : BackgroundService
     where TContext : DbContext
 {
-    private static TimeSpan PurgeInterval => TimeSpan.FromHours(1);
-    private DateTime _lastPurge;
 
     private static TimeSpan SweepInterval => TimeSpan.FromMinutes(1);
     private DateTime _lastSweep;
@@ -376,7 +374,6 @@ public sealed partial class JobProcessor<TContext>(
             await EnqueueDueRecurringAsync(cancellationToken).ConfigureAwait(false);
             await DrainAsync(cancellationToken).ConfigureAwait(false);
             await SweepAsync(cancellationToken).ConfigureAwait(false);
-            await PurgeAsync(cancellationToken).ConfigureAwait(false);
             await SampleQueueDepthAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1139,58 +1136,6 @@ public sealed partial class JobProcessor<TContext>(
         Level = LogLevel.Warning,
         Message = "Job {Id} ({Type}) is a dead letter: its host stopped while it ran its last attempt ({Attempts}), and its lease ran out.")]
     private static partial void JobAbandoned(ILogger logger, Guid id, string type, int attempts);
-
-    private async Task PurgeAsync(CancellationToken cancellationToken)
-    {
-        if (options.Retention <= TimeSpan.Zero)
-        {
-            return;
-        }
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (now - _lastPurge < PurgeInterval)
-        {
-            return;
-        }
-
-        _lastPurge = now;
-        var cutoff = Timestamp.Create(now - options.Retention);
-        const int page = 1000;
-
-        var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        await using var dbScope = db.ConfigureAwait(false);
-
-        // Delete in pages until drained, so retention keeps up even with a high completion rate rather than
-        // removing only one page per run. Deleted by id through ExecuteDelete rather than by loading and
-        // RemoveRange-ing the entities: a tracked delete of a row that vanished underneath the sweep raises
-        // DbUpdateConcurrencyException and fails the whole cycle, which is exactly what two processors
-        // purging concurrently would do to each other. The outbox's sweep already worked this way.
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var stale = await db.Set<Job>()
-                .Where(j => j.ProcessedAt != null && j.ProcessedAt < cutoff)
-                .OrderBy(j => j.Id)
-                .Take(page)
-                .Select(j => j.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count == 0)
-            {
-                break;
-            }
-
-            await db.Set<Job>()
-                .Where(j => stale.Contains(j.Id))
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (stale.Count < page)
-            {
-                break;
-            }
-        }
-    }
 
     // Only pays for the counts while something is collecting the gauges — see JobMetrics' remarks. Two
     // COUNT(*)s on every 5s poll forever, for an app that exports no metrics, would be a tax on the write

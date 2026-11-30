@@ -58,8 +58,6 @@ Rask.Mailing.MailOptions.PickupDirectory.get -> string?
 Rask.Mailing.MailOptions.PickupDirectory.set -> void
 Rask.Mailing.MailOptions.PollInterval.get -> System.TimeSpan
 Rask.Mailing.MailOptions.PollInterval.set -> void
-Rask.Mailing.MailOptions.Retention.get -> System.TimeSpan
-Rask.Mailing.MailOptions.Retention.set -> void
 Rask.Mailing.MailOptions.ShutdownGracePeriod.get -> System.TimeSpan
 Rask.Mailing.MailOptions.ShutdownGracePeriod.set -> void
 Rask.Mailing.MailOptions.Smtp.get -> Rask.Mailing.SmtpOptions?
@@ -192,17 +190,6 @@ Rask.Mailing.Sending.ConfigureAwait(bool continueOnCapturedContext) -> System.Ru
 Rask.Mailing.Sending.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
 Rask.Mailing.Sending.In(System.TimeSpan delay) -> Rask.Mailing.Sending
 Rask.Mailing.Sending.Sending() -> void
-Rask.Batteries.Counting<T>
-Rask.Batteries.Counting<T>.Count.get -> int
-Rask.Batteries.Counting<T>.Counting() -> void
-Rask.Batteries.Counting<T>.Counting(System.Collections.Generic.IReadOnlyList<T>! all, string! noun, string! verb, System.Func<T, string!>! describe, string? whenNoneAtAll = null) -> void
-Rask.Batteries.Counting<T>.Exactly(int times) -> void
-Rask.Batteries.Counting<T>.None() -> void
-Rask.Batteries.Counting<T>.Once() -> void
-Rask.Batteries.Counting<T>.Twice() -> void
-Rask.Batteries.Counting<T>.Where(System.Func<T, bool>! predicate, string! said) -> Rask.Batteries.Counting<T>
-Rask.Batteries.CountingException
-Rask.Batteries.CountingException.CountingException(string! message) -> void
 Rask.Mailing.MailFake
 Rask.Mailing.MailFake.Clear() -> void
 Rask.Mailing.MailFake.Dispose() -> void
@@ -270,9 +257,6 @@ static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Sel
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Take(int count) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
-Rask.Batteries.Counting<T>.Only() -> T
-Rask.Batteries.CountingException.CountingException() -> void
-Rask.Batteries.CountingException.CountingException(string! message, System.Exception! innerException) -> void
 Rask.Mailing.QueuedMailConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Mailing.QueuedMail!>! builder) -> void
 static Rask.Mailing.QueuedMailReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static Rask.Mailing.QueuedMailReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
