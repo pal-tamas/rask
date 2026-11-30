@@ -19,7 +19,7 @@ namespace Rask.SqlServer;
 /// The options extension <c>UseRaskSqlServer</c> adds: it registers <see cref="RaskSqlServerConventionSetPlugin"/>
 /// in EF's internal service provider, translates <c>end - start</c> between two dates
 /// (<see cref="SqlServerDurationTranslatorPlugin"/>), and carries the <see cref="SqlServerOptions"/> the connection interceptor
-/// applies.
+/// applies, and the app's language its text is ordered in (<see cref="SqlServerTextOrder"/>).
 /// </summary>
 /// <remarks>
 /// Carrying the options HERE is what makes a second <c>UseRaskSqlServer</c> call override the first: EF keeps one
@@ -27,12 +27,17 @@ namespace Rask.SqlServer;
 /// beside the next one and keep sending the first call's settings.
 /// </remarks>
 /// <param name="options">The validated settings of the call that added this extension.</param>
-internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options) : IDbContextOptionsExtension
+/// <param name="textOrder">The app's language, and whether a text <c>ORDER BY</c> needs its collation written.</param>
+internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options, SqlServerTextOrder textOrder)
+    : IDbContextOptionsExtension
 {
     private DbContextOptionsExtensionInfo? _info;
 
     /// <summary>The settings the connection interceptor sends on each open.</summary>
     internal SqlServerOptions Options { get; } = options;
+
+    /// <summary>The app's language's order, which the SQL writer and the database's creation read.</summary>
+    internal SqlServerTextOrder TextOrder { get; } = textOrder;
 
     public DbContextOptionsExtensionInfo Info => _info ??= new ExtensionInfo(this);
 
@@ -42,8 +47,20 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options) : 
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqlServerMigrationsSqlGenerator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqlServerMomentDayTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ZonedQueryCacheKeys<SqlServerCompiledQueryCacheKeyGenerator>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqlServerInTextOrderTranslator))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqlServerQuerySqlGeneratorFactory))]
     public void ApplyServices(IServiceCollection services)
     {
+        // The app's language: what InTextOrder() writes, what a new database is created in, and — where the database's
+        // own collation is another — what every text ORDER BY says. Added, not tried, for the factory: the provider
+        // registers its own, and the last registration wins.
+        services.AddSingleton(TextOrder);
+        new EntityFrameworkRelationalServicesBuilder(services).TryAdd<IMethodCallTranslatorPlugin, SqlServerInTextOrderTranslator>();
+        if (TextOrder.OrdersByCollation)
+        {
+            services.AddSingleton<IQuerySqlGeneratorFactory, RaskSqlServerQuerySqlGeneratorFactory>();
+        }
+
         new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<IConventionSetPlugin, RaskSqlServerConventionSetPlugin>()
             .TryAdd<IMethodCallTranslatorPlugin, SqlServerDurationTranslatorPlugin>()
@@ -73,18 +90,28 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options) : 
     {
     }
 
-    private sealed class ExtensionInfo(IDbContextOptionsExtension extension) : DbContextOptionsExtensionInfo(extension)
+    private sealed class ExtensionInfo(RaskSqlServerOptionsExtension extension) : DbContextOptionsExtensionInfo(extension)
     {
+        private SqlServerTextOrder Order { get; } = extension.TextOrder;
+
         public override bool IsDatabaseProvider => false;
 
-        public override string LogFragment => "using Rask SQL Server conventions ";
+        public override string LogFragment => $"using Rask SQL Server conventions in {Order.Culture} ";
 
-        // Every instance registers the same thing, so they can share an internal service provider.
-        public override int GetServiceProviderHashCode() => 0;
+        // Instances of one language, written the same way, register the same thing, so they share an internal service
+        // provider; another language is another model.
+        public override int GetServiceProviderHashCode() =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Order.Culture), Order.OrdersByCollation);
 
-        public override bool ShouldUseSameServiceProvider(DbContextOptionsExtensionInfo other) => other is ExtensionInfo;
+        public override bool ShouldUseSameServiceProvider(DbContextOptionsExtensionInfo other) =>
+            other is ExtensionInfo info
+            && string.Equals(info.Order.Culture, Order.Culture, StringComparison.OrdinalIgnoreCase)
+            && info.Order.OrdersByCollation == Order.OrdersByCollation;
 
-        public override void PopulateDebugInfo(IDictionary<string, string> debugInfo) =>
-            debugInfo["Rask:SqlServerConventions"] = "1";
+        public override void PopulateDebugInfo(IDictionary<string, string> debugInfo)
+        {
+            debugInfo["Rask:SqlServerConventions"] = Order.Culture;
+            debugInfo["Rask:SqlServerTextOrderBy"] = Order.OrdersByCollation ? Order.Collation : "the database's";
+        }
     }
 }

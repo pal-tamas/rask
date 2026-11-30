@@ -76,7 +76,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   lookup in domain code (RASK141).
 - **No SQL, no provider API.** No `FromSql*`/`ExecuteSql*`, no `HasColumnType("nvarchar…")`,
   `UseSqlServer`-only calls or provider-specific functions in app code — name the intent
-  (`InTextOrder()`, `Db.Lock`, `.Covering(…)`) and let Rask write it for SQLite, SQL Server and
+  (a bare `OrderBy` in the app's language, `Db.Lock`, `.Covering(…)`) and let Rask write it for SQLite, SQL Server and
   PostgreSQL (RASK177). A raw `ExecuteUpdate/Delete` over aggregate rows is `UpdateWhere`/`DeleteWhere`
   (RASK187); an `X.Update(id, x => x.M(…))` is the generated entry (RASK186); no `IDbContextFactory`
   in a page, job or handler around an aggregate's own writes (RASK133).

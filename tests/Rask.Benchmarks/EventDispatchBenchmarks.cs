@@ -44,12 +44,12 @@ public partial class EventDispatchBenchmarks
     // Written again for every click: each carries the next seq, as the browser's do, or the session takes it for a
     // click it has already run and only answers it.
     private readonly byte[] _frame = new byte[256];
-    private string _handlerId = null!;
+    private string _handlerId;
     private long _seq;
-    private RaskServerLimits _limits = null!;
-    private ServiceProvider _services = null!;
-    private LiveSession _session = null!;
-    private LiveSessionStore _store = null!;
+    private RaskServerLimits _limits;
+    private ServiceProvider _services;
+    private LiveSession _session;
+    private LiveSessionStore _store;
 
     /// <summary>A page anyone may see, and one behind <c>[Authorize]</c> with a signed-in user on it.</summary>
     [Params("/open", "/members")]

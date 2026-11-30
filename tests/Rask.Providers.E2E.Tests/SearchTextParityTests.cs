@@ -21,19 +21,13 @@ public sealed class SearchTextDbContext(DbContextOptions<SearchTextDbContext> op
 
     public DbSet<Searched> Rows => Set<Searched>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
-        configurationBuilder.OrderTextBy(TextOrderDbContext.Collation);
-    }
 
+    // On SQL Server the database Rask creates is in the app's language's collation already.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        if (Database.IsSqlServer())
-        {
-            modelBuilder.UseCollation(TextOrderDbContext.Collation);
-        }
-        else if (Database.IsNpgsql())
+        if (Database.IsNpgsql())
         {
             modelBuilder.HasDefaultSchema(Schema);
         }

@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Rask.SQLite.Tests;
 
-// The comparison OrderTextBy("Hungarian_100_CI_AS") registers: RASK_TEXT, and instr and LIKE compared by it.
+// The comparison a Hungarian app registers: RASK_TEXT, and instr and LIKE compared by it.
 public sealed class SqliteTextOrderTests
 {
     private const CompareOptions CaseInsensitive = CompareOptions.IgnoreCase | CompareOptions.IgnoreKanaType | CompareOptions.IgnoreWidth;

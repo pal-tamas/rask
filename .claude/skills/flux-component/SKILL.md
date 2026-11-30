@@ -254,7 +254,7 @@ departure in behaviour carries none.
 
 - **2026-11-06 — `.Choices(…)` on `Ui.Select` and `Ui.Pillbox` (TA + Eszaf `Picker`/`PickerMany`/`MultiPicker`).** Flux's
   select is handed options the page writes. The kit also takes `Ui.Choice<T>(Value, Name, Detail)` rows: options in the
-  reader's alphabet (`TextOrder.Current`), `Detail` as the option's `Description` and `Keywords`, and DEFAULTS only — a
+  app's alphabet (`TextOrder.App`, the order its database puts text in), `Detail` as the option's `Description` and `Keywords`, and DEFAULTS only — a
   listbox with a search field, the catalog's `SelectChoose` placeholder, `Clearable` where the bound member may hold
   nothing (`int?`/`string?`, not `UiRequired`). `.Choices(find, held:)` is `Search` over rows. A method, so
   `ApprovedMembers` rows `flux:select/Choices` and `flux:pillbox/Choices`; the markup is the select's own, unchanged.

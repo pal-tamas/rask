@@ -10,7 +10,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public partial class ContextRenderBenchmarks : global::Rask.Core.RaskMarkup
 {
-    private Component _tree = null!;
+    private Component _tree;
 
     [IterationSetup]
     public void IterationSetup() => _tree = BuildTree();

@@ -12,7 +12,7 @@ public sealed class Reading
 
     public string Code { get; set; } = "";
 
-    public ReadingAt At { get; set; } = null!;
+    public ReadingAt At { get; set; }
 }
 
 /// <summary>Moments mapped as a Rask context maps them: Rask's own converted column, and its query surface.</summary>

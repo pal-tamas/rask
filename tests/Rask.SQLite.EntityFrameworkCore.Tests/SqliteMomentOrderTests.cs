@@ -22,9 +22,6 @@ public sealed class RotaContext(DbContextOptions<RotaContext> options) : DbConte
 {
     public DbSet<Rota> Rotas => Set<Rota>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Rota>(b =>
         {

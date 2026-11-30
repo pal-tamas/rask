@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Rask.SQLite;
 
 /// <summary>
-///     Registers, on one open connection, the text comparison a model names with <c>OrderTextBy</c>: the
+///     Registers, on one open connection, the text comparison of the app's language: the
 ///     <see cref="SqliteCollations.TextOrder" /> collation, and <c>instr</c> and <c>LIKE</c> compared the same way.
 /// </summary>
 /// <remarks>

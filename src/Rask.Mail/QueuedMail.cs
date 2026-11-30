@@ -70,7 +70,7 @@ public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     public string? Attachments { get; internal set; }
 
     /// <summary>The earliest moment the email is eligible to send — enqueue time, or later for a delayed send or a backed-off retry.</summary>
-    public Timestamp RunAt { get; internal set; } = null!;
+    public Timestamp RunAt { get; internal set; }
 
     /// <summary>When the email was sent successfully, or <c>null</c> while it is pending.</summary>
     public Timestamp? ProcessedAt { get; internal set; }

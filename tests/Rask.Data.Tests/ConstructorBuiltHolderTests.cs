@@ -103,14 +103,14 @@ public sealed class HolderRow<THolder>
 {
     public int Id { get; set; }
 
-    public THolder Route { get; set; } = default!;
+    public THolder? Route { get; set; }
 
     public HolderDeck<THolder> Deck { get; set; } = new();
 }
 
 public sealed class HolderDeck<THolder>
 {
-    public THolder Route { get; set; } = default!;
+    public THolder? Route { get; set; }
 
     public string Name { get; set; } = "";
 }
@@ -200,7 +200,7 @@ public sealed class ConstructorBuiltHolderTests : IDisposable
         await using var reading = new HolderContext<MembersHolder>(options, nested: false);
         var stored = await reading.Set<HolderRow<MembersHolder>>().SingleAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal((new HeldLabel("AB-1", 2), "DHL"), (stored.Route.Label, stored.Route.Carrier));
+        Assert.Equal((new HeldLabel("AB-1", 2), "DHL"), (stored.Route!.Label, stored.Route.Carrier));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ namespace Rask.Benchmarks;
 [MemoryDiagnoser]
 public class WasmInteropPayloadBenchmarks
 {
-    private string _html = null!;
+    private string _html;
 
     [GlobalSetup]
     public void Setup()

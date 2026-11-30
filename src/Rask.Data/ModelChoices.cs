@@ -16,7 +16,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         A page is the rows whose words hold what was typed, case and accents aside (<c>Loosely()</c>), in the app's text
-///         order (<c>InTextOrder()</c>, by the column as it is where the app names none), then by id so no row is on two
+///         order (the app's language, which its database orders every text column in), then by id so no row is on two
 ///         pages — and how many the search finds, and the picked rows, all read through one context: the tenant's and the
 ///         soft delete's filters decide what is there, so another tenant's id is answered with nothing.
 ///     </para>
@@ -34,8 +34,6 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     private static readonly MethodInfo LooselyMethod =
         ((MethodCallExpression)((Expression<Func<string, string>>)(s => s.Loosely())).Body).Method;
 
-    private static readonly MethodInfo InTextOrderMethod =
-        ((MethodCallExpression)((Expression<Func<string, string>>)(s => s.InTextOrder())).Body).Method;
 
     // string.ToLower(), which EF Core writes as SQL's lower(): never run here, so no culture of this process applies.
     private static readonly MethodInfo ToLowerMethod = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
@@ -79,7 +77,7 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
             async (context, rows, token) =>
             {
                 var found = words.Length == 0 ? rows : rows.Where(Holding(words, Loosens(context)));
-                var page = await Ordered(found, context.Model).Skip(skip).Take(take).Select(_row).ToListAsync(token).ConfigureAwait(false);
+                var page = await Ordered(found).Skip(skip).Take(take).Select(_row).ToListAsync(token).ConfigureAwait(false);
                 var total = skip == 0 && page.Count < take ? page.Count : await found.CountAsync(token).ConfigureAwait(false);
                 var chosen = picked is { Count: > 0 } ? await Picked(rows, picked, token).ConfigureAwait(false) : [];
                 return new ChoiceRowPage<TKey>(page, total, chosen);
@@ -141,14 +139,8 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         return Expression.Lambda<Func<TRow, bool>>(held, row);
     }
 
-    // By the words in the app's text order where its model names one, then by the id.
-    private IOrderedQueryable<TRow> Ordered(IQueryable<TRow> rows, IModel model)
-    {
-        var byText = model.FindDbFunction(InTextOrderMethod) is null
-            ? _text
-            : Expression.Lambda<Func<TRow, string>>(Expression.Call(InTextOrderMethod, _text.Body), _text.Parameters);
-        return rows.OrderBy(byText).ThenBy(_id);
-    }
+    // By the words, in the app's language — the order its database compares text in — then by the id.
+    private IOrderedQueryable<TRow> Ordered(IQueryable<TRow> rows) => rows.OrderBy(_text).ThenBy(_id);
 
     // row => new ChoiceRow<TKey>(row.Id, row.Text, row.Detail), over the one row parameter.
     private static Expression<Func<TRow, ChoiceRow<TKey>>> RowOf(

@@ -43,10 +43,14 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.PropertyDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            var holders = new Holders(start.Compilation);
+            start.RegisterSyntaxNodeAction(c => Analyze(c, holders), SyntaxKind.PropertyDeclaration);
+        });
     }
 
-    private static void Analyze(SyntaxNodeAnalysisContext context)
+    private static void Analyze(SyntaxNodeAnalysisContext context, Holders holders)
     {
         var declaration = (PropertyDeclarationSyntax)context.Node;
         if (declaration.Initializer is not { } initializer || FactorySetMembers.IsNullForgiven(initializer.Value) ||
@@ -61,7 +65,7 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
         }
 
         // A member CS8618 is suppressed on loses its initializer; one with a public setter is started as `null!`.
-        var fix = FactorySetMembers.IsMember(property, context.CancellationToken) ? NullForgivenInitializerAnalyzer.Remove : NullForgiven;
+        var fix = FactorySetMembers.IsMember(property, holders, context.CancellationToken) ? NullForgivenInitializerAnalyzer.Remove : NullForgiven;
         context.ReportDiagnostic(Diagnostic.Create(
             Rask150,
             initializer.Value.GetLocation(),

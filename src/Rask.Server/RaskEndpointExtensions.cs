@@ -687,7 +687,10 @@ public static partial class RaskEndpointExtensions
             LiveOptions.MinifyScopedAssets = minify;
         }
 
-        if (endpoints.ServiceProvider.GetService<RaskCultureOptions>() is { SupportedCultures.Count: > 0 })
+        var cultures = endpoints.ServiceProvider.GetService<RaskCultureOptions>();
+        UseAppCulture(cultures);
+
+        if (cultures is { SupportedCultures.Count: > 0 })
         {
             RaskCulture.IsEnabled = true;
 
@@ -698,6 +701,16 @@ public static partial class RaskEndpointExtensions
         var pathBaseNormalized = RaskPath.Normalize(pathBase.Length > 0 ? pathBase : liveOptions?.PathBase ?? "");
         LiveOptions.PathBase = pathBaseNormalized;
         return pathBaseNormalized;
+    }
+
+    // The app's language decides how its text is ordered and compared (RaskCulture.App): the database's columns read it
+    // off the same options, and the process's default culture is made it here, so a bare OrderBy over a list in memory
+    // — a job's, a handler's — orders as the database does. A render still formats in the visitor's culture.
+    private static void UseAppCulture(RaskCultureOptions? cultures)
+    {
+        var app = RaskCulture.UseApp(cultures);
+        CultureInfo.DefaultThreadCurrentCulture = FormattingCulture.Of(app);
+        CultureInfo.DefaultThreadCurrentUICulture = app;
     }
 
     // The route table says whether this path fell through to the not-found page; it does

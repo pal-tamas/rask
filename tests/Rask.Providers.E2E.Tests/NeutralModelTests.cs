@@ -203,7 +203,7 @@ internal static class NeutralModelParity
 public sealed class SqliteNeutralModelTests : IAsyncLifetime
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
-    private NeutralDbContext _db = null!;
+    private NeutralDbContext _db;
 
     public async ValueTask InitializeAsync()
     {

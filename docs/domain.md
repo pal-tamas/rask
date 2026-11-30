@@ -24,7 +24,7 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   ([refusing an operation](#refusing-an-operation-refuse)).
 - **The form is the operation's.** `Form.For(Supply.Change, id)` is a form whose fields are the method's
   parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
-- **No SQL and no provider API.** The app names what it means — `InTextOrder()`, `Db.Lock`, `.Covering(…)` — and
+- **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
   Rask writes it for SQLite, SQL Server and PostgreSQL alike ([provider neutrality](data.md#code-written-for-one-database)).
 - **Tests run on SQLite in memory**, a database per test, in parallel — `TestDatabase.Start<T>()`,
   `Test.Refuses`, `Test.Concurrently` ([testing a model](#testing-a-model)).
@@ -756,10 +756,9 @@ Who produces the key follows the value it holds:
 **A `Guid` id in a text column is written lower case.** Where the column holds text — every `Guid` on SQLite, or an
 existing schema's text key — the id is written as `ToString()` prints it,
 `3e18ad13-d95e-4808-97bd-918b457c006b`, rather than the provider's own spelling (SQLite's is upper case). A row an
-older tool wrote in upper case still loads. Whether a `Where` still finds it is the column's comparison: under
-[`OrderTextBy`](sqlite.md#text-that-compares-as-sql-server-does) with a case-insensitive collation (`Hungarian_100_CI_AS` — on SQLite through `UseRaskSqlite`,
-every text column is `RASK_TEXT`) and on SQL Server's usual `_CI_` collations it does; a column that compares as
-written (SQLite's default `BINARY`, PostgreSQL's `text`) does not, so lower-case such a column once. A column that
+older tool wrote in upper case still loads. Whether a `Where` by the id still finds it is the key column's comparison:
+on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#text-in-the-app-s-language) on SQLite
+(`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
 ## Relationships: `HasMany` and `BelongsTo`
@@ -2903,7 +2902,7 @@ public async Task Two_edits_from_one_version_keep_one()
   its own rows. The schema is made once per model and copied into each later database, so a start costs well under a
   millisecond.
 - **The same answers as production.** It is configured through `UseRaskSqlite`, so text compares as the app's
-  `OrderTextBy` collation says, a decimal orders as a number, `end - start` is a duration and `Db.Lock` holds — what
+  app's language says, a decimal orders as a number, `end - start` is a duration and `Db.Lock` holds — what
   the app writes is neutral ([code written for one database](data.md#code-written-for-one-database)), and Rask's own
   conformance suite proves each of those behaves the same on SQLite, SQL Server and PostgreSQL
   ([the conformance suite](data.md#the-conformance-suite)). An app's tests need no SQL Server of their own.

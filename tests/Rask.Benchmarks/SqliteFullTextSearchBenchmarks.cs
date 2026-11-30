@@ -23,8 +23,8 @@ public class SqliteFullTextSearchBenchmarks
 {
     private const string RareWord = "zeppelin";
 
-    private string _dbPath = null!;
-    private DbContextOptions<SearchBenchContext> _options = null!;
+    private string _dbPath;
+    private DbContextOptions<SearchBenchContext> _options;
 
     [Params(10_000, 100_000)]
     public int Rows { get; set; }

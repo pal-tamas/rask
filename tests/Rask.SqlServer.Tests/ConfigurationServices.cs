@@ -11,8 +11,11 @@ namespace Rask.SqlServer.Tests;
 internal sealed class ConfigurationServices(
     IConfiguration configuration,
     SqlServerCompatibilityLevels? levels = null,
-    ILoggerFactory? loggers = null) : IServiceProvider
+    ILoggerFactory? loggers = null,
+    string? culture = null) : IServiceProvider
 {
+    private readonly IAppLanguageSource? _language = culture is null ? null : new Language(culture);
+
     private readonly SqlServerCompatibilityLevels _levels =
         levels ?? new(new FakeLevelReader(_ => throw new TimeoutException("No server in a unit test.")), TimeProvider.System);
 
@@ -20,12 +23,20 @@ internal sealed class ConfigurationServices(
         serviceType == typeof(IConfiguration) ? configuration
         : serviceType == typeof(SqlServerCompatibilityLevels) ? _levels
         : serviceType == typeof(ILoggerFactory) ? loggers
+        : serviceType == typeof(IAppLanguageSource) ? _language
         : null;
 
     /// <summary>Services over <paramref name="settings"/>, with <paramref name="levels"/> as the cache.</summary>
     internal static ConfigurationServices With(
         Dictionary<string, string?> settings,
         SqlServerCompatibilityLevels? levels = null,
-        ILoggerFactory? loggers = null) =>
-        new(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), levels, loggers);
+        ILoggerFactory? loggers = null,
+        string? culture = null) =>
+        new(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), levels, loggers, culture);
+
+    // The app's language, as a host's culture options name it.
+    private sealed class Language(string culture) : IAppLanguageSource
+    {
+        public string AppLanguage => culture;
+    }
 }

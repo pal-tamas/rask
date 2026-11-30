@@ -38,7 +38,7 @@ public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
     // _swapA and _swapB and advances the indices, so the morph reorder branch is
     // exercised every render and the diff codec has a non-trivial keyed-list delta
     // to encode (two Move ops + maybe one attribute, not 100 full rows).
-    private int[] _keyedOrder = null!;
+    private int[] _keyedOrder;
     private int _swapA;
     private int _swapB;
 
@@ -47,7 +47,7 @@ public partial class PayloadBytesPerUpdate : global::Rask.Core.RaskMarkup
     // re-ships the whole body because rendered HTML differs.
     private int _textCounter;
 
-    private ArrayBufferWriter<byte> _writer = null!;
+    private ArrayBufferWriter<byte> _writer;
 
     [GlobalSetup]
     public void Setup()

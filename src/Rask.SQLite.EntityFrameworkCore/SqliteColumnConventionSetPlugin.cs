@@ -14,7 +14,7 @@ internal sealed class SqliteColumnConventionSetPlugin : IConventionSetPlugin
     public ConventionSet ModifyConventions(ConventionSet conventionSet)
     {
         // First, so each converter is the property's before EF picks its type mapping, and the moment collation is set
-        // before a convention that collates every text column (OrderTextBy's) would read the converted column as text.
+        // before a convention that collates every text column (the app's language's) would read the converted column as text.
         conventionSet.ModelFinalizingConventions.Insert(0, new UtcMomentConvention(rewritesWallClock: true));
 
         // Last of the entity-added conventions: after [NotMapped] set the stamps aside and discovery took a Timestamp for a

@@ -23,7 +23,7 @@ public partial class LiveRenderRoundTripBenchmarks : global::Rask.Core.RaskMarku
     // The C# side measures the server-render allocation cost of producing the keyed HTML;
     // actual reorder-vs-replace cost lives in the browser and is harness-measured.
     private int _reorderSeed;
-    private Component _tree = null!;
+    private Component _tree;
 
     [IterationSetup]
     public void IterationSetup() => _tree = BuildTree();

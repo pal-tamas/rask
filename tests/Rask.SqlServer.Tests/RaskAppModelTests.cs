@@ -48,16 +48,6 @@ public sealed class RuledAppContext(DbContextOptions<RaskAppDbContext> options) 
     }
 }
 
-/// <summary>Rask's context naming Hungarian as the order text is put in, when a query asks for it.</summary>
-public sealed class HungarianOrderedContext(DbContextOptions<RaskAppDbContext> options) : RaskAppDbContext(options)
-{
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
-        base.ConfigureConventions(configurationBuilder);
-        configurationBuilder.OrderTextBy("Hungarian_100_CI_AS");
-    }
-}
-
 /// <summary>
 /// Rask's own context on SQL Server, model only: the batteries' columns under an app-wide string length, and the app's
 /// constraint names under SQL Server's 128-character identifier limit.
@@ -98,21 +88,6 @@ public sealed class RaskAppModelTests
         Assert.Equal(128, cut.Length);
         Assert.StartsWith(RuledAppContext.LongTable[..119], cut, StringComparison.Ordinal);
         Assert.Matches("^c{119}_[0-9a-f]{8}$", cut);
-    }
-
-    [Fact]
-    public void An_app_s_text_order_is_written_into_the_order_by_only_and_never_into_a_column()
-    {
-        using var context = new HungarianOrderedContext(Options());
-
-        var sql = context.Set<Job>().Where(j => j.Lane == "main").OrderBy(j => j.Type.InTextOrder()).ToQueryString();
-        var model = context.GetService<IDesignTimeModel>().Model;
-
-        Assert.Contains("ORDER BY [j].[type] COLLATE Hungarian_100_CI_AS", sql, StringComparison.Ordinal);
-        Assert.Contains("WHERE [j].[lane] = N'main'", sql, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sql, "COLLATE"));
-        var texts = model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(string));
-        Assert.All(texts, p => Assert.Null(p.GetCollation()));
     }
 
     private static DbContextOptions<RaskAppDbContext> Options() =>
