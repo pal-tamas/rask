@@ -89,15 +89,15 @@ public sealed partial class TutorialChapterBuildE2ETests
             await Build(testsCsproj, "chapter 2");
 
             // --- Chapter 3: Order with its lines, its page, the roles on Product's operations, the tests that sign in ---
-            Write(fs, products, "Product.cs", Pick(ch3, "b.Operation(nameof(Add)", "3"));
+            Write(fs, products, "Product.cs", Pick(ch3, "b.Operation(nameof(Create)", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
                 """Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]""",
-                Pick(ch3, "Product.MayAdd ?", "3").Trim());
+                Pick(ch3, "Product.MayCreate ?", "3").Trim());
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
                 """Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))""",
-                Pick(ch3, "Product.MayChange ?", "3").Trim());
+                Pick(ch3, "Product.MayUpdate ?", "3").Trim());
             Write(fs, orders, "Order.cs", Pick(ch3, "class Order : Aggregate<OrderId", "3"));
             Write(fs, orders, "OrderLine.cs", Pick(ch3, "class OrderLine : Entity<OrderLineId>", "3"));
             Write(fs, orders, "OrdersPage.cs", Pick(ch3, "class OrdersPage", "3"));
