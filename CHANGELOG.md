@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **No more `= null!` on an aggregate's or an entity's members: RASKSUP004, RASK198, RASK199.** A non-nullable
+  reference-typed auto-property of an aggregate or an entity with a `private` or `init` setter is declared bare —
+  `public ChipValidity Valid { get; private set; }` — since EF Core materializes it and the type's factories set it:
+  RASKSUP004 suppresses its CS8618 (on the member, and on a parameterless constructor naming it; never on a value
+  object, a plain class, a public setter or a `[NotMapped]` member). **RASK198** then checks the factories do set it:
+  a static method answering the type that makes one with `new() { … }` and leaves such a member unset is a warning —
+  `Chip.For leaves Valid unset` — read conservatively (the initializer, `x.Member = …` on the local before it is
+  returned, and the type's own methods called on it), silent where the body cannot be read. **RASK199** reports the
+  `= null!` (or `= default!`) such a member no longer needs; the quick-fix deletes it, Fix all included. Both are
+  errors under `<RaskStrict>`. RASK150's fix now takes a made-up value off instead of writing `null!` (still `null!`
+  on a public setter). Rask's own `Job`, `Session` and `OutboxMessage`, the docs and the hero sample drop theirs.
+  **Migration:** an app under `<RaskStrict>` applies RASK199's Fix all, and sets in its factories whatever RASK198 names.
 - **`b.Prune(x => …)` — an aggregate's old rows deleted on a schedule, declared in its own `Configure`** (Laravel's
   `Prunable`): `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)`, `b.Prune(f => f.Done && f.DoneAt < Clock.Now -
   30.Days, batchSize: 500).Every(1.Hour)`. Rask.Jobs puts each on the recurring schedule at boot as `Prune:{Aggregate}`

@@ -668,7 +668,7 @@ itself. No attribute, no interface, no separate class. (A length, a scale or a r
 ```csharp
 public sealed class Product : Aggregate<ProductId>
 {
-    public Sku Sku { get; private set; } = null!;
+    public Sku Sku { get; private set; }
     public CategoryId Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)

@@ -23,8 +23,8 @@ Raise it where it happens — in the aggregate's own operation — and its save 
 ```csharp
 public sealed partial class Order : Aggregate<Guid>, IVersioned
 {
-    public CustomerName Customer { get; private set; } = null!;
-    public Amount Total { get; private set; } = null!;
+    public CustomerName Customer { get; private set; }
+    public Amount Total { get; private set; }
 
     private static Order Place(CustomerName customer, Amount total)
     {

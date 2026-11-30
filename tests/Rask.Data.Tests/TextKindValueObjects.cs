@@ -34,7 +34,7 @@ public sealed class Addressee : Aggregate<int>, IHasForm
 {
     private Addressee() { }
 
-    public ContactEmail Email { get; private set; } = null!;
+    public ContactEmail Email { get; private set; }
 
     public ContactPhone? Phone { get; private set; }
 

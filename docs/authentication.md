@@ -793,7 +793,7 @@ the aggregate renews it on the sign-in that proves the password:
 public sealed class User : Aggregate<Guid>
 {
     public Username Username { get; private set; }
-    public PasswordHash Password { get; private set; } = null!;
+    public PasswordHash Password { get; private set; }
 
     public static User Register(Username name, SignInPassword password) =>
         new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
@@ -825,7 +825,7 @@ presented token the same way, and the lookup translates to an equality of the co
 public sealed class ApiKey : Aggregate<Guid>
 {
     public string Label { get; private set; } = "";
-    public SecretToken Token { get; private set; } = null!;
+    public SecretToken Token { get; private set; }
 
     public static (ApiKey Key, string Token) Issue(string label)
     {
