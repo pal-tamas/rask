@@ -117,20 +117,33 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records the relationship a <see cref="BelongsTo{TAggregate}" /> property stands for: <paramref name="foreignKey" />
-    ///     on <typeparamref name="TEntity" />, to <typeparamref name="TAggregate" />'s key. Called by generated code.
+    ///     Records a <see cref="BelongsTo{TAggregate}" /> property: <paramref name="property" /> on
+    ///     <typeparamref name="TEntity" />, mapped as the column <c>{property}Id</c> of <typeparamref name="TKey" /> and the
+    ///     relationship to <typeparamref name="TAggregate" />'s key. Called by generated code.
     /// </summary>
     /// <typeparam name="TEntity">The entity declaring the reference.</typeparam>
     /// <typeparam name="TAggregate">The aggregate referred to.</typeparam>
-    /// <param name="foreignKey">The generated id — <c>VehicleId</c>.</param>
+    /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the reference is optional.</typeparam>
+    /// <param name="property">The reference's name — <c>Vehicle</c>.</param>
+    /// <param name="optional">Whether the reference may be empty.</param>
+    /// <param name="read">Reads the reference.</param>
+    /// <param name="write">Writes it, through its setter whatever its access.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void DeclareBelongsTo<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(string foreignKey)
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
+        string property,
+        bool optional,
+        Func<TEntity, BelongsTo<TAggregate>?> read,
+        Action<TEntity, BelongsTo<TAggregate>?> write)
         where TEntity : class
         where TAggregate : class, IAggregate
     {
-        ArgumentException.ThrowIfNullOrEmpty(foreignKey);
-        BelongsToRelationships.Declare<TEntity, TAggregate>(foreignKey);
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        BelongsToRelationships.Declare<TEntity, TAggregate, TKey>(property, optional, read, write);
     }
 
     /// <summary>

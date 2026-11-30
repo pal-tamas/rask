@@ -25,8 +25,8 @@ internal sealed class ModelMember(IPropertySymbol property, ModelMemberRole role
     public ITypeSymbol Type { get; private init; } = property.Type;
 
     /// <summary>
-    ///     The entity member the model reads and writes: the property itself, or for a <c>BelongsTo&lt;Vehicle&gt; Vehicle</c>
-    ///     the <c>VehicleId</c> generated beside it.
+    ///     The name the store knows the member by: the property itself, or for a <c>BelongsTo&lt;Vehicle&gt; Vehicle</c> the
+    ///     column <c>VehicleId</c> it is mapped to.
     /// </summary>
     public string Stored { get; private init; } = property.Name;
 
@@ -37,12 +37,12 @@ internal sealed class ModelMember(IPropertySymbol property, ModelMemberRole role
     public bool Nullable => Property.Type.NullableAnnotation == NullableAnnotation.Annotated;
 
     /// <summary>
-    ///     A <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c>, carried as <paramref name="key" /> — the
-    ///     vehicle's key type — under the reference's own name, and written through the generated key.
+    ///     A <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>, carried as <paramref name="key" /> — the
+    ///     vehicle's key type — under the reference's own name, and written back as the reference that id makes.
     /// </summary>
     /// <param name="property">The declared reference.</param>
     /// <param name="key">The key type of the aggregate it names.</param>
-    /// <param name="write">How the generated key is written: its private setter.</param>
+    /// <param name="write">How the reference is written: its setter.</param>
     public static ModelMember Reference(IPropertySymbol property, ITypeSymbol key, ModelWriteKind write) =>
         new(property, ModelMemberRole.Value, write, null)
         {

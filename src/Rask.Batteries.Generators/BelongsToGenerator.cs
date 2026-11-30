@@ -12,29 +12,30 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Completes <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c>: the stored foreign key beside it —
-///     <c>public VehicleId? VehicleId { get; private set; }</c>, of the vehicle's key type, nullable as the reference is —
-///     the reference read from it, and the relationship it maps to (no navigation, no cascade).
+///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: registers the reference — its column
+///     <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and written back — and, for the aggregate it
+///     names, the typed <c>Id</c> of a reference and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
 /// </summary>
 /// <remarks>
-///     The key keeps the name and the type a hand-written <c>VehicleId</c> had, so the column, its index and its foreign
-///     key are the same and the move is no migration. The reference is <c>[NotMapped]</c>: EF Core maps the id, never the
-///     other aggregate, which is what keeps it out of this one's loads and saves.
+///     The column keeps the name and the type a hand-written <c>VehicleId</c> had, so its index and its foreign key are the
+///     same and the move is no migration. Nothing is added to the entity: the registration runs as the assembly loads, and
+///     writes a private setter through an <c>UnsafeAccessor</c>.
 /// </remarks>
 [Generator]
 public sealed class BelongsToGenerator : IIncrementalGenerator
 {
     internal static readonly DiagnosticDescriptor Rask194 = new(
         "RASK194",
-        "A BelongsTo cannot be generated",
+        "A BelongsTo cannot be mapped",
         "'{0}.{1}' cannot be a BelongsTo: {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "public partial BelongsTo<Vehicle>? Vehicle { get; } on a partial entity is completed with the stored "
-                     + "VehicleId, of Vehicle's key type, and maps it as a relationship that never cascades. That needs a "
-                     + "partial property and class Rask can add to, an aggregate to refer to that is neither the tenant "
-                     + "nor the root holding this row, and a free name for the key. A form model carries it as that id.",
+        description: "public BelongsTo<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
+                     + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property with a "
+                     + "setter the row's id is written back through, on an entity Rask's generated code can name, an aggregate "
+                     + "to refer to that is neither the tenant nor the root holding this row, and a free name for the column. "
+                     + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 
     /// <inheritdoc />
@@ -70,21 +71,20 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         var entity = property.ContainingType;
-        var problems = BelongsToShape.ProblemsOf(property, declaration);
         var key = BelongsToShape.KeyTypeOf(property);
+        var optional = BelongsToShape.IsOptional(property);
+        var keyName = key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
 
         return new Reference(
             entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             entity.Name,
-            PartialPropertySource.NamespaceOf(entity),
-            PartialPropertySource.ContainersOf(entity),
             property.Name,
-            PartialPropertySource.AccessibilityOf(declaration),
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "",
-            key is { IsValueType: true },
-            BelongsToShape.IsOptional(property),
-            new EquatableArray<string>([.. problems]),
+            keyName,
+            optional && key is { IsValueType: true } ? keyName + "?" : keyName,
+            optional,
+            new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
+            Target.Of(target, key, ctx.SemanticModel.Compilation),
             SymbolLocation.From(property));
     }
 
@@ -92,7 +92,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
     {
         foreach (var entity in all.Distinct().GroupBy(static r => r.EntityTypeName, System.StringComparer.Ordinal).OrderBy(static g => g.Key, System.StringComparer.Ordinal))
         {
-            // In the order they are declared, which is the order the keys take as columns.
+            // In the order they are declared, which is the order the columns take.
             var references = entity.OrderBy(static r => r.Location?.FilePath, System.StringComparer.Ordinal).ThenBy(static r => r.Location?.Start).ToList();
             foreach (var reference in references)
             {
@@ -103,55 +103,32 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 }
             }
 
-            var generated = references.Where(static r => r.Problems.Count == 0).ToList();
-            if (generated.Count > 0)
+            var mapped = references.Where(static r => r.Problems.Count == 0).ToList();
+            if (mapped.Count > 0)
             {
                 context.AddSource(
                     PartialPropertySource.HintName(entity.Key, BelongsToShape.GeneratedFileSuffix),
-                    SourceText.From(Render(generated), Encoding.UTF8));
+                    SourceText.From(RenderRegistration(mapped), Encoding.UTF8));
             }
+        }
+
+        // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion.
+        foreach (var target in all.Where(static r => r.Problems.Count == 0).Select(static r => r.Target).OfType<Target>().Distinct()
+                     .OrderBy(static t => t.TypeName, System.StringComparer.Ordinal))
+        {
+            context.AddSource(
+                PartialPropertySource.HintName(target.TypeName, ".References.g.cs"),
+                SourceText.From(RenderTarget(target), Encoding.UTF8));
         }
     }
 
-    private static string Render(List<Reference> references)
+    // Each reference declared once the assembly loads: its column's type, and its id read off it and written back.
+    private static string RenderRegistration(List<Reference> references)
     {
         var first = references[0];
         var s = new StringBuilder();
-        var indent = PartialPropertySource.Open(s, first.Namespace, first.Containers);
-        foreach (var reference in references)
-        {
-            AppendReference(s, reference, indent);
-        }
-
-        PartialPropertySource.Close(s, first.Containers);
-        AppendRegistration(s, first, references);
-        return s.ToString();
-    }
-
-    private static void AppendReference(StringBuilder s, Reference reference, string indent)
-    {
-        var key = reference.Property + BelongsToShape.KeySuffix;
-        var keyType = reference.KeyTypeName + (reference.Optional ? "?" : "");
-        var of = "global::Rask.Data.BelongsTo.Of<" + reference.TargetTypeName + ", " + reference.KeyTypeName + ">";
-        var referenceType = "global::Rask.Data.BelongsTo<" + reference.TargetTypeName + ">" + (reference.Optional ? "?" : "");
-
-        s.Append(indent).Append("/// <summary>The id of the <see cref=\"").Append(reference.TargetTypeName).Append("\" /> <see cref=\"")
-            .Append(reference.Property).AppendLine("\" /> names: the stored foreign key, assigned by this type alone.</summary>");
-        s.Append(indent).Append("public ").Append(keyType).Append(' ').Append(key).Append(" { get; private set; }")
-            .AppendLine(!reference.Optional && !reference.KeyIsValueType ? " = default!;" : "");
-        s.AppendLine();
-        s.Append(indent).AppendLine("[global::System.ComponentModel.DataAnnotations.Schema.NotMapped]");
-        s.Append(indent).Append(reference.Access).Append(reference.Access.Length > 0 ? " partial " : "partial ")
-            .Append(referenceType).Append(' ').Append(reference.Property).AppendLine(" =>");
-        s.Append(indent).Append("    ").AppendLine(reference.Optional
-            ? key + " is { } id ? " + of + "(id) : null;"
-            : of + "(" + key + ");");
-        s.AppendLine();
-    }
-
-    // The relationship each reference maps to, declared once the assembly loads.
-    private static void AppendRegistration(StringBuilder s, Reference first, List<Reference> references)
-    {
+        s.AppendLine("// <auto-generated/>");
+        s.AppendLine("#nullable enable");
         s.AppendLine();
         s.Append("file static class __").Append(first.EntityName).AppendLine("BelongsTo");
         s.AppendLine("{");
@@ -160,25 +137,174 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    {");
         foreach (var reference in references)
         {
+            var set = "__Set" + reference.Property;
             s.Append("        global::Rask.Data.ConventionRegistry.DeclareBelongsTo<").Append(reference.EntityTypeName).Append(", ")
-                .Append(reference.TargetTypeName).Append(">(\"").Append(reference.Property).Append(BelongsToShape.KeySuffix).AppendLine("\");");
+                .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
+            s.Append("            \"").Append(reference.Property).Append("\", ").Append(reference.Optional ? "true" : "false").AppendLine(",");
+            s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
+            s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
+                .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
         }
 
         s.AppendLine("    }");
+        foreach (var reference in references)
+        {
+            s.AppendLine();
+            s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_")
+                .Append(reference.Property).AppendLine("\")]");
+            s.Append("    private static extern void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
+                .Append(" entity, global::Rask.Data.BelongsTo<").Append(reference.TargetTypeName).Append('>')
+                .Append(reference.Optional ? "?" : "").AppendLine(" value);");
+        }
+
         s.AppendLine("}");
+        return s.ToString();
+    }
+
+    private static string RenderTarget(Target target)
+    {
+        var reference = "global::Rask.Data.BelongsTo<" + target.TypeName + ">";
+        var s = new StringBuilder();
+        s.AppendLine("// <auto-generated/>");
+        s.AppendLine("#nullable enable");
+
+        var indent = OpenNamespace(s, target.Namespace);
+        AppendReferences(s, target, reference, indent);
+        if (target.TypedId is { } id && string.Equals(target.KeyNamespace, target.Namespace, System.StringComparison.Ordinal))
+        {
+            AppendConversion(s, target, id, reference, indent);
+        }
+
+        CloseNamespace(s, target.Namespace);
+
+        if (target.TypedId is { } other && !string.Equals(target.KeyNamespace, target.Namespace, System.StringComparison.Ordinal))
+        {
+            var keyIndent = OpenNamespace(s, target.KeyNamespace);
+            AppendConversion(s, target, other, reference, keyIndent);
+            CloseNamespace(s, target.KeyNamespace);
+        }
+
+        return s.ToString();
+    }
+
+    private static string OpenNamespace(StringBuilder s, string ns)
+    {
+        s.AppendLine();
+        if (ns.Length == 0)
+        {
+            return "";
+        }
+
+        s.Append("namespace ").AppendLine(ns);
+        s.AppendLine("{");
+        return "    ";
+    }
+
+    private static void CloseNamespace(StringBuilder s, string ns)
+    {
+        if (ns.Length > 0)
+        {
+            s.AppendLine("}");
+        }
+    }
+
+    // `vehicle.Owner.Id` and `fueling.Vehicle?.Id`: the id, typed, with no query.
+    private static void AppendReferences(StringBuilder s, Target target, string reference, string indent)
+    {
+        var key = target.KeyTypeName;
+        s.Append(indent).Append("/// <summary>The id a reference to a <see cref=\"").Append(target.TypeName).AppendLine("\" /> holds, typed.</summary>");
+        s.Append(indent).Append(target.Access).Append(" static class ").Append(target.Name).AppendLine("References");
+        s.Append(indent).AppendLine("{");
+        s.Append(indent).Append("    extension(").Append(reference).AppendLine(" reference)");
+        s.Append(indent).AppendLine("    {");
+        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to.</summary>");
+        s.Append(indent).Append("        public ").Append(key).Append(" Id => (").Append(key).AppendLine(")reference.Key!;");
+        s.Append(indent).AppendLine("    }");
+        s.AppendLine();
+        s.Append(indent).Append("    extension(").Append(reference).AppendLine("? reference)");
+        s.Append(indent).AppendLine("    {");
+        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to; null for none.</summary>");
+        s.Append(indent).Append("        public ").Append(key).Append("? Id => reference is { } held ? (").Append(key).AppendLine(")held.Key! : null;");
+        s.Append(indent).AppendLine("    }");
+        s.Append(indent).AppendLine("}");
+    }
+
+    // `Vehicle = vehicleId`, and `Where(f => f.Vehicle == vehicleId)`, which a query reads as the column compared with the id.
+    private static void AppendConversion(StringBuilder s, Target target, string id, string reference, string indent)
+    {
+        s.AppendLine();
+        s.Append(indent).Append("readonly partial record struct ").AppendLine(id);
+        s.Append(indent).AppendLine("{");
+        s.Append(indent).Append("    /// <summary>The reference to the <see cref=\"").Append(target.TypeName).AppendLine("\" /> this id names.</summary>");
+        s.Append(indent).Append("    public static implicit operator ").Append(reference).Append('(').Append(id).Append(" id) => global::Rask.Data.BelongsTo.Of<")
+            .Append(target.TypeName).Append(", ").Append(target.KeyTypeName).AppendLine(">(id);");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(reference).Append("? reference, ").Append(id).AppendLine("? id) =>");
+        s.Append(indent).Append("        reference?.Key is ").Append(target.KeyTypeName).AppendLine(" held ? id is { } given && held.Equals(given) : id is null;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(reference).Append("? reference, ").Append(id).AppendLine("? id) => !(reference == id);");
+        s.AppendLine();
+
+        // A required reference and an id: a better match than the reference's own ==, which would convert the id first.
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(reference).Append(" reference, ").Append(id).AppendLine(" id) => (" + reference + "?)reference == (" + id + "?)id;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(reference).Append(" reference, ").Append(id).AppendLine(" id) => !(reference == id);");
+        s.Append(indent).AppendLine("}");
     }
 
     private sealed record Reference(
         string EntityTypeName,
         string EntityName,
-        string Namespace,
-        EquatableArray<string> Containers,
         string Property,
-        string Access,
         string TargetTypeName,
         string KeyTypeName,
-        bool KeyIsValueType,
+        string ColumnTypeName,
         bool Optional,
         EquatableArray<string> Problems,
+        Target? Target,
         SymbolLocation? Location);
+
+    /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>
+    private sealed record Target(
+        string TypeName,
+        string Name,
+        string Namespace,
+        string Access,
+        string KeyTypeName,
+        string KeyNamespace,
+        string? TypedId)
+    {
+        public static Target? Of(INamedTypeSymbol target, ITypeSymbol? key, Compilation compilation)
+        {
+            if (key is null ||
+                !SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, compilation.Assembly) ||
+                target.ContainingType is not null ||
+                target.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+            {
+                return null;
+            }
+
+            // A typed id of this compilation, declared at its namespace's level, takes the conversion into its own partial.
+            var typed = key is INamedTypeSymbol { IsRecord: true, IsValueType: true, ContainingType: null } named &&
+                        SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, compilation.Assembly) &&
+                        TypedIdShape.Of(named) != TypedIdValue.None &&
+                        named.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is RecordDeclarationSyntax record &&
+                                                                         record.Modifiers.Any(static m => m.IsKind(SyntaxKind.PartialKeyword)))
+                ? key.Name
+                : null;
+
+            return new Target(
+                target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                target.Name,
+                PartialPropertySource.NamespaceOf(target),
+                target.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
+                key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                key is INamedTypeSymbol k ? PartialPropertySource.NamespaceOf(k) : "",
+                typed);
+        }
+    }
 }

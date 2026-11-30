@@ -408,6 +408,12 @@ public sealed partial class ModelInputGenerator
     // What the model's value for one member is written to the entity as.
     private static string AppliedValue(Member member, string given, ref int local)
     {
+        // A BelongsTo is written as the reference the id makes.
+        if (member.Reference is { } target)
+        {
+            return "global::Rask.Data.BelongsTo.FromKey<" + target + ">(" + given + ")" + (member.Nullable ? "" : ".GetValueOrDefault()");
+        }
+
         var value = member.ValueObject switch
         {
             null => given,
@@ -493,13 +499,18 @@ public sealed partial class ModelInputGenerator
         }
     }
 
-    // A required BelongsTo of a new aggregate holds its key type's default, an id no row has: the model starts with
-    // nothing picked, so a fresh form shows an empty picker and a save left at it is refused as required.
-    private static string ReadOf(Member member) =>
-        member is { Stored: not null, Nullable: false }
-            ? "global::System.Collections.Generic.EqualityComparer<" + member.ModelType.TrimEnd('?') + ">.Default.Equals(entity."
-              + member.EntityMember + ", default!) ? null : entity." + member.EntityMember
-            : "entity." + member.EntityMember;
+    // A BelongsTo is the id it holds. A required one of a new aggregate holds none yet: the model starts with nothing
+    // picked, so a fresh form shows an empty picker and a save left at it is refused as required.
+    private static string ReadOf(Member member)
+    {
+        if (member.Reference is null)
+        {
+            return "entity." + member.EntityMember;
+        }
+
+        var access = member.Nullable ? "?.Key" : ".Key";
+        return "(" + member.ModelType + ")entity." + member.EntityMember + access;
+    }
 
     // Each link's other part, in the order the aggregate holds them.
     private static void AppendIdListFill(StringBuilder s, Entity entity)

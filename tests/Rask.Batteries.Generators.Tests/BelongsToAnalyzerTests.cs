@@ -5,11 +5,11 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     RASK195: a BelongsTo loaded with the aggregate holding it. RASK196: another aggregate's id held by hand, where one
-///     BelongsTo says the same.
+///     BelongsTo says the same. RASK135: a query comparing one reference with another.
 /// </summary>
 public class BelongsToAnalyzerTests
 {
-    // The generated half of `public partial BelongsTo<Vehicle>? Vehicle { get; }`, written out: no generator runs here.
+    // No generator runs here: a reference is the plain property it is declared as.
     private const string Fleet = """
         using System;
         using System.Linq;
@@ -38,22 +38,19 @@ public class BelongsToAnalyzerTests
 
         public sealed class Fueling : Aggregate<Guid>
         {
-            public VehicleId? VehicleId { get; private set; }
-            public BelongsTo<Vehicle>? Vehicle => VehicleId is { } id ? BelongsTo.Of<Vehicle, VehicleId>(id) : null;
+            public BelongsTo<Vehicle>? Vehicle { get; private set; }
         }
         """;
 
     [Theory]
     [InlineData("IQueryable<Fueling> q) => q.Include(f => f.Vehicle)", "Include")]
     [InlineData("IQueryable<Trip> q) => q.Include(t => t.Legs).ThenInclude(l => l.Vehicle)", "ThenInclude")]
-    [InlineData("DbContext db, Fueling f) => db.Entry(f).Reference(x => x.Vehicle)", "Reference")]
     public async Task Loading_the_other_aggregate_with_the_one_that_refers_to_it_is_refused_where_it_is_written(string call, string method)
     {
         var source = Fleet.Replace("public HasMany<Leg> Legs", "public HasMany<LegWith> Legs", StringComparison.Ordinal) + $$"""
             public sealed class LegWith : Entity<Guid>
             {
-                public VehicleId VehicleId { get; private set; }
-                public BelongsTo<Vehicle> Vehicle => BelongsTo.Of<Vehicle, VehicleId>(VehicleId);
+                public BelongsTo<Vehicle> Vehicle { get; private set; }
             }
             public static class Reads
             {
@@ -77,7 +74,7 @@ public class BelongsToAnalyzerTests
             public static class Reads
             {
                 public static object Load(IQueryable<Trip> q) => q.Include(t => t.Legs);
-                public static VehicleId? Id(Fueling f) => f.VehicleId;
+                public static object? Id(Fueling f) => f.Vehicle?.Key;
             }
             """;
 
@@ -87,10 +84,10 @@ public class BelongsToAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' holds the id of a 'Vehicle' by hand — declare 'public partial BelongsTo<Vehicle>? Car { get; }'")]
-    [InlineData("public int DriverId { get; private set; }", "'Shift.DriverId' holds the id of a 'Driver' by hand — declare 'public partial BelongsTo<Driver> Driver { get; }'")]
-    [InlineData("public int? RelieverDriverId { get; private set; }", "declare 'public partial BelongsTo<Driver>? RelieverDriver { get; }'")]
-    [InlineData("public int DriverId { get; private set; } public Driver? Driver { get; private set; }", "declare 'public partial BelongsTo<Driver> Driver { get; }'")]
+    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' holds the id of a 'Vehicle' by hand — declare 'public BelongsTo<Vehicle>? Car { get; private set; }'")]
+    [InlineData("public int DriverId { get; private set; }", "'Shift.DriverId' holds the id of a 'Driver' by hand — declare 'public BelongsTo<Driver> Driver { get; private set; }'")]
+    [InlineData("public int? RelieverDriverId { get; private set; }", "declare 'public BelongsTo<Driver>? RelieverDriver { get; private set; }'")]
+    [InlineData("public int DriverId { get; private set; } public Driver? Driver { get; private set; }", "declare 'public BelongsTo<Driver> Driver { get; private set; }'")]
     public async Task Another_aggregates_id_held_by_hand_is_RASK196(string members, string message)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
@@ -154,7 +151,7 @@ public class BelongsToAnalyzerTests
     }
 
     [Fact]
-    public async Task An_entity_with_a_form_is_not_RASK196_as_its_form_does_not_carry_a_BelongsTo()
+    public async Task An_entity_with_a_form_is_RASK196_as_its_form_carries_a_BelongsTo_as_its_id()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
             public sealed class Shift : Aggregate<Guid>, IHasForm
@@ -163,7 +160,46 @@ public class BelongsToAnalyzerTests
             }
             """);
 
-        Assert.DoesNotContain(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length);
+        Assert.Contains(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length && d.Id == "RASK196");
+    }
+
+    [Theory]
+    [InlineData("q.Where(f => f.Vehicle == other.Vehicle)")]
+    [InlineData("q.Where(f => f.Vehicle != (BelongsTo<Vehicle>?)other.Vehicle)")]
+    public async Task A_query_comparing_two_references_is_RASK135(string query)
+    {
+        var source = Fleet + $$"""
+            public static class Reads
+            {
+                public static object Load(IQueryable<Fueling> q, Fueling other) => {{query}};
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReferenceComparisonAnalyzer(), source);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("RASK135", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Contains("compare the reference with the id", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("q.Where(f => f.Vehicle == null)")]
+    [InlineData("q.Where(f => f.Vehicle != default)")]
+    [InlineData("q.Where(f => f.Vehicle.HasValue)")]
+    public async Task A_query_comparing_a_reference_with_nothing_or_two_references_outside_a_query_is_not_RASK135(string query)
+    {
+        var source = Fleet + $$"""
+            public static class Reads
+            {
+                public static object Load(IQueryable<Fueling> q, Fueling other) => {{query}};
+                public static bool Same(Fueling one, Fueling other) => one.Vehicle == other.Vehicle;
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReferenceComparisonAnalyzer(), source);
+
+        Assert.Empty(diagnostics);
     }
 
     [Fact]

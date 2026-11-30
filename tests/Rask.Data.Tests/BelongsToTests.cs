@@ -3,8 +3,8 @@ using Rask.Data.Tests.Shapes.Referenced;
 
 namespace Rask.Data.Tests;
 
-// BelongsTo<T>: a reference to another aggregate the row holds by id — read through the other aggregate's read face, by
-// Read() or Include, and never loaded, tracked or saved as part of this one.
+// BelongsTo<T>: a reference to another aggregate the row holds by id — one column, read and written through the entity's
+// indexer, read through the other aggregate's read face by Include, and never loaded, tracked or saved as part of this one.
 public sealed class BelongsToTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -21,44 +21,128 @@ public sealed class BelongsToTests : IDisposable
         var dig = NewDig(excavator.Id, 12m);
 
         Assert.Equal(excavator.Id, dig.Excavator.Id);
-        Assert.Equal(excavator.Id, dig.ExcavatorId);
         Assert.Null(dig.DumpedAt);
+        Assert.Null(dig.DumpedAt?.Id);
         Assert.Equal(dig.Excavator, NewDig(excavator.Id, 3m).Excavator);
     }
 
     [Fact]
-    public async Task Read_answers_the_row_referred_to_through_its_read_face()
+    public void A_reference_is_made_of_a_typed_id_of_an_aggregate_or_of_nothing()
+    {
+        var excavator = NewExcavator("Liebherr", quarry: null);
+        ExcavatorId? none = null;
+        Excavator? nobody = null;
+
+        BelongsTo<Excavator> fromId = excavator.Id;
+        BelongsTo<Excavator>? fromNullableId = (ExcavatorId?)excavator.Id;
+        BelongsTo<Excavator> fromAggregate = excavator;
+        BelongsTo<Excavator>? fromNone = none;
+        BelongsTo<Excavator>? fromNobody = nobody;
+
+        Assert.Equal(excavator.Id, fromId.Id);
+        Assert.Equal(excavator.Id, fromNullableId?.Id);
+        Assert.Equal(fromId, fromAggregate);
+        Assert.Null(fromNone);
+        Assert.Null(fromNobody);
+    }
+
+    [Fact]
+    public void A_typed_id_compares_with_the_reference_holding_it()
+    {
+        var excavator = NewExcavator("Liebherr", quarry: null);
+        var dig = NewDig(excavator.Id, 12m);
+        ExcavatorId? none = null;
+
+        var same = dig.Excavator == excavator.Id;
+        var other = dig.Excavator != ExcavatorId.Create();
+        var empty = dig.DumpedAt == null;
+
+        Assert.True(same);
+        Assert.True(other);
+        Assert.True(empty);
+        Assert.False(dig.Excavator == none);
+    }
+
+    [Fact]
+    public async Task A_reference_is_written_as_its_column_and_read_back_from_it()
     {
         await using var database = await StartDatabaseAsync();
         var (quarry, excavator) = await SeedAsync();
         var dig = NewDig(excavator.Id, 12m);
-        dig.Dump(quarry.Id);
+        dig.Dump(quarry);
         await dig.Save(cancellationToken: Token);
+        database.Context.ChangeTracker.Clear();
 
-        var stored = (await Dig.Find(dig.Id, Token))!;
-        var digger = await stored.Excavator.Read(Token);
-        var dumpedAt = await stored.DumpedAt.Read(q => q.Name, Token);
+        var stored = (await database.Context.Set<Dig>().FirstAsync(d => d.Id == dig.Id, Token))!;
+        var untracked = await database.Context.Set<Dig>().AsNoTracking().FirstAsync(d => d.Id == dig.Id, Token);
 
-        Assert.Equal("Liebherr", digger!.Make);
-        Assert.Equal(quarry.Id, digger.QuarryId);
-        Assert.Equal("Gánt", dumpedAt);
+        Assert.Equal(excavator.Id, stored.Excavator.Id);
+        Assert.Equal(quarry.Id, stored.DumpedAt?.Id);
+        Assert.Equal(quarry.Id, untracked.DumpedAt?.Id);
     }
 
     [Fact]
-    public async Task Many_references_are_read_at_once_by_id_with_no_entry_for_none()
+    public async Task Changing_a_reference_saves_its_column_alone_and_an_unchanged_one_saves_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        var (_, excavator) = await SeedAsync();
-        var other = NewExcavator("Komatsu", quarry: null);
-        await other.Save(cancellationToken: Token);
-        Dig[] digs = [NewDig(excavator.Id, 1m), NewDig(excavator.Id, 2m), NewDig(other.Id, 3m)];
+        var (quarry, excavator) = await SeedAsync();
+        var dig = NewDig(excavator.Id, 12m);
+        await dig.Save(cancellationToken: Token);
+        var context = database.Context;
+        context.ChangeTracker.Clear();
+        var loaded = await context.Set<Dig>().FirstAsync(d => d.Id == dig.Id, Token);
 
-        var excavators = await digs.Select(d => d.Excavator).Read(Token);
-        var dumps = await digs.Select(d => d.DumpedAt).Read(Token);
+        var untouched = context.ChangeTracker.HasChanges();
+        loaded.Dump(quarry);
+        var changed = context.Entry(loaded).Property("DumpedAtId").IsModified || context.ChangeTracker.HasChanges();
+        await context.SaveChangesAsync(Token);
+        context.ChangeTracker.Clear();
 
-        Assert.Equal(["Komatsu", "Liebherr"], excavators.Values.Select(e => e.Make).Order(StringComparer.Ordinal));
-        Assert.Equal("Komatsu", excavators[other.Id].Make);
-        Assert.Empty(dumps);
+        Assert.False(untouched);
+        Assert.True(changed);
+        Assert.Equal(quarry.Id, (await context.Set<Dig>().FirstAsync(d => d.Id == dig.Id, Token)).DumpedAt?.Id);
+    }
+
+    [Fact]
+    public async Task Reload_and_SetValues_write_the_row_back_into_the_reference()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (quarry, excavator) = await SeedAsync();
+        var dig = NewDig(excavator.Id, 12m);
+        dig.Dump(quarry);
+        await dig.Save(cancellationToken: Token);
+        var context = database.Context;
+        context.ChangeTracker.Clear();
+        var loaded = await context.Set<Dig>().FirstAsync(d => d.Id == dig.Id, Token);
+
+        await context.Database.ExecuteSqlRawAsync("UPDATE digs SET dumped_at_id = NULL", Token);
+        await context.Entry(loaded).ReloadAsync(Token);
+        var reloaded = loaded.DumpedAt;
+        context.Entry(loaded).CurrentValues.SetValues(new Dictionary<string, object?> { ["DumpedAtId"] = quarry.Id });
+        var set = loaded.DumpedAt?.Id;
+
+        Assert.Null(reloaded);
+        Assert.Equal(quarry.Id, set);
+    }
+
+    [Fact]
+    public async Task A_query_of_the_aggregate_compares_a_reference_with_an_id_or_with_nothing()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (quarry, excavator) = await SeedAsync();
+        var dumped = NewDig(excavator.Id, 1m);
+        dumped.Dump(quarry);
+        await dumped.Save(cancellationToken: Token);
+        await NewDig(excavator.Id, 2m).Save(cancellationToken: Token);
+        var id = excavator.Id;
+        var set = database.Context.Set<Dig>();
+
+        var byExcavator = await set.CountAsync(d => d.Excavator == id, Token);
+        var byOther = await set.CountAsync(d => d.Excavator != id, Token);
+        var undumped = await set.CountAsync(d => d.DumpedAt == null, Token);
+        var dumpedHere = await set.CountAsync(d => d.DumpedAt != null && d.Excavator == excavator.Id, Token);
+
+        Assert.Equal((2, 0, 1, 1), (byExcavator, byOther, undumped, dumpedHere));
     }
 
     [Fact]
@@ -83,7 +167,7 @@ public sealed class BelongsToTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (quarry, excavator) = await SeedAsync();
         var dig = NewDig(excavator.Id, 12m);
-        dig.Dump(quarry.Id);
+        dig.Dump(quarry);
         await dig.Save(cancellationToken: Token);
 
         var row = await Excavator.Include(e => e.Digs).ThenInclude(d => d.DumpedAt).First(Token);
@@ -118,7 +202,7 @@ public sealed class BelongsToTests : IDisposable
 
     // The internal factories alone: built, not saved. Their generated entries (which save) take a token, so a test method
     // calling the factories by name reads to xUnit as a call that drops one.
-    private static Excavator NewExcavator(string make, Guid? quarry) => Excavator.Made(make, quarry);
+    private static Excavator NewExcavator(string make, Quarry? quarry) => Excavator.Made(make, quarry);
 
     private static Dig NewDig(ExcavatorId excavator, decimal tonnes) => Dig.By(excavator, tonnes);
 
@@ -129,7 +213,7 @@ public sealed class BelongsToTests : IDisposable
     {
         var quarry = Quarry.Named("Gánt");
         await quarry.Save(cancellationToken: Token);
-        var excavator = NewExcavator("Liebherr", quarry.Id);
+        var excavator = NewExcavator("Liebherr", quarry);
         await excavator.Save(cancellationToken: Token);
         return (quarry, excavator);
     }

@@ -7,40 +7,51 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     What a <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c> declares: the aggregate it names, the
-///     foreign key Rask generates beside it (<c>VehicleId</c>, of the vehicle's key type) and whether that key is required.
+///     What a <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> declares: the aggregate it names, the
+///     column it is mapped to (<c>VehicleId</c>, of the vehicle's key type) and whether that column is required.
 /// </summary>
 /// <remarks>
-///     Shared as source because generators cannot see each other's output: the generated <c>VehicleId</c> is nowhere in the
-///     symbols the read face, the form model and the analyzers are built from, so each reconstructs it from here.
+///     Shared as source because the column is no member of the entity: the read face, the form model and the analyzers each
+///     reconstruct it from here.
 /// </remarks>
 internal static class BelongsToShape
 {
     /// <summary>The metadata name of <c>Rask.Data.BelongsTo&lt;TAggregate&gt;</c>.</summary>
     public const string MetadataName = "Rask.Data.BelongsTo`1";
 
-    /// <summary>The suffix of the generated foreign key: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
+    /// <summary>The suffix of the column's name: <c>Vehicle</c> → <c>VehicleId</c>.</summary>
     public const string KeySuffix = "Id";
 
-    /// <summary>The end of the name of the file the key is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
+    /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
     public const string GeneratedFileSuffix = ".BelongsTo.g.cs";
 
     /// <summary>The aggregate <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } named &&
-        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal) &&
-        named.TypeArguments[0] is INamedTypeSymbol target
-            ? target
+        Reference(type) is { } named && named.TypeArguments[0] is INamedTypeSymbol target ? target : null;
+
+    /// <summary><c>BelongsTo&lt;Vehicle&gt;</c> itself, whether <paramref name="type" /> is it or its nullable form; null for another type.</summary>
+    public static INamedTypeSymbol? Reference(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } named &&
+               string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)
+            ? named
             : null;
+    }
 
     /// <summary>Whether <paramref name="property" /> is a <c>BelongsTo</c> reference.</summary>
     public static bool Is(IPropertySymbol property) => !property.IsStatic && TargetOf(property.Type) is not null;
 
-    /// <summary>The foreign key <paramref name="property" /> generates: <c>VehicleId</c>.</summary>
+    /// <summary>The column <paramref name="property" /> is mapped to: <c>VehicleId</c>.</summary>
     public static string KeyName(IPropertySymbol property) => property.Name + KeySuffix;
 
-    /// <summary>Whether the reference is optional — <c>BelongsTo&lt;Vehicle&gt;?</c> — which makes its key nullable.</summary>
-    public static bool IsOptional(IPropertySymbol property) => property.Type.NullableAnnotation == NullableAnnotation.Annotated;
+    /// <summary>Whether the reference is optional — <c>BelongsTo&lt;Vehicle&gt;?</c> — which makes its column nullable.</summary>
+    public static bool IsOptional(IPropertySymbol property) =>
+        property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
 
     /// <summary>The key type of the aggregate <paramref name="property" /> names, or null when it names no entity.</summary>
     public static ITypeSymbol? KeyTypeOf(IPropertySymbol property) =>
@@ -63,7 +74,7 @@ internal static class BelongsToShape
     }
 
     /// <summary>
-    ///     Why <paramref name="property" /> cannot be generated, one sentence each — none when it can.
+    ///     Why <paramref name="property" /> cannot be mapped, one sentence each — none when it can.
     /// </summary>
     /// <param name="property">The declared reference.</param>
     /// <param name="declaration">Its declaring syntax.</param>
@@ -73,9 +84,13 @@ internal static class BelongsToShape
         var entity = property.ContainingType;
         var target = TargetOf(property.Type)!;
 
-        if (!PartialPropertyShape.IsPartialGetOnly(declaration))
+        if (declaration.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", StringComparison.Ordinal)))
         {
-            problems.Add($"it is not declared 'partial {Display(property)} {property.Name} {{ get; }}', which is the half Rask completes");
+            problems.Add($"it is partial, and a reference is a plain property: declare 'public {Display(property)} {property.Name} {{ get; private set; }}'");
+        }
+        else if (property.SetMethod is null || property.SetMethod.IsInitOnly)
+        {
+            problems.Add("it has no setter, which the row's id is written back through: declare '{ get; private set; }'");
         }
 
         if (property.IsStatic)
@@ -83,14 +98,13 @@ internal static class BelongsToShape
             problems.Add("it is static, and a reference is a row's");
         }
 
-        foreach (var type in PartialPropertyShape.NotPartial(entity))
-        {
-            problems.Add($"'{type.Name}' is not partial, so the foreign key cannot be added to it");
-        }
-
         if (!AggregateShape.IsEntity(entity))
         {
             problems.Add($"'{entity.Name}' is no entity, so it has no row to keep the id in");
+        }
+        else if (entity.IsGenericType || !IsNameable(entity))
+        {
+            problems.Add($"'{entity.Name}' is {(entity.IsGenericType ? "generic" : "nested in a type Rask's generated code cannot see")}, so Rask cannot write the reference back");
         }
 
         if (!AggregateShape.IsAggregate(target) || !AggregateShape.IsMappedEntity(target))
@@ -110,7 +124,7 @@ internal static class BelongsToShape
 
         if (HasMember(entity, KeyName(property)))
         {
-            problems.Add($"'{entity.Name}' already has a '{KeyName(property)}' — remove it: the BelongsTo generates it");
+            problems.Add($"'{entity.Name}' already has a '{KeyName(property)}' — remove it: the BelongsTo is mapped to that column");
         }
 
         return problems;
@@ -137,15 +151,27 @@ internal static class BelongsToShape
     {
         for (var type = entity; type is not null; type = type.BaseType)
         {
-            // The key this generator wrote, in a compilation that can see its output, is no member of the author's.
-            if (type.GetMembers(name).Any(static m => !m.DeclaringSyntaxReferences.Any() ||
-                                                      m.DeclaringSyntaxReferences.Any(static r => !r.SyntaxTree.FilePath.EndsWith(GeneratedFileSuffix, StringComparison.Ordinal))))
+            if (!type.GetMembers(name).IsEmpty)
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // A file-local class at the namespace's level names the entity: every type around it is reachable from there.
+    private static bool IsNameable(INamedTypeSymbol type)
+    {
+        for (var current = type; current is not null; current = current.ContainingType)
+        {
+            if (current.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsRaskDataType(INamedTypeSymbol type) =>

@@ -71,6 +71,14 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
 
     object? IKeyedEntity.Key => IsTransient ? null : Id;
 
+    // The column of each BelongsTo the entity declares, by its name — VehicleId — as EF Core reads and writes it: an indexer
+    // property (BelongsToRelationships), so the reference is the one place the id is held and is never out of step with it.
+    private protected object? this[string key]
+    {
+        get => BelongsToKeys.Read(this, key);
+        set => BelongsToKeys.Write(this, key, value);
+    }
+
     /// <summary>
     ///     The same entity: the same type and the same <see cref="Id" />. One with no id yet is equal only to itself.
     /// </summary>

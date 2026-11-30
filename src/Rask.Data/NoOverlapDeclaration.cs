@@ -14,6 +14,26 @@ internal sealed record NoOverlapDeclaration(IReadOnlyList<string> Keys, string? 
     /// <summary>The entity-type annotation the declarations are kept under while the model is built.</summary>
     internal const string Annotation = "Rask:NoOverlap:Declared";
 
+    /// <summary>The properties two rows must share to conflict, by name.</summary>
+    public IReadOnlyList<string> Keys { get; private set; } = Keys;
+
     /// <summary>The rows the rule holds, or null for every row.</summary>
     internal DeclaredExpression? Rows { get; set; }
+
+    /// <summary>
+    ///     Renames a key of every rule <paramref name="entityType" /> declares — a <c>BelongsTo</c> named by its reference,
+    ///     <c>Vehicle</c>, is its column, <c>VehicleId</c>.
+    /// </summary>
+    internal static void Rename(Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType entityType, string from, string to)
+    {
+        if (entityType.FindAnnotation(Annotation)?.Value is not List<NoOverlapDeclaration> declared)
+        {
+            return;
+        }
+
+        foreach (var declaration in declared.Where(d => d.Keys.Contains(from, StringComparer.Ordinal)))
+        {
+            declaration.Keys = [.. declaration.Keys.Select(k => string.Equals(k, from, StringComparison.Ordinal) ? to : k)];
+        }
+    }
 }

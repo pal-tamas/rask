@@ -352,18 +352,17 @@ public sealed partial class ModelInputGenerator
     }
 
     // `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model: the vehicle's key, another row's id whatever
-    // type it is, required as a non-nullable reference, read from and written to the VehicleId generated beside it —
-    // never an object. That key is invisible here (BelongsToGenerator writes it), so its setter is named outright.
+    // type it is, required as a non-nullable reference, read off the reference and written back as the reference that id
+    // makes — never an object.
     private static Member ToReference(ModelMember member, int index)
     {
         var property = member.Property;
         var declaring = property.ContainingType;
-        // The key as generated: nullable as the reference is.
-        var held = member.Nullable
-            ? NullableDisplay(member.Type)
-            : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(TypeFormat);
+        var target = BelongsToShape.TargetOf(property.Type)!.ToDisplayString(TypeFormat);
+        // The reference as declared: nullable as it is.
+        var held = "global::Rask.Data.BelongsTo<" + target + ">" + (member.Nullable ? "?" : "");
         var kind = member.Write ?? ModelWriteKind.Setter;
-        var accessor = "__" + kind + index.ToString(CultureInfo.InvariantCulture) + "_" + member.Stored;
+        var accessor = "__" + kind + index.ToString(CultureInfo.InvariantCulture) + "_" + property.Name;
         var write = declaring.IsGenericType
             ? new Write(
                 kind,
@@ -389,7 +388,8 @@ public sealed partial class ModelInputGenerator
             DeclaredOn: CrefTypeOf(declaring),
             Named: ValidationAttributeSource.NameOf(property),
             Shape: FieldShapeHints.Annotated(property, "new " + FieldShapeType + "(" + FieldKindType + ".Id)"),
-            Stored: member.Stored);
+            Stored: member.Stored,
+            Reference: target);
     }
 
     // What a control is bound to: the one value a value object of one value holds — the enum of `FuelKind(Fuel Value)` —

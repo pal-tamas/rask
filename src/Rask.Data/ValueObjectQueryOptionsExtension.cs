@@ -1,10 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Rask.Data;
 
@@ -51,6 +53,9 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
             .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>()
             .TryAdd<IConventionSetPlugin, SqliteGuidTextConventionSetPlugin>()
             .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>();
+
+        // `f.Vehicle == vehicleId` compares the reference's column.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
 
         // An optional value object whose members are all optional, on a provider Rask does not configure.
         OptionalComplexValueValidator.Register(services);

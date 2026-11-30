@@ -1,8 +1,8 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     A form model carries <c>public partial BelongsTo&lt;Vehicle&gt;? Vehicle { get; }</c> as the vehicle's key under the
-///     reference's name — <c>VehicleId? Vehicle</c> — filled from the generated <c>VehicleId</c> and written back through it.
+///     A form model carries <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> as the vehicle's key under
+///     the reference's name — <c>VehicleId? Vehicle</c> — read off the reference and written back as the reference it makes.
 /// </summary>
 public class BelongsToFormModelTests
 {
@@ -23,15 +23,15 @@ public class BelongsToFormModelTests
             public string Name { get; private set; } = "";
         }
 
-        public sealed partial class Fueling : Aggregate<Guid>, IHasForm
+        public sealed class Fueling : Aggregate<Guid>, IHasForm
         {
             private Fueling() { }
 
             public decimal Litres { get; private set; }
 
-            public partial BelongsTo<Vehicle> Vehicle { get; }
+            public BelongsTo<Vehicle> Vehicle { get; private set; }
 
-            public partial BelongsTo<Driver>? FilledBy { get; }
+            public BelongsTo<Driver>? FilledBy { get; private set; }
         }
         """;
 
@@ -54,25 +54,22 @@ public class BelongsToFormModelTests
         Assert.Contains("public global::Fleet.VehicleId? Vehicle { get; set; }", model, StringComparison.Ordinal);
         Assert.Contains("public int? FilledBy { get; set; }", model, StringComparison.Ordinal);
         Assert.DoesNotContain("VehicleId { get; set; }", model, StringComparison.Ordinal);
-        Assert.DoesNotContain("BelongsTo<", model, StringComparison.Ordinal);
+        Assert.DoesNotContain("BelongsTo<global::Fleet.Vehicle>? Vehicle", model, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ToModel_reads_the_generated_key_and_the_save_writes_it_back()
+    public void ToModel_reads_the_id_off_the_reference_and_the_save_writes_back_the_reference_it_makes()
     {
         var run = Run();
 
         var model = run.GeneratedSource("Fleet.FuelingModel");
 
-        Assert.Contains(
-            "model.Vehicle = global::System.Collections.Generic.EqualityComparer<global::Fleet.VehicleId>.Default.Equals(entity.VehicleId, default!) ? null : entity.VehicleId;",
-            model,
-            StringComparison.Ordinal);
-        Assert.Contains("model.FilledBy = entity.FilledById;", model, StringComparison.Ordinal);
-        Assert.Contains("Name = \"set_VehicleId\")]", model, StringComparison.Ordinal);
-        Assert.Contains("Name = \"set_FilledById\")]", model, StringComparison.Ordinal);
-        Assert.Contains("_VehicleId(entity, __v", model, StringComparison.Ordinal);
-        Assert.Contains("_FilledById(entity, null);", model, StringComparison.Ordinal);
+        Assert.Contains("model.Vehicle = (global::Fleet.VehicleId?)entity.Vehicle.Key;", model, StringComparison.Ordinal);
+        Assert.Contains("model.FilledBy = (int?)entity.FilledBy?.Key;", model, StringComparison.Ordinal);
+        Assert.Contains("Name = \"set_Vehicle\")]", model, StringComparison.Ordinal);
+        Assert.Contains("Name = \"set_FilledBy\")]", model, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.BelongsTo.FromKey<global::Fleet.Vehicle>(__v", model, StringComparison.Ordinal);
+        Assert.Contains("_FilledBy(entity, null);", model, StringComparison.Ordinal);
     }
 
     [Fact]
