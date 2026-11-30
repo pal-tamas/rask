@@ -40,11 +40,11 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     // version-7 ids (random below the millisecond) sorts first.
     public static void Configure(EntityTypeBuilder<Convoy> builder) => builder.InOrder(c => c.Trucks);
 
-    public RigOpening Opening { get; private set; } = null!;
+    public RigOpening Opening { get; private set; }
 
     public ConvoyWindow? Window { get; private set; }
 
-    public RigKm Km { get; private set; } = null!;
+    public RigKm Km { get; private set; }
 
     public void Line(IReadOnlyList<ConvoyTruckSpec> trucks)
     {

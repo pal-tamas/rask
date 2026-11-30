@@ -370,6 +370,7 @@ public sealed class FluxConformanceTests
         ["Flux::modal()"] = "Flux::modal('confirm')->show()/close() from PHP: Rask's page owns the state — Ui.Modal.Open(_confirming) — or holds no state at all behind a Ui.ModalTrigger.",
         ["Flux::modals()"] = "Closes every modal on the page from PHP. Each Rask modal's open state is its own page's field; there is no registry to sweep.",
         ["$flux.modal()"] = "Alpine's magic: the kit ships no script. A button that opens or closes a named modal is Ui.ModalTrigger / Ui.ModalClose, which write the browser's own invoker commands.",
+        ["flux:calendar/multiple"] = "Flux's mode step opens it, as `mode=\"multiple\"` does: Ui.Calendar.Multiple.Bind(() => m.Days) over a collection of DateOnly, or Mode(Ui.CalendarMode.Multiple). One way to say it, not a second boolean beside the mode.",
         ["flux:calendar/start-day=0"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Sunday).",
         ["flux:calendar/start-day=6"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Saturday).",
         ["flux:calendar/size=2xl"] = "an identifier cannot start with a digit: Ui.CalendarSize.Xxl",

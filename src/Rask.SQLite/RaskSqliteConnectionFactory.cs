@@ -38,13 +38,6 @@ internal sealed class RaskSqliteConnectionFactory : ISqlite
         return connection;
     }
 
-    public SqliteConnection CreateOpen()
-    {
-        var connection = Create();
-        connection.Open();
-        return connection;
-    }
-
     public async Task<SqliteConnection> CreateOpenAsync(CancellationToken cancellationToken = default)
     {
         var connection = Create();

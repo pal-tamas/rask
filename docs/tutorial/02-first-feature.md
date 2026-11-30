@@ -40,11 +40,11 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
 {
-    public ProductName Name { get; private set; } = null!;
+    public ProductName Name { get; private set; }
 
-    public UnitPrice Price { get; private set; } = null!;
+    public UnitPrice Price { get; private set; }
 
-    public StockLevel Stock { get; private set; } = null!;
+    public StockLevel Stock { get; private set; }
 
     public bool Discontinued { get; private set; }
 

@@ -13,7 +13,7 @@ public sealed class Depot : Aggregate<DepotId>
 {
     private Depot() { } // EF materialization
 
-    public DepotName Name { get; private set; } = null!;
+    public DepotName Name { get; private set; }
 
     public static Depot Open(DepotName name) => new() { Id = new DepotId(Guid.CreateVersion7()), Name = name };
 }
@@ -25,7 +25,7 @@ public sealed class Tank : Aggregate<Guid>
 
     public DepotId Depot { get; private set; }
 
-    public Litres Capacity { get; private set; } = null!;
+    public Litres Capacity { get; private set; }
 
     public static Tank In(DepotId depot, Litres capacity) => new() { Id = Guid.CreateVersion7(), Depot = depot, Capacity = capacity };
 }

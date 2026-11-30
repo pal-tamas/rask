@@ -17,9 +17,6 @@ public interface ISqlite
     /// </summary>
     SqliteConnection Create();
 
-    /// <summary>Creates a connection, opens it (pragmas applied), and returns it ready to use.</summary>
-    SqliteConnection CreateOpen();
-
     /// <summary>Asynchronously creates and opens a connection (pragmas applied) and returns it.</summary>
     Task<SqliteConnection> CreateOpenAsync(CancellationToken cancellationToken = default);
 

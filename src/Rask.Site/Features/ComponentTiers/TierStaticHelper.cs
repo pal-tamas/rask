@@ -6,8 +6,7 @@ namespace Rask.Site.Features;
 // cheapest way to factor out repeated markup — but because it has no instance it can neither
 // hold state nor safely latch onto ambient context (Context.Get). Promote it to a Component
 // (Tier 1) the moment you need any of those.
-[global::Rask.Core.RaskMarkup]
-internal static partial class TierStaticHelper
+internal static class TierStaticHelper
 {
     public static Component Badge(string label) =>
         Ui.Badge[label];

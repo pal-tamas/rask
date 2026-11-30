@@ -23,7 +23,7 @@ public sealed partial class UiSidebarToggle : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        RaskMarkup.Label
+        Markup.Label
             .For(UiSidebarState.Open)
             .Class(Root, UiSidebarCollapse.InsetClass(Inset), Class)
             .Role("button")

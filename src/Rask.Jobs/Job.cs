@@ -26,7 +26,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public string Payload { get; private set; } = "";
 
     /// <summary>The earliest time (UTC) the job is eligible to run — enqueue time, or later for a delayed job or a backed-off retry.</summary>
-    public Timestamp RunAt { get; private set; } = null!;
+    public Timestamp RunAt { get; private set; }
 
     /// <summary>When the job completed successfully (UTC), or <c>null</c> while it is pending.</summary>
     public Timestamp? ProcessedAt { get; private set; }

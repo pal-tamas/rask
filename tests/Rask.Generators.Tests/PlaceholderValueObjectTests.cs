@@ -68,14 +68,25 @@ public class PlaceholderValueObjectTests
     }
 
     [Fact]
-    public async Task The_RASK150_fix_starts_it_as_null_forgiven()
+    public async Task The_RASK150_fix_takes_the_initializer_off_a_private_setter()
     {
         var source = Source("""public DriverName Driver { get; private set; } = DriverName.Create("Unknown");""");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data", "Rask.Cqrs");
 
-        Assert.Contains("public DriverName Driver { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public DriverName Driver { get; private set; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("public DriverName Name { get; private set; } = DriverName.Create(\"Unknown\");", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_RASK150_fix_starts_a_public_setter_as_null_forgiven()
+    {
+        var source = Source("""public DriverName Driver { get; set; } = DriverName.Create("Unknown");""");
+
+        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
+            new PlaceholderValueObjectAnalyzer(), new PlaceholderValueObjectCodeFixProvider(), "RASK150", source, "Rask.Data", "Rask.Cqrs");
+
+        Assert.Contains("public DriverName Driver { get; set; } = null!;", fixed_, StringComparison.Ordinal);
     }
 }
