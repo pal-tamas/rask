@@ -12,7 +12,7 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK149 — a unique index on a tenant's aggregate that leaves the tenant out gets the tenant column first:
+///     RASK197 — a unique index on a tenant's aggregate that leaves the tenant out gets the tenant column first:
 ///     <c>HasIndex(x =&gt; x.Name)</c> → <c>HasIndex(x =&gt; new { x.TenantId, x.Name })</c>, an anonymous type has it
 ///     prepended, and a list of names has <c>"TenantId"</c> put before them. On an <c>IBelongsToTenantThrough</c>
 ///     aggregate the column is the key its tenant is read through.
@@ -26,7 +26,7 @@ public sealed class TenantlessUniqueCodeFixProvider : CodeFixProvider
     private const string ColumnProperty = "TenantColumn";
     private const string NoFixProperty = "RaskNoFix";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK149"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK197"];
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
@@ -50,7 +50,7 @@ public sealed class TenantlessUniqueCodeFixProvider : CodeFixProvider
         context.RegisterCodeFix(
             CodeAction.Create(
                 $"Put {column} first", _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(list, fixedList))),
-                "RASK149_TenantFirst"),
+                "RASK197_TenantFirst"),
             diagnostic);
     }
 

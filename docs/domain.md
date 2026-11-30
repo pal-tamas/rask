@@ -148,7 +148,10 @@ the same transaction ([below](data.md#what-the-interceptors-do)).
 **Aggregates declare no constructor.** The implicit parameterless one is what EF Core materialises rows
 through, what `Product.Create(model)` starts from, and what gives `new ProductModel()` the aggregate's
 defaults. Domain creation goes in a static factory, as `Product.Create` does above; a constructor that takes
-arguments turns off the generated creates ([RASK086](diagnostics.md#rask086)).
+arguments turns off the generated creates ([RASK086](diagnostics.md#rask086)). Nor is a `private Product() { }`
+needed to keep `new` out: `new Product()` anywhere outside `Product` is an error that names its factories
+([RASK107](diagnostics.md#rask107)), and the empty private constructor is reported as one Rask does not need,
+with a quick-fix that deletes it ([RASK149](diagnostics.md#rask149)).
 
 **State changes through the type's own methods.** A public `set`, a hand-written public `init` or a public
 mutable field on an aggregate, an entity or a value object one of them holds is a build error
@@ -196,8 +199,6 @@ public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
 
 public sealed class Delivery : Aggregate<Guid>, IHasForm
 {
-    private Delivery() { }
-
     public DriverName Driver { get; private set; } = null!;   // no made-up value: a new form starts it empty (RASK150)
     public Litres Fuel { get; private set; } = null!;
     public KmRange Km { get; private set; } = null!;
@@ -481,10 +482,12 @@ that make it the same:
 ```csharp
 public sealed class Address : ValueObject
 {
-    private Address() { }
+    private Address() { }                     // a value object's own guard: no rule keeps `new Address()` out
 
     public string Street { get; private set; } = "";
     public string City { get; private set; } = "";
+
+    public static Address At(string street, string city) => new() { Street = street, City = city };
 
     protected override IEnumerable<object?> EqualityComponents()
     {
@@ -493,6 +496,11 @@ public sealed class Address : ValueObject
     }
 }
 ```
+
+Unlike an aggregate, a plain-class value object keeps its `private` parameterless constructor when it has a factory:
+EF Core builds it through that constructor either way, but [RASK107](diagnostics.md#rask107) guards only aggregates
+and entities, so the constructor is what keeps an empty `new Address()` out. A record declared from one of Rask's
+bases needs neither — [RASK127](diagnostics.md#rask127) guards its `new`.
 
 A record that compares some other way says so in its own `Equals` — the language uses it for `==` too:
 
@@ -877,8 +885,6 @@ configured, and no EF `HasMany(…)` call, no foreign key and no key generation 
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
-    private Order() { }                                  // EF materialization
-
     public string Reference { get; private set; } = "";
 
     public HasMany<OrderLine> Lines { get; } = new();
@@ -896,8 +902,6 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasFor
 
 public sealed class OrderLine : Entity<Guid>
 {
-    private OrderLine() { }
-
     public string Product { get; private set; } = "";
 
     public int Quantity { get; private set; }
@@ -1257,8 +1261,6 @@ public sealed class Trip : Aggregate<Guid>, IHasForm
 {
     private readonly List<string> _tags = [];
     private readonly List<Stop> _stops = [];
-
-    private Trip() { }
 
     public IReadOnlyList<string> Tags => _tags;        // one column of plain values
     public IReadOnlyList<Stop> Stops => _stops;        // one JSON column of value objects

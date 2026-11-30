@@ -9,7 +9,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         Rask adds nothing to an index, so a unique one whose columns leave out <c>TenantId</c> holds across every
-///         tenant — one tenant's value refuses another's. RASK149 reports each one on an aggregate that belongs to a
+///         tenant — one tenant's value refuses another's. RASK197 reports each one on an aggregate that belongs to a
 ///         tenant; this is the line that says the crossing is the rule, where a reviewer reads it.
 ///     </para>
 ///     <para>

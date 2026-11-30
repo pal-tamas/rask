@@ -39,7 +39,7 @@ public sealed class NoOverlapBuilder<TEntity>
     /// <param name="reason">Why the rule spans every tenant, in a few words — required, so the crossing says what it is for.</param>
     /// <returns>The same rule.</returns>
     /// <remarks>
-    ///     A declaration and nothing else — the rule is exactly what it was — read by RASK149, which reports a rule on a
+    ///     A declaration and nothing else — the rule is exactly what it was — read by RASK197, which reports a rule on a
     ///     tenant's aggregate whose key leaves the tenant out. An index says the same with
     ///     <see cref="AcrossTenantsBuilderExtensions" />.
     /// </remarks>

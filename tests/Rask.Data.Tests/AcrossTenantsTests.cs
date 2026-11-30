@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-/// <summary><c>AcrossTenants("why")</c>: a declaration the RASK149 analyzer reads, which changes nothing in the model.</summary>
+/// <summary><c>AcrossTenants("why")</c>: a declaration the RASK197 analyzer reads, which changes nothing in the model.</summary>
 public sealed class AcrossTenantsTests
 {
     private sealed class Badge

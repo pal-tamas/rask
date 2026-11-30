@@ -707,7 +707,7 @@ public static void Configure(EntityTypeBuilder<User> builder)
 ```
 
 On an aggregate that says `IBelongsTo<Tenant>`, a unique index, a `HasAlternateKey` or a `NoOverlap` rule whose
-columns leave `TenantId` out is [RASK149](diagnostics.md#rask149) — a warning, an error under `<RaskStrict>` —
+columns leave `TenantId` out is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskStrict>` —
 because the uniqueness then holds across all tenants: one partner's `"kovacs"` refuses another's. The quick-fix puts
 `TenantId` first (`u => u.Username` becomes `u => new { u.TenantId, u.Username }`). On an
 `IBelongsToTenantThrough<T>` aggregate the column it asks for is the key its tenant is read through. When the

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -27,7 +28,7 @@ public sealed class EntityCreationAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask107 = new(
         "RASK107",
         "An entity is created outside the type that guards it",
-        "'{0}' is {1}, so it is made only {2} — call its factory or the generated '{0}.Create(…)' instead of 'new'",
+        "'{0}' is {1}, so it is made only {2} — make it through {3} instead of 'new'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -67,8 +68,38 @@ public sealed class EntityCreationAnalyzer : DiagnosticAnalyzer
             creation.Syntax.GetLocation(),
             created.Name,
             aggregate ? "an aggregate" : "a child entity",
-            aggregate ? "inside '" + created.Name + "'" : "inside '" + created.Name + "' or the entity that holds it"));
+            aggregate ? "inside '" + created.Name + "'" : "inside '" + created.Name + "' or the entity that holds it",
+            Through(created, context.ContainingSymbol, context.Compilation)));
     }
+
+    // The way in the message names: the factories the call site can reach — "'Chip.For(…)' or 'Chip.Create(…)'" —
+    // or, with none, the place one belongs.
+    private static string Through(INamedTypeSymbol created, ISymbol caller, Compilation compilation)
+    {
+        var within = caller.ContainingType ?? (ISymbol)caller.ContainingAssembly;
+        var factories = created.GetMembers()
+            .OfType<IMethodSymbol>()
+            .Where(m => IsFactory(created, m) && compilation.IsSymbolAccessibleWithin(m, within))
+            .Select(static m => "'" + m.ContainingType.Name + "." + m.Name + "(…)'")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static n => n, StringComparer.Ordinal)
+            .ToList();
+
+        return factories.Count switch
+        {
+            0 => "a static factory on '" + created.Name + "'",
+            1 => factories[0],
+            _ => string.Join(", ", factories.Take(factories.Count - 1)) + " or " + factories[factories.Count - 1],
+        };
+    }
+
+    // A static method of the type that hands it back — itself, or a Task or ValueTask of it — as Test.Make finds one.
+    private static bool IsFactory(INamedTypeSymbol created, IMethodSymbol method) =>
+        method is { IsStatic: true, MethodKind: MethodKind.Ordinary, IsGenericMethod: false } &&
+        (SymbolEqualityComparer.Default.Equals(method.ReturnType, created) ||
+         (method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask", TypeArguments.Length: 1 } task &&
+          string.Equals(task.ContainingNamespace?.ToDisplayString(), "System.Threading.Tasks", StringComparison.Ordinal) &&
+          SymbolEqualityComparer.Default.Equals(task.TypeArguments[0], created)));
 
     // Whether the entity holds the child as a collection or a single child of its own.
     private static bool Holds(INamedTypeSymbol holder, INamedTypeSymbol child) =>

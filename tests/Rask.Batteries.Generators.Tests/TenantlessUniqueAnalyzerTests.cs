@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK149: a unique index on a tenant's aggregate whose columns leave the tenant out.</summary>
+/// <summary>RASK197: a unique index on a tenant's aggregate whose columns leave the tenant out.</summary>
 public sealed class TenantlessUniqueAnalyzerTests
 {
     private static string Source(string configure, string traits = ", IBelongsTo<Partner>", string tenantId = "public Guid TenantId { get; private set; }") => $$"""
@@ -48,12 +48,12 @@ public sealed class TenantlessUniqueAnalyzerTests
     [InlineData("b.HasIndex(x => x.Name, \"ix_name\").IsUnique().HasFilter(null);", "x => x.Name", "unique index")]
     [InlineData("b.HasAlternateKey(x => x.Badge);", "x => x.Badge", "alternate key")]
     [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");", "x => x.Badge", "NoOverlap rule")]
-    public async Task A_unique_index_on_a_tenants_aggregate_without_TenantId_is_RASK149(string configure, string flagged, string what)
+    public async Task A_unique_index_on_a_tenants_aggregate_without_TenantId_is_RASK197(string configure, string flagged, string what)
     {
         var diagnostics = await Analyzed(configure);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("RASK149", diagnostic.Id);
+        Assert.Equal("RASK197", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal(flagged, diagnostic.Flagged());
         Assert.Contains($"The {what} on 'Driver' leaves out TenantId, so it holds across all tenants", diagnostic.GetMessage(), StringComparison.Ordinal);
@@ -139,12 +139,12 @@ public sealed class TenantlessUniqueAnalyzerTests
     [Fact]
     public async Task An_app_that_sets_RaskStrict_is_refused_a_unique_index_that_leaves_the_tenant_out()
     {
-        var strict = StrictConfig.Severity("RASK149");
+        var strict = StrictConfig.Severity("RASK197");
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
             new TenantlessUniqueAnalyzer(),
             Source("b.HasIndex(x => x.Name).IsUnique();"),
-            options => options.WithSpecificDiagnosticOptions([new("RASK149", strict)]));
+            options => options.WithSpecificDiagnosticOptions([new("RASK197", strict)]));
 
         Assert.Equal(ReportDiagnostic.Error, strict);
         Assert.Equal(DiagnosticSeverity.Error, Assert.Single(diagnostics).Severity);

@@ -69,6 +69,15 @@ internal static class UniqueViolation
             ? new RaskValidationException([FailureOf(index)], failure)
             : null;
 
+    /// <summary>
+    ///     Whether <paramref name="failure" /> is the provider's own unique violation of one of <paramref name="indexes" /> —
+    ///     an index with no message, which <see cref="Translate" /> leaves as the provider's error.
+    /// </summary>
+    internal static bool IsViolationOf(Exception failure, List<IIndex> indexes) =>
+        failure is DbUpdateException { InnerException: DbException provider } &&
+        IsUniqueViolation(provider) &&
+        Violated(provider, indexes) is not null;
+
     private static List<IIndex> Candidates(DbContext context) =>
         [.. context.Model.GetEntityTypes()
             .SelectMany(static type => type.GetIndexes())

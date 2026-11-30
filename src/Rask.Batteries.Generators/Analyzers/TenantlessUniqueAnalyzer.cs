@@ -13,7 +13,7 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK149 — a unique index (<c>HasIndex(…).IsUnique(…)</c>), an alternate key (<c>HasAlternateKey</c>) or a
+///     RASK197 — a unique index (<c>HasIndex(…).IsUnique(…)</c>), an alternate key (<c>HasAlternateKey</c>) or a
 ///     <c>NoOverlap</c> rule on an aggregate that belongs to a tenant, whose columns leave the tenant out: Rask adds
 ///     nothing to an index, so it then holds across every tenant — one tenant's <c>"Kovács"</c> refuses another's.
 /// </summary>
@@ -32,7 +32,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The diagnostic's id.</summary>
-    public const string Id = "RASK149";
+    public const string Id = "RASK197";
 
     /// <summary>The property bag key holding the column the quick-fix puts first.</summary>
     public const string ColumnProperty = "TenantColumn";

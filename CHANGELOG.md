@@ -8,7 +8,7 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
-- **RASK149: a unique index on a tenant's aggregate that leaves the tenant out.** On an aggregate that says
+- **RASK197: a unique index on a tenant's aggregate that leaves the tenant out.** On an aggregate that says
   `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), a unique `HasIndex(…)` (`IsUnique()`, `IsUnique(true)`,
   `IsUnique("…")`), a `HasAlternateKey(…)` or a `NoOverlap(…)` rule whose columns leave out `TenantId` (or the key the
   tenant is read through) is a warning — an error under `<RaskStrict>` — since Rask adds nothing to an index and the
@@ -17,6 +17,21 @@ them until tagged releases begin.
   index, the alternate key or the `NoOverlap` rule: the reason is required, and nothing in the model changes.
   **Migration:** an app under `<RaskStrict>` with such an index adds `TenantId` to it (a migration) or states
   `.AcrossTenants("why")` (none).
+- **`X.FindOrCreate(match, create)` — Rails' `find_or_create_by`, Laravel's `firstOrCreate`.** On every aggregate
+  type, beside `UpdateEach`/`Import`: the one aggregate `match` finds is handed back as stored, loaded whole and with
+  nothing written; when none matches, the factory's is saved through its rules. More than one match is refused. Two
+  callers that create at once both get the row that won: the unique index behind the match refuses the second insert,
+  and that refusal — only from a unique index whose columns the match names, with or without a message, and outside a
+  `Db.Transaction` — is taken as the race lost and the match read again; any other refusal surfaces as from any save.
+  The tenant and soft-delete filters apply, so another tenant's row or a soft-deleted one never matches. See
+  `docs/data-writes.md#writes-over-many-rows`.
+- **An aggregate or an entity declares no constructor — not even `private X() { }`.** RASK107 already makes `new X()`
+  outside `X` (its members, its other `partial` parts and the types nested in it) an error; its message now names the
+  factories the call site can reach — `'Chip' is an aggregate, so it is made only inside 'Chip' — make it through
+  'Chip.For(…)' instead of 'new'` — or, with none, says one belongs on the type. The new **RASK149** (Info) reports the
+  empty private parameterless constructor that used to say the same, with a quick-fix that deletes it (Fix all
+  supported); one with a body, an initializer, an attribute or another constructor beside it is not reported, nor is a
+  value object's. **Upgrade:** run RASK149's Fix all over the domain project.
 - **`PasswordHash` and `SecretToken` — a password or a token kept as its hash on an aggregate of the app's own (Rails'
   `has_secure_password` / `has_secure_token`).** `public PasswordHash Password { get; private set; }`:
   `PasswordHash.Of(typed)` hashes with the sign-in's own hasher (`o.PasswordHashing` at its configured cost, PBKDF2 at
@@ -293,6 +308,12 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
+  change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
+  a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.
+  `ImportOptions` is no longer generic (`o => o.OnInvalid = …` compiles as before). **Migration:**
+  `await F.Upsert(m, make, f => f.Op(a))` → `var f = await F.FindOrCreate(m, make); f.Op(a); await f.Save();`; a
+  loader that used `o.Upsert` takes each row through `FindOrCreate` and the operation.
 - **Rask.Storage may name Rask.Core types again.** The rule that kept it off Core (#1086) existed because Core once
   shipped only inside the hosts that render components; Rask.Data has depended on the `Rask` package since the
   value-object bases moved there, so every app with Storage already carries Core. The stored file's read face keeps its

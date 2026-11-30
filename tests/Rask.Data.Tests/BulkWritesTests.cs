@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     F-25, F-24, F-69: the writes over many rows of one aggregate type — <c>UpdateWhere</c>/<c>DeleteWhere</c> as one
-///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>UpdateEach</c>, <c>Upsert</c> and
+///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>UpdateEach</c>, <c>FindOrCreate</c> and
 ///     <c>Import</c> through the aggregate itself, its rules asked.
 /// </summary>
 public sealed class BulkWritesTests : IDisposable
@@ -178,25 +178,43 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task Upsert_makes_one_when_none_matches_and_changes_the_one_that_does()
+    public async Task FindOrCreate_hands_back_the_stored_one_unchanged_and_writes_nothing()
     {
         await using var database = await StartAsync();
+        await FirkinsAsync(("A", "a1", 4));
+        using var saves = Db.Record();
+        var built = false;
 
-        var made = await Firkin.Upsert(c => c.Label == "a1", () => Firkin.On("A", "a1", 1), c => c.Restock(5), Token);
-        var changed = await Firkin.Upsert(c => c.Label == "a1", () => Firkin.On("A", "a1", 1), c => c.Restock(5), Token);
+        var found = await Firkin.FindOrCreate(c => c.Label == "a1", () =>
+        {
+            built = true;
+            return Firkin.On("A", "a1", 9);
+        }, Token);
 
-        Assert.Equal((true, false), (made.Created, changed.Created));
-        Assert.Equal(5, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
+        Assert.Equal((4, 0, false), (found.Units, found.Version, built));
+        Assert.Empty(saves.Transactions);
+        Assert.Equal(1, await database.Context.Set<Firkin>().CountAsync(Token));
     }
 
     [Fact]
-    public async Task Upsert_refuses_a_match_of_more_than_one()
+    public async Task FindOrCreate_saves_what_the_factory_builds_when_none_matches()
+    {
+        await using var database = await StartAsync();
+
+        var made = await Firkin.FindOrCreate(c => c.Label == "a1", () => Firkin.On("A", "a1", 1), Token);
+
+        Assert.NotEqual(0, made.Id);
+        Assert.Equal(["a1"], await LabelsAsync(database));
+    }
+
+    [Fact]
+    public async Task FindOrCreate_refuses_a_match_of_more_than_one()
     {
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2));
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Firkin.Upsert(c => c.Shelf == "A", () => Firkin.On("A", "a3", 1), c => c.Restock(5), Token));
+            Firkin.FindOrCreate(c => c.Shelf == "A", () => Firkin.On("A", "a3", 1), Token));
 
         Assert.Contains("matched more than one Firkin", refused.Message, StringComparison.Ordinal);
     }
@@ -209,7 +227,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var result = await Firkin.Import(lines, static l => Firkin.On(l.Shelf, l.Label, l.Count), static o => o.BatchSize = 3, Token);
 
-        Assert.Equal((7, 0), (result.Inserted, result.Updated));
+        Assert.Equal(7, result.Inserted);
         Assert.Equal(7, await database.Context.Set<Firkin>().CountAsync(Token));
     }
 
@@ -225,23 +243,6 @@ public sealed class BulkWritesTests : IDisposable
         Assert.Equal((1, "a2"), (failure.Index, failure.Row.Label));
         Assert.Equal(Firkin.Negative, Assert.Single(failure.Refusal.Failures).Message);
         Assert.Equal(["a1", "a3"], await LabelsAsync(database));
-    }
-
-    [Fact]
-    public async Task Import_with_a_natural_key_changes_what_is_stored_and_what_an_earlier_row_made()
-    {
-        await using var database = await StartAsync();
-        await FirkinsAsync(("A", "a1", 1));
-        FirkinLine[] lines = [new("B", "a1", 5), new("B", "a2", 2), new("B", "a2", 7)];
-
-        var result = await Firkin.Import(
-            lines,
-            static l => Firkin.On(l.Shelf, l.Label, l.Count),
-            static o => o.Upsert(c => c.Label, static (c, l) => c.Restock(l.Count)),
-            Token);
-
-        Assert.Equal((1, 2), (result.Inserted, result.Updated));
-        Assert.Equal([5, 7], await database.Context.Set<Firkin>().AsNoTracking().OrderBy(c => c.Label).Select(c => c.Units).ToListAsync(Token));
     }
 
     [Fact]
