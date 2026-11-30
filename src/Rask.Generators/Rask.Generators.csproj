@@ -42,6 +42,7 @@
     <Compile Include="..\Rask.Generators.Shared\BareJson.cs" Link="Shared\BareJson.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WireScalars.cs" Link="Shared\WireScalars.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FluentRules.cs" Link="Shared\FluentRules.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CompositeKeyShape.cs" Link="Shared\CompositeKeyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CompositeChildForm.cs" Link="Shared\CompositeChildForm.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CompositeChildKind.cs" Link="Shared\CompositeChildKind.cs"/>

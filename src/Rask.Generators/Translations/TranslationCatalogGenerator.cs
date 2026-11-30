@@ -363,6 +363,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("SignInNotAllowed", 0),
         ("SignInEmailNotConfirmed", 0),
         ("SignInPasskeyRejected", 0),
+        ("SelectAll", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

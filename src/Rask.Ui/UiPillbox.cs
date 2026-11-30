@@ -52,6 +52,13 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
     /// <summary>Shown while nothing is picked.</summary>
     public string? Placeholder { get; set; }
 
+    /// <summary>
+    ///     True for a filter whose empty answer is every row: the catalog's "All" while nothing is picked
+    ///     (<see cref="Core.Globalization.RaskString.SelectAll" />) — <c>Ui.Pillbox.Bind(() =&gt; filter.VehicleIds).Choices(vehicles).NoneMeansAll()</c>.
+    /// </summary>
+    /// <remarks>As on <c>Ui.Select</c>, but the placeholder alone: removing the last pill is already the way back. A <see cref="Placeholder" /> wins.</remarks>
+    public bool? NoneMeansAll { get; set; }
+
     /// <summary>Flux's <c>label</c>: wraps the pillbox in a field with this label over it.</summary>
     public string? Label { get; set; }
 
@@ -136,7 +143,7 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
         return list
             .Listbox
             .Multiple()
-            .Placeholder(Placeholder ?? (Choosing is null ? null : UiChoices.Placeholder))
+            .Placeholder(Placeholder ?? UiChoices.Unpicked(NoneMeansAll, Choosing is not null))
             .Label(Label)
             .Description(Description)
             .Size(Size == Ui.PillboxSize.Sm ? Ui.SelectSize.Sm : null)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Rask.Generators.Shared;
 
 namespace Rask.Generators.CodeFixes;
 
@@ -41,17 +42,7 @@ internal sealed class BaseArguments
     // whole number cannot take.
     public static string? Literal(object? value, bool whole)
     {
-        if (value is not (sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal))
-        {
-            return null;
-        }
-
-        decimal number;
-        try
-        {
-            number = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-        }
-        catch (OverflowException)
+        if (AsDecimal(value) is not { } number)
         {
             return null;
         }
@@ -63,4 +54,14 @@ internal sealed class BaseArguments
 
         return whole ? null : number.ToString(CultureInfo.InvariantCulture) + "m";
     }
+
+    // A double reads as the 15 digits it is good for (`0.5`, not .NET 11's exact binary value); a whole number or a
+    // decimal as itself. Null for what no decimal holds.
+    private static decimal? AsDecimal(object? value) => value switch
+    {
+        double number => FifteenDigits.Of(number),
+        float number => FifteenDigits.Of(number),
+        sbyte or byte or short or ushort or int or uint or long or ulong or decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+        _ => null,
+    };
 }

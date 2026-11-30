@@ -25,6 +25,29 @@ internal static class UiChoices
     /// <summary>What a select or pillbox given choices shows while nothing is chosen, unless the page says.</summary>
     internal static string Placeholder => RaskStrings.Get(RaskString.SelectChoose, "Choose...");
 
+    /// <summary>What a select or pillbox whose empty answer is every row shows while nothing is chosen, unless the page says.</summary>
+    internal static string All => RaskStrings.Get(RaskString.SelectAll, "All");
+
+    /// <summary>
+    ///     The catalog's words while nothing is picked, where the page gives none: "All" for a filter whose empty answer
+    ///     is every row, "Choose..." for a control of rows, nothing for one of options written as children.
+    /// </summary>
+    /// <param name="noneMeansAll">What <c>.NoneMeansAll()</c> said.</param>
+    /// <param name="ofRows">Whether <c>.Choices(…)</c> handed the control its rows.</param>
+    internal static string? Unpicked(bool? noneMeansAll, bool ofRows)
+    {
+        if (noneMeansAll == true)
+        {
+            return All;
+        }
+
+        return ofRows ? Placeholder : null;
+    }
+
+    /// <summary>Why <c>.NoneMeansAll()</c> refused a select of a value that cannot be nothing.</summary>
+    internal const string NoneMeansAllNeedsNothing =
+        "NoneMeansAll() needs a member that can hold nothing: bind an int? or a collection.";
+
     /// <summary>The rows <c>.Leading(…)</c> handed over, as the choices' own type: none without one.</summary>
     /// <param name="leading">What <see cref="UiChoosing.Leading" /> holds.</param>
     /// <exception cref="InvalidOperationException">The leading rows hold another type of value than the choices.</exception>
@@ -200,6 +223,25 @@ internal static class UiChoices
         }
 
         return Nullable.GetUnderlyingType(type) is not null || (Member(bound) is { } member && IsAnnotated(member));
+    }
+
+    /// <summary>
+    ///     Whether the select can hold no value at all — an <c>int?</c>, a <c>string?</c> member, or a reference the page
+    ///     holds — whether or not the model requires one. A member it cannot read is given the benefit of the doubt.
+    /// </summary>
+    internal static bool MayHoldNothing(LambdaExpression? bound, Type type)
+    {
+        if (Nullable.GetUnderlyingType(type) is not null)
+        {
+            return true;
+        }
+
+        if (type.IsValueType)
+        {
+            return false;
+        }
+
+        return bound is null || Member(bound) is not { } member || IsAnnotated(member);
     }
 
     private static MemberInfo? Member(LambdaExpression bound) => bound.Body switch

@@ -60,6 +60,9 @@ public sealed partial class UiModal : Component
     // Whether the browser has a lazy modal open, as its field last said.
     private bool _shown;
 
+    // The id of what names it when its own Heading does not: the heading an editor dialog's form draws.
+    private string? _namedBy;
+
     // Who hears a lazy modal open: a filter set's OnOpen, provided under the modal's name.
     private UiModalOpening? _opening;
 
@@ -138,9 +141,9 @@ public sealed partial class UiModal : Component
         var dialog = Dialog.Id(id).Class(Motion, Shape(), ScrollsBody ? null : Class).Data(Marks(id));
 
         // Its heading is its name, for a screen reader.
-        if (Heading is not null)
+        if ((Heading is not null ? HeadingId(id) : _namedBy) is { } labelledBy)
         {
-            dialog = dialog.Aria("labelledby", HeadingId(id));
+            dialog = dialog.Aria("labelledby", labelledBy);
         }
 
         if (OnClose.HasValue)
@@ -286,6 +289,13 @@ public sealed partial class UiModal : Component
     }
 
     private static string HeadingId(string id) => id + "-heading";
+
+    // Names it by an element its content draws, when its own Heading does not: UiEditorDialog's heading.
+    internal UiModal NamedBy(string headingId)
+    {
+        _namedBy = headingId;
+        return this;
+    }
 
     // What it holds: its heading and text, when it has them, before the call site's children.
     private IEnumerable<Component?> Content(string id) => Head(id) is { } head ? [head, .. Children ?? []] : Children ?? [];
