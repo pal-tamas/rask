@@ -78,20 +78,28 @@ internal sealed class ProviderFeatureCheck<[DynamicallyAccessedMembers(DataTrimm
                 + "remove the declaration.");
         }
 
-        // A prune is a recurring job: without Rask.Jobs' processor in the app, the rows it was declared to clear pile up.
-        if (scope.ServiceProvider.GetService<PruneRunner>() is null &&
-            BulkPrune.Declaring(db.Model).Select(static e => e.DisplayName()).Order(StringComparer.Ordinal).ToList() is { Count: > 0 } pruned)
+        RefuseAnUnrunPrune(db, scope.ServiceProvider);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    // A prune is a recurring job: without Rask.Jobs' processor in the app, the rows it was declared to clear pile up.
+    // A battery's own retention (Rask's IInfrastructure tables) is left out: a hand-wired host that maps a battery's
+    // tables without the job queue keeps those rows, as it chose, and nothing of the app's is lost.
+    private static void RefuseAnUnrunPrune(DbContext db, IServiceProvider scope)
+    {
+        if (scope.GetService<PruneRunner>() is null &&
+            BulkPrune.Declaring(db.Model)
+                .Where(static e => !typeof(IInfrastructure).IsAssignableFrom(e.ClrType))
+                .Select(static e => e.DisplayName()).Order(StringComparer.Ordinal).ToList() is { Count: > 0 } pruned)
         {
             throw new InvalidOperationException(
                 $"{Subject(pruned)} b.Prune(…), but nothing in this app runs it: a prune is a recurring job. Register the job "
                 + $"queue with services.AddRaskJobs<{typeof(TContext).Name}>() (a RaskApp always has it), "
                 + "or remove the declaration.");
         }
-
-        return Task.CompletedTask;
     }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     // SQLite's migrations generator writes the triggers itself; PostgreSQL's and SQL Server's rules are statements Rask's
     // migrations differ adds — so through UseRaskPostgres or UseRaskSqlServer, not a plain UseNpgsql or UseSqlServer.

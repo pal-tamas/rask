@@ -280,7 +280,7 @@ public sealed class PruneTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
         Assert.Contains("Rask:Jobs:Prune:Recipt configures a prune", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Draft, Login, Receipt, Visit", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Draft, Job, Login, Receipt, Visit", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -341,6 +341,12 @@ them until tagged releases begin.
   Rask.Server app with a database, so the scaffold never writes `c.Jobs.Off()`; `--jobs` and `--no-jobs` are rejected
   with that answer and point at `--no-data` for an app without either. The templates' `Program.cs` header now shows
   `c.Mail.Off()` as the off-switch example. **Migration:** drop `--no-jobs` from a `rask new` script.
+- **BREAKING (jobs): a job that ran is pruned by `Job`'s own `b.Prune(…)` — `JobsOptions.Retention` is gone.** The
+  processor's hourly purge is replaced by the `Prune:Job` recurring job: the same rows (a `ProcessedAt` over seven days
+  old — done, refused or stopped; a dead letter never), 1000 per statement, now **daily at 03:00** in `Clock.Zone`
+  rather than every hour, and listed on the dashboard with how long it keeps them. **Migration:**
+  `Rask:Jobs:Retention` → `Rask:Jobs:Prune:Job:Keep` (`o.Retention = x` → `o.Prune["Job"].Keep = x`); a `Retention`
+  of zero, which kept jobs forever, is `Rask:Jobs:Prune:Job:Off=true`.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

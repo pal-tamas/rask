@@ -147,8 +147,6 @@ Rask.Background.JobsOptions.MaxRetryDelay.set -> void
 Rask.Background.JobsOptions.PollInterval.get -> System.TimeSpan
 Rask.Background.JobsOptions.PollInterval.set -> void
 Rask.Background.JobsOptions.RecurringJobs.get -> System.Collections.Generic.IReadOnlyList<Rask.Background.RecurringJob!>!
-Rask.Background.JobsOptions.Retention.get -> System.TimeSpan
-Rask.Background.JobsOptions.Retention.set -> void
 Rask.Background.JobsOptions.Run<TJob>() -> Rask.Background.RecurringJob!
 Rask.Background.JobsOptions.Run<TJob>(System.Func<TJob>! make) -> Rask.Background.RecurringJob!
 Rask.Background.JobsOptions.ShutdownGracePeriod.get -> System.TimeSpan
