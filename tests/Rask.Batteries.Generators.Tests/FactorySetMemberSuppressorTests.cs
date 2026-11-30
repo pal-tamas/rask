@@ -87,6 +87,37 @@ public class FactorySetMemberSuppressorTests
         Assert.Equal(["Name"], surviving.Select(static s => s.Member));
     }
 
+    [Fact]
+    public async Task A_get_only_member_of_an_aggregate_or_an_entity_is_spared_CS8618_and_one_of_a_plain_class_is_heard()
+    {
+        var source = """
+            using Rask.Data;
+            namespace Fuel;
+
+            public sealed class Pump : Aggregate<int>
+            {
+                public string Serial { get; }
+                public string Display => Serial + "!";
+            }
+
+            public sealed class Nozzle : Entity<int>
+            {
+                private Nozzle() { }
+                public Nozzle(string grade) { Grade = grade; }
+                public string Grade { get; }
+            }
+
+            public sealed class Gauge
+            {
+                public string Serial { get; }
+            }
+            """;
+
+        var surviving = await SurvivingAsync(source);
+
+        Assert.Equal([("Gauge", "Serial")], surviving);
+    }
+
     private static async Task<IReadOnlyList<(string Type, string Member)>> SurvivingAsync(string source)
     {
         var compilation = ModelStateAnalyzerHarness.Compile(source);

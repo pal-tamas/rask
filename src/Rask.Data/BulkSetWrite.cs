@@ -23,7 +23,8 @@ namespace Rask.Data;
 ///     <para>
 ///         The statement keeps what the save keeps: the query filters (tenant, soft delete), <c>UpdatedAt</c>,
 ///         <c>Version</c>, and a soft delete stamped rather than removed. What it cannot keep it refuses: a
-///         <c>ValidateDelete()</c> asks each row in C#, so a type that declares one is deleted row by row instead.
+///         <c>ValidateDelete()</c> or a <c>Validate()</c> asks each row in C#, so a type that declares one is deleted
+///         (<c>X.Delete(id)</c>) or changed (<c>X.UpdateEach</c>) row by row instead.
 ///     </para>
 /// </remarks>
 internal static class BulkSetWrite
@@ -78,6 +79,7 @@ internal static class BulkSetWrite
             var context = Db.CreateContext();
             await using var contextScope = context.ConfigureAwait(false);
             var type = context.Model.FindEntityType(typeof(T))!;
+            RefuseRuledUpdate(type);
             var rows = context.Set<T>().Where(where);
 
             // A row locked where it is now is refused before the statement; one the statement moved into a locked parent
@@ -156,6 +158,22 @@ internal static class BulkSetWrite
                 $"{type.ClrType.Name}.DeleteWhere cannot ask the rules of each row: {named} {why}, which a single DELETE " +
                 $"statement would skip. Delete each one through {type.ClrType.Name}.Delete(id), which asks them.");
         }
+    }
+
+    // The aggregate's own Validate() asks each row in C# — whether a filed return holds it, what the change touches —
+    // so a statement that loads no row would write past it: such an aggregate changes through its own steps, UpdateEach.
+    private static void RefuseRuledUpdate(IEntityType type)
+    {
+        if (GeneratedDomainRules.Of(type.ClrType)?.Validate is null)
+        {
+            return;
+        }
+
+        var name = type.ClrType.Name;
+        throw new InvalidOperationException(
+            $"{name}.UpdateWhere cannot ask the rules of each row: {name} declares Validate(), which a single UPDATE " +
+            $"statement would skip. Change them through {name}.UpdateEach(where, x => x.Step(…)), which loads each one, " +
+            "runs its step and asks its rules.");
     }
 
     private static string? WhyRowByRow(IEntityType type, IEntityType held)

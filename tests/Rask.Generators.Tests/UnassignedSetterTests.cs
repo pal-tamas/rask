@@ -1,0 +1,73 @@
+using Microsoft.CodeAnalysis;
+using Rask.Batteries.Generators.Analyzers;
+using Rask.Generators.CodeFixes;
+
+namespace Rask.Generators.Tests;
+
+/// <summary>RASK166: a <c>{ get; private set; }</c> nothing in the type assigns but its constructors, and its Fix all.</summary>
+public class UnassignedSetterTests
+{
+    private const string Source = """
+        using System;
+        using Rask.Data;
+        namespace Fuel;
+        public sealed class Station : Aggregate<Guid>
+        {
+            public string Name { get; private set; } = "";
+            public int Pumps { get; private set; }
+            public string Code { get; private set; } = "";
+            public int Visits { get; private set; }
+            public bool Closed { get; private set; }
+            public string Owner { get; private set; } = "";
+            public string Note { get; private set; } = "";
+            public string Kept { get; set; } = "";
+            public void Close() => Closed = true;
+            public void Visit() => Visits++;
+            public void Rename(string name) => (Code, _) = (name, 1);
+            public static Station Open(string owner) => new() { Owner = owner };
+        }
+        public sealed partial class Pump : Entity<int>
+        {
+            private Pump() { }
+            public Pump(string grade, Pump other) { Grade = grade; this.Nozzle = grade; other.Spare = grade; Action a = () => Late = grade; }
+            public string Grade { get; private set; } = "";
+            public string Nozzle { get; private set; } = "";
+            public string Spare { get; private set; } = "";
+            public string Late { get; private set; } = "";
+        }
+        public sealed partial class Pump
+        {
+            public void Swap() => Grade = Nozzle;
+        }
+        public sealed class Plain
+        {
+            public string Name { get; private set; } = "";
+        }
+        """;
+
+    [Fact]
+    public async Task A_private_setter_only_the_constructors_use_is_RASK166_and_one_a_step_uses_is_not()
+    {
+        var found = await CodeFixHarness.AnalyzerDiagnosticsAsync(new UnassignedSetterAnalyzer(), Source, "Rask.Data");
+
+        Assert.Equal(
+            ["'Station.Name'", "'Station.Pumps'", "'Station.Note'", "'Pump.Nozzle'"],
+            found.Where(static d => d.Id == "RASK166").OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.GetMessage().Split(' ')[0]));
+        Assert.All(found, static d => Assert.Equal(DiagnosticSeverity.Info, d.Severity));
+    }
+
+    [Fact]
+    public async Task The_RASK166_fix_all_declares_every_one_get_only_and_leaves_the_rest()
+    {
+        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
+            new UnassignedSetterAnalyzer(), new GetOnlyPropertyCodeFixProvider(), "RASK166", Source, "Rask.Data");
+
+        Assert.Contains("public string Name { get; } = \"\";", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public int Pumps { get; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("public string Note { get; } = \"\";", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public string Nozzle { get; } = \"\";", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public bool Closed { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public string Owner { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public string Spare { get; private set; }", fixed_, StringComparison.Ordinal);
+    }
+}
