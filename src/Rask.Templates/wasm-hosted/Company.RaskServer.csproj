@@ -4,7 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- rask:if cqrs data -->
+    <!-- rask:if data -->
     <!-- The litestream binary ships in the Docker image, not fetched at build time. -->
     <RaskLitestreamDownload>false</RaskLitestreamDownload>
     <!-- rask:end -->
@@ -30,10 +30,8 @@
   -->
   <ItemGroup>
     <RaskClientPackageReference Include="Rask.Ui" Version="{{RaskVersion}}"/>
-    <!-- rask:if cqrs -->
     <RaskClientPackageReference Include="Rask.Cqrs.Client" Version="{{RaskVersion}}"/>
     <RaskClientPackageReference Include="Rask.Query" Version="{{RaskVersion}}"/>
-    <!-- rask:end -->
   </ItemGroup>
 
 </Project>

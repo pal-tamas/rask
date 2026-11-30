@@ -102,7 +102,7 @@ public sealed class ClientPublishE2ETests
         {
             // Whether RaskClientPackageReference restores, and whether Client/Program.cs
             // compiles against a package the server never sees, only a real publish answers.
-            Scaffold(projectDir, name, new ServerBatteries { Cqrs = true }, version, feed);
+            Scaffold(projectDir, name, new ServerBatteries(), version, feed);
 
             var csproj = Path.Combine(projectDir, name + ".csproj");
             var publishDir = Path.Combine(temp, "published");

@@ -16,29 +16,23 @@ namespace Rask.Cli.E2E.Tests;
 /// </summary>
 public sealed class ProjectGeneratorBuildE2ETests
 {
-    // docker doesn't affect the build (just adds Dockerfile/.dockerignore), so the 2 build-relevant flags
-    // give 2² = 4 combinations — every scenario, per the "test every scenario" directive. Auth used to be
-    // a third: it is not a flag any more, and a parameter that no longer changes the output is worse than
-    // no parameter, because it doubles the runs while pretending to cover something.
+    // docker doesn't affect the build (just adds Dockerfile/.dockerignore), and every server battery is always on,
+    // so the database is the one build-relevant choice: 2 combinations — every scenario, per the "test every
+    // scenario" directive. A parameter that no longer changes the output is worse than no parameter, because it
+    // doubles the runs while pretending to cover something.
     public static IEnumerable<object[]> BuildAffectingCombinations()
     {
-        for (var mask = 0; mask < 4; mask++)
-        {
-            yield return [(mask & 1) != 0, (mask & 2) != 0];
-        }
+        yield return [true];
+        yield return [false];
     }
 
     [Theory]
     [MemberData(nameof(BuildAffectingCombinations))]
-    public async Task Generated_server_project_builds(bool pwa, bool cqrs)
+    public async Task Generated_server_project_builds(bool data)
     {
         Assert.SkipUnless(CliBuildE2E.Enabled, CliBuildE2E.SkipReason);
 
-        var name = $"E2E{(pwa ? "P" : "")}{(cqrs ? "Q" : "")}";
-        if (name == "E2E")
-        {
-            name = "E2ENone";
-        }
+        var name = data ? "E2EData" : "E2ENone";
 
         var (feed, version) = await CliBuildE2E.LocalFeed.Value;
 
@@ -47,7 +41,7 @@ public sealed class ProjectGeneratorBuildE2ETests
         try
         {
             var result = ProjectGenerator.GenerateServer(
-                projectDir, name, new ServerBatteries { Pwa = pwa, Cqrs = cqrs }, version);
+                projectDir, name, new ServerBatteries { Data = data }, version);
 
             var fs = new SystemFileSystem();
             foreach (var file in result.Files)
@@ -59,7 +53,7 @@ public sealed class ProjectGeneratorBuildE2ETests
             CliBuildE2E.WriteNuGetConfig(fs, projectDir, feed);
 
             var (exit, output) = await CliBuildE2E.RunDotnet($"build \"{Path.Combine(projectDir, name + ".csproj")}\" -warnaserror -m:1");
-            Assert.True(exit == 0, $"[pwa={pwa},cqrs={cqrs}] generated project failed to build.{CliBuildE2E.Diagnostics(output)}");
+            Assert.True(exit == 0, $"[data={data}] generated project failed to build.{CliBuildE2E.Diagnostics(output)}");
         }
         finally
         {

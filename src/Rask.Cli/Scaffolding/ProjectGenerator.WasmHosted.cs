@@ -24,8 +24,7 @@ internal static partial class ProjectGenerator
     ///     <para>
     ///         CQRS is forced on because the wire between the halves IS the template. <c>Rask.Cqrs.Client</c> goes to the browser and
     ///         <c>Rask.Cqrs.Server</c> to the host — the split exists precisely so the process that answers
-    ///         the endpoints never carries the code that calls them. <c>NewCommand</c> refuses
-    ///         <c>--no-cqrs</c> here rather than accepting it and turning it back on silently.
+    ///         the endpoints never carries the code that calls them.
     ///     </para>
     /// </remarks>
     public static ScaffoldResult GenerateWasmHosted(
@@ -36,9 +35,8 @@ internal static partial class ProjectGenerator
     {
         ArgumentNullException.ThrowIfNull(requested);
 
-        // Cqrs first, then Normalized: the implications (--mail means --data means --cqrs, --push means
-        // --pwa) have to be applied to the set the template's conditions are actually evaluated against.
-        var batteries = (requested with { Cqrs = true }).Normalized();
+        // The implications have to be applied to the set the template's conditions are actually evaluated against.
+        var batteries = requested.Normalized();
 
         var files = TemplateMaterializer.Files(
             targetDirectory, "wasm-hosted", name, batteries, version,
@@ -46,7 +44,7 @@ internal static partial class ProjectGenerator
             // the browser's.
             vsCode: VsCodeSetup.WasmHost);
 
-        files = WithProgramCs(files, targetDirectory, ConfiguredProgramCs("", WasmHostedOffSwitches(batteries), "app.Serve();"));
+        files = WithProgramCs(files, targetDirectory, ConfiguredProgramCs("", batteries.Data, "app.Serve();"));
 
         // The same two the server template names: Rask.Server carries every battery, the endpoint half of remote
         // dispatch and the host that serves Client/'s bundle; Rask.DevTools is named directly because its build/
@@ -57,14 +55,6 @@ internal static partial class ProjectGenerator
             Packages = ["Rask.Server", "Rask.DevTools"],
         };
     }
-
-    /// <summary>
-    ///     <see cref="OffSwitches" />, less the PWA: here it is the browser app's (<c>host.UsePwa</c> in
-    ///     <c>Client/Program.cs</c>), and <c>Serve()</c> wires no server-side manifest or worker to turn off. A
-    ///     PWA-less app still has no push, so that switch stays.
-    /// </summary>
-    private static List<string> WasmHostedOffSwitches(ServerBatteries batteries) =>
-        [.. OffSwitches(batteries).Select(battery => string.Equals(battery, "Pwa", StringComparison.Ordinal) ? "Push" : battery)];
 
     private static string WasmHostedNextSteps(string name, ServerBatteries batteries)
     {
@@ -81,7 +71,9 @@ internal static partial class ProjectGenerator
         steps.Append("and commands over CQRS — a handler in Features/ is reached from the browser through\n");
         steps.Append("IDispatcher, with the same message record compiled into both halves.\n");
 
-        AppendBatteryNextSteps(steps, batteries);
+        // A browser subscribes to Web Push through the service worker the browser app's PWA installs, so the host's
+        // keys are minted only alongside it.
+        AppendBatteryNextSteps(steps, batteries, push: batteries.Pwa);
 
         return steps.ToString();
     }

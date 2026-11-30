@@ -12,7 +12,7 @@ public sealed partial class HomePage : Component
                 // rask:ifnot data
                 Ui.Navbar[Ui.NavbarItem.Href("https://rask.sh/docs")["Docs"]]
                 // rask:end
-                // rask:if cqrs data
+                // rask:if data
                 Ui.Button.Primary.Sm.Href(Routes.LoginPage())["Sign in"]
                 // rask:end
             ],

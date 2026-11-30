@@ -45,7 +45,7 @@ That is the whole setup. The store opens `Rask:ConnectionStrings:Logs`, and a mi
 the key to set. The schema is created on first use, so **there is no migration to add** — unlike the other
 database-backed pillars, this one doesn't touch your `DbContext`.
 
-`rask new MyApp` scaffolds that connection string, and `RaskApp` registers the store — it is on by default (`--no-logs` leaves it out).
+`rask new MyApp` scaffolds that connection string, and `RaskApp` registers the store — it is always on in a scaffolded app.
 
 ### On PostgreSQL or SQL Server
 

@@ -24,11 +24,6 @@ public class ScaffoldedGlobalUsingsTests
         var usings = GlobalUsings(new ServerBatteries
         {
             Data = true,
-            Cqrs = true,
-            Mail = true,
-            Cache = true,
-            Storage = true,
-            Logs = true,
         });
 
         Assert.Contains("global using Rask.Background;", usings, StringComparison.Ordinal);
@@ -40,21 +35,27 @@ public class ScaffoldedGlobalUsingsTests
     }
 
     [Fact]
-    public void A_battery_that_is_off_brings_no_namespace_the_app_cannot_use()
+    public void An_always_on_batterys_namespace_is_there_without_the_database()
     {
-        var usings = GlobalUsings(new ServerBatteries { Data = true, Cqrs = true });
+        // Rask.Server references every battery's package, so the namespace exists, and the battery is on, whatever
+        // --no-data took.
+        var withoutData = new ServerBatteries();
 
-        Assert.DoesNotContain("global using Rask.Mailing;", usings, StringComparison.Ordinal);
-        Assert.DoesNotContain("global using Rask.Caching;", usings, StringComparison.Ordinal);
-        Assert.DoesNotContain("global using Rask.Storage;", usings, StringComparison.Ordinal);
+        var usings = GlobalUsings(withoutData);
+
+        Assert.Contains("global using Rask.Mailing;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Caching;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Storage;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Logging;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Cqrs;", usings, StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_jobs_namespace_comes_with_the_database_and_goes_with_it()
     {
-        var withData = GlobalUsings(new ServerBatteries { Data = true, Cqrs = true });
+        var withData = GlobalUsings(new ServerBatteries { Data = true });
 
-        var withoutData = GlobalUsings(new ServerBatteries { Cqrs = true });
+        var withoutData = GlobalUsings(new ServerBatteries());
 
         Assert.Contains("global using Rask.Background;", withData, StringComparison.Ordinal);
         Assert.DoesNotContain("global using Rask.Background;", withoutData, StringComparison.Ordinal);

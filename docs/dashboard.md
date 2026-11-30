@@ -17,7 +17,7 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
 ```
 
-`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is on by default (`rask new --no-ops` leaves it out).
+`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is always on in a scaffolded app.
 
 ## Where it can run
 
@@ -38,7 +38,7 @@ app.MapRask<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-r
 app.MapRaskSpa();                                     // the app, everywhere else
 ```
 
-`rask new` turns all of it on for a server app (`--no-ops` leaves it out), including the database the panels read. A wasm-hosted
+`rask new` turns all of it on for a server app, including the database the panels read. A wasm-hosted
 app gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
 browser app's fallback after it; the lines above are the same thing by hand.
 

@@ -2,7 +2,6 @@ using System.Globalization;
 using Rask.Cli.Scaffolding;
 using Rask.Cli.Templates;
 using static Rask.Cli.Commands.BatterySelection;
-using static Rask.Cli.Commands.NewCommand;
 
 namespace Rask.Cli.Commands;
 
@@ -10,14 +9,17 @@ namespace Rask.Cli.Commands;
 internal static class NewArgumentChecks
 {
     /// <summary>
-    /// Whether <paramref name="templateKey"/> pairs a front end with an ASP.NET host — <c>wasm-hosted</c>.
+    /// The server batteries that used to have a <c>--no-*</c> flag, by flag name: capitalized, each is its
+    /// <c>app.Configure</c> member and its <c>Rask:</c> section.
     /// </summary>
     /// <remarks>
-    /// The wire between the two halves is CQRS, so CQRS is the template rather than a battery in it, and
-    /// each generator forces it back on.
+    /// Every server battery is always on now, and one whose external piece is not configured stays inert instead of
+    /// failing the start, so there is nothing left for these flags to switch. <c>pwa</c> is not in the list: it is
+    /// still a flag on a browser-WASM template (the browser app's <c>host.UsePwa</c>), so the server's
+    /// <c>--no-pwa</c> is refused in <see cref="BatteryFlagError"/>, which knows the template.
     /// </remarks>
-    internal static bool IsFrontEndPlusHost(string templateKey) =>
-        string.Equals(templateKey, WasmHostedKey, StringComparison.Ordinal);
+    private static readonly string[] AlwaysOnBatteries =
+        ["mail", "cache", "storage", "push", "snapshots", "logs", "ops", "cqrs"];
 
     /// <summary>Why the project name on this command line cannot be used as given, or null when it can.</summary>
     internal static string? NameArgumentError(ParsedArguments parsed)
@@ -51,6 +53,13 @@ internal static class NewArgumentChecks
     /// <summary>Why the <c>--no-*</c> set cannot apply to <paramref name="template" />, or null when it can.</summary>
     internal static string? BatteryFlagError(TemplateInfo template, string[] off)
     {
+        // The server's PWA is one of its batteries, so it is always on and --no-pwa is gone there. It stays a flag on a
+        // browser-WASM template, so this is the one retirement that needs the template to tell.
+        if (off.Contains("pwa") && !template.SupportedFlags.Contains("pwa") && template.SupportedFlags.Contains("data"))
+        {
+            return AlwaysOnMessage("no-pwa", "Pwa");
+        }
+
         // Turning off something this template never had is a mistake worth naming: it means the command
         // line was written against a different template, and silently accepting it would hide that.
         var absent = off.Where(flag => !template.SupportedFlags.Contains(flag))
@@ -63,15 +72,6 @@ internal static class NewArgumentChecks
                 : string.Join(", ", template.SupportedFlags.OrderBy(f => f, StringComparer.Ordinal));
             var rejected = string.Join(", ", absent.Select(f => "--" + f));
             return $"Template '{template.Key}' has nothing to change for: {rejected}. It supports: {supported}.";
-        }
-
-        // CQRS is the wire between a front end and its host, so there is no project left without it. Refused
-        // rather than ignored, for the same reason --tailwind is below: a flag the CLI accepts and then
-        // disregards is the most expensive kind to discover.
-        if (off.Contains("cqrs") && IsFrontEndPlusHost(template.Key))
-        {
-            return $"Template '{template.Key}' can't drop CQRS — the browser half dispatches through it over "
-                + "Rask.Cqrs.Client, so it is the template rather than a battery in it.";
         }
 
         return null;
@@ -114,13 +114,13 @@ internal static class NewArgumentChecks
         {
             return "--auth is gone: every app with a database has accounts now. Register, sign in and "
                 + "sign out work out of the box, and /login, /register and /logout are already routed. "
-                + "To do without them, write app.Configure(c => c.Auth.Off()) in Program.cs.";
+                + "To do without them, delete Features/Shared/User.cs: with no user type, auth stays quiet.";
         }
 
         if (name.Equals("all-batteries", StringComparison.Ordinal))
         {
-            return "--all-batteries is gone: every battery is on by default now. "
-                + "Pass --no-<battery> to leave one out, e.g. --no-push.";
+            return "--all-batteries is gone: every server battery is always on now, and one whose external piece "
+                + "is not configured stays inert. The only one a project can leave out is the database: --no-data.";
         }
 
         // Ahead of the general case, which would say "on by default now" and send the reader looking
@@ -143,6 +143,19 @@ internal static class NewArgumentChecks
                 + "has them. To do without both, pass --no-data.";
         }
 
+        return BatteryFlagMessage(name);
+    }
+
+    /// <summary>The answer to a battery's bare flag, or to a <c>--no-*</c> one that is gone; null for a flag that stands.</summary>
+    private static string? BatteryFlagMessage(string name)
+    {
+        // Both spellings: the bare one used to turn the battery on, the --no- one to leave it out.
+        var battery = name.StartsWith("no-", StringComparison.Ordinal) ? name[3..] : name;
+        if (Array.IndexOf(AlwaysOnBatteries, battery) >= 0)
+        {
+            return AlwaysOnMessage(name, char.ToUpperInvariant(battery[0]) + battery[1..]);
+        }
+
         if (Array.IndexOf(BatteryFlags, name) >= 0)
         {
             return $"--{name} is on by default now, so there is nothing to turn on. "
@@ -151,4 +164,10 @@ internal static class NewArgumentChecks
 
         return null;
     }
+
+    /// <summary>The answer to a flag that switched a server battery which is always on now.</summary>
+    private static string AlwaysOnMessage(string flag, string area) =>
+        $"--{flag} is gone: every server battery is always on, and one whose external piece is not configured "
+        + "(an SMTP server, a bucket's keys, a VAPID pair) stays inert and the dashboard's System page says so. "
+        + $"Configure it under Rask:{area} in appsettings.json, or with c.{area} in Program.cs's app.Configure.";
 }

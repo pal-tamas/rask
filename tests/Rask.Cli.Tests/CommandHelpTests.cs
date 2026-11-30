@@ -19,7 +19,7 @@ public sealed class CommandHelpTests
         Assert.Contains("Options:", text, StringComparison.Ordinal);
         Assert.Contains("-t, --template <name>", text, StringComparison.Ordinal);
         Assert.Contains("Template to scaffold", text, StringComparison.Ordinal);
-        Assert.Contains("--no-cqrs", text, StringComparison.Ordinal);
+        Assert.Contains("--no-data", text, StringComparison.Ordinal);
     }
 
     [Fact]
