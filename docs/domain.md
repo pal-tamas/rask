@@ -1524,6 +1524,20 @@ step and the save in one call, called by the type's name — and **several steps
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
   its entries and every call (Fix all).
 
+### Where each rule lives
+
+Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
+
+| The rule | Where it is written | When it is asked | Where its refusal lands |
+|---|---|---|---|
+| A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
+| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)) | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
+| Whether it may go | its `ValidateDelete()` | by every delete, and an editor's Delete before it asks | the whole form |
+| What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
+| What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
+| Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
+| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
+
 ### An operation, run as one write
 
 An aggregate's public methods are its **operations**, and each gets a static entry of the same name that runs it as

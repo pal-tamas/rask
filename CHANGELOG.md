@@ -26,7 +26,10 @@ them until tagged releases begin.
   roles as the entry does (a save that inserts any aggregate now does). Several steps in one save are the aggregate
   flow: `Find` or `New`, the steps, `Save()`. The rask.sh hero and the tutorials show it. **Migration:**
   `var id = await X.Create(…)` → `var id = (await X.Create(…)).Id`, or keep the aggregate;
-  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only).
+  `GeneratedOperations.Build<TAggregate, TId>` is replaced by `Build<TAggregate>` (generated code only). Several
+  `private static Create(…)` overloads (a form's and a loader's) each get `X.Create(…)` and `X.New(…)`; `Form.For` takes
+  the first declared, and a later overload of any operation now says so (RASK188) instead of generating a form that
+  did not compile. domain.md gains "Where each rule lives".
 - **BREAKING: CRUD names, and every aggregate's operation entries are extension members — no `partial`.** The entries
   (`await Supply.Distribute(id, version, …)`, `var supply = await Supply.Create(…)`, `Supply.MayX`, the hidden
   `DryRunX`) are now C# 14 static extension members in a generated `SupplyOperations` class, so EVERY aggregate gets
