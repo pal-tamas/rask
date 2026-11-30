@@ -8,14 +8,16 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // Every Secret<T> a model holds — on an entity, inside a value object, inside a JSON collection's elements — is stored as
-// its ciphertext. One pre-convention registration per closed type reaches all of those places at once, JSON included,
-// which a per-property mapping could not: EF Core configures a JSON column's members itself.
+// its ciphertext, and every hashed value of Rask.Auth's (PasswordHash, SecretToken) as its hash text. One pre-convention
+// registration per closed type reaches all of those places at once, JSON included, which a per-property mapping could
+// not: EF Core configures a JSON column's members itself.
 public sealed partial class ModelRegistryGenerator
 {
-    // The T of each Secret<T> the entity holds, however deep, fully qualified.
-    private static EquatableArray<string> SecretsHeldBy(INamedTypeSymbol entity)
+    // The T of each Secret<T> the entity holds, however deep, fully qualified — and, apart, each hashed value it holds.
+    private static (EquatableArray<string> Secrets, EquatableArray<string> HashedValues) StoredOnlyHeldBy(INamedTypeSymbol entity)
     {
-        var found = new SortedSet<string>(StringComparer.Ordinal);
+        var secrets = new SortedSet<string>(StringComparer.Ordinal);
+        var hashed = new SortedSet<string>(StringComparer.Ordinal);
         var seen = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         foreach (var property in GeneratedModelShape.Properties(entity).Where(static p => !p.IsStatic && !p.IsIndexer))
@@ -23,7 +25,7 @@ public sealed partial class ModelRegistryGenerator
             Visit(property.Type, 0);
         }
 
-        return new EquatableArray<string>([.. found]);
+        return (new EquatableArray<string>([.. secrets]), new EquatableArray<string>([.. hashed]));
 
         void Visit(ITypeSymbol type, int depth)
         {
@@ -34,7 +36,13 @@ public sealed partial class ModelRegistryGenerator
 
             if (AggregateShape.SecretValueOf(named) is { } held)
             {
-                found.Add(held.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                secrets.Add(QualifiedName(held));
+                return;
+            }
+
+            if (AggregateShape.IsHashedValue(named))
+            {
+                hashed.Add(QualifiedName(named));
                 return;
             }
 
@@ -66,12 +74,22 @@ public sealed partial class ModelRegistryGenerator
         }
     }
 
+    private static string QualifiedName(ITypeSymbol type) =>
+        type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
     private static void EmitSecretConversions(StringBuilder source, List<Candidate> entities)
     {
         foreach (var held in entities.SelectMany(static e => e.Secrets).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
         {
             source.Append("        configurationBuilder.Properties<global::Rask.Values.Secret<").Append(held).AppendLine(">>()");
             source.Append("            .HaveConversion<global::Rask.Data.SecretConverter<").Append(held).AppendLine(">>();");
+        }
+
+        // Each hashed value's converter sits beside it and carries the column's shape (its length, whether it is fixed).
+        foreach (var hashed in entities.SelectMany(static e => e.HashedValues).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
+        {
+            source.Append("        configurationBuilder.Properties<").Append(hashed).AppendLine(">()");
+            source.Append("            .HaveConversion<").Append(hashed).AppendLine("Converter>();");
         }
     }
 }

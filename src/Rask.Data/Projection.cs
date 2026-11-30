@@ -67,6 +67,31 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
         return RunAsync(static (q, ct) => q.AnyAsync(ct), cancellationToken);
     }
 
+    /// <summary>
+    ///     Page <paramref name="number" /> of the projected rows, <paramref name="size" /> to a page, and how many rows
+    ///     there are in all: <c>await Supplier.OrderBy(s =&gt; s.Name).Select(s =&gt; new SupplierRow(s.Id, s.Name)).Page(Page ?? 1, 15)</c>.
+    /// </summary>
+    /// <param name="number">Which page, counted from one; below one is the first.</param>
+    /// <param name="size">How many rows a page holds.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    /// <returns>The page: its rows, the total, its number and its size.</returns>
+    /// <remarks>
+    ///     As <see cref="ModelQuery{TEntity}.Page" />: in the query's order, then by the row's key, so no row is on two
+    ///     pages; the page and the count are two short reads, and the count is left out when the page can say it.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is below one.</exception>
+    /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose count would lock nothing.</exception>
+    public Task<RowPage<TResult>> Page(int number, int size, CancellationToken cancellationToken = default)
+    {
+        RefuseAggregate(nameof(Page));
+        return RowPaging.Read(
+            number,
+            size,
+            skip => new Projection<TEntity, TResult>(q => RowPaging.Stable(_source(q)).Skip(skip).Take(size), _selector)
+                .RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken),
+            () => Count(cancellationToken));
+    }
+
     private void RefuseAggregate(string terminal)
     {
         if (_lockedSubject is not null)

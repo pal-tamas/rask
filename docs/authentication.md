@@ -208,6 +208,7 @@ It needs `AuthOptions.Bearer` on and a `BearerSigningKey` — the old key's valu
 - [Sessions and devices](#sessions-and-devices)
 - [What ties a live page to its user](#what-ties-a-live-page-to-its-user)
 - [Passwords and throttling](#passwords-and-throttling)
+- [Passwords and tokens outside sign-in](#passwords-and-tokens-outside-sign-in)
 - [Passkeys](#passkeys)
 - [Concepts](#concepts)
 - [The first account is the administrator](#the-first-account-is-the-administrator)
@@ -774,6 +775,76 @@ registration created the account and "wrong email or password" if it already exi
 costs a real account and a confirmation mail to the address, and is throttled per address — a list
 cannot be walked quietly — but an app for which even that is too much should not offer open
 registration at all.
+
+## Passwords and tokens outside sign-in
+
+An app that keeps a password or a token on an aggregate of its own — its own users table and sign-in, a PIN, an API
+key, an invitation link — holds one of two value objects from Rask.Auth (in every Rask.Server app), the way Rails holds
+`has_secure_password` and `has_secure_token`. Neither is ever shown: `ToString()`, the debugger and JSON say `"••••"`,
+a log line `logger.LogInformation("{Hash}", hash)` writes the mask, and no generated form has a field for one.
+
+**`PasswordHash` — a password kept as its hash.** It hashes and checks with the sign-in's own hasher, so it reads every
+format the sign-in reads (Rask's PBKDF2, bcrypt `$2a$`/`$2b$`/`$2y$`, Identity V3) and makes new hashes under
+`o.PasswordHashing` at its configured cost — PBKDF2 at 600,000 iterations where nothing configures it.
+`Accepts` compares in constant time; `NeedsRehash` says the hash is in another format or under weaker parameters, so
+the aggregate renews it on the sign-in that proves the password:
+
+```csharp
+public sealed class User : Aggregate<Guid>
+{
+    public Username Username { get; private set; }
+    public PasswordHash Password { get; private set; } = null!;
+
+    public static User Register(Username name, SignInPassword password) =>
+        new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
+
+    public void ChangePassword(SignInPassword password) => Password = PasswordHash.Of(password.Value);
+
+    public bool SignsInWith(string typed)
+    {
+        if (!Password.Accepts(typed)) return false;
+        if (Password.NeedsRehash) Password = PasswordHash.Of(typed);   // bcrypt → PBKDF2, a raised cost
+        return true;
+    }
+}
+```
+
+It is a text column of the hash (at most 256 characters), so a column that already holds bcrypt hashes keeps them: map
+the property onto it and every user signs in with the password they have, moving to PBKDF2 as they do. The read face
+(`UserRead`) leaves it out — a hash of a password a person chose can still be guessed offline — so check it on the
+aggregate (`db.Set<User>()`, or the generated `User.Update`), never through `User.Where`. With bcrypt configured, a
+password over 72 bytes is refused (`ArgumentException`) rather than cut short.
+
+**`SecretToken` — a token handed out once, kept as its hash.** `Create` draws it from `RandomNumberGenerator` (32 bytes
+by default, at least 16) and returns it as base64url text — 43 characters, safe in a URL or a header — beside the value
+to store: the SHA-256 of that text as 64 lowercase hex characters. Hex rather than base64 because a case-insensitive
+collation (SQL Server's default) would otherwise compare two hashes that differ only in case as equal. `Of` hashes a
+presented token the same way, and the lookup translates to an equality of the column:
+
+```csharp
+public sealed class ApiKey : Aggregate<Guid>
+{
+    public string Label { get; private set; } = "";
+    public SecretToken Token { get; private set; } = null!;
+
+    public static (ApiKey Key, string Token) Issue(string label)
+    {
+        var (token, stored) = SecretToken.Create();
+        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);   // hand `token` out once
+    }
+}
+
+var key = await ApiKey.Where(k => k.Token == SecretToken.Of(presented)).FirstOrDefault();
+```
+
+It is a fixed-length, non-Unicode column of 64 characters (`char(64)` on SQL Server). A database dump, a backup or a
+log of the SQL parameters holds only hashes; the token itself exists in the one response that handed it out. Unsalted
+SHA-256 is right for a token and wrong for a password: 128 bits or more of randomness leave nothing to guess, and the
+same token must hash the same way to be found. Equality is constant-time; the read face keeps it, so it can be looked up.
+
+Both are mapped by the generated model with nothing to write. A context of your own registers the converters in
+`ConfigureConventions`: `configurationBuilder.Properties<PasswordHash>().HaveConversion<PasswordHashConverter>()`, and
+the same for `SecretToken` with `SecretTokenConverter`.
 
 ## Passkeys
 

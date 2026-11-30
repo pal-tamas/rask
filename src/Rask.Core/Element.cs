@@ -473,8 +473,8 @@ public abstract partial class Element : Component
     }
 
     // A bound text control whose field is kept in capitals (a value object declared `Upper: true`) shows what is typed in
-    // them: `text-transform:uppercase`, unless the author styled it, or a class says it already (the kit's `uppercase`);
-    // one kept in small letters (`Lower: true`) the same, in `lowercase`. `said` remembers that the style is the
+    // them: `text-transform:uppercase`, unless the author styled it, or a class says it already (the kit's `uppercase`),
+    // and one kept in small letters (`Lower: true`) the same, in `lowercase`. `said` remembers that the style is the
     // framework's, so it is taken off again once the field is not kept so.
     private protected string? SaidCase(Forms.ExpressionAccessor.Accessor bound, bool applies, ref bool said)
     {
