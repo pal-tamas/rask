@@ -512,6 +512,12 @@ tenant works in the chosen one from its next action. A row the page still holds 
 it [belongs to the tenant it was loaded in](multi-tenancy.md#writes-stamp-it-and-it-never-moves), and saving it
 in the new one is refused — load it again.
 
+**A tenant chosen with your own sign-in is not yours to revalidate.** With
+[`MapRaskTenantChoice`](multi-tenancy.md#with-your-own-sign-in) and `o.Cookie(…)` (or `o.SignIn`), Rask puts the
+chosen tenant back on whatever principal your revalidator answers, and swaps it when another tab of the same sign-in
+chose again. A revalidator that rebuilds the principal from the store need not compare tenants, and must not treat
+the `rask:tenant` claim as out of date.
+
 ### When the browser's cookie changes
 
 A revalidator sees what your store knows. It cannot see what only the browser holds: that another tab signed

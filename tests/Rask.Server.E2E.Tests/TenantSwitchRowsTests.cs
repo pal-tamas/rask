@@ -58,10 +58,29 @@ public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClass
         Assert.Empty(session.PageErrors);
     }
 
-    private async Task<HookSession> OpenAsync()
+    [Fact]
+    public async Task A_tenant_chosen_in_one_tab_is_followed_by_the_other_tab_of_the_sign_in_at_its_next_event()
+    {
+        await using var session = await OpenAsync(SignsInKeptByRask);
+        var first = session.Page;
+        var second = await first.Context.NewPageAsync();
+        await second.GotoAsync(first.Url);
+        await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
+        await ConnectedAsync(second);
+        await second.EvaluateAsync("() => { window.__sameDocument = true; }");
+
+        await ChooseAsync(first, "b", "/tenant-home");
+        await second.ClickAsync("#ping");
+
+        await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=b", Settled);
+        Assert.True(await second.EvaluateAsync<bool>("() => window.__sameDocument === true"));
+        Assert.Empty(session.PageErrors);
+    }
+
+    private async Task<HookSession> OpenAsync(Action<WebApplication>? signsIn = null)
     {
         var session = await HookSession.OpenAsync<TenantSwitchApp>(
-            playwright, path: "/sign-in", cookieSignIn: true, beside: SignsIn,
+            playwright, path: "/sign-in", cookieSignIn: true, beside: signsIn ?? SignsIn,
             beforeLoad: page => page.AddInitScriptAsync(Recorder),
             services: services =>
             {
@@ -148,6 +167,19 @@ public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClass
             (context, tenant) => context.SignInAsync(LiveServerHost.CookieScheme, TenantSwitchTenants.Admin(tenant)));
     }
 
+    // The app's own sign-in, with the choice kept in Rask's cookie: the app writes nothing, every tab of the sign-in follows.
+    private static void SignsInKeptByRask(WebApplication app)
+    {
+        app.MapGet("/sign-in", async context =>
+        {
+            await context.SignInAsync(LiveServerHost.CookieScheme, TenantSwitchTenants.Admin(null));
+            context.Response.Redirect("/tenant-home");
+        });
+        app.MapRaskTenantChoice(
+            (Guid id, HttpContext _) => Task.FromResult(TenantSwitchTenants.Find(id)),
+            o => o.Cookie(user => user.FindFirst("sid")?.Value));
+    }
+
     // A query cache needs a dispatcher. This one's query reads through its own lambda.
     private sealed class NothingToDispatch : IDispatcher
     {
@@ -190,6 +222,7 @@ public static class TenantSwitchTenants
         List<Claim> claims =
         [
             new(ClaimTypes.NameIdentifier, "ada"), new(ClaimTypes.Name, "ada"), new(ClaimTypes.Role, "admin"),
+            new("sid", "ada-sign-in"),
         ];
         if (tenant is not null)
         {
@@ -199,7 +232,11 @@ public static class TenantSwitchTenants
         return new ClaimsPrincipal(new ClaimsIdentity(claims, LiveServerHost.CookieScheme));
     }
 
-    public static string? Of(ClaimsPrincipal user) => user.FindFirst("tenant")?.Value;
+    // The tenant Rask's cookie put on the principal, or the one the app's own sign-in wrote.
+    public static string? Of(ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(Rask.Data.Tenant.ClaimType)?.Value, out var id)
+            ? Find(id)?.Name
+            : user.FindFirst("tenant")?.Value;
 }
 
 public sealed partial class TenantSwitchApp : Component
@@ -221,7 +258,8 @@ public sealed partial class TenantSwitchChooser : Component
     protected override Component? Render() => Div[
         P.Id("tenant")["tenant=" + Tenant],
         Ui.Button.Id("choose-a").OnClick(async () => await Rask.Core.Auth.ActInTenant(TenantSwitchTenants.A.Id, Back))["Act in A"],
-        Ui.Button.Id("choose-b").OnClick(async () => await Rask.Core.Auth.ActInTenant(TenantSwitchTenants.B.Id, Back))["Act in B"]
+        Ui.Button.Id("choose-b").OnClick(async () => await Rask.Core.Auth.ActInTenant(TenantSwitchTenants.B.Id, Back))["Act in B"],
+        Ui.Button.Id("ping").OnClick(() => { })["Ping"]
     ];
 }
 

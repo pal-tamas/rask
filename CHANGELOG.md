@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A tenant choice Rask keeps, for an app with its own sign-in.** `app.MapRaskTenantChoice(find, o => o.Cookie(user =>
+  user.FindFirst("sid")?.Value))` — no `onChosen` — keeps an administrator's choice in Rask's `rask-tenant` cookie
+  (Data Protection, `HttpOnly`, `Secure`, `SameSite=Lax`, a session cookie holding the tenant and a hash of the sign-in),
+  read back on every request as the `rask:tenant` claim by an `IClaimsTransformation` that runs the app's own first. It
+  is read only for the same sign-in, while the user still holds `o.Role` and does not `o.BelongsToTenant`, and while
+  `find` still knows the tenant (asked once per request, only for somebody who may choose); an altered cookie is
+  ignored, leaving deletes it. `o.SignIn` (set by `o.Cookie`, or beside an `onChosen` of your own) makes every open
+  page of the same sign-in follow the choice at its next event, its claim swapped and the page rendered again — an
+  `ISessionRevalidator` that rebuilds the principal keeps the chosen tenant without knowing of it.
+  `Current.MayChooseTenant` answers the same rules for the page that offers the picker. Mapping it in an app that signs
+  in through Rask.Auth refuses to start. **Migration:** an app that wrote its own tenant cookie in `onChosen` (and read
+  it back in its scheme, and compared tenants in its revalidator) drops all three for `o.Cookie(…)`.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
