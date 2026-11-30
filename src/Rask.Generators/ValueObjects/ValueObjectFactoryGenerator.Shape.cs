@@ -33,6 +33,7 @@ public sealed partial class ValueObjectFactoryGenerator
         string? End = null,
         string? Ends = null,
         bool Upper = false,
+        bool Lower = false,
         bool New = false,
         string? Pattern = null,
         bool Trim = false);
@@ -87,6 +88,7 @@ public sealed partial class ValueObjectFactoryGenerator
             ("NotAfterNow", bool notAfter) => shape with { NotAfterNow = notAfter },
             ("Strict", bool strict) => shape with { Strict = strict },
             ("Upper", bool upper) => shape with { Upper = upper },
+            ("Lower", bool lower) => shape with { Lower = lower },
             ("Pattern", string pattern) => shape with { Pattern = pattern },
             ("Trim", bool trim) => shape with { Trim = trim },
             ("New", bool chosen) => shape with { New = chosen },
@@ -139,18 +141,19 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine(Hidden);
         // With what its own static Rules (FluentValidation) state for its value, the tightest of both; a kind of text
         // adds what its input is told (Told).
-        var init = Told(value.TextKind, facets);
+        var init = Told(value, facets);
         s.Append("    public static ").Append(FieldShapeType).Append(" __Field => global::Rask.Core.Forms.StatedRules.Shape(typeof(")
             .Append(value.Name).Append("), \"Value\", new ").Append(FieldShapeType).Append('(').Append(string.Join(", ", named))
             .AppendLine(init.Count > 0 ? ") { " + string.Join(", ", init) + " });" : "));");
     }
 
     // What a kind of text tells its input, as the attribute it stands for does ([EmailAddress] an email input), a
-    // text kept in capitals that it is, and any other the pattern it must match.
-    private static List<string> Told(string? kind, ShapeFacets facets)
+    // text kept in capitals or small letters that it is, one its record tidies how (its __Normalized), and any other the
+    // pattern it must match.
+    private static List<string> Told(ValueObject value, ShapeFacets facets)
     {
         const string Input = "Input = global::Rask.Core.InputType.";
-        var init = kind switch
+        var init = value.TextKind switch
         {
             "Email" => new List<string> { Input + "Email", "AutoComplete = \"email\"" },
             "Phone" => [Input + "Tel", "AutoComplete = \"tel\"", "InputMode = global::Rask.Core.InputMode.Tel"],
@@ -164,10 +167,21 @@ public sealed partial class ValueObjectFactoryGenerator
         {
             init.Add("Upper = true");
         }
-        else if (facets.Pattern is { } pattern)
+        else if (facets.Lower)
+        {
+            init.Add("Lower = true");
+        }
+
+        if (TidiesText(value))
+        {
+            init.Add("Normalize = static text => " + value.Name + "." + NormalizedName + "(text)");
+        }
+
+        if (!facets.Upper && !facets.Lower && !TidiesText(value) && facets.Pattern is { } pattern)
         {
             // A pattern the text must contain, as the whole-text one an input is told (HtmlPattern.Found); a text kept in
-            // capitals is matched once it is, so what is typed in small letters would be refused by the browser alone.
+            // capitals (small letters, or tidied by its record) is matched once it is, so what is typed as it was given
+            // would be refused by the browser alone.
             init.Add("Pattern = global::Rask.Core.Forms.HtmlPattern.Found(" + SymbolDisplay.FormatLiteral(pattern, quote: true) + ", trimmed: "
                      + (facets.Trim ? "true" : "false") + ")");
         }

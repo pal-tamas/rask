@@ -93,6 +93,7 @@ internal sealed class PasswordHasher
             $"{Pbkdf2Prefix}{Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}");
     }
 
+
     /// <summary>Checks <paramref name="password" /> against <paramref name="encoded" />.</summary>
     /// <param name="encoded">The stored hash.</param>
     /// <param name="password">The password that was typed.</param>
@@ -101,17 +102,35 @@ internal sealed class PasswordHasher
     {
         ArgumentNullException.ThrowIfNull(password);
 
-        if (string.IsNullOrEmpty(encoded))
+        if (string.IsNullOrEmpty(encoded) || !Matches(encoded, password))
         {
             return PasswordCheck.Failed;
         }
 
+        return IsOutdated(encoded) ? PasswordCheck.SuccessRehashNeeded : PasswordCheck.Success;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="encoded" /> is not what <see cref="Hash" /> makes now: another format, or the configured one
+    /// under weaker parameters. Read from the hash alone, so it needs no password.
+    /// </summary>
+    /// <param name="encoded">The stored hash.</param>
+    /// <returns><see langword="true" /> when a matching password should be hashed again.</returns>
+    public bool IsOutdated(string encoded)
+    {
+        ArgumentNullException.ThrowIfNull(encoded);
+
         if (encoded.StartsWith(Pbkdf2Prefix, StringComparison.Ordinal))
         {
-            return VerifyPbkdf2(encoded, password);
+            return Algorithm != PasswordHashing.Pbkdf2
+                   || ReadPbkdf2(encoded) is not { } stored
+                   || stored.Iterations < Iterations
+                   || stored.Hash.Length != HashBytes
+                   || stored.Salt.Length != SaltBytes;
         }
 
-        return IsBcrypt(encoded) ? VerifyBcrypt(encoded, password) : VerifyIdentityV3(encoded, password);
+        // Identity's format is read so existing rows keep working, never written: a match is always rehashed.
+        return !IsBcrypt(encoded) || Algorithm != PasswordHashing.Bcrypt || BcryptCost(encoded) < BcryptWorkFactor;
     }
 
     /// <summary>
@@ -121,54 +140,55 @@ internal sealed class PasswordHasher
     /// <param name="password">The password that was typed.</param>
     public void VerifyNothing(string password) => _ = Verify(_dummy.Value, password);
 
-    private PasswordCheck VerifyPbkdf2(string encoded, string password)
+    private static bool Matches(string encoded, string password)
+    {
+        if (encoded.StartsWith(Pbkdf2Prefix, StringComparison.Ordinal))
+        {
+            return MatchesPbkdf2(encoded, password);
+        }
+
+        return IsBcrypt(encoded) ? MatchesBcrypt(encoded, password) : MatchesIdentityV3(encoded, password);
+    }
+
+    private static bool MatchesPbkdf2(string encoded, string password)
+    {
+        if (ReadPbkdf2(encoded) is not { } stored)
+        {
+            return false;
+        }
+
+        var actual = Rfc2898DeriveBytes.Pbkdf2(password, stored.Salt, stored.Iterations, HashAlgorithmName.SHA256, stored.Hash.Length);
+        return CryptographicOperations.FixedTimeEquals(actual, stored.Hash);
+    }
+
+    // $rask$pbkdf2-sha256$<iterations>$<salt>$<hash>, or null for a value that only starts like one.
+    private static Pbkdf2Parts? ReadPbkdf2(string encoded)
     {
         var parts = encoded[Pbkdf2Prefix.Length..].Split('$');
         if (parts.Length != 3
             || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var iterations)
             || iterations < 1)
         {
-            return PasswordCheck.Failed;
+            return null;
         }
 
-        byte[] salt;
-        byte[] expected;
         try
         {
-            salt = Convert.FromBase64String(parts[1]);
-            expected = Convert.FromBase64String(parts[2]);
+            var salt = Convert.FromBase64String(parts[1]);
+            var hash = Convert.FromBase64String(parts[2]);
+            return hash.Length == 0 ? null : new Pbkdf2Parts(iterations, salt, hash);
         }
         catch (FormatException)
         {
-            return PasswordCheck.Failed;
+            return null;
         }
-
-        if (expected.Length == 0)
-        {
-            return PasswordCheck.Failed;
-        }
-
-        var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
-
-        if (!CryptographicOperations.FixedTimeEquals(actual, expected))
-        {
-            return PasswordCheck.Failed;
-        }
-
-        return Algorithm != PasswordHashing.Pbkdf2
-               || iterations < Iterations
-               || expected.Length != HashBytes
-               || salt.Length != SaltBytes
-            ? PasswordCheck.SuccessRehashNeeded
-            : PasswordCheck.Success;
     }
 
-    private PasswordCheck VerifyBcrypt(string encoded, string password)
+    private static bool MatchesBcrypt(string encoded, string password)
     {
-        bool matched;
         try
         {
-            matched = BCrypt.Net.BCrypt.Verify(password, encoded);
+            return BCrypt.Net.BCrypt.Verify(password, encoded);
         }
         catch (Exception exception) when (
             exception is BCrypt.Net.SaltParseException or BCrypt.Net.BcryptAuthenticationException
@@ -176,20 +196,11 @@ internal sealed class PasswordHasher
         {
             // A stored value that looks like bcrypt but is not parses no further. Checking a password is not the
             // place to throw: it fails closed, like every other unreadable hash.
-            return PasswordCheck.Failed;
+            return false;
         }
-
-        if (!matched)
-        {
-            return PasswordCheck.Failed;
-        }
-
-        return Algorithm != PasswordHashing.Bcrypt || BcryptCost(encoded) < BcryptWorkFactor
-            ? PasswordCheck.SuccessRehashNeeded
-            : PasswordCheck.Success;
     }
 
-    private static PasswordCheck VerifyIdentityV3(string encoded, string password)
+    private static bool MatchesIdentityV3(string encoded, string password)
     {
         byte[] blob;
         try
@@ -198,12 +209,12 @@ internal sealed class PasswordHasher
         }
         catch (FormatException)
         {
-            return PasswordCheck.Failed;
+            return false;
         }
 
         if (blob.Length < IdentityV3HeaderBytes || blob[0] != IdentityV3Marker)
         {
-            return PasswordCheck.Failed;
+            return false;
         }
 
         var prf = BinaryPrimitives.ReadUInt32BigEndian(blob.AsSpan(1));
@@ -223,17 +234,13 @@ internal sealed class PasswordHasher
             || saltLength < 8
             || IdentityV3HeaderBytes + (long)saltLength >= blob.Length)
         {
-            return PasswordCheck.Failed;
+            return false;
         }
 
         var salt = blob.AsSpan(IdentityV3HeaderBytes, (int)saltLength).ToArray();
         var expected = blob.AsSpan(IdentityV3HeaderBytes + (int)saltLength);
         var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, (int)iterations, name, expected.Length);
-
-        // A match is always rehashed: Identity's format is read so existing rows keep working, never written.
-        return CryptographicOperations.FixedTimeEquals(actual, expected)
-            ? PasswordCheck.SuccessRehashNeeded
-            : PasswordCheck.Failed;
+        return CryptographicOperations.FixedTimeEquals(actual, expected);
     }
 
     // $2a$10$…, $2b$12$…, $2y$12$… — the cost is the two digits after the second '$'.
@@ -246,4 +253,7 @@ internal sealed class PasswordHasher
 
     private static int BcryptCost(string encoded) =>
         int.TryParse(encoded.AsSpan(4, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var cost) ? cost : 0;
+
+    // A stored PBKDF2 hash, read back into what it was made from.
+    private readonly record struct Pbkdf2Parts(int Iterations, byte[] Salt, byte[] Hash);
 }

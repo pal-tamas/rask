@@ -61,6 +61,17 @@ await Accounts.SetPassword(id, password);   // ends that user's sessions; blank 
 await Accounts.Remove(id);                  // with their sessions and passkeys
 ```
 
+A password or a token on an aggregate of the app's own is kept as its hash, and never shown — `ToString`, JSON and a
+log line say `"••••"`:
+
+```csharp
+Password = PasswordHash.Of(typed);                          // the sign-in's hasher; bcrypt hashes still accepted
+if (Password.Accepts(typed) && Password.NeedsRehash) Password = PasswordHash.Of(typed);
+
+var (token, stored) = SecretToken.Create();                 // hand `token` out once, keep `stored` (its SHA-256)
+var key = await ApiKey.Where(k => k.Token == SecretToken.Of(presented)).FirstOrDefault();
+```
+
 ## Which package
 
 | | |

@@ -130,7 +130,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
     private bool _saidMaxLength;
     private bool _saidMinLength;
     private bool _saidReadOnly;
-    private bool _saidUpper;
+    private bool _saidCase;
 
     // What the bound field is, said up front: invalid, required, its lengths, whether it is edited at all, in capitals.
     private void SayShape(ExpressionAccessor.Accessor acc, EditContext? bindCtx)
@@ -140,7 +140,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
         MaxLength = SaidMaxLength(acc, MaxLength, applies: true, ref _saidMaxLength);
         MinLength = SaidMinLength(acc, MinLength, applies: true, ref _saidMinLength);
         ReadOnly = SaidReadOnly(acc, ReadOnly, applies: true, ref _saidReadOnly);
-        Style = SaidUpper(acc, applies: true, ref _saidUpper);
+        Style = SaidCase(acc, applies: true, ref _saidCase);
     }
 
     protected override void WriteAttributes(StringBuilder sb)

@@ -40,6 +40,18 @@ internal static class UiInputLook
     // the text-transform only, so the value sent is what was typed and the value object puts it in capitals.
     internal const string Upper = "uppercase";
 
+    // One kept in small letters (`Lower: true`), the same in them.
+    internal const string Lower = "lowercase";
+
+    // The class that draws a bound field's text in the case its value object keeps it in; null for none.
+    internal static string? Case(Rask.Core.Forms.FieldShape? shape) =>
+        shape switch
+        {
+            { Upper: true } => Upper,
+            { Lower: true } => Lower,
+            _ => null,
+        };
+
     /// <summary>A leading icon: over the box's left edge, not in the pointer's way.</summary>
     internal const string Leading =
         "pointer-events-none absolute top-0 bottom-0 start-0 flex items-center justify-center ps-3 text-xs "

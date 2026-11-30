@@ -38,6 +38,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendCreate(s, value);
         AppendTryCreate(s, value);
         AppendCreateOptional(s, value);
+        AppendNormalized(s, value);
         if (value.OneValue)
         {
             AppendProblems(s, value);
@@ -117,7 +118,15 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">Only some of it is given, or a rule refuses it.</exception>");
         s.Append("    public static ").Append(name).Append("? CreateOptional(").Append(optional).AppendLine(", string? field = null)");
         s.AppendLine("    {");
-        s.Append("        if (").Append(string.Join(" && ", value.Parameters.Select(Empty))).AppendLine(")");
+        s.Append("        if (").Append(string.Join(" && ", value.Parameters.Select(Empty)));
+        if (TidiesText(value))
+        {
+            // A text the record's Normalize leaves blank was no text either.
+            var held = value.Parameters[0].Name;
+            s.Append(" || string.IsNullOrWhiteSpace(").Append(NormalizedName).Append('(').Append(held).Append("!))");
+        }
+
+        s.AppendLine(")");
         s.AppendLine("        {");
         s.AppendLine("            return null;");
         s.AppendLine("        }");
@@ -144,6 +153,35 @@ public sealed partial class ValueObjectFactoryGenerator
         }
 
         s.Append("        return Create(").Append(passed).AppendLine(", field);");
+        s.AppendLine("    }");
+    }
+
+    private const string NormalizedName = "__Normalized";
+
+    // A one-text record that overrides Normalize: what it keeps of a text is asked without a value of it in hand.
+    private static bool TidiesText(ValueObject value) =>
+        value is { Normalizes: true, OneValue: true, ValueBase: "Text" } && value.Parameters[0].IsText;
+
+    // `__Normalized`: the text as the record keeps it — trimmed, tidied, in its case — whatever its rules say of it,
+    // made through its constructor inside an attempt so a refusal is not thrown. What CreateOptional asks of a text
+    // its Normalize may leave blank, and what a bound text field of a form shows once the reader leaves it.
+    private static void AppendNormalized(StringBuilder s, ValueObject value)
+    {
+        if (!TidiesText(value))
+        {
+            return;
+        }
+
+        var held = value.Parameters[0].Name;
+        s.AppendLine();
+        s.AppendLine("    /// <summary>The text as it is kept — trimmed, tidied by <c>Normalize</c>, in its case — whatever its rules say of it.</summary>");
+        s.Append("    /// <param name=\"").Append(held).AppendLine("\">The text as given.</param>");
+        s.AppendLine("    /// <returns>The text a value made from it holds.</returns>");
+        s.AppendLine(Hidden);
+        s.Append("    public static string ").Append(NormalizedName).Append("(string ").Append(held).AppendLine(")");
+        s.AppendLine("    {");
+        s.Append("        using var __attempt = ").Append(Rules).AppendLine(".Attempt();");
+        s.Append("        return new ").Append(value.Name).Append('(').Append(held).AppendLine(").Value;");
         s.AppendLine("    }");
     }
 

@@ -9,9 +9,9 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The constructor trims the text (unless <c>Trim: false</c>), puts it in capitals when it is declared
-///         <c>Upper: true</c>, and checks it — filled, then the lengths and the
-///         pattern — throwing a <see cref="Rask.Cqrs.RaskValidationException" /> when a rule refuses it. The generated
+///         The constructor trims the text (unless <c>Trim: false</c>), tidies it as the record's own
+///         <see cref="Normalize" /> says, puts it in capitals when it is declared <c>Upper: true</c> (in small letters
+///         for <c>Lower: true</c>), and checks it — filled, then the lengths and the pattern — throwing a <see cref="Rask.Cqrs.RaskValidationException" /> when a rule refuses it. The generated
 ///         half adds <c>DriverName.Create(value, field)</c>, which shows a refusal under the field, <c>TryCreate</c>
 ///         and <c>CreateOptional</c>; a form over a generated model asks the same rules, a bound input is given
 ///         <c>MaxLength</c> as its <c>maxlength</c>, and the column is given it as its length.
@@ -42,18 +42,22 @@ public abstract record Text : Value
     ///     <c>"ő"</c> <c>"Ő"</c> — after it is trimmed and before it is checked, so the lengths and the pattern see it
     ///     as it is kept. Culture-invariant: the same text is kept on every machine.
     /// </param>
+    /// <param name="Lower">
+    ///     Whether the text is kept in small letters — <c>"Ada@Example.COM"</c> becomes <c>"ada@example.com"</c> — at the
+    ///     same step as <paramref name="Upper" />, culture-invariant. A text is kept in capitals or in small letters, never both.
+    /// </param>
     /// <param name="Required">
     ///     Whether the text must be filled. With <c>false</c> an empty text (or only blanks) is a value of its own,
     ///     kept as <c>""</c> and asked only its own <c>Rules()</c>; the lengths and the pattern are checked for a filled one.
     /// </param>
-    /// <exception cref="ArgumentOutOfRangeException">A length is negative, or the fewest exceed the most.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
     /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the text.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Text(Value, MaxLength: 1000)`, like an attribute's named argument
     protected Text(
         string Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false,
-        bool Required = true)
+        bool Lower = false, bool Required = true)
 #pragma warning restore IDE1006
-        : this(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Required))
+        : this(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Lower, Required))
     {
     }
 
@@ -68,6 +72,12 @@ public abstract record Text : Value
                 nameof(declared), declared, "A length is never negative, and the fewest characters never exceed the most.");
         }
 
+        if (declared is { Upper: true, Lower: true })
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(declared), declared, "A text is kept in capitals or in small letters, not both: declare Upper: true or Lower: true.");
+        }
+
         if (DeclaredRules.IsReading)
         {
             DeclaredRules.Note(new TextRules(declared.MaxLength, declared.MinLength, declared.Pattern, declared.Required, declared.Kind));
@@ -79,10 +89,8 @@ public abstract record Text : Value
             return;
         }
 
-        var given = value ?? "";
-        var trimmed = declared.Trim ? given.Trim() : given;
-        Value = declared.Upper ? trimmed.ToUpperInvariant() : trimmed;
-        if (string.IsNullOrWhiteSpace(value))
+        Value = Kept(value ?? "", declared);
+        if (string.IsNullOrWhiteSpace(Value))
         {
             if (!declared.Required)
             {
@@ -99,6 +107,21 @@ public abstract record Text : Value
     /// <summary>The text it holds.</summary>
     public string Value { get; }
 
+    /// <summary>
+    ///     Tidies the text before it is kept: what a record overrides to strip the marks a source puts around it —
+    ///     <c>protected override string Normalize(string text) =&gt; text.Replace("=", "").Replace("'", "");</c> — so
+    ///     <c>Create</c>, <c>TryCreate</c>, <c>CreateOptional</c>, a bound field and a JSON read all keep the same text.
+    /// </summary>
+    /// <remarks>
+    ///     Run as the value is made: after the trim, before <c>Upper</c> or <c>Lower</c>, the lengths and the pattern, so
+    ///     those see the tidied text; a text it leaves blank is a blank one (<c>CreateOptional</c> answers null). A stored
+    ///     value is loaded as it was stored, never tidied again. It is called from the constructor, so it reads only
+    ///     <paramref name="text" />, never a member of the record.
+    /// </remarks>
+    /// <param name="text">The text as given, trimmed unless the record is declared <c>Trim: false</c>.</param>
+    /// <returns>The text to keep; by default <paramref name="text" /> itself.</returns>
+    protected virtual string Normalize(string text) => text;
+
     /// <summary>What it converts as: its text as <see cref="ToString" /> writes it — a password's masked.</summary>
     private protected sealed override IConvertible Held => Shown();
 
@@ -108,6 +131,18 @@ public abstract record Text : Value
 
     // What ToString says: the text, or the mask a password puts over it.
     private protected virtual string Shown() => Value;
+
+    // Trimmed, tidied by the record's own Normalize, then put in capitals or small letters: the text as it is kept.
+    private string Kept(string given, TextDeclared declared)
+    {
+        var tidied = Normalize(declared.Trim ? given.Trim() : given) ?? "";
+        if (declared.Upper)
+        {
+            return tidied.ToUpperInvariant();
+        }
+
+        return declared.Lower ? tidied.ToLowerInvariant() : tidied;
+    }
 
     private static List<Problem>? Problems(string text, TextDeclared declared)
     {

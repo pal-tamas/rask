@@ -295,6 +295,11 @@ public static class BindingHelpers
         async raw =>
         {
             var didBind = setOnChange && TryBind(acc, ctx, fid, raw, money);
+            if (KeepTidied(acc))
+            {
+                ctx?.NotifyFieldChanged(fid);
+            }
+
             if (didBind && afterBind is not null)
             {
                 await afterBind().ConfigureAwait(false);
@@ -306,6 +311,28 @@ public static class BindingHelpers
                 await ctx.ValidateField(fid).ConfigureAwait(false);
             }
         };
+
+    // A text field whose value object tidies its text (FieldShape.Normalize, a record that overrides Normalize) holds the
+    // text as that value object keeps it once the reader leaves it — on the change, never at a keystroke, so nothing is
+    // rewritten under the caret — and the next render shows it, as no browser can run the record's C#. A text the tidying
+    // leaves blank is no text: null, unless the field keeps an emptied text as "".
+    private static bool KeepTidied(ExpressionAccessor.Accessor acc)
+    {
+        if (acc.PropertyType != typeof(string) || acc.Getter() is not string typed || string.IsNullOrWhiteSpace(typed) ||
+            RaskValidation.ShapeOf(acc) is not { Normalize: { } normalize } shape)
+        {
+            return false;
+        }
+
+        var kept = normalize(typed);
+        if (string.Equals(kept, typed, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        acc.Setter(kept.Length == 0 && !shape.KeepEmpty && IsNullableProperty(acc.Property, null, acc.PropertyType) ? null : kept);
+        return true;
+    }
 
     // What a field that is not sent at every keystroke hears of the typing: its first keystroke, and only
     // while a message shows under it or a failure told under another field marks it. The message is about a
