@@ -319,6 +319,10 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING (cli): `rask new` has no `--no-jobs` any more — jobs come with the database.** Rask.Jobs is part of every
+  Rask.Server app with a database, so the scaffold never writes `c.Jobs.Off()`; `--jobs` and `--no-jobs` are rejected
+  with that answer and point at `--no-data` for an app without either. The templates' `Program.cs` header now shows
+  `c.Mail.Off()` as the off-switch example. **Migration:** drop `--no-jobs` from a `rask new` script.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

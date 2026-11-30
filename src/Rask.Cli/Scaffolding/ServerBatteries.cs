@@ -5,7 +5,7 @@ namespace Rask.Cli.Scaffolding;
 /// </summary>
 /// <remarks>
 /// A record rather than a dozen <see cref="bool"/> parameters: the generator's call sites read as
-/// <c>batteries.Jobs</c> instead of a row of positional <c>true, false, false, true</c>, and a new battery
+/// <c>batteries.Mail</c> instead of a row of positional <c>true, false, false, true</c>, and a new battery
 /// doesn't churn every caller and test.
 ///
 /// <para>
@@ -46,13 +46,14 @@ internal sealed record ServerBatteries
     public bool Cqrs { get; init; }
 
     /// <summary>A database + EF Core: an <c>AppDbContext</c> and the Rask.Data interceptors.</summary>
+    /// <remarks>
+    /// Durable background jobs come with it: Rask.Jobs is not a choice any more but part of every app with a
+    /// database, so it has no property (and <c>rask new</c> no <c>--no-jobs</c>) of its own.
+    /// </remarks>
     public bool Data { get; init; }
 
     /// <summary>A Dockerfile and .dockerignore.</summary>
     public bool Docker { get; init; }
-
-    /// <summary>Durable background jobs on the app's own database.</summary>
-    public bool Jobs { get; init; }
 
     /// <summary>Transactional email queued on the app's own database.</summary>
     public bool Mail { get; init; }
@@ -84,7 +85,7 @@ internal sealed record ServerBatteries
     public bool Tests { get; init; }
 
     /// <summary>True when any battery needs a <c>TContext</c> — i.e. a database-backed pillar is on.</summary>
-    public bool AnyDbPillar => Jobs || Mail || Cache || Storage;
+    public bool AnyDbPillar => Mail || Cache || Storage;
 
     /// <summary>True when anything touches the SQLite file on disk beyond EF itself.</summary>
     /// <remarks>
@@ -168,7 +169,6 @@ internal sealed record ServerBatteries
         return this with
         {
             Data = data,
-            Jobs = Jobs && data,
             Mail = Mail && data,
             Cache = Cache && data,
             Storage = Storage && data,

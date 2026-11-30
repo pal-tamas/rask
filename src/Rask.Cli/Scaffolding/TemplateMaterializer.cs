@@ -170,7 +170,6 @@ internal static class TemplateMaterializer
         Add(batteries.Cqrs, "cqrs");
         Add(batteries.Data, "data");
         Add(batteries.Docker, "docker");
-        Add(batteries.Jobs, "jobs");
         Add(batteries.Mail, "mail");
         Add(batteries.Cache, "cache");
         Add(batteries.Storage, "storage");

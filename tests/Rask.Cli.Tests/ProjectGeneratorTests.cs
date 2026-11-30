@@ -498,24 +498,24 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void A_battery_turned_off_is_one_Configure_line_in_Program_cs()
     {
-        var withoutJobs = Full() with { Jobs = false };
+        var withoutMail = Full() with { Mail = false };
 
-        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutJobs, Version))["Program.cs"];
+        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutMail, Version))["Program.cs"];
 
         Assert.Contains("var app = RaskApp.Create(args);", program, StringComparison.Ordinal);
-        Assert.Contains("app.Configure(c => c.Jobs.Off());", program, StringComparison.Ordinal);
+        Assert.Contains("app.Configure(c => c.Mail.Off());", program, StringComparison.Ordinal);
         Assert.Contains("app.Run<App>();", program, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Several_batteries_turned_off_share_one_Configure_block()
     {
-        var withoutJobsOrMail = Full() with { Jobs = false, Mail = false };
+        var withoutMailOrCache = Full() with { Mail = false, Cache = false };
 
-        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutJobsOrMail, Version))["Program.cs"];
+        var program = Index(ProjectGenerator.GenerateServer(Root, "App", withoutMailOrCache, Version))["Program.cs"];
 
         Assert.Contains(
-            "app.Configure(c =>\n{\n    c.Jobs.Off();\n    c.Mail.Off();\n});",
+            "app.Configure(c =>\n{\n    c.Mail.Off();\n    c.Cache.Off();\n});",
             program.ReplaceLineEndings("\n"),
             StringComparison.Ordinal);
     }
@@ -523,7 +523,7 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void Turning_the_database_off_does_not_list_the_batteries_it_takes_with_it()
     {
-        var withoutData = Full() with { Data = false, Jobs = false, Mail = false, Storage = false };
+        var withoutData = Full() with { Data = false, Mail = false, Storage = false };
 
         var off = ProjectGenerator.OffSwitches(withoutData);
 
@@ -553,9 +553,9 @@ public sealed class ProjectGeneratorTests
     [Fact]
     public void The_generated_Program_cs_names_the_apps_namespace()
     {
-        var withoutJobs = Full() with { Jobs = false };
+        var withoutMail = Full() with { Mail = false };
 
-        var program = Index(ProjectGenerator.GenerateServer(Root, "Shop", withoutJobs, Version))["Program.cs"];
+        var program = Index(ProjectGenerator.GenerateServer(Root, "Shop", withoutMail, Version))["Program.cs"];
 
         Assert.StartsWith("using Shop.Features.Shared;", program, StringComparison.Ordinal);
         Assert.DoesNotContain("Company.RaskServer", program, StringComparison.Ordinal);
@@ -567,7 +567,6 @@ public sealed class ProjectGeneratorTests
         Cqrs = true,
         Data = true,
         Docker = true,
-        Jobs = true,
         Mail = true,
         Cache = true,
         Storage = true,
