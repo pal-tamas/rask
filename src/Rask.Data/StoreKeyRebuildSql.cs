@@ -25,14 +25,15 @@ namespace Rask.Data;
 /// <param name="table">The table rebuilt.</param>
 /// <param name="schema">Its schema, or null for the default one.</param>
 /// <param name="lowerText">
-///     Whether the key is a typed id Rask writes as lower-case text on SQLite; a plain Guid is EF Core's upper-case text there.
+///     Whether the key is a Guid Rask writes as lower-case text on SQLite — every one a Rask context maps; a plain
+///     <c>DbContext</c>'s Guid is EF Core's upper-case text there.
 /// </param>
 internal sealed class StoreKeyRebuildSql(string provider, ISqlGenerationHelper sql, string table, string? schema, bool lowerText)
 {
     private const string Millisecond = "rask_ms";
     private const string OldKey = "rask_key";
 
-    // SQLite's printf: upper-case hex digits for EF Core's Guid text, lower for a typed id's.
+    // SQLite's printf: lower-case hex digits for Rask's Guid text, upper for EF Core's.
     private string Hex => lowerText ? "x" : "X";
 
     private bool IsSqlServer => string.Equals(provider, ProviderNames.SqlServer, StringComparison.Ordinal);

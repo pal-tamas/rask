@@ -11,10 +11,9 @@ namespace Rask.Auth;
 ///     <para>
 ///         Every comparison is a column against values of its own type, sent through that column's own converter — the
 ///         accounts asked for by <typeparamref name="TKey" />, the passkeys by <see cref="Guid" />. One
-///         <c>NOT EXISTS</c> would compare the passkey's <c>user_id</c> with the account's key column, and those are stored
-///         differently: on SQLite a <see cref="Guid" /> is upper-case text and a typed id lower-case text (so every
-///         passkey of a typed account looked orphaned), and a text key against a PostgreSQL <c>uuid</c> does not compare
-///         at all. Asked this way, a passkey whose account exists is never matched, on any provider, whatever the key.
+///         <c>NOT EXISTS</c> would compare the passkey's <c>user_id</c> with the account's key column, and those may be
+///         stored differently: a text key against a PostgreSQL <c>uuid</c> does not compare at all (on SQLite a
+///         <see cref="Guid" /> and a typed id are one lower-case text now, where they once differed in case). Asked this way, a passkey whose account exists is never matched, on any provider, whatever the key.
 ///     </para>
 ///     <para>
 ///         The accounts are asked for only by the keys the passkeys name, so the query is as small as the passkey table,

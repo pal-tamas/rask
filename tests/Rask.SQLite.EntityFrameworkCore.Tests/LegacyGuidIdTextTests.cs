@@ -27,7 +27,7 @@ internal sealed class BinContext(DbContextOptions options) : DbContext(options)
 
 // A Guid id is written lower case on SQLite now, and a key compares byte for byte, as on every other database — even in
 // an app whose text compares case aside. A row an older build (or another tool) wrote in upper case is not found by its
-// id: lower the column once (UPDATE "Bins" SET "Id" = lower("Id")).
+// id until the next migration lowers the column (SqliteGuidTextTests).
 public sealed class LegacyGuidIdTextTests : IAsyncLifetime
 {
     private static readonly Guid Legacy = Guid.Parse("3e18ad13-d95e-4808-97bd-918b457c006b");

@@ -45,6 +45,22 @@ public sealed class TimestampMigrationTests
         Assert.DoesNotContain(operations, o => o is ColumnOperation c && times.Contains((c.Table, c.Name)));
     }
 
+    [Fact]
+    public void Sqlite_s_lower_case_guids_mark_no_sql_server_column_and_leave_its_migration_as_it_was()
+    {
+        using var context = new BeforeTimestampsContext(new DbContextOptionsBuilder<RaskAppDbContext>().UseRaskSqlServer(Services).Options);
+        var snapshot = context.GetService<IModelRuntimeInitializer>().Initialize(
+            context.GetService<IMigrationsAssembly>().ModelSnapshot!.Model, designTime: true, validationLogger: null);
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel());
+
+        Assert.All(model.GetEntityTypes().SelectMany(static e => e.GetProperties()),
+            static p => Assert.Null(p.FindAnnotation(GuidsInLowerCase.Annotation)));
+        Assert.DoesNotContain(operations, static o => o is SqlOperation { Sql: var sql } && sql.Contains("lower(", StringComparison.Ordinal));
+        Assert.Equal("uniqueidentifier", model.FindEntityType(typeof(Rask.Background.Job))!.FindProperty("ClaimToken")!.GetColumnType());
+    }
+
     // Just the configuration: that is all UseRaskSqlServer asks the provider for.
     private sealed class ConfigurationServices(IConfiguration configuration) : IServiceProvider
     {

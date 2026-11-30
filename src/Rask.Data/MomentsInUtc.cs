@@ -151,36 +151,17 @@ internal static class MomentsInUtc
 
         foreach (var table in target.Tables)
         {
-            if (Before(source, table, operations) is not { } before)
+            if (SourceSchema.Table(source, table, operations) is not { } before)
             {
                 continue;
             }
 
-            foreach (var column in table.Columns.Where(c => Marked(c) && Before(before, table, c, operations) is { } was && !Marked(was)).Select(static c => c.Name))
+            foreach (var column in table.Columns.Where(c => Marked(c) && SourceSchema.Column(before, table, c, operations) is { } was && !Marked(was)).Select(static c => c.Name))
             {
                 yield return Rewriting(table.Name, table.Schema, column, Clock.Zone);
             }
         }
     }
-
-    // The table the database has: the one the migration renames to this one, or else the one of the same name.
-    private static ITable? Before(IRelationalModel source, ITable table, IReadOnlyList<MigrationOperation> operations) =>
-        operations.OfType<RenameTableOperation>()
-            .Where(r => string.Equals(r.NewName ?? r.Name, table.Name, StringComparison.Ordinal) &&
-                        string.Equals(r.NewSchema ?? r.Schema, table.Schema, StringComparison.Ordinal))
-            .Select(r => source.FindTable(r.Name, r.Schema))
-            .FirstOrDefault(static t => t is not null)
-        ?? source.FindTable(table.Name, table.Schema);
-
-    // The column the database has: the one the migration renames to this one, or else the one of the same name.
-    private static IColumn? Before(ITable before, ITable table, IColumn column, IReadOnlyList<MigrationOperation> operations) =>
-        operations.OfType<RenameColumnOperation>()
-            .Where(r => string.Equals(r.NewName, column.Name, StringComparison.Ordinal) &&
-                        string.Equals(r.Schema, table.Schema, StringComparison.Ordinal) &&
-                        (string.Equals(r.Table, table.Name, StringComparison.Ordinal) || string.Equals(r.Table, before.Name, StringComparison.Ordinal)))
-            .Select(r => before.FindColumn(r.Name))
-            .FirstOrDefault(static c => c is not null)
-        ?? before.FindColumn(column.Name);
 
     // [name], a ] in it doubled: a name of any characters, read back as written.
     private static string Quoted(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";

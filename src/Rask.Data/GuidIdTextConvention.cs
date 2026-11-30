@@ -10,7 +10,7 @@ namespace Rask.Data;
 /// <summary>
 ///     Writes a typed id over a <see cref="Guid" /> as lower-case text wherever its column is text — SQLite's every
 ///     <see cref="Guid" />, or a column an existing schema declared <c>nvarchar</c> — instead of the provider's own
-///     spelling, which on SQLite is upper case.
+///     spelling. On SQLite every other <see cref="Guid" /> is that text too (<see cref="LowerGuidTypeMapping" />).
 /// </summary>
 /// <remarks>
 ///     Lower case is what the id prints, routes and serializes as, and what other tools (Prisma, PostgreSQL's

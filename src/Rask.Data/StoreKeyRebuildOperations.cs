@@ -67,7 +67,7 @@ internal static class StoreKeyRebuildOperations
             }
 
             creation ??= created();
-            result = Rebuilt(result, table, before, key.Name, rebuild, creation, new StoreKeyRebuildSql(provider, sql, table.Name, table.Schema, IsText(key)), guidOrderOn);
+            result = Rebuilt(result, table, before, key.Name, rebuild, creation, new StoreKeyRebuildSql(provider, sql, table.Name, table.Schema, IsText(key) || GuidsInLowerCase.Marks(key)), guidOrderOn);
         }
 
         return result;
@@ -171,7 +171,8 @@ internal static class StoreKeyRebuildOperations
             .FirstOrDefault(static c => c is not null)
         ?? property;
 
-    // A Guid, or a typed id over one, which Rask writes as lower-case text where the column is text (GuidIdTextConvention).
+    // A Guid, or a typed id over one, which Rask writes as lower-case text where the column is text (GuidIdTextConvention,
+    // and on SQLite LowerGuidTypeMapping).
     private static bool IsGuid(IColumn key) =>
         key.ProviderClrType == typeof(Guid) || (IsText(key) && key.PropertyMappings.All(static m => m.Property.ClrType != typeof(string)));
 

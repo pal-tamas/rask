@@ -11,9 +11,10 @@ namespace Rask.Logging;
 /// <remarks>
 ///     <para>
 ///         <c>Id</c> is the entry's key: a version-7 <see cref="Guid" /> Rask makes before the insert, stored as
-///         uppercase text — the form EF Core's SQLite provider writes a <see cref="Guid" /> in, so an id reads the same
-///         in both stores and in a <c>sqlite3</c> shell. The table is <c>WITHOUT ROWID</c>: the key is the table's own
-///         b-tree, and there is no rowid for anything to lean on.
+///         lower-case text — the form Rask keeps every <see cref="Guid" /> in on SQLite, and what the id prints as, so it
+///         reads the same in both stores and in a <c>sqlite3</c> shell. A file written in upper case before is lowered
+///         once (<see cref="LowerIds" />). The table is <c>WITHOUT ROWID</c>: the key is the table's own b-tree, and
+///         there is no rowid for anything to lean on.
 ///     </para>
 ///     <para>
 ///         <c>Sequence</c> is the entry's place in the write order, and the number the full-text index addresses it by —
@@ -61,6 +62,9 @@ internal static class SqliteLogSchema
     // old number, the formula that file's entries were shown under, so an id seen before stays the same.
     private const string OldIdFunction = "rask_log_id_of";
 
+    // PRAGMA user_version from which every Id is lower-case text; 0, SQLite's own, is a file from before.
+    private const long LowerCaseIds = 1;
+
     /// <summary>Creates the table and its indexes, re-keying a file an earlier release wrote.</summary>
     /// <remarks>
     ///     One transaction: a file is re-keyed, created and indexed together, or not at all. Whether to backfill the
@@ -83,6 +87,7 @@ internal static class SqliteLogSchema
                 "CREATE TABLE IF NOT EXISTS RaskLog " + Columns + Indexes,
                 cancellationToken).ConfigureAwait(false);
             await EnsureSearchIndex(connection, transaction, cancellationToken).ConfigureAwait(false);
+            await LowerIds(connection, transaction, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -136,6 +141,33 @@ internal static class SqliteLogSchema
             DROP TABLE RaskLog;
             ALTER TABLE RaskLogRekeyed RENAME TO RaskLog;
             """,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Lowers the ids of a file written when a <see cref="Guid" /> was upper-case text on SQLite, once: the file's
+    ///     <c>user_version</c> then says so, and a file that does is never scanned again.
+    /// </summary>
+    /// <remarks>
+    ///     Only the key changes: <c>Sequence</c>, which the search index addresses a row by, stays, and the index's update
+    ///     trigger watches <c>Sequence</c>, <c>Message</c> and <c>Exception</c> alone, so the index is not touched. In the
+    ///     schema's transaction, on the writer's first batch rather than in the host's start — about a second for the
+    ///     100,000 entries retention keeps at most. A new file is marked with nothing to lower.
+    /// </remarks>
+    private static async Task LowerIds(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (await Count(connection, transaction, "PRAGMA user_version;", cancellationToken).ConfigureAwait(false) >= LowerCaseIds)
+        {
+            return;
+        }
+
+        await Execute(
+            connection,
+            transaction,
+            string.Create(CultureInfo.InvariantCulture, $"UPDATE RaskLog SET Id = lower(Id) WHERE Id <> lower(Id);\nPRAGMA user_version = {LowerCaseIds};"),
             cancellationToken).ConfigureAwait(false);
     }
 

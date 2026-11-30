@@ -213,8 +213,8 @@ apart, in its alphabet — so the app's tests on SQLite mean what they would on 
 
 **An existing database** gets the collations through its next migration (`dotnet ef migrations add`), which EF Core
 writes as a rebuild of each table — SQLite cannot change a column's collation in place, so it copies the rows into a
-new table and swaps it in. Back the file up first. A Guid id an older build wrote in upper case is not found by its id
-once keys are binary: lower the column once (`UPDATE "Bins" SET "Id" = lower("Id")`).
+new table and swaps it in. Back the file up first. A Guid an older build wrote in upper case is lowered by the first
+migration after Rask kept every Guid as lower-case text ([one Guid text](#one-guid-text)).
 
 What it costs. Each comparison is a managed callback, as `EF_DECIMAL`'s is, and a `LIKE` pattern cannot use an index
 (it could not under SQLite's own `LIKE` either). The collation's name is in the schema: a tool that opens the file
@@ -240,6 +240,27 @@ UTC instant, so `OrderBy`, `=`, `<`, `Min`/`Max`, `GROUP BY` and a unique index 
 kept; a property with a converter of the app's own keeps its column. Like `RASK_TEXT`, the name is in the schema, a
 tool without it answers `no such collation sequence: RASK_MOMENT`, and a plain `UseSqlite` leaves the columns as they
 are. What each database keeps of a date: [Dates and moments](data.md#dates-and-moments-what-each-database-keeps).
+
+## One Guid text
+
+SQLite has no Guid type, so a `Guid` is `TEXT` — and EF Core writes it in **upper** case while .NET, PostgreSQL's
+`uuid::text` and every JSON writer use lower case. Rask keeps every Guid on SQLite as **one** text, lower case, the 36
+characters of `Guid.ToString()`: a plain `Guid` and `Guid?`, a typed id over a Guid (`record struct OrderId(Guid Value)`),
+a value object holding one, and Rask's own tables (jobs, outbox, auth, storage, cache, `logs.db`). So a key and the
+column that refers to it compare equal in a join, a foreign key, a `Contains`, a `NOT EXISTS` and a raw `FromSql`, and
+a version-7 id still sorts by the time it was made. Every parameter and literal is sent the same way, a `Guid` handed
+to `FromSql($"… {id}")` or `ExecuteSql` included. SQL Server's `uniqueidentifier` and PostgreSQL's `uuid` are binary
+and unchanged.
+
+It holds in every Rask context — a `RaskDbContext`, a read face, and a plain `DbContext` on `UseRaskSqlite` holding a
+battery's tables. A plain `DbContext` on a plain `UseSqlite` keeps EF Core's upper case.
+
+**An existing database** written in upper case is lowered once by its **next migration**: `rask db add` (or
+`dotnet ef migrations add`) writes one exclusive step, `UPDATE t SET c = lower(c) WHERE c <> lower(c)` for each Guid
+column, with the foreign keys deferred to its commit — the snapshot then records each column as lower-case text, so it
+never runs again. Until it is added, the app's start stops at the pending model change instead of missing rows by
+their id. SQL Server and PostgreSQL apps get no such migration. Rask's own `logs.db` is lowered by its own schema
+upgrade on the first write after the upgrade (about 0.7 s for 100,000 entries; its search index is untouched).
 
 ## Full-text search — FTS5 through EF Core
 
@@ -1044,7 +1065,7 @@ not just asserted in prose.
   stored `1.01m` (half away from zero, as SQL Server and PostgreSQL round), and a number with more whole digits
   than `p - s` fails the save with a `DbUpdateException`, as the servers' saves do.
   EF Core likewise maps `DateTime`/`DateOnly`/`TimeOnly`/`Guid` to `TEXT` —
-  mind text-sort ordering.
+  mind text-sort ordering ([a Guid is one lower-case text](#one-guid-text), so a version-7 id still sorts by time).
 - **Limited `ALTER TABLE`.** SQLite can add/rename/drop columns but not, say, change a column's type or
   constraints in place — EF Core migrations rebuild the table (create → copy → drop → rename) for those,
   which is slower and briefly locks the table.

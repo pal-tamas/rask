@@ -373,11 +373,21 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **SQLite: every Guid is one lower-case text.** EF Core wrote a `Guid` as upper-case text and Rask a typed id as
+  lower-case, so a plain `Guid` column and a typed id's never matched in a join, a foreign key, a `Contains` or a
+  `NOT EXISTS`. Now every `Guid`, `Guid?`, typed id and value object over one — Rask's own tables (jobs, outbox, auth,
+  storage, cache) included — is stored, sent as a parameter and written as a literal in lower case (`Guid.ToString()`),
+  a `Guid` handed to `FromSql`/`ExecuteSql` too; a version-7 id still sorts by time. In every Rask context (a
+  `RaskDbContext`, a read face, a plain `DbContext` on `UseRaskSqlite`); a plain `UseSqlite` keeps EF Core's form.
+  `logs.db` writes lower case and lowers an older file once on its first write (`PRAGMA user_version` 1; ~0.7 s for
+  100,000 entries, the search index untouched). **Migration:** an existing SQLite database needs its next migration
+  (`rask db add`): it lowers every Guid column once — one exclusive `UPDATE … SET c = lower(c) WHERE c <> lower(c)`
+  per column, foreign keys deferred — and until it is added the start stops at the pending model change. SQL Server and
+  PostgreSQL models are unchanged and get no migration; SQLite test databases made by `EnsureCreated` need nothing.
 - **Auth: `Prune:Passkey` deletes a passkey whose account is gone**, daily at 03:00 (`Rask:Jobs:Prune:Passkey:At|Off`):
   Rask's own account removal took them with it already, so this clears what an app's own `User.Delete(id)` or a hand-run
   `DELETE` left behind — for an account keyed by a `Guid`, a typed id or a string alike. It never compares the passkey's
-  `user_id` with the account's key column (on SQLite a `Guid` is upper-case text and a typed id lower-case; a text key and
-  a PostgreSQL `uuid` do not compare): before each batch it asks the accounts table for the keys the passkeys name, by
+  `user_id` with the account's key column (a text key and a PostgreSQL `uuid` do not compare): before each batch it asks the accounts table for the keys the passkeys name, by
   the key's own type, and deletes the passkeys of the ones that are not there. Built on a new prune overload whose
   predicate is worked out before each batch, `b.Prune(async (db, ct) => …)`, beside one that reads another aggregate's
   rows in the statement, `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))` — that one for a

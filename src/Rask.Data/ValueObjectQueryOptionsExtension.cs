@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data;
@@ -10,7 +11,8 @@ namespace Rask.Data;
 /// <summary>
 ///     Registers <see cref="ValueObjectMemberTranslator" />, so a query reads a value object's one value from its column,
 ///     and <see cref="OptionalComplexValueValidator" />, so an optional value object whose members are all optional is held
-///     in its row's columns whatever the provider.
+///     in its row's columns whatever the provider — and, on SQLite, <see cref="LowerGuidTypeMapping" /> with
+///     <see cref="SqliteGuidTextConvention" />, so every <see cref="Guid" /> is kept as one lower-case text.
 /// </summary>
 /// <remarks>
 ///     Registered whatever the provider: EF Core applies the extensions in no set order, and only a relational
@@ -36,13 +38,19 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ValueObjectMemberTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(MomentDayTranslator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcMomentConventionSetPlugin))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqliteGuidTextConventionSetPlugin))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(LowerGuidTypeMappingPlugin))]
     public void ApplyServices(IServiceCollection services)
     {
         // The moment's day first: it refuses a part of the time read off a UTC moment's .Value, which the other reads.
+        // On SQLite every Guid is lower-case text, in the rows, the parameters and the literals, its columns marked so
+        // the first migration after the change lowers an existing database's rows.
         new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<IMemberTranslatorPlugin, MomentDayTranslator>()
             .TryAdd<IMemberTranslatorPlugin, ValueObjectMemberTranslator>()
-            .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>();
+            .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>()
+            .TryAdd<IConventionSetPlugin, SqliteGuidTextConventionSetPlugin>()
+            .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>();
 
         // An optional value object whose members are all optional, on a provider Rask does not configure.
         OptionalComplexValueValidator.Register(services);

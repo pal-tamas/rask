@@ -193,7 +193,8 @@ internal sealed class BulkInsertPlan
                 sql.GenerateParameterName(parameter),
                 sql.GenerateParameterNamePlaceholder(parameter),
                 BuildGetter<TEntity>(property),
-                mapping.Converter,
+                // The parameters are bound here, not by the mapping: a Guid SQLite keeps as lower-case text is sent as that text.
+                mapping is LowerGuidTypeMapping ? LowerGuidTypeMapping.Binding(mapping.Converter) : mapping.Converter,
                 (mapping as RelationalTypeMapping)?.DbType,
                 property.ValueGenerated != ValueGenerated.Never || IsGuidKey(property, mapping)
                     ? $"{typeof(TEntity).Name}.{property.Name}"

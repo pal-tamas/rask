@@ -41,6 +41,10 @@ namespace Rask.Data;
 ///         (Rask's names over an older database) is found under its old name and rewritten under its new one.
 ///     </para>
 ///     <para>
+///         A SQLite column the target keeps its Guids in as lower-case text and the source did not is lowered once
+///         (<see cref="GuidsInLowerCase" />), before the seed data.
+///     </para>
+///     <para>
 ///         A table a battery marks with <see cref="StoreKeyRebuild" /> whose key turns from a store-numbered integer into
 ///         a Guid is rebuilt rather than altered (<see cref="StoreKeyRebuildOperations" />).
 ///     </para>
@@ -108,6 +112,7 @@ internal sealed class RaskMigrationsModelDiffer(
             sqlGenerationHelper,
             (IsStoredByTime(source), IsStoredByTime(target)));
         operations = WithGuidOrder(operations, source, target);
+        operations = WithLowerCaseGuids(operations, source, target);
         operations = WithNoOverlapRules(operations, source, target);
         operations = [.. operations, .. MomentsInUtc.Between(source, target, operations)];
 
@@ -140,14 +145,16 @@ internal sealed class RaskMigrationsModelDiffer(
     /// <remarks>
     ///     A model that starts or stops storing its ids in time order is a change a migration must make, though no column
     ///     changes: an app started on it without one stops at <c>HasPendingModelChanges</c> instead of misreading the rows.
-    ///     So is a column of moments to rewrite from the wall clock to UTC (<see cref="MomentsInUtc" />) — one the same
+    ///     So is a SQLite column of Guids to lower (<see cref="GuidsInLowerCase" />), and a column of moments to rewrite from
+    ///     the wall clock to UTC (<see cref="MomentsInUtc" />) — one the same
     ///     migration renames is a difference EF Core's differ sees already, so no renames are looked for here.
     /// </remarks>
     public override bool HasDifferences(IRelationalModel? source, IRelationalModel? target) =>
         base.HasDifferences(source, target) ||
         (source is not null && target is not null && IsOrderedByTime(source) != IsOrderedByTime(target) &&
          string.Equals(databaseProvider.Name, ProviderNames.SqlServer, StringComparison.Ordinal)) ||
-        (target is not null && MomentsInUtc.Between(source, target, []).Any());
+        (target is not null && MomentsInUtc.Between(source, target, []).Any()) ||
+        (target is not null && IsSqlite && GuidsInLowerCase.Between(source, target, [], sqlGenerationHelper) is not null);
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.
     private List<MigrationOperation> WithTenantReferences(
@@ -155,7 +162,7 @@ internal sealed class RaskMigrationsModelDiffer(
     {
         var before = TenantReference.In(source);
         var after = TenantReference.In(target);
-        var sqlite = string.Equals(databaseProvider.Name, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal);
+        var sqlite = IsSqlite;
         var created = operations.OfType<CreateTableOperation>().ToDictionary(static c => (c.Name, c.Schema));
         var dropped = operations.OfType<DropTableOperation>().Select(static d => (d.Name, d.Schema)).ToHashSet();
         var drops = new List<MigrationOperation>();
@@ -215,9 +222,25 @@ internal sealed class RaskMigrationsModelDiffer(
             return operations;
         }
 
+        return BeforeSeeds(operations, rewrite);
+    }
+
+    // The one-time lowering of the rows a SQLite database holds when the model starts keeping its Guids as lower-case
+    // text (GuidsInLowerCase): after the schema has changed, so a column renamed by the same migration is lowered under
+    // its new name, and before the seed data, which the model writes in lower case already.
+    private IReadOnlyList<MigrationOperation> WithLowerCaseGuids(
+        IReadOnlyList<MigrationOperation> operations, IRelationalModel? source, IRelationalModel target) =>
+        IsSqlite && GuidsInLowerCase.Between(source, target, operations, sqlGenerationHelper) is { } rewrite
+            ? BeforeSeeds(operations, rewrite)
+            : operations;
+
+    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, MigrationOperation rewrite)
+    {
         var seeds = operations.ToList().FindIndex(static o => o is InsertDataOperation or UpdateDataOperation or DeleteDataOperation);
         return seeds < 0 ? [.. operations, rewrite] : [.. operations.Take(seeds), rewrite, .. operations.Skip(seeds)];
     }
+
+    private bool IsSqlite => string.Equals(databaseProvider.Name, ProviderNames.Sqlite, StringComparison.Ordinal);
 
     // Whether SQL Server holds the model's Guids in the time-ordered stored form.
     private bool IsStoredByTime(IRelationalModel? model) =>

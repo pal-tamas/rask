@@ -69,7 +69,7 @@ public sealed class BatteryTablesTests
     }
 
     [Fact]
-    public void The_first_migration_after_rask_s_times_became_timestamps_has_nothing_to_do()
+    public void The_first_migration_after_rask_s_times_became_timestamps_has_nothing_to_do_to_them()
     {
         using var context = Open(o => new BeforeTimestampsContext(o));
         var snapshot = context.GetService<IModelRuntimeInitializer>().Initialize(
@@ -81,8 +81,27 @@ public sealed class BatteryTablesTests
         var times = TimestampColumns(model);
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(Job))!.GetTableName());
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(RecurringJobState))!.GetTableName());
-        Assert.DoesNotContain(operations, o => o is SqlOperation);
+        Assert.DoesNotContain(operations, o => o is SqlOperation { Sql: var sql } && !sql.StartsWith(GuidsInLowerCase.Marker, StringComparison.Ordinal));
         Assert.DoesNotContain(operations, o => Touches(o, times));
+    }
+
+    [Fact]
+    public void The_first_migration_after_guids_became_lower_case_text_lowers_every_battery_guid_column_once()
+    {
+        using var context = Open(o => new BeforeTimestampsContext(o));
+        var snapshot = context.GetService<IModelRuntimeInitializer>().Initialize(
+            context.GetService<IMigrationsAssembly>().ModelSnapshot!.Model, designTime: true, validationLogger: null);
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var differ = context.GetService<IMigrationsModelDiffer>();
+
+        var operations = differ.GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel());
+
+        var rewrite = Assert.Single(operations.OfType<SqlOperation>(), static o => o.Sql.StartsWith(GuidsInLowerCase.Marker, StringComparison.Ordinal));
+        var jobs = model.FindEntityType(typeof(Job))!;
+        var claim = jobs.FindProperty(nameof(Job.ClaimToken))!.GetColumnName();
+        Assert.Contains($"UPDATE \"{jobs.GetTableName()}\" SET \"{claim}\" = lower(\"{claim}\")", rewrite.Sql, StringComparison.Ordinal);
+        Assert.True(ExclusiveMigrations.IsExclusive(new Written(operations)));
+        Assert.False(differ.HasDifferences(model.GetRelationalModel(), model.GetRelationalModel()));
     }
 
     // Every column a Timestamp is stored in, as (table, column).

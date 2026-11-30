@@ -123,6 +123,31 @@ public sealed class SqliteLogKeyTests
         await Execute(database, "INSERT INTO RaskLogSearch (RaskLogSearch, rank) VALUES ('integrity-check', 1);");
     }
 
+    [Fact]
+    public async Task A_file_written_in_upper_case_is_lowered_once_and_its_search_index_still_finds_every_entry()
+    {
+        await using var database = new InMemorySqlite();
+        await Store(database).Append([Record("old order shipped"), Record("old order failed")], TestContext.Current.CancellationToken);
+        // What a release before wrote: every id in upper case, and no user_version.
+        await Execute(database, "UPDATE RaskLog SET Id = upper(Id); PRAGMA user_version = 0;");
+        var store = Store(database);
+
+        await store.Append([Record("new order shipped")], TestContext.Current.CancellationToken);
+        await Execute(database, "INSERT INTO RaskLog (Id, Sequence, Timestamp, Level, Category, EventId, Message) "
+                                + "SELECT upper(Id) || 'X', Sequence + 100, Timestamp, Level, Category, EventId, 'written after' FROM RaskLog LIMIT 1;");
+        await Store(database).Append([Record("later order shipped")], TestContext.Current.CancellationToken);
+
+        var ids = await Rows(database, "SELECT Id FROM RaskLog WHERE Message <> 'written after';", static r => r.GetString(0));
+        Assert.Equal(4, ids.Count);
+        Assert.All(ids, id => Assert.Equal(Guid.Parse(id).ToString(), id));
+        Assert.Equal(1, Assert.Single(await Rows(database, "PRAGMA user_version;", static r => r.GetInt64(0))));
+        Assert.Single(await Rows(database, "SELECT Id FROM RaskLog WHERE Id <> lower(Id);", static r => r.GetString(0)));
+        Assert.Equal(
+            ["later order shipped", "new order shipped", "old order shipped"],
+            (await store.Search(new LogQuery { Search = "shipped" }, TestContext.Current.CancellationToken)).Entries.Select(e => e.Message));
+        await Execute(database, "INSERT INTO RaskLogSearch (RaskLogSearch, rank) VALUES ('integrity-check', 1);");
+    }
+
     private static SqliteLogStore Store(InMemorySqlite database) =>
         new(database.ConnectionString, new LogsOptions(), new ManualClock(Start));
 

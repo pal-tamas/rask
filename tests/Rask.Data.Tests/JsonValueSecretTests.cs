@@ -169,7 +169,7 @@ public sealed class JsonValueSecretTests : IDisposable
         await connection.OpenAsync(Cancel);
         await using var command = connection.CreateCommand();
         command.CommandText = $"SELECT \"{column}\" FROM \"{table}\" WHERE \"Id\" = $id";
-        command.Parameters.AddWithValue("$id", id.ToString().ToUpperInvariant());
+        command.Parameters.AddWithValue("$id", id.ToString());
         return (string)(await command.ExecuteScalarAsync(Cancel))!;
     }
 

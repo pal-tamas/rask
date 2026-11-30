@@ -873,8 +873,9 @@ public sealed class AppModel : IRaskModel
   `Csaba` for `"csaba"`, `Árvíztűrő` for `Contains("árv")`, and a unique index refuses `CSABA` beside `Csaba`. A column
   given a collation of its own (`UseCollation`) keeps it. **An existing SQLite database** gets the collations through
   its next migration, which EF Core writes as a rebuild of each table (SQLite cannot alter a column's collation in
-  place) — generate it with `dotnet ef migrations add`, and back the file up first. A Guid id an older build wrote in
-  upper case is not found by its id once keys are binary: lower the column once (`UPDATE "Bins" SET "Id" = lower("Id")`).
+  place) — generate it with `dotnet ef migrations add`, and back the file up first. Every Guid on SQLite is one
+  lower-case text — a plain `Guid`, a typed id, Rask's own tables — so they compare equal in a join and a foreign key;
+  a database an older build wrote in upper case is lowered by its next migration ([one Guid text](sqlite.md#one-guid-text)).
 
   On PostgreSQL through `UseRaskPostgres` the comparison is a *nondeterministic* ICU collation, `rask_text`
   (`CREATE COLLATION rask_text (PROVIDER = icu, LOCALE = 'hu-u-ks-level2', DETERMINISTIC = false)` — `ks-level2` ignores

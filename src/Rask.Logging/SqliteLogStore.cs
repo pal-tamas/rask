@@ -548,13 +548,8 @@ internal sealed class SqliteLogStore : ILogs, IDisposable
     private static string FormatTimestamp(DateTimeOffset value) =>
         value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
 
-    /// <summary>A key as the text it is stored as: the 36 characters of <c>D</c>, in uppercase.</summary>
-    internal static string FormatId(Guid id) =>
-        string.Create(36, id, static (text, value) =>
-        {
-            value.TryFormat(text, out _, "D");
-            Ascii.ToUpperInPlace(text, out _);
-        });
+    /// <summary>A key as the text it is stored as: the 36 characters of <c>D</c>, in lower case.</summary>
+    internal static string FormatId(Guid id) => id.ToString("D", CultureInfo.InvariantCulture);
 
     internal static DateTimeOffset ParseTimestamp(string value) =>
         new(DateTime.ParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
