@@ -342,8 +342,8 @@ required.*), except on a collection, which `[Required]` lets through empty.
 
 A plain `Input`, `Select` and `Textarea` write `aria-required`, and so does every `Ui.*` control, on the element that
 carries its other `aria-*`. A typed date writes it on each of its parts (the group around them has no
-required state), and `Ui.DayAndTime` on both its day and its time. It is only `aria-required`, never the native `required` attribute, which would
-switch the browser's own validation bubble on. An `aria-required` written on the control wins:
+required state), and `Ui.DayAndTime` on both its day and its time. It is only `aria-required`, never the native
+`required` attribute, which would switch the browser's own validation bubble on. An `aria-required` written on the control wins:
 `Input.Bind(() => m.Name).AriaRequired(false)`. A radio, a range, a slider and a plain `group` write none,
 because ARIA has no required state for their roles. A labelled kit control also shows it: Flux's badge beside the
 label says *Required* (`RaskString.FieldRequired`), hidden from assistive tech, which hears `aria-required`.
