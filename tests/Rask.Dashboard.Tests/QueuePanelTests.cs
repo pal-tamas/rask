@@ -126,8 +126,7 @@ public sealed class QueuePanelTests
             (await h.Queue("outbox").Page(QueueFilter.Outstanding, 0, 25, CancellationToken.None)).Rows);
 
         Assert.Equal(occurred, row.CreatedAt);
-        // The outbox has no scheduled-run column, so RunAt mirrors OccurredAt — which correctly leaves
-        // its Delayed count permanently zero rather than inventing a delay it doesn't have.
+        // A row no failure backed off runs from when it occurred: not Delayed.
         Assert.Equal(occurred, row.RunAt);
         Assert.Equal(0, (await h.Queue("outbox").Counts(CancellationToken.None)).Delayed);
     }
@@ -143,7 +142,9 @@ public sealed class QueuePanelTests
             db.Set<OutboxMessage>().Add(OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(occurred)));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             await db.Set<OutboxMessage>().ExecuteUpdateAsync(
-                s => s.SetProperty(m => m.Attempts, max).SetProperty(m => m.Error, "boom"), TestContext.Current.CancellationToken);
+                s => s.SetProperty(m => m.Attempts, max).SetProperty(m => m.Error, "boom")
+                    .SetProperty(m => m.NextAttemptAt, Timestamp.Create(occurred.AddDays(60))),
+                TestContext.Current.CancellationToken);
         }
 
         var retried = await h.Queue("outbox").RetryAll(CancellationToken.None);
@@ -152,7 +153,29 @@ public sealed class QueuePanelTests
         var message = await read.Set<OutboxMessage>().SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, retried);
         Assert.Equal(0, message.Attempts);
+        Assert.Null(message.NextAttemptAt);
         Assert.Equal(Timestamp.Create(occurred), message.OccurredAt);
+    }
+
+    [Fact]
+    public async Task An_outbox_row_waiting_out_its_backoff_is_delayed_until_its_next_attempt()
+    {
+        await using var h = new DashboardHarness(Batteries.Outbox);
+        var now = h.Clock.GetUtcNow().UtcDateTime;
+        var next = now.AddMinutes(2);
+        await using (var db = h.NewContext())
+        {
+            var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(now.AddMinutes(-1)));
+            message.Failed("boom", Timestamp.Create(next));
+            db.Set<OutboxMessage>().Add(message);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var counts = await h.Queue("outbox").Counts(CancellationToken.None);
+        var row = Assert.Single((await h.Queue("outbox").Page(QueueFilter.Delayed, 0, 25, CancellationToken.None)).Rows);
+
+        Assert.Equal(1, counts.Delayed);
+        Assert.Equal(next, row.RunAt);
     }
 
     private static Job Job(DateTime runAt, int attempts = 0, DateTime? processedAt = null, string? error = null) =>

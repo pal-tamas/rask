@@ -28,6 +28,18 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasFor
         return order;
     }
 
+    // Raises each of the events, in order, from one aggregate — see OutboxDeliveryTests.
+    public static Order PlaceRaisingAll(params IEvent[] events)
+    {
+        var order = new Order { Id = Guid.NewGuid(), Customer = "many" };
+        foreach (var e in events)
+        {
+            order.Raise(e);
+        }
+
+        return order;
+    }
+
     // Raises an event declared in a keyword-named namespace — see KeywordNamespaceEvent.cs.
     public static Order PlaceRaisingKeywordEvent(string customer)
     {

@@ -88,3 +88,7 @@ dotnet_diagnostic.RASK201.severity = error
 # main edit named Change rather than Update. A suggestion everywhere else; under <RaskStrict> an error — the quick-fix
 # (Fix all) renames the method, its generated entries and every call, Form.For included.
 dotnet_diagnostic.RASK138.severity = error
+
+# An event that carries an aggregate or an entity (RASK212): stored as JSON and handed over later, a frozen copy of the
+# row. A warning everywhere else; under <RaskStrict> an error — carry the id and the small facts.
+dotnet_diagnostic.RASK212.severity = error

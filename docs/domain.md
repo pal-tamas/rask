@@ -1536,7 +1536,10 @@ step and the save in one call, called by the type's name — and **several steps
   loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
   needs no cast: the form is made over the first declared overload (a later one is told so by
   [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
-  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant and its events.
+  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
+  roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
+  the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
+  path no `Validate()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
   aggregate that writes one; one that writes none has none, and a call to it does not compile.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
@@ -1802,8 +1805,9 @@ What they refuse is ONE `RaskValidationException`, with every failure under the 
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
-request, live session, handler or job in progress (`validationContext.GetService<T>()`). Bulk insert asks nothing — it
-runs no interceptor ([bulk insert](data-writes.md#bulk-insert)).
+request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
+`Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
+`Validate()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
 ### A row closed by its parent: `LockedBy`
 
@@ -2088,8 +2092,8 @@ public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
 - **It calls the entry without a version** (a job's or a handler's call: the aggregate as it now stands), so a
   refusal is the second aggregate's to give, and a retry runs the operation again — write it so a second run is
   harmless.
-- **Exactly once for the database:** `o.HandlerInTransaction = true` in the outbox's options commits the handler's
-  writes with the mark that says it ran ([outbox](outbox.md#exactly-once-for-the-database-handlerintransaction)); a
+- **Exactly once for the database, by default:** the outbox commits the handler's writes with the mark that says it
+  ran ([outbox](outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)); a
   call outside the database names `DurableEvent.Current.MessageId` as its idempotency key.
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and

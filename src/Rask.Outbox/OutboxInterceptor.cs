@@ -111,13 +111,16 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         var now = Timestamp.At(_timeProvider.GetUtcNow());
         var rows = new List<OutboxMessage>();
         var held = new List<(OutboxFake Fake, OutboxFake.Held Held)>();
-        foreach (var entity in context.ChangeTracker.Entries<IHasDomainEvents>().Select(static entry => entry.Entity))
+        foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>())
         {
+            var entity = entry.Entity;
+            string? stream = null;
             foreach (var e in entity.DomainEvents)
             {
                 var handlers = CqrsRegistry.DurableHandlersOf(e.GetType());
                 if (handlers.Count > 0)
                 {
+                    stream ??= StreamOf(entry);
                     // A test's fake takes the event in place of the rows — once the save commits, as the rows would.
                     if (Cqrs.Outbox.Faked.Value is { } fake)
                     {
@@ -125,7 +128,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                     }
                     else
                     {
-                        rows.AddRange(Rows(e, handlers, now));
+                        rows.AddRange(Rows(e, handlers, stream, now));
                     }
 
                     // So the publish after the commit runs only the in-memory handlers.
@@ -147,11 +150,20 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         }
     }
 
-    /// <summary>One row per durable handler of <paramref name="e"/>.</summary>
-    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, Timestamp now)
+    /// <summary>One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>.</summary>
+    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now)
     {
         var (type, payload) = OutboxSerializerRegistry.Serialize(e);
-        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, now))];
+        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now))];
+    }
+
+    // The aggregate that raised the events: its type and its key, so each of its handlers takes them in the order raised.
+    private static string StreamOf(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        var key = entry.Metadata.FindPrimaryKey()?.Properties
+            .Select(property => Convert.ToString(entry.Property(property.Name).CurrentValue, System.Globalization.CultureInfo.InvariantCulture))
+            ?? [];
+        return $"{CqrsRegistry.NameOf(entry.Metadata.ClrType)}:{string.Join(',', key)}";
     }
 
     private void WakeIfCommitted(DbContext? context)

@@ -32,6 +32,9 @@ public sealed partial class OutboxProcessor<TContext>(
     /// <summary>The token on the batch currently in flight, so shutdown can hand it back.</summary>
     private Guid _lease;
 
+    /// <summary>Whether the app has a model database to run a handler and its mark in one transaction; asked once.</summary>
+    private bool? _hasModelDatabase;
+
     /// <summary>
     /// Atomically takes a batch of unpublished messages for this instance, so a second processor cannot
     /// publish them too. See <c>JobProcessor.ClaimAsync</c> for why the compare-and-swap is portable and
@@ -43,10 +46,7 @@ public sealed partial class OutboxProcessor<TContext>(
 
         var now = Timestamp.Create(utcNow);
 
-        var ids = await db.Set<OutboxMessage>()
-            .Where(m => m.ProcessedAt == null
-                && m.Attempts < options.MaxAttempts
-                && (m.ClaimedUntil == null || m.ClaimedUntil <= now))
+        var ids = await Due(db.Set<OutboxMessage>(), now, options.MaxAttempts)
             .OrderBy(m => m.Id)
             .Take(options.BatchSize)
             .Select(m => m.Id)
@@ -90,6 +90,20 @@ public sealed partial class OutboxProcessor<TContext>(
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
+
+    // Due, and first in its stream: no older row of the same aggregate and handler is running or waiting out its backoff.
+    // The older ones still due are claimed in the same batch, ahead of it, so one stream drains in one batch.
+    private static IQueryable<OutboxMessage> Due(DbSet<OutboxMessage> rows, Timestamp now, int max) =>
+        rows.Where(m => m.ProcessedAt == null
+            && m.Attempts < max
+            && (m.ClaimedUntil == null || m.ClaimedUntil <= now)
+            && (m.NextAttemptAt == null || m.NextAttemptAt <= now)
+            && (m.Stream == null || !rows.Any(o => o.Stream == m.Stream
+                && o.Handler == m.Handler
+                && o.ProcessedAt == null
+                && o.Attempts < max
+                && o.Id.CompareTo(m.Id) < 0
+                && ((o.ClaimedUntil != null && o.ClaimedUntil > now) || (o.NextAttemptAt != null && o.NextAttemptAt > now)))));
 
     /// <inheritdoc/>
     /// <remarks>Hands back whatever this instance still holds — see <c>JobProcessor.StopAsync</c>.</remarks>
@@ -192,8 +206,15 @@ public sealed partial class OutboxProcessor<TContext>(
 
             if (IsMissingColumn(ex, nameof(OutboxMessage.UserId)))
             {
-                // Checked last, so a database missing an older column is sent to the older migration first.
+                // After the older columns, so a database missing one is sent to the older migration first.
                 UserColumnMissing(logger, ex);
+                return;
+            }
+
+            if (IsMissingColumn(ex, nameof(OutboxMessage.Stream), nameof(OutboxMessage.NextAttemptAt)))
+            {
+                // Checked last: the newest columns.
+                StreamColumnsMissing(logger, ex, "outbox.md#upgrading");
                 return;
             }
 
@@ -228,32 +249,77 @@ public sealed partial class OutboxProcessor<TContext>(
         var graceToken = graceCts.Token;
 
         using var renewing = new CancellationTokenSource();
-        var renewal = RenewLeaseAsync(_lease, renewing.Token);
+        var lease = _lease;
+        var renewal = RenewLeaseAsync(lease, renewing.Token);
+
+        var heldBack = new List<Guid>();
         try
         {
-            foreach (var message in batch)
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                if (await PublishAsync(db, message, graceToken, cancellationToken).ConfigureAwait(false) is not { } outcome)
-                {
-                    break; // leave this and the rest for the next run
-                }
-
-                if (outcome == Outcome.ToSave)
-                {
-                    await SaveOutcomeAsync(db, message).ConfigureAwait(false);
-                }
-            }
+            await PublishBatchAsync(db, batch, heldBack, graceToken, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             await renewing.CancelAsync().ConfigureAwait(false);
             await renewal.ConfigureAwait(false);
         }
+
+        await HandBackAsync(db, lease, heldBack).ConfigureAwait(false);
+    }
+
+    // Publishes the batch in order. A row whose stream (aggregate and handler) failed earlier in the batch is held back:
+    // its stream's events reach the handler in the order raised, so it waits for the failed one.
+    private async Task PublishBatchAsync(
+        TContext db, List<OutboxMessage> batch, List<Guid> heldBack, CancellationToken graceToken, CancellationToken cancellationToken)
+    {
+        var stopped = new HashSet<(string Stream, string? Handler)>();
+        foreach (var message in batch)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            if (message.Stream is { } stream && stopped.Contains((stream, message.Handler)))
+            {
+                heldBack.Add(message.Id);
+                continue;
+            }
+
+            if (await PublishAsync(db, message, graceToken, cancellationToken).ConfigureAwait(false) is not { } outcome)
+            {
+                break; // leave this and the rest for the next run
+            }
+
+            if (outcome == Outcome.ToSave)
+            {
+                await SaveOutcomeAsync(db, message).ConfigureAwait(false);
+            }
+
+            if (message.ProcessedAt is null && message.Stream is { } failed)
+            {
+                stopped.Add((failed, message.Handler));
+            }
+        }
+    }
+
+    // Rows a failure ahead of them in their stream held back: unclaimed, and their claim's attempt not counted — they never
+    // started. The next claim takes them once the failed row is through.
+    private static async Task HandBackAsync(TContext db, Guid lease, List<Guid> heldBack)
+    {
+        if (heldBack.Count == 0)
+        {
+            return;
+        }
+
+        await db.Set<OutboxMessage>()
+            .Where(m => heldBack.Contains(m.Id) && m.ClaimToken == lease && m.ProcessedAt == null)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(m => m.ClaimToken, (Guid?)null)
+                    .SetProperty(m => m.ClaimedUntil, (Timestamp?)null)
+                    .SetProperty(m => m.Attempts, m => m.Attempts - 1),
+                CancellationToken.None)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -310,7 +376,7 @@ public sealed partial class OutboxProcessor<TContext>(
         }
 
         var startedAt = timeProvider.GetTimestamp();
-        var markedInTransaction = options.HandlerInTransaction;
+        var markedInTransaction = options.HandlerInTransaction && HasModelDatabase();
         try
         {
             await HandleAsync(db, message, e, markedInTransaction, graceToken).ConfigureAwait(false);
@@ -355,6 +421,20 @@ public sealed partial class OutboxProcessor<TContext>(
         }
 
         return Outcome.ToSave;
+    }
+
+    // Whether Db.Transaction can open here: the app registered its model database (AddRaskData<AppDbContext>(), as a
+    // RaskApp does). A hand-wired host without one runs its handlers as HandlerInTransaction = false does. Asked once.
+    private bool HasModelDatabase()
+    {
+        if (_hasModelDatabase is { } known)
+        {
+            return known;
+        }
+
+        using var scope = scopeFactory.CreateScope();
+        _hasModelDatabase = scope.ServiceProvider.GetService<AmbientContextBinding>() is not null;
+        return _hasModelDatabase.Value;
     }
 
     // A scope per message, as a request has one: what one handler left in a scoped service (a tracked entity, a failed
@@ -515,7 +595,7 @@ public sealed partial class OutboxProcessor<TContext>(
 
     private void Fail(OutboxMessage message, string error)
     {
-        message.Failed(error);
+        message.Failed(error, Timestamp.At(timeProvider.GetUtcNow() + Backoff.After(message.Attempts, options.RetryDelay, options.MaxRetryDelay)));
         message.Release();
         metrics.Failed(message.Type);
         if (message.Attempts >= options.MaxAttempts)
@@ -611,6 +691,12 @@ public sealed partial class OutboxProcessor<TContext>(
         Message = "Rask.Outbox added a UserId column (the user a durable handler runs for) that this database "
             + "does not have. Run: rask db add AddOutboxUser && rask db update.")]
     private static partial void UserColumnMissing(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Rask.Outbox added Stream and NextAttemptAt columns (per-aggregate order, retry backoff) that this "
+            + "database does not have. Run: rask db add AddOutboxStream && rask db update. See docs/{Doc}.")]
+    private static partial void StreamColumnsMissing(ILogger logger, Exception exception, string doc);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox processing cycle failed; retrying on the next poll.")]
     private static partial void CycleFailed(ILogger logger, Exception exception);

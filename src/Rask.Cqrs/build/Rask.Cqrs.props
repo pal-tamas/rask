@@ -2,4 +2,13 @@
   <ItemGroup>
     <Using Include="Rask.Cqrs"/>
   </ItemGroup>
+
+  <!--
+    The names the project's events are stored under in the outbox, one per line (docs/outbox.md#stable-event-names).
+    Read by EventManifestAnalyzer: a listed name no event answers to any more is RASK210, an event not listed RASK211.
+    Only when the project has one: no manifest, no check.
+  -->
+  <ItemGroup Condition=" Exists('$(MSBuildProjectDirectory)/events.manifest') ">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/events.manifest"/>
+  </ItemGroup>
 </Project>

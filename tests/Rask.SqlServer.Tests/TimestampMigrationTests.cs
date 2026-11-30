@@ -38,6 +38,9 @@ public sealed class TimestampMigrationTests
         var times = model.GetEntityTypes()
             .SelectMany(e => e.GetProperties().Where(p => p.ClrType == typeof(Timestamp)).Select(p => (e.GetTableName()!, p.GetColumnName())))
             .ToHashSet();
+
+        // The times that were columns then: one added since (the outbox's NextAttemptAt) is its own migration's to add.
+        times.IntersectWith(snapshot.GetEntityTypes().SelectMany(e => e.GetProperties().Select(p => (e.GetTableName()!, p.GetColumnName()))));
         Assert.Contains(times, t => t.Item1 == model.FindEntityType(typeof(Rask.Background.Job))!.GetTableName());
         Assert.All(model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(Timestamp)),
             p => Assert.Null(p.FindAnnotation(MomentsInUtc.Annotation)));

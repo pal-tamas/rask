@@ -33,6 +33,10 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(x => x.Type).IsRequired().HasMaxLength(512);
         builder.Property(x => x.Handler).HasMaxLength(1024);
         builder.Property(x => x.Payload).IsRequired();
+
+        // Short enough for an index on every provider (SQL Server's key is 900 bytes): an aggregate's type and key.
+        builder.Property(x => x.Stream).HasMaxLength(OutboxMessage.MaxStreamLength);
+        ValueObjectColumn.MapTimestamp(builder.Property(x => x.NextAttemptAt));
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
         ValueObjectColumn.MapTimestamp(builder.Property(x => x.OccurredAt));
         ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
@@ -53,6 +57,9 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         // outbox almost every candidate row is unclaimed, so it costs nothing as a residual filter, and a
         // filtered index would need provider-specific SQL.
         builder.HasIndex(x => new { x.ProcessedAt, x.Id });
+
+        // Drives the per-aggregate order: "an older row of this stream still waits".
+        builder.HasIndex(x => new { x.Stream, x.ProcessedAt });
         // Fences the completion write — see Job.ClaimToken for why.
         builder.Property(x => x.ClaimToken).IsConcurrencyToken();
 
