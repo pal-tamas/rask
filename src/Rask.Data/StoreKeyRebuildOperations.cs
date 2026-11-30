@@ -105,15 +105,22 @@ internal static class StoreKeyRebuildOperations
             return rewrite && guids.Contains(column) ? SqlServerGuidOrder.StoredFromNative(name) : name;
         }
 
+        // The database's own column names: the table's when the same migration renamed them first.
+        var named = renamed ? table : before;
+        var pending = rebuild.Pending is { } waiting ? ColumnOf(named, waiting) : null;
+        var released = rebuild.Released.Select(p => ColumnOf(named, p)).ToHashSet(StringComparer.Ordinal);
         var first = new List<string> { sql.Marker };
-        if (rebuild.Pending is { } pending)
+        if (rebuild.RefusesWaiting)
         {
-            first.Add(sql.Guard(ColumnOf(renamed ? table : before, pending)));
+            first.Add(sql.Guard(pending!));
         }
 
         if (rebuild.KeepBy is { } keepBy)
         {
-            first.Add(sql.SetAside(key, ColumnOf(renamed ? table : before, keepBy), guidOrderOn.Target, columns, Read));
+            // A waiting row is carried over, not refused: no instance of the old version runs any more (the migration is
+            // exclusive), so its claim holds nothing and is released for the new version to run it again.
+            var carry = new StoreKeyCarry(pending, rebuild.History, released);
+            first.Add(sql.SetAside(key, ColumnOf(named, keepBy), guidOrderOn.Target, columns, Read, carry));
         }
 
         var rebuilt = new List<MigrationOperation>(renames)

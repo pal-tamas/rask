@@ -208,6 +208,8 @@ public static partial class RaskEndpointExtensions
         // Errors by default: a request that is not a page — an endpoint, a controller — answers a problem document
         // when it throws, with a status from RaskServerOptions.Answer's table. MapRask puts the handler in the pipeline.
         Errors.ProblemAnswers.Add(services);
+        // `dotnet App.dll rask …` (what `rask deploy` asks an image) answered instead of starting, however the host is wired.
+        AppCommandLifetime.Register(services);
 
         // What Rask.Pdf prints a page through: the first GET's own render, for a given user, without a socket.
         services.TryAddSingleton<Printing.ServerPrintablePages>();

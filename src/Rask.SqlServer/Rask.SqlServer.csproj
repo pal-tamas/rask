@@ -56,6 +56,7 @@
     <Compile Include="..\Rask.Data\StoreKeyRebuild.cs" Link="Shared\StoreKeyRebuild.cs"/>
     <Compile Include="..\Rask.Data\StoreKeyRebuildOperations.cs" Link="Shared\StoreKeyRebuildOperations.cs"/>
     <Compile Include="..\Rask.Data\StoreKeyRebuildSql.cs" Link="Shared\StoreKeyRebuildSql.cs"/>
+    <Compile Include="..\Rask.Data\StoreKeyCarry.cs" Link="Shared\StoreKeyCarry.cs"/>
     <!-- An optional value object whose members are all optional, held in its row's columns (RaskSqlServerModelValidator). -->
     <Compile Include="..\Rask.Data\OptionalComplexValues.cs" Link="Shared\OptionalComplexValues.cs"/>
     <Compile Include="..\Rask.Data\TenantReference.cs" Link="Shared\TenantReference.cs"/>

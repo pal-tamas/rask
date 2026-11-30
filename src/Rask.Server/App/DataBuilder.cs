@@ -50,7 +50,12 @@ public sealed class DataBuilder<TContext>
         configure?.Invoke(ownership);
 
         Services.AddSingleton(new OwnedSchema<TContext>(ownership, $"by dropping OwnsSchema(…) from AddRaskData<{typeof(TContext).Name}>(…)."));
-        Services.AddHostedService<MigrateOnStart<TContext>>();
+        // One instance, both the start's migrations and what `dotnet App.dll rask db pending|migrate` asks (AppCommand) —
+        // which this host answers instead of starting, as a RaskApp does (AppCommandLifetime).
+        Services.AddSingleton<MigrateOnStart<TContext>>();
+        Services.AddSingleton<IAppMigration>(static sp => sp.GetRequiredService<MigrateOnStart<TContext>>());
+        Services.AddHostedService(static sp => sp.GetRequiredService<MigrateOnStart<TContext>>());
+        AppCommandLifetime.Register(Services);
         return this;
     }
 }

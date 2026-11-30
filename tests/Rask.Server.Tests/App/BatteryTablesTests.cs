@@ -187,10 +187,10 @@ public sealed class BatteryTablesTests
     };
 
     [Theory]
-    [InlineData(typeof(Job), "ProcessedAt|CreatedAt")]
-    [InlineData(typeof(Rask.Outbox.OutboxMessage), "ProcessedAt|")]
-    [InlineData(typeof(Rask.Mailing.QueuedMail), "ProcessedAt|CreatedAt")]
-    public void Each_queue_says_what_the_rebuild_of_its_old_numbered_key_refuses_and_keeps(Type entity, string rebuild)
+    [InlineData(typeof(Job), "ProcessedAt|CreatedAt|history|ClaimToken,ClaimedUntil")]
+    [InlineData(typeof(Rask.Outbox.OutboxMessage), "ProcessedAt|OccurredAt||ClaimToken,ClaimedUntil")]
+    [InlineData(typeof(Rask.Mailing.QueuedMail), "ProcessedAt|CreatedAt|history|ClaimToken,ClaimedUntil")]
+    public void Each_queue_says_what_the_rebuild_of_its_old_numbered_key_carries_and_releases(Type entity, string rebuild)
     {
         using var context = Open(o => new RaskAppDbContext(o), BatteryTables.All);
 
