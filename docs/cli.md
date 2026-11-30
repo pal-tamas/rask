@@ -135,7 +135,7 @@ var app = RaskApp.Create(args);
 // Every other battery is on, and every setting lives in appsettings.json under "Rask" (docs/configuration.md).
 app.Configure(c =>
 {
-    c.Jobs.Off();
+    c.Mail.Off();
     c.Push.Off();
 });
 
@@ -278,7 +278,6 @@ failing: the files on disk are correct either way.
 | `--no-pwa` | Leave out the web app manifest, service worker, icon and the wiring to serve them. Takes Web Push with it. |
 | `--no-cqrs` | Leave out [`Rask.Cqrs`](cqrs.md), the mediator. Your pages read through the [model surface](data.md) without it, but they write through it: a save is a command whose handler loads the entity and calls `SaveChangesAsync`. The scaffold's plumbing needs it too — background jobs run through their command handlers, the outbox and `Rask.Data`'s domain events are published through it, and a `wasm-hosted` template's client messages arrive through it (so they refuse the flag). So it still takes the database with it, and every battery that maps onto a `DbContext` (below). It also takes [`Rask.Query`](query.md), which rides along with the dispatcher: a dispatcher without a cache refetches on every render, so the cache is not a separate decision and has no flag of its own. |
 | `--no-data` | Leave out the SQLite database (`c.Data.Off()`): no `RaskAppDbContext`, no WAL + `busy_timeout` connection, and no **continuous backup** ([Litestream](sqlite.md#continuous-backup-with-litestream) — otherwise inert until you set `Rask:Litestream:ReplicaUrl`, so turning it on is one env var at deploy time: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://bucket/app"`). Takes every battery that maps onto a `DbContext` with it. |
-| `--no-jobs` | Leave out durable background jobs (`c.Jobs.Off()`). |
 | `--no-mail` | Leave out transactional email, delivered off the request thread; the dev default writes `.eml` files to `./mail-pickup` instead of needing SMTP. |
 | `--no-cache` | Leave out the database-backed cache — the standard `IDistributedCache` plus a typed `ICache`. |
 | `--no-storage` | Leave out [file storage](file-storage.md) for uploads — a `StoredFile` row per file on the database, the bytes on disk (or in S3 or Azure, by configuration), and the routes that serve public and temporary links. |
@@ -297,7 +296,7 @@ failing: the files on disk are correct either way.
 
 The batteries wire a feature up; they don't scaffold sample pages for you to delete.
 
-**The positive flags are gone.** `--data`, `--jobs`, `--ops`, `--all-batteries` and the rest turned
+**The positive flags are gone.** `--data`, `--ops`, `--all-batteries` and the rest turned
 something on that is now already on, so they'd be flags the CLI accepts and disregards — the most
 expensive kind to discover. They're rejected instead, with the answer:
 
@@ -308,6 +307,9 @@ $ rask new Shop --data
 $ rask new Shop --all-batteries
 --all-batteries is gone: every battery is on by default now. Pass --no-<battery> to leave one out, e.g. --no-push.
 ```
+
+**Background jobs have no flag at all**: they come with the database, so every app that has one has them, and
+`--jobs` / `--no-jobs` are rejected the same way, pointing at `--no-data` for an app without either.
 
 Every server app also gets `Features/Shared/ErrorPage.cs` and `app.UseExceptionHandler("/error")` outside
 Development. `ErrorBoundary` already catches anything thrown *inside* a component tree; this covers

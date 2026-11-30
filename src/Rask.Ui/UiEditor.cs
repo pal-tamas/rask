@@ -233,7 +233,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
         if (Bound is { } bind)
         {
             var bound = ExpressionAccessor.Parse(bind);
-            var context = BindingHelpers.ResolveBindingContext(bound.Target);
+            var context = Binding.ResolveBindingContext(bound.Target);
             _given = html;
             await PendingBinds.Commit(this, bound.Field, context, html, Write, SettleAsync);
 
@@ -245,7 +245,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
 
             async Task SettleAsync()
             {
-                await BindingHelpers.NotifyAndValidateField(context, bound.Field);
+                await Binding.NotifyAndValidateField(context, bound.Field);
                 if (Consumer(bind) is { } consumer)
                 {
                     await consumer.StateHasChangedAsync();

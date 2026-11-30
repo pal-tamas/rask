@@ -30,13 +30,13 @@ A WebAssembly host normally runs no components at all: it serves the app and an 
 it exactly one server-rendered route chain, scoped so the client keeps everything else:
 
 ```csharp
-builder.Services.AddRaskServer();       // the live runtime, for the dashboard's pages
+builder.Services.AddRask();             // the live runtime, for the dashboard's pages
 builder.Services.AddRaskSpaHost();      // compression for the app's files
 
 // …
 
-app.MapRaskServer<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-rendered
-app.MapRaskSpa();                                           // the app, everywhere else
+app.MapRask<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-rendered
+app.MapRaskSpa();                                     // the app, everywhere else
 ```
 
 `rask new` turns all of it on for a server app (`--no-ops` leaves it out), including the database the panels read. A wasm-hosted
@@ -50,7 +50,7 @@ baked ones — so the dashboard's endpoint answers a hash its own process never 
 root, where `MapRaskSpa` puts the app's.
 
 `RaskDashboardShell` is the root the pages render through: a host serving a WebAssembly app has no component of its
-own for `MapRaskServer<TApp>` to name.
+own for `MapRask<TApp>` to name.
 
 ## What it shows
 

@@ -24,7 +24,7 @@ internal sealed class ReaderNumbers : IFieldNumbers
             return string.Empty;
         }
 
-        var text = BindingHelpers.FormatValue(value);
+        var text = Binding.FormatValue(value);
         text = NumberText.WrittenOut(text) ?? text;
         var mark = RaskCulture.Current.NumberFormat.NumberDecimalSeparator;
         return string.Equals(mark, ".", StringComparison.Ordinal) ? text : text.Replace(".", mark, StringComparison.Ordinal);

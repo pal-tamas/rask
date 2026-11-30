@@ -215,15 +215,15 @@ above (or any `ActivityListener`).
 
 `AddRaskLiveSessions()` registers two checks, because they answer different questions: capacity
 (`RaskLiveHealthCheck`, tagged `live`) and readiness (`RaskReadinessHealthCheck`, tagged `ready`).
-Register them on your health-checks pipeline:
+`RaskApp` registers both and answers them at `/health` (`c.HealthPath` moves it), so there is nothing to write:
 
 ```csharp
-builder.Services.AddRask();   // "Rask": { "Live": { "MaxSessions": 1000 } } in appsettings.json
-builder.Services.AddHealthChecks().AddRaskLiveSessions();
-// ...
-app.MapHealthChecks("/health");
-app.MapRask<App>();
+RaskApp.Create(args).Run<App>();   // "Rask": { "Live": { "MaxSessions": 1000 } } in appsettings.json
 ```
+
+A host [assembled by hand](configuration.md#assembling-the-host-by-hand) registers them on its own
+health-checks pipeline: `builder.Services.AddHealthChecks().AddRaskLiveSessions()` and
+`app.MapHealthChecks("/health")`.
 
 | Status | Condition |
 | --- | --- |

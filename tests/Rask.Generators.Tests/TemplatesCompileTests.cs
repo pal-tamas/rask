@@ -26,7 +26,6 @@ public class TemplatesCompileTests
         Pwa = true,
         Cqrs = true,
         Data = true,
-        Jobs = true,
         Mail = true,
         Cache = true,
         Storage = true,

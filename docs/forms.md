@@ -56,7 +56,7 @@ derives everything from the bound property:
   One of several values (`public Opening? Start { get; set; }`, or a `Change<Opening?>`) is bound a member at a time —
   `Input.Bind(() => _model.Start!.Quantity)`, named `Start.Quantity` — through a draft the form keeps, and the
   property is set only once its rules take the whole.
-- **Input type** ← the property's CLR type (`BindingHelpers.DefaultInputType`):
+- **Input type** ← the property's CLR type (`Binding.DefaultInputType`):
   `bool → checkbox`, every numeric primitive `→ number`, `DateOnly → date`,
   `DateTime`/`DateTimeOffset` `→ datetime-local`, `TimeOnly`/`TimeSpan` `→ time`, everything else
   `→ text`. Override with `.Type(…)` — an `InputType` enum value. The full set is
@@ -342,7 +342,7 @@ write no rule for the limits you already gave the picker.
 
 ### Empty value handling
 
-When the user clears an input, `BindingHelpers.TrySetTyped` decides what the empty string maps to:
+When the user clears an input, the binding decides what the empty string maps to:
 
 | Property kind | Empty input becomes |
 |---|---|

@@ -390,8 +390,8 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
         {
             var accessor = ExpressionAccessor.Parse(bind);
             accessor.Setter(masked);
-            await BindingHelpers
-                .NotifyAndValidateField(BindingHelpers.ResolveBindingContext(accessor.Target), accessor.Field)
+            await Binding
+                .NotifyAndValidateField(Binding.ResolveBindingContext(accessor.Target), accessor.Field)
                 .ConfigureAwait(false);
         }
 

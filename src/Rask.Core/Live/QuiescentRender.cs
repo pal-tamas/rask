@@ -26,7 +26,7 @@ public static class QuiescentRender
     ///     Bounds a pathological render whose every wave starts new work, so the response cannot grow
     ///     without limit.
     /// </summary>
-    public const int DefaultMaxWaves = 16;
+    internal const int DefaultMaxWaves = 16;
 
     /// <summary>
     ///     How many waves a render asked for from inside a wave can earn. One settles a page that changes its

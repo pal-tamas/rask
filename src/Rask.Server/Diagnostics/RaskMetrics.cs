@@ -93,7 +93,7 @@ public sealed class RaskMetrics : IDisposable
     public void Dispose() => _meter.Dispose();
 
     /// <summary>Registers the observable active-session gauge backed by <paramref name="readCount" />.</summary>
-    public void TrackActiveSessions(Func<int> readCount) =>
+    internal void TrackActiveSessions(Func<int> readCount) =>
         _meter.CreateObservableGauge(
             "rask.sessions.active", readCount, "{session}", "Live sessions currently held by the store.");
 
@@ -107,7 +107,7 @@ public sealed class RaskMetrics : IDisposable
     ///     capacity and admission is right to count them, but a host cannot tell "filling up with users"
     ///     from "filling up with probes" while the only number it publishes conflates the two.
     /// </remarks>
-    public void TrackConnectedSessions(Func<int> readCount) =>
+    internal void TrackConnectedSessions(Func<int> readCount) =>
         _meter.CreateObservableGauge(
             "rask.sessions.connected", readCount, "{session}", "Sessions with a WebSocket attached.");
 
@@ -118,7 +118,7 @@ public sealed class RaskMetrics : IDisposable
     ///     Until now only the breaker's <em>output</em> was observable: you could count the frames it
     ///     rejected and had no way to watch the queue that made it fire.
     /// </remarks>
-    public void TrackPendingHandlers(Func<int> readCount) =>
+    internal void TrackPendingHandlers(Func<int> readCount) =>
         _meter.CreateObservableGauge(
             "rask.handlers.pending", readCount, "{handler}", "Action dispatches queued across all sessions.");
 
@@ -126,49 +126,49 @@ public sealed class RaskMetrics : IDisposable
     ///     Counts one live session accepted. Read beside <see cref="SessionRejected" />, this is what shows
     ///     whether admission is turning users away.
     /// </summary>
-    public void SessionCreated() => _sessionsCreated.Add(1);
+    internal void SessionCreated() => _sessionsCreated.Add(1);
 
     /// <summary>
     ///     Counts one session refused at admission because the capacity limit was reached. A rising count is
     ///     the signal to raise the limit or add a host — every one of these is a user who saw nothing load.
     /// </summary>
-    public void SessionRejected() => _sessionsRejected.Add(1);
+    internal void SessionRejected() => _sessionsRejected.Add(1);
 
     /// <summary>
     ///     Counts one established session dropped by the server — idle timeout or reclamation, rather than
     ///     the client leaving of its own accord.
     /// </summary>
-    public void SessionEvicted() => _sessionsEvicted.Add(1);
+    internal void SessionEvicted() => _sessionsEvicted.Add(1);
 
     /// <summary>
     ///     Records sessions whose sockets had to be aborted because the drain budget ran out. A nonzero
     ///     reading is the signal that <c>RaskServerOptions.ShutdownDrainTimeout</c> (or the
     ///     <c>HostOptions.ShutdownTimeout</c> containing it) is shorter than the app's real shutdown.
     /// </summary>
-    public void SessionsAbandonedAtDrain(int count) => _sessionsAbandonedAtDrain.Add(count);
+    internal void SessionsAbandonedAtDrain(int count) => _sessionsAbandonedAtDrain.Add(count);
 
     /// <summary>
     ///     Counts one action dispatch. The denominator for the fault and timeout counts below.
     /// </summary>
-    public void HandlerDispatched() => _handlersDispatched.Add(1);
+    internal void HandlerDispatched() => _handlersDispatched.Add(1);
 
     /// <summary>
     ///     Counts one action handler that threw. Sustained faults mean users are clicking things that
     ///     silently do nothing.
     /// </summary>
-    public void HandlerFaulted() => _handlersFaulted.Add(1);
+    internal void HandlerFaulted() => _handlersFaulted.Add(1);
 
     /// <summary>
     ///     Counts one action handler abandoned for exceeding its time budget. Distinct from a fault: the work
     ///     may still be running, so the effect can outlive the dispatch that gave up on it.
     /// </summary>
-    public void HandlerTimedOut() => _handlersTimedOut.Add(1);
+    internal void HandlerTimedOut() => _handlersTimedOut.Add(1);
 
     /// <summary>
     ///     Records how long one action handler took — the latency between a user acting and the UI answering.
     /// </summary>
     /// <param name="milliseconds">Elapsed time for the dispatch.</param>
-    public void RecordHandlerDuration(double milliseconds) => _handlerDuration.Record(milliseconds);
+    internal void RecordHandlerDuration(double milliseconds) => _handlerDuration.Record(milliseconds);
 
     /// <summary>
     ///     Counts an inbound frame/socket the receive loop refused, tagged with the limit that tripped:
@@ -176,7 +176,7 @@ public sealed class RaskMetrics : IDisposable
     ///     <c>backlog</c> (pending-handler queue overflow), <c>idle</c> (idle-socket timeout), or
     ///     <c>hello</c> (a second session-establishing hello on one socket).
     /// </summary>
-    public void FrameRejected(string reason) =>
+    internal void FrameRejected(string reason) =>
         _framesRejected.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
     /// <summary>Counts a session let go into its tab's resume record, tagged with what asked (<c>trigger</c>).</summary>
@@ -188,7 +188,7 @@ public sealed class RaskMetrics : IDisposable
         _hibernationsDeferred.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
     /// <summary>Counts a page rebuilt on a host that had never heard of the session, from the client's record.</summary>
-    public void SessionResumed() => _sessionsResumed.Add(1);
+    internal void SessionResumed() => _sessionsResumed.Add(1);
 
     /// <summary>
     ///     Counts a resume record the host refused, tagged with why: <c>malformed</c> (not a record this
@@ -201,7 +201,7 @@ public sealed class RaskMetrics : IDisposable
     ///         <c>unprotect</c> right after a deploy means the key ring is not surviving the deploy.
     ///     </para>
     /// </summary>
-    public void ResumeRejected(string reason) =>
+    internal void ResumeRejected(string reason) =>
         _sessionsResumeRejected.Add(1, new KeyValuePair<string, object?>("reason", reason));
     /// <summary>
     ///     Records how long one render-and-send took.
@@ -212,7 +212,7 @@ public sealed class RaskMetrics : IDisposable
     ///     the framework's render, and until both are measured there is no way to tell which without a
     ///     profiler. This one is the framework's half.
     /// </remarks>
-    public void RecordRenderDuration(double milliseconds) => _renderDuration.Record(milliseconds);
+    internal void RecordRenderDuration(double milliseconds) => _renderDuration.Record(milliseconds);
 
     /// <summary>
     ///     Records the size of a frame sent to a client.
@@ -223,5 +223,5 @@ public sealed class RaskMetrics : IDisposable
     ///     out-of-band side effect — shows up here as the histogram jumping to the page's full size long
     ///     before anyone notices the bandwidth.
     /// </remarks>
-    public void RecordPayloadBytes(long bytes) => _payloadBytes.Record(bytes);
+    internal void RecordPayloadBytes(long bytes) => _payloadBytes.Record(bytes);
 }

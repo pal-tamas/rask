@@ -83,7 +83,7 @@ public sealed partial class UiSelectOption : Component, IKeyedInItsList
     internal bool HasCustomContent => Label is null && Children is not null && !UiSelectText.IsTextOnly(Children);
 
     /// <summary>What the option posts and is told apart by: its value as a form writes it.</summary>
-    internal string FormValue => Value is null ? Text : BindingHelpers.FormatValue(Value);
+    internal string FormValue => Value is null ? Text : Binding.FormatValue(Value);
 
     // Outside a select there is no list to be a row of: the browser's own option.
     /// <inheritdoc />

@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-// Guards the public binding API surface (ExpressionAccessor / BindingHelpers) that custom form-bound
+// Guards the public binding API surface (ExpressionAccessor / Binding) that custom form-bound
 // controls — like the BsMultiSelect example component — rely on. These types were promoted from internal
 // to public; this test fails if they regress to internal or change shape.
 public class PublicBindingApiTests
@@ -37,7 +37,7 @@ public class PublicBindingApiTests
     [InlineData("hi", "hi")]
     [InlineData(42, "42")]
     public void FormatValue_formats_the_common_values(object? value, string expected) =>
-        Assert.Equal(expected, BindingHelpers.FormatValue(value));
+        Assert.Equal(expected, Binding.FormatValue(value));
 
     [Fact]
     public void FormatValue_uses_the_invariant_culture()
@@ -46,7 +46,7 @@ public class PublicBindingApiTests
         Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE"); // comma decimal separator
         try
         {
-            Assert.Equal("1.5", BindingHelpers.FormatValue(1.5));
+            Assert.Equal("1.5", Binding.FormatValue(1.5));
         }
         finally
         {
@@ -57,18 +57,18 @@ public class PublicBindingApiTests
     [Fact]
     public void ResolveBindingContext_returns_null_without_an_ambient_context() =>
         // Outside a Form / live render, there's no EditContextScope or LiveRenderContext to resolve.
-        Assert.Null(BindingHelpers.ResolveBindingContext(new Model()));
+        Assert.Null(Binding.ResolveBindingContext(new Model()));
 
     [Fact]
     public void Including_a_member_adds_it_when_absent_and_is_idempotent()
     {
         var list = new List<string>();
 
-        Assert.True(BindingHelpers.SetCollectionMembership(list, "a", include: true));
+        Assert.True(Binding.SetCollectionMembership(list, "a", include: true));
         Assert.Equal(["a"], list);
 
         // Already present → no change, returns false.
-        Assert.False(BindingHelpers.SetCollectionMembership(list, "a", include: true));
+        Assert.False(Binding.SetCollectionMembership(list, "a", include: true));
         Assert.Equal(["a"], list);
     }
 
@@ -77,11 +77,11 @@ public class PublicBindingApiTests
     {
         var list = new List<string> { "a", "b" };
 
-        Assert.True(BindingHelpers.SetCollectionMembership(list, "a", include: false));
+        Assert.True(Binding.SetCollectionMembership(list, "a", include: false));
         Assert.Equal(["b"], list);
 
         // Already absent → no change, returns false.
-        Assert.False(BindingHelpers.SetCollectionMembership(list, "a", include: false));
+        Assert.False(Binding.SetCollectionMembership(list, "a", include: false));
         Assert.Equal(["b"], list);
     }
 
@@ -94,17 +94,17 @@ public class PublicBindingApiTests
         var comparer = new BoxComparer();
 
         // include=true with a comparer-equal item → treated as present, no duplicate added.
-        Assert.False(BindingHelpers.SetCollectionMembership(list, new Box(1), include: true, comparer));
+        Assert.False(Binding.SetCollectionMembership(list, new Box(1), include: true, comparer));
         Assert.Single(list);
 
         // include=false removes the matched instance (the original `first`).
-        Assert.True(BindingHelpers.SetCollectionMembership(list, new Box(1), include: false, comparer));
+        Assert.True(Binding.SetCollectionMembership(list, new Box(1), include: false, comparer));
         Assert.Empty(list);
     }
 
     [Fact]
     public async Task Notifying_and_validating_with_a_null_context_is_a_no_op() =>
-        await BindingHelpers.NotifyAndValidateField(null, new FieldIdentifier(new Model(), "Name"));
+        await Binding.NotifyAndValidateField(null, new FieldIdentifier(new Model(), "Name"));
 
     [Fact]
     public async Task Notifying_and_validating_marks_the_field_changed_and_touched_and_runs_its_validator()
@@ -115,7 +115,7 @@ public class PublicBindingApiTests
         ctx.RegisterFieldValidator(fid,
             (Func<string, IEnumerable<string>>)(v => string.IsNullOrEmpty(v) ? ["required"] : []));
 
-        await BindingHelpers.NotifyAndValidateField(ctx, fid);
+        await Binding.NotifyAndValidateField(ctx, fid);
 
         Assert.True(ctx.IsModified(fid));
         Assert.True(ctx.IsTouched(fid));

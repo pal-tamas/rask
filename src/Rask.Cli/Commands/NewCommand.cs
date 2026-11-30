@@ -57,7 +57,6 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
             .Flag("no-push", description: "Leave out server-sent Web Push and its subscribe endpoints.")
             .Flag("no-cqrs", description: "Leave out Rask.Cqrs — and with it the database, whose writes, jobs and domain events all go through it.")
             .Flag("no-data", description: "Leave out the database and EF Core — and with it every battery that maps onto a DbContext.")
-            .Flag("no-jobs", description: "Leave out durable background jobs.")
             .Flag("no-mail", description: "Leave out transactional email.")
             .Flag("no-cache", description: "Leave out the database-backed ICache + IDistributedCache.")
             .Flag("no-storage", description: "Leave out file storage for uploads (IFiles) and its stored_files table.")

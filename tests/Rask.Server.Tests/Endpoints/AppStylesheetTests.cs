@@ -117,7 +117,7 @@ public sealed class AppStylesheetTests : IDisposable
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = _webRoot });
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton(new AppStylesheet(new PhysicalFileProvider(_webRoot), "css/app.css", TimeSpan.Zero));
-        builder.Services.AddRaskServer();
+        builder.Services.AddRask();
         var app = builder.Build();
         app.UseStaticFiles();
         await app.StartAsync(TestContext.Current.CancellationToken);

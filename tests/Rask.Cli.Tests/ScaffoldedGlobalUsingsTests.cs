@@ -25,7 +25,6 @@ public class ScaffoldedGlobalUsingsTests
         {
             Data = true,
             Cqrs = true,
-            Jobs = true,
             Mail = true,
             Cache = true,
             Storage = true,
@@ -45,10 +44,20 @@ public class ScaffoldedGlobalUsingsTests
     {
         var usings = GlobalUsings(new ServerBatteries { Data = true, Cqrs = true });
 
-        Assert.DoesNotContain("global using Rask.Background;", usings, StringComparison.Ordinal);
         Assert.DoesNotContain("global using Rask.Mailing;", usings, StringComparison.Ordinal);
         Assert.DoesNotContain("global using Rask.Caching;", usings, StringComparison.Ordinal);
         Assert.DoesNotContain("global using Rask.Storage;", usings, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_jobs_namespace_comes_with_the_database_and_goes_with_it()
+    {
+        var withData = GlobalUsings(new ServerBatteries { Data = true, Cqrs = true });
+
+        var withoutData = GlobalUsings(new ServerBatteries { Cqrs = true });
+
+        Assert.Contains("global using Rask.Background;", withData, StringComparison.Ordinal);
+        Assert.DoesNotContain("global using Rask.Background;", withoutData, StringComparison.Ordinal);
     }
 
     [Fact]
