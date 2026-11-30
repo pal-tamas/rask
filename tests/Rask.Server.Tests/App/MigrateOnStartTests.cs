@@ -143,7 +143,6 @@ public sealed class MigrateOnStartTests
     private static void BatteriesOff(RaskAppOptions c)
     {
         c.Ops.Off();
-        c.Snapshots.Off();
     }
 
     private static List<string> Tables(string path)

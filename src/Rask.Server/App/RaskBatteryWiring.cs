@@ -291,17 +291,20 @@ internal static class RaskBatteryWiring
                     await sp.RestoreSqliteFromLitestream().ConfigureAwait(false);
             }
 
-            if (options.Snapshots.Enabled)
-            {
-                // A second line of defence beside the continuous replication. Taken through SQLite's Online
-                // Backup API rather than a file copy: with WAL on, copying the .db can capture a torn database
-                // because the committed data is split across the file and the -wal.
-                services.AddRaskSqliteSnapshots(o => options.Snapshots.Apply(o));
-            }
+            // A second line of defence beside the continuous replication. Taken through SQLite's Online
+            // Backup API rather than a file copy: with WAL on, copying the .db can capture a torn database
+            // because the committed data is split across the file and the -wal.
+            services.AddRaskSqliteSnapshots(o => options.Snapshots.Apply(o));
+            BatteryStatuses.Add(services, "Snapshots", static _ => null);
         }
         else
         {
-            RefuseSqliteOnlyBatteries(builder.Configuration, options, provider);
+            RefuseLitestream(builder.Configuration, provider);
+
+            // A snapshot copies a SQLite file and this app has none, so none is taken, whatever Rask:Snapshots says.
+            var name = RaskDatabase.Name(provider);
+            BatteryStatuses.Add(services, "Snapshots", _ =>
+                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; back the database up with its own tools");
         }
     }
 
@@ -403,45 +406,21 @@ internal static class RaskBatteryWiring
     }
 
     /// <summary>
-    /// On PostgreSQL or SQL Server: leaves out the SQLite-only batteries the app merely defaulted, and refuses the ones
-    /// it asked for.
+    /// On PostgreSQL or SQL Server: refuses a Litestream replica, which replicates a SQLite FILE this app does not have.
     /// </summary>
     /// <remarks>
-    /// Snapshots and Litestream both copy a SQLite FILE, and a server database has none. A battery that is on only
-    /// because every battery is on by default is left out without a word — a Postgres app should not have to say
-    /// <c>Snapshots.Off()</c>. One the app configured, though, is a backup it believes it has, and quietly never running
-    /// it would be the worst answer, so that refuses the start and names what to remove.
+    /// A replica URL is a backup the app believes it has, and quietly never replicating would be the worst answer, so that
+    /// refuses the start and names what to remove. Snapshots copy the file too, but they need no setting to run, so on a
+    /// server database they are simply inert and the dashboard says so.
     /// </remarks>
-    private static void RefuseSqliteOnlyBatteries(
-        ConfigurationManager configuration,
-        RaskAppOptions options,
-        RaskDatabaseProvider provider)
+    private static void RefuseLitestream(ConfigurationManager configuration, RaskDatabaseProvider provider)
     {
-        var name = RaskDatabase.Name(provider);
-
         if (!string.IsNullOrWhiteSpace(configuration["Rask:Litestream:ReplicaUrl"]))
         {
             throw new InvalidOperationException(
-                $"Rask:Litestream:ReplicaUrl is set, but {RaskDatabase.ProviderKey} is {name}. Litestream replicates a "
-                + "SQLite file, and this app has none: back the database up with its own tools, and remove "
-                + "Rask:Litestream:ReplicaUrl (Rask__Litestream__ReplicaUrl in the environment).");
-        }
-
-        if (!options.Snapshots.Enabled)
-        {
-            return;
-        }
-
-        // Only the app's own sources can hold a Rask:Snapshots value here: its default is not added off SQLite.
-        var configured = configuration.GetSection("Rask:Snapshots").AsEnumerable()
-            .Any(setting => !string.IsNullOrWhiteSpace(setting.Value));
-
-        if (configured || options.Snapshots.IsConfigured || options.Snapshots.TurnedOn)
-        {
-            throw new InvalidOperationException(
-                $"Snapshots are configured, but {RaskDatabase.ProviderKey} is {name}. A snapshot copies the SQLite file, "
-                + "and this app has none. Remove the Rask:Snapshots section and any c.Snapshots.Configure or "
-                + "c.Snapshots.On call, or turn the battery off with app.Configure(c => c.Snapshots.Off()).");
+                $"Rask:Litestream:ReplicaUrl is set, but {RaskDatabase.ProviderKey} is {RaskDatabase.Name(provider)}. "
+                + "Litestream replicates a SQLite file, and this app has none: back the database up with its own tools, "
+                + "and remove Rask:Litestream:ReplicaUrl (Rask__Litestream__ReplicaUrl in the environment).");
         }
     }
 

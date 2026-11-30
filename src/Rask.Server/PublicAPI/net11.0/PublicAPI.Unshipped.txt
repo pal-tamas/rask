@@ -123,7 +123,7 @@ Rask.RaskAppOptions.Pwa.get -> Rask.Battery<Rask.Core.Browser.WebAppManifest!>!
 Rask.RaskAppOptions.RaskAppOptions() -> void
 Rask.RaskAppOptions.RunBeforeDatabaseOpens.get -> System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>?
 Rask.RaskAppOptions.RunBeforeDatabaseOpens.set -> void
-Rask.RaskAppOptions.Snapshots.get -> Rask.Battery<Rask.SQLite.Snapshots.SqliteSnapshotOptions!>!
+Rask.RaskAppOptions.Snapshots.get -> Rask.Settings<Rask.SQLite.Snapshots.SqliteSnapshotOptions!>!
 Rask.RaskAppOptions.Storage.get -> Rask.Settings<Rask.Storage.StorageOptions!>!
 Rask.RaskAppOptions.Validation.get -> Rask.Battery!
 Rask.RaskDatabaseDbContextOptionsExtensions

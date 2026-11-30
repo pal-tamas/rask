@@ -2013,9 +2013,9 @@ provider-specific, so moving an existing app means generating its migrations aga
 
 Moving an existing app is more than the setting:
 
-- **A `RaskApp` whose `appsettings.json` has a `Rask:Snapshots` section** refuses to start on a server database — that
-  is a backup the app asked for and cannot have. Delete the section, or turn the battery off with
-  `app.Configure(c => c.Snapshots.Off())`. Delete `Rask:Litestream` too if it names a replica.
+- **Snapshots stop** on a server database — there is no SQLite file to copy — and the dashboard lists them as not
+  configured; back the database up with its own tools. A `Rask:Litestream` replica URL refuses the start there, so
+  delete it.
 - **A context of your own** follows the setting through `UseRaskDatabase(sp)`, and on a server database it also maps
   the log table — `modelBuilder.AddRaskLogging()` — because that is where `RaskApp` keeps the log. A context that
   does not is told the line at start.

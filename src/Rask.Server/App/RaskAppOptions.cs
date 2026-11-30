@@ -26,7 +26,7 @@ namespace Rask;
 /// app.Configure(c =>
 /// {
 ///     c.Mail.Configure(o => o.From = "no-reply@example.com");
-///     c.Snapshots.Configure(o => o.Retain = 7);
+///     c.Snapshots.Configure(o => o.Retain = 7);              // a week of snapshots
 /// });
 /// </code>
 /// </example>
@@ -145,10 +145,11 @@ public sealed class RaskAppOptions
 
     /// <summary>Scheduled point-in-time snapshots of the SQLite file.</summary>
     /// <remarks>
-    /// On PostgreSQL or SQL Server there is no file to copy: left on by default, the battery is simply left out, and a
-    /// snapshot the app configured (a <c>Rask:Snapshots</c> value, <c>Configure</c> or <c>On</c>) refuses the start.
+    /// Always on with a SQLite database. On PostgreSQL or SQL Server there is no file to copy: nothing is taken, whatever
+    /// <c>Rask:Snapshots</c> says, and the dashboard lists Snapshots as <b>not configured</b> — back such a database up with
+    /// its own tools.
     /// </remarks>
-    public Battery<SqliteSnapshotOptions> Snapshots { get; } = new();
+    public Settings<SqliteSnapshotOptions> Snapshots { get; } = new();
 
     /// <summary>
     /// The durable log store. On SQLite it does not need the database — it keeps a SQLite file of its own, so it

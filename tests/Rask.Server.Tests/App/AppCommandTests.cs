@@ -145,7 +145,6 @@ public sealed class AppCommandTests : IDisposable
         {
             c.MigrateOnStart = migrateOnStart;
             c.Ops.Off();
-            c.Snapshots.Off();
         });
         if (rekeyed)
         {

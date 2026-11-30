@@ -171,44 +171,26 @@ public sealed class RaskDatabaseProviderTests
     }
 
     [Fact]
-    public void Snapshots_configured_in_appsettings_refuse_to_start_on_a_server_database()
+    public void Snapshots_configured_on_a_server_database_start_inert_and_the_dashboard_says_they_are_not_configured()
     {
         var settings = ServerSettings();
         settings["Rask:Snapshots:Retain"] = "7";
 
-        var error = Assert.Throws<InvalidOperationException>(() => Build(settings));
-
-        Assert.Contains("Rask:Snapshots", error.Message, StringComparison.Ordinal);
-        Assert.Contains("app.Configure(c => c.Snapshots.Off())", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Snapshots_configured_in_code_refuse_to_start_on_a_server_database()
-    {
-        var error = Assert.Throws<InvalidOperationException>(
-            () => Build(ServerSettings(), app => app.Configure(c => c.Snapshots.Configure(o => o.Retain = 3))));
-
-        Assert.Contains("Snapshots are configured, but Rask:Database:Provider is postgres", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Snapshots_turned_on_in_code_refuse_to_start_on_a_server_database()
-    {
-        var error = Assert.Throws<InvalidOperationException>(
-            () => Build(ServerSettings(), app => app.Configure(c => c.Snapshots.On())));
-
-        Assert.Contains("app.Configure(c => c.Snapshots.Off())", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Snapshots_turned_off_are_not_refused_even_when_configured()
-    {
-        var settings = ServerSettings();
-        settings["Rask:Snapshots:Retain"] = "7";
-
-        var built = Build(settings, app => app.Configure(c => c.Snapshots.Off()));
+        var built = Build(settings, app => app.Configure(c => c.Snapshots.Configure(o => o.Retain = 3)));
+        var status = Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == "Snapshots");
 
         Assert.DoesNotContain(HostedServices(built), name => name == "SqliteSnapshotService");
+        Assert.Contains("Rask:Database:Provider is postgres", status.Missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Snapshots_on_sqlite_are_configured()
+    {
+        var built = Build(new Dictionary<string, string?>());
+
+        var status = Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == "Snapshots");
+
+        Assert.True(status.Configured);
     }
 
     [Fact]

@@ -376,6 +376,11 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (snapshots): Snapshots are always on in a SQLite RaskApp — `c.Snapshots.Off()` and `On()` are gone.**
+  `RaskAppOptions.Snapshots` is a `Settings<SqliteSnapshotOptions>`. On PostgreSQL or SQL Server a configured snapshot
+  (`Rask:Snapshots`, `c.Snapshots.Configure`) no longer refuses the start: nothing is taken, and the dashboard lists
+  Snapshots as *not configured*. A Litestream replica URL there still refuses it. **Migration:** delete any
+  `c.Snapshots.Off()`/`On()` line.
 - **BREAKING (logging): The log store is always on in a RaskApp — `c.Logs.Off()` is gone — and keeps 30 days.**
   `RaskAppOptions.Logs` is a `Settings<LogsOptions>` (`c.Logs.Configure(o => …)` and `Rask:Logs` read as before).
   `LogsOptions.Retention` now defaults to **30 days** (was 14), with `MaxRows` still 100,000; the store keeps its own
