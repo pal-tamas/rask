@@ -113,48 +113,29 @@ public static class GeneratedOperations
     }
 
     /// <summary>
-    ///     Builds a new <typeparamref name="TAggregate" /> with its factory and saves it as one write — what
-    ///     <c>await Supply.Register(company, details, parts)</c> does.
+    ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write — what a generated
+    ///     <c>var supply = await Supply.Create(…)</c> does: the roles asked, then the factory called and the aggregate
+    ///     saved (its rules asked) in one <c>Db.Transaction</c>, and handed back as Rails' <c>create</c> hands it back.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
-    /// <typeparam name="TId">Its key type.</typeparam>
-    /// <param name="operation">The factory's name, for the refusal a missing role gets.</param>
-    /// <param name="roles">The roles its <c>Configure</c> names, comma-separated, or <see langword="null" /> for none.</param>
-    /// <param name="build">Calls the factory.</param>
-    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
-    /// <returns>The id of the saved aggregate, once committed.</returns>
-    /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
-    /// <exception cref="RaskValidationException">A rule refused what the factory built.</exception>
-    public static async Task<TId> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
-        string operation,
-        string? roles,
-        Func<Task<TAggregate>> build,
-        CancellationToken cancellationToken = default)
-        where TAggregate : Entity<TId>, IAggregate =>
-        await Build<TAggregate, TId>(operation, roles, manyAggregates: null, build, cancellationToken).ConfigureAwait(false);
-
-    /// <summary>
-    ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write, as
-    ///     <see cref="Build{TAggregate, TId}(string, string?, Func{Task{TAggregate}}, CancellationToken)" /> does — with
-    ///     the reason its <c>Configure</c> gives for writing more than one aggregate.
-    /// </summary>
-    /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
-    /// <typeparam name="TId">Its key type.</typeparam>
     /// <param name="operation">The factory's name, for the refusal a missing role gets.</param>
     /// <param name="roles">The roles its <c>Configure</c> names, comma-separated, or <see langword="null" /> for none.</param>
     /// <param name="manyAggregates">Why the factory writes more than one aggregate, or <see langword="null" />.</param>
     /// <param name="build">Calls the factory.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
-    /// <returns>The id of the saved aggregate, once committed.</returns>
+    /// <returns>
+    ///     The saved aggregate, once committed: its id and version set and its state remembered, so a step of its own
+    ///     and <c>Save()</c> write only what changed, at that version.
+    /// </returns>
     /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
     /// <exception cref="RaskValidationException">A rule refused what the factory built.</exception>
-    public static async Task<TId> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+    public static async Task<TAggregate> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
         string? roles,
         string? manyAggregates,
         Func<Task<TAggregate>> build,
         CancellationToken cancellationToken = default)
-        where TAggregate : Entity<TId>, IAggregate
+        where TAggregate : class, IAggregate
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(build);
@@ -166,7 +147,7 @@ public static class GeneratedOperations
         {
             var aggregate = await build().ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return aggregate.Id;
+            return aggregate;
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -335,16 +316,45 @@ public static class GeneratedOperations
     public static bool Admits(string? roles) =>
         RolesOf(roles) is not { Length: > 0 } named || named.Any(static role => Current.IsInRole(role));
 
+    // The roles each aggregate's Create names (b.Operation(nameof(Create), roles: …)), told by its generated entries.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, string> CreateRoles = new();
+
+    /// <summary>
+    ///     Tells Rask the roles <typeparamref name="TAggregate" />'s <c>Create</c> names, so a save that inserts one built
+    ///     by <c>Supply.New(…)</c> asks them as <c>Supply.Create(…)</c> does. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <param name="roles">The roles that admit, comma-separated.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void CreatedBy<TAggregate>(string roles)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(roles);
+        CreateRoles[typeof(TAggregate)] = roles;
+    }
+
+    // A save that inserts the aggregate: refused, as its Create entry would be, unless the principal holds one of its roles.
+    internal static void DemandCreate(Type aggregate)
+    {
+        if (CreateRoles.TryGetValue(aggregate, out var roles) && !Admits(roles))
+        {
+            throw Forbidden(aggregate, "Create", roles);
+        }
+    }
+
     private static void Demand<TAggregate>(string operation, string? roles)
     {
-        if (Admits(roles))
+        if (!Admits(roles))
         {
-            return;
+            throw Forbidden(typeof(TAggregate), operation, roles);
         }
+    }
 
+    private static ForbiddenException Forbidden(Type aggregate, string operation, string? roles)
+    {
         var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
-        throw new ForbiddenException(
-            $"{typeof(TAggregate).Name}.{operation} needs one of the roles '{roles}', which " +
+        return new ForbiddenException(
+            $"{aggregate.Name}.{operation} needs one of the roles '{roles}', which " +
             (signedIn ? "the signed-in user does not hold." : "nobody signed in holds."),
             signedIn);
     }

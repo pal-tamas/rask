@@ -42,7 +42,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
 
         await Db.Transaction(async () =>
         {
-            var id = await HayLoad.Deliver("North", 12, Token);
+            var id = (await HayLoad.Deliver("North", 12, Token)).Id;
             seen = (await HayLoad.Count(Token), await database.Context.Set<HayLoad>().CountAsync(l => l.Id == id, Token));
         }, cancellationToken: Token);
 
@@ -106,7 +106,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
 
         var id = await Db.Transaction(async () =>
         {
-            var load = await HayLoad.Deliver("North", 2, Token);
+            var load = (await HayLoad.Deliver("North", 2, Token)).Id;
             database.Context.AddRange(HayBale.Of(load, "n-1"), HayBale.Of(load, "n-2"));
             await database.Context.SaveChangesAsync(Token);
             return load;
@@ -121,7 +121,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     public async Task DeleteWhere_then_rows_saved_on_the_apps_context_commit_together_under_serializable()
     {
         await using var database = await StartAsync();
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1", "old-2");
         using var recorded = Db.Record();
 
@@ -140,7 +140,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     public async Task DeleteWhere_then_rows_saved_on_the_apps_context_roll_back_together_when_the_body_throws()
     {
         await using var database = await StartAsync();
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1", "old-2");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
@@ -159,7 +159,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     public async Task UpdateWhere_inside_a_transaction_bumps_the_version_and_rolls_back_with_it()
     {
         await using var database = await StartAsync();
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1");
         var versionInside = -1;
 
@@ -179,7 +179,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     public async Task The_notices_of_entries_and_set_writes_inside_a_transaction_wait_for_its_commit()
     {
         await using var database = await StartAsync();
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1");
         _saved.Clear();
         var heardInside = -1;
@@ -199,7 +199,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     public async Task The_notices_of_entries_and_set_writes_inside_a_transaction_never_go_out_on_a_rollback()
     {
         await using var database = await StartAsync();
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         await BalesAsync(database, load, "old-1");
         _saved.Clear();
 
@@ -219,7 +219,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         await using var database = await StartAsync();
         using var recorded = Db.Record();
 
-        var load = await HayLoad.Deliver("North", 2, Token);
+        var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         var heardAfterEntry = _saved.Count;
         await BalesAsync(database, load, "old-1");
         await HayBale.DeleteWhere(b => b.Load == load, Token);

@@ -133,6 +133,8 @@ internal static class AggregateSave
         // saved, so there is no row to look for.
         if (!entry.IsKeySet || StoredAggregates.IsNew(context, aggregate))
         {
+            // A new aggregate is a Create, whoever built it: Supply.New(…) then Save() asks Create's roles too.
+            GeneratedOperations.DemandCreate(typeof(TEntity));
             context.Add(aggregate);
             return;
         }

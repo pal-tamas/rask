@@ -32,7 +32,7 @@ public sealed class DeleteHookTests : IDisposable
     public async Task The_generated_delete_publishes_what_OnDelete_raises()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
-        var id = await Hauler.Fitted("A-17", cancellationToken: Token);
+        var id = (await Hauler.Fitted("A-17", cancellationToken: Token)).Id;
         using var events = Events.Fake();
 
         await Hauler.Delete(id, cancellationToken: Token);
@@ -46,7 +46,7 @@ public sealed class DeleteHookTests : IDisposable
     public async Task A_hand_removal_and_save_raises_it_once()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
-        var id = await Hauler.Fitted("A-17", cancellationToken: Token);
+        var id = (await Hauler.Fitted("A-17", cancellationToken: Token)).Id;
         using var events = Events.Fake();
 
         var tracked = await database.Context.Set<Hauler>().SingleAsync(h => h.Id == id, Token);
@@ -60,7 +60,7 @@ public sealed class DeleteHookTests : IDisposable
     public async Task A_delete_rolled_back_publishes_nothing()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
-        var id = await Hauler.Fitted("A-17", cancellationToken: Token);
+        var id = (await Hauler.Fitted("A-17", cancellationToken: Token)).Id;
         using var events = Events.Fake();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>

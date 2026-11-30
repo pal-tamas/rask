@@ -247,7 +247,7 @@ public sealed partial class OperationGenerator
     }
 
     private static string EntryResult(OperatedAggregate aggregate, Operation operation) =>
-        operation.Factory ? TaskFqn + "<" + aggregate.IdType + ">" : TaskFqn;
+        operation.Factory ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
 
     // Whether the form takes its entry as `{Operation}Entry`, a delegate it declares: one past a Func's sixteen, or one
     // whose signature another operation shares, told apart by the mark its hidden overload takes first.

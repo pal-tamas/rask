@@ -23,7 +23,7 @@ public sealed class DryRunStoreTests : IDisposable
         await using var database = await Start();
         using var acme = Tenant.Use(Acme);
         await Slipway.Open("North", Token);
-        var south = await Slipway.Open("South", Token);
+        var south = (await Slipway.Open("South", Token)).Id;
 
         var failures = await Slipway.DryRunRename(south, 0, "North", Token);
 
@@ -43,7 +43,7 @@ public sealed class DryRunStoreTests : IDisposable
         }
 
         using var acme = Tenant.Use(Acme);
-        var south = await Slipway.Open("South", Token);
+        var south = (await Slipway.Open("South", Token)).Id;
 
         var failures = await Slipway.DryRunRename(south, 0, "North", Token);
 
@@ -55,7 +55,7 @@ public sealed class DryRunStoreTests : IDisposable
     {
         await using var database = await Start();
         using var acme = Tenant.Use(Acme);
-        var south = await Slipway.Open("South", Token);
+        var south = (await Slipway.Open("South", Token)).Id;
         var company = RefCompany.Named("acme");
         await company.Save(cancellationToken: Token);
 
@@ -77,7 +77,7 @@ public sealed class DryRunStoreTests : IDisposable
         }
 
         using var acme = Tenant.Use(Acme);
-        var south = await Slipway.Open("South", Token);
+        var south = (await Slipway.Open("South", Token)).Id;
 
         var failures = await Slipway.DryRunLetTo(south, 0, theirs, Token);
 
@@ -91,7 +91,7 @@ public sealed class DryRunStoreTests : IDisposable
     {
         await using var database = await Start();
         using var acme = Tenant.Use(Acme);
-        var slipway = await Slipway.Open("North", Token);
+        var slipway = (await Slipway.Open("North", Token)).Id;
         await Hawser.At(slipway).Save(cancellationToken: Token);
 
         var failures = await Slipway.DryRunDelete(slipway, 0, Token);
@@ -105,7 +105,7 @@ public sealed class DryRunStoreTests : IDisposable
     {
         await using var database = await Start();
         using var acme = Tenant.Use(Acme);
-        var slipway = await Slipway.Open("North", Token);
+        var slipway = (await Slipway.Open("North", Token)).Id;
 
         var failures = await Slipway.DryRunDelete(slipway, 0, Token);
 

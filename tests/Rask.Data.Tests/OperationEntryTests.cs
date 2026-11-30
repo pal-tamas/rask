@@ -158,16 +158,17 @@ public sealed class OperationEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_factorys_entry_builds_saves_and_hands_back_the_id()
+    public async Task A_factorys_entry_builds_saves_and_hands_back_the_saved_aggregate()
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
 
-        var id = await Expedition.Plan("North", 2, Token);
+        var planned = await Expedition.Plan("North", 2, Token);
 
-        var stored = await database.Load<Expedition>(id, Token);
+        var stored = await database.Load<Expedition>(planned.Id, Token);
         Assert.Equal("North", stored!.Title);
         Assert.True(Expedition.MayPlan);
+        Assert.Equal(0, planned.Version);
     }
 
     [Fact]
