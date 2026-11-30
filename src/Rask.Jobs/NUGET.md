@@ -13,7 +13,11 @@ app's own database, with no broker or Redis.
   runs are tracked in the DB, so a restart never double-runs them. Read the schedule back from
   `JobsOptions.RecurringJobs`.
 - **Pruning** declared on the aggregate: `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)` in its `Configure`
-  deletes the matching rows on that schedule, in batches, across every tenant.
+  deletes the matching rows on that schedule (daily at 03:00 without one), in batches, across every tenant.
+  `b.Prune((f, keep) => f.DoneAt < Clock.Now - keep, keep: 30.Days)` reads how long rows are kept, and every prune is
+  configured by its aggregate's name — `o.Prune["QueuedFile"].Keep = 60.Days`, or `Rask:Jobs:Prune:QueuedFile:Keep`,
+  `…:At`, `…:Every`, `…:Off`. Rask's own tables (jobs that ran, published outbox messages, sent mail, ended sessions,
+  expired cache entries) are pruned the same way.
 - **Metrics** on the `Rask.Jobs` meter: processed / failed / **dead-lettered** counters, a duration
   histogram, and pending / dead-letter gauges. `rask.jobs.deadletters` is the one to alert on.
 - A **source generator** registers every `IJob` type for reflection-free rehydration on the run path.

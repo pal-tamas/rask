@@ -114,8 +114,12 @@ app.Configure(c => c.Outbox.Configure(o => o.PollInterval = 1.Second));
     "Outbox": {
       "PollInterval": "00:00:05",        // the safety-net poll; a save wakes the processor at once
       "BatchSize": 100,
-      "MaxAttempts": 10,
-      "Retention": "7.00:00:00"   // "00:00:00" keeps published messages forever
+      "MaxAttempts": 10
+    },
+    "Jobs": {
+      "Prune": {
+        "OutboxMessage": { "Keep": "7.00:00:00" }   // "Off": true keeps published messages forever
+      }
     }
   }
 }
@@ -183,9 +187,9 @@ partner has already seen is ever handed out again. See [docs/data.md](data.md#ra
 - **`OutboxProcessor<TContext>`**: a hosted `BackgroundService` woken by every save that wrote rows. It also polls
   every `PollInterval`, as the safety net for rows another instance wrote, for a backlog, and after a restart. It
   runs each row's handler and stamps `ProcessedAt`, or records the error and attempt count, retrying up to
-  `MaxAttempts`. Published messages older than `Retention` are purged hourly, in pages, so the table doesn't
-  grow for the life of the app. **Dead letters are never purged**, because they have no `ProcessedAt` for the
-  retention predicate to match. A failing handler never crashes the app, and neither does a failing poll: a
+  `MaxAttempts`. Published messages are kept a week, then pruned by `OutboxMessage`'s own `b.Prune(…)` (`Prune:OutboxMessage`,
+  daily at 03:00, 1000 to a statement), so the table doesn't grow for the life of the app. **Dead letters are never
+  pruned**, because they have no `ProcessedAt` for the predicate to match. A failing handler never crashes the app, and neither does a failing poll: a
   transient database error is logged and retried on the next one. Each message's outcome is saved on its own, so a
   row edited or deleted underneath the drain costs that one row, rather than re-running everything the batch had
   already delivered.

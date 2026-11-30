@@ -90,9 +90,11 @@ it with `builder.Services.AddSession()` and `AddRaskCache` provides the store.
 - **`Cache` / `ICache`** — the typed layer: `Remember`, `Set`, `Get`, `Forget`, serializing `T` with
   `System.Text.Json`. `Remember` runs the loader **once** on a miss, stores the result, and returns it; a
   concurrent second caller may also run the loader (the cache is not a lock), so keep loaders idempotent.
-- **`CachePurger<TContext>`** — a hosted `BackgroundService` that bulk-deletes rows past `ExpiresAt` on
-  `SweepInterval` (default 5 minutes). Reads already evict lazily; the sweep is the backstop for entries that
-  are simply never read again.
+- **`Prune:CacheEntry`** — `CacheEntry`'s own [`b.Prune(…)`](data-writes.md#pruning-old-rows), which Rask.Jobs
+  runs every 5 minutes: it deletes the rows past `ExpiresAt`, 1000 to a statement. Reads already evict lazily; the
+  prune is the backstop for entries that are simply never read again. `Rask:Jobs:Prune:CacheEntry:Every` moves it
+  (it replaced `CacheOptions.SweepInterval` and `CachePurger`); a hand-wired host prunes its cache only with
+  `AddRaskJobs<AppDbContext>()`.
 
 `CacheEntry` is a Rask.Data entity with a read face, so the table can be looked at like any other —
 `CacheEntry.OrderBy(e => e.Key)` — without a context of your own.
@@ -150,10 +152,10 @@ There is **no `Rask.Cache.Redis` package**, and there shouldn't be:
 [`Microsoft.Extensions.Caching.StackExchangeRedis`](https://www.nuget.org/packages/Microsoft.Extensions.Caching.StackExchangeRedis)
 is the standard .NET API for this and wrapping it would only add a layer to keep in step.
 
-Of `CacheOptions`, only `Json` applies to this overload. The other two — `SweepInterval` and
-`DefaultSlidingExpiration` — are implemented by the database-backed store, which it does not register. Expiry
+Of `CacheOptions`, only `Json` applies to this overload. The default expirations — `DefaultSlidingExpiration` and
+`DefaultLifetime` — are implemented by the database-backed store, which it does not register. Expiry
 is Redis's own business: configure it there, or say it per call with `.For(…)` and `.Sliding(…)`. Using the `<AppDbContext>` overload with a Redis store registered
-would still work, but it also registers the purge worker and so keeps needing the `CacheEntry` table and a
+would still work, but it keeps needing the `CacheEntry` table (and its prune) and a
 migration for it — which is exactly what this overload removes.
 
 ## Caching markup
