@@ -28,9 +28,10 @@ namespace Rask.Data;
 ///         every key the save sets to it at once: <c>WHERE Id IN (…)</c>. A key of several columns is asked row by row.
 ///     </para>
 ///     <para>
-///         The sentence is the relationship's <c>WhenMissing("…")</c>, else the referenced entity's, else the strings
-///         catalog's <c>ValidationNotFound</c> — the same for a row that is not there and one of another tenant's, so
-///         the answer never says another tenant has it. <see cref="Tenant.Across" /> is the deliberate way round.
+///         The sentence is the relationship's <c>WhenMissing("…")</c>, else the referenced entity's, else "No such company."
+///         (<see cref="MissingSentence" />) — the same for a row that is not there and one of another tenant's, and the
+///         same the foreign key's refusal is told in (<see cref="MissingReference" />), so the answer never says another
+///         tenant has it. <see cref="Tenant.Across" /> is the deliberate way round.
 ///     </para>
 ///     <para>
 ///         A row of NO tenant — <c>TenantId</c> NULL: an administrator's account, which belongs to no customer — is
@@ -54,6 +55,10 @@ internal static class ReferencedTenantCheck
     // The references each entity type's save checks, read once off the model.
     private static readonly ConditionalWeakTable<IEntityType, IForeignKey[]> Checked = [];
 
+    // Every reference each entity type's dry run checks, read once off the model: with a tenant to read in, and without.
+    private static readonly ConditionalWeakTable<IEntityType, IForeignKey[]> Every = [];
+    private static readonly ConditionalWeakTable<IEntityType, IForeignKey[]> EveryUnpartitioned = [];
+
     // Whether a model has any reference to check: a save of one that has none asks nothing.
     private static readonly ConditionalWeakTable<IModel, StrongBox<bool>> Models = [];
 
@@ -71,15 +76,28 @@ internal static class ReferencedTenantCheck
     ///     What the save of what <paramref name="context" /> tracks would be refused for: a failure under each reference
     ///     it sets that names no row the tenant in flight reads, empty when none does. What a dry run asks, too.
     /// </summary>
-    internal static async Task<List<FieldFailure>> FailuresAsync(DbContext context, CancellationToken cancellationToken)
+    internal static Task<List<FieldFailure>> FailuresAsync(DbContext context, CancellationToken cancellationToken)
     {
-        if (Tenant.IsAcrossTenants || Tenant.IsUnresolved ||
+        if (!TenantReads ||
             !Models.GetValue(context.Model, static m => new(m.GetEntityTypes().Any(t => KeysOf(t).Length > 0))).Value)
         {
-            return [];
+            return Task.FromResult(new List<FieldFailure>());
         }
 
-        var asked = Asked(context);
+        return FailuresAsync(context, KeysOf, cancellationToken);
+    }
+
+    /// <summary>
+    ///     What a dry run of the save asks: every reference it sets that names no row — the tenant's tables through the
+    ///     tenant's filter, every other table as its foreign key would at the save, which a dry run never reaches.
+    /// </summary>
+    internal static Task<List<FieldFailure>> EveryFailureAsync(DbContext context, CancellationToken cancellationToken) =>
+        FailuresAsync(context, ReferencesOf, cancellationToken);
+
+    private static async Task<List<FieldFailure>> FailuresAsync(
+        DbContext context, Func<IEntityType, IForeignKey[]> keysOf, CancellationToken cancellationToken)
+    {
+        var asked = Asked(context, keysOf);
         var failures = new List<FieldFailure>();
         var said = new HashSet<string>(StringComparer.Ordinal);
 
@@ -106,11 +124,12 @@ internal static class ReferencedTenantCheck
     ///     a form over the dependent asks of one reference as its field is left. False with no tenant to ask in.
     /// </summary>
     internal static async Task<bool> MissesAsync(DbContext context, IForeignKey key, object?[] values, CancellationToken cancellationToken) =>
-        !Tenant.IsAcrossTenants && !Tenant.IsUnresolved &&
+        (TenantReads || !TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType)) &&
         (await MissingAsync(context, key.PrincipalKey, [values], cancellationToken).ConfigureAwait(false)).Count > 0;
 
     // Every reference the save sets, by the key of the table it points at; a row added beside it is left out.
-    private static Dictionary<IKey, List<(EntityEntry Entry, IForeignKey Key, object?[] Values)>> Asked(DbContext context)
+    private static Dictionary<IKey, List<(EntityEntry Entry, IForeignKey Key, object?[] Values)>> Asked(
+        DbContext context, Func<IEntityType, IForeignKey[]> keysOf)
     {
         var asked = new Dictionary<IKey, List<(EntityEntry, IForeignKey, object?[])>>();
 
@@ -121,10 +140,11 @@ internal static class ReferencedTenantCheck
                 continue;
             }
 
-            foreach (var key in KeysOf(entry.Metadata))
+            foreach (var key in keysOf(entry.Metadata))
             {
                 if (SetBy(entry, key) is not { } values ||
-                    TrackedPrincipals.Find(context, key, values) is { State: EntityState.Added })
+                    TrackedPrincipals.Find(context, key, values) is { State: EntityState.Added } ||
+                    GivenIds.WasFound(key.PrincipalEntityType, values))
                 {
                     continue;
                 }
@@ -152,9 +172,29 @@ internal static class ReferencedTenantCheck
                     TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType) &&
                     !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)))]);
 
+    // Whether the work in flight reads one tenant's rows: what a reference to a tenant's table is asked through.
+    private static bool TenantReads => !Tenant.IsAcrossTenants && !Tenant.IsUnresolved;
+
+    /// <summary>
+    ///     Every reference a row holds to another table — not the one holding a child to its parent, not an owned part,
+    ///     not the tenant's own column — and, with no tenant to read in, only those to a table no tenant partitions.
+    /// </summary>
+    internal static IForeignKey[] ReferencesOf(IEntityType entityType) =>
+        TenantReads
+            ? Every.GetValue(entityType, static type => [.. ReferencesHeldBy(type)])
+            : EveryUnpartitioned.GetValue(entityType, static type =>
+                [.. ReferencesHeldBy(type).Where(static key => !TenantParents.IsPartitioned(key.PrincipalEntityType.ClrType))]);
+
+    private static IEnumerable<IForeignKey> ReferencesHeldBy(IEntityType type) =>
+        type.GetForeignKeys().Where(key =>
+            !key.IsOwnership &&
+            !key.PrincipalEntityType.IsOwned() &&
+            !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)) &&
+            !key.Properties.Any(static p => string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal)));
+
     // The key's values the save writes, when it sets them: every one of an added row's, a changed row's only when one
     // of them changed. Null for a reference left as it was, or one with a NULL part.
-    private static object?[]? SetBy(EntityEntry entry, IForeignKey key)
+    internal static object?[]? SetBy(EntityEntry entry, IForeignKey key)
     {
         var values = new object?[key.Properties.Count];
         var changed = entry.State == EntityState.Added;
@@ -176,7 +216,7 @@ internal static class ReferencedTenantCheck
     }
 
     // The value tuples of `values` no row of the principal table answers to, as Joined spells them.
-    private static async Task<HashSet<string>> MissingAsync(
+    internal static async Task<HashSet<string>> MissingAsync(
         DbContext context, IKey principalKey, List<object?[]> values, CancellationToken cancellationToken)
     {
         var distinct = values.DistinctBy(Joined, StringComparer.Ordinal).ToList();
@@ -261,7 +301,7 @@ internal static class ReferencedTenantCheck
     }
 
     // The form's fields for the reference: its properties, under the row's place on its aggregate's form.
-    private static List<string> FieldsOf(DbContext context, EntityEntry entry, IForeignKey key)
+    internal static List<string> FieldsOf(DbContext context, EntityEntry entry, IForeignKey key)
     {
         var row = RowPath.Of(context, entry);
         return [.. key.Properties.Select(p => row + BelongsToRelationships.FieldOf(p))];
@@ -270,7 +310,11 @@ internal static class ReferencedTenantCheck
     internal static string SentenceOf(IForeignKey key) =>
         key.FindAnnotation(RelationshipAnnotation)?.Value as string
         ?? key.PrincipalEntityType.FindAnnotation(EntityAnnotation)?.Value as string
-        ?? HeldRowReference.Sentence();
+        ?? MissingSentence.Of(key);
 
-    private static string Joined(object?[] values) => string.Join('\u001f', values);
+    /// <summary>What an id of <paramref name="principal" /> that names no row says: its <c>WhenMissing("…")</c>, else "No such …".</summary>
+    internal static string SentenceOf(IReadOnlyEntityType principal) =>
+        principal.FindAnnotation(EntityAnnotation)?.Value as string ?? MissingSentence.Of(principal.ClrType);
+
+    internal static string Joined(object?[] values) => string.Join('\u001f', values);
 }

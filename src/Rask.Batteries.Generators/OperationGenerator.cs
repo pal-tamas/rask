@@ -307,7 +307,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     private static OperationParameter Parameter(IParameterSymbol parameter, INamedTypeSymbol aggregate) =>
-        new(parameter.Type.ToDisplayString(TypeFormat), Identifier(parameter.Name), DefaultOf(parameter), FieldOf(parameter, aggregate));
+        new(parameter.Type.ToDisplayString(TypeFormat), Identifier(parameter.Name), DefaultOf(parameter), FieldOf(parameter, aggregate), GivenOf(parameter));
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -737,13 +737,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RolesLiteral(operation));
-        if (operation.ManyAggregates is not null || operation.ForUpdate is not null)
-        {
-            s.Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
-        }
-
+        var longRun = AppendRunOptions(s, aggregate, operation);
         s.Append(", id!, ").Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
-            .AppendLine(", cancellationToken);");
+            .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 
@@ -768,13 +764,23 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RolesLiteral(operation));
-        if (operation.ManyAggregates is not null || operation.ForUpdate is not null)
+        var longRun = AppendRunOptions(s, aggregate, operation);
+        s.Append(", id!, null, ").Append(Self).Append(" => ").Append(call)
+            .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
+        s.AppendLine();
+    }
+
+    // `, manyAggregates, forUpdate`: the long Run overload, for an operation that says either — or is handed ids, which only it takes.
+    // True when it wrote them, so the ids (or null) follow the method.
+    private static bool AppendRunOptions(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        if (operation.ManyAggregates is null && operation.ForUpdate is null && GivenIdsOf(operation) is null)
         {
-            s.Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
+            return false;
         }
 
-        s.Append(", id!, null, ").Append(Self).Append(" => ").Append(call).AppendLine(", cancellationToken);");
-        s.AppendLine();
+        s.Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates)).Append(", ").Append(LockLambda(aggregate, operation.ForUpdate));
+        return true;
     }
 
     // The private factory called through its accessor: `SupplyOperations.__Create0(null, a, b)`.
@@ -798,7 +804,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName)
             .Append(">(\"").Append(operation.Name).Append("\", ").Append(RolesLiteral(operation))
             .Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates))
-            .Append(", () => ").Append(call).AppendLine(", cancellationToken);");
+            .Append(", () => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 
@@ -830,7 +836,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call).AppendLine(", cancellationToken);");
+            .Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 
@@ -848,7 +855,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName)
-            .Append(">(() => ").Append(call).AppendLine(", cancellationToken);");
+            .Append(">(() => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 
@@ -937,7 +944,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);
 
-    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field);
+    /// <summary>One parameter of an operation: <paramref name="Given" /> is what it adds to the entry's GivenIds, or null.</summary>
+    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null);
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 

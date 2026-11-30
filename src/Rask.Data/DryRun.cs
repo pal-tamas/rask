@@ -21,8 +21,9 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         What only the store would refuse is asked as queries, never as a write: each declared unique rule
-///         (<c>IsUnique("…")</c>) a changed or new row touches, one query per rule; each reference the save sets to another
-///         tenant-scoped table (<see cref="ReferencedTenantCheck" />), one query per table; and, for a delete, each
+///         (<c>IsUnique("…")</c>) a changed or new row touches, one query per rule; each reference the save sets — to a tenant's
+///         table through its filter, to any other as its foreign key would refuse it at the save (<see cref="ReferencedTenantCheck" />),
+///         one query per table; and, for a delete, each
 ///         relationship with a sentence that a row still holds onto it (<see cref="ReferencedDeleteCheck" />). A column the
 ///         operation leaves as it was asks nothing.
 ///     </para>
@@ -102,7 +103,7 @@ internal static class DryRun
     }
 
     // The save's store refusals: its declared unique and no-overlap rules (with the tenant in flight standing for the stamp a new row has
-    // not had yet) and its references to another tenant-scoped table.
+    // not had yet) and every reference it sets to a row that is not there.
     private static async Task<List<FieldFailure>> SaveRefusalsAsync(DbContext context, CancellationToken cancellationToken)
     {
         var failures = new List<FieldFailure>();
@@ -119,7 +120,7 @@ internal static class DryRun
                 context, ranges, AsWritten, row => RowPath.Of(context, row), cancellationToken).ConfigureAwait(false));
         }
 
-        failures.AddRange(await ReferencedTenantCheck.FailuresAsync(context, cancellationToken).ConfigureAwait(false));
+        failures.AddRange(await ReferencedTenantCheck.EveryFailureAsync(context, cancellationToken).ConfigureAwait(false));
         return failures;
     }
 

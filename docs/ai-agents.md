@@ -41,6 +41,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
 - **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Validate()`.
+- **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
+  the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
+  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
+  only for other words.
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).

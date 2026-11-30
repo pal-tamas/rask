@@ -1571,6 +1571,7 @@ Every rule has one home, and every write — an entry, a form, `Find → step �
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
 | What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` | by the save, and as queries by a dry run | under that field |
+| That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 
 ### An operation, run as one write
 
@@ -1627,6 +1628,12 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
+- **The ids it is handed are asked first.** A parameter that is another aggregate's [typed id](#strongly-typed-ids) —
+  `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the `TankId` of each row of a list — is asked before the step
+  runs: one query per aggregate they name, through its tenant's and soft delete's filters, and a failure under the
+  parameter for each that is not there (`Products[2]`, `Parts[1].Tank`), in the sentence a
+  [missing reference](data.md#what-a-missing-reference-says) says. A null is not asked, nor a child's own id. The save
+  does not ask again for an id found here, so an id the step writes into a reference costs that one query.
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
   `Validate()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it

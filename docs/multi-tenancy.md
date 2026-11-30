@@ -764,9 +764,10 @@ public void Change(int? companyId, …) => CompanyId = companyId;
 ```
 
 - **The sentence** is the relationship's `WhenMissing("…")`, else the referenced entity's — `b.WhenMissing("No such
-  company.")` in `Company`'s `Configure` answers for every reference to a company — else the strings catalog's
-  `ValidationNotFound` ("Something chosen here does not exist.", Hungarian in the kit). A row of another tenant's
-  and no row at all are told the same, so the answer never says that somebody else has it.
+  company.")` in `Company`'s `Configure` answers for every reference to a company — else "No such company.", named after
+  the referenced aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)). A row of another
+  tenant's and no row at all are told the same — here and by the foreign key of a reference to a table no tenant
+  partitions — so the answer never says that somebody else has it.
 - **Only what the save sets is asked**: every reference of an added row, a changed row's only when its value
   changed, never a NULL. A row added in the same save — the company and the vehicle saved together — is the
   tenant's by construction and asks nothing. A row written inside `Tenant.Across()` keeps a reference across

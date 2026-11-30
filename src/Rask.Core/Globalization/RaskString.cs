@@ -1025,4 +1025,10 @@ public enum RaskString
     ///     nothing is in force for every row.
     /// </summary>
     SelectAll,
+
+    /// <summary>
+    ///     What a reference says when the row it names is not there — "No such vehicle." — its <c>{0}</c> the referenced
+    ///     aggregate's name (Rask.Data).
+    /// </summary>
+    ValidationNoSuch,
 }

@@ -156,7 +156,7 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_childs_reference_is_refused_under_its_row_in_the_catalogs_words()
+    public async Task A_childs_reference_is_refused_under_its_row_named_after_the_aggregate()
     {
         await using var database = await Start();
         var acmeDepot = await Depot(Acme, "south");
@@ -170,7 +170,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
             var refused = await Assert.ThrowsAsync<RaskValidationException>(() => truck.Save(cancellationToken: Token));
 
-            Assert.Equal(["Something chosen here does not exist."], refused.Errors["Axles[1].ServicedAtId"]);
+            Assert.Equal(["No such ref depot."], refused.Errors["Axles[1].ServicedAtId"]);
             Assert.False(refused.Errors.ContainsKey("Axles[0].ServicedAtId"));
         }
     }

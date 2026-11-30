@@ -1257,10 +1257,40 @@ Which sentence, in this order:
   found; under any other name the entity's `WhenReferenced` answers.
 - **A soft delete is never refused.** An aggregate that says `ISoftDeletes` keeps its row, so
   the database is not asked and the rows that reference it stay as they are.
-- **The other side — a key that points at no row of the tenant in flight — is refused before the database is
-  asked**, for a row that says `IBelongsTo<Tenant>`: a field error under the key, in the relationship's `WhenMissing("…")`, else the
-  referenced entity's `b.WhenMissing("…")`, else the catalog's `ValidationNotFound`
+- **The other side — a key that points at no row — is told under the key**: see
+  [what a missing reference says](#what-a-missing-reference-says).
+
+### What a missing reference says
+
+**Every reference is checked by default**, with nothing to declare: a `BelongsTo<Vehicle>`, a typed-id foreign key, a
+relationship `Configure` maps with `HasOne(…).HasForeignKey(…)`. A save that sets one to a row that is not there is
+refused by the database's own foreign key, and Rask turns that refusal into a field error **under the reference** — no
+query is asked before the save, so a save whose rows are all there costs nothing more:
+
+```csharp
+var fueling = Fueling.New(vehicleId, litres);   // a vehicle somebody deleted a moment ago
+await fueling.Save();                           // RaskValidationException: Vehicle → "No such vehicle."
+```
+
+- **The sentence is the referenced aggregate's name**: "No such vehicle." — "Nincs ilyen jármű." in Hungarian, the
+  strings catalog's `ValidationNoSuch` ([localization](localization.md#every-key)). The name is the aggregate's
+  `[DisplayName("Jármű")]`, else the reference's own `[Display(Name = "…")]` — the label the reader picked the row
+  under — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read mid-sentence.
+- **Words of your own** override it: `b.Reference(f => f.Vehicle).WhenMissing("That vehicle was retired.")` for one
+  reference, `b.WhenMissing("…")` in the referenced aggregate's `Configure` for every reference to it.
+- **Under the member**: `Vehicle` for a reference, `CompanyId` for a hand-written id, `Axles[1].DepotId` for a child's.
+  Every reference that misses is told at once. PostgreSQL and SQL Server name the constraint that refused; SQLite names
+  none, and a save that set several keys is answered by asking the database which of them point nowhere — one
+  statement, after the refusal, never before.
+- **A row of another tenant is missing too**, and told in the same words, so the answer never says that somebody else
+  has it. The foreign key cannot see tenants, so a reference a tenant's row sets to a tenant's table is the one thing
+  asked before the save — one query per referenced table
   ([multi-tenancy.md](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
+- **An id an operation is handed** that no column holds — a list of products applied through an event — has no foreign
+  key to refuse it, so the [entry asks it](domain.md#an-operation-run-as-one-write) before the step: one query per
+  aggregate, a failure under the parameter (`Products[2]`). The save does not ask again for an id found there.
+- **A dry run asks the same** — a form over the aggregate or the operation — as queries, since it never writes: one per
+  referenced table, through its filters, so a soft-deleted row is not there to pick either.
 
 ### How long between two dates, in a query
 
