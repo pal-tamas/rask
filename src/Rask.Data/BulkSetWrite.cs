@@ -169,7 +169,7 @@ internal static class BulkSetWrite
     }
 
     // The type and what it holds: its children, and theirs, as a cascade reaches them.
-    private static IEnumerable<IEntityType> Held(IEntityType type, int depth)
+    internal static IEnumerable<IEntityType> Held(IEntityType type, int depth)
     {
         yield return type;
         if (depth >= 4)

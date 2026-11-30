@@ -94,6 +94,51 @@ takes each through `FindOrCreate` and the aggregate's operation instead. A facto
 does not write. `Collect` commits a batch at a time, so inside a `Db.Transaction` it is refused; `Stop` there makes
 the import part of that transaction.
 
+## Pruning old rows
+
+A table that only grows — sign-in sessions, processed files, a queue's done rows — is cleared by a **prune**: declared
+in the aggregate's own `Configure`, run by [Rask.Jobs](jobs.md#pruning-old-rows) on a schedule, as Laravel's `Prunable`
+is.
+
+```csharp
+public sealed class LoginSession : Aggregate<Guid>
+{
+    public static void Configure(EntityTypeBuilder<LoginSession> b) =>
+        b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0);
+}
+
+public sealed class QueuedFile : Aggregate<int>, IBelongsTo<Company>
+{
+    public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
+        b.Prune(f => f.Done && f.DoneAt < Clock.Now - 30.Days, batchSize: 500).Every(1.Hour);
+}
+```
+
+- **The schedule is a recurring job's**: `.Every(1.Hour)`, `.Daily.At(3, 0)`, `.Weekly.On(…).At(…)`,
+  `.Monthly.On(1).At(6, 0)`, `.RunOnFirstStart()`, `.Named("…")` — read in the app's `Clock.Zone`. It runs as
+  `Prune:{Aggregate}`, and the operator console lists it with the other recurring jobs. A prune with no schedule step
+  fails the boot.
+- **The predicate is read at every run**, not when the model is built: `Clock.Now` in it is the time of the run, and
+  `Clock.Fake(…)` in a test moves the cutoff.
+- **It deletes in batches** of `batchSize` (1000), the first rows by key, each one `DELETE` statement in a transaction of
+  its own, until a batch comes back short — so a first run over a million old rows never holds one transaction over
+  them all. Each batch is the [set write](#writes-over-many-rows)'s statement: the pages showing the rows hear of it after
+  the commit, and a row another still refers to fails the run, as it fails `DeleteWhere`. Narrow the predicate, or let
+  the reference cascade.
+- **It is infrastructure, so it runs across every tenant**: one declaration clears every tenant's expired rows, inside
+  `Tenant.Across()`. A rule for one tenant only belongs in the predicate.
+- **It deletes for good.** On an [`ISoftDeletes`](domain.md) aggregate the soft-delete filter is lifted and the rows are
+  removed, not stamped — the predicate sees the stamped rows beside the live ones, so
+  `b.Prune(d => d.DeletedAt < Clock.Now - 90.Days)` clears only what was retired long enough ago, and
+  `b.Prune(d => d.SavedAt < cutoff)` would remove live rows too.
+- **What one statement cannot keep, the boot refuses**: an aggregate — or a child a cascade deletes — that declares
+  `ValidateDelete()`, `OnDelete()` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
+  to loading each row through `X.Delete(id)`: a rule that may refuse a row makes the delete a decision of the domain's,
+  which a [job](jobs.md) of your own that calls `X.Delete(id)` words better, and a prune that loaded every row would
+  cost what its one line does not read as.
+- **It needs the job queue.** A prune in an app without `AddRaskJobs<TContext>()` (a `RaskApp` has it while its Jobs
+  battery is on) fails the boot, naming the call.
+
 ## Bulk insert
 
 EF Core answers the bulk *update* and *delete* shapes with `ExecuteUpdate`/`ExecuteDelete`, but [its own

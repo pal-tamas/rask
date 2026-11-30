@@ -153,6 +153,11 @@ public sealed class JobsOptions
         ArgumentNullException.ThrowIfNull(job);
         var adopted = new RecurringJob(job.Name, job.Factory, Recurring);
         adopted.RefuseADuplicateName(job.Name);
+        if (job.RunsOnFirstStart)
+        {
+            adopted.RunOnFirstStart();
+        }
+
         Recurring.Add(job.Schedule is { } schedule ? adopted.With(schedule) : adopted);
     }
 

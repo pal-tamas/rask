@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`b.Prune(x => …)` — an aggregate's old rows deleted on a schedule, declared in its own `Configure`** (Laravel's
+  `Prunable`): `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)`, `b.Prune(f => f.Done && f.DoneAt < Clock.Now -
+  30.Days, batchSize: 500).Every(1.Hour)`. Rask.Jobs puts each on the recurring schedule at boot as `Prune:{Aggregate}`
+  (every `RecurringJob` step, `Clock.Zone`, listed on the dashboard), and each run deletes the matching rows through the
+  set write's `DELETE` — `batchSize` (1000) rows by key per statement and transaction, until a batch comes back short,
+  the data-changed notices after each commit — re-reading `Clock.Now` in the predicate every run. A prune runs across
+  every tenant and deletes for good: an `ISoftDeletes` aggregate's rows are removed, its predicate seeing the stamped
+  ones too. The boot refuses a prune with no schedule, one of an aggregate (or a child a cascade deletes) declaring
+  `ValidateDelete()`, `OnDelete()` or `LockedBy`, and one in an app without `AddRaskJobs<TContext>()`. The declaration
+  reaches the built model as a runtime annotation, never a migration's snapshot. `JobsOptions.Adopt` now keeps a
+  schedule's `RunOnFirstStart()`, which a battery-declared `c.Jobs.Run<T>()…RunOnFirstStart()` lost.
 - **RASK197: a unique index on a tenant's aggregate that leaves the tenant out.** On an aggregate that says
   `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), a unique `HasIndex(…)` (`IsUnique()`, `IsUnique(true)`,
   `IsUnique("…")`), a `HasAlternateKey(…)` or a `NoOverlap(…)` rule whose columns leave out `TenantId` (or the key the

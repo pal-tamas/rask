@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Rask.Batteries;
 using Rask.Cqrs;
+using Rask.Data;
 using Rask.Hosting.Shared;
 
 namespace Rask.Background;
@@ -56,6 +57,12 @@ public static class RaskJobsServiceCollectionExtensions
         // to, because a freshly scaffolded app boots before its first migration has run — so it is the
         // wrong place to notice. See BatteryModelCheck: this reads the MODEL, never the database.
         services.AddHostedService<JobsModelCheck<TContext>>();
+
+        // An aggregate's b.Prune(…): a recurring job of its own, put on the schedule before the processor's first poll —
+        // and the mark that tells Rask.Data's boot check something here runs it.
+        PruneJob.Install();
+        services.TryAddSingleton<PruneRunner>();
+        services.AddHostedService<PruneSchedules<TContext>>();
 
         // The poll is Rask's bookkeeping, not the application's query log, so it runs on a context
         // whose SQL logs at Debug — see HousekeepingContextFactory. Deduplicates on repeat, as
