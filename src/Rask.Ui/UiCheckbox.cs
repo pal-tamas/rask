@@ -165,7 +165,7 @@ public sealed partial class UiCheckbox : Component, IUiFormControl, IDeferredBin
         return (value is true, Indeterminate == true || unanswered);
     }
 
-    // RaskMarkup.Label, qualified: this type's Label property hides the chain entry of the same name.
+    // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
     private HTMLLabelElement Mark(string look, string marker, UiWithField field, bool on, bool mixed)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -195,7 +195,7 @@ public sealed partial class UiCheckbox : Component, IUiFormControl, IDeferredBin
             marks["data-invalid"] = "";
         }
 
-        return RaskMarkup.Label.Class(look, Class).Attributes(marks);
+        return Markup.Label.Class(look, Class).Attributes(marks);
     }
 
     private Component Native(UiWithField field, bool on, bool mixed)

@@ -57,6 +57,17 @@ public class ChainPropertySelectionTests
         Assert.False(HasSetter(Setters("    public string? Name { get; private set; }"), "Name"));
 
     [Fact]
+    public void An_internal_setter_is_an_internal_step_that_is_still_reset()
+    {
+        var setters = Setters("    public string? Name { get; internal set; }");
+
+        // No public step — the assembly's own hand-written steps call this one — but the prop keeps its reset.
+        Assert.Contains("internal static global::Demo.Widget Name(this global::Demo.Widget", setters, StringComparison.Ordinal);
+        Assert.DoesNotContain("public static global::Demo.Widget Name(", setters, StringComparison.Ordinal);
+        Assert.Contains("__c.Name = null", setters, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_static_property_is_not_a_step() =>
         Assert.False(HasSetter(Setters("    public static string? Name { get; set; }"), "Name"));
 

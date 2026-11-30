@@ -331,6 +331,32 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
+  `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
+  and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an
+  `internal` setter is now an internal chain step of its own assembly: it keeps the reset when a render stops naming it
+  and the `Key` copy, so a gate that drops its role on the next render lets any signed-in user through again instead of
+  keeping the old one. **Migration:** `.Roles(["a", "b"])` → `.Roles("a", "b")`.
+- **BREAKING — `Ui.Calendar…Multiple(bool)` is gone.** The mode is said once: the opening step
+  (`Ui.Calendar.Multiple.Bind(…)`) or `Mode(Ui.CalendarMode.Multiple)` — and, like `.Range` and `.Single`, the bare
+  `.Multiple` mode step now reaches an opened calendar too. Nothing drawn changes. **Migration:** `.Multiple()` /
+  `.Multiple(true)` → `.Mode(Ui.CalendarMode.Multiple)` (or `.Multiple`).
+- **BREAKING — `ISqlite.CreateOpen()` is gone.** Nothing called it; `await sqlite.CreateOpenAsync(ct)` is the one way to
+  get an open connection with the pragmas applied, and `Create()` still hands back a closed one.
+- **BREAKING: `IBackgroundSync` removed, and Rask.Web no longer generates WebGL, WebGPU or WebXR.** Rask.Wasm's
+  `IBackgroundSync`, `BackgroundSync`, `BackgroundSyncEvent`, `BackgroundSyncInterop` and the now-empty
+  `RaskWasmBrowserApis.AddWasmBrowserApis` are gone, with the default `rask-sw.js`'s `sync`/`periodicsync`
+  forwarding: a sync is MDN's own `SyncManager` from Rask.Web (`await using var w = await Navigator.ServiceWorker.Ready;
+  await w.Sync.Register("flush-drafts")`), and the `sync` event is handled by the app's own service worker, where it
+  fires (no .NET runs there, so the wrapper could only ever reach an open tab). The browser-API generator leaves out
+  the WebGL (1, 2 and its `OES_`/`EXT_`/`WEBGL_` extension objects), WebGPU (`GPU*`, `Navigator.Gpu`) and WebXR
+  (`XR*`, `Navigator.Xr`) families — about 2,800 public members a frame-by-frame renderer cannot use one round trip
+  per call; draw in the component's scoped TypeScript against the canvas instead. The list is
+  `src/Rask.Dom.Tasks/WebSurface.cs`: deleting a family's line generates it again. The `/docs/guides/background-sync/`
+  page now answers with the PWA guide's [Background sync](docs/pwa.md#background-sync). **Migration:** inject nothing;
+  `sync.RequestSync(tag)` → `worker.Sync.Register(tag)`, `RequestPeriodicSync(tag, 12.Hours)` →
+  `worker.PeriodicSync.Register(tag, new() { MinInterval = (long)12.Hours.TotalMilliseconds })`, `OnSync` → a
+  `sync` listener in your own service worker; drop `AddWasmBrowserApis(…)` from a hand-built container.
 - **BREAKING: `BindingHelpers` is `Binding`, and the runtime's plumbing is internal.** The public binding API a
   hand-written form control uses is `Rask.Core.Forms.Binding`: `ResolveBindingContext`, `FormatValue`, `TryParseValue`,
   `SetCollectionMembership`, `NotifyAndValidateField`, `StringSetHandler`, `MultiSelectSetHandler<T>`,

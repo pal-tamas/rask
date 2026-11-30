@@ -25,9 +25,9 @@ public sealed partial class UiInput<T>
 
     // A <label> around the real input, which is out of sight: a click anywhere on it opens the picker, and
     // the input keeps the keyboard (Enter and Space open it too) — what Flux's div does with script.
-    // RaskMarkup.Label, qualified: this type's Label property hides the chain entry of the same name.
+    // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
     private Component FileShell(UiWithField field) =>
-        RaskMarkup.Label.Class(UiInputLook.File, Class).Data("ui-input-file", "")[
+        Markup.Label.Class(UiInputLook.File, Class).Data("ui-input-file", "")[
             Input
                 .Of<string>()
                 .Id(field.ControlId)

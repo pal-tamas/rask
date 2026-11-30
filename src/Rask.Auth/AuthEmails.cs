@@ -1,3 +1,5 @@
+using static Rask.Markup;
+
 namespace Rask.Auth;
 
 /// <summary>
@@ -12,9 +14,6 @@ namespace Rask.Auth;
 /// branding registers its own <c>IAuthEmailBodies</c>.
 /// </para>
 /// </remarks>
-// [RaskMarkup] because this is a static class and so cannot derive from RaskMarkup: the chain's entries
-// (P, Div, A…) are members of the enclosing type, and a plain static class has none — RASK043.
-[RaskMarkup]
 internal static partial class AuthEmails
 {
     /// <summary>"Confirm your address."</summary>

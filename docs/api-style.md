@@ -77,8 +77,8 @@ await Product.Create(model);
 `await` already says the call is asynchronous; `ForgetAsync` says it twice. A Rask method drops the suffix.
 The exceptions are the ones the compiler or the BCL impose — an override of `BackgroundService.ExecuteAsync`,
 an implementation of `IDistributedCache.GetAsync` — and a synchronous twin, which gets a *different word*,
-never a suffix. Two twins keep the suffix because they mirror ADO.NET's own `Open`/`OpenAsync` on the
-connection they hand back: `ISqlite.CreateOpen`/`CreateOpenAsync` and `SqlitePragmas.Apply`/`ApplyAsync`.
+never a suffix. One twin keeps the suffix because it mirrors ADO.NET's own `Open`/`OpenAsync` on the
+connection it is handed: `SqlitePragmas.Apply`/`ApplyAsync`.
 
 A cancellation token is still the **last** parameter and still defaulted, so a hosted service or a shutdown
 drain has somewhere to put its lifetime. But the call site that leaves it out is not uncancellable: it runs

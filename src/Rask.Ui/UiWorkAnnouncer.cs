@@ -3,6 +3,7 @@ using Rask.Background;
 using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Core.Messaging;
+using static Rask.Markup;
 
 namespace Rask;
 
@@ -15,7 +16,6 @@ namespace Rask;
 ///     Only an end it saw coming is said, and toasted: a page opened after a job ended shows it ended, and says nothing. A
 ///     colleague's shared batch is shown, never toasted.
 /// </remarks>
-[Rask.Core.RaskMarkup]
 internal sealed partial class UiWorkAnnouncer
 {
     private readonly HashSet<Guid> _running = [];
