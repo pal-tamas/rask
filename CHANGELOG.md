@@ -217,6 +217,10 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Rask.Storage may name Rask.Core types again.** The rule that kept it off Core (#1086) existed because Core once
+  shipped only inside the hosts that render components; Rask.Data has depended on the `Rask` package since the
+  value-object bases moved there, so every app with Storage already carries Core. The stored file's read face keeps its
+  `CreatedAt` as a `Timestamp` like every other entity's, and the instant-only `Stamps` helper is gone.
 - **BREAKING: time is always UTC — in storage AND in code.** A `Moment` holds one value, `.Utc` (a `DateTimeOffset` at
   offset 0, renamed from `.Instant`), which it is equal, ordered and subtracted by; the wall-clock `.Value` is gone from
   the public surface (the positional `DateTime Value` stays the declaration's parameter, now the UTC instant, readable
@@ -544,6 +548,14 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **The tutorial reads its value objects as themselves again.** Chapters 2, 3, 5, 6 and 7 still treated the read face
+  as primitives after it began keeping value objects whole, and their typed-in tests failed to compile
+  (`Assert.Equal("Anvil", stored.Name)`). They now compare `.Value` where a test or an API wants the bare value
+  (`stored.Name.Value`, `Mail.Message.To(order.Customer.Value)`, a picker's `p.Name.Value`), read `o.ShipTo.City`
+  instead of the flattened `o.ShipToCity`, and show a price, a stock level and a `Timestamp` through `Format` or as the
+  value object itself, on the wall clock of `Clock.Zone` rather than a `:g` the value object ignored. Chapter 9's order
+  names its account by the scaffold's `UserId` (what `Current.UserId` now is) instead of a hand-made `AccountId` over
+  a `Guid`.
 - **Adopting one existing table under a Rask context, with no new API**: `b.ToTable("Fueling")` in its `Configure`, and
   `c.ColumnNames(n => n.Table == "Fueling" ? n.AsDeclared : n.SnakeCase)` with
   `c.ConstraintNames(n => n.Table == "Fueling" ? null : n.Prefixed)` keep EF Core's names on that table and Rask's on

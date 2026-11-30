@@ -93,7 +93,7 @@ it, and how to forget it — and the handler that forgets it:
 ```csharp
 namespace Shop.Features.Products;
 
-public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, DateTime UpdatedAt);
+public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, Timestamp UpdatedAt);
 
 public static class CatalogCache
 {
@@ -109,7 +109,7 @@ public static class CatalogCache
     private static async Task<IReadOnlyList<ProductListItem>> Load() =>
         await Product
             .OrderBy(p => p.Name)
-            .Select(p => new ProductListItem(p.Id, p.Name, p.Price, p.Stock, p.UpdatedAt));
+            .Select(p => new ProductListItem(p.Id, p.Name.Value, p.Price.Value, p.Stock.Value, p.UpdatedAt));
 }
 
 // Every save that changes the catalog raises CatalogChanged; this hears it once the save commits.
@@ -122,7 +122,8 @@ public sealed class ForgetTheCatalog : IEventHandler<CatalogChanged>
 - **One place for the key.** An inline `Cache.Remember("catalog", …)` at each call site works right up until the day
   one of them forgets to drop it. A cache you can find every use of is one you can reason about.
 - **Project to a record.** Cache values round-trip as JSON; a `ProductListItem` does, and `Select` reads only the
-  columns it names. Its members are the read face's: `Name` a `string`, `Price` a `decimal`.
+  columns it names. Its members are what the value objects hold — `p.Name.Value` a `string`, `p.Price.Value` a
+  `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Timestamp` it is.
 - **`Remember(…).For(5.Minutes)`** returns the stored value, or runs `Load` and stores what it returns. Nothing is read
   until it is awaited, which is why `Get` is `async`.
 - **`IEventHandler<CatalogChanged>`** runs in memory, straight after the save that raised it commits — the right
@@ -178,9 +179,9 @@ public sealed partial class ProductsPage(RouteState route) : Component
                 Ui.TableRows[
                     OnePage(items).Select(p => Ui.TableRow.Key(p.Id)[
                         Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate")[p.Name],
-                        Ui.TableCell[$"{p.Price:C}"],
-                        Ui.TableCell[$"{p.Stock}"],
-                        Ui.TableCell[$"{p.UpdatedAt:g}"],
+                        Ui.TableCell[Format.Money(p.Price)],
+                        Ui.TableCell[Format.Number(p.Stock)],
+                        Ui.TableCell[p.UpdatedAt],
                         Product.MayChange ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
                     ])
                 ]
