@@ -113,6 +113,7 @@ becomes `Shop.Tests/Features/Orders/ReceiptTests.cs`:
 
 ```csharp
 using Shop.Features.Orders;
+using Shop.Features.Products;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -122,7 +123,7 @@ public sealed class ReceiptTests
     public async Task The_receipt_goes_to_the_customer_once()
     {
         await using var database = await TestDatabase.Start();
-        var order = await Test.Make<Order>();
+        var order = await Placed();
         using var mail = Mail.Fake();
 
         await new SendOrderReceiptHandler().Handle(new SendOrderReceipt(order.Id));
@@ -130,6 +131,21 @@ public sealed class ReceiptTests
 
         mail.Sent().To(order.Customer.Value).Once();
         Assert.True((await Order.Where(o => o.Id == order.Id).First()).ReceiptSent);
+    }
+
+    // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
+    private static async Task<Order> Placed()
+    {
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        }
+
+        var id = await Order.Place(
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+        return (await Order.Find(id))!;
     }
 }
 ```

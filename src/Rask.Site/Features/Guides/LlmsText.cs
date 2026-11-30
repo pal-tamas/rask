@@ -63,7 +63,7 @@ public static partial class LlmsText
         + "`Refuse.When(…, () => Price, \"…\")`, shown under its field. A form is the operation's own: "
         + "`Form.For(Product.Reprice, id)`, edited in `Ui.EditorDialog`. Another aggregate changes from a domain "
         + "event (`On(E)`), never from the same save. No SQL and no provider API. Tests run on SQLite in memory, a "
-        + "database per test (`TestDatabase.Start()`, `Test.Make<T>()`, `Test.Refuses(…).Only(\"Price\")`, "
+        + "database per test (`TestDatabase.Start()`, `Test.Refuses(…).Only(\"Price\")`, "
         + "`Test.FormShows`, `Test.Concurrently`).";
 
     private static string Root => PageMeta.Origin + LiveOptions.PathBase;

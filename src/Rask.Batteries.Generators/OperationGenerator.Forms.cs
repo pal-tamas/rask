@@ -358,8 +358,8 @@ public sealed partial class OperationGenerator
         }
 
         AppendShapeHelpers(s, formed);
-        s.AppendLine("}");
         AppendMarkedEntries(s, aggregate, formed);
+        s.AppendLine("}");
         return s.ToString();
     }
 
@@ -408,29 +408,29 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine();
-        s.Append("partial class ").AppendLine(aggregate.Name);
-        s.AppendLine("{");
+        s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
+        s.AppendLine("    {");
         foreach (var operation in marked)
         {
             var parameters = DeclaredEntryParameters(aggregate, operation, marked: true);
-            s.Append("    /// <summary>Runs <c>").Append(operation.Name).Append("</c> as its entry does: what <c>Form.For(")
+            s.Append("        /// <summary>Runs <c>").Append(operation.Name).Append("</c> as its entry does: what <c>Form.For(")
                 .Append(aggregate.Name).Append('.').Append(operation.Name).AppendLine(", …)</c> converts it to.</summary>");
             foreach (var (_, name) in parameters)
             {
                 var bare = name.TrimStart('@');
-                s.Append("    /// <param name=\"").Append(bare).Append("\">What the entry is given as <c>").Append(bare).AppendLine("</c>.</param>");
+                s.Append("        /// <param name=\"").Append(bare).Append("\">What the entry is given as <c>").Append(bare).AppendLine("</c>.</param>");
             }
 
-            s.AppendLine("    /// <returns>The write, done.</returns>");
-            s.Append("    ").AppendLine(HiddenFqn);
-            s.Append("    public static ").Append(EntryResult(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
+            s.AppendLine("        /// <returns>The write, done.</returns>");
+            s.Append("        ").AppendLine(HiddenFqn);
+            s.Append("        public static ").Append(EntryResult(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
                 .Append(string.Join(", ", parameters.Select(static p => p.Type + " " + p.Name))).AppendLine(") =>");
-            s.Append("        ").Append(operation.Name).Append('(')
+            s.Append("            ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).Append('(')
                 .Append(string.Join(", ", parameters.Skip(1).Select(static p => p.Name))).AppendLine(");");
             s.AppendLine();
         }
 
-        s.AppendLine("}");
+        s.AppendLine("    }");
     }
 
     // What keeps an operation from a form, for RASK188: the first parameter no field holds.

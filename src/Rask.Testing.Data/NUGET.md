@@ -9,31 +9,19 @@ dotnet add package Rask.Testing
 dotnet add package Rask.Testing.Data
 ```
 
-## A stored aggregate its rules accept: `await Test.Make<Supply>()`
+## Data the way the app makes it
 
-A test that needs an aggregate to work on, and does not care which, asks for one instead of hand-building it and
-everything it refers to:
+A test makes its data the way the app does — through the aggregate's own generated entries, with the values the test
+cares about written out: `await Supply.Create(acme, SupplyNumber.Create("S-1"), parts)`. There is no second,
+test-only way to make an aggregate, so a test exercises the same rules a page does.
+
+## Signed in for the rest of the test: `Test.SignIn`
 
 ```csharp
-await using var database = await TestDatabase.Start<AppDbContext>();
-
-var supply = await Test.Make<Supply>();                                   // its company and tank made and stored too
-var acme   = await Test.Make<Company>();
-var other  = await Test.Make<Supply>(o => o.Use(acme));                   // Acme's, and so is its tank
-var big    = await Test.Make<Supply>(o => o.With("parts", parts));        // the factory's `parts`, as the test says
-var ticket = await Test.Make<Ticket>(o => o.Factory = nameof(Ticket.Season));
+using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id);
 ```
 
-- It is made through the aggregate's **own factory** — a static method declared on it that returns it (or a task of
-  it), private or not — and saved as `supply.Save()` saves it, its rules asked.
-- Each parameter gets a value its rules take: a value object made by `Test.Make<Vin>()`, a text, a number, today, an
-  enum's first member, a row spec through its constructor, a list of one row. A nullable parameter is left null, one
-  with a default keeps it.
-- What it refers to is made first, the same way, and stored: an aggregate parameter (`Company company`), a typed id
-  (`TankId tank`), a plain id named after its aggregate (`Guid companyId`) — once each per call, so a supply and its
-  tank share one company.
-- What it cannot make, or its rules refuse, is an `InvalidOperationException` naming the parameter and the option
-  that helps.
+`Current.UserId`, `Current.IsInRole`, the tenant filter and the audit stamps all see Ann until the scope is disposed.
 
 ## A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 

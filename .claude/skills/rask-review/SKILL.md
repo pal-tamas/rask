@@ -87,7 +87,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
 - **Tested on SQLite in memory.** Each new rule or operation has a test on `TestDatabase.Start()`
   (a database per test, parallel-safe), refusals asserted at their field path
   (`Test.Refuses(...).At("Parts[1].Quantity")` / `.Only(...)`), form parity with `Test.FormShows`,
-  test data from `Test.Make<T>()`, races with `Test.Concurrently`. No SQL Server fixture for a unit
+  test data through the app's own entries (no test-only factory), races with `Test.Concurrently`. No SQL Server fixture for a unit
   test, no mocked read face or `X.Find`.
 - **Data changes are migrations.** Moving stored data is `b.Data(…)` in the migration
   (`docs/data-writes.md#moving-data-in-c-with-bdata`); a new unique index ships with a read-only duplicate-check SQL

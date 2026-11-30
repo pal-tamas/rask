@@ -83,3 +83,8 @@ dotnet_diagnostic.RASK199.severity = error
 # partial declaration) where public HasMany<X> Xs { get; } = []; says the same. A suggestion everywhere else; under
 # <RaskStrict> an error — the quick-fix (Fix all) makes the move, and it is no migration.
 dotnet_diagnostic.RASK201.severity = error
+
+# A form's write named otherwise than CRUD (RASK138): a factory a Form.For takes under another name than Create, or a
+# main edit named Change rather than Update. A suggestion everywhere else; under <RaskStrict> an error — the quick-fix
+# (Fix all) renames the method, its generated entries and every call, Form.For included.
+dotnet_diagnostic.RASK138.severity = error

@@ -23,7 +23,7 @@ public static class SignIns
         ///     await using var database = await TestDatabase.Start&lt;AppDbContext&gt;();
         ///     using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id);
         ///
-        ///     var order = await Order.Place(Test.Make&lt;OrderReference&gt;());
+        ///     var order = await Order.Place(OrderReference.Create("PO-1"));
         ///
         ///     Assert.Equal(ann.Id, (await Order.Find(order))!.CreatedBy);
         ///     </code>

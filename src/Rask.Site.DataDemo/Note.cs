@@ -9,7 +9,7 @@ namespace Rask.Site.DataDemo;
 ///     The one aggregate: a note with a title and a body. That is the whole declaration — the generator writes
 ///     <c>NoteModel</c> for the form, <c>Note.Create(model)</c> to save it and <c>Note.Where(…)</c> to query it.
 /// </summary>
-public sealed partial class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
 {
     /// <summary>What the list shows first, and what a search ranks highest.</summary>
     [MaxLength(120)]
@@ -40,8 +40,8 @@ public sealed partial class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, 
         _ = Items.Sync(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
     }
 
-    /// <summary>A note written by code rather than by the form — the seed rows.</summary>
-    internal static Note Write(string title, string body) =>
+    /// <summary>A note written by code rather than by the form — the seed rows, saved by its entry <c>Note.Write(…)</c>.</summary>
+    private static Note Write(string title, string body) =>
         new() { Id = Uuid.Create(), Title = title, Body = body };
 
     /// <summary>

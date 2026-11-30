@@ -3,8 +3,9 @@ using System.Globalization;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     An aggregate's <c>static Task On(E e)</c> is a durable handler of <c>E</c>: the generator registers it from the
-///     aggregate's own partial class (so <c>On</c> stays private), and refuses an <c>On</c> of the wrong shape (RASK179) or
+///     An aggregate's <c>static Task On(E e)</c> is a durable handler of <c>E</c>: the generator registers it from a
+///     <c>file</c> class beside the aggregate through an <c>[UnsafeAccessor]</c> (so <c>On</c> stays private, and the
+///     aggregate needs no <c>partial</c>), and refuses an <c>On</c> of the wrong shape (RASK179) or
 ///     on an aggregate it cannot add to (RASK191).
 /// </summary>
 public class AggregateEventHandlerGeneratorTests
@@ -42,11 +43,13 @@ public class AggregateEventHandlerGeneratorTests
         var registration = run.GeneratedSource("Fuel.Fueling.On");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("partial class Fueling", registration, StringComparison.Ordinal);
+        Assert.Contains("file static class __FuelingOnRegistration", registration, StringComparison.Ordinal);
+        Assert.Contains("UnsafeAccessorKind.StaticMethod, Name = \"On\")]", registration, StringComparison.Ordinal);
+        Assert.Contains("private static extern global::System.Threading.Tasks.Task __On0(global::Fuel.Fueling? aggregate, global::Fuel.DriverChipsChanged e);", registration, StringComparison.Ordinal);
         Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.Fueling)", registration, StringComparison.Ordinal);
         Assert.Contains("(typeof(global::Fuel.DriverChipsChanged), typeof(global::Fuel.Fueling),", registration, StringComparison.Ordinal);
         Assert.Contains(
-            "AggregateEvents.Handle<global::Fuel.Fueling, global::Fuel.DriverChipsChanged>(provider, (global::Fuel.DriverChipsChanged)e, static ev => On(ev), ct)",
+            "AggregateEvents.Handle<global::Fuel.Fueling, global::Fuel.DriverChipsChanged>(provider, (global::Fuel.DriverChipsChanged)e, static ev => __On0(null, ev), ct)",
             registration,
             StringComparison.Ordinal);
     }
@@ -82,13 +85,15 @@ public class AggregateEventHandlerGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_that_is_not_partial_is_refused_naming_the_event()
+    public void An_aggregate_that_is_not_partial_is_registered_all_the_same()
     {
         var run = Run(Fuelings.Replace("sealed partial class Fueling", "sealed class Fueling", StringComparison.Ordinal));
 
-        var message = Assert.Single(Messages(run, "RASK191"));
+        var registration = run.GeneratedSource("Fuel.Fueling.On");
 
-        Assert.Contains("'Fueling' handles 'Fuel.DriverChipsChanged' in On, but it is not partial", message, StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(Messages(run, "RASK191"));
+        Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.Fueling)", registration, StringComparison.Ordinal);
     }
 
     [Fact]

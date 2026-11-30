@@ -8,7 +8,7 @@ cannot. It is standalone — it depends only on the `Microsoft.Extensions` DI, c
 abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app, not just Rask.
 
 > **A write is an aggregate's own operation** ([domain modelling](domain.md)): a page calls its entry
-> (`Supply.Change(id, version, …)`), and a domain event is `Raise`d by the aggregate and published by its save. A
+> (`Supply.Update(id, version, …)`), and a domain event is `Raise`d by the aggregate and published by its save. A
 > command is the wire contract a WebAssembly client or an outside caller sends for it, and its handler is one line —
 > it calls the operation and decides nothing. There is no service layer in between.
 

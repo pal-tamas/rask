@@ -305,7 +305,7 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
 
@@ -317,10 +317,10 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public Attachment? Photo { get; private set; }
 
-    private static Product Add(ProductName name, UnitPrice price, StockLevel stock) =>
+    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
         new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
 
-    public void Change(ProductName name, UnitPrice price, StockLevel stock)
+    public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
         (Name, Price, Stock) = (name, price, stock);
@@ -332,33 +332,33 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public static void Configure(EntityTypeBuilder<Product> b)
     {
-        b.Operation(nameof(Add), roles: "admin");
-        b.Operation(p => p.Change, roles: "admin");
+        b.Operation(nameof(Create), roles: "admin");
+        b.Operation(p => p.Update, roles: "admin");
         b.Operation(p => p.Discontinue, roles: "admin");
         b.Operation(p => p.Picture, roles: "admin");
-        b.Operation(nameof(Delete), roles: "admin");
+        b.Operation("Delete", roles: "admin");
     }
 }
 ```
 
 - **`b.Operation(…, roles: "admin")`** makes the generated entry ask the signed-in user for the role before anything
-  is read; anyone else gets a `ForbiddenException`. A factory is named with `nameof(Add)`, since its method group
-  holds the entry too, and so is the generated delete, `nameof(Delete)`. The roles are read where the entry is
+  is read; anyone else gets a `ForbiddenException`. A factory is named with `nameof(Create)`, since its method group
+  holds the entry too, and so is the generated delete, `"Delete"`. The roles are read where the entry is
   generated, so they are written here, as constants.
-- **`Product.MayAdd`, `Product.MayChange`, `Product.MayDelete`** are generated beside them, so a page shows only what
+- **`Product.MayCreate`, `Product.MayUpdate`, `Product.MayDelete`** are generated beside them, so a page shows only what
   the reader may do. A form over an operation the reader may not run draws every control disabled, and the editor's
   *Delete* is not drawn at all.
 
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Product.MayAdd ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
 ```
 
 and the row's last cell:
 
 ```csharp
-Product.MayChange ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
@@ -399,7 +399,7 @@ public sealed class ProductTests
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
 
-        var id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
         var stored = await Product.Where(p => p.Id == id).First();
         Assert.Equal("Anvil", stored.Name.Value);
@@ -411,11 +411,11 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Test.Refuses(
-            () => Product.Change(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
 
         refusal.Only("Price");
     }
@@ -433,7 +433,7 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         await Test.FormShows(
@@ -442,18 +442,18 @@ public sealed class ProductTests
 
     [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductAddInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+        Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
         using var admin = Signed.As("admin");
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
 
         var refusal = await Test.Concurrently(
-            () => Product.Change(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
-            () => Product.Change(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
+            () => Product.Update(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
+            () => Product.Update(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
 
         refusal.Whole();
     }
@@ -462,22 +462,35 @@ public sealed class ProductTests
     public async Task A_shopper_may_not_change_a_product()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        Product product;
+        using (Signed.As("admin"))
+        {
+            product = await Anvil();
+        }
+
         using var shopper = Signed.As("shopper");
 
         await Assert.ThrowsAsync<ForbiddenException>(
-            () => Product.Change(product.Id, product.Version, product.Name, product.Price, product.Stock));
+            () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
+    }
+
+    // An anvil, made as the app makes one: through its generated entry, the values written out.
+    private static async Task<Product> Anvil()
+    {
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        return (await Product.Find(id))!;
     }
 }
 ```
 
-`Test.Make<Product>()` builds through the private factory, not its entry, so it asks no role: test data is never held
-up by the rule under test.
+The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
+an admin first, then signs in as the shopper whose change is refused.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
 ```csharp
 using Shop.Features.Orders;
+using Shop.Features.Products;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -489,7 +502,8 @@ public sealed class OrderTests
         await using var database = await TestDatabase.Start();
 
         var refusal = await Test.Refuses(
-            () => Order.Place(Test.Make<CustomerEmail>(), Test.Make<ShippingAddress>(), null, []));
+            () => Order.Place(
+                CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
 
         refusal.Only("Lines");
     }
@@ -498,7 +512,7 @@ public sealed class OrderTests
     public async Task A_shipped_order_is_not_deleted()
     {
         await using var database = await TestDatabase.Start();
-        var order = await Test.Make<Order>();
+        var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
         var refusal = await Test.Refuses(() => Order.Delete(order.Id, order.Version + 1));
@@ -513,13 +527,27 @@ public sealed class OrderTests
     [Fact]
     public Task A_short_post_code_is_refused_on_the_form() =>
         Test.FormShows<OrderPlaceInput>(m => m.ShipTo.PostCode, "1", "A post code is 3 to 10 characters.");
+
+    // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
+    private static async Task<Order> Placed()
+    {
+        ProductId anvil;
+        using (Signed.As("admin"))
+        {
+            anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        }
+
+        var id = await Order.Place(
+            CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
+            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+        return (await Order.Find(id))!;
+    }
 }
 ```
 
-`Test.Make<Order>()` made an order whose one line names a product — and made and stored that product first, because
-the spec asks for a `ProductId`. `Test.Make<CustomerEmail>()` and `Test.Make<ShippingAddress>()` are values their rules
-accept, and `m.Lines[0].Quantity` adds the row the form does not have yet
-([a stored aggregate its rules accept](../testing.md#a-stored-aggregate-its-rules-accept-await-testmakesupply)).
+`Placed()` makes what an order needs the way the app does — the product first, through `Product.Create` as an admin,
+then the order through `Order.Place` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
+does not have yet ([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)).
 
 ## Verify
 

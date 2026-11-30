@@ -302,7 +302,7 @@ mistake, the rule notes the ID.
 | `StateHasChanged()` inside an awaited handler/hook | Redundant — the `await` re-renders for you |
 | `StateHasChanged()` in `OnUnmount` | No-op by design — only tear down subscriptions |
 | Subscribing to an event without unsubscribing | Pair `+=` in `OnMount` with `-=` in `OnUnmount` |
-| A context injected into a page or a handler to save | The aggregate's operation entry: `await Supply.Change(id, version, …)` |
+| A context injected into a page or a handler to save | The aggregate's operation entry: `await Supply.Update(id, version, …)` |
 | A service class that loads two aggregates and saves both | One aggregate per operation; the other follows from a domain event |
 | `throw new InvalidOperationException(…)` in a rule | `Refuse.When(…, () => Field, "…")` — shown under the field |
 | SQL or a provider API in app code (**RASK177**) | a bare `OrderBy` (the app's language), `Db.Lock`, `.Covering(…)`, a value object's `Scale` |

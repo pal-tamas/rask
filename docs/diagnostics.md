@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK135, RASK139–RASK150, RASK165, RASK170–RASK201, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165, RASK171–RASK201, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -32,6 +32,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
+| **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
+| **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK173** | makes the factory `private` |
 | **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
@@ -172,6 +175,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
 | [RASK134](#rask134) | Error | Markup outside a component comes from the project's `Markup` class |
 | [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
+| [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update` |
+| [RASK137](#rask137) | Warning | An aggregate's `Update` has no entry, as it does not say `IUpdatable` |
+| [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
 | [RASK139](#rask139) | Warning | A `Rules` method is not the in-type FluentValidation convention |
 | [RASK140](#rask140) | Info | Domain code reads the machine's clock |
 | [RASK141](#rask141) | Info | Domain code looks up a service |
@@ -185,10 +191,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
-| [RASK170](#rask170) | Warning | An aggregate calls an operation's generated entry by its bare name |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | The roles of an operation are written where its generated entry cannot read them |
-| [RASK173](#rask173) | Warning | A factory is public, so its generated entry cannot be called |
+| [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
@@ -221,7 +226,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK091, RASK100, RASK102 and RASK174, the islands build's
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK091, RASK100, RASK102, RASK170 and RASK174, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -2188,7 +2193,7 @@ var order = Order.Place("A-1");                // ✓ then: await order.Save();
 The message names the static factories the call site can reach — every static method of the type that returns it,
 or a `Task` or `ValueTask` of it, the generated `Create` included — or, with none, says one belongs on the type.
 Inside the type every `new` is allowed: its members, its other `partial` parts, the types nested in it. Tests are
-analyzed too: a test makes an aggregate through its factory, or with `Test.Make<Order>()`, which calls it.
+analyzed too: a test makes an aggregate through its factory, as the app does.
 The empty private constructor that used to say this is [RASK149](#rask149)'s, and can go.
 
 Generated code is not analyzed — the generated writes start from `new Order()` on purpose — and EF Core builds a
@@ -3737,26 +3742,8 @@ constant.
 
 ## RASK170
 
-**An aggregate calls an operation's generated entry by its bare name** · Warning
-
-Every public method of a `partial` aggregate gets a static entry of the same name —
-`Supply.Change(id, version, details, parts)` — that loads the aggregate, runs the method and saves it. Inside the
-aggregate a call by the bare name binds to that entry whenever the arguments fit, which is almost never what was
-meant: it loads ANOTHER copy, changes and saves that one in a transaction of its own, and leaves the aggregate in hand
-as it was.
-
-```csharp
-public sealed partial class Supply : Aggregate<Guid>, IVersioned
-{
-    public void Change(string note) => Note = note;
-    public Task Again(Guid other) => Change(other, 0, "again");   // ⚠ RASK170
-    public void Twice(string note) { Change(note); this.Change(note); }   // ✓ the method
-    public Task Other(Guid other) => Supply.Change(other, 0, "x");      // ✓ plainly the entry
-}
-```
-
-**Fix:** call the method on the aggregate in hand (`this.Change(…)`), or name the type (`Supply.Change(…)`) when
-another copy really is what is meant.
+**Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
+members now (`SupplyOperations`), which a bare call never reaches, so the mistake can no longer be written.
 
 ## RASK171
 
@@ -3795,20 +3782,23 @@ a `const string` or a literal.
 
 ## RASK173
 
-**A factory is public, so its generated entry cannot be called** · Warning
+**A factory is not private, so its generated entry cannot be called** · Error
 
-A static method of a `partial` aggregate that returns it is its factory, and gets a public static entry of the same
-name that builds it, asks its roles and rules, saves it in one transaction and returns its id. The entry takes the same
-parameters, so a public factory wins every call — `await Supply.Register(…)` would not even compile — and no entry is
-generated for it.
+A static method of an aggregate that returns it is its factory, and gets a public static extension entry of the same
+name — `SupplyId id = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
+and returns its id. A member the caller can see wins over an extension, so a public or internal factory would take
+every call and the entry would never run; no entry is generated for it. The entry reaches a private factory through an
+`[UnsafeAccessor]`, so the aggregate needs no `partial`.
 
 ```csharp
-public static Supply Register(CompanyId company, SupplyDetails details) => …;    // ⚠ RASK173
-private static Supply Register(CompanyId company, SupplyDetails details) => …;   // ✓ SupplyId id = await Supply.Register(…)
+public static Supply Create(CompanyId company, SupplyDetails details) => …;     // ⛔ RASK173
+internal static Supply Create(CompanyId company, SupplyDetails details) => …;   // ⛔ RASK173
+private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ SupplyId id = await Supply.Create(…)
 ```
 
-**Fix:** make the factory `private` or `internal`. Code that only wants the aggregate built, not saved, calls it from
-inside the aggregate (or the assembly, when it is `internal`).
+**Fix:** make the factory `private` (the quick-fix does). Code inside the aggregate still calls it by name; code
+outside calls the entry, or — in a test fixture that wants a row built and not saved — keeps a public factory and turns
+RASK173 off for its tests.
 
 ## RASK134
 
@@ -3871,6 +3861,59 @@ db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehic
 Outside a query two references compare as their ids do, and nothing is reported.
 
 **Fix:** compare with the id the other reference holds, read before the query.
+
+## RASK136
+
+**An aggregate says `IUpdatable` but has no `Update`** · Error
+
+`IUpdatable` gives an aggregate's own public `Update(…)` its generated entry, `Supply.Update(id, version, …)` — the edit
+a form makes ([CRUD names](domain.md#crud-names-create-update-delete)). Said with no `Update` to run, it promises an
+entry that cannot exist.
+
+```csharp
+public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: no public Update(…)
+{
+    public void Close() => …;
+}
+```
+
+**Fix:** write the edit as `public void Update(…)`, or drop `IUpdatable`.
+
+## RASK137
+
+**An aggregate's `Update` has no entry, as it does not say `IUpdatable`** · Warning
+
+The main edit of an aggregate is its public `Update(…)`, and `Supply.Update(id, version, …)` exists only for an
+aggregate that says `IUpdatable` — as `Supply.Delete(id, version)` exists only for an `IDeletable` one. Every other
+public step (`Distribute`, `Close`, `Submit`) gets its entry whatever the aggregate says.
+
+```csharp
+public sealed class Supply : Aggregate<Guid>, IVersioned
+{
+    public void Update(SupplyDetails details) => …;   // ⚠ RASK137: no Supply.Update(id, version, details)
+}
+```
+
+**Fix:** add `IUpdatable` (the quick-fix does).
+
+## RASK138
+
+**A form's write is not named `Create` or `Update`** · Info (Error under `<RaskStrict>`)
+
+An aggregate's writes carry the CRUD names Rails and Laravel use: the factory a form fills is `Create`, the main edit
+`Update`, the removal `Delete`. A factory a `Form.For` takes under another name, and a main edit named `Change`, are
+reported.
+
+```csharp
+private static Supply Register(CompanyId company, SupplyDetails details) => …;
+Form.For(Supply.Register)                              // ℹ RASK138: name it Create
+public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it Update
+```
+
+**Fix:** the quick-fix renames the method, its generated entries (`Supply.Register`, `DryRunRegister`,
+`MayRegister`), the form's input (`SupplyRegisterInput`) and every call — `Form.For(Supply.Register)` becomes
+`Form.For(Supply.Create)`; a `Change` becomes `Update` and the aggregate says `IUpdatable`. Fix all renames every
+aggregate at once.
 
 ## RASK139
 
@@ -4290,7 +4333,8 @@ public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
 A method named `OnDelete` on an aggregate is what every save that deletes it calls, so the events it raises go out with
 the delete ([what a delete raises](domain.md#what-a-delete-raises-ondelete)). It has one shape: `private void
 OnDelete()` — an instance method, no parameters, private (a public method of an aggregate is an operation of its own) —
-on a `partial`, non-generic aggregate declared in a namespace.
+on a non-generic aggregate declared in a namespace. Rask reaches it through an `[UnsafeAccessor]`, so the aggregate
+needs no `partial`.
 
 ```csharp
 public void OnDelete() => Raise(…);            // ✗ RASK190: is not private
@@ -4303,17 +4347,21 @@ private void OnDelete() => Raise(…);           // ✓
 
 **An aggregate's event handler cannot be registered** · Error
 
-Rask registers an aggregate's `static Task On(E e)` from a generated part of the aggregate's own class, which is what
-lets the method stay private. That needs a `partial`, non-generic aggregate declared directly in a namespace.
+Rask registers an aggregate's `static Task On(E e)` from a `file` class beside it, reaching the method through an
+`[UnsafeAccessor]`, which is what lets it stay private — the aggregate needs no `partial`. That needs a non-generic
+aggregate declared directly in a namespace.
 
 ```csharp
-public sealed class Fueling : Aggregate<int>              // ✗ RASK191: it is not partial
+public sealed class Fleet
 {
-    static Task On(DriverChipsChanged e) => …;
+    public sealed class Fueling : Aggregate<int>       // ✗ RASK191: it is nested in another type
+    {
+        static Task On(DriverChipsChanged e) => …;
+    }
 }
 ```
 
-**Fix:** declare the aggregate `partial` (and at namespace level, not generic).
+**Fix:** declare the aggregate at namespace level, not generic.
 
 ## RASK192
 

@@ -93,7 +93,7 @@ public sealed class EntityCreationAnalyzer : DiagnosticAnalyzer
         };
     }
 
-    // A static method of the type that hands it back — itself, or a Task or ValueTask of it — as Test.Make finds one.
+    // A static method of the type that hands it back — itself, or a Task or ValueTask of it — its factory.
     private static bool IsFactory(INamedTypeSymbol created, IMethodSymbol method) =>
         method is { IsStatic: true, MethodKind: MethodKind.Ordinary, IsGenericMethod: false } &&
         (SymbolEqualityComparer.Default.Equals(method.ReturnType, created) ||

@@ -316,3 +316,11 @@ dotnet_diagnostic.RASK116.severity = error
 # their sources in memory, where this does not reach.
 [tests/**.cs]
 dotnet_diagnostic.RASK147.severity = none
+
+# A test's fixture models build their rows with a public factory (`Basket.Open(…)`, then `db.Add` or `Save()`), which is
+# what the test is about; an aggregate in an app keeps its factory private so `X.Create(…)` reaches the generated entry
+# (RASK173). A fixture that tests an entry declares its factory private. Likewise a fixture's public Update need not say
+# IUpdatable (RASK137) unless the test is about the generated X.Update.
+[tests/**.cs]
+dotnet_diagnostic.RASK173.severity = none
+dotnet_diagnostic.RASK137.severity = none

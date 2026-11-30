@@ -7,9 +7,9 @@
     <IsPackable>true</IsPackable>
 
     <PackageId>Rask.Testing.Data</PackageId>
-    <Title>Rask.Testing.Data — test data for a Rask app's aggregates</Title>
-    <Description>The half of Rask.Testing that needs Rask.Data, so a component-only test project never pulls in EF Core. await Test.Make&lt;Supply&gt;() is a stored aggregate its rules accept: it calls the aggregate's own factory with a value its rules take for every parameter — a value object sampled from its rules, a row spec, a list of one — makes and stores every aggregate it refers to (a Company, the Tank its id names) through their own factories first, and saves it, rules asked, into the test's database. o.Use(acme) hands it one the test made, o.With("parts", parts) a value of the test's own. Reference it beside Rask.Testing from the test project of an app that stores data.</Description>
-    <PackageTags>rask testing unit-test aggregate test-data entity-framework dotnet net11</PackageTags>
+    <Title>Rask.Testing.Data — sign-in and data setup for testing a Rask app that stores data</Title>
+    <Description>The half of Rask.Testing that needs Rask.Data, so a component-only test project never pulls in EF Core. Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id) signs a user in for the rest of the test — Current.UserId, the tenant filter and the audit stamps see them. database.Arrange&lt;Period&gt;(…) and database.ArrangeGone&lt;User&gt;(…) set up a state the aggregate itself would never make, one statement straight to the table. A test makes its data the way the app does, through the aggregate's own entries. Reference it beside Rask.Testing from the test project of an app that stores data.</Description>
+    <PackageTags>rask testing unit-test aggregate sign-in entity-framework dotnet net11</PackageTags>
   </PropertyGroup>
 
   <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework overview
@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Test.Make extends Rask.Testing's Test, and samples values with its value-object sampler. -->
+    <!-- Test.SignIn extends Rask.Testing's Test. -->
     <ProjectReference Include="..\Rask.Testing\Rask.Testing.csproj"/>
     <!-- The aggregates, and the save their own writes go through. -->
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>

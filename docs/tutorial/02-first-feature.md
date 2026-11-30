@@ -14,9 +14,9 @@ There is one way to write a feature in Rask, and this chapter is it:
   service layer, no repository and no hand-written form model.
 - **Its properties are value objects or typed ids.** A name is a `ProductName`, a price a `UnitPrice`; each says its
   own rule once, and every form, every save and every message reads it from there.
-- **A write is one of its methods.** `Change`, `Discontinue`. Rask generates the entry that loads it, runs the method
+- **A write is one of its methods.** `Update`, `Discontinue`. Rask generates the entry that loads it, runs the method
   and saves it in one transaction.
-- **The form is the operation's.** `Form.For(Product.Change, id)` is a form whose fields are the method's parameters,
+- **The form is the operation's.** `Form.For(Product.Update, id)` is a form whose fields are the method's parameters,
   checked by the method's own rules as they are typed.
 
 > **You don't name a database.** Chapter 1's `rask new` already wired one. Rask's own context,
@@ -38,7 +38,7 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
 
@@ -50,10 +50,10 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public Attachment? Photo { get; private set; }
 
-    private static Product Add(ProductName name, UnitPrice price, StockLevel stock) =>
+    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
         new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
 
-    public void Change(ProductName name, UnitPrice price, StockLevel stock)
+    public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
         (Name, Price, Stock) = (name, price, stock);
@@ -90,14 +90,16 @@ class, no registration. The key comes first, and every name after it is a **trai
 - **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose deleted rows must stay recoverable names
   `ISoftDeletes` instead ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
 
-**A factory and three operations.** The class is `partial`, and that is what lets Rask write beside it:
+**A factory and three operations, named as Rails and Laravel name them.** No `partial`: Rask writes its entries beside
+the class, as extension members:
 
-- `Add` is a **factory** — a static method that returns a `Product`. It is `private` because Rask generates the
-  public entry of the same name, `await Product.Add(name, price, stock)`, which builds the product, asks its rules,
+- `Create` is the **factory** — a static method that returns a `Product`. It is `private` because Rask generates the
+  public entry of the same name, `await Product.Create(name, price, stock)`, which builds the product, asks its rules,
   saves it in one transaction and hands back its `ProductId`.
-- `Change`, `Discontinue` and `Picture` are **operations** — public methods that change it. Each gets a static entry,
-  `await Product.Change(id, version, name, price, stock)`, that loads the product at the version you read, runs the
-  method and saves it in one transaction ([operations](../domain.md#operations-what-the-aggregate-does)).
+- `Update` is the **main edit**, and `IUpdatable` gives it the entry `await Product.Update(id, version, name, price,
+  stock)`, which loads the product at the version you read, runs the method and saves it in one transaction.
+  `Discontinue` and `Picture` are **steps** of their own, and get entries the same way
+  ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md#crud-names-create-update-delete)).
 
 **A refusal names its field.** `Refuse.When(…, () => price, "…")` is how a method says no: the whole operation is
 rolled back, and the message lands under the *Price* field of whatever form called it
@@ -190,8 +192,8 @@ public sealed partial class ProductsPage(RouteState route) : Component
             : null
         ].Delete(Product.Delete);
 
-    private static OperationForm<ProductAddInput> NewProduct() =>
-        Form.For(Product.Add)[f => [
+    private static OperationForm<ProductCreateInput> NewProduct() =>
+        Form.For(Product.Create)[f => [
             Ui.Field.Bind(() => f.Name).Label("Name"),
             Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
             Ui.Field.Bind(() => f.Stock).Label("In stock"),
@@ -201,7 +203,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
     // One form per operation: what the product is, its photo, and taking it off sale.
     private static Component EditProduct(ProductId id) =>
     [
-        Form.For(Product.Change, id)[f => [
+        Form.For(Product.Update, id)[f => [
             Ui.Field.Bind(() => f.Name).Label("Name"),
             Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
             Ui.Field.Bind(() => f.Stock).Label("In stock"),
@@ -244,17 +246,17 @@ public sealed partial class ProductsPage(RouteState route) : Component
 
 One page does the whole of create, read, update and delete. Here is what each part is doing.
 
-**The forms are the operations'.** `Form.For(Product.Add)` is a form over the factory: its fields are `Add`'s
-parameters, named as the parameters, capitalised — `name` is `f.Name`. `Form.For(Product.Change, id)` is a form over
+**The forms are the operations'.** `Form.For(Product.Create)` is a form over the factory: its fields are `Create`'s
+parameters, named as the parameters, capitalised — `name` is `f.Name`. `Form.For(Product.Update, id)` is a form over
 the operation, filled from the stored product and carrying the version it was read at. Nothing in the page states
 a rule, and every rule is there:
 
 - A `ProductName` field is given `maxlength="200"` and is required; a `UnitPrice` field `min="0"` and two decimals.
   `Ui.Field.Bind` picks the control (a text box, a number, a file picker for the `Attachment`) and puts the label,
   the description and the field's own message around it.
-- **As each field is left, the operation is tried** — a dry run, nothing written — so the `Refuse` in `Change` shows
+- **As each field is left, the operation is tried** — a dry run, nothing written — so the `Refuse` in `Update` shows
   *A discontinued product keeps its last price.* under *Price* before the reader presses Save.
-- **The submit calls the entry**: `Product.Change(id, version, name, price, stock)`. A version somebody else saved
+- **The submit calls the entry**: `Product.Update(id, version, name, price, stock)`. A version somebody else saved
   meanwhile is refused at the top of the form: *Someone else changed this in the meantime.*
 
 See [a form over an operation](../forms.md#a-form-over-an-operation).
@@ -300,7 +302,7 @@ What that one line did for this slice:
   own short-lived context. It opens SQLite with the production pragmas (WAL, `busy_timeout`, `foreign_keys`), so the
   writers of later chapters — jobs, mail, the outbox — share it without `database is locked`. A deploy overrides
   the connection string with `Rask__ConnectionStrings__App`.
-- It pointed the model surface at that context, which is what lets `Product.Where(…)` and `Product.Change(…)` open a
+- It pointed the model surface at that context, which is what lets `Product.Where(…)` and `Product.Update(…)` open a
   database with nothing injected.
 - It added the interceptors that stamp times, bump versions, publish events and store attachments.
 
@@ -338,7 +340,7 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
 
-        var id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
         var stored = await Product.Where(p => p.Id == id).First();
         Assert.Equal("Anvil", stored.Name.Value);
@@ -349,11 +351,11 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Test.Refuses(
-            () => Product.Change(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
 
         refusal.Only("Price");
     }
@@ -370,7 +372,7 @@ public sealed class ProductTests
     public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
         await Test.FormShows(
@@ -379,19 +381,26 @@ public sealed class ProductTests
 
     [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductAddInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+        Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
-        var product = await Test.Make<Product>();
+        var product = await Anvil();
 
         var refusal = await Test.Concurrently(
-            () => Product.Change(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
-            () => Product.Change(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
+            () => Product.Update(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
+            () => Product.Update(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
 
         refusal.Whole();
+    }
+
+    // An anvil, made as the app makes one: through its generated entry, the values written out.
+    private static async Task<Product> Anvil()
+    {
+        var id = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+        return (await Product.Find(id))!;
     }
 }
 ```
@@ -402,14 +411,14 @@ Each test is named as a sentence and shaped in three blocks — setup, action, c
 - **`TestDatabase.Start()`** is a SQLite database in memory for this test alone, made from the app's own model, so a
   save runs exactly what it runs in production — the value objects' rules, the `Refuse`, the interceptors, the
   version check. Tests run side by side, each on its own database. Nothing is mocked.
-- **`Test.Make<Product>()`** stores a product its rules accept, made through its own factory with a valid value for
-  every parameter. The test says only what it cares about.
+- **`Anvil()`** makes the product the test works on the way the app makes one — through `Product.Create`, the values
+  written out — so the test runs into the same rules a page does.
 - **`Test.Refuses(…)`** asserts that something was refused, and `.Only("Price")` that it was refused under *Price*
   alone — the field the reader would see the message under.
 - **`Test.FormShows(…)`** proves the reader is told: it puts the value in a real form over the operation, leaves the
   field, and checks the message under it. `ProductChangeInput.Of(product.Id)` fills the form exactly as
-  `Form.For(Product.Change, id)` does on the page — read from the stored product, at its version — so only the field
-  under test changes. A factory's input (`ProductAddInput`) starts empty, as its form does.
+  `Form.For(Product.Update, id)` does on the page — read from the stored product, at its version — so only the field
+  under test changes. A factory's input (`ProductCreateInput`) starts empty, as its form does.
 - **`Test.Concurrently(…)`** starts two saves of the same version at the same moment and checks that exactly one
   went through and the other was refused — the version check, proved.
 
@@ -439,7 +448,7 @@ its details, its photo, *Discontinue* and *Delete*. Create a product and refresh
 
 > **Troubleshooting.** `rask db` can't find the project → `cd` into `Shop` first. `/products` fails with
 > `no such table` → you skipped `rask db add AddProduct`, or the app was already running — restart it. The IDE can't
-> find `Product.Change`, `ProductAddInput` or `Product.Where` → those are generated; build once and it catches up.
+> find `Product.Update`, `ProductCreateInput` or `Product.Where` → those are generated; build once and it catches up.
 
 **Learn more:** [domain modelling](../domain.md) · [forms over an operation](../forms.md#a-form-over-an-operation) ·
 [testing the domain](../testing.md#testing-the-domain) · [tables](../ui-kit.md#tables) · [the `rask` CLI](../cli.md)
