@@ -40,7 +40,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
-- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Validate()`.
+- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Rules()`.
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
@@ -86,7 +86,7 @@ message; the app gives its own exceptions a status with `server.Answer<T>(status
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
-`Validate()` and its `ValidateDelete()` (and a property's DataAnnotations attribute, where an app has one) are asked
+`Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
 by **every** save — an operation's entry, `Save()`, `Create(model)`, `Delete` — and a refusal reaches the form as a
 `RaskValidationException` with each message under its field. A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See

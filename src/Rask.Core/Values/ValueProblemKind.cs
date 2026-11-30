@@ -47,4 +47,16 @@ internal enum ValueProblemKind
 
     /// <summary>A strict range's end not after its start, the <see cref="ValueProblem.Limit" />.</summary>
     EndNotAfterStart,
+
+    /// <summary>A file of no bytes.</summary>
+    FileEmpty,
+
+    /// <summary>A file larger than its most, the <see cref="ValueProblem.Limit" /> (written as <c>10 MB</c>).</summary>
+    FileTooLarge,
+
+    /// <summary>A file whose extension is none of its types, the <see cref="ValueProblem.Limit" /> (<c>.pdf, .jpg</c>).</summary>
+    FileType,
+
+    /// <summary>A file whose bytes are not of the type its extension says, the <see cref="ValueProblem.Limit" /> (<c>.pdf</c>).</summary>
+    FileContent,
 }

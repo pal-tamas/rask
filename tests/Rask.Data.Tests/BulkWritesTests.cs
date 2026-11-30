@@ -47,7 +47,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Voyage.DeleteWhere(v => v.Seats > 0, Token));
 
-        Assert.Contains("ValidateDelete()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("DeletionRules()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Voyage.Delete(id)", refused.Message, StringComparison.Ordinal);
     }
 
@@ -92,7 +92,7 @@ public sealed class BulkWritesTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, -5), Token));
 
-        Assert.Contains("declares Validate()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("overrides Rules()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Firkin.UpdateEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
     }

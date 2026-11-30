@@ -188,18 +188,23 @@ When a file belongs to a row — a vehicle's registration scan, an invoice's PDF
 the aggregate as an **`Attachment`**, and the row and the file are one write with nothing to coordinate:
 
 ```csharp
+public sealed partial record RegistrationScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg"]);
+
 public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>, IVersioned
 {
     public Attachment? Registration { get; private set; }
 
-    public void Attach(Attachment file) => Registration = file;
+    public void Attach(RegistrationScan scan) => Registration = Attachment.Of(scan);
     public void Detach() => Registration = null;
 }
-
-// The page: nothing is stored yet — the operation's save stores it.
-await Vehicle.Attach(id, version, Attachment.Of(Files.Save(upload.OpenReadStream, upload.Name, upload.Size)));
 ```
 
+- **Checked before it is stored.** The [file value object](domain.md#a-file-the-row-holds-attachment) refuses an empty
+  file, one over its `MaxSize`, one whose extension its `Types` does not name and one whose bytes are not of that type,
+  as it is made — and its form's picker refuses the first three in the browser, before the upload.
+  `Rask:Uploads:RegistrationScan:MaxSize` and `:Types` override what it declares.
+- **Any file, too.** An operation may take an `Attachment` itself — `Attachment.Of(Files.Save(upload.OpenReadStream,
+  upload.Name, upload.Size))` — when no rule of its own is wanted: only the store's limits below apply then.
 - **Stored with the row.** `Attachment.Of(Files.Save(…))` — any `Save`, with `.Public()` or `.As(…)` — is pending: the
   bytes are written when the aggregate is saved, inside the operation's transaction, under the rules above. A save
   that fails or rolls back leaves no file; outside a `Db.Transaction`, a failed save deletes what it stored itself.
@@ -217,13 +222,16 @@ list or a JSON column (`ValueList<Attachment> Filed`) is stored and let go the s
 one it finds, and lets go of each one the row held when it was read and holds no more. A refusal is told at its
 place — `Pistols[1].Photo`, `Filed[2]`.
 
-**In a form.** An operation that takes an `Attachment` gets a form field for it: `Form.For(Vehicle.Attach, id)` holds
-a `PickedFile` there, and `Ui.Field.Bind(() => f.Registration)` draws a [`Ui.FilePicker`](ui-kit.md) — Flux's upload while
-it is empty, the file and its remove button once one is picked. The file is read into memory as it is picked (up to
-the picker's `MaxSize`, 50 MB by default, refused under the field above it), so the form still has it on submit; the
-submit hands it on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then refuses (too large, a type
-`AllowedTypes` does not name) is told under that field. `Change<Attachment>` gives an empty field that keeps the stored
-file.
+**In a form.** An operation that takes a file value object or an `Attachment` gets a form field for it:
+`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws a
+[`Ui.FilePicker`](ui-kit.md) — Flux's upload while it is empty, the file and its remove button once one is picked. Over a
+file value object the picker is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
+is refused before it is read, in the value object's words. The file is read into memory as it is picked (up to the value
+object's `MaxSize`, else the picker's, 50 MB by default), so the form still has it on submit; the submit makes the value
+object (`RegistrationScan.Create(upload, "Scan")`), whose refusal is told under the field. An `Attachment` parameter is
+handed on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then
+refuses (too large, a type `AllowedTypes` does not name) is told under that field. `Change<Attachment>` gives an empty
+field that keeps the stored file.
 
 ### Size limits along the way
 

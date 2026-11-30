@@ -168,7 +168,7 @@ var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
 Product product = await Product.Create(name, price);      // the private factory, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
 Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
-await Product.Delete(id, version);                        // its ValidateDelete() asked
+await Product.Delete(id, version);                        // its DeletionRules() asked
 var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table's page, in SQL
 
 // Cache a query for the session, from Render — refetched by itself after any Product write (Rask.Query):

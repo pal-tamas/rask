@@ -344,5 +344,8 @@
   "SignInNotAllowed": "Ez a fiók nem jelentkezhet be.",
   "SignInEmailNotConfirmed": "Bejelentkezés előtt erősítse meg az e-mail-címét. A linket a regisztrációkor küldtük el.",
   "SignInPasskeyRejected": "Ezt az azonosítókulcsot nem sikerült használni. Próbálja újra, vagy adja meg a jelszavát.",
-  "SelectAll": "Mind"
+  "SelectAll": "Mind",
+  "ValidationFileEmpty": "A fájl üres.",
+  "ValidationFileTooLarge": "A fájl legfeljebb {0} lehet.",
+  "ValidationFileContent": "A fájl tartalma nem {0} fájl."
 }

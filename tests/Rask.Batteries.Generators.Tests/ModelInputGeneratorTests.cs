@@ -1476,8 +1476,7 @@ public class ModelInputGeneratorTests
         var source = run.GeneratedSource("Shop.QueuedFileModel");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Delete(global::Microsoft.EntityFrameworkCore.DbContext? db = null, ", source, StringComparison.Ordinal);
-        Assert.Contains(".Delete<global::Shop.QueuedFile>(entity, db, cancellationToken);", source, StringComparison.Ordinal);
+        Assert.Contains("public void Delete() => global::Rask.Data.GeneratedOperations.MarkDeleted(entity);", source, StringComparison.Ordinal);
     }
 
     [Fact]

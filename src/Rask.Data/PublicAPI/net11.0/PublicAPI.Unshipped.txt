@@ -712,6 +712,11 @@ static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this 
 Rask.Data.IUpdatable
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.CreatedBy<TAggregate>(string! roles) -> void
+virtual Rask.Data.Aggregate<TId>.DeletionRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+virtual Rask.Data.Entity<TId>.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.RulesOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
 Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
 Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
