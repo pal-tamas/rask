@@ -8,6 +8,13 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Choice helpers for filters: `.NoneMeansAll()`, `.Placeholder()`, `choices.Name(id)` / `Names(ids)`.** `.NoneMeansAll()`
+  on `Ui.Select` and `Ui.Pillbox` says a filter that holds nothing is in force for every row: the catalog's "All" (new
+  `RaskString.SelectAll`, "Mind" in Hungarian) while nothing is picked, and on a select the clear button; an explicit
+  `.Placeholder(…)`/`.Clearable(…)` wins in any order, and a member that cannot hold nothing (`int`) throws. A
+  parameterless `.Placeholder()` on `Ui.Select` is the catalog's "Choose...". C# 14 extension members on
+  `IEnumerable<Ui.Choice<T>>` name rows back by value — `Name(id)` (null for none or an unknown id, struct and class ids)
+  and `Names(ids)` (the ids' order, `?` for an unknown one) — and `Ui.Filter.Shown(choices, ids)` says them on a badge.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;

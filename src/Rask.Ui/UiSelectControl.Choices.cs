@@ -19,11 +19,11 @@ public abstract partial class UiSelectControl<T>
     /// <summary>The search the page answers: its own <see cref="Search" />, or the one <c>.Choices(…)</c> asks.</summary>
     private Fn<string, Task<IEnumerable<Component?>>>? Asked => Search ?? Choosing?.Find;
 
-    /// <summary>What the select shows while nothing is picked: the page's words, or the catalog's for a select of rows.</summary>
-    private string? Placeholding => Placeholder ?? (Choosing is null ? null : UiChoices.Placeholder);
+    /// <summary>What the select shows while nothing is picked: the page's words, or the catalog's for a filter or a select of rows.</summary>
+    private string? Placeholding => Placeholder ?? UiChoices.Unpicked(NoneMeansAll, Choosing is not null);
 
-    /// <summary>Whether a clear button is asked for: by the page, or by rows a member that may hold nothing is bound to.</summary>
-    private bool ClearsByItself => (Clearable ?? Choosing?.MayBeEmpty) == true;
+    /// <summary>Whether a clear button is asked for: by the page, by a filter whose empty answer is all, or by rows a member that may hold nothing is bound to.</summary>
+    private bool ClearsByItself => (Clearable ?? (NoneMeansAll == true ? true : Choosing?.MayBeEmpty)) == true;
 
     /// <summary>Whether a search field is asked for: by the page, or by rows, which a picker always searches.</summary>
     private bool SearchesByItself => Searchable ?? Choosing is not null;

@@ -20627,3 +20627,4 @@ Rask.Core.Globalization.RaskString.SignInTooManyAttempts = 315 -> Rask.Core.Glob
 Rask.Core.Globalization.RaskString.SignInNotAllowed = 316 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInEmailNotConfirmed = 317 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInPasskeyRejected = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SelectAll = 319 -> Rask.Core.Globalization.RaskString
