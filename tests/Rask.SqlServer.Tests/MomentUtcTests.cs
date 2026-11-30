@@ -138,11 +138,34 @@ public sealed class MomentUtcTests
         var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.Model);
 
         Assert.Single(operations.OfType<SqlOperation>());
-        Assert.Contains(
-            commands,
-            c => c.CommandText.Contains(
-                "UPDATE [refuellings] SET [at] = CAST(([at] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2) WHERE [at] IS NOT NULL;",
-                StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.CommandText.Contains("UPDATE [moment] SET [at] = CASE", StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.CommandText.Contains("AT TIME ZONE N'Central Europe Standard Time'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_rewrite_asks_the_zone_once_a_day_and_each_day_the_clocks_change_row_by_row()
+    {
+        var rewrite = MomentsInUtc.Rewriting("fuelings", "dbo", "at", Budapest);
+        using var today = new RefuellingContext(On<RefuellingContext>());
+
+        var sql = string.Concat(today.GetService<IMigrationsSqlGenerator>().Generate([rewrite], today.Model).Select(static c => c.CommandText));
+
+        Assert.Equal(
+            """
+            DROP TABLE IF EXISTS #rask_moment_days;
+            SELECT [day], CASE WHEN DATEPART(tz, CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') = DATEPART(tz, DATEADD(minute, 1439, CAST([day] AS datetime2)) AT TIME ZONE N'Central Europe Standard Time') THEN DATEPART(tz, CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') END AS [offset]
+            INTO #rask_moment_days
+            FROM (SELECT DISTINCT CAST([at] AS date) AS [day] FROM [dbo].[fuelings] WHERE [at] IS NOT NULL) AS [days];
+            CREATE UNIQUE CLUSTERED INDEX [ix_rask_moment_days] ON #rask_moment_days ([day]);
+            UPDATE [moment] SET [at] = CASE
+                WHEN [d].[offset] IS NULL THEN CAST(([moment].[at] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)
+                ELSE DATEADD(minute, -[d].[offset], [moment].[at]) END
+            FROM [dbo].[fuelings] AS [moment]
+            INNER JOIN #rask_moment_days AS [d] ON [d].[day] = CAST([moment].[at] AS date);
+            DROP TABLE #rask_moment_days;
+            """.ReplaceLineEndings(),
+            sql.Trim().ReplaceLineEndings());
     }
 
     [Fact]
@@ -158,7 +181,7 @@ public sealed class MomentUtcTests
         var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.GetService<IDesignTimeModel>().Model)
             .Select(static c => c.CommandText).ToList();
 
-        var update = commands.FindIndex(static c => c.Contains("UPDATE [refuellings] SET [at] = CAST(([at] AT TIME ZONE", StringComparison.Ordinal));
+        var update = commands.FindIndex(static c => c.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal));
         Assert.True(update >= 0, string.Join('\n', commands));
         Assert.True(update > commands.FindLastIndex(static c => c.Contains("sp_rename", StringComparison.Ordinal)));
         Assert.Contains(commands, static c => c.Contains("sp_rename", StringComparison.Ordinal) && c.Contains("refuellings", StringComparison.Ordinal));
@@ -181,7 +204,8 @@ public sealed class MomentUtcTests
         var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.Model);
 
         Assert.Contains(Budapest.Id, operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
-        Assert.Contains(commands, c => c.CommandText.Contains("UPDATE [refuellings] SET [at] = CAST(([at] AT TIME ZONE N'Central Europe Standard Time')", StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal)
+                                       && c.CommandText.Contains("AT TIME ZONE N'Central Europe Standard Time'", StringComparison.Ordinal));
     }
 
     [Fact]

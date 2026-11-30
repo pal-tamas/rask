@@ -331,6 +331,14 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **The moments' rewrite to UTC on SQL Server takes seconds, not tens of minutes.** The `MomentsInUtc` step ran
+  `AT TIME ZONE` on every row — 5 m 16 s for a 361,551-row column. It now asks SQL Server's zone once per wall DAY of the
+  column (its offset at `00:00` and `23:59`), moves each day in one offset by a set-based `DATEADD`, and keeps
+  `AT TIME ZONE` only for the rows of a day the clocks change on: the same rows as before, row for row (the hour shown
+  twice, the hour skipped, NULLs), proved against the per-row form on a real SQL Server in the provider suite, which also
+  logs both times on a million rows. The SQL is written as the migration applies, so a step already added needs nothing
+  regenerated. See [docs/data.md](docs/data.md#dates-and-moments-what-each-database-keeps).
+
 - **BREAKING — `Authorize` has no `Roles(string[])` step any more.** `Authorize.Role("admin")` and
   `Authorize.Roles("admin", "editor")` are the two ways to name a role; the generated array step beside them is gone,
   and `Authorize.Roles` can be read but no longer set from outside Rask.Core. Underneath, a public property with an

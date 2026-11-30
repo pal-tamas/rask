@@ -1319,9 +1319,20 @@ migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as
 ```
 
 As the migration applies, Rask's SQL generator writes it as the `UPDATE` it is, in that fixed zone —
-`CAST(([At] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)` on SQL Server,
 `rask_moment_utc("At", 'Europe/Budapest')` on SQLite — inside the migration's transaction, with its history row, so it
-runs once and whole. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
+runs once and whole. On SQL Server the result is row for row what
+`CAST(([At] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)` gives, but `AT TIME ZONE`
+costs about a third of a millisecond of CPU a row (a 360,000-row column took five minutes), so it is asked once a DAY
+instead: for each wall day the column holds, SQL Server's own offset at `00:00` and at `23:59`. A day whose two agree
+is in one offset, and its rows move by it in one set-based `DATEADD`; a day whose two differ is a day the clocks change,
+and its rows go through `AT TIME ZONE` itself — so the hour shown twice is its first occurrence and the hour skipped
+moves forward, exactly as before, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
+applying machine's .NET zone data, so a historical year the two disagree on is rewritten as SQL Server reads it. A
+column of a million moments takes seconds rather than tens of minutes (the provider suite measures both forms on a
+million rows and writes the times to its output). It stays ONE statement in the migration's transaction, not batches:
+an open transaction keeps its log anyway, and a rewrite stopped half way could not be told from one not begun — so
+leave the log room for one row version per moment (roughly 100 bytes a row). The SQL is written as the migration
+APPLIES, from the zone in the step: a migration added by an older Rask gets the faster form without being added again. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
 UTC container write the same `UPDATE`s as the laptop that added it. An app that names a zone of its own
 (`c.TimeZone`, `AddRask(timeZone: …)`) other than the migration's is refused, naming both, rather than rewritten an
 hour off; a step added by an older Rask, which names no zone, is rewritten in the app's named zone and refused where

@@ -14,7 +14,8 @@ namespace Rask.SqlServer;
 ///     <c>AT TIME ZONE</c> reads a wall time the clock showed twice as its first occurrence and moves one it skipped
 ///     forward — the rule a <c>Moment</c> follows — so the rows say what the app would have stored. The zone is SQL
 ///     Server's name for it (<c>Central Europe Standard Time</c> for <c>Europe/Budapest</c>), which SQL Server on Linux
-///     reads too. A migration added in UTC had the wall clock in UTC already, and nothing is rewritten.
+///     reads too. It is asked once a day of the column rather than once a row (<see cref="SqlServerMomentRewrite" />), with
+///     the same rows as the result. A migration added in UTC had the wall clock in UTC already, and nothing is rewritten.
 /// </remarks>
 internal sealed class RaskSqlServerMigrationsSqlGenerator(
     MigrationsSqlGeneratorDependencies dependencies,
@@ -34,10 +35,7 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
             return null;
         }
 
-        var name = SqlServerZone.Of(zone);
         var sql = Dependencies.SqlGenerationHelper;
-        var quoted = sql.DelimitIdentifier(column);
-        return $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {quoted} = CAST(({quoted} AT TIME ZONE N'{name.Replace("'", "''", StringComparison.Ordinal)}') "
-               + $"AT TIME ZONE 'UTC' AS datetime2) WHERE {quoted} IS NOT NULL{sql.StatementTerminator}";
+        return SqlServerMomentRewrite.Batch(sql.DelimitIdentifier(table, schema), sql.DelimitIdentifier(column), SqlServerZone.Of(zone), sql.StatementTerminator);
     }
 }
