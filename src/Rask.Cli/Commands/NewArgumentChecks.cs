@@ -135,6 +135,14 @@ internal static class NewArgumentChecks
                 + "\"Cultures\" list it already has — see docs/localization.md.";
         }
 
+        // Jobs left the battery list when they became part of every app with a database: neither spelling
+        // has anything to switch, and the general case would point at a --no-jobs that is gone too.
+        if (name.Equals("jobs", StringComparison.Ordinal) || name.Equals("no-jobs", StringComparison.Ordinal))
+        {
+            return $"--{name} is gone: background jobs come with the database, so every app that has one "
+                + "has them. To do without both, pass --no-data.";
+        }
+
         if (Array.IndexOf(BatteryFlags, name) >= 0)
         {
             return $"--{name} is on by default now, so there is nothing to turn on. "

@@ -326,6 +326,15 @@ them until tagged releases begin.
   boot names the line. Only `c.Data.Off()` leaves jobs out now. A hand-wired host (or the browser's SQLite) still
   registers them with `AddRaskJobs<TContext>()`, the one call that names its context. **Migration:** an app that said
   `c.Jobs.Off()` deletes the line and adds a migration (`rask db add AddJobs`), which creates the two tables.
+- **BREAKING — `AddRaskServer()` and `MapRaskServer<TApp>()` are gone.** Both forwarded to `AddRask()` / `MapRask<TApp>()`
+  unchanged, so they were a second name for one call. **Migration:** `AddRaskServer(…)` → `AddRask(…)`,
+  `MapRaskServer<RaskDashboardShell>("/_rask/{**path}")` → `MapRask<RaskDashboardShell>("/_rask/{**path}")`. The guides
+  now start every app with `RaskApp.Create(args).Run<App>()`; the hand-assembled `AddRask`/`MapRask` host is one
+  advanced section, [Assembling the host by hand](docs/configuration.md#assembling-the-host-by-hand).
+- **BREAKING (cli): `rask new` has no `--no-jobs` any more — jobs come with the database.** Rask.Jobs is part of every
+  Rask.Server app with a database, so the scaffold never writes `c.Jobs.Off()`; `--jobs` and `--no-jobs` are rejected
+  with that answer and point at `--no-data` for an app without either. The templates' `Program.cs` header now shows
+  `c.Mail.Off()` as the off-switch example. **Migration:** drop `--no-jobs` from a `rask new` script.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

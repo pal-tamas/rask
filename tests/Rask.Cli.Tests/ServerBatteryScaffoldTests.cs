@@ -32,13 +32,12 @@ public sealed class ServerBatteryScaffoldTests
     // Every flag, so each row can take exactly one battery away from a full app.
     private static readonly string[] Every =
     [
-        "data", "cqrs", "jobs", "mail", "cache", "storage", "push", "pwa", "snapshots", "logs", "ops",
+        "data", "cqrs", "mail", "cache", "storage", "push", "pwa", "snapshots", "logs", "ops",
     ];
 
     // The batteries nothing else depends on, with the name Program.cs switches them off by.
     public static TheoryData<string, string> Leaves => new()
     {
-        { "jobs", "Jobs" },
         { "mail", "Mail" },
         { "cache", "Cache" },
         { "storage", "Storage" },
@@ -160,7 +159,7 @@ public sealed class ServerBatteryScaffoldTests
 
     [Theory]
     [InlineData("data")]
-    [InlineData("jobs")]
+    [InlineData("mail")]
     [InlineData("cache")]
     public void Every_app_with_a_database_gets_a_User_of_its_own(string flag)
     {
@@ -315,7 +314,7 @@ public sealed class ServerBatteryScaffoldTests
     public void The_next_steps_no_longer_tell_you_to_migrate_before_the_first_run()
     {
         var next = ProjectGenerator.GenerateServer(
-            Root, "App", BatterySelection.BatteriesOf(["jobs"]), Version).Notes ?? "";
+            Root, "App", BatterySelection.BatteriesOf(["mail"]), Version).Notes ?? "";
 
         Assert.DoesNotContain("rask db add Init", next, StringComparison.Ordinal);
         Assert.DoesNotContain("exit on a missing table", next, StringComparison.Ordinal);
@@ -327,7 +326,7 @@ public sealed class ServerBatteryScaffoldTests
         // What the reader is told to do first is what they will do. Pointing them at a DbSet teaches the
         // one workflow this data layer exists to remove.
         var next = ProjectGenerator.GenerateServer(
-            Root, "App", BatterySelection.BatteriesOf(["jobs"]), Version).Notes ?? "";
+            Root, "App", BatterySelection.BatteriesOf(["mail"]), Version).Notes ?? "";
 
         Assert.Contains("Aggregate<ProductId>, IHasTimestamps, IVersioned, IHasForm, IDeletable", next, StringComparison.Ordinal);
         Assert.DoesNotContain("Add a DbSet", next, StringComparison.Ordinal);

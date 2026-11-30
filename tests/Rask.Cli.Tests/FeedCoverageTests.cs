@@ -71,7 +71,6 @@ public sealed class FeedCoverageTests
             Cqrs = true,
             Data = true,
             Docker = true,
-            Jobs = true,
             Mail = true,
             Cache = true,
             Storage = true,

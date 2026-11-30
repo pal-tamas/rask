@@ -59,7 +59,7 @@ public sealed class RaskAppDocumentTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddRaskServer();
+        builder.Services.AddRask();
         var app = builder.Build();
         app.UseRouting();
         app.MapRask<MinimalApp>();
