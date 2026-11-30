@@ -376,6 +376,9 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (ui): A RaskApp always applies the UI kit — `RaskAppOptions.Ui` and `c.Ui.Off()` are gone.** An `App`
+  that overrides `Shell`, or a host that registers its own `RaskDocument`, still writes its own document; the WASM host's
+  `c.Ui.Off()` is unchanged. **Migration:** delete any server `c.Ui.Off()` line.
 - **BREAKING (validation): Validation is always on in a RaskApp — `RaskAppOptions.Validation` and
   `c.Validation.Off()` are gone.** The attribute pass and the discovered `AbstractValidator<T>` run on forms, dispatched
   requests and endpoints; a form opts out with `Form.Model(m).AutoValidate(false)`, dispatch with

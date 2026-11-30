@@ -179,7 +179,7 @@ public sealed partial class RaskApp
             services.TryAddSingleton(sp =>
             {
                 var stylesheet = sp.GetRequiredService<Rask.Server.Http.AppStylesheet>();
-                return RaskDocument.For(typeof(TApp).Assembly, _options.Ui.Enabled, _options.Toasts, () => stylesheet.Hash);
+                return RaskDocument.For(typeof(TApp).Assembly, kit: true, _options.Toasts, () => stylesheet.Hash);
             }));
 
         MapEndpoints<TApp>(app, pathBase);

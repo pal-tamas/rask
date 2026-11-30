@@ -85,30 +85,12 @@ public sealed partial class RaskAppKitStylesheetTests : IDisposable
         Assert.All(visit.Answers, answer => Assert.Equal((HttpStatusCode.OK, "text/css"), (answer.Status, answer.MediaType)));
     }
 
-    [Fact]
-    public async Task An_app_with_the_kit_off_links_no_kit_sheet_and_serves_every_sheet_it_does_link()
-    {
-        var app = Create(_ => { }, kit: false);
-
-        var visit = await VisitAsync(app);
-
-        Assert.DoesNotContain(visit.Links, link => link.Contains(UiStylesheet.Path, StringComparison.Ordinal));
-        Assert.All(visit.Answers, answer => Assert.Equal((HttpStatusCode.OK, "text/css"), (answer.Status, answer.MediaType)));
-    }
-
-    private WebApplication Create(Action<IServiceCollection> services, bool kit = true) =>
+    private WebApplication Create(Action<IServiceCollection> services) =>
         // The web root is host configuration, which only the arguments may set.
         RaskApp.Create(["--webroot", _webRoot], b =>
             {
                 b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
                 services(b.Services);
-            })
-            .Configure(c =>
-            {
-                if (!kit)
-                {
-                    c.Ui.Off();
-                }
             })
             .Build<MinimalApp>();
 

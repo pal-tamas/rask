@@ -111,7 +111,6 @@ public sealed partial class AppStylesheetEntryTests : IDisposable
                 b.Services.AddSingleton(sheet);
                 b.Services.AddSingleton(RaskDocument.For(styled, kit: false, appStylesheetVersion: () => sheet.Hash));
             })
-            .Configure(c => c.Ui.Off())
             .Build<TApp>();
     }
 

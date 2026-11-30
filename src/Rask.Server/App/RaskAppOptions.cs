@@ -146,16 +146,6 @@ public sealed class RaskAppOptions
     public Settings<LogsOptions> Logs { get; } = new();
 
     /// <summary>
-    /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
-    /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.
-    /// </summary>
-    /// <remarks>
-    /// The charset, the viewport and the app's own compiled <c>css/app.css</c> are written either way. Off
-    /// leaves the kit out; an <c>App</c> that overrides <c>Shell</c> writes its own <c>&lt;html&gt;</c> regardless.
-    /// </remarks>
-    public Battery Ui { get; } = new();
-
-    /// <summary>
     /// Where <c>Toast.Success(…)</c> appears and how long it stays: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
     /// Read from <c>Rask:Toasts</c> first; what is set here wins.
     /// </summary>
