@@ -4,6 +4,7 @@
 // EF Core major upgrade must re-verify this file — the NoOverlap tests cover exactly that.
 #pragma warning disable EF1001
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
@@ -41,4 +42,31 @@ public class RaskSqliteMigrationsSqlGenerator(
         commands.AddRange(JsonIndexDdl.Build(operations, model, Dependencies));
         return commands;
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     A table the provider rebuilds is created again from EF Core's model (<c>ef_temp_lorries</c>), which does not hold
+    ///     the tenant's foreign key Rask writes: it is added back here, so a rebuild never loses it. A table a migration
+    ///     creates carries it already (RaskMigrationsModelDiffer), and is left as it is.
+    /// </remarks>
+    protected override void Generate(
+        CreateTableOperation operation,
+        IModel? model,
+        MigrationCommandListBuilder builder,
+        bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var table = operation.Name.StartsWith(RebuiltPrefix, StringComparison.Ordinal) ? operation.Name[RebuiltPrefix.Length..] : operation.Name;
+        if (TenantReference.In(model?.GetRelationalModel()).TryGetValue((table, operation.Schema), out var tenant) &&
+            !operation.ForeignKeys.Exists(key => string.Equals(key.Name, tenant.Reference.Name, StringComparison.Ordinal)))
+        {
+            operation.ForeignKeys.Add(tenant.Reference.On(operation.Name, operation.Schema, tenant.Column));
+        }
+
+        base.Generate(operation, model, builder, terminate);
+    }
+
+    // The name EF Core's SQLite provider gives the table it rebuilds into.
+    private const string RebuiltPrefix = "ef_temp_";
 }

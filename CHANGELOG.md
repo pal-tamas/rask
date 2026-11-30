@@ -966,6 +966,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A SQLite migration that rebuilds a tenant's table keeps its foreign key to the tenant.** The provider rebuilds a
+  table (`ef_temp_…`, copy, drop, rename) from EF Core's model, which does not hold the tenant reference Rask writes
+  (`IBelongsTo<Tenant>`), so a change SQLite makes only by rebuilding — a column made required, say — dropped the
+  constraint silently. `UseRaskSqlite`'s migrations generator now adds it back to the rebuilt table. **Migration:** an
+  app whose SQLite database already lost it gets it back on the next migration that rebuilds the table.
 - **`rask deploy` no longer runs an exclusive migration beside the version it rewrites the rows of.** A host wired by
   hand (`WebApplication.CreateBuilder` + `AddRask()` + `AddRaskData(…).OwnsSchema(…)`) ignored `dotnet App.dll rask db
   pending`: the deploy's one-off started the server instead, which began migrating, failed, and the CLI read the

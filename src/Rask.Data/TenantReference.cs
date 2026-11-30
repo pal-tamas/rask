@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace Rask.Data;
 
@@ -36,6 +38,21 @@ internal sealed record TenantReference(string Name, string? PrincipalSchema, str
             $"{Name}{Arrow}{(PrincipalSchema is null ? "" : PrincipalSchema + ".")}{PrincipalTable}({PrincipalColumn})");
 
     /// <summary>Reads the annotation's value back, or null when it is not one.</summary>
+    /// <summary>The foreign key this reference is, on <paramref name="column" /> of <paramref name="table" />.</summary>
+    internal AddForeignKeyOperation On(string table, string? schema, string column) =>
+        new()
+        {
+            Name = Name,
+            Table = table,
+            Schema = schema,
+            Columns = [column],
+            PrincipalTable = PrincipalTable,
+            PrincipalSchema = PrincipalSchema,
+            PrincipalColumns = [PrincipalColumn],
+            OnDelete = ReferentialAction.NoAction,
+            OnUpdate = ReferentialAction.NoAction,
+        };
+
     internal static TenantReference? Parse(string? value)
     {
         var arrow = value?.LastIndexOf(Arrow, StringComparison.Ordinal) ?? -1;

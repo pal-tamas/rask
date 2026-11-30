@@ -172,7 +172,7 @@ internal sealed class RaskMigrationsModelDiffer(
 
         foreach (var (table, now) in after)
         {
-            var key = ForeignKey(table.Table, table.Schema, now.Column, now.Reference);
+            var key = now.Reference.On(table.Table, table.Schema, now.Column);
             if (created.TryGetValue(table, out var create) && sqlite)
             {
                 create.ForeignKeys.Add(key);
@@ -290,20 +290,6 @@ internal sealed class RaskMigrationsModelDiffer(
 
         public override int GetHashCode() => HashCode.Combine(Table, string.Concat(Create));
     }
-
-    private static AddForeignKeyOperation ForeignKey(string table, string? schema, string column, TenantReference reference) =>
-        new()
-        {
-            Name = reference.Name,
-            Table = table,
-            Schema = schema,
-            Columns = [column],
-            PrincipalTable = reference.PrincipalTable,
-            PrincipalSchema = reference.PrincipalSchema,
-            PrincipalColumns = [reference.PrincipalColumn],
-            OnDelete = ReferentialAction.NoAction,
-            OnUpdate = ReferentialAction.NoAction,
-        };
 
     // Whether the column holds a collection of value objects as JSON: a complex collection whose container it is, on
     // an entity the table maps or inside one of its complex properties.
