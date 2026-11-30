@@ -245,7 +245,11 @@ type is not a whole number, a number or a `DateOnly` — a `DateTime` moment —
 or textarea is given the declared lengths as its `maxlength` and `minlength`, so the browser stops at 1000
 characters instead of the save refusing the 1001st; a `.MaxLength(…)`/`.MinLength(…)` written on the control wins.
 A value object declared `Text(Value, Upper: true)` has `Upper`, and every input or textarea bound to it draws what is typed in capitals
-(`uppercase`, the text-transform only: the value object puts the value in capitals as it is made).
+(`uppercase`, the text-transform only: the value object puts the value in capitals as it is made); `Lower: true` has
+`Lower` and draws `lowercase`. One that overrides `Normalize` ([a text that tidies
+itself](domain.md#a-text-that-tidies-itself-normalize)) has `Normalize`, the text as the value object keeps it: a text
+field bound to it holds the tidied text once the reader leaves it (on the change, never at a keystroke), and the
+next render shows it — the record's C# runs where the handler does, never in the browser.
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
 attributes give, read at compile time for a generated model and off the property itself for a model written by

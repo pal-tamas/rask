@@ -38,19 +38,20 @@ public abstract record Password : Text
     /// </param>
     /// <param name="Trim">Whether surrounding blanks are cut off: not unless declared, since they are part of it.</param>
     /// <param name="Upper">Whether it is kept in capitals.</param>
+    /// <param name="Lower">Whether it is kept in small letters; never with <paramref name="Upper" />.</param>
     /// <param name="Required">Whether it must be filled.</param>
     /// <param name="New">
     ///     Whether it is a password the reader chooses (sign-up, change) rather than the one they sign in with: its input
     ///     says <c>autocomplete="new-password"</c>, so a password manager offers to make one.
     /// </param>
-    /// <exception cref="ArgumentOutOfRangeException">A length is negative, or the fewest exceed the most.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
     /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the password.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Password(Value, MinLength: 8, New: true)`, like an attribute's named argument
     protected Password(
         string Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = false, bool Upper = false,
-        bool Required = true, bool New = false)
+        bool Lower = false, bool Required = true, bool New = false)
 #pragma warning restore IDE1006
-        : base(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Required, New ? TextKind.NewPassword : TextKind.Password))
+        : base(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Lower, Required, New ? TextKind.NewPassword : TextKind.Password))
     {
     }
 

@@ -103,6 +103,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             DeclaresToString(type),
             DeclaresParse(type),
             DeclaresFromWall(type),
+            DeclaresNormalize(type),
             ValueObjectJson.Of(type),
             IsOrdered(type, node.ParameterList, ctx.SemanticModel, token),
             type.IsReferenceType && IsReachable(type),
@@ -115,6 +116,20 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
     private static bool IsFrameworkBase(INamedTypeSymbol type) =>
         type.IsAbstract &&
         string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", System.StringComparison.Ordinal);
+
+    // A text that tidies itself: the record, or an app's own base between it and the framework's, overrides Normalize.
+    private static bool DeclaresNormalize(INamedTypeSymbol type)
+    {
+        for (var current = type; current is not null && !IsFrameworkBase(current); current = current.BaseType)
+        {
+            if (current.GetMembers("Normalize").OfType<IMethodSymbol>().Any(static m => m is { IsOverride: true, Parameters.Length: 1 }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // One declaration speaks for a partial record: the one with the primary constructor, else the first.
     private static bool IsPrimaryDeclaration(INamedTypeSymbol type, RecordDeclarationSyntax node)
@@ -314,6 +329,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         bool OwnToString,
         bool OwnParse,
         bool OwnFromWall,
+        bool Normalizes,
         BareJson? Json,
         bool Ordered,
         bool Registrable,

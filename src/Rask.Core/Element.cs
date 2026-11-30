@@ -473,16 +473,17 @@ public abstract partial class Element : Component
     }
 
     // A bound text control whose field is kept in capitals (a value object declared `Upper: true`) shows what is typed in
-    // them: `text-transform:uppercase`, unless the author styled it, or a class says it already (the kit's `uppercase`).
-    // `said` remembers that the style is the framework's, so it is taken off again once the field is not kept so.
-    private protected string? SaidUpper(Forms.ExpressionAccessor.Accessor bound, bool applies, ref bool said)
+    // them: `text-transform:uppercase`, unless the author styled it, or a class says it already (the kit's `uppercase`);
+    // one kept in small letters (`Lower: true`) the same, in `lowercase`. `said` remembers that the style is the
+    // framework's, so it is taken off again once the field is not kept so.
+    private protected string? SaidCase(Forms.ExpressionAccessor.Accessor bound, bool applies, ref bool said)
     {
-        const string Upper = "text-transform:uppercase";
-        var shaped = applies && Forms.RaskValidation.ShapeOf(bound) is { Upper: true } && !ClassSays("uppercase");
+        var (style, utility) = applies ? KeptCase(Forms.RaskValidation.ShapeOf(bound)) : (null, null);
+        var shaped = style is not null && !ClassSays(utility!);
         if (shaped && (Style is null || said))
         {
             said = true;
-            return Upper;
+            return style;
         }
 
         if (!shaped && said)
@@ -493,6 +494,15 @@ public abstract partial class Element : Component
 
         return Style;
     }
+
+    // The style a field kept in one case draws its text in, and the utility class that says the same.
+    private static (string? Style, string? Utility) KeptCase(Forms.FieldShape? shape) =>
+        shape switch
+        {
+            { Upper: true } => ("text-transform:uppercase", "uppercase"),
+            { Lower: true } => ("text-transform:lowercase", "lowercase"),
+            _ => (null, null),
+        };
 
     private bool ClassSays(string name) =>
         Class is { } written && written.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.Ordinal);

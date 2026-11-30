@@ -7,6 +7,7 @@ namespace Rask.Values;
 /// <param name="Message">What a text the pattern or the kind's format refuses is told, or null for the framework's.</param>
 /// <param name="Trim">Whether surrounding blanks are cut off.</param>
 /// <param name="Upper">Whether the text is kept in capitals.</param>
+/// <param name="Lower">Whether the text is kept in small letters.</param>
 /// <param name="Required">Whether it must be filled.</param>
 /// <param name="Kind">The kind of text: what its format is checked against and what a bound input is typed into.</param>
 internal readonly record struct TextDeclared(
@@ -16,5 +17,6 @@ internal readonly record struct TextDeclared(
     string? Message,
     bool Trim,
     bool Upper,
+    bool Lower,
     bool Required,
     TextKind Kind = TextKind.Plain);

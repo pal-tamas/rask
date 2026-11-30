@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A text value object tidies itself: `Normalize`, and `Lower: true`.** As Rails' `normalizes`, a record overrides
+  `protected override string Normalize(string text)` — `CardNumber(string Value) : Text(Value, MaxLength: 50, Upper:
+  true) { protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", ""); }`
+  makes `CardNumber.Create(" ='ab12' ")` hold `"AB12"`. The order is trim → `Normalize` → `Upper`/`Lower` → the lengths
+  and the pattern; `Create`, `TryCreate`, `CreateOptional` (a text tidied blank is null), `Check`, a form's rule and a
+  JSON read all tidy, so `Where(c => c.Number == CardNumber.Create(raw))` finds the stored row. A bound field holds and
+  shows the tidied text once the reader leaves it (the change round trip, never a keystroke; `FieldShape.Normalize`),
+  and no `Pattern` is told to the browser for a tidied or cased text. `Lower: true` (on `Text` and every kind of text)
+  keeps the text in small letters and draws its input `lowercase` (`FieldShape.Lower`); declaring both `Upper` and
+  `Lower` throws as the value is made. **Upgrade:** replace a hand-written `NameOf(raw)`/`NumberOf(raw)` helper beside a
+  value object with its `Normalize`, and look rows up with `X.Create(raw)`.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
