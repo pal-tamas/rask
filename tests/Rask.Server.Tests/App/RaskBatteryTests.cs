@@ -215,6 +215,7 @@ public sealed class RaskBatteryTests
     [InlineData(nameof(RaskAppOptions.Auth))]
     [InlineData(nameof(RaskAppOptions.Logs))]
     [InlineData(nameof(RaskAppOptions.Snapshots))]
+    [InlineData(nameof(RaskAppOptions.Api))]
     public void An_always_on_battery_has_settings_but_no_switch(string battery)
     {
         var type = typeof(RaskAppOptions).GetProperty(battery)!.PropertyType;

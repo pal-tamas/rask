@@ -288,26 +288,6 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task The_API_battery_can_be_turned_off_like_any_other()
-    {
-        var app = NewApiApp(a => a.Configure(c => c.Api.Off())).Build<MinimalApp>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        try
-        {
-            // No controller, and no guard either — the request falls through to the app.
-            var response = await GetAsync(app, "/api/probe/7");
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Contains("DOCTYPE", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
     public async Task An_endpoint_mapped_after_UseRask_still_runs()
     {
         // This repo told itself for a long time that an endpoint mapped after MapRask "never runs — and

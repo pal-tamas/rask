@@ -254,10 +254,7 @@ internal static class RaskBatteryWiring
         // Above the early return, because HTTP endpoints have nothing to do with the database — an app
         // with no DbContext still has an API, and wiring this alongside the pillars would silently give
         // it none.
-        if (options.Api.Enabled)
-        {
-            services.AddRaskApi(o => options.Api.Apply(o));
-        }
+        services.AddRaskApi(o => options.Api.Apply(o));
 
         // The ASYNC half for HTTP endpoints, which the platform cannot supply: MVC's ModelState and
         // Validator.TryValidateObject are both synchronous, so the discovered AbstractValidator<T> — and

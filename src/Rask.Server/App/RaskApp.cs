@@ -406,10 +406,7 @@ public sealed partial class RaskApp
         // Controllers, and the 404 that keeps a wrong URL under the API prefix from being answered with
         // the app. Mapped for the same reason every other battery is wired here: an app that writes a
         // controller should not also have to know the line that makes it reachable.
-        if (_options.Api.Enabled)
-        {
-            app.MapRaskApi();
-        }
+        app.MapRaskApi();
 
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in

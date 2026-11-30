@@ -376,6 +376,9 @@ them until tagged releases begin.
   `DELETE` left behind. Built on a new prune overload that reads another aggregate's rows,
   `b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId))`. Only a users table keyed by a plain `Guid`
   runs it; one keyed by a typed id or by text keeps its passkeys.
+- **BREAKING (api): The API battery is always on in a RaskApp — `c.Api.Off()` is gone.** `RaskAppOptions.Api` is a
+  `Settings<ApiOptions>` (`c.Api.Configure(o => …)`; `o.Controllers = false` and `o.NotFound = false` still narrow it).
+  **Migration:** delete any `c.Api.Off()` line.
 - **BREAKING (dashboard): The operator dashboard is always on in a RaskApp — `RaskAppOptions.Ops` and `c.Ops.Off()` are
   gone.** It is configured under `Rask:Ops` as before, and its System page now lists each battery as *configured* or
   *not configured*. **Migration:** delete any `c.Ops.Off()` line; gate the console with the `RaskDashboard` policy instead.
