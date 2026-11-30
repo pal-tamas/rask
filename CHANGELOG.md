@@ -13,6 +13,17 @@ them until tagged releases begin.
   `.Class(…)` joining them) live once; inside `Ui.EditorDialog.In("edit")` it has the id `ui-editor-dialog-edit-heading`
   and the dialog's `aria-labelledby` names it — before, no editor dialog had an accessible name. No text draws nothing.
   An app's own copy (TA's `EditorHeading.Of`, Eszaf's `EditorDialog.Heading`) can go.
+- **`double.ToDecimal()` — a double as the decimal a person means by it.** From .NET 11 `(decimal)d` and
+  `Convert.ToDecimal(d)` are exact: `(decimal)533.01` is `533.00999999999999090505298227`, and an hour and twenty
+  minutes' `TotalHours` is `1.3333333333333332593184650250`. `d.ToDecimal()` (namespace `Rask`, `Rask.Decimals`) rounds
+  to the 15 significant digits a double holds, the way Excel and earlier .NET read one: `533.01m`, `1.33333333333333m`,
+  `0.1 + 0.2` → `0.3m`; `-0.0` and a number too small for 28 places are `0m`; NaN, ±∞ and a number beyond ±7.9e28 throw
+  an `OverflowException` saying which. Culture-independent and allocation-free. The same rule now reads a value
+  object's double bound (`Range(From, To, Max: 533.01)` tells its field `Max: 533.01m`, as do RASK130's fix and a
+  FluentValidation rule's stated bound), and **`Xlsx.Read` rounds a number cell Excel wrote past 15 digits**
+  (`0.30000000000000004` → `0.3m`; a date's serial and a number of 15 digits or fewer keep their exact text, a number
+  beyond a decimal stays a `double`) — a `long` or `decimal` of more than 15 digits written by `Xlsx.Write` now reads
+  back rounded to 15, as Excel itself would show and save it. JSON into a decimal value object stays exact.
 - **`rask deploy` never cuts uninterruptible jobs.** `Jobs.Enqueue(job).Uninterruptible()` marks work a deploy must not
   cut (programming a pump, a long device download). Before it stops or switches the running version — domain and port
   mode, locally or from CI — `rask deploy` asks it the new `dotnet App.dll rask jobs busy` (one line a running marked job;
@@ -211,6 +222,10 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Rask.Storage may name Rask.Core types again.** The rule that kept it off Core (#1086) existed because Core once
+  shipped only inside the hosts that render components; Rask.Data has depended on the `Rask` package since the
+  value-object bases moved there, so every app with Storage already carries Core. The stored file's read face keeps its
+  `CreatedAt` as a `Timestamp` like every other entity's, and the instant-only `Stamps` helper is gone.
 - **BREAKING: time is always UTC — in storage AND in code.** A `Moment` holds one value, `.Utc` (a `DateTimeOffset` at
   offset 0, renamed from `.Instant`), which it is equal, ordered and subtracted by; the wall-clock `.Value` is gone from
   the public surface (the positional `DateTime Value` stays the declaration's parameter, now the UTC instant, readable
@@ -538,6 +553,14 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **The tutorial reads its value objects as themselves again.** Chapters 2, 3, 5, 6 and 7 still treated the read face
+  as primitives after it began keeping value objects whole, and their typed-in tests failed to compile
+  (`Assert.Equal("Anvil", stored.Name)`). They now compare `.Value` where a test or an API wants the bare value
+  (`stored.Name.Value`, `Mail.Message.To(order.Customer.Value)`, a picker's `p.Name.Value`), read `o.ShipTo.City`
+  instead of the flattened `o.ShipToCity`, and show a price, a stock level and a `Timestamp` through `Format` or as the
+  value object itself, on the wall clock of `Clock.Zone` rather than a `:g` the value object ignored. Chapter 9's order
+  names its account by the scaffold's `UserId` (what `Current.UserId` now is) instead of a hand-made `AccountId` over
+  a `Guid`.
 - **Adopting one existing table under a Rask context, with no new API**: `b.ToTable("Fueling")` in its `Configure`, and
   `c.ColumnNames(n => n.Table == "Fueling" ? n.AsDeclared : n.SnakeCase)` with
   `c.ConstraintNames(n => n.Table == "Fueling" ? null : n.Prefixed)` keep EF Core's names on that table and Rask's on

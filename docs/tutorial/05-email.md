@@ -80,7 +80,7 @@ public sealed partial class SendOrderReceiptHandler : IJobHandler<SendOrderRecei
         }
 
         await Mail.Send(
-            Mail.Message.To(order.Customer)
+            Mail.Message.To(order.Customer.Value)
                 .Subject($"Your order {order.Id}")
                 .Body(OrderReceipt.Order(order.Id).Lines(order.Lines.Count)));
 
@@ -89,8 +89,8 @@ public sealed partial class SendOrderReceiptHandler : IJobHandler<SendOrderRecei
 }
 ```
 
-- **The order's address is its own.** `order.Customer` is the `CustomerEmail` the order was placed with; on the read
-  face it is the address as a `string`, ready for `Mail.Message.To(…)`.
+- **The order's address is its own.** `order.Customer` is the `CustomerEmail` the order was placed with — the read
+  face holds the value object as itself — and its `Value` is the address `Mail.Message.To(…)` takes.
 - **The lines are read with it.** The read face leaves an aggregate's children out unless asked, so the handler asks:
   `Order.Query((q, ct) => q.Include(o => o.Lines)…)` is the read face's own query, with EF Core's `Include`.
 - **The send, then the mark.** `Mail.Send` only queues a row — the background sender delivers it — and then the order

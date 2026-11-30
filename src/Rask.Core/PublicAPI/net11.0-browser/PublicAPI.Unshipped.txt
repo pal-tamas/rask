@@ -20627,3 +20627,7 @@ Rask.Core.Globalization.RaskString.SignInTooManyAttempts = 315 -> Rask.Core.Glob
 Rask.Core.Globalization.RaskString.SignInNotAllowed = 316 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInEmailNotConfirmed = 317 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SignInPasskeyRejected = 318 -> Rask.Core.Globalization.RaskString
+Rask.Decimals
+Rask.Decimals.extension(double)
+Rask.Decimals.extension(double).ToDecimal() -> decimal
+static Rask.Decimals.ToDecimal(this double value) -> decimal

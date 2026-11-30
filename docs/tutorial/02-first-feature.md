@@ -115,10 +115,10 @@ Two rules shape the class, and the build enforces both:
 - **No constructor.** The implicit one is what EF Core builds rows with. Creation is the factory's.
 
 **Reading needs nothing more.** The build generates a **read face** beside the aggregate —
-`Product.Where(…)`, `Product.OrderBy(…)`, `Product.Count()` — whose rows are `ProductRead`: the columns as plain
-values (`Name` is a `string`, `Price` a `decimal`), no behaviour, nothing to save. Each read opens its own database
-context and disposes it before it returns, so it is safe to call straight from a page, which lives as long as the
-browser keeps its socket open. See [the read face](../data.md#reading-the-read-face).
+`Product.Where(…)`, `Product.OrderBy(…)`, `Product.Count()` — whose rows are `ProductRead`: the aggregate's columns
+and its value objects as themselves (`Name` is the `ProductName`, `Price` the `UnitPrice`; `.Value` is what one holds),
+no behaviour, nothing to save. Each read opens its own database context and disposes it before it returns, so it is
+safe to call straight from a page, which lives as long as the browser keeps its socket open. See [the read face](../data.md#reading-the-read-face).
 
 ## 2. The page
 
@@ -172,9 +172,9 @@ public sealed partial class ProductsPage(RouteState route) : Component
                 Ui.TableRows[
                     (rows.Data ?? []).Select(p => Ui.TableRow.Key(p.Id)[
                         Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate")[p.Name],
-                        Ui.TableCell[$"{p.Price:C}"],
-                        Ui.TableCell[$"{p.Stock}"],
-                        Ui.TableCell[$"{p.UpdatedAt:g}"],
+                        Ui.TableCell[Format.Money(p.Price.Value)],
+                        Ui.TableCell[p.Stock],
+                        Ui.TableCell[p.UpdatedAt],
                         Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))
                     ])
                 ]
@@ -341,8 +341,8 @@ public sealed class ProductTests
         var id = await Product.Add(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
         var stored = await Product.Where(p => p.Id == id).First();
-        Assert.Equal("Anvil", stored.Name);
-        Assert.Equal(9.90m, stored.Price);
+        Assert.Equal("Anvil", stored.Name.Value);
+        Assert.Equal(9.90m, stored.Price.Value);
     }
 
     [Fact]

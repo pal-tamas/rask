@@ -145,7 +145,7 @@ from a form.
 **The face holds what the aggregate holds; the columns are untouched.** `Price` is the same complex property on the
 same `Price_Amount` and `Price_Currency` columns, `Plate` the same converted column, so no migration is involved in any of
 this. A value object kept whole as JSON (`b.Json(…)`) is its JSON column; only one holding a
-[`Secret<T>`](domain.md#secrets) is still its columns, the secret left out.
+[`Secret<T>`](domain.md#secrets-secrett) is still its columns, the secret left out.
 
 A query reads a value object where the aggregate would: compared whole, ordered, or by what it holds, and every one of
 these runs in the database, on SQLite, SQL Server and PostgreSQL alike:
@@ -1192,7 +1192,9 @@ PostgreSQL's provider translates all of it itself. SQL Server's and SQLite's tra
 
 The length is a count of microseconds, so a `TimeSpan` on the other side of a comparison is sent as the same count,
 and a projection of the length itself reads a `TimeSpan` back. `TotalDays`, `TotalHours`, `TotalMinutes`,
-`TotalSeconds` and `TotalMilliseconds` divide it down in the database. A `DateTimeOffset` is measured in UTC, as its
+`TotalSeconds` and `TotalMilliseconds` divide it down in the database. A `TotalHours` is a `double`: `hours.ToDecimal()`
+(namespace `Rask`) is the decimal it reads as, rounded to the 15 digits a double holds — an hour and twenty minutes
+is `1.33333333333333m`, where .NET 11's exact `(decimal)` conversion gives `1.3333333333333332593184650250`. A `DateTimeOffset` is measured in UTC, as its
 subtraction is; a nullable date makes a nullable length, which no comparison matches. SQLite stores a date as text and
 reads three fractional digits of it, hence the millisecond. A date column stored through a value converter of the
 app's own (ticks, Unix time) is left untranslated — EF Core says so — rather than measured wrong.

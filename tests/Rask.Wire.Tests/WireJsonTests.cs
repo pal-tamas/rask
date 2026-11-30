@@ -9,6 +9,16 @@ namespace Rask.Wire.Tests;
 public sealed class WireJsonTests
 {
     [Fact]
+    public void A_decimal_on_the_wire_is_read_exactly_never_rounded_to_a_doubles_fifteen_digits()
+    {
+        const string sent = "0.30000000000000004";
+
+        var read = Read(sent, static (ref Utf8JsonReader r) => WireJson.ReadDecimal(ref r, "p"));
+
+        Assert.Equal(0.30000000000000004m, read);
+    }
+
+    [Fact]
     public void Scalars_round_trip_through_the_formats_the_wire_pins()
     {
         Assert.True(Read("true", static (ref Utf8JsonReader r) => WireJson.ReadBoolean(ref r, "p")));
