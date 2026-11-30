@@ -33,7 +33,7 @@ internal static class UiFilterAddress
     {
         _ when !Holds(value) => null,
         bool => "true",
-        _ => BindingHelpers.FormatValue(value),
+        _ => Binding.FormatValue(value),
     };
 
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];

@@ -42,7 +42,7 @@ public partial class StoreRuleTests : global::Rask.Core.RaskMarkup
         EditContext? form = null;
         var page = Page.Render(() => Form.Model(trip)[
             Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)
-                .AfterBind(_ => BindingHelpers.NotifyAndValidateField(form, new FieldIdentifier(trip, "Name"))),
+                .AfterBind(_ => Binding.NotifyAndValidateField(form, new FieldIdentifier(trip, "Name"))),
             Test.EditContextProbe(c => form = c)
         ]);
 

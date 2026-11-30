@@ -318,7 +318,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
 
         if (UiTimePickerValue.TryWrite(accessor, picked))
         {
-            await BindingHelpers.NotifyAndValidateField(bound.Context, accessor.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(bound.Context, accessor.Field).ConfigureAwait(false);
             await self.InvokeAfterBind((T)accessor.Getter()!).ConfigureAwait(false);
         }
     }

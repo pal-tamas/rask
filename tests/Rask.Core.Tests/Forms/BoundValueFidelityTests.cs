@@ -75,8 +75,8 @@ public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_flags_enum_takes_a_combination_of_its_members_and_refuses_a_bit_it_does_not_have()
     {
-        var combined = BindingHelpers.TryParseValue(typeof(Days), "Monday, Friday", out var days);
-        var unknown = BindingHelpers.TryParseValue(typeof(Days), "64", out _);
+        var combined = Binding.TryParseValue(typeof(Days), "Monday, Friday", out var days);
+        var unknown = Binding.TryParseValue(typeof(Days), "64", out _);
 
         Assert.True(combined);
         Assert.Equal(Days.Monday | Days.Friday, days);
@@ -89,7 +89,7 @@ public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
     [InlineData(0, 9, 5, "09:05")]
     public void A_duration_that_is_no_time_of_day_is_written_whole(int days, int hours, int minutes, string expected)
     {
-        var text = BindingHelpers.FormatValue(new TimeSpan(days, hours, minutes, 0));
+        var text = Binding.FormatValue(new TimeSpan(days, hours, minutes, 0));
 
         Assert.Equal(expected, text);
     }
@@ -103,7 +103,7 @@ public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
     {
         var value = decimal.Parse(stored, System.Globalization.CultureInfo.InvariantCulture);
 
-        var text = BindingHelpers.FormatValue(value);
+        var text = Binding.FormatValue(value);
 
         Assert.Equal(expected, text);
     }
@@ -111,7 +111,7 @@ public partial class BoundValueFidelityTests : global::Rask.Core.RaskMarkup
     [Fact]
     public void A_decimal_too_large_for_the_padding_trick_is_written_whole()
     {
-        var text = BindingHelpers.FormatValue(decimal.MaxValue);
+        var text = Binding.FormatValue(decimal.MaxValue);
 
         Assert.Equal("79228162514264337593543950335", text);
     }

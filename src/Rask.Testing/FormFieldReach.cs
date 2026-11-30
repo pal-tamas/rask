@@ -82,7 +82,7 @@ internal sealed record FormFieldReach(object Owner, PropertyInfo Property, strin
     {
         var accessor = new ExpressionAccessor.Accessor(Owner, Property);
         FieldRules.Register.MakeGenericMethod(Property.PropertyType).Invoke(null, [accessor, form]);
-        return BindingHelpers.StringSetHandler(accessor, form, accessor.Field, validateOnSet: true)(BindingHelpers.FormatValue(value));
+        return Binding.StringSetHandler(accessor, form, accessor.Field, validateOnSet: true)(Binding.FormatValue(value));
     }
 
 

@@ -7,7 +7,7 @@ namespace Rask.Core.Forms;
 
 // Public binding API: parses Bind / For expressions into a runtime (owner-instance, PropertyInfo)
 // accessor. This is the entry point consumers use to build their own form-bound controls (see the
-// MultiSelect sample) — it pairs with BindingHelpers.ResolveBindingContext to wire a control to the
+// MultiSelect sample) — it pairs with Binding.ResolveBindingContext to wire a control to the
 // ambient EditContext.
 // The body must end in a *property* access — anything that produces a value via a property
 // getter/setter. The expression *under* that terminal access can be arbitrary: a parameter

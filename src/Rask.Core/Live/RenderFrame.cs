@@ -44,7 +44,7 @@ public struct RenderFrame
     ///     Allows the diff codec to compare by identity, letting cached subtrees
     ///     short-circuit a full frame walk.
     /// </summary>
-    public Component? ComponentRef { get; set; }
+    internal Component? ComponentRef { get; set; }
 
     /// <summary>
     ///     For <see cref="RenderFrameKind.Element" />: whether the tag is

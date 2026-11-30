@@ -37,7 +37,7 @@ internal sealed class MoneyMarks : IFieldNumbers
         null => string.Empty,
         string text => Shape(text),
         decimal amount => Shape(amount.ToString(CultureInfo.InvariantCulture).Replace('.', Decimals)),
-        _ => Shape(Plain(BindingHelpers.FormatValue(value)).Replace('.', Decimals)),
+        _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
     };
 
     /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>

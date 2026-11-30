@@ -209,7 +209,7 @@ public sealed class LiveRenderContext : IDisposable
 
     public IServiceProvider? Services { get; }
 
-    public string? CurrentScopeId => _scopeStack.Count > 0 ? _scopeStack.Peek() : null;
+    internal string? CurrentScopeId => _scopeStack.Count > 0 ? _scopeStack.Peek() : null;
 
     /// <summary>
     ///     Per-render collector for <see cref="Component.HeadAssets" /> contributions. The
@@ -566,7 +566,7 @@ public sealed class LiveRenderContext : IDisposable
     // Used by Form when a caller passes an explicit Context: so sibling input bound factories
     // (which run before Form.EnterChildrenScope pushes the scope) resolve to the same instance
     // via GetOrCreateEditContext(model) instead of auto-creating a fresh one.
-    public void RegisterEditContext(EditContext ctx)
+    internal void RegisterEditContext(EditContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
 

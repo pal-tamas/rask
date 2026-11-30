@@ -199,7 +199,7 @@ public sealed partial class UiToggle : Component, IDeferredBind
 
         async Task SettleAsync()
         {
-            await BindingHelpers.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(context, accessor.Field).ConfigureAwait(false);
             await OnChange.Invoke(next).ConfigureAwait(false);
         }
     }
@@ -218,7 +218,7 @@ public sealed partial class UiToggle : Component, IDeferredBind
         }
 
         var accessor = ExpressionAccessor.Parse(bind);
-        var context = BindingHelpers.ResolveBindingContext(accessor.Target);
+        var context = Binding.ResolveBindingContext(accessor.Target);
         var shown = PendingBinds.TryPeek(this, accessor.Field, out var chosen) ? chosen : accessor.Getter();
         return (accessor, context, shown is true);
     }

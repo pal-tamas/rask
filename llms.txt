@@ -451,7 +451,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   clean again after an accepted submit;
   a `Go.To(…)` from the handler never asks;
   a form inside a `Ui.Modal`/flyout asks the same way before the READER closes the modal (its close button, `Ui.ModalClose`, Escape, a press outside), while the page's own close (`Open` false after a save) never asks;
-  put `Ui.ConfirmLeave.Stay("No").Leave("Yes")` once in the layout and it asks in that `Ui.Modal` instead of `window.confirm`), building form components — implement `IFormControl<T>` (Rask.Core.Forms) on a generic component and the generator synthesizes its controlled + bound chains, or use the public binding API directly (`ExpressionAccessor`/`BindingHelpers`/`RegisterFieldValidator`).
+  put `Ui.ConfirmLeave.Stay("No").Leave("Yes")` once in the layout and it asks in that `Ui.Modal` instead of `window.confirm`), building form components — implement `IFormControl<T>` (Rask.Core.Forms) on a generic component and the generator synthesizes its controlled + bound chains, or use the public binding API directly (`ExpressionAccessor`/`Binding`/`RegisterFieldValidator`).
   `IFormControl<T>` is the framework primitive;
   ready-made typed radio-group/checkbox-group/multi-select controls are yours to build (docs/building-form-controls.md walks one).
   A bound form control auto-wires `aria-invalid` + `aria-describedby` + a `role="alert"` error region when its field is invalid.

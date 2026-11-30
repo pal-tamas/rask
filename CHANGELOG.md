@@ -319,6 +319,17 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `BindingHelpers` is `Binding`, and the runtime's plumbing is internal.** The public binding API a
+  hand-written form control uses is `Rask.Core.Forms.Binding`: `ResolveBindingContext`, `FormatValue`, `TryParseValue`,
+  `SetCollectionMembership`, `NotifyAndValidateField`, `StringSetHandler`, `MultiSelectSetHandler<T>`,
+  `IsBindableSelectionType<T>` and `DefaultInputType`. The handlers only the built-in Input/Textarea/Select bind with —
+  `DefaultStep`, `IsImmediateUpdateType`, `BuildAfterBind`, `TouchAndValidateHandler`, `BoolSetHandler` — are internal.
+  Also internal now, as nothing outside Rask calls them: `LiveRenderContext.CurrentScopeId`/`RegisterEditContext`,
+  `EditContext.HasAsyncDelegateValidators`, `RaskValidation.HasValidatorFor`, `QuiescentRender.DefaultMaxWaves`,
+  `RenderFrame.ComponentRef`, `KeyForwardScope`, `FrameSinkScope`, `NullCulturePersistence`, `RaskMetrics`' recording
+  methods (the type and its meter stay — subscribe to `RaskTelemetry.MeterName`), `LiveSessionStore.AtCapacity` and
+  `LogMetrics.ObserveStored`/`WantsStoredCount`. **Migration:** `BindingHelpers.X(…)` → `Binding.X(…)` for the members
+  above; a call to one of the others has no replacement — bind through the element's `.Bind(…)` instead.
 - **BREAKING (data): `X.Upsert` removed — use `FindOrCreate`, then the aggregate's operation.** `Upsert(match, create,
   change)` and its `Upserted<T>` are gone, and so is the import's `o.Upsert(key, update)` with `ImportResult.Updated`:
   a change is the aggregate's own operation and `Save()` after `await X.FindOrCreate(match, create)`, the one way.

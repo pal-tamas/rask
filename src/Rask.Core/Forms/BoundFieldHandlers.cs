@@ -8,16 +8,9 @@ using Rask.Values;
 
 namespace Rask.Core.Forms;
 
-// Shared building blocks for the Expression-driven `Bind` on Input / Textarea / Select.
-// A bound control resolves its binding while it renders — before HtmlSerializer enters the
-// Form's EnterChildrenScope — so EditContextScope.Current is still null at that point.
-// ResolveBindingContext falls back to LiveRenderContext.GetOrCreateEditContext (keyed
-// by model reference), which yields the same instance Form will later push, so per-
-// field NotifyFieldChanged / ValidateField from input handlers land in the right context.
-// Public surface: ResolveBindingContext and FormatValue are the two members consumers need to build
-// custom form-bound controls (see the MultiSelect sample). The remaining members are binding plumbing
-// shared by Input/Textarea/Select.
-public static class BindingHelpers
+// The handlers the built-in Input / Textarea / Select bind with, and the typed write every one of them ends in: parse
+// what arrived, set the model, tell the EditContext. A hand-written control uses the public Binding surface instead.
+internal static class BoundFieldHandlers
 {
     // Determines whether an empty form value should round-trip to `null`. Value types use
     // Nullable<T>; reference types (notably `string?`) carry C# nullable-annotation metadata
@@ -31,19 +24,6 @@ public static class BindingHelpers
     // bind path — it's only ever taken once per property, on the first empty-value bind to it.
     private static readonly ConcurrentDictionary<PropertyInfo, bool> _refTypeNullableCache = new();
 
-    public static EditContext? ResolveBindingContext(object model)
-    {
-        // Public entry point: guard null up front (a custom control could pass an unresolved target)
-        // rather than NREing deep inside GetOrCreateEditContext when a live context is current.
-        ArgumentNullException.ThrowIfNull(model);
-        return EditContextScope.Current ?? LiveRenderContext.Current?.GetOrCreateEditContext(model);
-    }
-
-    // Picks the <input type=…> attribute from the bound property's CLR type. Every numeric
-    // primitive that .NET ships an IParsable<T> for maps to "number" so the browser supplies
-    // the native numeric keypad and increment buttons; the actual round-trip through
-    // RouteValueParser uses T.TryParse(raw, InvariantCulture, out) so the parse side is
-    // already polymorphic across the whole set.
     /// <summary>
     /// The <c>step</c> a numeric input needs by default, or <see langword="null"/> when the HTML default is
     /// right.
@@ -55,7 +35,7 @@ public static class BindingHelpers
     /// nothing, which reads as the framework being broken rather than an attribute being missing.
     /// Integral types keep the implicit <c>step="1"</c>: there, whole numbers are the constraint you want.
     /// </remarks>
-    public static string? DefaultStep(Type propType)
+    internal static string? DefaultStep(Type propType)
     {
         ArgumentNullException.ThrowIfNull(propType);
         var held = ValueFields.HeldOr(propType);
@@ -65,46 +45,7 @@ public static class BindingHelpers
             : null;
     }
 
-    public static string DefaultInputType(Type propType)
-    {
-        ArgumentNullException.ThrowIfNull(propType);
-        var held = ValueFields.HeldOr(propType);
-        var t = Nullable.GetUnderlyingType(held) ?? held;
-        if (t == typeof(bool))
-        {
-            return "checkbox";
-        }
-
-        if (t == typeof(byte) || t == typeof(sbyte)
-                              || t == typeof(short) || t == typeof(ushort)
-                              || t == typeof(int) || t == typeof(uint)
-                              || t == typeof(long) || t == typeof(ulong)
-                              || t == typeof(nint) || t == typeof(nuint)
-                              || t == typeof(float) || t == typeof(double)
-                              || t == typeof(decimal) || t == typeof(Half))
-        {
-            return "number";
-        }
-
-        if (t == typeof(DateTime) || t == typeof(DateTimeOffset))
-        {
-            return "datetime-local";
-        }
-
-        if (t == typeof(DateOnly))
-        {
-            return "date";
-        }
-
-        if (t == typeof(TimeOnly) || t == typeof(TimeSpan))
-        {
-            return "time";
-        }
-
-        return "text";
-    }
-
-    public static bool IsImmediateUpdateType(Type propType) =>
+    internal static bool IsImmediateUpdateType(Type propType) =>
         ValueFields.HeldOr(propType) is var held && (Nullable.GetUnderlyingType(held) ?? held) == typeof(string);
 
     // Whether an <input> of this type is typed into, so that `.Blur()` and `.Debounce(…)` have a keystroke to
@@ -114,113 +55,12 @@ public static class BindingHelpers
         inputType is not ("checkbox" or "radio" or "file" or "range" or "color" or "hidden"
             or "button" or "submit" or "reset" or "image");
 
-    public static string FormatValue(object? value)
-    {
-        if (value is null)
-        {
-            return "";
-        }
-
-        // A value object a model holds as it is shows the value it holds.
-        if (value is Value && ValueFields.Of(value.GetType()) is { } held)
-        {
-            return FormatValue(held.Read(value));
-        }
-
-        return value switch
-        {
-            string s => s,
-            // A moment is held in UTC and shown, as a person reads it, on the clocks of Clock.Zone.
-            DateTime dt => AmbientClock.OnTheWall(dt).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
-            DateTimeOffset dto => AmbientClock.OnTheWall(dto).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
-            DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            TimeOnly t => t.ToString("HH:mm", CultureInfo.InvariantCulture),
-            TimeSpan ts => TimeOfDay(ts),
-            decimal number => Unpadded(number).ToString(CultureInfo.InvariantCulture),
-            IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-            _ => value.ToString() ?? ""
-        };
-    }
-
-    // A decimal read from a database carries its column's scale — 35 is 35.0 from SQLite and 35.000000000 from a
-    // decimal(18,9) — and the field showed it so. Dividing by one written with the most decimals a decimal holds
-    // drops every trailing zero and changes nothing else: 35, 35.5, 0, -1.23, never an exponent.
-    private const decimal OneAtFullScale = 1.0000000000000000000000000000m;
-
-    internal static decimal Unpadded(decimal value) => value / OneAtFullScale;
-
-    // A TimeSpan in a time input is a time of day, hh:mm. One that is none — a day or more, or negative — was written
-    // "02:00" for 1.02:00 and "01:30" for -01:30, and a save wrote that back as the value: in the constant ("c")
-    // spelling instead, which a time input shows empty rather than wrong, and a text input shows and reads back whole.
-    private static string TimeOfDay(TimeSpan value) =>
-        value >= TimeSpan.Zero && value < TimeSpan.FromDays(1)
-            ? value.ToString(@"hh\:mm", CultureInfo.InvariantCulture)
-            : value.ToString("c", CultureInfo.InvariantCulture);
-
-    // Adds or removes an item in a bound ICollection<T> by a supplied comparer — the membership edit a
-    // multi-select control performs on every toggle. When `include`, the item is added only if no element
-    // already compares equal; otherwise the first comparer-equal element is removed. Removal targets that
-    // exact matched instance because ICollection<T>.Remove uses the collection's own equality (value
-    // equality for records, reference equality for most classes), which can differ from `comparer`.
-    // Returns whether the collection changed. `comparer` defaults to EqualityComparer<T>.Default.
-    public static bool SetCollectionMembership<T>(
-        ICollection<T> collection, T item, bool include, IEqualityComparer<T>? comparer = null)
-    {
-        ArgumentNullException.ThrowIfNull(collection);
-        comparer ??= EqualityComparer<T>.Default;
-
-        var present = TryFindMember(collection, item, comparer, out var match);
-
-        if (include)
-        {
-            if (present)
-            {
-                return false;
-            }
-
-            collection.Add(item);
-            return true;
-        }
-
-        if (!present)
-        {
-            return false;
-        }
-
-        collection.Remove(match!);
-        return true;
-    }
-
-    private static bool TryFindMember<T>(IEnumerable<T> collection, T item, IEqualityComparer<T> comparer, out T? match)
-    {
-        using var found = collection.Where(existing => comparer.Equals(existing, item)).GetEnumerator();
-        var present = found.MoveNext();
-        match = present ? found.Current : default;
-        return present;
-    }
-
-    // Commits a field change to the EditContext from a custom control's change handler: marks the field
-    // changed and touched, then re-validates it. No-op when there is no ambient context (the control is
-    // rendered outside a Form / live render). Mirrors what the bound Input/Select/Textarea handlers do, so
-    // a hand-written control drives validation the same way. See docs/forms.md §9.
-    public static async Task NotifyAndValidateField(EditContext? ctx, FieldIdentifier field)
-    {
-        if (ctx is null)
-        {
-            return;
-        }
-
-        ctx.NotifyFieldChanged(field);
-        ctx.NotifyFieldTouched(field);
-        await ctx.ValidateField(field).ConfigureAwait(false);
-    }
-
     // Collapses a bound control's typed AfterBind callback into a
     // single non-generic Func<Task>? closure. Returns null when none is supplied so the
     // handler builders can stay on the cheap no-callback path. The closure reads the now-set
     // value back through acc.Getter() (handlers fire afterBind *after* TrySetTyped), so the
     // user's callback always sees the new value.
-    public static Func<Task>? BuildAfterBind<TProp>(
+    internal static Func<Task>? BuildAfterBind<TProp>(
         ExpressionAccessor.Accessor acc,
         Callback<TProp> hook)
     {
@@ -235,15 +75,6 @@ public static class BindingHelpers
             return hook.Invoke(v).AsTask();
         };
     }
-
-    // `afterBind` is the post-bind side-effect hook (typically populated from the `AfterBind` /
-    // `AfterBindAsync` factory parameters on Input/Select/Textarea). It only fires when a parse
-    // actually mutated the model, so the user never sees a stale value; we run it after
-    // NotifyFieldChanged so validators that observe IsModified see the new state.
-    public static Func<string, Task> StringSetHandler(
-        ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, bool validateOnSet,
-        Func<Task>? afterBind = null) =>
-        StringSetHandler(acc, ctx, fid, validateOnSet, afterBind, money: null);
 
     // As above, for a field that spells its number itself: an amount with its marks (MoneyMarks), a number in a text
     // field in the reader's culture (ReaderNumbers).
@@ -282,7 +113,7 @@ public static class BindingHelpers
             }
         };
 
-    public static Func<string, Task> TouchAndValidateHandler(
+    internal static Func<string, Task> TouchAndValidateHandler(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, bool setOnChange,
         Func<Task>? afterBind = null) =>
         TouchAndValidateHandler(acc, ctx, fid, setOnChange, afterBind, money: null);
@@ -341,68 +172,12 @@ public static class BindingHelpers
     internal static Action? ClearOnEditHandler(EditContext? ctx, FieldIdentifier fid) =>
         ctx is not null && ctx.IsInvalid(fid) ? () => ctx.ClearMessages(fid) : null;
 
-    /// <summary>
-    ///     The bound handler for a <c>&lt;select multiple&gt;</c> — the sibling of
-    ///     <see cref="TouchAndValidateHandler(ExpressionAccessor.Accessor, EditContext?, FieldIdentifier, bool, Func{Task}?)" /> for a control that reports a whole selection rather
-    ///     than one value.
-    /// </summary>
-    /// <remarks>
-    ///     Set, never toggle, for the same reason <see cref="BoolSetHandler" /> sets: every change frame
-    ///     carries the absolute selection, so the model re-syncs even if an intermediate render was
-    ///     coalesced or missed. A membership edit built from a render-time snapshot cannot recover from a
-    ///     one-step desync — see the note on that method.
-    /// </remarks>
-    public static Func<IReadOnlyList<string>, Task> MultiSelectSetHandler<T>(
-        ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid,
-        Func<Task>? afterBind = null) =>
-        async picked =>
-        {
-            var didBind = false;
-            if (TrySetSelection<T>(acc, picked))
-            {
-                ctx?.NotifyFieldChanged(fid);
-                didBind = true;
-            }
-
-            if (didBind && afterBind is not null)
-            {
-                await afterBind().ConfigureAwait(false);
-            }
-
-            ctx?.NotifyFieldTouched(fid);
-            if (ctx is not null)
-            {
-                await ctx.ValidateField(fid).ConfigureAwait(false);
-            }
-        };
-
-    /// <summary>
-    ///     Whether <typeparamref name="T" /> is a shape a bound <c>&lt;select multiple&gt;</c> can write.
-    /// </summary>
-    /// <remarks>
-    ///     Deliberately a closed list of string collections rather than "any <c>IEnumerable&lt;E&gt;</c>
-    ///     reached by reflection". The reflective version needs <c>MakeGenericType</c> and
-    ///     <c>Array.CreateInstance</c>, both <c>RequiresDynamicCode</c> — they are IL3050 sites, and
-    ///     <c>src/Rask.Site</c> has to publish with zero trim/AOT warnings. Every instantiation
-    ///     below is written literally, so the AOT compiler can see all of them. A model that wants typed
-    ///     elements binds <c>string[]</c> and converts, which is one line and stays trimmable.
-    /// </remarks>
-    public static bool IsBindableSelectionType<T>() =>
-        typeof(T) == typeof(string[])
-        || typeof(T) == typeof(List<string>)
-        || typeof(T) == typeof(IReadOnlyList<string>)
-        || typeof(T) == typeof(IReadOnlyCollection<string>)
-        || typeof(T) == typeof(IList<string>)
-        || typeof(T) == typeof(ICollection<string>)
-        || typeof(T) == typeof(IEnumerable<string>)
-        || typeof(T) == typeof(HashSet<string>);
-
     // Replace the bound collection wholesale rather than editing membership: every change frame carries
     // the absolute selection, so a replace is self-correcting where an add/remove built from a render-time
     // snapshot cannot recover from a one-step desync (the same reasoning as BoolSetHandler).
-    private static bool TrySetSelection<T>(ExpressionAccessor.Accessor acc, IReadOnlyList<string> picked)
+    internal static bool TrySetSelection<T>(ExpressionAccessor.Accessor acc, IReadOnlyList<string> picked)
     {
-        if (!IsBindableSelectionType<T>())
+        if (!Binding.IsBindableSelectionType<T>())
         {
             return false;
         }
@@ -470,7 +245,7 @@ public static class BindingHelpers
     // inverting, which surfaced as the checkbox "sticking" after a few clicks once those
     // clicks started shipping diffs (which don't re-base an unchanged checked attribute)
     // instead of full HTML (whose morph re-based it every time).
-    public static Func<string, Task> BoolSetHandler(
+    internal static Func<string, Task> BoolSetHandler(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid,
         Func<Task>? afterBind = null) =>
         async value =>
@@ -661,29 +436,6 @@ public static class BindingHelpers
     {
         acc.Setter(value);
         return true;
-    }
-
-    // Parses a DOM string value into the typed value of a controlled IFormControl<T> (the inverse of
-    // FormatValue). Identity for string; enums and IParsable<T> types round-trip via the same parser the
-    // bound setter uses. Takes a runtime Type so the caller's generic T carries no trimming annotation —
-    // the parse demands are covered by the same DynamicDependency that preserves the bound model's members,
-    // mirroring TrySetTyped's suppressions for the bound-setter path. Returns false when raw can't be parsed.
-    [UnconditionalSuppressMessage("Trimming", "IL2067",
-        Justification = "targetType is the declared value type of a typed form control; its enum/IParsable " +
-                        "parse demands are covered by the same DynamicDependency that preserves the model's " +
-                        "members, mirroring TrySetTyped.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2070",
-        Justification = "Same rationale as IL2067 — targetType flows to RouteValueParser.TryParse, which " +
-                        "carries its own suppressions for the IParsable<T> probe.")]
-    public static bool TryParseValue(Type targetType, string raw, out object? value)
-    {
-        var effective = Nullable.GetUnderlyingType(targetType) ?? targetType;
-        if (effective.IsEnum)
-        {
-            return EnumText.TryParse(effective, raw, out value);
-        }
-
-        return RouteValueParser.TryParse(targetType, raw, out value);
     }
 
     internal static bool IsNullableProperty(PropertyInfo prop, Type? underlying, Type type)

@@ -11,7 +11,7 @@ namespace Rask.Core.Tests.Forms;
 // The contract: Form.Model (and Form.Context) eagerly walk the model graph at setter time
 // and register the form's EditContext under every sub-object's ObjectKey via
 // LiveRenderContext.RegisterEditContextForKey. Without that, an Input factory bound to a
-// nested chain resolves BindingHelpers.ResolveBindingContext(acc.Target) against the
+// nested chain resolves Binding.ResolveBindingContext(acc.Target) against the
 // sub-object reference and ends up with a *separate* empty EditContext, so handler-driven
 // NotifyFieldChanged/ValidateField calls land in a different context than the validators
 // (which self-register into EditContextScope.Current during Render) and Validation.Message

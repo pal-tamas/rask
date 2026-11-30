@@ -47,7 +47,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
         // The pair's label and description; each part says its own messages.
         var field = UiWithField.For(this, saysMessages: false);
         var (dayAt, timeAt) = (ExpressionAccessor.Parse(parts.Day), ExpressionAccessor.Parse(parts.Time));
-        var context = BindingHelpers.ResolveBindingContext(dayAt.Target);
+        var context = Binding.ResolveBindingContext(dayAt.Target);
         _bound = (dayAt, timeAt, context);
         var day = Held<DateOnly?>(_dayPart, dayAt);
         var time = Held<TimeOnly?>(_timePart, timeAt);
@@ -150,7 +150,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
 
         async Task SettleAsync()
         {
-            await BindingHelpers.NotifyAndValidateField(context, member.Field).ConfigureAwait(false);
+            await Binding.NotifyAndValidateField(context, member.Field).ConfigureAwait(false);
             await ((IFormControl<T>)this).InvokeAfterBind(UiDayAndTimeValue.As<T>(PartsMoment())).ConfigureAwait(false);
         }
     }

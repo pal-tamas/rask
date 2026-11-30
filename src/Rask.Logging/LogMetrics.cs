@@ -67,7 +67,7 @@ public sealed class LogMetrics : IDisposable
     /// <c>true</c> when something is actually collecting <c>rask.logs.stored</c>, so the writer should pay
     /// for the count. <c>false</c> — the normal case — means it shouldn't.
     /// </summary>
-    public bool WantsStoredCount => _storedGauge.Enabled;
+    internal bool WantsStoredCount => _storedGauge.Enabled;
 
     /// <summary>Records a flushed batch.</summary>
     public void Written(int count) => _written.Add(count);
@@ -94,7 +94,7 @@ public sealed class LogMetrics : IDisposable
     }
 
     /// <summary>Publishes a stored-count sample taken by the writer's sweep.</summary>
-    public void ObserveStored(long stored) => Volatile.Write(ref _stored, (int)Math.Min(stored, int.MaxValue));
+    internal void ObserveStored(long stored) => Volatile.Write(ref _stored, (int)Math.Min(stored, int.MaxValue));
 
     /// <inheritdoc/>
     public void Dispose() => _meter.Dispose();
