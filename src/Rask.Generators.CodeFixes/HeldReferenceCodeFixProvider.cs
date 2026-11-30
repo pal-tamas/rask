@@ -64,7 +64,7 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
             return document;
         }
 
-        var reference = Reference(node, navigation, plan.Target, plan.Optional);
+        var reference = Reference(node, navigation, plan.Target, plan.Optional).WithAdditionalAnnotations(PartialTypes.Member);
         var replaced = plan.Navigation is null ? [node] : new SyntaxNode[] { node, plan.Navigation };
         var updated = root.ReplaceNodes(replaced, (original, _) => original == node ? reference : original.WithAdditionalAnnotations(Gone));
 
@@ -73,7 +73,7 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
             updated = updated.RemoveNode(gone, SyntaxRemoveOptions.KeepNoTrivia) ?? updated;
         }
 
-        return document.WithSyntaxRoot(MadePartial(updated, reference));
+        return document.WithSyntaxRoot(PartialTypes.AroundMarked(updated));
     }
 
     // Finds the hand-written navigation again once the reference has replaced the id.
@@ -143,10 +143,7 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
             type = SyntaxFactory.NullableType(type);
         }
 
-        var modifiers = SyntaxFactory.TokenList(
-            node.Modifiers.Where(static m => !m.IsKind(SyntaxKind.PartialKeyword))
-                .Append(SyntaxFactory.Token(SyntaxKind.PartialKeyword))
-                .Select(static m => m.WithTrailingTrivia(SyntaxFactory.Space)));
+        var modifiers = PartialTypes.WithPartial(node.Modifiers);
 
         return SyntaxFactory.PropertyDeclaration(type.WithTrailingTrivia(SyntaxFactory.Space), SyntaxFactory.Identifier(navigation).WithTrailingTrivia(SyntaxFactory.Space))
             .WithModifiers(modifiers)
@@ -156,25 +153,6 @@ public sealed class HeldReferenceCodeFixProvider : CodeFixProvider
                 .NormalizeWhitespace())
             .WithLeadingTrivia(node.GetLeadingTrivia())
             .WithTrailingTrivia(node.GetTrailingTrivia());
-    }
-
-    // The type holding the reference, and each type it is nested in, made partial: the generated half joins them.
-    private static SyntaxNode MadePartial(SyntaxNode root, PropertyDeclarationSyntax reference)
-    {
-        var placed = root.DescendantNodes().OfType<PropertyDeclarationSyntax>()
-            .First(p => string.Equals(p.Identifier.ValueText, reference.Identifier.ValueText, StringComparison.Ordinal) &&
-                        p.Modifiers.Any(SyntaxKind.PartialKeyword));
-        var holders = placed.Ancestors().OfType<TypeDeclarationSyntax>().Where(static t => !t.Modifiers.Any(SyntaxKind.PartialKeyword)).ToList();
-
-        return root.ReplaceNodes(holders, static (_, rewritten) =>
-        {
-            var type = rewritten;
-            var partial = SyntaxFactory.Token(SyntaxKind.PartialKeyword).WithTrailingTrivia(SyntaxFactory.Space);
-            return type.Modifiers.Count == 0
-                ? type.WithModifiers(SyntaxFactory.TokenList(partial.WithLeadingTrivia(type.Keyword.LeadingTrivia)))
-                    .WithKeyword(type.Keyword.WithLeadingTrivia())
-                : type.WithModifiers(type.Modifiers.Add(partial));
-        });
     }
 
     private sealed class Plan(INamedTypeSymbol target, PropertyDeclarationSyntax? navigation, bool optional)

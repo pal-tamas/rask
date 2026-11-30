@@ -11,14 +11,20 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <code>
-/// public sealed class Supply : Aggregate&lt;SupplyId&gt;
+/// public sealed partial class Supply : Aggregate&lt;SupplyId&gt;
 /// {
-///     public HasMany&lt;SupplyPart&gt; Parts { get; } = new();
+///     public partial HasMany&lt;SupplyPart&gt; Parts { get; }   // Rask writes the `= new()`
 ///
 ///     public void Change(IReadOnlyList&lt;SupplyPartSpec&gt; parts) =&gt;
 ///         Parts.Sync(parts, s =&gt; s.Id, add: SupplyPart.For, update: (p, s) =&gt; p.Hold(s));
 /// }
 ///     </code>
+///     <para>
+///         Declared <c>partial</c> on a <c>partial</c> aggregate, it is completed by Rask with the empty collection it
+///         starts as (RASK194 refuses a declaration it cannot complete). The older
+///         <c>public HasMany&lt;SupplyPart&gt; Parts { get; } = new();</c> is the same property over the same backing field,
+///         still compiles for a release, and is RASK201's, whose quick-fix makes the move.
+///     </para>
 ///     <para>
 ///         It is the collection EF Core maps — the property's own backing field — so the aggregate declares no private
 ///         <c>List&lt;T&gt;</c> and no read-only view of it, and moving from that pair to a <c>HasMany</c> is no

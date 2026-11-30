@@ -8,6 +8,16 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`public partial HasMany<Chip> Chips { get; }` — children declared like a `BelongsTo`, with no `= new()`.** On a
+  `partial` aggregate (or entity), Rask generates the implementing half, `{ get => field; } = new();`: the same property
+  over the same `<Chips>k__BackingField` EF Core maps, so mapping, loading, saving, `InOrder` and every rule (RASK180,
+  RASK193) are unchanged and the move is **no migration** (SQLite differ test). RASK194 now refuses a `HasMany` Rask
+  cannot complete as well as a `BelongsTo` (a setter or body, `static`, `HasMany<X>?`, a class that is not `partial`) and
+  has a quick-fix that makes the class — and each type it is nested in — `partial`. RASK193's quick-fix now writes the
+  partial form. **New RASK201** (a suggestion, an error under `<RaskStrict>`) reports the older
+  `public HasMany<Chip> Chips { get; } = new();` (`= new HasMany<Chip>()`, `= []`), and its quick-fix — Fix all over a
+  document, project or solution — converts it. **Deprecation:** the older form keeps compiling for one release, then
+  goes. **Migration:** none in the schema; a `<RaskStrict>` app runs the RASK201 Fix all once.
 - **`b.Prune(x => …)` — an aggregate's old rows deleted on a schedule, declared in its own `Configure`** (Laravel's
   `Prunable`): `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)`, `b.Prune(f => f.Done && f.DoneAt < Clock.Now -
   30.Days, batchSize: 500).Every(1.Hour)`. Rask.Jobs puts each on the recurring schedule at boot as `Prune:{Aggregate}`
