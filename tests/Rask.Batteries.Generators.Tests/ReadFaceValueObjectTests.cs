@@ -23,7 +23,7 @@ public class ReadFaceValueObjectTests
         public sealed record Settings(int Interval, string Mode);
         public sealed record Access(string Login, Secret<string> Token);
         public readonly partial record struct VehicleId(int Value);
-        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, ISoftDeletes
         {
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;

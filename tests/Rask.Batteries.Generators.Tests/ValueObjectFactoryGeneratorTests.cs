@@ -42,7 +42,7 @@ public class ValueObjectFactoryGeneratorTests
         """;
 
     private const string Holder = """
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
@@ -196,7 +196,7 @@ public class ValueObjectFactoryGeneratorTests
             using Rask.Values;
             namespace Shop;
 
-            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Reminder() { }
                 public SentAt Sent { get; private set; } = SentAt.Create(new System.DateTime(2026, 1, 1));
@@ -434,26 +434,6 @@ public class ValueObjectFactoryGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("partial class Fleet", generated, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_generated_model_asks_the_generated_rule_and_builds_through_Create()
-    {
-        var run = Run(ValueObjects + Holder);
-
-        var model = run.GeneratedSource("DeliveryModel");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK132");
-        Assert.Contains("global::Shop.DriverName.__Problems(held)", model, StringComparison.Ordinal);
-        Assert.Contains("string.IsNullOrWhiteSpace(value) ? global::System.Array.Empty<string>() : global::Shop.DriverName.__Problems(value)", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.Litres.__Problems(held)", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.DriverName.Create(", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.DriverName.CreateOptional(", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.InvoiceDay.CreateOptional(", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.FuelingMoment.__Problems(held)", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.FuelingMoment.Create(", model, StringComparison.Ordinal);
-        Assert.DoesNotContain("new global::Shop.DriverName", model, StringComparison.Ordinal);
     }
 
     [Theory]

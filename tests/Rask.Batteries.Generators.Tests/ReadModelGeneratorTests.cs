@@ -19,13 +19,13 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private Customer() { }
             public string Country { get; private set; } = "";
         }
 
-        public sealed class User : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class User : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private User() { }
             public string Name { get; private set; } = "";
@@ -33,7 +33,7 @@ public class ReadModelGeneratorTests
 
         public sealed record Money(decimal Amount, string Currency);
 
-        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private readonly List<OrderLine> _lines = [];
             private Order() { }
@@ -406,11 +406,11 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Customer : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Customer() { }
             }
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Order() { }
                 public int CustomerId { get; private set; }
@@ -594,7 +594,7 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Category : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Category : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Category() { }
                 public Guid? ParentId { get; private set; }
@@ -616,7 +616,7 @@ public class ReadModelGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Supply : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Supply : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Supply() { }
                 public int? SumSupplyId { get; private set; }
@@ -637,20 +637,20 @@ public class ReadModelGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
         {
             private Invoice() { }
             public string Number { get; private set; } = "";
         }
 
-        public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
         {
             private Receipt() { }
             public Guid? TenantId { get; private set; }
             public string Number { get; private set; } = "";
         }
 
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private Delivery() { }
             public Guid? TenantId { get; set; }

@@ -6,10 +6,10 @@ using Rask.Values;
 namespace Rask.Site.DataDemo;
 
 /// <summary>
-///     The one aggregate: a note with a title and a body. That is the whole declaration — the generator writes
-///     <c>NoteModel</c> for the form, <c>Note.Create(model)</c> to save it and <c>Note.Where(…)</c> to query it.
+///     The one aggregate: a note with a title and a body. Its factory is <c>Note.Create(title, body)</c> — the
+///     add form is <c>Form.For(Note.Create)</c> — and the generator writes <c>Note.Where(…)</c> to query it.
 /// </summary>
-public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     /// <summary>What the list shows first, and what a search ranks highest.</summary>
     [MaxLength(120)]
@@ -40,10 +40,16 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm
         _ = Items.Sync(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
     }
 
-    /// <summary>A note written by code rather than by the form — the seed rows, saved by its entry <c>Note.Write(…)</c>.</summary>
-#pragma warning disable S1144 // reached by its generated entry Note.Write(…) through an [UnsafeAccessor], which Sonar does not see
-    private static Note Write(string title, string body) =>
-        new() { Id = Uuid.Create(), Title = title, Body = body };
+    /// <summary>
+    ///     A new note: its generated entry <c>Note.Create(title, body)</c> saves it — the seed rows, and the add form,
+    ///     <c>Form.For(Note.Create)</c>, which asks this rule as the title is left.
+    /// </summary>
+#pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
+    private static Note Create(string title, string? body = null)
+    {
+        Refuse.When(string.IsNullOrWhiteSpace(title), () => title, "A note needs a title.");
+        return new() { Id = Uuid.Create(), Title = title.Trim(), Body = string.IsNullOrWhiteSpace(body) ? null : body };
+    }
 #pragma warning restore S1144
 
     /// <summary>

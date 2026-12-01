@@ -7,7 +7,7 @@ using Rask.Tests.Shared;
 namespace Rask.Outbox.Tests;
 
 // An entity that raises an outbox event on creation.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     private Order() { }
 

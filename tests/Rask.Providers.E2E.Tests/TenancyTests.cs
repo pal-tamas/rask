@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant-scoped aggregate: <c>IBelongsTo&lt;Agency&gt;</c>, nothing else configured.</summary>
-public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<Agency>
+public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<Agency>
 {
     private Ledger() { }
 
@@ -13,7 +13,7 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasFo
 }
 
 /// <summary>A table whose tenants are numbered: the declared property's type is the column's.</summary>
-public sealed class Depot : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<Agency>
+public sealed class Depot : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<Agency>
 {
     private Depot() { }
 
@@ -28,7 +28,7 @@ public sealed class Depot : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm
 /// The shape the accounts table has: a NULLABLE tenant inside a unique index. This is the one the providers
 /// disagree about, so it is modelled here rather than only reasoned about.
 /// </summary>
-public sealed class Member : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Member : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     private Member() { }
 

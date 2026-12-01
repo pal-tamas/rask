@@ -10,7 +10,7 @@ public class AuthUserGeneratorTests
     private const string Authenticatable = """
         namespace Rask.Auth
         {
-            public abstract class Authenticatable<TKey> : Rask.Data.Aggregate<TKey>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IHasForm, Rask.Data.IDeletable
+            public abstract class Authenticatable<TKey> : Rask.Data.Aggregate<TKey>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IDeletable
                 where TKey : notnull
             {
                 public string Email { get; private set; } = "";
@@ -136,30 +136,6 @@ public class AuthUserGeneratorTests
     }
 
     [Fact]
-    public void A_user_keyed_by_text_has_its_name_on_its_form_model_and_never_the_credentials()
-    {
-        var run = GeneratorHarness.Run(
-            Authenticatable + """
-
-            namespace Shop
-            {
-                public sealed class User : Rask.Auth.Authenticatable<string>
-                {
-                    [Rask.Auth.SignInName] public string Username { get; private set; } = "";
-                }
-            }
-            """,
-            new ModelInputGenerator(),
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-
-        var model = run.GeneratedSource("Shop.UserModel");
-        Assert.Contains("public string? Username { get; set; }", model, StringComparison.Ordinal);
-        Assert.DoesNotContain("Email", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Two_user_types_are_RASK074_and_wire_nothing()
     {
         var run = GeneratorHarness.Run(
@@ -186,7 +162,7 @@ public class AuthUserGeneratorTests
 
             namespace Shop
             {
-                public sealed class Customer : Rask.Data.Aggregate<System.Guid>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IHasForm, Rask.Data.IDeletable { }
+                public sealed class Customer : Rask.Data.Aggregate<System.Guid>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IDeletable { }
                 public abstract class BaseUser : Rask.Auth.Authenticatable { }
             }
             """,
@@ -195,29 +171,5 @@ public class AuthUserGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.False(run.HasGeneratedSource("__RaskAuthUser"));
-    }
-
-    [Fact]
-    public void The_user_s_form_model_carries_its_own_columns_and_never_the_credentials()
-    {
-        var run = GeneratorHarness.Run(
-            Authenticatable + """
-
-            namespace Shop
-            {
-                public sealed class User : Rask.Auth.Authenticatable
-                {
-                    public string DisplayName { get; private set; } = "";
-                }
-            }
-            """,
-            new ModelInputGenerator(),
-            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-
-        var model = run.GeneratedSource("Shop.UserModel");
-        Assert.Contains("public string? DisplayName { get; set; }", model, StringComparison.Ordinal);
-        Assert.DoesNotContain("Email", model, StringComparison.Ordinal);
     }
 }

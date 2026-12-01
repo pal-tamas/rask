@@ -96,7 +96,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             {
                 // Registered like a handler, and skipped for the same reasons one would be — silently, since a
                 // missing policy already fails closed and says which policy it looked for.
-                if (DescribeRegisterability(symbol, iface.TypeArguments, compilation) is null)
+                if (DescribeRegisterability(symbol, iface.TypeArguments) is null)
                 {
                     policies.Add(new PolicyModel(Fqn(iface, compilation), Fqn(symbol, compilation)));
                 }
@@ -163,7 +163,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         foreach (var iface in component.AllInterfaces.Where(iface =>
                      iface.MetadataName is "IEventHandler`1"
                      && iface.ContainingNamespace?.ToDisplayString() is Namespace
-                     && DescribeRegisterability(component, iface.TypeArguments, compilation) is null))
+                     && DescribeRegisterability(component, iface.TypeArguments) is null))
         {
             listeners.Add(new ListenerModel(Fqn(component, compilation), Fqn(iface.TypeArguments[0], compilation)));
         }
@@ -229,7 +229,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             _ => string.Empty,
         };
 
-        var registerability = DescribeRegisterability(symbol, args, compilation);
+        var registerability = DescribeRegisterability(symbol, args);
         return new HandlerModel(
             kind.Value,
             Fqn(symbol, compilation),
@@ -300,8 +300,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     // has (#608).
     private static (string Problem, string Remedy)? DescribeRegisterability(
         INamedTypeSymbol symbol,
-        ImmutableArray<ITypeSymbol> typeArguments,
-        Compilation compilation)
+        ImmutableArray<ITypeSymbol> typeArguments)
     {
         if (symbol.IsGenericType)
         {
@@ -322,7 +321,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 
         foreach (var argument in typeArguments)
         {
-            if (SymbolRegistration.DescribeUnnameableWithRemedy(argument, compilation) is { } argumentProblem)
+            if (SymbolRegistration.DescribeUnnameableWithRemedy(argument) is { } argumentProblem)
             {
                 return ($"handles '{argument.ToDisplayString()}', which {argumentProblem.Problem}",
                     $"for '{argument.ToDisplayString()}', {argumentProblem.Remedy}");

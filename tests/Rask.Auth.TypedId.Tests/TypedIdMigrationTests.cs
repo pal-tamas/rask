@@ -60,12 +60,12 @@ internal sealed class BeforeTypedIds(DbContextOptions<BeforeTypedIds> options) :
 /// </summary>
 public sealed class TypedIdMigrationTests
 {
-    // What the generated registration of a non-generic account says: Authenticatable's IHasTimestamps, IVersioned,
-    // IHasForm and IDeletable.
+    // What the generated registration of a non-generic account says: Authenticatable's IHasTimestamps, IVersioned and
+    // IDeletable.
     static TypedIdMigrationTests() =>
         ConventionRegistry.Declare(
             typeof(GuidUser<BeforeTypedIds>),
-            TraitSet.Created | TraitSet.Updated | TraitSet.Versioned | TraitSet.CreateModel | TraitSet.UpdateModel | TraitSet.Deletable);
+            TraitSet.Created | TraitSet.Updated | TraitSet.Versioned | TraitSet.Deletable);
 
     [Fact]
     public void Moving_the_account_and_its_tenant_to_typed_ids_over_a_guid_only_adds_the_tenant_s_foreign_key()

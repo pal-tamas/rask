@@ -91,7 +91,7 @@ message; the app gives its own exceptions a status with `server.Answer<T>(status
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
 `Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
-by **every** save — an operation's entry, `Save()`, `Create(model)`, `Delete` — and a refusal reaches the form as a
+by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as a
 `RaskValidationException` with each message under its field. A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).

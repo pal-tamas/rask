@@ -738,11 +738,10 @@ public sealed class ApiClientGeneratorTests
     }
 
     [Fact]
-    public void A_generated_Rask_Data_model_as_body_and_response_is_encoded_and_named_in_full()
+    public void An_unresolved_Model_beside_a_Rask_Data_aggregate_is_RASK067_since_no_model_is_generated()
     {
-        // ProductModel is generated beside Product by another generator, so to this one it is an unresolved
-        // type: no members to encode (RASK067) and a bare name that does not bind from the client's namespace.
-        // Rask.Data is stubbed by name, which is all the reconstruction matches on.
+        // ProductModel used to be generated beside Product; nothing makes one any more, so the name is an
+        // unresolved type like any other, with no members to encode.
         var run = Run("""
             using Microsoft.AspNetCore.Mvc;
             namespace Rask.Data
@@ -757,7 +756,7 @@ public sealed class ApiClientGeneratorTests
             }
             namespace Shop
             {
-                public sealed class Product : Rask.Data.Aggregate<System.Guid>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IHasForm, Rask.Data.IDeletable
+                public sealed class Product : Rask.Data.Aggregate<System.Guid>, Rask.Data.IHasTimestamps, Rask.Data.IVersioned, Rask.Data.IDeletable
                 {
                     private Product() { }
                     public string Name { get; private set; } = "";
@@ -775,12 +774,8 @@ public sealed class ApiClientGeneratorTests
             }
             """);
 
-        Assert.False(Reported(run, "RASK067"));
+        var reported = Reported(run, "RASK067");
 
-        var source = run.GeneratedSource("__RaskApiClients");
-        Assert.Contains("global::Shop.ProductModel model", source, StringComparison.Ordinal);
-        Assert.Contains("new global::Shop.ProductModel", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("<ProductModel>", source, StringComparison.Ordinal);
-        Assert.DoesNotContain(" ProductModel model", source, StringComparison.Ordinal);
+        Assert.True(reported);
     }
 }

@@ -42,10 +42,10 @@ public sealed class MeterBounds : ValueObject
 }
 
 /// <summary>
-///     A data-shaped meter: nothing in it assigns a value, so every one is <c>{ get; }</c> — the generated form creates and
+///     A data-shaped meter: nothing in it assigns a value, so every one is <c>{ get; }</c> — the generated Create and Update make and
 ///     edits it, and EF Core loads it, through the backing fields.
 /// </summary>
-public sealed class Meter : Aggregate<MeterId>, IHasForm, IDeletable
+public sealed class Meter : Aggregate<MeterId>, IUpdatable, IDeletable
 {
     public string Serial { get; }
 

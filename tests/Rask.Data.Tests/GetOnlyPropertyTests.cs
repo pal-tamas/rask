@@ -11,7 +11,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     A <c>{ get; }</c> auto-property of an aggregate is a column like <c>{ get; private set; }</c>: mapped through the
-///     compiler's backing field, loaded, saved, change-tracked and written by a generated form — the same schema either way.
+///     compiler's backing field, loaded, saved, change-tracked and written by a generated Create and Update — the same schema either way.
 /// </summary>
 public sealed class GetOnlyPropertyTests : IDisposable
 {
@@ -65,15 +65,15 @@ public sealed class GetOnlyPropertyTests : IDisposable
     }
 
     [Fact]
-    public async Task A_get_only_aggregate_is_created_from_its_form_and_loaded_whole()
+    public async Task A_get_only_aggregate_is_created_by_its_generated_create_and_loaded_whole()
     {
         await using var database = await StartDatabaseAsync();
         var quarry = Referenced.Quarry.Named("North");
         database.Context.Add(quarry);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var spare = MeterId.Create();
+        var spare = (await Boiler(quarry.Id, null)).Id;   // an id the entry is handed is asked to name a stored meter
 
-        var meter = await Meter.Create(Boiler(quarry.Id, spare), cancellationToken: TestContext.Current.CancellationToken);
+        var meter = await Boiler(quarry.Id, spare);
         var stored = (await database.Load<Meter>(meter.Id, TestContext.Current.CancellationToken))!;
 
         Assert.Equal(
@@ -88,7 +88,7 @@ public sealed class GetOnlyPropertyTests : IDisposable
         // Another writer changes the range between this write's load and its save: writing only the serial the field write
         // changed keeps their range, which writing the whole loaded row back would undo.
         await using var database = await StartDatabaseAsync();
-        var meter = await Meter.Create(Boiler(site: null, spare: null), cancellationToken: TestContext.Current.CancellationToken);
+        var meter = await Boiler(site: null, spare: null);
 
         await GeneratedModelWrites.Update<Meter>(meter.Id, version: null, loaded =>
         {
@@ -101,34 +101,24 @@ public sealed class GetOnlyPropertyTests : IDisposable
     }
 
     [Fact]
-    public async Task The_generated_form_edits_a_get_only_property_through_its_backing_field()
+    public async Task The_generated_update_edits_a_get_only_property_through_its_backing_field()
     {
         await using var database = await StartDatabaseAsync();
-        var meter = await Meter.Create(Boiler(site: null, spare: null), cancellationToken: TestContext.Current.CancellationToken);
+        var meter = await Boiler(site: null, spare: null);
 
-        var model = (await Meter.Model(meter.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        model.Serial = "G-9";
-        model.Kind = MeterKind.Analog;
-        await Meter.Update(meter.Id, model, cancellationToken: TestContext.Current.CancellationToken);
+        await Meter.Update(
+            meter.Id, serial: "G-9", range: 40, scale: 0.5m, kind: MeterKind.Analog, label: new MeterLabel("boiler"), bounds: new MeterBounds(0, 40),
+            cancellationToken: TestContext.Current.CancellationToken);
         var stored = (await database.Load<Meter>(meter.Id, TestContext.Current.CancellationToken))!;
 
         Assert.Equal(("G-9", MeterKind.Analog, 40, "boiler"), (stored.Serial, stored.Kind, stored.Range, stored.Label.Value));
     }
 
-    private static MeterModel Boiler(Guid? site, MeterId? spare) => new()
-    {
-        Serial = "G-1",
-        Range = 40,
-        Limit = 80,
-        Scale = 0.5m,
-        Kind = MeterKind.Digital,
-        Fallback = MeterKind.Analog,
-        Label = "boiler",
-        Note = "spare",
-        Spare = spare,
-        Bounds = new() { Low = 0, High = 40 },
-        Site = site,
-    };
+    private static Task<Meter> Boiler(Guid? site, MeterId? spare) =>
+        Meter.Create(
+            serial: "G-1", range: 40, scale: 0.5m, kind: MeterKind.Digital, label: new MeterLabel("boiler"), bounds: new MeterBounds(0, 40),
+            limit: 80, fallback: MeterKind.Analog, note: new MeterLabel("spare"), spare: spare, site: site,
+            cancellationToken: TestContext.Current.CancellationToken);
 
     // What generated code does: the compiler's readonly backing field, reached and written through an UnsafeAccessor.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<Serial>k__BackingField")]

@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
-// What Rask.Data's generated model registers for an aggregate's fields, written out for this data-less site: each
+// What Rask.Data's generated form input registers for an operation's fields, written out for this data-less site: each
 // field asks its value object's rules and is told its shape, both generated beside the value object.
 public sealed partial class FieldKindsExample
 {

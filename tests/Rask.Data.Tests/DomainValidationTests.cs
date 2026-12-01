@@ -109,18 +109,6 @@ public sealed class DomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task A_save_says_what_Create_of_the_model_says_for_the_same_attribute()
-    {
-        await using var database = await StartDatabaseAsync();
-        var model = new VoyageModel { Title = "Far too long a title", Seats = 2 };
-
-        var fromModel = await Assert.ThrowsAsync<RaskValidationException>(() => Voyage.Create(model, cancellationToken: Token));
-        var fromSave = await Assert.ThrowsAsync<RaskValidationException>(() => Voyage.Plan("Far too long a title", 2).Save(cancellationToken: Token));
-
-        Assert.Equal(fromModel.Errors["Title"], fromSave.Errors["Title"]);
-    }
-
-    [Fact]
     public async Task An_IValidatableObject_aggregate_is_asked_on_every_save()
     {
         await using var database = await StartDatabaseAsync();
@@ -145,37 +133,25 @@ public sealed class DomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_of_the_model_asks_the_models_own_Validate()
+    public async Task An_async_attribute_refuses_the_generated_Create_through_its_save_and_writes_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        var model = new CharterModel { Name = "Beagle", Guests = 20 };
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Charter.Create(model, cancellationToken: Token));
-
-        Assert.Equal("At most twelve guests.", Assert.Single(refused.Errors["Guests"]));
-    }
-
-    [Fact]
-    public async Task An_async_attribute_refuses_Create_of_the_model_through_its_save_and_writes_nothing()
-    {
-        await using var database = await StartDatabaseAsync();
-        var taken = new CharterModel { Name = "Endeavour", Guests = 2 };
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Charter.Create(taken, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Charter.Create("Endeavour", 2, Token));
 
         Assert.Equal("Name is taken.", Assert.Single(refused.Errors["Name"]));
         Assert.Empty(await database.Context.Set<Charter>().ToListAsync(Token));
     }
 
     [Fact]
-    public async Task Create_of_the_model_hands_an_attribute_the_services_of_the_work_in_progress()
+    public async Task The_generated_Create_hands_an_attribute_the_services_of_the_work_in_progress()
     {
         await using var database = await StartDatabaseAsync();
         await using var services = new ServiceCollection().AddSingleton(new ForbiddenWords("Bilge")).BuildServiceProvider();
         using var work = Ambient.Enter(services);
 
         var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Mooring.Create(new MooringModel { Name = "Bilge" }, cancellationToken: Token));
+            () => Mooring.Create("Bilge", Token));
 
         Assert.Equal("That word is forbidden.", Assert.Single(refused.Errors["Name"]));
     }

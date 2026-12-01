@@ -484,7 +484,7 @@ declaration) and the migrations agree with the database from then on.
 ```csharp
 using (Tenant.Use(acmeId))          // work as this tenant
 {
-    await Invoice.Create(model);
+    await Invoice.Create(number, total);
 }
 
 using (Tenant.Across())             // deliberately span tenants — an admin tool, a migration
@@ -721,8 +721,8 @@ Put `TenantId` first in an index that holds per tenant: the filtered query reads
 `Configure`, an `[Index]` attribute, a context of your own — with its [message](data.md#what-a-unique-indexs-violation-says),
 its `HasDatabaseName("…")` and its filter, so a violation is recognised by the name the database reports.
 
-Its unique rule is asked the same way — by [a form bound to the generated model](domain.md#what-a-form-over-the-model-asks-by-itself)
-and by its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
+Its unique rule is asked the same way — by [a form over the aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself),
+through its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
 one that names `TenantId` about the row's tenant, one that does not about every tenant's rows, so a name another
 tenant holds is refused at the field, and by the index at the save, with the index's message, and never tells the caller whose
 it is. Only the tenant filter is lifted for that question; a soft-deleted row counts the way it does for any
@@ -736,7 +736,7 @@ the tenant it was loaded in**: saving or deleting one while another tenant is in
 with an `InvalidOperationException`, and so is adding a row that already names another tenant, or a child to an
 aggregate loaded in another — or [under another tenant's parent](#a-child-belongs-to-its-roots-tenant), for a child
 read through its parent; `Tenant.Across()` is how to do any of them on purpose. The column is never
-on the generated form model, declared or not, so a post cannot set it. Inserting a tenant-scoped row inside `Tenant.Across()`
+a parameter of a generated `Create` or `Update`, nor a field of a form over one, declared or not, so a post cannot set it. Inserting a tenant-scoped row inside `Tenant.Across()`
 is refused too, unless the row's `TenantId` is already set, because "across" names no tenant to stamp.
 
 ## A reference names a row of the same tenant

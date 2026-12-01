@@ -160,8 +160,8 @@ mistake, the rule notes the ID.
   See [forms §7](forms-advanced.md#nested--complex-models).
 - **Keep a field's simple rules in a value object.** Required, length and format belong to the value:
   declare it from a base record — `public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);`
-  — and its constructor checks them, the aggregate makes it with `ProductName.Create(…)`, and a form bound to the
-  generated model asks the same rules with nothing written on the field. One source of truth. See
+  — and its constructor checks them, the aggregate makes it with `ProductName.Create(…)`, and a form over its entry
+  (`Form.For(Product.Create)`) asks the same rules with nothing written on the field. One source of truth. See
   [declared from a base record](domain.md#declared-from-a-base-record).
 
 ## Routing & lifecycle

@@ -275,7 +275,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
 }
 
 // An append-only record: corrected by a reversing entry, never removed.
-public sealed class JournalLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm
+public sealed class JournalLine : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     public decimal Amount { get; private set; }
 }

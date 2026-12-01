@@ -25,7 +25,7 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask150 = new(
         "RASK150",
         "A required value object starts from a placeholder",
-        "'{0}' on '{1}' starts as a made-up '{2}': a new form shows it and the rules are asked about it — leave it without an initializer and set it in the factory",
+        "'{0}' on '{1}' starts as a made-up '{2}': the rules are asked about it as though someone gave it — leave it without an initializer and set it in the factory",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
