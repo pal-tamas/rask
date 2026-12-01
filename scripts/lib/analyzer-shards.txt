@@ -20,6 +20,9 @@
 # site's own source again and Rask.Site.E2E.Tests bundles its browser fixtures, and beside Rask.Site
 # they took its shard from 282 to 851 seconds of build (run 41777677199), so they go where there is room.
 # Shard 1 (unlisted) keeps Rask.Site.E2E.Tests and the data demo.
+# Re-dealt on run 46520207053 (2026-11-30): shard 2 was 1003 s of build for 548 s of analyzers (Rask.Data.Tests
+# 175, Rask.Batteries.Generators 102, Rask.Ui 72, Rask.Site.Tests 63, Rask.Cli 55, Rask.Data 36), shard 3 179 s for
+# 132 (Rask.Core 88). Rask.Data and its tests moved to shard 3, beside the Core they build on.
 
 Rask.Site 4
 
@@ -36,11 +39,11 @@ Rask.Server.E2E.Tests 3
 
 Rask.Ui 2
 Rask.Cli 2
-Rask.Data 2
+Rask.Data 3
 Rask.Web 2
 Rask.Batteries.Generators 2
 Rask.Ui.Tests 2
 Rask.Cli.Tests 2
 Rask.Cli.E2E.Tests 2
-Rask.Data.Tests 2
+Rask.Data.Tests 3
 Rask.Batteries.Generators.Tests 2
