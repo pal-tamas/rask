@@ -8,9 +8,11 @@ namespace Rask;
 /// <remarks>
 ///     <para>
 ///         One per select, kept from render to render through the step it made (<see cref="Of" />): a page builds its
-///         source again every render, and a new one each time would read as a new search, asked again at once. The newest
-///         source is the one asked; a page whose source narrows by another filter keys the select by that filter, so a
-///         change starts the list over.
+///         source again every render, and a new one each time would read as a new search, asked again at once. A source
+///         that asks the same question (<see cref="IChoiceSource{TKey}.Question" />) is the newest asked for the next
+///         page; one that asks another — a filter over ids the page read after the select first drew — makes a new one,
+///         whose search is another, so the select asks it for the first page again without anything typed (TA,
+///         2026-12-01). The rows seen so far go with it, so the picked row stays named meanwhile.
 ///     </para>
 ///     <para>
 ///         The first page of each answer is the picked rows it does not hold, then the page: its total counts them, and
@@ -22,35 +24,46 @@ namespace Rask;
 internal sealed class UiSourceChoices<TKey>
 {
     private readonly List<Ui.Choice<TKey>> _known = [];
+    private readonly object? _question;
     private IChoiceSource<TKey> _source;
     private Func<IReadOnlyCollection<TKey>> _picked;
 
     // How many picked rows the first page of the last answer put before its page, and for what was typed.
     private (string Typed, int Count) _outside = (string.Empty, 0);
 
-    private UiSourceChoices(IChoiceSource<TKey> source, Func<IReadOnlyCollection<TKey>> picked)
+    private UiSourceChoices(IChoiceSource<TKey> source, object? question, Func<IReadOnlyCollection<TKey>> picked, Ui.Choice<TKey>[] known)
     {
-        (_source, _picked) = (source, picked);
+        (_source, _question, _picked) = (source, question, picked);
+        _known.AddRange(known);
         Find = Page;
     }
 
     /// <summary>The paging search the select asks: the same delegate every render, so it is not asked again for nothing.</summary>
     internal Func<string, Ui.ChoicePage, Task<IReadOnlyList<Ui.Choice<TKey>>>> Find { get; }
 
-    /// <summary>The rows <paramref name="before" /> asked of, given this render's source; new for a select that asked none.</summary>
+    /// <summary>
+    ///     The rows <paramref name="before" /> asked of, given this render's source; new for a select that asked none, and
+    ///     for a source that asks another question than the one asked before.
+    /// </summary>
     /// <param name="before">What the last render's <c>.Choices(…)</c> made.</param>
     /// <param name="source">This render's source.</param>
     /// <param name="picked">The ids the select holds as it asks.</param>
     internal static UiSourceChoices<TKey> Of(UiChosen? before, IChoiceSource<TKey> source, Func<IReadOnlyCollection<TKey>> picked)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (UiChoices.PagedBy<TKey>(before)?.Target is UiSourceChoices<TKey> kept)
+        var question = source.Question;
+        if (UiChoices.PagedBy<TKey>(before)?.Target is not UiSourceChoices<TKey> kept)
         {
-            (kept._source, kept._picked) = (source, picked);
-            return kept;
+            return new UiSourceChoices<TKey>(source, question, picked, []);
         }
 
-        return new UiSourceChoices<TKey>(source, picked);
+        if (!Equals(kept._question, question))
+        {
+            return new UiSourceChoices<TKey>(source, question, picked, kept.Known());
+        }
+
+        (kept._source, kept._picked) = (source, picked);
+        return kept;
     }
 
     /// <summary>The picked rows already seen: what the select names its value by before the first answer.</summary>
@@ -60,6 +73,15 @@ internal sealed class UiSourceChoices<TKey>
         lock (_known)
         {
             return [.. _known.Where(row => picked.Contains(row.Value))];
+        }
+    }
+
+    // Every row seen, for the source that takes this one's place.
+    private Ui.Choice<TKey>[] Known()
+    {
+        lock (_known)
+        {
+            return [.. _known];
         }
     }
 
