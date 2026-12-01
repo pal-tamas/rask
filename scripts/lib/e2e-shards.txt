@@ -1,0 +1,81 @@
+# The browser-journey shards over the published site: which CI job drives which test class
+# (.github/workflows/gates.yml, "browser E2E K/N").
+#
+# One line per class of tests/Rask.Site.E2E.Tests: its name, then its shard number. Shards 1..N-1 run the
+# classes they are dealt here and nothing else; shard N, the highest number any gate names, runs every class
+# the lower shards are not dealt — so a new or renamed class lands in N by itself and cannot fall between two,
+# and naming a class N here only documents where it runs. gates.yml's plan turns this into each shard's
+# VSTest filter (`FullyQualifiedName~.<Class>.`, the dots making it the class and not a prefix of another).
+#
+# The three classes that read the clipboard back (WasmExampleTests, UiKitFormControlsTests,
+# UiKitColorPickerTests) are one per shard: a browser has one clipboard.
+#
+# Dealt by measured seconds: each class's journeys summed out of a shard's log (console verbosity normal
+# prints every case's time), the heaviest first onto the lightest shard. The slowest shard is the WHOLE
+# run's time on a change that reaches the site, so re-deal when one drifts.
+
+# Shard 1: 1194 s of journeys, about 412 s on the runner (2026-12-01, ci run 46586933480).
+UiKitFormControlsTests 1
+UiKitDataDisplayTests 1
+UiKitNativeFeelTests 1
+UiKitFeedbackTests 1
+ConfirmWasmTests 1
+UiKitLongMenuTests 1
+UiKitCarouselTests 1
+SiteExampleTests 1
+UiKitToggleTests 1
+UiKitFormTabsTests 1
+UiKitDayAndTimeHungarianTests 1
+DevToolsGuideTests 1
+UiKitKeyboardRingPhoneLightTests 1
+
+# Shard 2: 1195 s of journeys, about 412 s on the runner (2026-12-01, ci run 46586933480).
+WasmExampleTests 2
+UiKitRichInputsTests 2
+UiKitSelectTests 2
+UiKitLayoutTests 2
+UiKitAccessibilityTests 2
+UiRowActionsTooltipTests 2
+PageResourcesTests 2
+UiKitFiltersTests 2
+UiKitDayAndTimeTests 2
+NavigationAnnouncedWasmTests 2
+UiKitPhoneTests 2
+QueryNavigationHistoryWasmTests 2
+UiKitKeyboardRingPhoneDarkTests 2
+
+# Shard 3: 1194 s of journeys, about 424 s on the runner (2026-12-01, ci run 46586933480).
+UiKitKeyboardRingDesktopLightTests 3
+UiKitKeyboardRingDesktopDarkTests 3
+UiKitModalTests 3
+UiKitPickersTests 3
+UiKitSelectWindowTests 3
+UiKitNavigationTests 3
+UiKitEditorTests 3
+UiKitEmptyAndHeaderTests 3
+UiKitAppFrameTests 3
+FragmentNavigationWasmTests 3
+DarkModeTests 3
+UiKitFlagTests 3
+CachedFragmentsGuideTests 3
+FieldBusyMarkWasmTests 3
+
+# Shard 4: 1194 s of journeys, about 443 s on the runner (2026-12-01, ci run 46586933480).
+UiKitActionsTests 4
+UiKitPaletteAndButtonTests 4
+UiKitCursorTests 4
+UiKitPillboxPagedTests 4
+UiKitColorPickerTests 4
+UiKitPopoverTests 4
+AsyncAttributeWasmTests 4
+FluentRulesInTypeWasmTests 4
+UiKitListActionsTests 4
+UiKitEditorDialogTests 4
+UiKitNotFoundAndForbiddenTests 4
+WaitForRaskWasmTests 4
+OfflineMarkWasmTests 4
+MorphSelectSelectionTests 4
+WorktreeKeyTests 4
+PublishedSiteDebuggerTests 4
+LoopbackPortTests 4
+FixturePortTests 4

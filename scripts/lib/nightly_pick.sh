@@ -2,8 +2,8 @@
 # Which commit a nightly publishes. nightly.yml's `pick` job.
 #
 # A nightly no longer waits for main's whole ci run: it starts when that run STARTS (workflow_run
-# `requested`), packs the commit while the run builds, and pushes the moment the run's `build` job — the
-# build and the unit tests — is green (scripts/lib/nightly_wait.sh). Browser E2E, templates and the CLI
+# `requested`), packs the commit while the run builds, and pushes the moment the run's analyzer and unit shards — the
+# build and the unit tests — are green (scripts/lib/nightly_wait.sh). Browser E2E, templates and the CLI
 # build may still be going; a red one there is fixed forward by the next push. Restore at 1.0: publish only
 # from a ci run that passed whole (docs/development-workflow.md, "Loosened until 1.0").
 #
@@ -35,11 +35,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$GITHUB_REPOSITORY"
 api() { gh api "$@" 2>/dev/null || true; }
 
-# build_passed <ci run id> -> true when that run's build gate is green
+# build_passed <ci run id> -> true when that run's build is green: it has analyzer shards (the build, cut by
+# project) and every analyzer and unit shard passed, as scripts/lib/nightly_wait.sh asks.
 build_passed() {
-  [ "$(api --paginate "repos/$repo/actions/runs/$1/jobs?per_page=100" \
-        --jq '[.jobs[] | select(.name == "gates / build" and .conclusion == "success")] | length' \
-      | awk '{ n += $1 } END { print n + 0 }')" -gt 0 ]
+  [ "$(api "repos/$repo/actions/runs/$1/jobs?per_page=100" \
+        --jq '[.jobs[] | select((.name | startswith("gates / analyzers ")) or (.name | startswith("gates / unit ")))]
+              | (any(.[]; .name | startswith("gates / analyzers ")) and all(.[]; .conclusion == "success" or .conclusion == "skipped"))')" = true ]
 }
 
 published="$(api "repos/$repo/releases/tags/nightly" --jq '.name // ""' \

@@ -514,6 +514,26 @@ public class OperationGeneratorTests
         Assert.Contains("__aggregate => { __aggregate.Bump(level); return global::System.Threading.Tasks.Task.CompletedTask; }, cancellationToken);", generated, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_typed_id_is_named_by_its_parameters_Display_else_by_the_aggregate_property_it_writes()
+    {
+        var run = Run(Tagged("""
+            [System.ComponentModel.DataAnnotations.Display(Name = "Kút")]
+            public PumpId? Pump { get; private set; }
+            public void Use(PumpId pump, [System.ComponentModel.DataAnnotations.Display(Name = "Tartalék")] PumpId? spare, System.Collections.Generic.IReadOnlyList<Reading> readings) => Pump = pump;
+            }
+            public readonly partial record struct PumpId(Guid Value);
+            public sealed record Reading([property: System.ComponentModel.DataAnnotations.Display(Name = "Mérőkút")] PumpId Pump, decimal Litres);
+            public sealed class Unused {
+            """));
+
+        var generated = run.GeneratedSource("Shop.Tag.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("new global::Rask.Data.GivenIds().One(\"Pump\", pump).Named(\"Pump\", \"Kút\").One(\"Spare\", spare).Named(\"Spare\", \"Tartalék\")", generated, StringComparison.Ordinal);
+        Assert.Contains("ids.One(at + \"Pump\", row.Pump).Named(at + \"Pump\", \"Mérőkút\")", generated, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("public", "'Tag.Open' is a public factory")]
     [InlineData("internal", "'Tag.Open' is a internal factory")]
@@ -578,6 +598,43 @@ public class OperationGeneratorTests
             }
         }
         """;
+
+    [Fact]
+    public void A_forms_field_carries_its_parameters_Display_else_the_aggregate_propertys_it_writes()
+    {
+        var run = RunWithForms("""
+            using System;
+            using System.ComponentModel.DataAnnotations;
+            using Rask.Data;
+            using Rask.Values;
+
+            namespace Shop
+            {
+                public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 40);
+
+                public sealed partial class Driver : Aggregate<Guid>, IVersioned
+                {
+                    [Display(Name = "Név", Description = "Ahogy a papírjain áll.")]
+                    public DriverName Name { get; private set; } = null!;
+
+                    [Display(Name = "Férőhely")]
+                    public int Seats { get; private set; }
+
+                    public void Change(DriverName name, [Display(Name = "Ülések")] int seats) => (Name, Seats) = (name, seats);
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Driver.OperationForms").ReplaceLineEndings("\n");
+        var change = forms[forms.IndexOf("class DriverChangeInput", StringComparison.Ordinal)..];
+        change = change[..change.IndexOf("\n}\n", StringComparison.Ordinal)];
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Név\", Description = \"Ahogy a papírjain áll.\")]\n    public string? Name { get; set; }", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Ülések\")]\n    public int? Seats { get; set; }", change, StringComparison.Ordinal);
+        Assert.DoesNotContain("Férőhely", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Férőhely\")]", forms, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void An_operation_gets_a_form_over_its_parameters_that_compiles()

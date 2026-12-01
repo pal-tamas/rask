@@ -724,7 +724,8 @@ populated one tags the named field.
 A message's `{0}` — "The **Work email** field is required." — is the field's display name: its
 `[Display(Name = …)]` (through its `ResourceType` when it names one), else the member's own name. That is the ONE
 way Rask names a field — on the form, on a dispatched request, in an async pass, in a FluentValidation message and in
-a Rask.Data model's generated server checks (the generator copies `[Display]` onto `<Entity>Model`).
+a Rask.Data aggregate's generated server checks, in a `Form.For` over an entry (the generator copies the parameter's
+`[Display]`, else the aggregate property's, onto the form's field) and in a missing reference's "No such …".
 `System.ComponentModel.DisplayNameAttribute` is read nowhere; [RASK131](diagnostics.md#rask131) warns on one and its
 quick-fix rewrites it as `[Display(Name = …)]`. A field around a bound kit control — `Ui.Field[…]` with no `Ui.Label`, or `Ui.Field.Bind` — is labelled by the same name; a bare control is not — see [Labels](forms.md#controls-at-a-glance).
 

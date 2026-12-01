@@ -7,6 +7,7 @@ public class BelongsToFormModelTests
 {
     private const string Source = """
         using System;
+        using System.ComponentModel.DataAnnotations;
         using Rask.Data;
         namespace Fleet;
 
@@ -28,6 +29,7 @@ public class BelongsToFormModelTests
 
             public decimal Litres { get; private set; }
 
+            [Display(Name = "Jármű")]
             public BelongsTo<Vehicle> Vehicle { get; private set; }
 
             public BelongsTo<Driver>? FilledBy { get; private set; }
@@ -51,5 +53,16 @@ public class BelongsToFormModelTests
 
         Assert.Empty(refused);
         Assert.True(run.HasGeneratedSource("Fleet.Fueling.BelongsTo"));
+    }
+
+    [Fact]
+    public void A_references_key_column_on_the_read_face_carries_the_references_Display()
+    {
+        var run = Run();
+
+        var face = run.GeneratedSource("Fleet_FuelingRead.g.cs").ReplaceLineEndings("\n");
+
+        Assert.Matches(@"DisplayAttribute\(Name = ""Jármű""\)\]\n\s+public [\w:.]*VehicleId VehicleId \{ get; init; \}", face);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(face, "Jármű"));
     }
 }

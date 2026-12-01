@@ -330,7 +330,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate) =>
-        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value.Name, value.Type));
+        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value, aggregate));
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;

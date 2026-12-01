@@ -56,12 +56,19 @@ dotnet_diagnostic.RASK148.severity = error
 # crossing that is the rule.
 dotnet_diagnostic.RASK197.severity = error
 
-# Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, raw SQL (FromSql*,
-# ExecuteSql*, SqlQuery*), SQL in the model (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql,
-# HasFilter, ToSqlQuery). The app's tests run on SQLite in memory; Rask proves only what it translates on all three
-# databases. A suggestion everywhere else; a warning under <RaskStrict>, and an error at errors. Migrations, generated
-# code and the call that selects the provider are not reported.
+# Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, SQL in the model
+# (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql, HasFilter, ToSqlQuery). The app's tests run
+# on SQLite in memory; Rask proves only what it translates on all three databases. A suggestion everywhere else; a
+# warning under <RaskStrict>, and an error at errors. Migrations, generated code and the call that selects the
+# provider are not reported.
 dotnet_diagnostic.RASK177.severity = warning
+
+# Raw SQL (RASK209 in app code: FromSql*, ExecuteSql*, SqlQuery*, MigrationBuilder.Sql outside a migration; RASK213 in a
+# migration newer than <RaskLegacyMigrationsThrough>): a strict app sends the database no SQL of its own. A suggestion
+# everywhere else; under <RaskStrict> an error — a LINQ query, a change through the aggregate, a data step in C#
+# (b.Data), Db.Lock(name) and ForUpdate() say each of them on every database.
+dotnet_diagnostic.RASK209.severity = error
+dotnet_diagnostic.RASK213.severity = error
 
 # An aggregate's children held by hand (RASK193): a private List<X> behind a read-only view, or a public List<X>,
 # ICollection<X> or other mutable collection of them (RASK085 leaves these to it), where one HasMany<X> says the same
@@ -92,3 +99,7 @@ dotnet_diagnostic.RASK138.severity = error
 # An event that carries an aggregate or an entity (RASK212): stored as JSON and handed over later, a frozen copy of the
 # row. A warning everywhere else; under <RaskStrict> an error — carry the id and the small facts.
 dotnet_diagnostic.RASK212.severity = error
+
+# A moment of the app's own clock written into a column marked StoredInUtc() (RASK167), which is for times that arrive
+# as UTC from outside the app (a tachograph's card download). A warning everywhere else; under <RaskStrict> an error.
+dotnet_diagnostic.RASK167.severity = error

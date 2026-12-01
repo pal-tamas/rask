@@ -844,7 +844,7 @@ they say when you set nothing.
 | `ValidationDate` | Validation | `Enter a valid date.` |
 | `ValidationTime` | Validation | `Enter a valid time.` |
 | `ValidationNotFound` | Validation — a form's list of ids or rows (Rask.Data) | `Something chosen here does not exist.` |
-| `ValidationNoSuch` | Validation — a reference, or an id an operation is handed, that names no row; `{0}` the aggregate's name (Rask.Data) | `No such {0}.` |
+| `ValidationNoSuch` | Validation — a reference, or an id an operation is handed, that names no row; `{0}` the referencing member's `[Display(Name)]`, else the aggregate's type name in words (Rask.Data) | `No such {0}.` |
 | `ValidationDuplicateRow` | Validation — a form's list of rows | `The same row is in this list twice.` |
 | `ValidationDateMin` | Validation — a date typed into a picker before its `Min` | `Choose a date on or after {0}.` |
 | `ValidationDateMax` | Validation — a date typed into a picker after its `Max` | `Choose a date on or before {0}.` |
