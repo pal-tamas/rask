@@ -21,10 +21,9 @@ public sealed class FixtureContextValueObjectTests
         var harbor = Harbor.Full("Szeged");
         database.Context.Add(harbor);
         await database.Context.SaveChangesAsync(Ct);
-        var model = (await Harbor.Model(harbor.Id, cancellationToken: Ct))!;
-        model.Address!.Floor = "5";
+        var moved = HarborAddress.Of("1 Quay", "5", 7, "P-1", new HarborBerth("D1", "deep"));
 
-        await Harbor.Update(harbor.Id, model, cancellationToken: Ct);
+        await Harbor.Update(harbor.Id, h => h.MoveTo(moved), cancellationToken: Ct);
         var read = await database.Context.Set<Harbor>().SingleAsync(h => h.Id == harbor.Id, Ct);
 
         Assert.Equal("5", read.Address.Floor);

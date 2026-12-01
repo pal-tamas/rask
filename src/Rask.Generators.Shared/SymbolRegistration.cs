@@ -76,22 +76,8 @@ internal static class SymbolRegistration
     /// <see cref="DescribeUnregisterableWithRemedy" /> — see there.
     /// </remarks>
     /// <param name="symbol">The type generated code would name.</param>
-    /// <param name="compilation">
-    /// The compilation <paramref name="symbol" /> comes from. Given it, a Rask.Data entity's generated
-    /// <c>{Entity}Model</c> counts as nameable: it is an unresolved error type to every generator but the one
-    /// that emits it, and an error type has no accessibility to read — so without this, a handler answering
-    /// with one is skipped as RASK029 and its request throws at runtime. The model takes its entity's
-    /// accessibility, which is public or internal.
-    /// </param>
-    public static (string Problem, string Remedy)? DescribeUnnameableWithRemedy(ITypeSymbol symbol, Compilation? compilation = null)
+    public static (string Problem, string Remedy)? DescribeUnnameableWithRemedy(ITypeSymbol symbol)
     {
-        if (compilation is not null &&
-            ((symbol.TypeKind == TypeKind.Error && GeneratedModelShape.EntityFor(symbol, compilation) is not null) ||
-             GeneratedModelShape.NullableUnresolvedModel(symbol, compilation) is not null))
-        {
-            return null;
-        }
-
         switch (symbol)
         {
             case ITypeParameterSymbol:
@@ -99,7 +85,7 @@ internal static class SymbolRegistration
                     "use a closed type — generated code cannot name a type parameter it has no value for");
 
             case IArrayTypeSymbol array:
-                return DescribeUnnameableWithRemedy(array.ElementType, compilation);
+                return DescribeUnnameableWithRemedy(array.ElementType);
 
             case INamedTypeSymbol named:
                 // A file-local type is invisible outside its own file, so the generated registry can't
@@ -125,7 +111,7 @@ internal static class SymbolRegistration
 
                     foreach (var argument in type.TypeArguments)
                     {
-                        if (DescribeUnnameableWithRemedy(argument, compilation) is { } reason)
+                        if (DescribeUnnameableWithRemedy(argument) is { } reason)
                         {
                             return ReferenceEquals(type, named)
                                 ? reason

@@ -24,7 +24,7 @@ public class SecretGeneratorTests
             public ValueList<Pair> Pairs { get; init; } = [];
         }
 
-        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
         {
             private Partner() { }
             public string Name { get; private set; } = "";
@@ -64,17 +64,5 @@ public class SecretGeneratorTests
         Assert.Contains(" SettingsName { get;", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" SettingsKey { get;", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" Wells { get;", face, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_secret_is_left_off_the_generated_model_so_no_form_is_ever_filled_with_it()
-    {
-        var run = Run(new ModelInputGenerator());
-
-        var model = run.GeneratedSource("Shop.PartnerModel");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(" Name { get; set; }", model, StringComparison.Ordinal);
-        Assert.DoesNotContain(" Token { get;", model, StringComparison.Ordinal);
     }
 }

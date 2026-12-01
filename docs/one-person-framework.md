@@ -67,7 +67,7 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 | Battery | What it does |
 |---------|--------------|
 | **[The `rask` CLI](cli.md)** | `rask new` (scaffold), `rask dev` (watch + hot reload), `rask db`, `rask deploy`. The front door. |
-| **[A CRUD vertical slice](tutorial/02-first-feature.md)** | Encapsulated entity, form model, EF mapping, CQRS commands/queries, and list/create/edit pages — written once in the tutorial and repeated per feature. |
+| **[A CRUD vertical slice](tutorial/02-first-feature.md)** | Encapsulated entity, forms over its entries (`Form.For`), EF mapping, CQRS commands/queries, and list/create/edit pages — written once in the tutorial and repeated per feature. |
 | **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: audit stamps, opt-in soft delete, optimistic concurrency, domain events. |
 | **[`Rask.Cqrs`](cqrs.md)** | Source-generated, reflection-free CQRS/mediator — trim/AOT-safe, zero runtime scanning. |
 | **[`Rask.Jobs`](jobs.md)** | Durable background jobs on the app's own database — enqueue, delayed, and recurring, run by a hosted worker. |

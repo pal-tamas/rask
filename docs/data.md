@@ -53,7 +53,7 @@ There are three doors on the aggregate type, one per need:
 |---|---|---|
 | show one, many, or joined | `Product.Where(…)`, `Product.OrderBy(…)`, … | rows of `ProductRead` — the read face |
 | change one | `Product.Find(id)` → its methods → `product.Save()` | the aggregate itself |
-| fill an edit form | `Product.Model(id)` | a `ProductModel` |
+| fill an edit form | `Form.For(Product.Update, id)` | the fields `Update` takes, read off the stored product |
 
 A query is called on `Product`, but its rows are the generated **read face**, `ProductRead` — its columns, its
 value objects as themselves, and navigations, no behaviour:
@@ -120,8 +120,8 @@ await Company.Where(c => c.Active).Choices(c => c.Id, c => c.Name).Page(typed, 0
 One is generated for **every mapped entity**, children included — the read side has no borders, so a part is
 queryable on its own even though it is only writable through its root.
 
-**A read face is generated into the assembly that DECLARES the aggregate**, the same as the form model and
-the writes. Your own aggregates have one, and so do the aggregates a Rask package declares —
+**A read face is generated into the assembly that DECLARES the aggregate**, the same as the writes and
+the forms over them. Your own aggregates have one, and so do the aggregates a Rask package declares —
 `Session.Where(…)` and `Passkey.Where(…)` are [Rask.Auth's](authentication.md). A package can ask for the read faces
 *alone* with `<RaskReadFacesOnly>true</RaskReadFacesOnly>`, which is what those two do: they are mapped by
 `modelBuilder.AddRaskAuth()` rather than by the registry, and nothing should be able to create a passkey
@@ -327,7 +327,7 @@ identity-map entry to buy nothing.
 **The consequence is now in the type system.** A `ProductRead` has no behaviour and is not in the write
 context, so there is nothing on it to change and nothing that could save it. A change goes back through
 the aggregate — [an operation's entry](domain.md#an-operation-run-as-one-write), [`Find` and
-`Save`](domain.md#find-change-save) or [a write on the type](domain.md#writing-create-update-delete) — and each loads
+`Save`](domain.md#find-change-save) or [a write on the type](domain.md#crud-names-create-update-delete) — and each loads
 the aggregate it is about to change.
 
 For a shape this does not wrap — a group-by, a join, an aggregate — `Query` hands you the live
@@ -392,7 +392,7 @@ A filter several pages share — Rails' `scope :in_stock`, Laravel's `#[Scope]` 
 that returns the query, unrun. `Product.Where(…)` returns a `ModelQuery<ProductRead>`, so that is the type:
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public string Name { get; private set; } = "";
     public int Stock { get; private set; }
@@ -1211,14 +1211,14 @@ services.AddRaskGate<Module>((scope, module) => scope.GetRequiredService<Modules
 ```
 
 A screen that hides a field from someone without the module must not clear what someone with it stored. With the
-gate shut for the work in flight, every save — a generated `Update(id, model)`, an operation, an import — leaves a
+gate shut for the work in flight, every save — a generated `Update(…)`, an operation, an import — leaves a
 gated member as it was stored, and a row added then stores nothing there; the rest of the row is written as usual.
 Only an optional member can be gated. Whether a gate is open is the app's to say, once, per kind of gate; a save
 that writes a gated member with no rule for its kind is refused rather than guessed at.
 
-The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on the
-aggregate's form model (`Driver.Create(model)`, `Update(id, model)`) and on a `Form.For` over an operation whose
-parameter writes the gated member (`Describe(name, card)`, matched by name) — and the operation's form does not read
+The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on a
+`Form.For` over an entry whose parameter writes the gated member (the generated `Driver.Create`/`Driver.Update`, or
+`Describe(name, card)`, matched by name) — and the operation's form does not read
 what the field holds: a `Change<T>` parameter is kept, any other is given `null`, and the save keeps what is stored
 either way. A form asks as it renders (`GeneratedGates.IsShut`), so a gate that opens for the signed-in tenant shows
 the field on the next render. A read face hands back no gated member while its gate is shut — `Driver.Where(…)`
@@ -1569,8 +1569,8 @@ loaded row's version is whatever the database holds now, which would make every 
 - an operation's entry takes it: `Supply.Update(id, version, …)` is `Find(id, version)`, the method and `Save()`;
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
-- `Update(id, model)` compares the `Version` the form model carries, and `Update(id, p => …)` and `Delete(id)` take a
-  `version:`.
+- `Form.For(Supply.Update, id)` submits at the version the form was read at, and `Update(id, p => …)` and `Delete(id)`
+  take a `version:`.
 
 A save that lost the race writes nothing and is a `RaskValidationException` about the whole form — *Someone else
 changed this in the meantime. Reload it and try again.* — which a form shows at its top with the reader's changes
@@ -1756,7 +1756,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 | a `Version` concurrency token | none | say nothing — a write then takes no version, and the last writer wins |
 | a delete | a hard one | `IDeletable`; `ISoftDeletes` only for a table with a `DeletedAt` column; neither, and there is no `Delete` |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
-| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key in [`Create(id, model)`](domain.md#writing-create-update-delete) |
+| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#a-generated-create-and-update) |
 | a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : Aggregate<int>, ITenant`), `IBelongsTo<Tenant>`, and declare `public int? TenantId { get; private set; }` to read it — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |
 | — | `TenantId` in a per-tenant index | write it into the index: it is [left exactly as written](multi-tenancy.md#an-index-is-what-you-write) |
 

@@ -11,7 +11,7 @@ public readonly record struct OfferDiscount(int Value);
 public readonly record struct OfferCode(string Value);
 
 /// <summary>An aggregate whose one-value struct value objects are OPTIONAL: declared <c>T?</c>.</summary>
-public sealed class Offer : Aggregate<int>, IHasForm, IDeletable
+public sealed class Offer : Aggregate<int>, IUpdatable, IDeletable
 {
     public const string CodeTaken = "This code is already in use.";
 
@@ -53,7 +53,7 @@ public sealed record OfferTerms
 }
 
 /// <summary>An aggregate that holds the optional struct one level down.</summary>
-public sealed class OfferPlan : Aggregate<int>, IHasForm, IDeletable
+public sealed class OfferPlan : Aggregate<int>, IUpdatable, IDeletable
 {
     private OfferPlan() { }
 
@@ -64,7 +64,7 @@ public sealed class OfferPlan : Aggregate<int>, IHasForm, IDeletable
 
 /// <summary>
 /// A one-value struct value object held as <c>T?</c> is a value object like any other, and optional: a nullable
-/// column of the value it holds, a nullable field of that value on the form model, and never required — what a
+/// column of the value it holds, an optional parameter of the generated writes, and never required — what a
 /// nullable reference-type value object has always been.
 /// </summary>
 public sealed class OptionalStructValueObjectTests : IDisposable
@@ -95,13 +95,11 @@ public sealed class OptionalStructValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var bare = await Offer.Create(new OfferModel { Title = "Bare" }, cancellationToken: TestContext.Current.CancellationToken);
-        var full = await Offer.Create(
-            new OfferModel { Title = "Full", Discount = 15, Code = "SPRING" },
-            cancellationToken: TestContext.Current.CancellationToken);
+        var bare = await SaveAsync(Offer.Titled("Bare"));
+        var full = await SaveAsync(Offer.Titled("Full", discount: 15, code: "SPRING"));
 
-        var storedBare = (await database.Load<Offer>(bare.Id, TestContext.Current.CancellationToken))!;
-        var storedFull = (await database.Load<Offer>(full.Id, TestContext.Current.CancellationToken))!;
+        var storedBare = (await database.Load<Offer>(bare, TestContext.Current.CancellationToken))!;
+        var storedFull = (await database.Load<Offer>(full, TestContext.Current.CancellationToken))!;
         Assert.Null(storedBare.Discount);
         Assert.Null(storedBare.Code);
         Assert.Equal(new OfferDiscount(15), storedFull.Discount);
@@ -109,21 +107,17 @@ public sealed class OptionalStructValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task The_edit_form_carries_the_value_or_nothing_and_an_update_sets_it_and_clears_it()
+    public async Task The_generated_update_clears_the_value_and_sets_it_again()
     {
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Offer.Titled("Ada", discount: 15, code: "A-1"));
 
-        var filled = (await Offer.Model(id, cancellationToken: TestContext.Current.CancellationToken))!;
-        var cleared = new OfferModel { Title = "Ada", Discount = null, Code = null };
-        await Offer.Update(id, cleared, cancellationToken: TestContext.Current.CancellationToken);
-        var empty = (await Offer.Model(id, cancellationToken: TestContext.Current.CancellationToken))!;
-        empty.Discount = 40;
-        await Offer.Update(id, empty, cancellationToken: TestContext.Current.CancellationToken);
+        await Offer.Update(id, "Ada", cancellationToken: TestContext.Current.CancellationToken);
+        var cleared = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
+        await Offer.Update(id, "Ada", discount: new OfferDiscount(40), cancellationToken: TestContext.Current.CancellationToken);
         var again = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal((15, "A-1"), (filled.Discount, filled.Code));
-        Assert.Null(empty.Code);
+        Assert.Equal((null, null), (cleared.Discount, cleared.Code));
         Assert.Equal(new OfferDiscount(40), again.Discount);
         Assert.Null(again.Code);
     }
@@ -144,18 +138,6 @@ public sealed class OptionalStructValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task A_filled_value_is_written_as_it_is_and_an_empty_one_is_not_required()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var filled = await Offer.Create(new OfferModel { Title = "Ada", Discount = 140 }, cancellationToken: TestContext.Current.CancellationToken);
-        var empty = await Offer.Create(new OfferModel { Title = "Bob" }, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(new OfferDiscount(140), filled.Discount);
-        Assert.Null(empty.Discount);
-    }
-
-    [Fact]
     public async Task A_unique_index_over_the_optional_column_lets_many_rows_hold_nothing_and_refuses_a_second_value()
     {
         await using var database = await StartDatabaseAsync();
@@ -164,8 +146,9 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         await SaveAsync(Offer.Titled("Cy", code: "C-1"));
 
         var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Offer.Titled("Di", code: "C-1")));
+        var ada = (await Offer.First(o => o.Title == "Ada", TestContext.Current.CancellationToken)).Id;
         var fromAForm = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Offer.Create(new OfferModel { Title = "Ed", Code = "C-1" }, cancellationToken: TestContext.Current.CancellationToken));
+            () => Offer.Update(ada, "Ada", code: new OfferCode("C-1"), cancellationToken: TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Offer.CodeTaken, failure.Message);
@@ -185,9 +168,9 @@ public sealed class OptionalStructValueObjectTests : IDisposable
             """,
             TestContext.Current.CancellationToken);
 
-        var written = await Offer.Create(new OfferModel { Title = "Ada", Discount = 5 }, cancellationToken: TestContext.Current.CancellationToken);
-        var refused = await Record.ExceptionAsync(
-            () => Offer.Create(new OfferModel { Title = "Bob" }, cancellationToken: TestContext.Current.CancellationToken));
+        var written = Offer.Titled("Ada", discount: 5);
+        await written.Save(cancellationToken: TestContext.Current.CancellationToken);
+        var refused = await Record.ExceptionAsync(() => SaveAsync(Offer.Titled("Bob")));
 
         Assert.Equal(new OfferDiscount(5), written.Discount);
         // No rule is invented for a schema Rask did not make: the property says optional, the column disagrees,
@@ -203,8 +186,8 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         var bare = OfferPlan.With(null);
         await bare.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var full = await OfferPlan.Create(
-            new OfferPlanModel { Terms = new() { Early = 4, Days = 10 } }, cancellationToken: TestContext.Current.CancellationToken);
+        var full = OfferPlan.With(4);
+        await full.Save(cancellationToken: TestContext.Current.CancellationToken);
 
         var storedBare = (await database.Load<OfferPlan>(bare.Id, TestContext.Current.CancellationToken))!;
         var storedFull = (await database.Load<OfferPlan>(full.Id, TestContext.Current.CancellationToken))!;

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // An aggregate that names every column trait: the framework's columns come from the bases.
-public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
 {
     private Memo() { } // EF materialization
 
@@ -139,7 +139,7 @@ public sealed class AppendOnlyLedger : Entity<long>, IHasCreatedAt
 }
 
 /// <summary>An aggregate that names what a CRUD table carries: timestamps, a version, a model, a delete.</summary>
-public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     /// <summary>What the receipt says.</summary>
     public string Text { get; private set; } = "";

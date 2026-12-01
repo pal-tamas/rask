@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK206, RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -48,11 +48,12 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
-| **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the form model's `Vehicle`, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
+| **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
+| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -125,13 +126,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
 | [RASK074](#rask074) | Warning | More than one user type |
-| [RASK082](#rask082) | Error | A type already has the generated model's name |
-| [RASK083](#rask083) | Warning | Nested entity gets no generated model |
 | [RASK084](#rask084) | Error | Model state can be changed from outside the type |
 | [RASK085](#rask085) | Warning | Entity exposes a mutable collection of entities |
-| [RASK086](#rask086) | Warning | Aggregate has no parameterless constructor, so `Create` is not generated |
 | [RASK087](#rask087) | Error | Aggregate reaches across a boundary instead of holding an id |
-| [RASK088](#rask088) | Warning | Child collection cannot be synced, so a save cannot add or remove one |
 | [RASK089](#rask089) | Warning | Id looks like a reference but no navigation was inferred |
 | [RASK090](#rask090) | Warning | Two entities want one DbContext set name, so neither is generated |
 | [RASK092](#rask092) | Warning | A unit reads wrong for its count (`2.Hour`, `1.Hours`) |
@@ -226,6 +223,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
+| [RASK207](#rask207) | Error | A form trait that makes nothing any more |
 | [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
@@ -235,7 +233,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
 RASK190, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -1564,76 +1562,14 @@ battery simply does not wire.
 
 ---
 
-## RASK082
-
-**A type already has the generated model's name** · Error
-
-An aggregate that says `IHasForm` (or `IHasCreateForm` / `IHasUpdateForm`) gets a generated form model emitted beside
-it, in the same namespace, as `{Aggregate}Model`. A
-hand-written, non-`partial` type of that name, often a request model written before the generator existed,
-would collide with it as `CS0101`, a message that names neither the generator nor the way out. So the
-generator stands down for that aggregate and says why: no `ProductModel` is generated, and neither are the
-`Create`, `Update` and `Delete` that take it.
-
-```csharp
-public sealed class Product : Aggregate<Guid>, IHasForm { /* … */ }
-
-public sealed class ProductModel                  // ✗ RASK082: the generated model's name
-{
-    public string Name { get; set; } = "";
-}
-```
-
-**Fix:** rename the hand-written type, or make it `partial` so it extends the generated one.
-
-```csharp
-public sealed class ProductForm { /* … */ }       // ✓ rename it and keep both
-
-public sealed partial class ProductModel          // ✓ extend the generated one instead
-{
-    public string Slug => (Name ?? "").ToLowerInvariant().Replace(' ', '-');
-}
-```
-
-A `partial` declaration is not reported: it merges into the generated class, which is the supported way
-to add members, interfaces such as `IValidatableObject`, or computed display values to a model. Every
-generated property is nullable, so a member you add reads them as such.
-
----
-
-## RASK083
-
-**Nested entity gets no generated model** · Warning
-
-The generated model is a sibling of the aggregate in its namespace. An aggregate declared inside another
-type has no such place to put it, so it is still mapped (it gets its table like any other) but no form
-model is generated for it.
-
-```csharp
-public static class Catalog
-{
-    public sealed class Product : Aggregate<Guid>, IHasForm { }  // ⚠ RASK083: nested in Catalog
-}
-```
-
-**Fix:** declare the aggregate at namespace level:
-
-```csharp
-namespace Shop.Catalog;
-
-public sealed class Product : Aggregate<Guid>, IHasForm { }      // ✓ gets ProductModel
-```
-
----
-
 ## RASK084
 
 **Model state can be changed from outside the type** · Error
 
 An aggregate, an entity and every value object they hold change only through their own methods, so their
 rules and their domain events stay in one place. A public setter lets any caller skip those methods. Nothing
-in Rask needs one: EF Core materialises through private setters, and the generated form model writes through
-them too (`Product.Create(model)`, `Product.Update(id, model)`). So it is an error, not a hint.
+in Rask needs one: EF Core materialises through private setters, and a generated `Create` or `Update` writes through
+them too. So it is an error, not a hint.
 
 Checked: every class deriving from `Rask.Data.Entity<TId>` (and so every `Aggregate<TId>`), including your own
 abstract bases between them, and every value object one of them holds. A value object carries no marker: it
@@ -1751,45 +1687,6 @@ reads and writes the navigation through it, so `Include(l => l.Parts)` and parts
 round-trip. Keep the field named `_` plus the camel-cased property name. On an aggregate's children the same shape is
 RASK193's, and its fix declares `public HasMany<X> Xs { get; } = [];` instead.
 
-## RASK086
-
-**Aggregate has no parameterless constructor, so `Create` is not generated** · Warning
-
-An aggregate that says `IHasForm` gets a generated form model (`ProductModel` for `Product`) and the writes that take it
-([data guide](domain.md#writing-create-update-delete)). `Product.Create(model)` starts from a new, empty
-aggregate, and so does `new ProductModel()`, which
-holds the aggregate's own defaults. That needs a constructor that takes nothing, and an aggregate that declares
-no constructor has one for free. Declaring one that takes arguments removes it.
-
-```csharp
-public sealed class Product : Aggregate<Guid>, IHasForm, IDeletable
-{
-    public Product(string name) => Name = name;   // ⚠ RASK086: the only constructor takes a name
-
-    public string Name { get; private set; }
-}
-```
-
-**Fix:** declare no constructor, and put domain creation in a static factory:
-
-```csharp
-public sealed class Product : Aggregate<Guid>, IHasForm, IDeletable
-{
-    public string Name { get; private set; } = "";
-
-    public static Product Create(string name) => new() { Name = name };   // ✓
-}
-```
-
-An aggregate built by its factory is inserted with `Product.Create(Product.Create("Anvil"))`. Until the
-constructor goes, everything that works on a row that already exists is still generated: `ProductModel`,
-`Product.Update(id, model)`, `Product.Update(id, p => …)` and `Product.Delete(id)`.
-
-This rule was RASK081 before the generated writes were dropped and brought back; a retired id is never
-recycled, so it returned under a new one.
-
----
-
 ## RASK087
 
 **Aggregate reaches across a boundary instead of holding an id** · Error
@@ -1848,48 +1745,6 @@ await Shipment.Where(s => s.Order.Status == OrderStatus.Open);
 It is an error rather than a warning because the alternative is worse than either fix: a navigation that
 *looks* like a child, renders like one, and silently is not saved with its parent — or, worse, one that a
 `SaveChanges` drags across a boundary that other code owns.
-
----
-
-## RASK088
-
-**Child collection cannot be synced, so a save cannot add or remove one** · Warning
-
-A child collection on a form model is editable: what the posted list holds is what the aggregate holds after
-the save ([data guide](domain.md#children)). Writing it needs something to add to and remove from — either the
-property's own type is an `ICollection<T>`, or there is exactly one field behind it holding the children, or the
-property has a setter a new list can be written back through (`IReadOnlyList<OrderLine> Lines { get; private set; } = []`).
-
-With neither, Rask would have to guess, so it generates the model without the sync: the children still render,
-and a save keeps whatever was stored — which looks exactly like a form that did not submit.
-
-```csharp
-public sealed class Order : Aggregate<Guid>
-{
-    private readonly List<OrderLine> _paid = [];
-    private readonly List<OrderLine> _unpaid = [];
-
-    // ⚠ RASK088: not a writable collection, and two fields could be behind it
-    public IEnumerable<OrderLine> Lines => _paid.Concat(_unpaid);
-}
-```
-
-**Fix:** keep the children in one collection, and project in a separate member:
-
-```csharp
-public sealed class Order : Aggregate<Guid>
-{
-    private readonly List<OrderLine> _lines = [];
-
-    public IReadOnlyCollection<OrderLine> Lines => _lines;                       // ✓ synced
-
-    [NotMapped]
-    public IEnumerable<OrderLine> Unpaid => _lines.Where(l => !l.Paid);          // ✓ a view, not a collection
-}
-```
-
-Exposing the collection as `ICollection<OrderLine>` works too, at the cost of letting any caller add to it
-without going through the aggregate.
 
 ---
 
@@ -2086,7 +1941,7 @@ public sealed class Money                       // ✗ RASK105: compares by refe
     public string Currency { get; private set; } = "";
 }
 
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public Money Total { get; private set; }
 }
@@ -2142,25 +1997,14 @@ Reported when:
 - an aggregate or entity part is given a name — its columns are always named after it (`{Aggregate}Id`);
 - the entity already declares `Id`, or a name an aggregate or entity part generates;
 - an entity part's own key cannot be built;
-- the entity is an **aggregate root** — a key of several columns is for a child its aggregate holds;
-- an aggregate whose **form** (it says `IHasForm`, `IHasCreateForm` or `IHasUpdateForm`) would carry such a child it
-  cannot carry. A form carries a link as a list of ids (`ActivityIds`) and a row with fields of its own as a list of
-  rows (`Columns`) — see [Link tables and child rows on the form](domain.md#link-tables-and-child-rows-on-the-form) —
-  and refuses, rather than leaving the child out:
-  - rows that hold rows of their own (`ReportColumn` holding `Totals`);
-  - a row with no parameterless constructor, so the form cannot add one;
-  - a key with no part naming the aggregate that holds the rows;
-  - a link whose list of ids takes a name the aggregate already declares.
+- the entity is an **aggregate root** — a key of several columns is for a child its aggregate holds.
 
-> 'ReportColumn' has a key of several columns, but 'Report.Layout' holds it on a form, and its rows hold rows of their
-> own ('Totals'), which a form does not carry; take 'IHasForm' (or 'IHasCreateForm' / 'IHasUpdateForm') off 'Report'
-> and fill 'Layout' through a method of 'Report' — Report.Update(id, x => x.Fill(…))
-
-**Fix:** declare the class `partial`, name each value part and declare its property. For a child a form cannot carry,
-fill the collection through a method of the aggregate rather than a form:
+**Fix:** declare the class `partial`, name each value part and declare its property. A child keyed this way is
+written through a method of the aggregate that holds it — a generated `Create` or `Update` does not guess at it
+([link tables and child rows on the form](domain.md#link-tables-and-child-rows-on-the-form)):
 
 ```csharp
-public sealed class Report : Aggregate<int>, IBelongsTo<Tenant>   // no IHasForm
+public sealed class Report : Aggregate<int>, IBelongsTo<Tenant>
 {
     private readonly List<ReportColumn> _layout = [];
 
@@ -2182,12 +2026,12 @@ await Report.Update(id, r => r.Lay([(1, [100, 101]), (2, [])]));   // matched by
 
 **An aggregate or a child entity is made with `new` outside the type that guards it** · Error
 
-An aggregate keeps its invariants by being born in one place: a member of its own type — its factory — or, from
-a form, the generated `X.Create(model)`. A child is made by its own type or by the entity that holds it. This is
+An aggregate keeps its invariants by being born in one place: a member of its own type — its factory — or, for an
+aggregate that writes none, the [generated `Create`](domain.md#a-generated-create-and-update). A child is made by its own type or by the entity that holds it. This is
 what a `private` parameterless constructor used to say, so that constructor need not be written.
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public string Reference { get; private set; } = "";
 
@@ -2257,7 +2101,7 @@ too — by an interceptor the build writes. An interceptor cannot be written for
 generic component, a call through `base`, a method whose signature names a private type, or a call inside an
 expression tree; such a call would run the method unchecked, and this warning names it.
 
-A type another source generator makes — a Rask.Data read face (`CompanyRead`), a generated model, a strongly-typed
+A type another source generator makes — a Rask.Data read face (`CompanyRead`), a form's generated input (`ProductCreateInput`), a strongly-typed
 id — is named exactly as the method's own file names it. One case cannot be: a nullable parameter of a non-Rask
 generated type (`CompanyId?`), which generated code cannot tell from a nullable struct; that call is reported here.
 
@@ -3303,10 +3147,10 @@ as `[Display(Name = "X")]`, adds `using System.ComponentModel.DataAnnotations;` 
 
 A value object states its rules in its constructor: one [declared from a base record](domain.md#declared-from-a-base-record)
 — `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Rules()` — is checked as it is made, and a
-form bound to the aggregate's generated model asks the same rules
-[with nothing written on the field](domain.md#what-a-form-over-the-model-asks-by-itself). A `public static Validate`
+form over the aggregate's entry asks the same rules
+[with nothing written on the field](domain.md#what-a-form-over-an-entry-asks-by-itself). A `public static Validate`
 beside the value it holds was the earlier way to say it, and nothing reads it any more: no form asks it, and
-neither do the generated `Create(model)` and `Update(id, model)`. A rule that is never asked looks exactly like one
+neither does any entry, generated or written. A rule that is never asked looks exactly like one
 that was asked and passed, so a one-value value object an aggregate holds, not declared from a base record, with a
 static `Validate` of any shape, is reported on that method with the declaration that would hold its rule:
 
@@ -3341,7 +3185,7 @@ Driver = DriverName.Create(name, nameof(Driver));
 ```
 
 A rule that awaits something — a lookup — is not a value's: it belongs on the field (`.Validate(async v => …)`), on
-the form, or in the aggregate's unique rule (`IsUnique("…")`), which a form over the generated model asks by itself.
+the form, or in the aggregate's unique rule (`IsUnique("…")`), which a form over the aggregate's entry asks by itself.
 
 **Not reported:** a value object declared from a base record, whatever else it declares; an instance `Validate`, or
 one that implements an interface (`IValidatableObject`); a value object of several values; and any type that is
@@ -3572,10 +3416,10 @@ the row is stored, or names the row by something the code already holds.
 **A trait the class cannot carry** · Error
 
 A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-ISoftDeletes, IHasForm` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
-- an aggregate root's trait on a child entity: `IVersioned`, `IHasForm` / `IHasCreateForm` / `IHasUpdateForm`,
+- an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
   `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
 - `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
@@ -3688,7 +3532,7 @@ public sealed class Chip : Aggregate<Guid>
 
 Only the constructor that does nothing is reported: no parameters, an empty body, no `: this(…)` or `: base(…)`, no
 attribute, and no other constructor beside it — deleting the parameterless one next to one that takes arguments
-would leave the type with none EF Core can use ([RASK086](#rask086) is that case). A value object is not an
+would leave the type with none EF Core can use. A value object is not an
 entity: a plain-class one keeps its private constructor, since no rule guards its `new`.
 
 ## RASK150
@@ -3697,13 +3541,12 @@ entity: a plain-class one keeps its private constructor, since no rule guards it
 
 A non-nullable value-object property of an aggregate or an entity — declared from one of Rask's base records — with
 an initializer that makes a value. The initializer is what every new row holds before anything sets it, so it is
-what a new form over the generated model starts from (the field already says `Unknown`), and what the save's rules
-are asked about when a path forgets to set it: a made-up value passing as a real one. A nullable property, a
-get-only one (a constant of the type), one with no initializer or `null!`, and any type that is not an entity are left
+what the save's rules are asked about when a path forgets to set it, and what an edit form then reads back (the field
+says `Unknown`): a made-up value passing as a real one. A nullable property, a get-only one (a constant of the type), one with no initializer or `null!`, and any type that is not an entity are left
 alone.
 
 ```csharp
-public sealed class Delivery : Aggregate<Guid>, IHasForm
+public sealed class Delivery : Aggregate<Guid>
 {
     public DriverName Driver { get; private set; } = DriverName.Create("Unknown");   // ⚠ RASK150
     public DriverName? Mate { get; private set; }                                     // ✓ optional
@@ -3711,11 +3554,11 @@ public sealed class Delivery : Aggregate<Guid>, IHasForm
 }
 ```
 
-> 'Driver' on 'Delivery' starts as a made-up 'DriverName': a new form shows it and the rules are asked about it —
+> 'Driver' on 'Delivery' starts as a made-up 'DriverName': the rules are asked about it as though someone gave it —
 > leave it without an initializer and set it in the factory
 
 **Fix:** take the initializer off and set it where the aggregate is made (its factory, or the generated
-`Delivery.Create(model)`); the form then starts the field empty, and required. No `= null!` is needed: on a private or
+`Delivery.Create(…)`, which takes it as a required parameter); a create form then starts the field empty, and required. No `= null!` is needed: on a private or
 init setter Rask suppresses CS8618 (RASKSUP004, EF Core fills the member on a load) and [RASK198](#rask198) checks every
 factory sets it. The quick-fix deletes the initializer, or writes `= null!` on a public setter.
 A placeholder that stands for "none" — `Opening Start = Opening.None` over `Opening(DateTime? Date, decimal? Quantity)`
@@ -3726,7 +3569,7 @@ loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
 
 **A configuration call the generators read is written where they cannot see it** · Warning
 
-The generated model, writes and read face exist before any EF model is built, so three calls are read from the
+The generated writes and read face exist before any EF model is built, so three calls are read from the
 source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
 `''`), `Columns(c => c.Member, "{Member}Km")` (the columns of a value object of several members), `Json(c => c.Member)`
 (a value object kept whole in one JSON column, which the read face then leaves out) and
@@ -3760,9 +3603,9 @@ no factory's object initializer, no partial half or generated code, only its con
 setter that says something the type never does.
 
 ```csharp
-public sealed class Destination : Aggregate<DestinationId>, IHasForm
+public sealed class Destination : Aggregate<DestinationId>
 {
-    public DestinationName Name { get; private set; }   // ℹ RASK166: only the form writes it
+    public DestinationName Name { get; private set; }   // ℹ RASK166: no step of its own sets it
     public bool Closed { get; private set; }             // ✓ Close() sets it
 
     public void Close() => Closed = true;
@@ -3959,7 +3802,7 @@ aggregate at once.
 
 **A `Rules` method is not the in-type FluentValidation convention** · Warning
 
-FluentValidation rules written inside a type — an aggregate, an entity, a form model or a value object — are found by
+FluentValidation rules written inside a type — an aggregate, an entity, a hand-written form model or a value object — are found by
 their shape alone: `static void Rules(InlineValidator<T> rules)`, any accessibility, where `T` is the type the method is
 declared in and neither the method nor the type is generic (the registration could not name it). A `Rules` method that
 takes an `InlineValidator` in any other shape reads like rules and is never registered, so they never run. Reported
@@ -4475,8 +4318,8 @@ when:
 - a child refers to the root that holds it, which reaches it already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
-An aggregate with a generated form model (`IHasForm`) may declare one: the model carries it as the id it holds,
-`VehicleId? Vehicle` ([what the model carries](domain.md#what-the-model-carries)).
+An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
+`VehicleId? vehicle`, and a form over it holds that id ([a generated Create and Update](domain.md#a-generated-create-and-update)).
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
@@ -4540,7 +4383,6 @@ id across the solution follow:
 | `b.Property(x => x.VehicleId).HasColumnName("vehicleId")`, `b.HasIndex(x => new { x.PumpId, x.VehicleId })` | `b.Property(x => x.Vehicle)…`, `b.HasIndex(x => new { x.Pump, x.Vehicle })` |
 | `b.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId);` (or `.OnDelete(NoAction)`), `b.HasIndex(x => x.VehicleId);` | gone: Rask maps both |
 | `b.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.SetNull);` | `b.Reference(x => x.Vehicle).OnDelete(DeleteBehavior.SetNull);` |
-| the generated form model's `model.VehicleId` | `model.Vehicle` |
 | a hand-written `Vehicle` navigation | gone |
 
 It is withheld when a use could not keep its meaning: the id read in a query other than in a comparison (a `Select`, an
@@ -4843,6 +4685,26 @@ Better still, the handler of `DriverChipsChanged` hears `DriverDeleted` itself.
 
 **Fix:** **quick-fix available** for a hook that only raises: it writes `static Task On(XDeleted e)` publishing what the
 hook raised, reading the aggregate's members off `e.Was` and its id off `e.Id`.
+
+## RASK207
+
+**A form trait that makes nothing any more** · Error · quick-fix
+
+`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
+`ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. None of
+that is generated any more: a form's fields are an entry's parameters and its layout is the page's markup —
+`Form.For(Product.Create)`, `Form.For(Product.Update, id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
+and an aggregate that writes no `Create`, or says `IUpdatable` and writes no `Update`, gets one
+[generated from what it stores](domain.md#a-generated-create-and-update).
+
+```csharp
+public sealed class Product : Aggregate<ProductId>, IVersioned, IHasForm, IDeletable      // ⛔ RASK207
+public sealed class Product : Aggregate<ProductId>, IVersioned, IUpdatable, IDeletable    // ✓ Create and Update generated
+```
+
+**Fix:** take the trait off (**quick-fix available**: `IHasForm` and `IHasUpdateForm` become `IUpdatable`, so the edit
+stays; `IHasCreateForm` goes; **Fix all** does a document, a project or the solution). Then move each page to its
+entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 
 ## RASK208
 

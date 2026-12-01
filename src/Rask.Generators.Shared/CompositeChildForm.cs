@@ -51,7 +51,8 @@ internal sealed class CompositeChildForm(
 
         var own = parts.Where(p => !SymbolEqualityComparer.Default.Equals(p.Aggregate, holder)).ToList();
         var shape = GeneratedModelShape.Describe(type);
-        var fields = shape.Members.Count(m => m.Role == ModelMemberRole.Value && !own.Exists(p => string.Equals(p.Name, m.Property.Name, StringComparison.Ordinal)));
+        // A key part is never a field of its own, the holder's neither: an analyzer sees the generated part properties.
+        var fields = shape.Members.Count(m => m.Role == ModelMemberRole.Value && !parts.Any(p => string.Equals(p.Name, m.Property.Name, StringComparison.Ordinal)));
         var kind = own.Count == 1 && fields == 0 && shape.ValueCollections.Count == 0 && shape.Children.Count == 0
                    && shape.CompositeChildren.Count == 0
             ? CompositeChildKind.Ids

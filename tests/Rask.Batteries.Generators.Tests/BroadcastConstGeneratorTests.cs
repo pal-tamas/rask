@@ -17,7 +17,7 @@ public class BroadcastConstGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBroadcasts
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBroadcasts
             {
             }
             """);
@@ -26,7 +26,7 @@ public class BroadcastConstGeneratorTests
 
         var conventions = run.GeneratedSource("__RaskConventions");
         Assert.Contains(
-            "Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)319)",
+            "Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)295)",
             conventions,
             StringComparison.Ordinal);
     }
@@ -38,7 +38,7 @@ public class BroadcastConstGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
             {
             }
             """);
@@ -46,7 +46,7 @@ public class BroadcastConstGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
 
         var conventions = run.GeneratedSource("__RaskConventions");
-        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)95)", conventions, StringComparison.Ordinal);
+        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)71)", conventions, StringComparison.Ordinal);
     }
 
     [Fact]

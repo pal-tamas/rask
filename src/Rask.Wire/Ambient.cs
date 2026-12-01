@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>
 ///     The work in progress — its services and its cancellation — for the calls that take neither:
-///     <c>Cache.Remember(…)</c>, <c>Jobs.Enqueue(…)</c>, <c>await Product.Create(model)</c>.
+///     <c>Cache.Remember(…)</c>, <c>Jobs.Enqueue(…)</c>, <c>await Product.Create(…)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>

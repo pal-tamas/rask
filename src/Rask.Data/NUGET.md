@@ -7,8 +7,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
-  `Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IHasForm` (or `IHasCreateForm` / `IHasUpdateForm`), `IDeletable` or `ISoftDeletes`,
+  `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
+  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `ISoftDeletes`,
   `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
@@ -20,16 +20,14 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   **Every read is untracked and opens and disposes its own context**, which is what makes them safe on a
   page that lives as long as a browser's socket. `AsQueryable()` is a standard `IQueryable<T>` that opens a
   context per execution: hand it to a data grid and it sorts and pages in the database.
-- **A generated `ProductModel` for forms** (the `IHasForm` trait): a nullable, settable copy of the aggregate's mapped properties, with
-  its DataAnnotations and `Version` carried and the key left out, so `Form.Model(model)` validates by the
-  aggregate's own rules. `new ProductModel()` holds the aggregate's defaults and `product.ToModel()` fills an edit
-  form.
-- **Writes off the type**: creates read like their updates: `Product.Create(model)` /
-  `Product.Update(id, model)`, `Product.Update(id, p => …)`, plus `product.Save()` or
-  `Product.Create(entity)` for one built by its factory and `Product.Delete(id)`, which removes the row under
-  `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). A save
-  writes what the form holds; values that do not come from the form go in an optional `p => …`; the id is always
-  the caller's, never the form's; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
+- **A generated `Create` and `Update`**: an aggregate that writes no factory gets `Product.Create(…)` (and `Product.New(…)`),
+  one parameter per stored property, and an `IUpdatable` one with no `Update` gets `Product.Update(id, version, …)`.
+  A form is over an entry — `Form.For(Product.Create)`, `Form.For(Product.Update, id)` — its fields the entry's
+  parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
+- **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
+  operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
+  the row under `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). The
+  id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
   so a soft-deleted row is `null`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
@@ -59,15 +57,12 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 ## Use
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     [Required, MaxLength(200)]
     public string Name { get; private set; } = "";
     public Money Price { get; private set; } = new(0m, "EUR");
-
-    public static Product Create(string name, Money price) =>
-        new() { Id = Uuid.Create(), Name = name, Price = price };
-}
+}   // no factory, no Update: both generated from what it stores
 
 public sealed record Money(decimal Amount, string Currency);
 
@@ -79,10 +74,10 @@ var page = await Product.When(search, (q, s) => q.Where(p => p.Name.Contains(s))
     .OrderBy(p => p.Name, SortDirection.Of(dir)).Page(number, 15);      // RowPage: Rows, Total, Number, Size
 var stock = await Product.Sum(p => p.Stock);
 
-// write: off the type too; the form model carries the values, the id is yours
-var product = await Product.Create(model);
-await Product.Update(product.Id, edit);        // only changed columns; a stale Version throws
-await Product.Delete(product.Id);              // removes the row
+// write: off the type too — or Form.For(Product.Create) / Form.For(Product.Update, id) on a page
+var product = await Product.Create("Anvil", new Money(9.90m, "EUR"));
+await Product.Update(id, version, "Anvil", new Money(8m, "EUR"));   // at the version read: only changed columns; a stale one throws
+await Product.Delete(id, version);                                   // removes the row
 
 // a domain method: load the aggregate, run it, save it
 var order = await Order.Find(orderId);

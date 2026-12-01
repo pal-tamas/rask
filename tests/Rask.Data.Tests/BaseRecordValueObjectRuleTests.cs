@@ -70,7 +70,7 @@ public sealed class BaseRecordValueObjectRuleTests
         var unnamed = Assert.Throws<RaskValidationException>(() => RigAxles.Create(1));
 
         Assert.Equal([("Driver", "Enter at most 20 characters.")], Failures(tooLong));
-        Assert.Equal([("Driver", GeneratedModelRules.RequiredMessage)], Failures(blank));
+        Assert.Equal([("Driver", "This field is required.")], Failures(blank));
         Assert.Equal([("", "Enter 2 or more.")], Failures(unnamed));
     }
 
@@ -83,7 +83,7 @@ public sealed class BaseRecordValueObjectRuleTests
         Assert.Equal(["Enter 1 or more.", "Enter at most 2 decimal places."], RigLitres.__Problems(0.125m));
         Assert.Equal(["The number is out of range."], RigLitres.__Problems(10_000_000m));
         Assert.Equal(["Enter 9 or less."], RigAxles.__Problems(10));
-        Assert.Equal([GeneratedModelRules.RequiredMessage], RigAxles.__Problems(null));
+        Assert.Equal(["This field is required."], RigAxles.__Problems(null));
         Assert.Single(RigInspected.__Problems(today.AddDays(1)));
         Assert.Empty(RigInspected.__Problems(today));
         Assert.Empty(RigChip.__Problems(" 123456789A "));
@@ -255,7 +255,7 @@ public sealed class BaseRecordValueObjectRuleTests
         Assert.Null(blank);
         Assert.Null(noDay);
         Assert.Null(open!.To);
-        Assert.Equal([("Km.End", GeneratedModelRules.RequiredMessage)], Failures(half));
+        Assert.Equal([("Km.End", "This field is required.")], Failures(half));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class BaseRecordValueObjectRuleTests
 
         Assert.Equal([RigWords.Serial], shortAndLower);
         Assert.Equal([RigWords.Serial], tooLong);
-        Assert.Equal([GeneratedModelRules.RequiredMessage], blank);
+        Assert.Equal(["This field is required."], blank);
         Assert.Equal([RigWords.Count], RigCount.__Problems(0));
         Assert.Equal([RigWords.Share], RigShare.__Problems(100.5m));
         Assert.Equal([RigWords.Due], RigDue.__Problems(today.AddDays(1)));

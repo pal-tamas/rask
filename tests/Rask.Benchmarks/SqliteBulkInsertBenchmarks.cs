@@ -290,7 +290,7 @@ public class SqliteBulkInsertBenchmarks
 }
 
 /// <summary>A representative row: a few scalars of each storage class, plus Rask's audit stamps.</summary>
-public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     public string Sku { get; private set; } = string.Empty;
 

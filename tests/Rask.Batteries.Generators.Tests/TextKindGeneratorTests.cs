@@ -24,7 +24,7 @@ public class TextKindGeneratorTests
         public sealed partial record Remark(string Value) : Multiline(Value, MaxLength: 4000);
         public sealed partial record Code(string Value) : Email(Value, Upper: true);
 
-        public sealed class Customer : Aggregate<Guid>, IHasForm
+        public sealed class Customer : Aggregate<Guid>
         {
             private Customer() { }
             public ContactEmail Email { get; private set; } = ContactEmail.Create("a@b.hu");
@@ -85,19 +85,6 @@ public class TextKindGeneratorTests
         Assert.Contains("public static bool TryCreate(string Value,", generated, StringComparison.Ordinal);
         Assert.Contains("public static ContactPhone? CreateOptional(string? Value, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains("__Problems(string? value)", generated, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_model_of_an_aggregate_holding_kinds_of_text_registers_their_shapes()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("CustomerModel.g.cs");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("\"Email\" => global::Shop.ContactEmail.__Field,", model, StringComparison.Ordinal);
-        Assert.Contains("\"Phone\" => global::Shop.ContactPhone.__Field,", model, StringComparison.Ordinal);
-        Assert.Contains("\"Remark\" => global::Shop.Remark.__Field,", model, StringComparison.Ordinal);
     }
 
     [Fact]

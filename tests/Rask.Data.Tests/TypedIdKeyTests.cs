@@ -11,13 +11,11 @@ public readonly partial record struct TerminalId(int Value);
 public readonly partial record struct BarrelId(Guid Value);
 
 // An id over an int keys an identity column: the store numbers the terminal, as it would an int key.
-public sealed class Terminal : Aggregate<TerminalId>, IHasForm
+public sealed class Terminal : Aggregate<TerminalId>, IUpdatable
 {
     private Terminal() { }
 
     public string Name { get; private set; } = "";
-
-    public static Terminal Open(string name) => new() { Name = name };
 }
 
 // An id over a Guid is the application's, made in the factory — and held by another aggregate, it is the same type.
@@ -47,8 +45,8 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task An_int_typed_id_key_is_numbered_by_the_store_on_insert()
     {
         await using var database = await StartDatabaseAsync();
-        var north = Terminal.Open("North");
-        var south = Terminal.Open("South");
+        var north = Terminal.New("North");
+        var south = Terminal.New("South");
 
         database.Context.AddRange(north, south);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -63,12 +61,9 @@ public sealed class TypedIdKeyTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var terminal = await Terminal.Create(new TerminalModel { Name = "East" }, cancellationToken: TestContext.Current.CancellationToken);
+        var terminal = await Terminal.Create("East", TestContext.Current.CancellationToken);
 
         Assert.True(terminal.Id.Value > 0);
-        Assert.DoesNotContain(
-            typeof(TerminalModelExtensions).GetMethods(),
-            m => m.Name == "Create" && m.GetParameters()[0].ParameterType == typeof(TerminalId));
     }
 
     [Fact]
@@ -87,7 +82,7 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task A_Guid_typed_id_in_a_text_column_is_written_lower_case_and_read_back()
     {
         await using var database = await StartDatabaseAsync();
-        var terminal = Terminal.Open("West");
+        var terminal = Terminal.New("West");
         database.Context.Add(terminal);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var barrel = Barrel.At(terminal.Id);
@@ -106,8 +101,8 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task A_typed_id_another_aggregate_is_keyed_by_reads_back_typed_and_joins()
     {
         await using var database = await StartDatabaseAsync();
-        var north = Terminal.Open("North");
-        var south = Terminal.Open("South");
+        var north = Terminal.New("North");
+        var south = Terminal.New("South");
         database.Context.AddRange(north, south);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var spared = Barrel.At(north.Id);

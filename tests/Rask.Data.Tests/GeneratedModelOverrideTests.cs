@@ -3,11 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// An entity that replaces two of its generated writes. Declaring the member on the entity is the whole of
-// overriding one: a type's own member wins over an extension member of the same signature, so every
-// `Ticket.Create(model)` in the app reaches this code — and the generated write stays reachable
-// through its extension class for an override that only wants to add to it.
-public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+// An entity that writes two of its writes itself. Written wins: a factory takes the generated Create's place, and a
+// type's own Delete wins over the generated extension member of the same signature — while the Update it does not
+// write is still the generated one.
+public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
 {
     private Ticket() { }
 
@@ -16,12 +15,8 @@ public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasFo
 
     public bool Urgent { get; private set; }
 
-    public static Task<Ticket> Create(TicketModel model, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        model.Title = model.Title?.Trim().ToUpperInvariant();
-        return TicketModelExtensions.Create(model, cancellationToken: cancellationToken);
-    }
+    private static Ticket Create(string title, bool urgent) =>
+        new() { Id = Guid.CreateVersion7(), Title = title.Trim().ToUpperInvariant(), Urgent = urgent };
 
     public static Task Delete(Guid id, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("A ticket is closed, never deleted.");
@@ -37,11 +32,11 @@ public sealed class GeneratedModelOverrideTests : IDisposable
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 
     [Fact]
-    public async Task A_create_the_entity_declares_replaces_the_generated_one_and_can_still_call_it()
+    public async Task A_create_the_entity_writes_replaces_the_generated_one()
     {
         await using var database = await StartDatabaseAsync();
 
-        var created = await Ticket.Create(new TicketModel { Title = "  printer jam " }, TestContext.Current.CancellationToken);
+        var created = await Ticket.Create("  printer jam ", urgent: false, TestContext.Current.CancellationToken);
 
         Assert.Equal("PRINTER JAM", created.Title);
         Assert.Equal("PRINTER JAM", (await database.Load<Ticket>(created.Id, TestContext.Current.CancellationToken))!.Title);
@@ -51,9 +46,10 @@ public sealed class GeneratedModelOverrideTests : IDisposable
     public async Task A_delete_the_entity_declares_is_the_one_every_call_site_reaches()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Ticket.Create(new TicketModel { Title = "fax" }, TestContext.Current.CancellationToken);
+        var created = await Ticket.Create("fax", urgent: false, TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Ticket.Delete(created.Id, TestContext.Current.CancellationToken));
+
         Assert.NotNull(await database.Load<Ticket>(created.Id, TestContext.Current.CancellationToken));
     }
 
@@ -61,21 +57,10 @@ public sealed class GeneratedModelOverrideTests : IDisposable
     public async Task A_write_the_entity_does_not_declare_is_still_the_generated_one()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Ticket.Create(new TicketModel { Title = "scanner" }, TestContext.Current.CancellationToken);
+        var created = await Ticket.Create("scanner", urgent: false, TestContext.Current.CancellationToken);
 
-        await Ticket.Update(created.Id, new TicketModel { Title = created.Title, Urgent = true }, cancellationToken: TestContext.Current.CancellationToken);
+        await Ticket.Update(created.Id, created.Version, created.Title, urgent: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True((await database.Load<Ticket>(created.Id, TestContext.Current.CancellationToken))!.Urgent);
-    }
-
-    [Fact]
-    public async Task The_generated_delete_stays_reachable_through_its_extension_class()
-    {
-        await using var database = await StartDatabaseAsync();
-        var created = await Ticket.Create(new TicketModel { Title = "toner" }, TestContext.Current.CancellationToken);
-
-        await TicketModelExtensions.Delete(created.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Null(await database.Load<Ticket>(created.Id, TestContext.Current.CancellationToken));
     }
 }

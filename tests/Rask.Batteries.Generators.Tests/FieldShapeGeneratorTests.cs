@@ -1,9 +1,8 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// The field shapes a control bound to a generated model is told: each value object's <c>__Field</c>, read from its
-/// base call, and the model's <c>RaskValidation.RegisterFieldShapes</c> — value objects, a nested range's ends, an
-/// enum's members with their labels, another aggregate's typed id — and a range's rule asked live under each end.
+/// The field shapes a control is told: each value object's <c>__Field</c>, read from its base call, and the read
+/// face's <c>RaskValidation.RegisterFieldShapes</c>.
 /// </summary>
 public class FieldShapeGeneratorTests
 {
@@ -31,13 +30,13 @@ public class FieldShapeGeneratorTests
         public readonly record struct DepotId(Guid Value);
         public enum Fuel { Diesel, [Display(Name = "Petrol (95)")] Petrol }
 
-        public sealed class Depot : Aggregate<DepotId>, IHasForm
+        public sealed class Depot : Aggregate<DepotId>
         {
             private Depot() { }
             public string Name { get; private set; } = "";
         }
 
-        public sealed class Trip : Aggregate<Guid>, IHasForm
+        public sealed class Trip : Aggregate<Guid>
         {
             private Trip() { }
             public DriverName Driver { get; private set; } = DriverName.Create("Ada");
@@ -109,112 +108,6 @@ public class FieldShapeGeneratorTests
             "new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { Pattern = global::Rask.Core.Forms.HtmlPattern.Found(\"^\\\\d{4}$\", trimmed: true) });",
             post, StringComparison.Ordinal);
         Assert.DoesNotContain("Pattern =", grade, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_regular_expression_attribute_registers_its_pattern()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "\"Country\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { Pattern = \"^[A-Z]{2}$\" },", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_model_registers_a_shape_for_each_field_its_type_cannot_tell_alone()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Contains("RegisterFieldShapes(typeof(global::Shop.TripModel), Root_ShapeOf);", model, StringComparison.Ordinal);
-        Assert.Contains("\"Driver\" => global::Shop.DriverName.__Field,", model, StringComparison.Ordinal);
-        Assert.Contains("\"Km\" => global::Shop.KmRange.__Field,", model, StringComparison.Ordinal);
-        Assert.Contains("\"Depot\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Id),", model, StringComparison.Ordinal);
-        Assert.Contains(
-            "\"Fuel\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Choice, Options: new global::Rask.Core.Forms.FieldOption[] { "
-            + "new global::Rask.Core.Forms.FieldOption(global::Shop.Fuel.Diesel, \"Diesel\"), "
-            + "new global::Rask.Core.Forms.FieldOption(global::Shop.Fuel.Petrol, \"Petrol (95)\") }),",
-            model, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"Note\" => new global::Rask.Core.Forms.FieldShape", model, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"Note\" => global::", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_nested_range_model_registers_its_ends_of_the_ends_kind()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Contains("RegisterFieldShapes(typeof(global::Shop.TripModel.KmRangeModel), KmRangeModel_ShapeOf);", model, StringComparison.Ordinal);
-        Assert.Contains("\"Start\" => __EndsOf(global::Shop.KmRange.__Field),", model, StringComparison.Ordinal);
-        Assert.Contains("\"End\" => __EndsOf(global::Shop.KmRange.__Field),", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_range_the_aggregate_always_holds_is_on_a_new_model_from_the_start()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Contains("public KmRangeModel? Km { get; set; } = new();", model, StringComparison.Ordinal);
-        Assert.Contains("public ShiftModel? Worked { get; set; }\n", model.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Contains("?? new global::Shop.TripModel.KmRangeModel();", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Each_end_of_a_nested_range_asks_the_ranges_own_rule_beside_the_other_end()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "RegisterFieldRules(typeof(global::Shop.TripModel.KmRangeModel), KmRangeModel_RuleOf);", model, StringComparison.Ordinal);
-        Assert.Contains("global::System.Func<object, int?, global::System.Collections.Generic.IEnumerable<string>> KmRangeModel_End =", model, StringComparison.Ordinal);
-        Assert.Contains("__InValue_KmRangeModel(model.Start, value, \"End\")", model, StringComparison.Ordinal);
-        Assert.Contains("__InValue_KmRangeModel(value, model.End, \"Start\")", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.KmRange.TryCreate(__Start, __End, out _, out var __problems);", model, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.Shift.TryCreate(__From, __ToGiven, out _, out var __problems);", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_plain_property_registers_what_its_attributes_tell_its_field()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "\"Contact\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text, MaxLength: 80, MinLength: 5) { Input = global::Rask.Core.InputType.Email },",
-            model, StringComparison.Ordinal);
-        Assert.Contains(
-            "\"Locked\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { ReadOnly = true, Hint = \"Switch\" },", model, StringComparison.Ordinal);
-        Assert.Contains(
-            "\"Remark\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Text) { KeepEmpty = true, Hint = \"MultilineText\" },", model, StringComparison.Ordinal);
-        Assert.Contains(
-            "\"Started\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Moment) { Input = global::Rask.Core.InputType.Date },", model, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_value_objects_length_is_tightened_by_its_propertys_attribute_and_its_hints_are_added()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("TripModel.g.cs");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("\"Second\" => __Within(global::Shop.DriverName.__Field, 50, null),", model, StringComparison.Ordinal);
-        Assert.Contains("\"Spare\" => new global::Rask.Core.Forms.FieldShape(" + Kind + ".Choice, Options:", model, StringComparison.Ordinal);
-        Assert.Contains(" with { Input = global::Rask.Core.InputType.Tel, ReadOnly = true },", model, StringComparison.Ordinal);
-        Assert.Contains("private static global::Rask.Core.Forms.FieldShape __Within(", model, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1393,7 +1393,7 @@ public class OperationGeneratorTests
             [new OperationGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
-    // With the generated writes beside the entries, as an app builds: Find, Save and the model's Update and Delete.
+    // With the generated writes beside the entries, as an app builds: Find, Save, Update and Delete.
     private static GeneratorRun RunWithWrites(string source) =>
         GeneratorHarness.Run(
             source,

@@ -46,7 +46,7 @@ public static partial class Test
     ///     Checks that a form over a new <typeparamref name="TModel" />, with the other fields set by
     ///     <paramref name="given" />, shows <paramref name="message" /> under <paramref name="field" /> once it holds
     ///     <paramref name="value" />:
-    ///     <c>Test.FormShows&lt;DeliveryNoteModel&gt;(m =&gt; m.Km.End, value: 5, given: m =&gt; m.Km.Start = 10, KmRange.EndNotPastStart)</c>.
+    ///     <c>Test.FormShows&lt;DeliveryNoteCreateInput&gt;(m =&gt; m.Km.End, value: 5, given: m =&gt; m.Km.Start = 10, KmRange.EndNotPastStart)</c>.
     /// </summary>
     /// <typeparam name="TModel">The form's model.</typeparam>
     /// <param name="field">The field the message is under.</param>

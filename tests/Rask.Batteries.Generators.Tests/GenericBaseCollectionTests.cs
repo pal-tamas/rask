@@ -16,7 +16,7 @@ public class GenericBaseCollectionTests
             private FilingLine() { }
             public string Text { get; private set; } = "";
         }
-        public abstract class Filing<TSelf> : Aggregate<int>, IHasForm, IDeletable
+        public abstract class Filing<TSelf> : Aggregate<int>, IDeletable
             where TSelf : Filing<TSelf>
         {
             private readonly List<FilingLine> _lines = [];
@@ -48,19 +48,6 @@ public class GenericBaseCollectionTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
             "DeclareCollection(typeof(global::Tax.VatReturn), \"Tags\", \"_tags\", null);", conventions, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_form_model_of_the_closed_derived_aggregate_carries_the_generic_bases_collections()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("Tax.VatReturnModel").ReplaceLineEndings("\n");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(" Lines { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Tags { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Period { get; set; }", model, StringComparison.Ordinal);
     }
 
     [Fact]

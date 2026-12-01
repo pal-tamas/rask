@@ -269,8 +269,10 @@ upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) 
 regard to case. `Authenticatable` and `Authenticatable<string>` still work; any other key stops the host starting.
 
 **It is an [aggregate](data.md) like any other.** `Authenticatable<TKey>` derives from
-`Aggregate<TKey>, IHasTimestamps, IVersioned, IHasForm, IDeletable`, so a `User` has the reads, the writes, a generated
-`UserModel` for a profile form (never with the credentials on it), a `Version` and domain events. It does **not**
+`Aggregate<TKey>, IHasTimestamps, IVersioned, IDeletable`, so a `User` has the reads, the writes, a `Version` and domain
+events. It holds a password hash, so nothing [is generated](domain.md#a-generated-create-and-update) for it to be
+made or edited by: a profile form is a step of your own on `User` — `Rename(…)` — and `Form.For(User.Rename, id)`,
+never with the credentials on it. It does **not**
 soft-delete: soft delete is [a trait it does not name](domain.md#choosing-what-a-table-carries),
 and a deleted account has to free its address for the person to sign up again, so deleting a user removes the row.
 `Session` is the one Rask.Auth table that opts in (below):
@@ -844,7 +846,7 @@ log of the SQL parameters holds only hashes; the token itself exists in the one 
 SHA-256 is right for a token and wrong for a password: 128 bits or more of randomness leave nothing to guess, and the
 same token must hash the same way to be found. Equality is constant-time; the read face keeps it, so it can be looked up.
 
-Both are mapped by the generated model with nothing to write. A context of your own registers the converters in
+Both are mapped by `RaskDbContext` with nothing to write. A context of your own registers the converters in
 `ConfigureConventions`: `configurationBuilder.Properties<PasswordHash>().HaveConversion<PasswordHashConverter>()`, and
 the same for `SecretToken` with `SecretTokenConverter`.
 

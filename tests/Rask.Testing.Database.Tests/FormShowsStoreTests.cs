@@ -4,7 +4,7 @@ namespace Rask.Testing.Database.Tests;
 
 /// <summary>
 ///     Test.FormShows tells what only the store refuses — a name already taken, a reference to no row of the tenant's —
-///     as the form does when the field is left: through an operation's dry run, and a generated model's store rules.
+///     as the form does when the field is left: through the dry run of an operation or a factory.
 /// </summary>
 public sealed class FormShowsStoreTests
 {
@@ -41,7 +41,7 @@ public sealed class FormShowsStoreTests
     }
 
     [Fact]
-    public async Task A_reference_to_another_tenants_row_is_shown_under_its_field_by_the_models_form()
+    public async Task A_reference_to_another_tenants_row_is_shown_under_its_field_by_an_operations_form()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
@@ -51,8 +51,9 @@ public sealed class FormShowsStoreTests
         }
 
         using var acme = Tenant.Use(Acme);
+        var north = (await Wharf.Build("North", Ct)).Id;
 
-        var shows = Test.FormShows<WharfModel>(m => m.WharfOperatorId, theirs.Id, given: m => m.Name = "North", Wharf.NoSuchOperator);
+        var shows = Test.FormShows(await WharfRunByInput.Of(north, Ct), m => m.WharfOperatorId, theirs.Id, Wharf.NoSuchOperator);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);

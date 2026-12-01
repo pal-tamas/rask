@@ -16,7 +16,7 @@ public sealed record FilingPeriod(int Year, int Quarter);
 /// An abstract base two aggregates share, holding every shape of value: a nullable one-value struct, a
 /// required one-value class, one of several values, and a collection of values behind a private field.
 /// </summary>
-public abstract class Filing : Aggregate<int>, IHasForm, IDeletable
+public abstract class Filing : Aggregate<int>, IDeletable
 {
     private readonly List<string> _tags = [];
 
@@ -180,37 +180,6 @@ public sealed class InheritedValueObjectTests : IDisposable
         Assert.Equal([new FilingOffice("R-1")], coded);
         Assert.Equal([new FilingOffice("Győr")], uncoded);
         Assert.Equal([new FilingBarcode("F-1")], abroad);
-    }
-
-    [Fact]
-    public async Task The_form_model_of_a_derived_aggregate_carries_the_bases_values_and_writes_them_back()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var created = await GasFiling.Create(
-            new GasFilingModel
-            {
-                Title = "Q4",
-                Office = "Pécs",
-                Barcode = "B-4",
-                Receipt = null,
-                Period = new() { Year = 2026, Quarter = 4 },
-                Tags = ["winter"],
-                Litres = 12,
-            },
-            cancellationToken: TestContext.Current.CancellationToken);
-        var form = (await GasFiling.Model(created.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        var read = (form.Barcode, form.Office, form.Period?.Quarter, form.Tags.ToList());
-        form.Barcode = null;
-        form.Receipt = "R-4";
-        await GasFiling.Update(created.Id, form, cancellationToken: TestContext.Current.CancellationToken);
-        var stored = (await database.Load<GasFiling>(created.Id, TestContext.Current.CancellationToken))!;
-
-        Assert.Equal(("B-4", "Pécs", 4), (read.Barcode, read.Office, read.Quarter));
-        Assert.Equal(["winter"], read.Item4);
-        Assert.Null(stored.Barcode);
-        Assert.Equal(new FilingOffice("R-4"), stored.Receipt);
-        Assert.Equal(["winter"], stored.Tags);
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

@@ -73,19 +73,6 @@ public sealed class FluentDomainValidationTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_of_the_model_is_refused_by_the_aggregates_rules_through_its_save()
-    {
-        await using var database = await StartDatabaseAsync();
-        var model = new HarbourModel { Name = "Bergen", Email = "nowhere", Code = "TAKEN", Region = "North" };
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Harbour.Create(model, cancellationToken: Token));
-
-        Assert.Equal("Not an address.", Assert.Single(refused.Errors["Email"]));
-        Assert.Equal("That code is taken.", Assert.Single(refused.Errors["Code"]));
-        Assert.Empty(await database.Context.Set<Harbour>().ToListAsync(Token));
-    }
-
-    [Fact]
     public async Task The_rules_give_the_columns_what_the_attribute_twin_would()
     {
         await using var database = await StartDatabaseAsync();

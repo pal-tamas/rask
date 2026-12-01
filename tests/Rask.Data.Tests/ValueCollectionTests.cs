@@ -10,7 +10,7 @@ public sealed record Waypoint(string City, int Day);
 /// An aggregate holding both shapes of value collection behind the encapsulation Rask recommends everywhere
 /// else: a private field, a read-only view, and a domain method as the only way in.
 /// </summary>
-public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     private readonly List<string> _tags = [];
     private readonly List<Waypoint> _waypoints = [];
@@ -35,7 +35,7 @@ public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasF
 }
 
 /// <summary>An aggregate that maps its own collection, to prove the convention does not overwrite it.</summary>
-public sealed class Itinerary : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Itinerary : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Itinerary() { }
 
@@ -49,7 +49,7 @@ public sealed class Itinerary : Aggregate<Guid>, IHasTimestamps, IVersioned, IHa
 
 /// <summary>
 /// A collection of values is one column — a primitive collection for plain values, a JSON column for value
-/// objects — mapped, queryable, and carried on the form model.
+/// objects — mapped and queryable.
 /// </summary>
 /// <remarks>
 /// Both shapes used to fail, and neither failed loudly. A collection of value objects made EF Core take the
@@ -126,61 +126,6 @@ public sealed class ValueCollectionTests : IDisposable
 
         // A non-string member of the document, so the comparison is typed rather than textual.
         Assert.Equal(2, await Journey.AsQueryable().CountAsync(j => j.Waypoints.Any(w => w.Day == 1), cancellationToken: TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task The_form_model_carries_both_and_replaces_them_wholesale()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var journey = Journey.Called("grand tour");
-        journey.Tag("urgent");
-        journey.StopAt("Vienna", 1);
-        database.Context.Add(journey);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        // The edit shape, as a form reads it: plain values as themselves, value objects as nested models.
-        var model = await Journey.Model(journey.Id, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.NotNull(model);
-        Assert.Equal(["urgent"], model.Tags);
-        Assert.Equal([("Vienna", 1)], model.Waypoints.Select(w => (w.City, w.Day)));
-
-        // What the form posts is what the aggregate holds afterwards: a value has no identity, so there is
-        // nothing to match a posted row against and the stored collection is replaced, not reconciled.
-        model.Tags = ["calm", "slow"];
-        model.Waypoints.Add(new JourneyModel.WaypointModel { City = "Prague", Day = 2 });
-
-        await Journey.Update(journey.Id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        await using var fresh = new RaskDbContext(Options());
-        var saved = await fresh.Set<Journey>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(["calm", "slow"], saved.Tags);
-        Assert.Equal([("Vienna", 1), ("Prague", 2)], saved.Waypoints.Select(w => (w.City, w.Day)));
-    }
-
-    [Fact]
-    public async Task An_empty_posted_list_clears_the_collection()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var journey = Journey.Called("grand tour");
-        journey.Tag("urgent");
-        journey.StopAt("Vienna", 1);
-        database.Context.Add(journey);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        var model = await Journey.Model(journey.Id, cancellationToken: TestContext.Current.CancellationToken);
-        model!.Tags = [];
-        model.Waypoints = [];
-
-        await Journey.Update(journey.Id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        await using var fresh = new RaskDbContext(Options());
-        var saved = await fresh.Set<Journey>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Empty(saved.Tags);
-        Assert.Empty(saved.Waypoints);
     }
 
     [Fact]

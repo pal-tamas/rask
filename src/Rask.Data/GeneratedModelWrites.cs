@@ -7,13 +7,13 @@ using Rask.Cqrs;
 namespace Rask.Data;
 
 /// <summary>
-///     The persistence half of the writes on every model — <c>Product.Create(…)</c>,
-///     <c>Product.Update(id, …)</c> and <c>Product.Delete(id)</c>.
+///     The persistence half of the writes generated on every aggregate — <c>Product.Find(id)</c>,
+///     <c>product.Save()</c>, <c>Product.Update(id, …)</c> and <c>Product.Delete(id)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Called by generated code, which lives in the application's assembly and so cannot reach an
-///         <c>internal</c> member. Not an API to write against: call the members on the model type.
+///         <c>internal</c> member. Not an API to write against: call the members on the aggregate.
 ///     </para>
 ///     <para>
 ///         Each write makes one change through the change tracker, so the auditing, soft-delete and
@@ -24,7 +24,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         An unset token is the work in progress's (<c>Current.Cancellation</c>), as it is for a read, so
-///         <c>await Product.Create(model)</c> is cancelled with the request, job or dispatch it runs in.
+///         <c>await product.Save()</c> is cancelled with the request, job or dispatch it runs in.
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -261,39 +261,6 @@ public static class GeneratedModelWrites
     }
 
     /// <summary>
-    ///     Loads the aggregate with <paramref name="key" /> whole and untracked — what
-    ///     <c>Product.Model(id)</c> fills a form from.
-    /// </summary>
-    /// <param name="key">The primary key of the row to load.</param>
-    /// <param name="db">The context to read through, or <c>null</c> to open one. A given context is not disposed.</param>
-    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
-    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key.</returns>
-    /// <remarks>
-    ///     Not a read-face query: the form model keeps value objects nested and its children as child MODELS,
-    ///     while the read face is flat primitives. This loads the aggregate itself so the generated fill can
-    ///     be reused verbatim, which is also why there is exactly one mapping to keep right.
-    /// </remarks>
-    public static async Task<TEntity?> ModelSource<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        object key,
-        DbContext? db = null,
-        CancellationToken cancellationToken = default)
-        where TEntity : class, IAggregate
-    {
-        cancellationToken = Ambient.Or(cancellationToken);
-        ArgumentNullException.ThrowIfNull(key);
-
-        if (db is not null)
-        {
-            AmbientTransaction.Admit(db);
-            return await AggregateLoad.FindAsync<TEntity>(db, [key], cancellationToken).ConfigureAwait(false);
-        }
-
-        var context = Db.CreateContext();
-        await using var contextScope = context.ConfigureAwait(false);
-        return await AggregateLoad.FindAsync<TEntity>(context, [key], cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole — what <c>Product.Find(id)</c> returns, to change
     ///     through its own methods and <c>Save()</c>.
     /// </summary>
@@ -303,7 +270,7 @@ public static class GeneratedModelWrites
     /// <remarks>
     ///     Always through a context of its own, and handed back DETACHED with what it read remembered beside it: that
     ///     snapshot is what <c>Save()</c> diffs against, so the row is read once however it is saved. A read that only
-    ///     shows a row belongs on the read face (<c>Product.Where(…)</c>) or the form model (<c>Product.Model(id)</c>).
+    ///     shows a row belongs on the read face (<c>Product.Where(…)</c>).
     /// </remarks>
     public static async Task<TEntity?> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,

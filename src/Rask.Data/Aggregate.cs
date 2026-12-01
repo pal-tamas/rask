@@ -11,19 +11,19 @@ namespace Rask.Data;
 /// <remarks>
 /// <para>
 /// Only an aggregate is read and written off its type — <c>Product.Where(…)</c>,
-/// <c>Product.Create(model)</c> — and only an aggregate gets a generated form model. What it holds is part
+/// <c>Product.Create(…)</c> — and only an aggregate gets the generated entries. What it holds is part
 /// of it: a property of another composite type is a value object, stored as columns on the aggregate's row.
 /// </para>
 /// <para>
 /// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
-/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="IHasForm" />,
+/// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="IUpdatable" />,
 /// <see cref="IDeletable" /> or <see cref="ISoftDeletes" />, <see cref="IBelongsTo{TTenant}" />,
 /// <see cref="IBroadcasts" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
 /// <example>
 /// <code>
-/// public sealed class Product : Aggregate&lt;Guid&gt;, IHasTimestamps, IVersioned, IHasForm, IDeletable
+/// public sealed class Product : Aggregate&lt;Guid&gt;, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 /// {
 ///     private Product() { }
 ///

@@ -122,8 +122,8 @@ and one with no id yet (an integer key before its insert) is equal only to itsel
 
 | You declare | What it is | What it gets |
 | --- | --- | --- |
-| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, a form model, a `Delete` |
-| `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and a form model its parent's carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
+| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, a generated `Create` (and `Update` when `IUpdatable`) where it writes none — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, a `Delete` |
+| `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and the rows its parent's form carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
 | a `record`, a `record struct`, or a class on `ValueObject` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
 
 `Aggregate<TId>` derives from `Entity<TId>`, and the framework's columns are the ones the class says. They are
@@ -146,9 +146,9 @@ var recent = await Product.OrderByDescending(p => p.CreatedAt).Take(10);
 which stored it in the same transaction, or in memory when it says `[Immediate]` ([domain events](#domain-events)).
 
 **Aggregates declare no constructor.** The implicit parameterless one is what EF Core materialises rows
-through, what `Product.Create(model)` starts from, and what gives `new ProductModel()` the aggregate's
-defaults. Domain creation goes in a static factory, as `Product.Create` does above; a constructor that takes
-arguments turns off the generated creates ([RASK086](diagnostics.md#rask086)). Nor is a `private Product() { }`
+through, and what a [generated `Create`](#a-generated-create-and-update) starts from before it sets each
+property. Domain creation goes in a static factory, as `Product.Create` does above; a constructor that takes
+arguments leaves the aggregate with no generated `Create`. Nor is a `private Product() { }`
 needed to keep `new` out: `new Product()` anywhere outside `Product` is an error that names its factories
 ([RASK107](diagnostics.md#rask107)), and the empty private constructor is reported as one Rask does not need,
 with a quick-fix that deletes it ([RASK149](diagnostics.md#rask149)).
@@ -160,18 +160,18 @@ nothing needs a public one.
 
 **`{ get; }` or `{ get; private set; }` says who changes it.** `{ get; private set; }` is a value a business step of
 the type changes — `Price` above, which `Reprice` sets, or `Name`, which the factory's initializer sets. `{ get; }` is
-a value nothing in the type ever assigns after it is built: the fields of a [data-shaped aggregate](#a-form-model-for-data-shaped-aggregates)
-that only its form writes, a reference a constructor of a child sets once. Rask maps the two the same — EF Core
-loads, saves and change-tracks a `{ get; }` auto-property through the compiler's backing field, a generated form
-write reaches the field through an `[UnsafeAccessor]`, and the column, its name and its type are the ones
+a value nothing in the type ever assigns after it is built: the fields of a [data-shaped aggregate](#a-generated-create-and-update)
+that only its generated `Create` writes, a reference a constructor of a child sets once. Rask maps the two the same — EF Core
+loads, saves and change-tracks a `{ get; }` auto-property through the compiler's backing field, a generated `Create`
+reaches the field through an `[UnsafeAccessor]`, and the column, its name and its type are the ones
 `{ get; private set; }` had, so moving between them is no migration. That holds for a string, a number, an enum, a
 nullable one, a typed id, a value object, a `BelongsTo` and a `HasMany` alike; an expression-bodied property
 (`Display => …`) stays computed, never a column.
 
 ```csharp
-public sealed class Destination : Aggregate<DestinationId>, IHasForm, IDeletable
+public sealed class Destination : Aggregate<DestinationId>, IDeletable
 {
-    public DestinationName Name { get; }          // only the form writes it: { get; }
+    public DestinationName Name { get; }          // only the generated Create sets it: { get; }
     public CountryCode Country { get; }
     public bool Closed { get; private set; }      // Close() changes it: { get; private set; }
 
@@ -223,9 +223,9 @@ public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
     }
 }
 
-public sealed class Delivery : Aggregate<Guid>, IHasForm
+public sealed class Delivery : Aggregate<Guid>
 {
-    public DriverName Driver { get; private set; }   // no made-up value, no null!: a new form starts it empty (RASK150), Start sets it (RASK198)
+    public DriverName Driver { get; private set; }   // no made-up value, no null! (RASK150): Start sets it (RASK198)
     public Litres Fuel { get; private set; }
     public KmRange Km { get; private set; }
 
@@ -255,8 +255,8 @@ framework's sentence for each, from Rask's strings catalog. A text left blank is
 
 Five bases are a `Text` that also knows what kind of text it holds — its format rule and the input it is typed into.
 Each takes `Text`'s arguments (`MaxLength`, `MinLength`, `Message`, `Trim`, `Upper`, `Lower`, `Required`; `Password` and
-`Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it on the
-generated model what the matching DataAnnotations attribute would give a plain `string`:
+`Multiline` a `Pattern` too), is made, stored and asked exactly as a `Text`, and gives the control bound to it in a
+[form over an entry](#forms-over-an-aggregates-entries) what the matching DataAnnotations attribute would give a plain `string`:
 
 ```csharp
 public sealed partial record ContactEmail(string Value) : Email(Value, MaxLength: 200);
@@ -321,7 +321,7 @@ way; a `ToString` the record declares itself is kept.
 
 **`Required: false` lets a text be empty**: `public sealed partial record FuelingChip(string Value) : Text(Value,
 MaxLength: 1000, Required: false);` makes `FuelingChip.Create("")` (or only blanks) the value `""` with no problem, while
-a filled one is still held to its lengths and its pattern. A field bound to it on the generated model is neither
+a filled one is still held to its lengths and its pattern. A form field of it is neither
 refused nor announced as required when left empty, and saves `""`; `CreateOptional("")` is still nothing.
 
 **`Upper: true` keeps the text in capitals**, culture-invariant (`"wvwzzz1jzxw000001"` → `"WVWZZZ1JZXW000001"`,
@@ -356,8 +356,8 @@ CardNumber.Create(" ='ab12' ");   // "AB12"
   stored from `="AB12"` — there is no hand-written `NumberOf(raw)` helper beside the type to keep in step.
 - **A form shows the kept text once the reader leaves the field.** No browser can run the record's C#, so a bound
   field is tidied where its handler runs (the server, or the WASM app): on the change — never at a keystroke — a field
-  holding the value object holds the made value, and a text field of a generated model holds the tidied text, and the
-  next render shows it. `Upper` and `Lower` are also drawn as the reader types; a `Pattern` is not told to the browser
+  holding the value object holds the made value, a text field of a [form over an entry](#forms-over-an-aggregates-entries)
+  holds the tidied text, and the next render shows it. `Upper` and `Lower` are also drawn as the reader types; a `Pattern` is not told to the browser
   for a tidied (or cased) text, since the browser would check the text as typed.
 
 It is called from the constructor, so it reads only the text it is given, never a member of the record.
@@ -376,7 +376,7 @@ column, and `f.Moment >= since` reads as it means — and translates on the writ
 
 **An enum is a one-value record over `Value`**: `public sealed partial record FuelKind(Fuel Value) : Value;`, with
 any rule of its own in `Rules()`. It is one column of the enum's own type — EF Core's enum-to-number, or whatever
-`HasConversion` the app gives the enum — the generated model carries `Fuel? Fuel`, and a control bound to it is
+`HasConversion` the app gives the enum — a form over an entry that takes it holds `Fuel? Fuel`, and a control bound to it is
 offered the enum's members, labelled by their `[Display(Name)]`, as for a bare enum.
 
 **A test makes one as the app does**: `Vin.Create("WVWZZZ1JZXW000001")` — see [testing](testing.md#test-data-written-out-through-the-apps-own-entries).
@@ -420,9 +420,8 @@ complex type, one column per member. An attribute on the property — `[MaxLengt
 `[Precision]` — is the app's word for that one column and wins over the value object's, and the entity's own
 `Configure` runs after both and has the last word. [RASK128](diagnostics.md#rask128) warns when either gives the
 column a length or precision other than the value object's, since a value the rule accepts would then not fit.
-The generated model carries the attribute like any other (`[Required]` included, which also makes the column
-`NOT NULL`), so a form and `Create(model)`/`Update(id, model)` ask it beside the value object's rule: the tighter
-of the two refuses.
+Every save asks the attribute like any other (`[Required]` included, which also makes the column `NOT NULL`), so a
+form's dry run and every entry ask it beside the value object's rule: the tighter of the two refuses.
 
 **A value object held inside another keeps its own column shape.** `Opening(DateTime Date, Amount Quantity) : Value`
 with `Amount : Number(Value, Scale: 16, Precision: 32)` stores `Start_Quantity` as `decimal(32,16)` — the `Amount`
@@ -460,7 +459,7 @@ public static void Configure(EntityTypeBuilder<Company> b)
 A field left empty, or emptied, then writes `''` — the value object holding it, whose rules are not asked of an
 empty text — and a new row starts with `''`. A row that holds `NULL` there and is saved with the field still empty
 keeps its `NULL`, so a save that changes nothing writes nothing; a filled field still answers to every rule. A
-stored `''` loads as the value object holding it and fills the model with `""`. The writes read the call from the
+stored `''` loads as the value object holding it and fills an edit form's field with `""`. The writes read the call from the
 aggregate's own static `Configure`, as they read `IsUnique` — written anywhere else it is
 [RASK165](diagnostics.md#rask165); on a member not stored as text it throws when the model is built.
 
@@ -479,13 +478,13 @@ public static void Configure(EntityTypeBuilder<DeliveryNote> b) =>
 pattern (`ReadingKm_Value`). The read face holds the value object itself and reads it from the same columns —
 `DeliveryNote.Where(n => n.Km.Start >= 100)` — because it mirrors what the write model decided. A
 pattern without `{Member}`, or a member that is not a value object of several members, throws as the model is built.
-The form model is unchanged: `Km.Start` and `Km.End`.
+A form over an entry is unchanged: `f.Km.Start` and `f.Km.End`.
 
-A generated form model carries a one-value record as its value (`string? Driver`): a form bound to it asks the same
-rules under the field and gives a text input the `MaxLength`/`MinLength` as its `maxlength`/`minlength` (its field
-shape, `X.__Field` — see [forms validation](forms-validation.md)), and the generated
-`Create(model)`/`Update(id, model)` ask them before anything is written — each message in the reader's language
-from Rask's strings catalog. A property that is not nullable is required; a nullable one may be left empty.
+A [form over an entry](#forms-over-an-aggregates-entries) holds a one-value record as its value (`string? Driver`):
+it asks the same rules under the field and gives a text input the `MaxLength`/`MinLength` as its
+`maxlength`/`minlength` (its field shape, `X.__Field` — see [forms validation](forms-validation.md)), and the entry
+asks them before anything is written — each message in the reader's language from Rask's strings catalog. A
+parameter that is not nullable is required; a nullable one may be left empty.
 
 An aggregate that stores a bare `string`, number, moment or `Guid` gets [RASK130](diagnostics.md#rask130) — a
 suggestion, and a warning under `<RaskStrict>` — pointing at the value object that would carry its rules.
@@ -496,7 +495,7 @@ value is never asked ([RASK132](diagnostics.md#rask132)).
 ### Value objects of any shape
 
 One an abstract base declares is mapped the same way, at any depth, on every aggregate deriving from it: each
-concrete aggregate is its own table holding the base's columns, and its read face and form model carry them too.
+concrete aggregate is its own table holding the base's columns, and its read face and generated `Create` carry them too.
 A generic base (`Filing<TSelf> where TSelf : Filing<TSelf>`) is no different: `VatReturn : Filing<VatReturn>` holds
 the base's children and collections of values behind its private fields as its own.
 The base itself is never an entity of the model.
@@ -548,7 +547,7 @@ object the way its column does, as `Email` above does.
 public sealed record Money(decimal Amount, string Currency);
 public sealed record Email(string Value);
 
-public sealed class Customer : Aggregate<Guid>, IHasForm
+public sealed class Customer : Aggregate<Guid>, IUpdatable
 {
     public Money CreditLimit { get; private set; } = new(0m, "EUR");   // CreditLimit_Amount, CreditLimit_Currency
     public Email Email { get; private set; } = new("");                 // one column: Email
@@ -556,8 +555,8 @@ public sealed class Customer : Aggregate<Guid>, IHasForm
 ```
 
 **A one-value value object is one column named after the property**, so `Email Email` is stored as `Email`, and a
-form model carries it as its value, `string? Email`. A value object with several values is prefixed by the
-property, and a form model carries it as a nested model.
+[form over an entry](#forms-over-an-aggregates-entries) holds it as its value, `string? Email`. A value object with
+several values is prefixed by the property, and a form holds it as a group of fields (`f.CreditLimit.Amount`).
 
 **Declare it nullable and it is optional** — a class or a struct alike:
 
@@ -573,7 +572,7 @@ public Grade? Rank { get; private set; }          // nullable column Rank,     f
 An empty field is stored as `NULL` and is not put to the rule; a filled one is asked `Percent`'s rules by the form
 and by `Create`/`Update`, and the read face holds `Percent? Discount`. A value object that checks a rule is a
 `sealed record`: a struct has a `default` that no constructor checked, so `Grade` holds no rule. A nullable struct of **several**
-values (`Money?` over a `record struct`) is not unwrapped: the form model carries the struct as it is, and its
+values (`Money?` over a `record struct`) is not unwrapped: no form field holds it, and its
 mapping is yours to write in `Configure`.
 
 That one column is an ordinary scalar column with a conversion — the value object goes in and out through its
@@ -745,7 +744,7 @@ kept as itself too, like every value object — only it is no reference, so it g
 ```csharp
 public readonly partial record struct OrderId(Guid Value);
 
-public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IHasForm
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
     public static Order Place(string reference)
     {
@@ -761,7 +760,7 @@ the millisecond count, where `Guid.CreateVersion7()` fills them at random, so tw
 in the order they were made (RASK148 points at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()`). The
 primary-key index stays append-only as an identity's does, and unique without asking the database. That is what makes the id real before the
 save: an event raised in the factory, a child pointing at its parent, a log line, a redirect to `/orders/{id}` all name
-the row that will be written. `rask new`'s first-entity example and the generated `Create(model)` use it. `ORDER BY
+the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#a-generated-create-and-update) use it. `ORDER BY
 Id` and paging by it (`Where(o => o.Id > last)`) follow that time on SQL Server, PostgreSQL and SQLite alike — see
 [Guid keys sort by time on every database](data.md#guid-keys-sort-by-time-on-every-database).
 
@@ -772,12 +771,13 @@ the build reports as [RASK145](diagnostics.md#rask145) (an error under `<RaskStr
 
 Who produces the key follows the value it holds:
 
-- **Over an `int` or a `long`** the key is the store's identity, exactly as the integer would be: `Vehicle.Create(model)`
-  inserts it and reads the number back, and there is no `Create(id, model)`. An application-numbered table says
-  `b.Property(x => x.Id).ValueGeneratedNever()` in its `Configure`, as for an integer key.
-- **Over a `Guid`** the key is the application's: `VehicleId.Create()` in the factory, and the generated
-  `Create(model)` calls `VehicleId.Create()` too.
-- **Over a `string`** the caller names it: `Create(id, model)`.
+- **Over an `int` or a `long`** the key is the store's identity, exactly as the integer would be: `Vehicle.Create(…)`
+  inserts it and reads the number back, and a generated `Create` takes no `id`. An application-numbered table says
+  `b.Property(x => x.Id).ValueGeneratedNever()` in its `Configure`, as for an integer key, and its generated `Create`
+  takes the `id` first.
+- **Over a `Guid`** the key is the application's: `VehicleId.Create()` in the factory, and a generated
+  `Create` calls `VehicleId.Create()` too.
+- **Over a `string`** the caller names it: a generated `Create(id, …)` takes it first.
 
 **A `Guid` id in a text column is written lower case.** Where the column holds text — every `Guid` on SQLite, or an
 existing schema's text key — the id is written as `ToString()` prints it,
@@ -899,7 +899,7 @@ and its `VehicleId` column as they were. [RASK196](diagnostics.md#rask196) sugge
 found as the read face finds it: a typed id by its type, a configured relationship by its `HasOne<T>()`, any other id by
 its name — and its quick-fix makes it, **Fix all for a whole app in one pass**: the property becomes the reference,
 `VehicleId = id` becomes `Vehicle = id`, a read `x.Vehicle?.Id`, a comparison `x.Vehicle == id` (in a query too), an index
-or a column name the reference's, the form model's `VehicleId` its `Vehicle`, and the `HasOne…HasForeignKey` line goes —
+or a column name the reference's, and the `HasOne…HasForeignKey` line goes —
 or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itself (an `OnDelete` other than `NoAction`).
 
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
@@ -908,17 +908,20 @@ nested where generated code cannot see it; to something that is not an aggregate
 by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child — to the
 root that holds it, which reaches it already; and a column name the entity already uses for a member of its own.
 
-**On a form it is the id it holds.** An aggregate that says `IHasForm` carries `BelongsTo<Vehicle>? Vehicle` on its
-[form model](#what-the-model-carries) as `VehicleId? Vehicle` — the vehicle's key type, under the reference's name, as a
-[typed id](#what-the-model-carries) is — so a picker binds it with nothing in between:
+**On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
+`VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its
+field is the vehicle's key type, under the reference's name, and a picker binds it with nothing in between:
 
 ```csharp
-Ui.Select.Bind(() => model.Vehicle).Choices(Vehicle.Choices(v => v.Plate))
+Form.For(Fueling.Update, id)[f => [
+    Ui.Select.Bind(() => f.Vehicle).Choices(Vehicle.Choices(v => v.Plate)),
+    Ui.Button.Submit["Save"],
+]]
 ```
 
-`ToModel()` reads the id off the reference, and the save writes back the reference that id makes — never an object. A
-required reference (`BelongsTo<Driver> FilledBy`) is a required field with the same message as any other, and a
-`new FuelingModel()` starts with nothing picked; an optional one left empty clears the reference. A query string parses it
+An edit form reads the id off the stored reference, and the save writes back the reference that id makes — never an
+object. A required reference (`BelongsTo<Driver> FilledBy`) is a required field with the same message as any other, and a
+create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
@@ -929,7 +932,7 @@ empty collection expression `= []` — nothing else is configured, and no EF `Ha
 generation is written anywhere:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public string Reference { get; private set; } = "";
 
@@ -1026,9 +1029,8 @@ what a rule over old rows asks so a row stored before the rule was tightened is 
 type — a `SupplyPartId?`, not its `Guid`. **A key given twice throws**: two rows naming one part, or a key of another
 type, are refused with an `ArgumentException` before any part is touched — de-duplicate the rows first if they can
 repeat (`parts.DistinctBy(p => p.Id)`), deliberately, since which of two rows wins is the caller's decision. The
-generated form model (`IHasForm`) does not carry a `HasMany` collection yet: an aggregate that declares one writes
-through its own methods and `Save()`, and the form over such a method is `Form.For(Supply.Update, id)` — a row per
-part, refused under its place ([a form over an operation](forms.md#a-form-over-an-operation)).
+form over such a method is `Form.For(Supply.Update, id)` — a row per part, refused under its place
+([a form over an operation](forms.md#a-form-over-an-operation)).
 
 Children matched by something other than their `Id` — a delivery note's fuellings by their transaction — take a key
 of their own on both sides, with the same refusal of a key named twice:
@@ -1071,24 +1073,23 @@ await Order.Update(id, o => o.Lines.First().SetQuantity(5));
 // UPDATE Order     SET Version = Version + 1, UpdatedAt = @now WHERE Id = @id AND Version = @read
 ```
 
-**The form model carries them, and a save syncs them.** `OrderModel` gets a `List<OrderLineModel>`, and each
-child model carries an `Id` so a save knows which stored line each row is:
+**A generated `Update` takes them as rows, and syncs them.** An `IUpdatable` `Order` that writes no `Update` of its own
+gets one ([a generated Create and Update](#a-generated-create-and-update)) taking `IEnumerable<OrderLineRow>? lines`,
+each row carrying the child's `Id` so the save knows which stored line it is; its form is `Form.For(Order.Update, id)`,
+a row per line (`f.Lines[i].Quantity`):
 
 ```csharp
-var model = order.ToModel();
-
-model.Lines.Single(l => l.Product == "anvil").Quantity = 9;    // edits that line
-model.Lines.Add(new OrderLineModel { Product = "rope", Quantity = 2 });   // no Id: a new line
-model.Lines.RemoveAll(l => l.Product == "spring");             // not posted: that line is DELETED
-
-await Order.Update(id, model);
+await Order.Update(order.Id, order.Version, "2026-001", lines: [
+    new OrderLineRow("anvil", 9, Id: anvilId),    // edits that line
+    new OrderLineRow("rope", 2),                  // no Id: a new line
+]);                                               // the "spring" line is in no row: DELETED
 ```
 
 > **What the posted list holds is what the aggregate holds afterwards.** A row with no `Id` is added, a row
 > whose `Id` matches a stored child updates it, and **a stored child whose id is in none of the posted rows is
 > removed** — so a form that renders only some of the lines deletes the rest, and an empty list deletes them
 > all. Bind the whole collection, or apply the change through a domain method (`Order.Update(id, o =>
-> o.Add(…))`) instead of a partial model.
+> o.Add(…))`) instead of a partial list.
 
 An `Id` that matches nothing in *this* aggregate is never followed: it lands as a new child with an id of its
 own. A posted id therefore cannot reach — or delete — another aggregate's line.
@@ -1103,11 +1104,11 @@ An order that says [`ISoftDeletes`](#choosing-what-a-table-carries) instead of `
 so: `DeletedAt` is stamped rather than the row removed, so nothing cascades and the lines are still there if the
 order comes back.
 
-The child gets a table, a model so its parent's form can carry it, and a read face of its own —
+The child gets a table, a row on its parent's generated writes, and a read face of its own —
 `OrderLine.Where(…)` — because the read side has no borders. It gets no **writes** of its own: there is no
 `OrderLine.Create`, no version and no soft delete, because it is not a thing you save on its own. A collection of
-another **aggregate** is not a child at all ([RASK087](diagnostics.md#rask087)), and a collection Rask cannot
-write is [RASK088](diagnostics.md#rask088).
+another **aggregate** is not a child at all ([RASK087](diagnostics.md#rask087)); a collection that is no `HasMany` leaves the aggregate with no generated `Create` or
+`Update`.
 
 The field behind a read-only view can be named anything — `Notes => _items.AsReadOnly()` — and can live on an
 abstract base, generic or not: the collection is loaded into and saved from that field, not the view.
@@ -1143,7 +1144,7 @@ A child that is the meeting of two aggregates (which transactions fuelled which 
 not by an `Id` of its own. Declare the key as a tuple of the **types** it joins, and make the class `partial`:
 
 ```csharp
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant>   // no IHasForm: a form does not carry it yet, see below
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant>
 {
     private readonly List<DeliveryNoteTransaction> _fuellings = [];
 
@@ -1241,71 +1242,81 @@ taken, and a key of several columns on an aggregate **root** are [RASK106](diagn
 
 #### Link tables and child rows on the form
 
-An aggregate that says `IHasForm` carries these rows on its form too, in one of two shapes, and saves them in
-the aggregate's one save. A table an existing app made — a company, the activities it does, and the columns of its
-report:
+Both shapes reach a form through an entry, and are saved in the aggregate's one save. Tables an existing app made — a
+company and the activities it does, a report and its columns:
 
 ```csharp
-public sealed class Company : Aggregate<int>, IHasForm, IBelongsTo<Tenant>   // Tenant : Aggregate<int>, ITenant
+public sealed class Company : Aggregate<int>, IUpdatable, IBelongsTo<Tenant>   // Tenant : Aggregate<int>, ITenant
 {
-    private readonly List<CompanyActivity> _activities = [];
-    private readonly List<CompanyColumn> _columns = [];
-
     public string Name { get; private set; } = "";
-    public IReadOnlyList<CompanyActivity> Activities => _activities;
-    public IReadOnlyList<CompanyColumn> Columns => _columns;
+    public HasMany<CompanyActivity> Activities { get; } = [];
 }
 
-public sealed partial class CompanyActivity : Entity<(Company, Teaor)> { }   // CompanyTeaors(CompanyId, TeaorId)
+public sealed partial class CompanyActivity : Entity<(Company, Teaor)> { }    // CompanyTeaors(CompanyId, TeaorId)
+```
 
-public sealed partial class CompanyColumn : Entity<(Company, int ColumnId)>
+**A link — the holder's part and one other, and nothing else — is a list of ids**, synced as a **set**: a link is
+added for an id it does not hold yet, removed for one no longer listed, never updated, and the same set in another
+order writes nothing. `Company` writes no `Create` or `Update`, so the [generated ones](#a-generated-create-and-update)
+take it, named after the collection, made singular, plus `Ids` (`Activities` → `activityIds`, `Statuses` →
+`statusIds`, `People` → `personIds`); the singular follows Rails' rules — `ies` → `y`, `es` dropped where it was added
+(after x/ch/sh/ss/zz, and `Statuses`, `Buses`, `Aliases`), a final `s`, and a short list of irregular plurals — and a
+name no rule makes singular keeps the collection's own (`staffIds`). On the form it is one field holding the ids,
+filled from the links the aggregate holds:
+
+```csharp
+Form.For(Company.Update, id)[f => [
+    Ui.Input.Bind(() => f.Name).Label("Name"),
+    Ui.Pillbox.Bind(() => f.ActivityIds).Choices(Teaor.Choices(t => t.Name)).Label("Activities"),
+    Ui.Button.Submit["Save"],
+]]
+
+await Company.Update(id, version, "Acme", activityIds: [teaorA.Id, teaorB.Id]);   // INSERT the new link, DELETE the dropped one
+```
+
+Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
+
+**A row with fields of its own is a list of rows** — a spec of the parts of the key the holder does not give
+(`ColumnId` here, `TransactionId` for `Entity<(DeliveryNote, Transaction)>`) and the row's own fields. A child keyed
+by the caller is the aggregate's to write ([a generated `Update`](#a-generated-create-and-update) does not guess at
+it), as a step that syncs the rows **by key**, as a refill is above:
+
+```csharp
+public sealed class Report : Aggregate<int>, IVersioned
+{
+    public HasMany<ReportLine> Lines { get; } = [];
+
+    public void Arrange(IReadOnlyList<ReportLineSpec> lines) =>
+        _ = Lines.Sync(lines, l => l.ColumnId, s => s.ColumnId, add: ReportLine.For, update: (l, s) => l.Set(s));
+}
+
+public sealed record ReportLineSpec(int ColumnId, int Order, bool Sum);
+
+public sealed partial class ReportLine : Entity<(Report, int ColumnId)>
 {
     public int ColumnId { get; private set; }
     public int Order { get; private set; }
     public bool Sum { get; private set; }
+
+    internal static ReportLine For(ReportLineSpec s) => new() { ColumnId = s.ColumnId, Order = s.Order, Sum = s.Sum };
+    internal void Set(ReportLineSpec s) => (Order, Sum) = (s.Order, s.Sum);
 }
 ```
 
-**A link — the holder's part and one other, and nothing else — is a list of ids.** It is named after the collection,
-made singular, plus `Ids` (`Activities` → `ActivityIds`, `Statuses` → `StatusIds`, `Boxes` → `BoxIds`, `People` →
-`PersonIds`), and holds the other part's key type. The singular follows Rails' rules — `ies` → `y`, `es` dropped where
-it was added (after x/ch/sh/ss/zz, and `Statuses`, `Buses`, `Aliases`), a final `s`, and a short list of irregular
-plurals — so `Houses` is `HouseIds`. A name no rule makes singular keeps the collection's own name: `StaffIds`. It is saved as a
-**set**: a link is inserted for an id it does not hold yet, deleted for one no longer listed, never updated, and an
-id given twice is one link. The same set in another order writes nothing.
+`Form.For(Report.Arrange, id)` holds `f.Lines`, a row per stored line read off it by the spec's member names; the
+save updates a changed row, inserts a new key and deletes a dropped one. The holder's part is never on the form: the
+save fills it. Inside `Db.Transaction` either entry joins the transaction with everything else, so several aggregates
+saved together are one transaction. A per-tenant holder keeps its rows to its tenant through itself — the rows carry
+no `TenantId`.
 
-```csharp
-var model = await Company.Model(id);           // model.ActivityIds = [0111, 0112]
-model.ActivityIds = [teaorA.Id, teaorB.Id];
-await Company.Update(id, model);               // INSERT the new link, DELETE the dropped one, nothing else
-```
+**What a form is told.** A row member left empty that may not be is required under its own field
+(`Lines[0].ColumnId`). A key given twice is refused by `Sync` before any row is touched. An id the database refuses —
+no such activity, the foreign key the table declares — is a field error saying `ValidationNotFound`, and the whole
+save, every aggregate in it, is rolled back, in the reader's language — the kit carries Hungarian — and an app's own
+catalog overrides it ([Localization](localization.md)).
 
-Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`, on the form model.
-
-**A row with fields of its own is a list of rows**, keeping the collection's name. Each row is a generated
-`CompanyColumnModel` carrying the parts of the key the holder does not give — `ColumnId` here, `TransactionId` for
-`Entity<(DeliveryNote, Transaction)>` — and the row's own settable fields. The holder's part is never on the form:
-the save fills it. Rows are matched to the stored ones **by key**, as a refill is above:
-
-```csharp
-model.Columns = [new() { ColumnId = 3, Order = 1, Sum = true }];
-await Company.Update(id, model);               // UPDATE a changed row, INSERT a new key, DELETE a dropped one
-```
-
-`Company.Create(model)`, `Company.Update(id, model)` and `Company.Model(id)` carry both; with `db:` or inside
-`Db.Transaction` they stage with everything else, so several aggregates saved together are one transaction. A
-per-tenant holder keeps its rows to its tenant through itself — the rows carry no `TenantId`.
-
-**What a form is told.** A row whose key part is empty is required, under its own field (`Columns[0].ColumnId`).
-Two rows of one key are refused under `Columns` before anything is loaded — the strings catalog's
-`ValidationDuplicateRow`. An id the database refuses — no such activity, the foreign key the table declares — is a
-field error under `ActivityIds` (or `Columns`) saying `ValidationNotFound`, and the whole save, every aggregate in it,
-is rolled back. Both are in the reader's language — the kit carries Hungarian — and an app's own catalog overrides
-them ([Localization](localization.md)).
-
-**What a form still cannot carry is [RASK106](diagnostics.md#rask106):** rows that hold rows of their own (a
-`ReportColumn` holding `Totals`), a row with no parameterless constructor to add one with, and a key with no part for
-the aggregate that holds it. Leave `IHasForm` off the holder and fill those through a method of the aggregate.
+**What a form cannot carry** is a row that holds rows of its own (a `ReportColumn` holding `Totals`): no `Form.For` is
+made for such an entry ([RASK188](diagnostics.md#rask188)); fill those through a method of the aggregate.
 
 ### Collections of values
 
@@ -1313,7 +1324,7 @@ A collection whose elements are **values** rather than entities is one column, n
 way as a child — a private field and a read-only view — and nothing else is configured:
 
 ```csharp
-public sealed class Trip : Aggregate<Guid>, IHasForm
+public sealed class Trip : Aggregate<Guid>
 {
     private readonly List<string> _tags = [];
     private readonly List<Stop> _stops = [];
@@ -1328,7 +1339,7 @@ public sealed class Trip : Aggregate<Guid>, IHasForm
 public sealed record Stop(string City, int Day);
 ```
 
-`Tags` becomes a **primitive collection** and `Stops` a **JSON column**. Both appear on the form model and on
+`Tags` becomes a **primitive collection** and `Stops` a **JSON column**. Both appear on
 the read face, and both are **queryable in SQL**:
 
 ```csharp
@@ -1481,8 +1492,8 @@ public sealed partial class Partner
   parameter shows nothing usable. A row stored before a rule was tightened still loads. **Keep the key ring as long
   as the data**: a ciphertext is only readable with the keys that wrote it.
 - **Never shown.** `ToString()` and the debugger say `••••`, and it has no public member, so a serializer writes `{}`.
-  The read face leaves it out, and the generated model — so every form over the aggregate — has no field for it: it
-  is never prefilled into a form and never sent to a browser.
+  The read face leaves it out, and an aggregate holding one gets no generated `Create` or `Update` — no form has a
+  field for it unless an operation takes one: it is never prefilled into a form and never sent to a browser.
 - **Set through an operation** that takes the plain value object. `Change<ApiKey>` gives the form an empty field that
   keeps the stored key unless something is typed, and `Secret.Applied` wraps what was typed. Read `Key.Reveal()` in
   the one place the key is used — the request to the partner.
@@ -1861,14 +1872,14 @@ writes what changed since — it never reads the row again.
   transaction — a rollback leaves the row and its children, and its events go out after the commit. The static
   `QueuedFile.Delete(id)` stays, and loads the row first.
 - **Only to show it? Do not `Find` it.** A list, a detail page or a check reads the
-  [read face](data.md#reading-the-read-face) (`Order.Where(…)`); an edit form reads `Order.Model(id)`. `Find` is for changing
+  [read face](data.md#reading-the-read-face) (`Order.Where(…)`); an edit form is `Form.For(Order.Update, id)`, which reads it itself. `Find` is for changing
   the aggregate through its own methods.
 
 `Order.Update(id, o => o.Ship("1Z999"))` does the same in one call when there is nothing to show in between.
 
 ### What every save asks
 
-Every save — `Save()`, `Update(id, apply)`, `Create(model)`, `Delete`, a `db:` context you save yourself — asks the
+Every save — `Save()`, `Update(id, apply)`, an entry such as `Create(…)`, `Delete`, a `db:` context you save yourself — asks the
 domain before anything is written. A rule is written once, on the aggregate, and holds however the row is changed:
 
 ```csharp
@@ -1933,8 +1944,8 @@ a `BelongsTo` (`HeldBy`, not its column `HeldById`), a value object (`() => Tota
 collection of children, changed when a row of it is added, changed or removed. A value set back to what was read is
 no change; the key, `Version`, the stamps and the tenant are the save's own bookkeeping, never one.
 
-What they refuse is ONE `RaskValidationException`, with every failure under the field the generated model names —
-`Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded exactly as `Create(model)` words it, so a form that
+What they refuse is ONE `RaskValidationException`, with every failure under the field a form over the entry names —
+`Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded as DataAnnotations words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
 request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
@@ -2061,7 +2072,7 @@ public readonly partial record struct OrderId(Guid Value);
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // no IHasForm, no IDeletable: operations only
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // a factory, no IUpdatable, no IDeletable: operations only
 {
     public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
@@ -2104,9 +2115,11 @@ and changing it, the same rules run through [`Find` and `Save`](#find-change-sav
   nothing outside the aggregate sets `Status` without going through `Ship`. Each entry is one unit of work: the
   aggregate is loaded with its children, the method runs, the version is checked, and any events it
   [raises](#keeping-state-inside-the-aggregate) are saved in the same transaction.
-- **No `IHasForm` closes the form-model path.** A generated form model writes each field onto the private setters
-  directly, which is right for a category and wrong here: a posted form could set `Status` without going through
-  `Ship`. The forms of an aggregate like this are its operations' ([a form over an operation](forms.md#a-form-over-an-operation)).
+- **A factory of its own and no `IUpdatable` mean nothing is generated.** A [generated `Create` or
+  `Update`](#a-generated-create-and-update) sets each stored property directly, which is right for a category and
+  wrong here: it could set `Status` without going through `Ship`. Writing `Place` replaces the generated `Create`, and
+  leaving `IUpdatable` off means there is no `Update`. The forms of an aggregate like this are its operations'
+  ([a form over an operation](forms.md#a-form-over-an-operation)).
 - **No `IDeletable` means no `Delete`.** `Order.Delete(id)` is then a compile error. Retiring an order is `Cancel`,
   which keeps the row, its history and everything that refers to it.
 
@@ -2236,7 +2249,7 @@ to a loaded aggregate and saved as an insert. An entity added with its key still
 the save, by name, rather than inserted with an empty key. A key you configured yourself
 (`ValueGeneratedOnAdd()`, a database default) is left as you set it, and an integer key you marked
 `ValueGeneratedNever()` is yours to assign like the rest: `0` is refused, and the aggregate takes its key
-[in `Create(id, …)`](#writing-create-update-delete).
+[in `Create(id, …)`](#a-generated-create-and-update).
 
 **One aggregate refers to another by id.** `Order` holds a `Guid ProductId`, not a `Product`: each aggregate is
 loaded and saved on its own, and a change that spans two follows from an event — or, as [the last resort](#changing-two-aggregates-together--the-last-resort), is saved with it in one transaction.
@@ -2342,190 +2355,214 @@ public sealed partial class SupplyList : Component
 | live UI | Turbo `broadcasts_refreshes` | Echo broadcasting | automatic from the saves |
 | test | `assert_enqueued_jobs` | `Event::fake` | `Events.Fake()` / `Events.Deliver()` |
 
-## A form model for data-shaped aggregates
+## Forms over an aggregate's entries
 
-Some aggregates have no steps — a category, a setting, a destination whose only rule is "the fields are valid".
-Such an aggregate may say `IHasForm`, and Rask generates a form model beside it and the writes that take it.
-Its rules are still the aggregate's own — its value objects, its `Rules()`, its unique indexes — and the save asks
-them exactly as it asks an operation's. Where the aggregate has steps, leave `IHasForm` off and bind a form to each
-operation instead ([a form over an operation](forms.md#a-form-over-an-operation)).
+A form writes through an entry, and its fields are that entry's parameters: `Form.For(Product.Create)` is a form whose
+fields are what `Create` takes, `Form.For(Product.Update, id)` one whose fields are what `Update` takes, filled from the
+stored product. The layout is the page's own markup — which fields, in what order, under which labels — and two forms
+that ask for different things are two entries: a second `Create` overload, a step of their own.
 
-### Writing: create, update, delete
+```csharp
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+{
+    [Required, StringLength(80)] public string Name { get; private set; } = "";
+    public Money Price { get; private set; }
+    public string? Notes { get; private set; }
+}
+```
 
-The writes live on the aggregate type, beside the reads, and a create reads like the update it pairs with. The
-update just names the row first:
-
-| Create | Update | From |
-| --- | --- | --- |
-| `Product.Create(model)` | `Product.Update(id, model)` | a form: the generated `ProductModel` |
-| `Product.Create(model, p => …)` | `Product.Update(id, model, p => …)` | a form, plus values it does not carry |
-| `Product.Create(name, price)` (its factory) + `Save()` | `Product.Update(id, p => …)` | code, with no form behind it |
-
-- **A create** builds an empty `Product`, applies the model and then the lambda, and inserts it. The key is a new
-  version-7 `Guid` (or the store's identity for an integer key). The lambda is for what a form must not carry —
-  the signed-in user, a parent from the route, a domain event: `Ticket.Create(model, t => t.Open(Current.UserId))`.
-- **From code, an aggregate is born by its own factory** — so its invariants hold from the first moment — and
-  `Save()` inserts it. There is no `Create(p => …)`: an empty aggregate put together afterwards is the shape a
-  factory exists to prevent, and `new Product()` outside `Product` is [RASK107](diagnostics.md#rask107).
-- **`Product.Create(id, model)`** does the same under a key you give. They
-  are the only creates for a key nothing can produce, such as a strongly-typed id over a `string`. They are not
-  generated for an integer key the database produces: an explicit identity value fails on SQL Server and leaves
-  PostgreSQL's sequence behind.
-- **An integer key your application assigns** is a key you give, too. Say so in the aggregate's own `Configure`
-  — `b.Property(x => x.Id).ValueGeneratedNever();` — and the aggregate gets `Create(id, model)` **instead of**
-  the create that takes no key, which would insert the row under `0`:
-
-  ```csharp
-  public sealed class Destination : Aggregate<int>, IHasForm
-  {
-      public string Name { get; private set; } = "";
-
-      public static void Configure(EntityTypeBuilder<Destination> b) =>
-          b.Property(d => d.Id).ValueGeneratedNever();          // the table is numbered by the application
-  }
-
-  await Destination.Create(1000, model);                        // inserted under 1000
-  await Destination.Create(1001, d => d.Rename("Baja"));
-  await Destination.Create(model);                              // does not compile: there is no such create
-  ```
-
-  A key given as `0` is refused at the save, by name, like any key left at its default; a key that is taken is
-  the database's own duplicate-key error (`DbUpdateException`). The line is read from the source, so it has to
-  be written in the static `Configure` on the aggregate, as one chain from `Property(x => x.Id)` — or
-  `Property("Id")`, `Property(nameof(Id))`. Written in a helper method, an `IEntityTypeConfiguration` or
-  `OnModelCreating`, the key is still inserted as given, but the aggregate keeps the creates of a stored
-  identity.
-- **`Product.Create(entity)`** inserts an aggregate you built with its own factory:
-  `Product.Create(Product.Create("Anvil", new(30m, "EUR")))`.
-- **An update** loads the row, applies the model and then the lambda, and saves **only the columns that changed**.
-- **`Product.Delete(id)`** loads the row and **removes** it — generated for an aggregate that says `IDeletable`.
-  One that says `ISoftDeletes` keeps the row instead: `DeletedAt` is stamped and every read stops seeing it. One
-  that says neither has no `Delete`. A row that is still referenced is refused by the database —
-  [with the sentence you declared](data.md#what-deleting-a-referenced-row-says); a soft delete never asks it.
-
-Each write is one unit of work for one aggregate, and each goes through EF Core's change tracker, so the
-interceptors run exactly as for a hand-written save: `CreatedAt`/`UpdatedAt` are stamped and `Version` is bumped
-where the aggregate says them, a delete becomes a stamp *for an aggregate that says `ISoftDeletes`*, and the aggregate's domain events are
-published after the commit.
-
-- **The id is always yours.** The model carries none; the row is addressed by the `id` you pass, never by anything
-  a form posted.
-- **Values that do not come from the form** go in an optional lambda, which runs after the model's values are
-  written, so it has the last word: `Product.Create(model, p => p.AssignTo(user.Id))`. With private setters
-  the lambda calls the aggregate's methods, and so the rules in those methods run.
-- **A stale edit is refused** on an `IVersioned` aggregate. `Update(id, model)` checks the `Version` the model carries and
-  refuses the save when someone saved since — a `RaskValidationException` about the whole form, "Someone else changed
-  this in the meantime. Reload it and try again." (`RaskString.ValidationChangedSince`, translated by the kit's
-  catalog), which a form shows at its top with nothing to catch; EF's `DbUpdateConcurrencyException` is its
-  `InnerException`, for the log. A model whose `Version` is `null` skips the check. `Update(id, p => …)` and
-  `Delete(id)` take an optional `version:` for the same check, and `Update(id, async p => await p.Distribute(…),
-  version: v)` awaits a change that reads first.
-- **The version a form was filled from** goes to `Find` as well: `await Supply.Find(id, version)` loads the
-  aggregate and refuses it with that same sentence when it has moved on, before anything is changed. A write
-  STAGED on your own context (`db:`) is saved by your `SaveChangesAsync`, which throws EF's exception as it is.
-- **A missing row**, never created or soft-deleted, is `KeyNotFoundException`, naming the aggregate and the key.
-
-A write refreshes what is on screen: once it commits, every `Rask.Query` query about that aggregate —
-`QueryKey.For<Product>(…)` — refetches in the session that made it, so a list beside a create form updates
-with no invalidation to write. See [Writes refresh queries by themselves](query.md#writes-refresh-queries-by-themselves).
-
-A create needs the parameterless constructor an aggregate has when it declares none. One that declares a
-constructor with arguments still gets `Update` and `Delete`, and the build says why it has no
-`Create` ([RASK086](diagnostics.md#rask086)).
-
-### A create and an edit form
-
-A form edits something mutable and an aggregate is not, so an aggregate that says `IHasForm` gets a **form model
-generated beside it**: `ProductModel` for `Product`. Forms always bind the model, never the aggregate. It is a plain class with a
-settable copy of every mapped property, and:
-
-- **every property is nullable**, because a form field can be empty whatever the column is — and a column that
-  cannot be empty (`decimal Price`, `string Name`) is **required by its type**: leaving it unfilled is a
-  validation error (*This field is required.*, in the reader's language) rather than a silent 0. No `[Required]`
-  is generated for it — see [what a form over the model asks by itself](#what-a-form-over-the-model-asks-by-itself).
-  A control bound to it says `aria-required="true"`: the type's registration answers
-  [the one question a control asks](forms-validation.md#how-a-control-knows-a-field-is-required);
-- **`new ProductModel()` holds the aggregate's defaults**: it is filled from an empty `Product`, so a create form
-  starts from the same values a `Product` would;
-- **`product.ToModel()`** copies a row into a model for an edit form, `Version` included;
-- **the aggregate's validation attributes are copied onto it**, so `Form.Model(…)` checks input by the aggregate's
-  own rules in the form, and EF Core reads the same attributes for the column;
-- **`Product.Create(model)` and `Product.Update(id, model)` check them again on the server** — the value
-  objects' rules first, then the attributes — before the database is asked anything, and throw
-  `RaskValidationException` with nothing written. Its `Failures` name each field as the form names it (`Name`,
-  `Price.Amount`, `Lines[2].Sku`), so a form shows them under the field and an API caller gets the 400 with
-  `errors`. A posted form cannot skip the rules, and neither can a call with no form behind it.
-
-A create page starts from a new one:
+`Product` writes neither a `Create` nor an `Update`, so it gets both, [generated from what it
+stores](#a-generated-create-and-update): `Product.Create(name, price, notes)` and `Product.Update(id, version, name, price,
+notes)`. A create page binds the first:
 
 ```csharp
 [Route("/products/new")]
 public sealed partial class NewProductPage : Component
 {
-    private readonly ProductModel _product = new();
-
     protected override Component Render() =>
-        Form.Model(_product).OnSubmit(Create)[f => [
-            Ui.Input.Bind(() => _product.Name).Label("Name"),
-            Ui.Input.Bind(() => _product.Price!.Amount).Label("Price"),
+        Form.For(Product.Create).OnSaved(GoBack)[f => [
+            Ui.Input.Bind(() => f.Name).Label("Name"),
+            Ui.Input.Bind(() => f.Price.Amount).Label("Price"),
+            Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
             Ui.Button.Submit.Disabled(f.Submitting)["Create"],
         ]];
-
-    private async Task Create(ProductModel product)
-    {
-        await Product.Create(product);
-        Routes.ProductsPage().Go();
-    }
 }
 ```
 
-An edit page fills one from the row it read, and hands it back with the route's id:
+An edit page binds the second, with the route's id — the fields start from the stored product, each read off the
+property of its name, and the version it was read at rides along, so a save since is refused at the form's top:
 
 ```csharp
-[Route("/products/{id:guid}/edit")]
+[Route("/products/{id}/edit")]
 public sealed partial class EditProductPage : Component
 {
-    [RouteParam] public Guid Id { get; set; }
+    [RouteParam] public ProductId Id { get; set; }
 
-    private ProductModel? _product;
-
-    protected override async Task OnMount() =>
-        _product = await Product.Model(Id);
-
-    protected override Component? Render() =>
-        _product is null ? P["Loading…"] :
-        Form.Model(_product).OnSubmit(Save)[
-            Ui.Input.Bind(() => _product.Name).Label("Name"),
-            Ui.Input.Bind(() => _product.Price!.Amount).Label("Price"),
-            Ui.Textarea.Bind(() => _product.Notes).Label("Notes"),
+    protected override Component Render() =>
+        Form.For(Product.Update, Id).OnSaved(GoBack)[f => [
+            Ui.Input.Bind(() => f.Name).Label("Name"),
+            Ui.Input.Bind(() => f.Price.Amount).Label("Price"),
+            Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
             Ui.Button.Submit["Save"],
-        ];
-
-    private async Task Save(ProductModel edit)
-    {
-        await Product.Update(Id, edit);        // Version checked: a stale one is shown at the form's top
-        Routes.ProductsPage().Go();
-    }
+        ]];
 }
 ```
 
-The list those pages link from is a [table](ui-kit.md#tables) over one page of `Product` at a time
-([above](data.md#handing-a-query-to-a-component-asqueryable)): the rows are read faces, read-only by construction, and
-each links to its edit page.
+- **The fields are generated, the layout is not.** The form's state — one field per parameter, a value object of one
+  value held as that value, one of several values as a group (`f.Price.Amount`), a list of rows as rows
+  (`f.Wheels[i].Pressure`, `f.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is an internal type Rask
+  writes beside the entry; what the page shows is markup the page writes.
+- **Different forms, different entries.** A short "quick add" and a full create are two `private static Create(…)`
+  overloads, each with its form ([several `Create`s](#crud-names-create-update-delete)); a form that edits one part is
+  a step of its own (`Rename(…)`, `Reprice(…)`), whose form is `Form.For(Product.Reprice, id)`.
+- **What the form must not carry is a parameter, or a step before the save.** The signed-in user, a parent from the
+  route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
+  never a field the reader edits; or the page calls a step on the aggregate in hand.
+- **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
+  attributes, `Rules()`, `IsUnique("…")`, `WhenMissing("…")` — are asked, each refusal under its field; on submit the
+  entry runs, and a refusal is shown the same way. Nothing is checked twice by different code.
+
+### What a form over an entry asks by itself
+
+A form over an entry asks what the entry would ask, with nothing written on the form: each value object as its field
+is committed, then the entry's dry run — the rules every save asks and the store's own.
+
+```csharp
+public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);
+
+public sealed class Destination : Aggregate<DestinationId>, IUpdatable
+{
+    public DestinationName Name { get; private set; }
+
+    public static void Configure(EntityTypeBuilder<Destination> b) =>
+        b.HasIndex(d => new { d.Name, d.TenantId }).IsUnique("A destination with this name already exists.");
+}
+
+Form.For(Destination.Create)[f => [
+    Ui.Input.Bind(() => f.Name),              // both rules, no step
+    Ui.Button.Submit["Save"],
+]]
+```
+
+**The value object's own rules.** A parameter whose value object holds ONE value and is
+[declared from a base record](#declared-from-a-base-record) — `Text`, `Number`, `Integer`, `Day` or `Moment`, its base's
+arguments and any `Rules()` of its own, or `: Value` with ONE positional member (`record Rank(int Value) : Value`) and
+its `Rules()` — is a field of that value, made through the value object's `Create` as the field is committed, every
+refusal under the field. The control is told what the value object declares (`maxlength`, `min`, the input's type)
+through its generated `__Field`, so the form and the constructor cannot drift. A `public static Validate` on a value
+object an aggregate holds is never asked — the build says so ([RASK132](diagnostics.md#rask132)) rather than let it
+look like a rule that passed.
+
+**A value object of several values is a group.** `Range`, or `record Opening(DateOnly? Date, decimal? Quantity) : Value`
+with its own `Rules()`, is one field per member — `f.Opening.Date`, `f.Opening.Quantity` — made through its `Create`
+with what the group holds, each `Problem` under the member it names: `Problem.At(Quantity, "Both or neither.")` is
+under `Opening.Quantity` as the field is left, not only on save. A member it may not lack is required under its own
+path; a nullable one (`Opening? opening`) left wholly empty is handed over as `null`, nothing in it required until one
+is filled. A `Range` is one field: `Ui.Field.Bind(() => f.Km)` draws both ends under one label.
+
+**Required follows the parameter's type.** No attribute is needed:
+
+- a non-nullable **value object** (`DestinationName name`) is required: a text one is asked about `""` and `Text`
+  answers that it is required, in the reader's language; one over a number or a day says the one sentence below
+- a `Text` declared `Required: false` is not: an empty field is the value `""`
+- a **nullable** value object (`DestinationName? alias`, a one-value struct as `NormPercent? discount`) is optional:
+  an empty field (text: only blanks) is not put to the rule and is handed over as `null`
+- a non-nullable **number, day, enum or id** (`int axles`, `DateOnly built`, `VehicleId vehicle`) is held empty until
+  one is typed — never a `0` nobody chose — and refused as required when left so; a `bool` is never empty
+- a plain **`string`** is the entry's to refuse — a `[Required]` on it, or a `Refuse` in the factory — told by the dry
+  run under its field
+
+The one sentence is the strings catalog's `ValidationRequired` — *This field is required.*, with the kit's built-in
+translations — so it follows the reader's language, and [a catalog of your own](localization.md) can reword it. A
+control bound to a field the form requires says `aria-required="true"`
+([how a control knows](forms-validation.md#how-a-control-knows-a-field-is-required)). These are not attribute
+validation, so `RaskValidation.AutoValidate = false` does not switch them off.
+
+**The entry's dry run.** Once every field makes its value, the entry is tried (`Destination.DryRunCreate(…)`, nothing
+written) as each field is committed and again on submit, and what it would be refused for is shown under its field —
+a `Refuse`, the validation attributes, the FluentValidation rules and `Rules()` that
+[every save asks](#what-every-save-asks), and what only the store refuses: a name an `IsUnique("…")` index finds taken,
+an id no row of the tenant's has (`WhenMissing`). A field typed into is committed as it is left, unless it says
+`.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
+
+**The aggregate's unique rules.** **Write the `IsUnique("…")` in the aggregate's own `Configure`**: an index declared
+in a helper method or an `IEntityTypeConfiguration`, one without a message, and one on a row inside an aggregate are
+enforced by the save and not asked beforehand. The message shows under the field, or under each field of an index
+over several:
+
+- over **exactly the index's columns**: one that names `TenantId` about the current tenant's rows — the tenant is the
+  one in flight, never the form's to say — and one that does not about **every tenant's rows**
+  ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
+- an edit form does not collide with **the row it was filled from**: its dry run runs over that stored aggregate, as
+  its save does
+- the same indexes are asked as [by a dry run](data.md#the-database-decides-a-save-asks-nothing-first): an index
+  filter other than its own columns being `NOT NULL` is skipped
+
+It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself, which a
+save never pre-queries — still refuses the second, shown the same way. A model you write
+by hand ([`Form.Model(…)`](forms.md#binding-a-data-model)) gets none of this — write the rule on the field
+(`.Validate(…)`) and let the save report the index.
+
+**Attributes.** A field is told what the attributes say — on the parameter of a written `Create` or step, and on the
+property a [generated `Create` or `Update`](#a-generated-create-and-update) made the parameter from:
+
+| Attribute | The form's control | Every save — so the entry and its dry run | The column |
+| --- | --- | --- | --- |
+| `[Required]` | – (on a plain `string`, the dry run's refusal) | checked, on the aggregate's property | `NOT NULL` (EF Core's) |
+| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]` | a text input's `maxlength`/`minlength` — over a value object, the tighter of the attribute and the value object's own | checked | `[MaxLength]`/`[StringLength]` the length (RASK128 when it and the value object disagree) |
+| `[RegularExpression]` | a text input's `pattern` when the browser reads the expression the same way | checked | – |
+| `[EmailAddress]`, `[Phone]`, `[Url]` | the input's `type` (`email`, `tel`, `url`) | checked | – |
+| `[Range]`, `[Compare]`, `[AllowedValues]`, your own `ValidationAttribute`… | – | checked | – |
+| `[DataType]` | the input's `type`: `Password`, `EmailAddress`, `PhoneNumber`, `Url`; `Date` on a `DateTime` or a `Moment` (a day alone); `MultilineText` a textarea | – | – |
+| `[Editable(false)]` | a read-only input, which wires no write | – | – |
+| `[UIHint]` | the kit control `Ui.Field.Bind` draws where one fits (`FieldHints.Switch`, `FieldHints.RadioGroup`, `FieldHints.MultilineText`) | – | – |
+| `[Display]` | – (the label is the page's markup) | the `{0}` of its messages | – |
+
+A rule on the aggregate's property is asked by the dry run whether or not the entry's parameter carries it; the
+control is told only what the parameter (or, for a generated entry, the property) says. FluentValidation rules — the
+aggregate's own `static void Rules(InlineValidator<T> rules)`, or an `AbstractValidator<T>` — are asked by every save
+and so by the dry run, `MustAsync` included, each under the field of its property's name; a row's controls are told
+what is stated for the child (`maxlength`, `min`), and `NotEmpty()`, `MaximumLength`, `PrecisionScale(p, s)` give the
+column what their attribute twin gives. The value object stays the recommended way: see
+[three ways to say a rule](forms-validation.md#three-ways-to-say-a-rule).
+
+`[Editable(false)]` keeps the reader from changing the field; it does not stop the aggregate's own method from changing
+the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` from the
+aggregate's property, so a list's columns are named, written and shown as the property says
+([ui-kit — columns from the row's members](ui-kit.md#columns-from-the-rows-members)).
+
+### Moving off `IHasForm`
+
+`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
+`ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. They
+make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the trait off and says `IUpdatable` for an
+edit):
+
+| Before | After |
+|---|---|
+| `class Product : Aggregate<ProductId>, IHasForm` | `class Product : Aggregate<ProductId>, IUpdatable` — a Create and an Update generated from what it stores |
+| `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `Form.For(Product.Create)` |
+| `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Form.For(Product.Update, id)` |
+| `Product.Create(model, p => p.AssignTo(user))` | a parameter of a written `Create(…, UserId owner)`, or a step before `Save()` |
+| `partial class ProductModel { public bool Notify { get; set; } }` | a parameter of a written `Create(…, bool notify)` / `Update(…)` |
+| a command carrying `ProductModel` | a command carrying what the entry takes, its handler calling the entry |
+| `Test.FormShows(new ProductModel { … })` | `Test.FormShows(new ProductCreateInput { … })` or the entry itself |
+
+## What a table carries
 
 ### Choosing what a table carries
 
 A table carries only what the class says. Each trait is a marker interface beside the base, read like a sentence —
-`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, ISoftDeletes, IHasForm` — in any order, with nothing to
+`Company : Aggregate<CompanyId>, IBelongsTo<Tenant>, ISoftDeletes, IUpdatable` — in any order, with nothing to
 implement: the build reads it. An aggregate that says none — `Aggregate<Guid>` — has no timestamps, no `Version`, no
-form model and no generated `Delete`: its own columns, its read face, `X.Update(id, x => …)`, and
+entry `Update` and no generated `Delete`: its own columns, its read face, its `Create`, `X.Update(id, x => …)`, and
 [`Find` and `Save`](#find-change-save).
 
 | the class says | what the table gets |
 |---|---|
 | `IHasTimestamps` — or `IHasCreatedAt` / `IHasUpdatedAt` for one | `CreatedAt` and `UpdatedAt`, stamped on save |
 | `IVersioned` | a `Version` concurrency token: a save from a stale copy is refused |
-| `IHasForm` — or `IHasCreateForm` / `IHasUpdateForm` for half | the form model, `X.Create(model)` and `X.Update(id, model)` — [below](#turning-the-form-surface-off) |
+| `IUpdatable` | the entry `X.Update(id, version, …)` and `X.MayUpdate` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |
@@ -2538,9 +2575,9 @@ typed id for a typed one. With neither `IDeletable` nor `ISoftDeletes` there is 
 compile error, which is what a [behaviour-rich aggregate](#behaviour-rich-aggregates) wants.
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { }    // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes { }     // keep the row when deleted
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // behaviour-rich: no model, no Delete
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row when deleted
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // behaviour-rich: no Update, no Delete
 public sealed class Reading : Aggregate<Guid>, IHasCreatedAt { }                 // append-only: no UpdatedAt, no Version
 ```
 
@@ -2550,8 +2587,8 @@ What the table does not carry, the generated types do not either. A `Reading` li
 only for a table that says `ISoftDeletes`.
 
 A child `Entity` says only the timestamps and `ISoftDeletes` — `OrderLine : Entity<Guid>, IHasTimestamps`,
-`VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the form
-model are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
+`VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the
+entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
 aggregate's trait on a child, `IBelongsTo<T>` beside `IBelongsToTenantThrough<T>`, `IDeletable` beside
 `ISoftDeletes`, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
 
@@ -2640,308 +2677,6 @@ hard way: an unstamped `CreatedAt` became a `Last-Modified` header and the cutof
 So `Entity<TId>` has a `protected void Stamp(DateTime at)`, and the interceptor fills only what is still
 unset. An entity that knows its own creation time says so; one that does not gets the framework's; neither can
 end up at `0001-01-01`.
-
-### Turning the form surface off
-
-Not every aggregate should be creatable from a form. A passkey is minted by a WebAuthn ceremony; a session
-is started by signing in. The form surface is a trait, so an aggregate that leaves `IHasForm` off has none:
-
-```csharp
-public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
-{
-    public string Name { get; private set; } = "";
-
-    public void Rename(string name) => Name = name;
-}
-```
-
-| The class says | What is generated |
-|---|---|
-| `IHasForm` | `PasskeyModel`, `Create(model)`, `Update(id, model)`, `Model(id)`, `ToModel()` |
-| `IHasCreateForm` | `PasskeyModel`, `Create(model)`, `Model(id)`, `ToModel()` |
-| `IHasUpdateForm` | `PasskeyModel`, `Update(id, model)`, `Model(id)`, `ToModel()` |
-| none of them | no `PasskeyModel` at all, and nothing that takes one |
-
-**It reaches the form surface and nothing else.** These take no model, so they are there either way:
-
-```csharp
-var passkey = Passkey.For(me, "laptop"); await passkey.Save();   // its factory, then Save — takes no model
-await Passkey.Update(id, p => p.Rename("desktop"));       // behaviour
-await Passkey.Delete(id);                                 // never took a model (there under IDeletable or ISoftDeletes)
-await Passkey.Where(p => p.UserId == me);   // the read face is not negotiable
-```
-
-The read face stays because querying works through read models: an aggregate that could switch its own off
-would be an aggregate nothing can read.
-
-A **child** takes its root's answer: its model exists to be an element of the root's list, so an `Entity` cannot
-say `IHasForm` at all — [RASK146](diagnostics.md#rask146) refuses it.
-
-### How a form save writes
-
-**The model is the truth.** A save stores what the model holds, property by property, and reads nothing back
-from the row to fill a gap:
-
-| The model's value | The aggregate's property | What is saved |
-| --- | --- | --- |
-| a value | any | the value |
-| `null` | declared nullable (`string? Notes`) | `null`: the user emptied the field |
-| `null` | not nullable (`string Name`) | nothing: the write is refused, *This field is required.* under `Name` |
-| a nested value-object model | a value object | the value object **built from the nested model alone**, by the same rules |
-| `null` | a value object declared nullable (`Address? Billing`) | `null`: every column of it |
-| a nested model **left wholly empty** | a value object declared nullable (`Address? Billing`) | the same `null`: it was not given, and nothing in it is asked for |
-| `null` | a value object that is not nullable (`Money Price`) | nothing: the write is refused, under `Price` |
-| `Version` is `null` | | no concurrency check |
-
-The rules are the same one level down, and at every level below that. `Address` holds `string Street`,
-`string? Floor` and `int? Door`; a reader who empties the floor has emptied it:
-
-```csharp
-var model = (await Customer.Model(id))!;      // Address: Street "1 Quay", Floor "2", Door 7
-model.Address!.Floor = null;                  // what an emptied field binds
-model.Address.Door = null;
-
-await Customer.Update(id, model);             // Address_Floor NULL, Address_Door NULL, Address_Street untouched
-
-model.Address.Street = null;
-await Customer.Update(id, model);             // RaskValidationException: "Address.Street" — This field is required.
-```
-
-So a model from `new ProductModel()` or `product.ToModel()` saves exactly what the form shows, an update that
-changes nothing writes nothing — text stored as `''` stays `''`, it is not turned into `NULL` — and a model is
-never a patch: one built in code with only some members set clears the nullable rest and is refused for the
-required rest. To change a few properties from code, `Product.Update(id, p => p.Reprice(price))` says so
-directly. A member that is text and cannot be empty is refused when it holds `''` or white space as well, as a
-root property is; declare it `string?` where the table really holds empty text.
-
-The same holds for a create, which builds the value object from the model and nothing else: a member the model
-leaves empty is not filled from the default the aggregate's initializer gave it.
-
-**An optional value object left empty was not given.** A form over `Address? Billing` has to hold a nested model
-to bind its fields to (`model.Billing ??= new()`), so a reader who fills none of them posts a model that is there
-and empty. That is stored as no address — every column `NULL` — and none of its fields is asked for. Fill one
-and it is an address: the rest of the rules apply, and a missing street is refused under `Billing.Street`.
-
-```csharp
-model.Billing = new();                                   // nothing typed
-await Customer.Update(id, model);                        // Billing is null: every Billing_ column NULL
-
-model.Billing = new() { City = "Szeged" };               // one field typed
-await Customer.Update(id, model);                        // refused — "Billing.Street": This field is required.
-```
-
-*Empty* means exactly this, for every member of the nested model, at every level:
-
-| The member's value | Counts as |
-| --- | --- |
-| `null` | empty |
-| text that is `""` or only white space | empty |
-| `false` | empty: a box nobody ticked says nothing |
-| a nested model that is `null`, or itself wholly empty | empty |
-| any other value — **including `0`** | filled |
-
-Every member of a model is nullable (`bool?`, `int?`), so each has an empty state. A control the reader never
-touched writes nothing and leaves `null`; a number field that is cleared goes back to `null`; a box that is
-ticked and unticked again writes `false`, which is why `false` is empty too. `0` is a number somebody typed. A
-value object that is **not** nullable is never read this way — its empty model is refused for each field it
-lacks — and so is a row of a list, which is there because somebody added it.
-
-**A save that changes nothing still writes nothing.** When the model is empty and what the row holds there is
-empty by the same rule — every column `NULL`, blank text or `false` — the row is left exactly as it is: text
-stored as `''` stays `''`. The columns are cleared only when something stored was a value.
-
-**A form says "required" per place, not per type.** `Address Shipping` and `Address? Billing` are one nested
-model type, and a control bound to `Shipping.Street` announces `aria-required` and refuses an empty street
-before anything is saved, as ever. One bound to `Billing.Street` announces nothing and lets an empty street
-through: a field's rule sees its own value and not the fields beside it, so it cannot tell an address nobody
-gave from one that lacks a street. The write can, and says *This field is required.* under `Billing.Street`,
-[where the form shows it](#a-create-and-an-edit-form). A rule the field's value object carries (`Zip`, declared
-`: Text(Value, MinLength: 4)`) is still asked there about a value that was typed. Nothing is written for this: the generated model registers
-which of its properties may be left empty
-([`RaskValidation.RegisterOptionalFields`](forms-validation.md#how-a-control-knows-a-field-is-required)).
-
-A form save writes properties through the aggregate's private setters, with generated `[UnsafeAccessor]`s and no
-reflection. **It does not call the aggregate's methods**, so a rule that must hold for form input belongs in a
-validation attribute on the aggregate (copied to the model), and a change that is a domain operation goes through
-a method in the lambda.
-
-**Or send it in a command.** A command, a query or an API endpoint can carry a `ProductModel`
-(`public sealed record AddProduct(ProductModel Product) : ICommand<Guid>`), and the generators that build their
-codecs recognise it although it is itself generated; the handler calls `Product.Create(command.Product)`. The
-model carries every mapped property, so input from outside your own pages is best a command of its own that says
-what may change.
-
-**Your own write wins.** A static `Create(ProductModel, …)` or `Delete(Guid, …)` declared on `Product`
-replaces the generated one at every call site (a member on the type beats an extension member), and the
-generated one stays reachable as `ProductModelExtensions.Create(…)` for an override that only adds to it.
-
-### What the model carries
-
-- **Every mapped property** of the aggregate, nullable, and its `Version` when it says `IVersioned`.
-- **Not** the `Id`, `CreatedAt`, `UpdatedAt`, `DeletedAt`, the domain events, navigations, collections or computed
-  properties. Computed is read off the member: no setter, no backing field, and — for a collection — a getter that
-  makes something of a list the aggregate already stores rather than handing it out. `OpenLines => _lines.Where(…)`
-  beside `Lines => _lines`, or `SortedTags => _tags.Order().ToList()` beside `Tags => _tags`, is on neither the model
-  nor the read face, and is not mapped; `Lines` and `Tags` stay, edited by the form as before.
-- **A value object as a model of its own:** `Money Price` on `Product` is a nested `MoneyModel? Price` on `ProductModel`, filled by `new ProductModel()` and `ToModel()`, so a
-  form binds `() => _product.Price!.Amount` like any [nested model](forms-advanced.md), however `Money` is declared.
-  A one-value value object (`record Email(string Value)`) is carried as its value: `string? Email`.
-- **Another row's typed id as the typed id:** `CompanyId Company` (`readonly partial record struct CompanyId(int Value)`)
-  is `CompanyId? Company` on the model, never the `int?` it holds, so `Ui.Select.Bind(() => m.Company).Choices(Company.Choices(c
-  => c.Name))` binds it with nothing in between, a query string parses it through its own `IParsable`, and the save hands
-  it to the aggregate as it is. A list of them (`List<TagId>`) stays a list of them. A non-nullable one is still required.
-- **A `BelongsTo` as the id it holds:** `BelongsTo<Vehicle>? Vehicle` is `VehicleId? Vehicle` on the model — the
-  vehicle's key type, under the reference's name — read off the reference and written back as the reference it makes, so
-  a `Ui.Select` or a paged picker over `Vehicle.Choices(…)` binds it directly. A required one is a required field
-  ([`BelongsTo`](#another-aggregate-belongsto)).
-- **Children keyed by several columns:** a link table as a list of ids (`List<int> ActivityIds`), a row with fields of
-  its own as a list of rows (`List<CompanyColumnModel> Columns`) — see
-  [Link tables and child rows on the form](#link-tables-and-child-rows-on-the-form).
-
-### What a form over the model asks by itself
-
-A form bound to an aggregate's generated model runs two kinds of rule with nothing written on the form:
-
-```csharp
-public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);
-
-builder.HasIndex(d => new { d.Name, d.TenantId }).IsUnique("A destination with this name already exists.");
-
-Form.Model(_destination).OnSubmit(d => Destination.Create(d))[   // _destination is a DestinationModel
-    Ui.Input.Bind(() => _destination.Name),                      // both rules, no step
-    Ui.Button.Submit["Save"]
-]
-```
-
-**The value object's own rules.** A value object that holds ONE value and is
-[declared from a base record](#declared-from-a-base-record) — `Text`, `Number`, `Integer`, `Day` or `Moment`, its base's
-arguments and any `Rules()` of its own, or `: Value` with ONE positional member (`record Rank(int Value) : Value`) and
-its `Rules()` — is asked by the field that holds it, before any `.Validate(…)` written on
-the field, which then runs only for a value it accepted. The form asks exactly what its constructor checks, through
-the generated `X.__Problems`, so the two cannot drift. A value object not declared from a base record has no rule
-of its own here, and a `public static Validate` on one an aggregate holds is never asked — the build says so
-([RASK132](diagnostics.md#rask132)) rather than let it look like a rule that passed.
-
-**A value object of several values is asked as the form is filled, too.** Each member of its nested model —
-`Km.Start` and `Km.End` of a `Range`, `Opening.Date` and `Opening.Quantity` of a `: Value` record with its own
-`Rules()` — asks the value object's generated `TryCreate` with what the model holds beside it, and shows each
-`Problem` under the member it names: `Problem.At(Quantity, "Both or neither.")` is under `Opening.Quantity` the moment
-the quantity is typed without a date, not only on save. A member the value object needs and the model leaves empty
-says only that it is required; a problem about the whole value (`Problem.Whole`) is shown on save, under the field.
-
-**A non-nullable value-object property is required, and its base says so.** No attribute is needed:
-
-```csharp
-// before                                               // after
-[Required(ErrorMessage = "A destination needs a name.")]
-public DestinationName Name { get; private set; }       public DestinationName Name { get; private set; }   // its factory sets it (RASK198)
-```
-
-- a **text** value object is asked about `""` when the field holds nothing, and `Text` answers that it is
-  required — in the reader's language, from the strings catalog
-- a value object over a **number or a date** has no empty value to be asked about, so an unfilled field
-  says the one sentence *This field is required.* and the rule is asked once there is a value
-- a **nullable** property (`DestinationName? Alias`) is optional: an empty field (text: only blanks) is not put
-  to the rule — and so is a one-value **struct** held as `T?` (`NormPercent? Discount`), whose field is the
-  `decimal?` it holds
-- a **plain** non-nullable property — `int Weight`, `decimal Price`, `DateOnly Built`, `Guid OwnerId`, `bool`,
-  `string Plate` — and a value object with no rule are required the same way: an unfilled field says the one
-  sentence. For text, unfilled means `null`, `""` or only white space; for everything else, no value
-- a nullable plain property (`int? Axles`, `string? Notes`) is optional
-- a `[Required(ErrorMessage = "…")]` you wrote on the aggregate yourself is kept, with its message, and is then
-  the only thing that says it
-
-A control bound to a field that is required this way says `aria-required="true"`
-([how a control knows](forms-validation.md#how-a-control-knows-a-field-is-required)): each generated model type
-— the root, a nested value-object model, a row — announces exactly the fields its write refuses unfilled. A
-member of a value object of several values is such a field: `string Street` on `Address` is required under
-`Address.Street`, `string? Floor` is optional, and the validation attributes the value object's own properties
-carry are checked by the write under the same path. The exception is a field under a value object that
-[may be left wholly empty](#how-a-form-save-writes) — `Address? Billing` — which a form announces nothing
-about, while the same type held as `Address Shipping` is announced as ever.
-
-The one sentence is the strings catalog's `ValidationRequired` — *This field is required.*, with the kit's
-built-in translations — so it follows the reader's language, and
-[a catalog of your own](localization.md) can reword it.
-
-These rules are not attribute validation, so `RaskValidation.AutoValidate = false` does not switch them off, and
-they are the same ones `Create(model)` and `Update(id, model)` ask with no form at all.
-
-**The aggregate's unique rules.** **Write the `IsUnique("…")` in the aggregate's own `Configure`**: an index
-declared in a helper method or an `IEntityTypeConfiguration` is enforced at save but not asked beforehand, and
-so is one without a message. Every index `Configure` declares with a message is
-asked of the database when a bound field is [committed](forms-validation.md#the-database-said-no) and again on
-submit. With the default binding a field is committed with the reader's next action — a click, a submit — and a
-`.Blur()` field on leaving it; in a [form over an operation](forms.md#bind-timing) a field typed into is committed on
-leaving it unless it says `.Defer()`, so a taken name is told as the field is left there and at Save elsewhere.
-The message shows under the field, or under each field of an index over several:
-
-- over **exactly the index's columns**: one that names `TenantId` about the current tenant's rows — the tenant is
-  the one in flight, never the form's to say, and with no tenant, or inside `Tenant.Across()`, the rule is left to
-  the save — and one that does not about **every tenant's rows**, with a tenant or without one
-  ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
-- an edit form does not collide with **the row it was filled from**: the model remembers its key from
-  `Destination.Model(id)` / `ToModel()`. It is not a field — nothing binds or posts it — and it only decides
-  which row this courtesy check leaves out; the save takes its id beside the model and is checked on its own
-- **an unfilled field is not asked** — `null`, or a text field still `""` — so an index over two fields is
-  asked once both hold a value, and once for the pair, not once per field. A genuine empty-string duplicate is
-  caught by the save
-- the same indexes are asked as [by a dry run](data.md#the-database-decides-a-save-asks-nothing-first): an index
-  filter other than its own columns being `NOT NULL` is skipped
-- on every host that has Rask.Data, whoever created the schema
-
-It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself, which
-a save never pre-queries — still refuses the second, shown the same way.
-
-Both belong to the **generated** model. A model you write by hand gets neither — write the rule on the field
-(`.Validate(…)`) and let the save report the index. An index declared somewhere other
-than the aggregate's own `Configure`, and one on a row inside an aggregate, are enforced by the save and not
-asked beforehand.
-
-A `partial class ProductModel` of your own merges into the generated one, which is the way to add members,
-`IValidatableObject` or display helpers. `Create(model)` and `Update(id, model)` run the fields' attributes, then the
-model's own `IValidatableObject` and the validation attributes on your half of it, with the services of the work in
-progress in every `ValidationContext`. An `AsyncValidationAttribute` is awaited by the form, and on the server by the
-save, which asks it of the aggregate's property ([what every save asks](#what-every-save-asks)); an
-`IAsyncValidatableObject` on the model is the form's alone — put a rule that must hold on the server in the aggregate's
-`Validate()`. The build says when it cannot generate: a **hand-written, non-`partial`
-`ProductModel`** beside a `Product` is an error ([RASK082](diagnostics.md#rask082)), and an aggregate **declared
-inside another class** is a warning and gets no model ([RASK083](diagnostics.md#rask083)).
-
-On the wire a model's properties are **camelCase**. Only DataAnnotations attributes are copied from the aggregate — the
-validation ones, those that describe a field (`[Display]`, `[DataType]`, `[Editable]`, `[DisplayFormat]`, `[UIHint]`…),
-and any `ValidationAttribute` of your own — never `[Key]`, `[Timestamp]` or `[ConcurrencyCheck]`, a Schema attribute
-like `[Column]`, or a `[JsonPropertyName]`. So a `[JsonPropertyName]` on the aggregate does not rename the model's
-property; a property you declare yourself on a `partial ProductModel` keeps its own pin.
-
-What each one does, where it is read — on the aggregate's property, a generated model's, or a hand-written form model's:
-
-| Attribute | The form and its control | `Create(model)` / `Update(id, model)` | Every save | The column |
-| --- | --- | --- | --- | --- |
-| `[Required]` | checked; `aria-required` and the *Required* badge | checked | checked | `NOT NULL` (EF Core's) |
-| `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]` | checked; a text input's `maxlength`/`minlength` — on a value object's property, the tighter of the attribute and the value object's own | checked | checked | `[MaxLength]`/`[StringLength]` the length (EF Core's; RASK128 when it and the value object disagree) |
-| `[RegularExpression]` | checked; a text input's `pattern` when the browser reads the expression the same way (none otherwise) | checked | checked | – |
-| `[Range]`, `[CreditCard]`, `[FileExtensions]`, `[EnumDataType]`, `[Base64String]`, `[AllowedValues]`, `[DeniedValues]`, `[Compare]`, your own `ValidationAttribute` | checked | checked | checked | – |
-| `[EmailAddress]`, `[Phone]`, `[Url]` | checked; the input's `type` (`email`, `tel`, `url`) | checked | checked | – |
-| `[DataType]` | the input's `type`: `Password`, `EmailAddress`, `PhoneNumber`, `Url`/`ImageUrl`; `Date` on a `string` or a `DateTime` (the day of it), `Time`/`DateTime` on a `string`; `MultilineText` a textarea | – | – | – |
-| `[Editable(false)]` | a read-only input (any other kit control disabled), which wires no write | – | – | – |
-| `[DisplayFormat]` | `ConvertEmptyStringToNull = false`: an emptied `string?` is written `""`, not `null`; `DataFormatString` and `NullDisplayText`: how a `Ui.TableCell.For` writes it | – | – | – |
-| `[ScaffoldColumn(false)]` | no `Ui.TableColumn.For` heading and no `Ui.TableCell.For` cell | – | – | – |
-| `[UIHint]` | `Ui.Field.Bind` draws the kit control it names where one fits — `FieldHints.Switch` on a `bool`, `FieldHints.RadioGroup` on an enum, `FieldHints.MultilineText` on a text; any other name is kept as `FieldShape.Hint` | – | – | – |
-| `[Display]` | the label, help text, placeholder, and the `{0}` of every message | the `{0}` of its messages | the `{0}` of its messages | – |
-
-The same rules written with FluentValidation — in the aggregate's own `static void Rules(InlineValidator<T> rules)`, or
-in an `AbstractValidator<T>` class — are read in exactly these places: the generated model's members carry the
-aggregate's rules on its form (live, `MustAsync` included, a row's under `Lines[2].Quantity`), every save asks them, and
-`NotEmpty()`, `MaximumLength`/`Length`, `EmailAddress()`, `InclusiveBetween`/`GreaterThanOrEqualTo`… and
-`PrecisionScale(p, s)` give the hint and the column their attribute twin gives — `NOT NULL`, the length, `decimal(p, s)`
-— which a migration shows. An attribute on the same property wins for its column. The value object stays the
-recommended way: see [three ways to say a rule](forms-validation.md#three-ways-to-say-a-rule).
-
-`[Editable(false)]` keeps the reader from changing the field; it does not stop the aggregate's own method from changing
-the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` from the
-aggregate's property, so a list's columns are named, written and shown as the property says
-([ui-kit — columns from the row's members](ui-kit.md#columns-from-the-rows-members)).
 
 ## The transaction boundary
 
@@ -3066,11 +2801,11 @@ builder.Services.AddRaskData(o => o.AfterCommitFailures = AfterCommitFailure.Thr
   `AggregateException` when several threw. The work is committed all the same.
 - A durable handler is not such a step: it runs from the outbox, retried until it succeeds.
 
-A generated write also takes `db:`, to **stage** its change on a context the caller already holds and saves itself —
-a seed, a context of the app's own — rather than open one: `await Order.Create(model, db: db)`, then
-`db.SaveChangesAsync()`. One `SaveChangesAsync` is one transaction, so writes staged on one context commit together.
-A staged `Create` returns an aggregate not yet saved (a store-generated integer key is `0` until then), and the
-concurrency check is made at *that* save.
+`Update(id, apply)`, `Delete` and `Save()` also take `db:`, to **stage** their change on a context the caller already
+holds and saves itself — a seed, a context of the app's own — rather than open one: `await Order.Update(orderId, o =>
+o.Confirm(), db: db)`, then `db.SaveChangesAsync()`. One `SaveChangesAsync` is one transaction, so writes staged on one
+context commit together, and the concurrency check is made at *that* save. An entry — `Create(…)`, an operation's —
+takes no `db:`: inside `Db.Transaction` it joins the transaction instead.
 
 ### Declared projections: `Projects`
 
@@ -3117,7 +2852,7 @@ await Db.Transaction(async () =>
 
 await Db.Transaction(async () => { ... }, isolation: IsolationLevel.Serializable);
 
-var order = await Db.Transaction(async () => await Order.Create(model));    // hands back a value
+var order = await Db.Transaction(async () => await Order.Create(reference));    // hands back a value
 ```
 
 - **Everything without a `db:` joins.** `Find`, `Where`, `Any`, `Count`, the read faces, `Create`, `Update`,

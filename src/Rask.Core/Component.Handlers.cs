@@ -297,7 +297,7 @@ public abstract partial class Component
         using var __eventTokenScope = eventTokenScope;
 
         // The same services and cancellation, for the calls that take neither — `Cache.Remember(…)`,
-        // `await Product.Create(model)`: they are cancelled when this component is, or the handler times out.
+        // `await Product.Create(…)`: they are cancelled when this component is, or the handler times out.
         using var __ambientServices = Ambient.Enter(services);
         using var __ambientToken = Ambient.Enter(linkedCts?.Token ?? owner.LifetimeToken);
 

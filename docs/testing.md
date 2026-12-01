@@ -75,7 +75,7 @@ name is the TYPE, so its entry is spelled `Markup.Counter`; a component of the a
   build at the call site keeps the values it was built with:
 
   ```csharp
-  var model = new OrderModel();
+  var model = new OrderForm();   // a hand-written model
   var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name)]);
 
   await page.On("input").Change("Ada");  // the next render rebuilds the form from `model`
@@ -430,7 +430,7 @@ public Task A_part_of_no_litres_is_refused_on_the_form() =>
 
 [Fact]
 public Task The_km_end_comes_after_its_start_on_the_form() =>
-    Test.FormShows<DeliveryNoteModel>(m => m.Km.End, value: 5, given: m => m.Km.Start = 10, KmRange.EndNotPastStart);
+    Test.FormShows<DeliveryNoteCreateInput>(m => m.Km.End, value: 5, given: m => m.Km.Start = 10, KmRange.EndNotPastStart);
 ```
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
