@@ -452,7 +452,7 @@ public sealed class ProductTests
         var product = await Anvil();
 
         var refusal = await Test.Concurrently(
-            () => Product.Update(product.Id, product.Version, ProductName.Create("Anvil"), product.Price, product.Stock),
+            () => Product.Update(product.Id, product.Version, ProductName.Create("Sledge"), product.Price, product.Stock),
             () => Product.Update(product.Id, product.Version, ProductName.Create("Hammer"), product.Price, product.Stock));
 
         refusal.Whole();

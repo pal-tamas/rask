@@ -62,7 +62,13 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         _text = text;
         _detail = detail;
         _row = RowOf(id, text, detail);
+        Question = QueryQuestion.Of(((IAskedQuery)rows).Asked, id, text, detail);
     }
+
+    /// <inheritdoc />
+    // Taken as the source is built, in the render that builds it: a list the query filters by that the page fills
+    // afterwards is the next render's question, not this one's.
+    public object? Question { get; }
 
     /// <inheritdoc />
     public Task<ChoiceRowPage<TKey>> Page(
