@@ -46,8 +46,8 @@ public sealed partial class OperationGenerator
             : ".Rows(" + Literal(field) + ", " + name + ", static (ids, row, at) => ids" + string.Concat(held) + ")";
     }
 
-    // The typed ids one row of a list holds, a call each: `.One(at + "Tank", row.Tank)`, named as the row's member — or the
-    // child's of its name — is named by its [Display].
+    // The typed ids one row of a list holds, a call each: `.One(at + "Tank", row.Tank)`, each named by the row member's
+    // [Display], else by that of the child's member of its name.
     private static List<string> RowIdsOf(ITypeSymbol row, INamedTypeSymbol? child)
     {
         var held = new List<string>();
