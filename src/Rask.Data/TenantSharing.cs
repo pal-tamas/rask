@@ -97,6 +97,7 @@ internal static class TenantSharing
             var aggregate = entityType.ClrType;
             var key = KeyProperty(entityType);
             var sharing = MapTable(modelBuilder, aggregate, key.ClrType, TenantValueOf(aggregate));
+            sharing.HasAnnotation(SharingBackfill.Annotation, entityType.Name);
 
             sharing.HasOne(aggregate).WithMany().HasForeignKey(KeyOf(aggregate)).OnDelete(DeleteBehavior.NoAction);
 
@@ -212,7 +213,7 @@ internal static class TenantSharing
     // The read model's sharing table is the write model's: its table, schema and column names.
     private static void Mirror(EntityTypeBuilder sharing, IEntityType written)
     {
-        sharing.ToTable(written.GetTableName(), written.GetSchema());
+        sharing.ToTable(written.GetTableName()!, written.GetSchema());
         var store = StoreObjectIdentifier.Create(written, StoreObjectType.Table);
 
         if (store is not { } table)
