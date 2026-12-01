@@ -84,10 +84,12 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
 
         return field.Wrap(Div.Class(Row, Class).Data(Marks)[
             Div.Key("day-part").Class(DayWidth)[
-                Context.Provide(new UiUnreadRelay(said => PartUnreadAsync(_dayPart, dayAt, context, day, said)))[_dayPart],
+                Context.Provide(new UiUnreadRelay(said => PartUnreadAsync(_dayPart, dayAt, context, day, said)))[
+                    Context.Provide(UiRequiredPart.Of(UiRequired.Is(parts.Day)))[_dayPart]],
                 Message(dayId, parts.Day)],
             Div.Key("time-part").Class(TimeWidth(Culture))[
-                Context.Provide(new UiUnreadRelay(said => PartUnreadAsync(_timePart, timeAt, context, time, said)))[_timePart],
+                Context.Provide(new UiUnreadRelay(said => PartUnreadAsync(_timePart, timeAt, context, time, said)))[
+                    Context.Provide(UiRequiredPart.Of(UiRequired.Is(parts.Time)))[_timePart]],
                 Message(timeId, parts.Time)]]);
     }
 

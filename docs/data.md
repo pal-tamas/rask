@@ -1747,8 +1747,8 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
   entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; to restore, load with
   `IgnoreQueryFilters()` and clear `DeletedAt`. Every other entity's delete removes the row.
 - **`DomainEventInterceptor`**: after the change commits, publishes each entity's `DomainEvents`
-  through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `IEventHandler<T>` reacts in memory.
-  An `IDurableHandler<T>` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
+  through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `[Immediate]` handler and component reacts in memory.
+  A durable `On(E e)` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
   transaction, reading the same events. The events are cleared only after the commit, so the order of the two
   interceptors doesn't matter. With no `AddRaskCqrs()` there is nothing to reach, and nothing is published.
 

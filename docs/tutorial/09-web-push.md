@@ -237,9 +237,9 @@ using Rask.WebPush;
 
 namespace Shop.Features.Orders;
 
-public sealed class OrderShippedHandler : IDurableHandler<OrderShipped>
+public static class OrderShippedHandler
 {
-    public async Task Handle(OrderShipped e)
+    static async Task On(OrderShipped e)
     {
         var order = await Order.Where(o => o.Id == e.Order).FirstOrDefault();
         if (order?.Account is not { } account)

@@ -181,7 +181,8 @@ internal sealed class UiWithField
         return required ? RaskStrings.Get(RaskString.FieldRequired, "Required") : null;
     }
 
-    private static bool Requires(IUiFieldControl control) => control.TakesAriaRequired && UiRequired.Is(control.Bound);
+    private static bool Requires(IUiFieldControl control) =>
+        control.TakesAriaRequired && (control.PartOfRequired || UiRequired.Is(control.Bound));
 
     private Dictionary<string, string?> BuildAria()
     {

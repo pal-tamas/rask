@@ -2,11 +2,12 @@ using Rask.Cqrs;
 
 namespace Rask.Site.Features;
 
-public sealed class CounterIncrementedHandler(CqrsCounterStore store) : IEventHandler<CounterIncremented>
+public static class CounterIncrementedHandler
 {
-    public Task Handle(CounterIncremented notification)
+    [Immediate]
+    static Task On(CounterIncremented e, CqrsCounterStore store)
     {
-        store.Note($"🔔 count is now {notification.Value}");
+        store.Note($"🔔 count is now {e.Value}");
         return Task.CompletedTask;
     }
 }

@@ -12,7 +12,7 @@ internal static class UiDateParts
 {
     // The locale's own order and the text between the parts: mm/dd/yyyy in the US, dd.mm.yyyy in Germany,
     // yyyy/mm/dd in Japan, and Hungary's yyyy. mm. dd. with the full stop it ends on.
-    internal static IEnumerable<Component> Of(CultureInfo culture, bool disabled)
+    internal static IEnumerable<Component> Of(CultureInfo culture, bool disabled, bool required = false)
     {
         var format = culture.DateTimeFormat;
         var (order, between) = Read(format.ShortDatePattern, format.DateSeparator);
@@ -24,7 +24,7 @@ internal static class UiDateParts
                 yield return Span.Key("sep-" + order[i])[Kept(between[i].Length == 0 ? format.DateSeparator : between[i])];
             }
 
-            yield return Part(order[i], disabled);
+            yield return Part(order[i], disabled, required);
         }
 
         if (between[^1].Length > 0)
@@ -80,8 +80,9 @@ internal static class UiDateParts
         return (order.ToString(), [.. between]);
     }
 
-    // A part is the browser's own: no value and no handler, so a render never writes over what is being typed.
-    private static HTMLInputElement<string> Part(char part, bool disabled)
+    // A part is the browser's own: no value and no handler, so a render never writes over what is being typed. Each part
+    // of a field that must be filled says so: the group around them is a role with no required state.
+    private static HTMLInputElement<string> Part(char part, bool disabled, bool required)
     {
         var (name, kind, placeholder) = part switch
         {
@@ -98,6 +99,7 @@ internal static class UiDateParts
             .Disabled(disabled)
             .Placeholder(placeholder)
             .Aria("label", name)
+            .AriaRequired(required ? true : null)
             .Attributes(("inputmode", "numeric"));
     }
 }

@@ -107,13 +107,18 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
 
         Component control = current is { } picked
             ? Ui.FileItem.Key("picked").Heading(picked.Name).Size(picked.Size).Invalid(_refused is not null).Actions(Removal(picked, accessor, context))
-            : Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(Accept ?? shape?.Accept).Disabled(Disabled).Class(Class)
-                .OnFiles(files => Pick(files, shape, accessor, context))[
-                Ui.FileUploadDropzone.Heading(Heading).Text(Text).Inline(true)
-            ];
+            : Dropzone(field, shape, accessor, context);
 
         return field.Wrap(Div.Data("ui-file-picker", "")[control]);
     }
+
+    // The upload says what the picker's member needs: it is bound to nothing itself.
+    private Component Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
+        Context.Provide(UiRequiredPart.Of(field.Required))[
+            Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(Accept ?? shape?.Accept).Disabled(Disabled).Class(Class)
+                .OnFiles(files => Pick(files, shape, accessor, context))[
+                Ui.FileUploadDropzone.Heading(Heading).Text(Text).Inline(true)
+            ]];
 
     // What the bound member's field is told: a file value object's rules, or nothing for a plain Upload member.
     private FieldShape? Shape => Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind)) : null;

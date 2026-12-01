@@ -1,6 +1,4 @@
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
@@ -10,16 +8,14 @@ public sealed record FileQueued(Guid File, string Partner) : IEvent;
 
 public sealed record FileChecked(Guid File) : IEvent;
 
-/// <summary>An aggregate whose <c>On(FileQueued)</c> its <c>Configure</c> runs as a job, and whose <c>On(FileChecked)</c> it does not.</summary>
+/// <summary>An aggregate whose <c>On(FileQueued)</c> runs as a job, and whose <c>On(FileChecked)</c> does not.</summary>
 public sealed partial class QueuedFile : Aggregate<Guid>
 {
     internal static ConcurrentQueue<string> Ran { get; } = new();
 
     private QueuedFile() { }
 
-    public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
-        b.Job<FileQueued>().InTenantLane("loads").UnlessWaiting(e => e.File.ToString());
-
+    [Job(Lane = "loads", TenantLane = true, UnlessWaiting = nameof(FileQueued.File))]
     static Task On(FileQueued e)
     {
         Ran.Enqueue($"queued:{e.File}");
@@ -34,14 +30,12 @@ public sealed partial class QueuedFile : Aggregate<Guid>
 }
 
 /// <summary>
-///     F-27: <c>b.Job&lt;E&gt;()</c> in an aggregate's <c>Configure</c> runs its <c>static Task On(E e)</c> as a job — the
-///     durable handler only enqueues it, in the lane and under the key the declaration reads off the event.
+///     F-27: <c>[Job(…)]</c> on a <c>static Task On(E e)</c> runs it as a job — the durable handler only enqueues it, in the
+///     lane and under the key the attribute reads off the event.
 /// </summary>
 public sealed class EventJobTests
 {
     private static readonly Guid Acme = Guid.Parse("0f8b6f1e-1a59-4d0e-9a3a-4c1f7b2f0a01");
-
-    static EventJobTests() => QueuedFile.Configure(new ModelBuilder().Entity<QueuedFile>());
 
     [Fact]
     public async Task The_handler_of_a_declared_event_is_enqueued_in_the_tenants_lane_and_runs_as_the_job()

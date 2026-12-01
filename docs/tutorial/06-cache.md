@@ -62,8 +62,6 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public void Picture(Attachment photo) => Photo = photo;
 
-    private void OnDelete() => Raise(new CatalogChanged(Id));
-
     public static void Configure(EntityTypeBuilder<Product> b)
     {
         b.Operation(nameof(Create), roles: "admin");
@@ -78,9 +76,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 - **`CatalogChanged` is a record marked `IEvent`** — what happened, named in the past tense, carrying the id.
 - **`Raise(…)` inside the operation** puts the event on the aggregate; it is published after the save commits, and
   never for a save that rolled back. The factory raises it on the product it built.
-- **`OnDelete()`** is the one hook a delete has: the generated `Product.Delete` and the editor's *Delete* have no
-  method body of yours to raise in, so the aggregate says it here, once, for every way it is deleted
-  ([what a delete raises](../domain.md#what-a-delete-raises-ondelete)).
+- **A delete needs nothing written**: every save that deletes a product raises the generated `ProductDeleted`
+  ([domain events](../domain.md#domain-events)), which the handler below hears beside `CatalogChanged`.
 
 Every write the catalog will ever have — the editor's forms, its *Delete*, a job, the stock an order takes in
 chapter 7 — now says so, and none of them knows the cache exists.
@@ -112,10 +109,13 @@ public static class CatalogCache
             .Select(p => new ProductListItem(p.Id, p.Name.Value, p.Price.Value, p.Stock.Value, p.UpdatedAt));
 }
 
-// Every save that changes the catalog raises CatalogChanged; this hears it once the save commits.
-public sealed class ForgetTheCatalog : IEventHandler<CatalogChanged>
+// Every save that changes the catalog raises CatalogChanged, and every delete ProductDeleted; this hears both once the
+// save commits.
+public static class ForgetTheCatalog
 {
-    public Task Handle(CatalogChanged e) => CatalogCache.Forget();
+    [Immediate] static Task On(CatalogChanged e) => CatalogCache.Forget();
+
+    [Immediate] static Task On(ProductDeleted e) => CatalogCache.Forget();
 }
 ```
 
@@ -126,9 +126,9 @@ public sealed class ForgetTheCatalog : IEventHandler<CatalogChanged>
   `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Timestamp` it is.
 - **`Remember(…).For(5.Minutes)`** returns the stored value, or runs `Load` and stores what it returns. Nothing is read
   until it is awaited, which is why `Get` is `async`.
-- **`IEventHandler<CatalogChanged>`** runs in memory, straight after the save that raised it commits — the right
-  kind for a cache: if the process dies at that moment, the cache is gone with it. Nothing registers it; it is
-  found at build time. Chapter 7 meets the other kind, for what must not be lost.
+- **`[Immediate] static Task On(CatalogChanged e)`** runs in memory, straight after the save that raised it commits —
+  the right kind for a cache: if the process dies at that moment, the cache is gone with it. Nothing registers it; it
+  is found at build time. Chapter 7 meets the default kind, durable, for what must not be lost.
 
 Static, and nothing injected: `Cache` reaches the cache of whatever work is running — a render, a request, a
 handler, a job. The cache battery is on, its table is mapped, and the first migration created it.

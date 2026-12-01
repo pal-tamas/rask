@@ -49,6 +49,14 @@ public static class CqrsRegistry
 
     private static volatile DurableTable _durable = DurableTable.Empty;
 
+    // [Immediate] handlers, per declaring type: (event type, (declaring type, invoker)).
+    private static readonly List<(object Key, (Type Type, (Type Handler, EventInvoker Invoker) Invoker)[] Items)> _immediateGroups = new();
+
+    private static volatile Dictionary<Type, EventInvoker[]> _immediate = [];
+
+    // [Job] declarations, by (declaring type, event type).
+    private static readonly ConcurrentDictionary<(Type Handler, Type Event), JobRoute> _jobs = new();
+
     // What each handler's [Authorize] asks, per contributing assembly and keyed by request type.
     private static readonly List<(object Key, (Type Type, RequestAuthorization Declared)[] Items)> _authorizationGroups = new();
 
@@ -62,6 +70,28 @@ public static class CqrsRegistry
     private static readonly ConcurrentDictionary<Type, string> _eventNames = new();
 
     private static readonly ConcurrentQueue<Action<IServiceCollection, ServiceLifetime>> Registrations = new();
+
+    // Bumped whenever a table changes, so a reader that caches an answer about them knows when to ask again.
+    private static int _version;
+
+    /// <summary>Changes whenever a handler, a listener or a durable handler is installed or taken away.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static int Version => Volatile.Read(ref _version);
+
+    /// <summary>
+    ///     Whether anything in this process hears <paramref name="eventType" />: a handler run in memory, a durable one, or
+    ///     a component of an open page. A save raises an aggregate's lifecycle event only then.
+    /// </summary>
+    /// <param name="eventType">The event's concrete type.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool IsHandled(Type eventType)
+    {
+        ArgumentNullException.ThrowIfNull(eventType);
+        return _durable.ByEvent.ContainsKey(eventType) || _events.ContainsKey(eventType) || _immediate.ContainsKey(eventType) ||
+               LiveEvents.Handles(eventType);
+    }
+
+    private static void Changed() => Interlocked.Increment(ref _version);
 
     /// <summary>Maps a query/command type to its dispatch invoker.</summary>
     public static void RegisterRequest(Type requestType, RequestInvoker invoker)
@@ -125,6 +155,7 @@ public static class CqrsRegistry
         LiveEvents.Replace(groupKey, listeners
             .Select(static l => (l.Component, l.Event, (Func<object, object, Task>)((component, e) => l.Handle(component, (IEvent)e))))
             .ToArray());
+        Changed();
     }
 
     /// <summary>
@@ -166,8 +197,85 @@ public static class CqrsRegistry
             if (ReplaceGroup(_durableGroups, groupKey, items))
             {
                 _durable = DurableTable.From(_durableGroups.SelectMany(static g => g.Items));
+                Changed();
             }
         }
+    }
+
+    /// <summary>
+    ///     Installs <paramref name="registrations" /> as the complete set of <see cref="ImmediateAttribute" /> handlers owned
+    ///     by <paramref name="groupKey" />: each runs in memory when its event is published, after the commit that raised it.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void ReplaceImmediateHandlers(
+        object groupKey,
+        IEnumerable<(Type EventType, Type HandlerType, EventInvoker Invoker)> registrations)
+    {
+        ArgumentNullException.ThrowIfNull(groupKey);
+        ArgumentNullException.ThrowIfNull(registrations);
+
+        var items = registrations.Select(static r => (r.EventType, (r.HandlerType, r.Invoker))).ToArray();
+        lock (_lock)
+        {
+            if (ReplaceGroup(_immediateGroups, groupKey, items))
+            {
+                _immediate = _immediateGroups
+                    .SelectMany(static g => g.Items)
+                    .GroupBy(static i => i.Type)
+                    .ToDictionary(static g => g.Key, static g => g.Select(static i => i.Invoker.Invoker).ToArray());
+                Changed();
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Every handler of every event the loaded assemblies registered — durable, job, immediate and page — for the
+    ///     dashboard's event catalogue.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static IReadOnlyList<EventSubscriber> Subscribers()
+    {
+        List<EventSubscriber> all;
+        lock (_lock)
+        {
+            all =
+            [
+                .. _durableGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(
+                    i.Type, i.Invoker.Handler, _jobs.ContainsKey((i.Invoker.Handler, i.Type)) ? "job" : "durable", DurableNameOf(i.Invoker.Handler, i.Type))),
+                .. _immediateGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(i.Type, i.Invoker.Handler, "immediate", null)),
+            ];
+        }
+
+        all.AddRange(LiveEvents.All().Select(static l => new EventSubscriber(l.Event, l.Component, "page", null)));
+        return [.. all.OrderBy(static s => NameOf(s.Event), StringComparer.Ordinal).ThenBy(static s => NameOf(s.Handler), StringComparer.Ordinal)];
+    }
+
+    /// <summary>The <see cref="ImmediateAttribute" /> handlers of <paramref name="eventType" />, none when it has none.</summary>
+    internal static EventInvoker[] ImmediateHandlersOf(Type eventType) =>
+        _immediate.TryGetValue(eventType, out var handlers) ? handlers : [];
+
+    /// <summary>Records that <paramref name="handler" />'s <c>On</c> of <paramref name="eventType" /> runs as a job. Generated.</summary>
+    /// <param name="handler">The type declaring the <c>On</c>.</param>
+    /// <param name="eventType">The event it takes.</param>
+    /// <param name="route">What its <see cref="JobAttribute" /> declared.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareJob(Type handler, Type eventType, JobRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(eventType);
+        ArgumentNullException.ThrowIfNull(route);
+        _jobs[(handler, eventType)] = route;
+    }
+
+    /// <summary>The job route <paramref name="handler" />'s <c>On</c> of <paramref name="eventType" /> declared, or null.</summary>
+    /// <param name="handler">The type declaring the <c>On</c>.</param>
+    /// <param name="eventType">The event it takes.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static JobRoute? JobOf(Type handler, Type eventType)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(eventType);
+        return _jobs.TryGetValue((handler, eventType), out var route) ? route : null;
     }
 
     /// <summary>
@@ -405,6 +513,7 @@ public static class CqrsRegistry
         }
 
         _events = map;
+        Changed();
     }
 
     /// <summary>Called by generated code to enqueue a handler's DI registration (applied by <c>AddRaskCqrs</c>).</summary>

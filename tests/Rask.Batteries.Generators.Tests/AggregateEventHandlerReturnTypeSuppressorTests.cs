@@ -5,7 +5,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-// RASKSUP003 — an aggregate's static Task On(E e) answers Task because RASK179 says so, so CA1859's "answer the concrete
+// RASKSUP003 — an event handler (static Task On(E e) on an aggregate or a static class) answers Task because RASK179 says so, so CA1859's "answer the concrete
 // Task<int> its body returns" is suppressed on it and on nothing else. CA1859 is stood in for by an analyzer reporting it
 // where the real one does (the method's name) on every private method that answers Task: the suppressor keys on the id
 // and the place, not on who reported it.
@@ -24,7 +24,7 @@ public class AggregateEventHandlerReturnTypeSuppressorTests
             MEMBER
         }
 
-        public static class Elsewhere
+        public sealed class Elsewhere
         {
             private static Task On(DriverChipsChanged e) => Task.FromResult(1);
         }

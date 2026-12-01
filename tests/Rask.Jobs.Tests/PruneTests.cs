@@ -294,14 +294,13 @@ public sealed class PruneTests : IDisposable
     }
 
     [Fact]
-    public async Task A_prune_of_an_aggregate_with_an_OnDelete_hook_fails_the_boot()
+    public async Task A_prune_of_an_aggregate_whose_delete_is_heard_fails_the_boot()
     {
-        DeleteHooks.Register(typeof(HookedRow), static _ => { });
         await using var app = App<HookedPruneContext>();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Start(app));
 
-        Assert.Contains("HookedRow declares OnDelete()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("HookedRow's delete is heard (On(HookedRowDeleted))", refused.Message, StringComparison.Ordinal);
         Assert.Contains("HookedRow.Delete(id)", refused.Message, StringComparison.Ordinal);
     }
 

@@ -7,7 +7,8 @@ using System.Reflection;
 namespace Rask.Core.Forms;
 
 // Which fields must be filled, as one answer: what a model type registered through
-// RaskValidation.RegisterRequiredFields, or a [Required] on the member itself.
+// RaskValidation.RegisterRequiredFields, a [Required] on the member itself, or a member that cannot hold "nothing" — a
+// value object or a value type other than bool, declared without `?` on a model no registration speaks for.
 //
 // One instance is one set of registrations and the answers given under it. A registration swaps the whole
 // instance, so an answer remembered here can never outlive the registrations it was worked out from, and a
@@ -18,12 +19,12 @@ internal sealed class RequiredFields
 
     private readonly Dictionary<Type, Func<string, bool>> _registered;
     private readonly Dictionary<Type, Func<string, bool>> _optional;
-    private readonly ConcurrentDictionary<(Type Owner, string Name), bool> _answers;
+    private readonly ConcurrentDictionary<(Type Owner, string Name), FieldNeed> _answers;
 
     private RequiredFields(
         Dictionary<Type, Func<string, bool>> registered,
         Dictionary<Type, Func<string, bool>> optional,
-        ConcurrentDictionary<(Type Owner, string Name), bool> answers)
+        ConcurrentDictionary<(Type Owner, string Name), FieldNeed> answers)
     {
         _registered = registered;
         _optional = optional;
@@ -111,17 +112,59 @@ internal sealed class RequiredFields
     {
         if (fieldPath.AsSpan().IndexOfAny('.', '[') < 0)
         {
-            return Answer(modelType, fieldPath);
+            return Answer(modelType, fieldPath) != FieldNeed.None;
         }
 
-        return Locate(modelType, fieldPath) is var (owner, name) && Answer(owner, name);
+        return Locate(modelType, fieldPath) is var (owner, name) && Answer(owner, name) != FieldNeed.None;
     }
 
-    private bool Answer(Type owner, string name) =>
+    // What a property of the type a bound control holds needs: one lookup, as IsRequired.
+    internal FieldNeed NeedOf(Type owner, string name) => Answer(owner, name);
+
+    private FieldNeed Answer(Type owner, string name) =>
         _answers.GetOrAdd((owner, name), static (field, fields) => fields.Ask(field.Owner, field.Name), this);
 
-    private bool Ask(Type owner, string name) =>
-        Registered(owner, name) || Attributed(owner, name) || HoldsValue(owner, name) || StatedRules.IsRequired(owner, name);
+    private FieldNeed Ask(Type owner, string name)
+    {
+        // A [Required] the DataAnnotations validator asks says its own sentence of an empty value — save for a list,
+        // which it lets through empty — and so does a rule a validation library states.
+        if ((Attributed(owner, name) && !IsList(owner, name)) || StatedRules.IsRequired(owner, name))
+        {
+            return FieldNeed.SaidByItsRule;
+        }
+
+        return Registered(owner, name) || Attributed(owner, name) || HoldsValue(owner, name)
+               || (!SpeaksFor(owner) && CannotBeEmpty(owner, name))
+            ? FieldNeed.Filled
+            : FieldNeed.None;
+    }
+
+    private static bool IsList(Type owner, string name) =>
+        Property(owner, name)?.PropertyType is { } type && type != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(type);
+
+    // A value type that is no value object and no bool, declared without `?`: `DateOnly Due`, `int Floor`. It has no
+    // "nothing" to hold, so a control emptied over it says it is required. A bool is never empty — an unticked box is
+    // false — and a value object is HoldsValue's.
+    private static bool CannotBeEmpty(Type owner, string name) =>
+        Property(owner, name)?.PropertyType is { IsValueType: true } type
+        && type != typeof(bool)
+        && Nullable.GetUnderlyingType(type) is null;
+
+    // A model whose type (or a base of it) registered its required fields is answered by that alone for what its types
+    // say: a generated model holds a value it requires as `int?`, and one it does not — a parameter with a default — as
+    // `int`, which is not required.
+    private bool SpeaksFor(Type owner)
+    {
+        for (var type = owner; type is not null; type = type.BaseType)
+        {
+            if (_registered.ContainsKey(type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // A value object a hand model holds as it is, in a property that may not be null: `TankCapacity Size`.
     private static bool HoldsValue(Type owner, string name) =>

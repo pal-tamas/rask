@@ -301,18 +301,49 @@ object and a row of a collection bring their own.
 
 A bound control announces a field that must be filled as `aria-required="true"`, so a screen reader says
 "required" on the way in rather than only once Save has refused. It asks one question, with the expression
-it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers yes when either is true:
+it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers yes when any of these is true:
 
 - the member carries `[Required]`;
 - the type that declares the property registered it:
   `RaskValidation.RegisterRequiredFields(typeof(DestinationModel), property => property is "Name")`, made once
   per model type by the layer that generates the model. This is how a field that is required **by its type**,
-  with no attribute, still announces itself. A registration says a field is required and enforces nothing, so
-  register only what a rule refuses when it is left empty.
+  with no attribute, still announces itself — a [`Form.For(…)`](forms.md) form's member for a parameter that
+  is not nullable (`DateOnly start`, held as `DateOnly?` so it can start empty) is registered this way;
+- the member cannot hold "nothing": a value object, or a value type other than `bool`, declared without `?`
+  (`DateOnly Due`, `int Floor`) on a model no registration speaks for. A `bool` is never empty — an unticked
+  box is `false`.
 
-A plain `Input`, `Select` and `Textarea` write it, and so does every `Ui.*` control, on the element that
-carries its other `aria-*`. It is only `aria-required`, never the native `required` attribute, which would
-switch the browser's own validation bubble on. An `aria-required` written on the control wins:
+**A field that must be filled says so when it is left empty, whatever control draws it.** A day never picked,
+a select never opened, a group with nothing ticked, a file never chosen: the field says *This field is required.*
+(`Rules.Required`, in the reader's language) under itself, at the moment its rules run — when its value
+arrives, with `.Live()` or `.Blur()` as you chose, and for every field on Save ([When the rules run](#when-the-rules-run)).
+Nothing has to be collected by hand in the submit handler:
+
+```csharp
+public sealed class DeliveryNoteDraft
+{
+    [Required] public DateOnly? StartDay { get; set; }   // required: says so under the picker on Save
+    public DateOnly EndDay { get; set; }                 // required by its type: the unset day is no answer
+    public DateOnly? CallDay { get; set; }               // optional: may stay empty
+}
+
+Ui.DatePicker.Bind(() => draft.StartDay).Label("Start"),
+Ui.DatePicker.Bind(() => draft.EndDay).Label("End").Validate(_ => TripTime.Validate(draft.Start, draft.End)),
+```
+
+Empty is nothing at all (`null`), blank text, no item in a collection, or the unset day of a `DateOnly`,
+`DateTime` or `DateTimeOffset`, which every date control shows as empty. A number at `0` is a number. The check
+runs before the field's own rules, so a `.Validate(…)` is not asked about an empty value — the field says it is
+required instead. A member that cannot hold nothing and is emptied — a number input cleared over `int Floor`, a
+day taken away over `DateTime Due` — keeps what it held and says it is required at once. A nullable member
+nobody requires stays optional: emptied, it is `null`, and nothing is said. Where `[Required]` (or a
+FluentValidation `NotEmpty()`) is on the member, its own sentence is said instead (*The Start field is
+required.*), except on a collection, which `[Required]` lets through empty.
+
+A plain `Input`, `Select` and `Textarea` write `aria-required`, and so does every `Ui.*` control, on the element that
+carries its other `aria-*`. A typed date writes it on each of its parts (the group around them has no
+required state), and `Ui.DayAndTime` on both its day and its time. It is only `aria-required`, never the native
+`required` attribute, which would switch the browser's own validation bubble on. An `aria-required` written on the control wins:
 `Input.Bind(() => m.Name).AriaRequired(false)`. A radio, a range, a slider and a plain `group` write none,
 because ARIA has no required state for their roles. A labelled kit control also shows it: Flux's badge beside the
 label says *Required* (`RaskString.FieldRequired`), hidden from assistive tech, which hears `aria-required`.

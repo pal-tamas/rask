@@ -51,10 +51,14 @@ public sealed class Draft : Aggregate<Guid>, ISoftDeletes
     public static Draft Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
 }
 
-/// <summary>An aggregate whose OnDelete() raises events: a statement would skip it, so its prune is refused.</summary>
+/// <summary>An aggregate whose delete a handler hears: a statement would skip it, so its prune is refused.</summary>
 public sealed class HookedRow : Aggregate<Guid>
 {
     private HookedRow() { }
+
+    // Its delete is heard, so a bulk prune — which raises nothing — would skip the handler.
+    [Immediate]
+    static Task On(HookedRowDeleted e) => Task.CompletedTask;
 }
 
 /// <summary>An aggregate whose DeletionRules() asks each row: its prune is refused too.</summary>

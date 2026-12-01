@@ -21,12 +21,6 @@ namespace Rask.Data;
 /// </remarks>
 internal sealed class RulesAsked
 {
-    private static readonly HashSet<string> Bookkeeping = new(StringComparer.Ordinal)
-    {
-        Columns.Version, Columns.CreatedAt, Columns.UpdatedAt, "CreatedBy", "UpdatedBy", Columns.DeletedAt, "DeletedBy",
-        Columns.TenantId,
-    };
-
     private readonly EntityEntry _root;
     private readonly IReadOnlyCollection<EntityEntry> _rows;
     private HashSet<string>? _members;
@@ -59,60 +53,16 @@ internal sealed class RulesAsked
             return members;
         }
 
-        if (_root.State == EntityState.Modified)
-        {
-            foreach (var property in _root.Properties.Where(Changed))
-            {
-                members.Add(BelongsToRelationships.FieldOf(property.Metadata));
-            }
-
-            foreach (var complex in _root.ComplexProperties.Where(Changed))
-            {
-                members.Add(complex.Metadata.Name);
-            }
-        }
-
+        members.UnionWith(MemberDiff.Properties(_root).Select(static p => p.Member));
+        members.UnionWith(MemberDiff.Complex(_root).Select(static c => c.Metadata.Name));
         foreach (var row in _rows)
         {
-            if (NavigationTo(_root.Metadata, row.Metadata.ClrType, 0) is { } navigation)
+            if (MemberDiff.NavigationTo(_root.Metadata, row.Metadata.ClrType) is { } navigation)
             {
                 members.Add(navigation);
             }
         }
 
         return members;
-    }
-
-    private static bool Changed(PropertyEntry property)
-    {
-        var metadata = property.Metadata;
-        return property.IsModified &&
-               !metadata.IsKey() &&
-               !metadata.IsConcurrencyToken &&
-               !Bookkeeping.Contains(metadata.Name) &&
-               !metadata.GetValueComparer().Equals(property.OriginalValue, property.CurrentValue);
-    }
-
-    private static bool Changed(ComplexPropertyEntry complex) =>
-        complex.Properties.Any(Changed) || complex.ComplexProperties.Any(Changed);
-
-    // The root's navigation a row of this type sits under, however deep: Lines for a line, and for a line's part too.
-    private static string? NavigationTo(IEntityType from, Type row, int depth)
-    {
-        if (depth > 4)
-        {
-            return null;
-        }
-
-        foreach (var navigation in from.GetNavigations().Where(static n => !n.IsOnDependent))
-        {
-            var target = navigation.TargetEntityType;
-            if (target.ClrType.IsAssignableFrom(row) || NavigationTo(target, row, depth + 1) is not null)
-            {
-                return navigation.Name;
-            }
-        }
-
-        return null;
     }
 }

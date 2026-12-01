@@ -10,40 +10,41 @@ crash rather than lost. It uses the app's own database, with no message broker a
 > Included in [`Rask.Server`](../README.md), with nothing to install. It is always on while the data battery is:
 > a **handler** chooses durability, so there is nothing to switch off.
 
-## One event, two kinds of handler
+## One event, one way to hear it
 
-An event is an ordinary `IEvent`. Each handler says how it wants it:
+An event is an ordinary `IEvent` — one an aggregate raises (`Raise(new OrderPlaced(Id))`), or the `XCreated`/`XUpdated`/
+`XDeleted` every save raises ([domain events](domain.md#domain-events)). A `static Task On(E e)` hears it, durably:
 
 ```csharp
-[LocalOnly]                                                     // only the server says a sale happened
-public sealed record OrderPlaced(Guid Id) : IEvent;              // raised on your aggregate
+[LocalOnly]                                                       // only the server says a sale happened
+public sealed record OrderPlaced(OrderId Id) : IEvent;
 
-public sealed class RefreshDashboard : IEventHandler<OrderPlaced>
+public static class Receipts
 {
-    public Task Handle(OrderPlaced e) => …;                      // in memory, right after the commit
-}
+    static Task On(OrderPlaced e, IMailer mail) => mail.Send(…);   // through the outbox: atomic, retried
 
-public sealed class SendReceipt : IDurableHandler<OrderPlaced>
-{
-    public Task Handle(OrderPlaced e) => …;                      // through the outbox: atomic, retried
+    [Immediate]
+    static Task On(OrderPlaced e, IDashboard board) => board.Bump(); // in memory, right after the commit
 }
 ```
 
-- **`IEventHandler<T>`** runs in memory straight after the save commits. It is fast, but it is lost if the process
-  dies between the commit and the handler. Use it for what can be rebuilt: a cache, a counter, a screen.
-- **`IDurableHandler<T>`** gets its own outbox row, written in the save's transaction. So it can never be skipped
-  for a change that committed, and never runs for one that rolled back. Use it for what must happen: a receipt, a
-  charge, a call to another system.
+- **Durable, the default**, gets its own outbox row, written in the save's transaction. So it can never be skipped for a
+  change that committed, and never runs for one that rolled back. Use it for what must happen: a receipt, a charge, a
+  call to another system.
+- **`[Immediate]`** runs in memory straight after the save commits. It is fast, but it is lost if the process dies
+  between the commit and the handler. Use it for what can be rebuilt: a cache, a counter.
+- **The parameters after the event are services**, resolved per call from the scope the handler runs in, and a
+  `CancellationToken` (cancelled with the outbox's shutdown grace).
 
-Each durable handler is its **own row**. When `SendReceipt` fails, only `SendReceipt` is retried; a second durable
-handler of the same event has already succeeded and is not run again.
+Each durable handler is its **own row**. When one fails, only it is retried; a second durable handler of the same
+event has already succeeded and is not run again.
 
 An event published straight through the dispatcher, with no save behind it, stores its durable rows in a small
 transaction of its own. From that moment it is just as crash-safe; it just isn't atomic with any other change,
 because there is none:
 
 ```csharp
-await dispatcher.Publish(new OrderPlaced(id));   // SendReceipt → outbox row, RefreshDashboard → now
+await dispatcher.Publish(new OrderPlaced(id));   // the durable On → outbox row, the [Immediate] one → now
 ```
 
 ### A handler on the aggregate
@@ -52,24 +53,21 @@ When what an event does is change **another aggregate** — a fuel card was used
 was used for — the handler belongs on the aggregate it changes, as one line:
 
 ```csharp
-public sealed partial class Vehicle : Aggregate<int, …>
+public sealed class Vehicle : Aggregate<int, …>
 {
     static Task On(VehicleUsed e) => Vehicle.Update(e.Vehicle, v => v.TakeCompany(e.Company));
 }
 ```
 
-- **It is a durable handler**, exactly as an `IDurableHandler<DriverChipsChanged>` class would be: an outbox row in the
-  transaction that raised the event, run from there after the commit, retried alone. No class, no DI registration —
-  the generator registers it from the aggregate's own partial class, so `On` stays private.
 - **It runs in a transaction of its own**, never in the one that raised the event: one aggregate per transaction,
   and the event is how a change reaches the next one (redraw the boundary first, then an event, and only then
-  [`manyAggregates:`](domain.md#the-transaction-boundary)).
-- **Its stored name is `{Aggregate}:{Event}`** (full names), so its rows stay its own across rebuilds; renaming the
-  aggregate or the event renames it, as renaming a handler class does.
-- **The shape is checked at build:** `static`, returning `Task`, one `IEvent` parameter
-  ([RASK179](diagnostics.md#rask179)), on a `partial` aggregate declared in a namespace
-  ([RASK191](diagnostics.md#rask188)). One `On` per event; an aggregate may handle several.
-- A long one — an import, a pull from a partner — runs as a job instead: [`b.Job<E>()`](jobs.md#an-aggregates-handler-as-a-job).
+  [`manyAggregates:`](domain.md#the-transaction-boundary)). It changes another aggregate only through that one's entry
+  ([RASK205](diagnostics.md#rask205)).
+- **Its stored name is `{Type}:{Event}`** (full names) — the aggregate's or the static class's — so its rows stay its
+  own across rebuilds.
+- **The shape is checked at build** ([RASK179](diagnostics.md#rask179)), and the registration needs a non-generic type
+  declared in a namespace ([RASK191](diagnostics.md#rask191)); nothing needs `partial`.
+- A long one — an import, a pull from a partner — runs as a job instead: [`[Job(…)]`](jobs.md#an-event-handler-as-a-job).
 
 ### Exactly once for the database: the inbox, on by default
 
@@ -84,7 +82,7 @@ or neither does. That is the outbox's inbox — a retry after a crash never appl
   It needs the model database the app registers (`AddRaskData<AppDbContext>()`, which `RaskApp` does); a hand-wired
   host without one runs its handlers as below.
 - The transaction stays open while the handler runs: keep a slow call outside the database out of it — or make the
-  handler a [job](jobs.md#an-aggregates-handler-as-a-job).
+  handler a [job](jobs.md#an-event-handler-as-a-job).
 
 Turned off, a handler's own writes commit on their own and the mark follows; a crash between the two runs the handler
 again, so its writes must be safe to make twice:
@@ -101,7 +99,7 @@ the other side can do it once:
 await partner.Charge(e.Order, idempotencyKey: $"charge-{DurableEvent.Current?.MessageId}");
 ```
 
-It is `null` outside a durable handler run by the outbox (an `IEventHandler`, or an app with no outbox).
+It is `null` outside a durable handler run by the outbox (an `[Immediate]` one, or an app with no outbox).
 
 ### One aggregate's events, in the order raised
 
@@ -199,10 +197,15 @@ durable handler runs in memory like any other.
 
 ## Upgrading
 
+**One subscription shape.** `IEventHandler<T>` and `IDurableHandler<T>` are retired ([RASK204](diagnostics.md#rask204),
+with a quick fix): a handler class becomes a static class with `static Task On(E e, …services)` — durable, or
+`[Immediate]` for a former `IEventHandler`. A durable handler's rows name it `{Type}:{Event}` either way, so the fix keeps
+the rows that wait for it. `b.Job<E>()` is gone: `[Job(…)]` sits on the handler.
+
 Two changes arrive together.
 
 - **Durability moved to the handler.** `IOutboxEvent` is gone. Declare the event `: IEvent`, and give the handler that
-  must not be lost `IDurableHandler<T>` instead of `IEventHandler<T>`. `c.Outbox.Off()` is gone as well, since
+  must not be lost a durable `static Task On(E e)`. `c.Outbox.Off()` is gone as well, since
   there is nothing to switch off.
 - **The table gained a `Handler` column**, holding one row per durable handler. Add it with
   `rask db add AddOutboxHandler && rask db update`. Until you do, the processor logs exactly that line on every
@@ -230,7 +233,7 @@ partner has already seen is ever handed out again. See [docs/data.md](data.md#ra
 - **`OutboxInterceptor`**: in `SavingChanges`, writes an `OutboxMessage` row for each durable handler of each event
   the tracked aggregates raised, on the same context, so the rows commit with the change. After the commit it wakes
   the processor.
-- **`DomainEventInterceptor`** (Rask.Data) publishes the same events to their `IEventHandler`s after the commit.
+- **`DomainEventInterceptor`** (Rask.Data) publishes the same events to their `[Immediate]` handlers and components after the commit.
   The events are cleared only then, so the order of the two interceptors doesn't matter.
 - **`OutboxProcessor<TContext>`**: a hosted `BackgroundService` woken by every save that wrote rows. It also polls
   every `PollInterval`, as the safety net for rows another instance wrote, for a backlog, and after a restart. It
