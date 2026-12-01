@@ -5,8 +5,9 @@ using Rask.Cqrs;
 namespace Rask.Data;
 
 /// <summary>
-///     Before a save over a schema Rask does not own: runs every declared unique rule the save touches
-///     (<see cref="DeclaredUniqueRules" />) and refuses the save with the rule's own message.
+///     Before a save over a schema Rask does not own: runs every <c>NoOverlap(…)</c> rule the save touches and refuses the
+///     save with the rule's own message. A unique rule is NOT asked: the database's index decides, and its violation is
+///     translated after the fact — what a dry run asks as a query (<see cref="UniqueRulesOfSave" />) a save never does.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -104,9 +105,10 @@ internal sealed class DeclaredRuleCheckInterceptor : SaveChangesInterceptor
             return;
         }
 
-        var rows = UniqueRulesOfSave.Touched(context);
+        // A unique rule is never asked here: the database's index decides, and its violation is translated after the
+        // fact (UniqueViolation) — a seek per saved row would tax every write for a refusal the index makes anyway.
         var ranges = NoOverlapRulesOfSave.Touched(context);
-        if (rows.Count == 0 && ranges.Count == 0)
+        if (ranges.Count == 0)
         {
             return;
         }
@@ -116,10 +118,8 @@ internal sealed class DeclaredRuleCheckInterceptor : SaveChangesInterceptor
         try
         {
             // The tenant is stamped by now, so every value is the row's own.
-            var failures = await UniqueRulesOfSave.FailuresAsync(
-                context, rows, static (row, name) => row.Property(name).CurrentValue, static _ => "", cancellationToken).ConfigureAwait(false);
-            failures.AddRange(await NoOverlapRulesOfSave.FailuresAsync(
-                context, ranges, static (row, name) => row.Property(name).CurrentValue, static _ => "", cancellationToken).ConfigureAwait(false));
+            var failures = await NoOverlapRulesOfSave.FailuresAsync(
+                context, ranges, static (row, name) => row.Property(name).CurrentValue, static _ => "", cancellationToken).ConfigureAwait(false);
             if (failures.Count > 0)
             {
                 throw new RaskValidationException(failures);

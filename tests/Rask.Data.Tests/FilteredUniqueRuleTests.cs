@@ -61,17 +61,6 @@ public sealed class FilteredUniqueRuleTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_second_live_grant_is_refused_by_the_check()
-    {
-        await SaveAsync(new PartnerGrant { Partner = "p1" });
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(new PartnerGrant { Partner = "p1" }));
-
-        Assert.Equal("This partner already has a live grant.", Assert.Single(refused.Failures).Message);
-        Assert.Null(refused.InnerException);
-    }
-
-    [Fact]
     public async Task A_live_grant_beside_revoked_ones_is_saved_because_the_filter_leaves_them_out()
     {
         await SaveAsync(new PartnerGrant { Partner = "p1", RevokedAt = Revoked });
@@ -89,16 +78,6 @@ public sealed class FilteredUniqueRuleTests : IAsyncLifetime
         await SaveAsync(new PartnerGrant { Partner = "p1", RevokedAt = Revoked }, new PartnerGrant { Partner = "p1", RevokedAt = Revoked });
 
         Assert.Equal(3, await RowsAsync());
-    }
-
-    [Fact]
-    public async Task Two_live_grants_in_one_save_are_refused()
-    {
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(new PartnerGrant { Partner = "p1" }, new PartnerGrant { Partner = "p1" }));
-
-        Assert.Null(refused.InnerException);
-        Assert.Equal(0, await RowsAsync());
     }
 
     private async Task SaveAsync(params PartnerGrant[] grants)

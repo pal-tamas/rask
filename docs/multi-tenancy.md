@@ -722,9 +722,9 @@ Put `TenantId` first in an index that holds per tenant: the filtered query reads
 its `HasDatabaseName("…")` and its filter, so a violation is recognised by the name the database reports.
 
 Its unique rule is asked the same way — by [a form bound to the generated model](domain.md#what-a-form-over-the-model-asks-by-itself)
-and by [the check before the save](data.md#when-the-index-may-not-be-there) — over exactly the index's columns:
+and by its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
 one that names `TenantId` about the row's tenant, one that does not about every tenant's rows, so a name another
-tenant holds is refused at the field and at the save with the index's message, and never tells the caller whose
+tenant holds is refused at the field, and by the index at the save, with the index's message, and never tells the caller whose
 it is. Only the tenant filter is lifted for that question; a soft-deleted row counts the way it does for any
 other rule.
 

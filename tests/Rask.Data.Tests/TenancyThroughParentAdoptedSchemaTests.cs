@@ -55,32 +55,6 @@ public sealed class TenancyThroughParentAdoptedSchemaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_code_the_tenant_already_handed_to_a_driver_is_refused_for_its_vehicle()
-    {
-        await SaveAsync(Acme, Driver.Named("a-d", "Ada", "C-1"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(Acme, Vehicle.Plated("a-v", "AAA-111", "C-1")));
-
-        Assert.Equal(Chip.Taken, Assert.Single(refused.Failures).Message);
-        Assert.Null(refused.InnerException);
-        Assert.Equal(1, await ChipsAsync());
-    }
-
-    [Fact]
-    public async Task A_code_another_tenant_holds_is_refused_because_the_index_names_no_tenant()
-    {
-        await SaveAsync(Acme, Driver.Named("a-d", "Ada", "C-1"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(Globex, Driver.Named("g-d", "Gus", "C-1")));
-
-        Assert.Equal(Chip.Taken, Assert.Single(refused.Failures).Message);
-        Assert.Null(refused.InnerException);
-        Assert.Equal(1, await ChipsAsync());
-    }
-
-    [Fact]
     public async Task Each_tenant_reads_its_own_chips_through_the_hand_wired_host()
     {
         await SaveAsync(Acme, Driver.Named("a-d", "Ada", "A-1"));

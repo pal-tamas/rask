@@ -192,8 +192,8 @@ public sealed partial class FormStoreFailureTests : IDisposable
         _database.Dispose();
     }
 
+    // Only with the index: a save asks no unique rule first, so a table without it takes the duplicate (the database decides).
     [Theory]
-    [InlineData(false)]
     [InlineData(true)]
     public async Task A_taken_name_is_told_under_its_field_and_a_correction_lets_the_next_save_through(bool indexPresent)
     {
@@ -202,8 +202,8 @@ public sealed partial class FormStoreFailureTests : IDisposable
         await TakenNameScenarioAsync(host);
     }
 
+    // Only with the index: a save asks no unique rule first, so a table without it takes the duplicate (the database decides).
     [Theory]
-    [InlineData(false)]
     [InlineData(true)]
     public async Task A_rule_over_two_bound_fields_is_told_under_both(bool indexPresent)
     {

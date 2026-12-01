@@ -2750,12 +2750,12 @@ The message shows under the field, or under each field of an index over several:
 - **an unfilled field is not asked** — `null`, or a text field still `""` — so an index over two fields is
   asked once both hold a value, and once for the pair, not once per field. A genuine empty-string duplicate is
   caught by the save
-- the same indexes are asked as [by the save on an adopted table](data.md#when-the-index-may-not-be-there): an index
+- the same indexes are asked as [by a dry run](data.md#the-database-decides-a-save-asks-nothing-first): an index
   filter other than its own columns being `NOT NULL` is skipped
 - on every host that has Rask.Data, whoever created the schema
 
-It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself,
-or the declared rule asked again in the save's transaction — still refuses the second, shown the same way.
+It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself, which
+a save never pre-queries — still refuses the second, shown the same way.
 
 Both belong to the **generated** model. A model you write by hand gets neither — write the rule on the field
 (`.Validate(…)`) and let the save report the index. An index declared somewhere other

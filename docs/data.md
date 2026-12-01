@@ -1002,7 +1002,7 @@ index names in index order — `TenantId` aside, which is never a field — and 
   ```
 
   It replaces the index's properties as the field — a child row still carries its row — and the checks
-  [before a save](#when-the-index-may-not-be-there) name the same field.
+  [a form asks](#the-database-decides-a-save-asks-nothing-first) name the same field.
 
 - **The message is written as you wrote it.** Nothing is appended to it — not the value, and not which row it
   collided with. To name that row, say so with a function: [naming the row it collided with](#naming-the-row-it-collided-with).
@@ -1049,18 +1049,22 @@ value objects and navigations alike — typed by the overload the read face gene
   as it does when the read finds nothing, fails, or your function throws. A soft-deleted row still holds its value in
   the index, and is named.
 - **The field is the same** as a string's: under the index's properties, `Field("…")`, a child row's place.
-- **The checks before the save name it too** — a form's dry run as a field is left ([F-47](domain.md#where-each-rule-lives)),
-  a generated form's field check, and the [declared-rule check](#when-the-index-may-not-be-there) — with the one read
-  made only for a rule that is taken.
+- **A form's checks name it too** — a form's dry run as a field is left ([F-47](domain.md#where-each-rule-lives)),
+  and a generated form's field check ([what a form asks](#the-database-decides-a-save-asks-nothing-first)) — with the one
+  read made only for a rule that is taken.
 - A save that writes several colliding rows at once, which the error does not tell apart, and an `ExecuteUpdate` say the
   neutral sentence.
 
-#### When the index may not be there
+#### The database decides: a save asks nothing first
 
-On a database Rask did not create — [a table that already exists](#mapping-tables-that-already-exist) — an
-index the model declares is a claim about somebody else's schema, and the table may not have it. A host wired
-with `AddRaskData<TContext>(o => …)` therefore asks every rule declared with `IsUnique("…")` as a **query**
-before each save, and refuses the save with the same failure:
+A save never asks a unique rule as a query before it writes — not on a schema Rask created, not on
+[a table that already exists](#mapping-tables-that-already-exist). The index refuses the duplicate and the violation
+is translated after the fact, so a message costs a write nothing: a batch of a thousand rows sends exactly the commands
+it would with plain `IsUnique()`. On a database somebody else made, the index the model declares has to be there for
+the rule to hold — create it ([taking over an existing schema](#taking-over-an-existing-schema)).
+
+What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
+([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
 
 - over exactly the index's columns: the row's tenant for an index that names `TenantId`, every tenant's rows for
   one that does not ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
@@ -1069,15 +1073,11 @@ before each save, and refuses the save with the same failure:
   [`Where(…)`](#computed-columns-defaults-and-filtered-indexes-in-c) is asked over exactly the rows its C# keeps, and
   a row it leaves out (a revoked grant) is not checked at all; an index with any other filter is skipped, because its
   condition is SQL that Rask will not guess at
-- two rows of one save that break a rule between them are refused too
-- the row being saved does not collide with itself
+- two rows of one dry-run save that break a rule between them are refused too
+- the row being edited does not collide with itself
 
-The check and the save share one transaction — the caller's when there is one, otherwise one opened for the
-save (not on a context whose execution strategy retries, which refuses a transaction it did not start; there
-the check runs just before the save). **It is a check, not a lock:** two saves at the same instant can both
-pass it, and only a real unique index closes that. Where the index does exist the database still has the last
-word, reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not
-checked.
+**It is a courtesy, not a lock:** two people can pass it at the same instant, and the index refuses the second save,
+reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not asked.
 
 ### An index that answers the query by itself
 

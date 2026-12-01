@@ -34,13 +34,12 @@ public sealed class BerthContext(DbContextOptions<BerthContext> options) : DbCon
 }
 
 /// <summary>
-/// On a schema Rask does not own, a declared unique rule is asked as a QUERY before the save, because the
-/// index it describes may not exist in the database — and it refuses the save with the failure the index's
-/// violation would have produced.
+/// A declared unique rule is asked as a QUERY only by a form's dry run (DeclaredUniqueRules), never by a save: the
+/// database's index decides, even on a schema Rask does not own.
 /// </summary>
 /// <remarks>
-/// Every test here runs against tables whose unique indexes have been DROPPED, so nothing but the check can
-/// refuse a duplicate: a refusal with no inner exception is the check's, never the database's.
+/// Every test here runs against tables whose unique indexes have been DROPPED, so a duplicate the save lets through
+/// shows that nothing asked the rule first.
 /// </remarks>
 public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
 {
@@ -95,19 +94,14 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_duplicate_is_refused_by_the_check_when_the_index_is_not_there()
+    public async Task A_save_asks_no_rule_first_so_a_duplicate_goes_through_where_the_index_is_not_there()
     {
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna")));
+        // The database decides: with its index dropped, nothing refuses — a save never seeks a unique rule first.
+        await SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna"));
 
-        var failure = Assert.Single(refused.Failures);
-        Assert.Equal(Lane.NameTaken, failure.Message);
-        Assert.Equal(["Name"], failure.Fields);
-        Assert.Equal("uq_lanes_name_tenant_id", failure.Source);
-        Assert.Null(refused.InnerException);
-        Assert.Equal(1, await RowsAsync());
+        Assert.Equal(2, await RowsAsync());
     }
 
     [Fact]
@@ -121,33 +115,6 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_rule_over_several_columns_is_one_failure_over_all_of_them()
-    {
-        await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(Acme, Lane.Between("Budapest", "Vienna").With(name: "other", code: "OTHER", slug: "other")));
-
-        var failure = Assert.Single(refused.Failures);
-        Assert.Equal(["Origin", "Target"], failure.Fields);
-        Assert.Equal([Lane.RouteTaken], refused.Errors["Origin"]);
-        Assert.Equal([Lane.RouteTaken], refused.Errors["Target"]);
-    }
-
-    [Fact]
-    public async Task Every_rule_a_row_breaks_is_reported_in_one_refusal()
-    {
-        await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => SaveAsync(Acme, Lane.Between("Budapest", "Vienna")));
-
-        Assert.Equal(
-            [Lane.RouteTaken, Lane.NameTaken, Lane.CodeTaken],
-            refused.Failures.Select(f => f.Message).Order(StringComparer.Ordinal));
-    }
-
-    [Fact]
     public async Task A_row_does_not_collide_with_itself_when_it_is_saved_again()
     {
         var id = await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
@@ -156,61 +123,6 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
         {
             await Lane.Update(id, l => l.With(name: "Budapest–Vienna", slug: "renamed"), cancellationToken: TestContext.Current.CancellationToken);
             await Lane.Update(id, l => l.With(name: "Pest–Vienna"), cancellationToken: TestContext.Current.CancellationToken);
-        }
-
-        Assert.Equal(1, await RowsAsync());
-    }
-
-    [Fact]
-    public async Task A_rename_onto_a_value_another_row_holds_is_refused()
-    {
-        await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
-        var other = await SaveAsync(Acme, Lane.Between("Gyor", "Graz"));
-
-        RaskValidationException refused;
-        using (Tenant.Use(Acme))
-        {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(() => Lane.Update(
-                other, l => l.With(name: "Budapest–Vienna"), cancellationToken: TestContext.Current.CancellationToken));
-        }
-
-        Assert.Equal(["Name"], Assert.Single(refused.Failures).Fields);
-    }
-
-    [Fact]
-    public async Task Two_rows_of_one_save_that_break_a_rule_between_them_are_refused()
-    {
-        await using var context = await OpenAsync();
-
-        RaskValidationException refused;
-        using (Tenant.Use(Acme))
-        {
-            context.Add(Lane.Between("Budapest", "Vienna"));
-            context.Add(Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna"));
-            refused = await Assert.ThrowsAsync<RaskValidationException>(
-                () => context.SaveChangesAsync(TestContext.Current.CancellationToken));
-        }
-
-        Assert.Equal(["Name"], Assert.Single(refused.Failures).Fields);
-        Assert.Equal(0, await RowsAsync());
-    }
-
-    [Fact]
-    public async Task The_check_and_the_save_share_one_transaction_that_is_closed_either_way()
-    {
-        await using var context = await OpenAsync();
-
-        using (Tenant.Use(Acme))
-        {
-            context.Add(Lane.Between("Budapest", "Vienna"));
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-            var afterASave = context.Database.CurrentTransaction;
-            context.Add(Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna"));
-            await Assert.ThrowsAsync<RaskValidationException>(
-                () => context.SaveChangesAsync(TestContext.Current.CancellationToken));
-
-            Assert.Null(afterASave);
-            Assert.Null(context.Database.CurrentTransaction);
         }
 
         Assert.Equal(1, await RowsAsync());

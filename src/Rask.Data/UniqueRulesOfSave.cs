@@ -11,9 +11,8 @@ namespace Rask.Data;
 ///     touches.
 /// </summary>
 /// <remarks>
-///     What the save over a schema Rask does not own asks before it writes (<see cref="DeclaredRuleCheckInterceptor" />),
-///     and what a dry run asks of a save it never makes (<see cref="DryRun" />), so a form says "already taken" as the
-///     field is left. A rule is touched by a new row, and by a changed row whose change is to a column the rule names —
+///     What a dry run asks of a save it never makes (<see cref="DryRun" />), so a form says "already taken" as the field
+///     is left. A save never asks it: the database's index decides, and its violation is translated after the fact. A rule is touched by a new row, and by a changed row whose change is to a column the rule names —
 ///     or to any column, for a rule filtered with <c>Where(…)</c>, whose rows a change can move in or out of.
 /// </remarks>
 internal static class UniqueRulesOfSave

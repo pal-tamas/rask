@@ -198,33 +198,6 @@ public sealed class ValueObjectColumnTests : IDisposable
     }
 
     [Fact]
-    public async Task The_declared_rule_is_asked_as_a_query_over_the_value_objects_column_when_the_index_is_gone()
-    {
-        var services = new ServiceCollection();
-        services.AddRaskCqrs();
-        services.AddRaskData<DomainContext>();
-        services.AddDeclaredRuleChecks();
-        services.AddDbContextFactory<DomainContext>((sp, o) => o
-            .UseSqlite(_sqlite.ConnectionString)
-            .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
-        services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));
-        await using var app = services.BuildServiceProvider(validateScopes: true);
-        using var db = Db.Use(app);
-        await using var context = await app.GetRequiredService<IDbContextFactory<DomainContext>>()
-            .CreateDbContextAsync(TestContext.Current.CancellationToken);
-        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-        await context.Database.ExecuteSqlAsync(
-            $"DROP INDEX \"uq_Contacts_name_tenant_id\"", TestContext.Current.CancellationToken);
-        await SaveAsync(Acme, Contact.Named("Ada"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Acme, Contact.Named("Ada")));
-        await SaveAsync(Globex, Contact.Named("Ada"));
-
-        Assert.Equal(["Name"], Assert.Single(refused.Failures).Fields);
-        Assert.Null(refused.InnerException);
-    }
-
-    [Fact]
     public async Task The_read_face_filters_and_sorts_by_the_value_object_and_the_value_it_holds()
     {
         await using var database = await StartDatabaseAsync();

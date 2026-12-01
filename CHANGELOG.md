@@ -20,6 +20,12 @@ them until tagged releases begin.
   generated form's field checks and `DryRunDelete` all name the row the same way; the field the failure lands under is
   unchanged. The read face generates the typed overloads (`IsUnique(Func<DriverRead, string>)`, `ReferencingRows<Fueling>
   .First`, `WhenMissing(Func<CompanyId, string>)`); the string overloads stay. NoOverlap rules keep their constant message.
+- **BREAKING: a save no longer asks a unique rule as a query first** (Rask.Data). A host wired with
+  `AddRaskData<TContext>(o => …)` used to seek every `IsUnique("…")` rule a save touched — one query per saved row,
+  inside the transaction, for a refusal the index makes anyway. The database's index now decides on every host and its
+  violation is translated as before; a batch of 1000 rows sends exactly the commands it sends with plain `IsUnique()`.
+  A form's dry run and field checks still ask the rule as a query. **Migration:** on a database Rask did not create, make
+  sure the unique index the model declares exists. `NoOverlap(…)` rules are still asked before the save there.
 - **An aggregate's rules can ask what the save writes: `IsNew` and `IsChanged(…)`, and a row held by another
   aggregate's state is plain domain code (`HeldBy`).** Inside `Validate()` / `ValidateDelete()`, `IsNew` says the save
   inserts it, `IsChanged()` that it changes anything, `IsChanged(() => Quantity)` that it changes one of those members,

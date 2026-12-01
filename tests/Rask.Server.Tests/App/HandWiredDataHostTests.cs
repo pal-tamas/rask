@@ -394,7 +394,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     }
 
     [Fact]
-    public async Task A_declared_unique_rule_refuses_a_duplicate_even_when_the_table_has_no_such_index()
+    public async Task A_save_asks_no_unique_rule_first_so_a_table_with_no_such_index_takes_the_duplicate()
     {
         using var host = await StartAsync();
         await using (var legacy = await host.Services.GetRequiredService<IDbContextFactory<LegacyTerminalContext>>()
@@ -406,11 +406,9 @@ public sealed partial class HandWiredDataHostTests : IDisposable
         }
 
         var sameTenant = await GetAsync(host, "/api/terminals/add?name=Budapest", tenant: 7);
-        var otherTenant = await GetAsync(host, "/api/terminals/add?name=Budapest", tenant: 8);
 
-        // No inner exception: the database had nothing to refuse it with. The check did.
-        Assert.Equal($"refused|{Terminal.NameTaken}|Name|True", sameTenant);
-        Assert.Equal("saved", otherTenant);
+        // The database decides, and this one has no index to refuse with: a save never seeks the rule first.
+        Assert.Equal("saved", sameTenant);
     }
 
     [Fact]
