@@ -1,93 +1,79 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.DevTools.E2E.Tests.Apps;
 using Rask.DevTools.E2E.Tests.Infrastructure;
-using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
 
 namespace Rask.DevTools.E2E.Tests;
 
 /// <summary>
-///     The Tree tab against a real Server page: the page's components with their props, the box a row draws on the page,
-///     a pick that goes the other way, and the detail pane with a secret and context.
+///     The Tree tab against a real Server page: the box a row draws on the page, a pick that goes the other way without
+///     the click reaching the app, and the detail pane filled from the live probe.
 /// </summary>
+/// <remarks>
+///     What the pane draws from a snapshot — a secret prop withheld as <c>••••</c>, the context a component reads and
+///     provides, following a read to its provider — is proven in-process by <c>Rask.DevTools.Tests</c>
+///     (<c>DevToolsTreeTabDetailsTests</c>, <c>DevToolsContextCaptureTests</c>); this journey proves the live page
+///     reaches the pane.
+/// </remarks>
 [Collection(DevToolsHostCollection.Name)]
 public sealed class ServerTreeJourneyTests(PlaywrightFixture playwright)
 {
     [Fact]
-    public async Task Pointing_at_a_row_boxes_exactly_what_that_component_rendered()
+    public async Task A_tree_row_boxes_what_its_component_rendered_a_pick_selects_without_reaching_the_app_and_the_pane_shows_its_props()
     {
         await using var host = await DevToolsServerHost.StartAsync<BoardApp>();
-        await using var context = await playwright.Browser.NewContextAsync();
-        var devTools = await OpenTreeAsync(context, host);
+        await using var journey = await Journey.StartAsync(playwright.Browser, "devtools", nameof(ServerTreeJourneyTests));
+        DevToolsPage devTools = null!;
 
-        await Row(devTools, "Tag the release").HoverAsync();
+        await journey.StepAsync("the panel opens on the Tree tab", async () =>
+        {
+            devTools = await DevToolsPage.OpenAsync(journey.Page, host.BaseUrl + "/");
+            await devTools.OpenPanelAsync();
+            await devTools.ShowTabAsync("Tree");
+            await DevToolsPage.Step("the tree", () => Expect(devTools.Panel.GetByRole(AriaRole.Tree)).ToBeVisibleAsync(DevToolsPage.Visible));
+        });
 
-        var label = devTools.Page.Locator("rask-devtools .hl-label");
-        await Expect(label).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^BoardRow"), DevToolsPage.Text);
-        await BoxSettlesOnAsync(devTools, "Tag the release");
-        var box = await devTools.Page.Locator("rask-devtools .hl").BoundingBoxAsync();
-        var row = await devTools.Page.Locator("#board li", new() { HasText = "Tag the release" }).BoundingBoxAsync();
-        Assert.NotNull(box);
-        Assert.NotNull(row);
-        Assert.InRange(box!.X, row!.X - 1, row.X + 1);
-        Assert.InRange(box.Y, row.Y - 1, row.Y + 1);
-        Assert.InRange(box.Width, row.Width - 2, row.Width + 2);
-        Assert.InRange(box.Height, row.Height - 2, row.Height + 2);
-    }
+        await journey.StepAsync("pointing at a row boxes exactly what that component rendered", async () =>
+        {
+            await Row(devTools, "Tag the release").HoverAsync();
 
-    [Fact]
-    public async Task A_pick_selects_the_nearest_component_in_the_tree_and_the_click_never_reaches_the_app()
-    {
-        await using var host = await DevToolsServerHost.StartAsync<BoardApp>();
-        await using var context = await playwright.Browser.NewContextAsync();
-        var devTools = await OpenTreeAsync(context, host);
+            await Expect(devTools.Page.Locator("rask-devtools .hl-label")).ToHaveTextAsync(new Regex("^BoardRow"), DevToolsPage.Text);
+            await BoxSettlesOnAsync(devTools, "Tag the release");
+            var box = await devTools.Page.Locator("rask-devtools .hl").BoundingBoxAsync();
+            var row = await devTools.Page.Locator("#board li", new() { HasText = "Tag the release" }).BoundingBoxAsync();
+            Assert.NotNull(box);
+            Assert.NotNull(row);
+            Assert.InRange(box!.X, row!.X - 1, row.X + 1);
+            Assert.InRange(box.Y, row.Y - 1, row.Y + 1);
+            Assert.InRange(box.Width, row.Width - 2, row.Width + 2);
+            Assert.InRange(box.Height, row.Height - 2, row.Height + 2);
+        });
 
-        var button = await devTools.Page.Locator("#add-task").BoundingBoxAsync();
-        Assert.NotNull(button);
-        await devTools.Panel.GetByRole(AriaRole.Button, new() { Name = "Pick" }).ClickAsync();
-        await DevToolsPage.Step("panel.Locator('[aria-pressed='true']', new() { HasText = 'Pick' })", () => Expect(devTools.Panel.Locator("[aria-pressed=\"true\"]", new() { HasText = "Pick" })).ToBeVisibleAsync(DevToolsPage.Visible));
+        await journey.StepAsync("a pick selects the nearest component in the tree and the click never reaches the app", async () =>
+        {
+            var button = await devTools.Page.Locator("#add-task").BoundingBoxAsync();
+            Assert.NotNull(button);
+            await devTools.Panel.GetByRole(AriaRole.Button, new() { Name = "Pick" }).ClickAsync();
+            await DevToolsPage.Step("Pick, pressed", () => Expect(devTools.Panel.Locator("[aria-pressed=\"true\"]", new() { HasText = "Pick" })).ToBeVisibleAsync(DevToolsPage.Visible));
 
-        // By the pointer, not the element: while picking, a glass over the page takes every pointer event, which is what
-        // keeps the click from the app. The button is the board's own markup, so the board is what the pick selects.
-        var (x, y) = (button!.X + (button.Width / 2), button.Y + (button.Height / 2));
-        await devTools.Page.Mouse.MoveAsync(x, y, new() { Steps = 4 });
-        await Expect(devTools.Page.Locator("rask-devtools .hl-label"))
-            .ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^Board\\b"), DevToolsPage.Text);
-        await devTools.Page.Mouse.ClickAsync(x, y);
+            // By the pointer, not the element: while picking, a glass over the page takes every pointer event, which is
+            // what keeps the click from the app. The button is the board's own markup, so the board is what is picked.
+            var (x, y) = (button!.X + (button.Width / 2), button.Y + (button.Height / 2));
+            await devTools.Page.Mouse.MoveAsync(x, y, new() { Steps = 4 });
+            await Expect(devTools.Page.Locator("rask-devtools .hl-label")).ToHaveTextAsync(new Regex("^Board\\b"), DevToolsPage.Text);
+            await devTools.Page.Mouse.ClickAsync(x, y);
 
-        await Expect(Details(devTools).Locator(".font-semibold").First).ToHaveTextAsync("Board", DevToolsPage.Text);
-        await Expect(devTools.Page.Locator("#board li")).ToHaveCountAsync(2);
-        await DevToolsPage.Step("panel.Locator('[aria-pressed='false']', new() { HasText = 'Pick' })", () => Expect(devTools.Panel.Locator("[aria-pressed=\"false\"]", new() { HasText = "Pick" })).ToBeVisibleAsync(DevToolsPage.Visible));
-    }
+            await Expect(Details(devTools).Locator(".font-semibold").First).ToHaveTextAsync("Board", DevToolsPage.Text);
+            await Expect(devTools.Page.Locator("#board li")).ToHaveCountAsync(2);
+            await DevToolsPage.Step("Pick, released", () => Expect(devTools.Panel.Locator("[aria-pressed=\"false\"]", new() { HasText = "Pick" })).ToBeVisibleAsync(DevToolsPage.Visible));
+        });
 
-    [Fact]
-    public async Task The_detail_pane_shows_a_components_props_with_a_secret_withheld_and_the_context_it_reads()
-    {
-        await using var host = await DevToolsServerHost.StartAsync<BoardApp>();
-        await using var context = await playwright.Browser.NewContextAsync();
-        var devTools = await OpenTreeAsync(context, host);
-
-        await Row(devTools, "DeployCard").ClickAsync();
-        await Expect(Details(devTools)).ToContainTextAsync("staging", DevToolsPage.Contains);
-        await Expect(Details(devTools)).ToContainTextAsync("••••", DevToolsPage.Contains);
-        Assert.DoesNotContain("sk_live", await devTools.Panel.Locator("body").InnerTextAsync(), StringComparison.Ordinal);
-
-        // Context is recorded from the first render a panel watches: one click, then the row's reads name the board.
-        await devTools.Page.ClickAsync("#add-task");
-        await Row(devTools, "Tag the release").ClickAsync();
-        var reads = devTools.Panel.Locator("[data-rask-devtools-reads]");
-        await Expect(reads).ToContainTextAsync("Release", DevToolsPage.Contains);
-        await reads.GetByRole(AriaRole.Button, new() { Name = "Board" }).ClickAsync();
-        await DevToolsPage.Step("panel.Locator('[data-rask-devtools-provides]')", () => Expect(devTools.Panel.Locator("[data-rask-devtools-provides]")).ToContainTextAsync("Ship 1.4", DevToolsPage.Contains));
-    }
-
-    private static async Task<DevToolsPage> OpenTreeAsync(IBrowserContext context, DevToolsServerHost host)
-    {
-        var devTools = await DevToolsPage.OpenAsync(context, host.BaseUrl + "/");
-        await devTools.OpenPanelAsync();
-        await devTools.ShowTabAsync("Tree");
-        await DevToolsPage.Step("panel.GetByRole(AriaRole.Tree)", () => Expect(devTools.Panel.GetByRole(AriaRole.Tree)).ToBeVisibleAsync(DevToolsPage.Visible));
-        return devTools;
+        await journey.StepAsync("a selected row's props reach the detail pane from the live page", async () =>
+        {
+            await Row(devTools, "DeployCard").ClickAsync();
+            await Expect(Details(devTools)).ToContainTextAsync("staging", DevToolsPage.Contains);
+        });
     }
 
     // Waits until the box starts where the board's row with this text does. The label cannot say so: both rows are a
