@@ -514,6 +514,25 @@ True of the scripts wherever they run — a CI job or your terminal.
   the way an IDE does, then rewrites `Type.Old` in the templates, docs and agent guides.
   `.claude/skills/rename-public-member` is the playbook.
 
+### Browser journeys
+
+Every browser E2E suite is written as a few **journeys**, not one test per check. A journey is one user flow
+through an area — sign in, create, edit, save, move between the key pages, watch a live update — as one test
+class with one `[Fact]`: its own host (an `IClassFixture`, so its own port and server state), its own browser
+context (its own cookies, storage and IndexedDB database) and named steps that stop at the first one that fails
+(`tests/Shared.Playwright/Journey.cs`). The classes are xUnit collections of their own, so the journeys run side by
+side; only a journey that shares something process-wide (the devtools' probe) sits in a collection that runs alone.
+
+A journey records a Playwright trace throughout and keeps it **only when a step fails**, with a screenshot, the
+page's HTML and its console, under `TestResults/E2E/<suite>/<journey>/`; a red browser gate uploads that folder as
+an `e2e-…` artifact of its run. Its failure names the step: `NotesJourneyTests failed at step 4, "a prefix of the last
+word matches in the body"`.
+
+What goes in a journey is what only a browser can prove: the wiring between halves, navigation, live updates,
+real form round trips, layout and focus. What a unit or integration test already proves — a rendered attribute,
+a validation message's wording, a codec's bytes — is not repeated in a journey. `ci.yml` stops the run at the
+first red gate; `full.yml` runs every journey of every suite to the end.
+
 ### The gates, one by one
 
 - **Browser E2E — `scripts/run-e2e-local.sh`** (push set). The Playwright journeys in

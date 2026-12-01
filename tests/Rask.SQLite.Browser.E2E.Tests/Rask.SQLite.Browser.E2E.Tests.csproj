@@ -30,6 +30,7 @@
   <ItemGroup>
     <!-- One browser install and launch story, and one static host for a published WASM bundle, for every browser suite. -->
     <Compile Include="..\Shared.Playwright\PlaywrightFixture.cs" Link="PlaywrightFixture.cs"/>
+    <Compile Include="..\Shared.Playwright\Journey.cs" Link="Journey.cs"/>
     <Using Include="Rask.Tests.Playwright"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\StaticWwwrootHostFixture.cs" Link="Infrastructure\StaticWwwrootHostFixture.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\Repository.cs" Link="Infrastructure\Repository.cs"/>
