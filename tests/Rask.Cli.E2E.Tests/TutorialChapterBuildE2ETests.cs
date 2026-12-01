@@ -154,7 +154,7 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, orders, "OrderEvents.cs", Pick(ch7, "record OrderPlaced", "7"));
             Write(fs, orders, "Order.cs", Pick(ch7, "class Order : Aggregate<OrderId", "7"));
             Write(fs, products, "Product.Sales.cs", Pick(ch7, "Task On(OrderPlaced e)", "7"));
-            Write(fs, orders, "OrderPlacedHandler.cs", Pick(ch7, "IDurableHandler<OrderPlaced>", "7"));
+            Write(fs, orders, "OrderPlacedHandler.cs", Pick(ch7, "class OrderPlacedHandler", "7"));
             Write(fs, tests, "FakeBatteries.cs", Pick(ch7, "class FakeBatteries", "7"));
             Write(fs, orderTests, "OrderPlacedTests.cs", Pick(ch7, "class OrderPlacedTests", "7"));
 
@@ -164,7 +164,7 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, orders, "NotifyMe.cs", Pick(ch9, "class NotifyMe", "9"));
             Write(fs, orders, "Order.cs", Pick(ch9, "class Order : Aggregate<OrderId", "9"));
             Write(fs, orders, "OrderEvents.cs", Pick(ch9, "record OrderShipped", "9"));
-            Write(fs, orders, "OrderShippedHandler.cs", Pick(ch9, "IDurableHandler<OrderShipped>", "9"));
+            Write(fs, orders, "OrderShippedHandler.cs", Pick(ch9, "class OrderShippedHandler", "9"));
             Write(fs, orderTests, "OrderShippedTests.cs", Pick(ch9, "class OrderShippedTests", "9"));
 
             await Build(testsCsproj, "chapter 9");
