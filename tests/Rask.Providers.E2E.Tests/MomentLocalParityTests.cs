@@ -60,7 +60,7 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
 
         Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), stored);
         Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), filed);
-        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.At.Utc);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.At!.Utc);
         Assert.Equal(read.At.Utc, read.FiledAt!.Utc);
     }
 
@@ -76,7 +76,7 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
         var read = await db.Readings.SingleAsync(r => r.Code == "second-0230", Ct);
 
         Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), stored);
-        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), read.At.Utc);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), read.At!.Utc);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
 
         Assert.Equal(["first-0230", "second-0230"], after);
         Assert.Equal(["first-0230", "second-0230"], filedAfter);
-        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), earliest.Utc);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), earliest!.Utc);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
         await Seed();
         await using var db = Open();
 
-        var days = await db.Readings.GroupBy(r => r.At.Day).Select(g => new { Day = g.Key, Count = g.Count() })
+        var days = await db.Readings.GroupBy(r => r.At!.Day).Select(g => new { Day = g.Key, Count = g.Count() })
             .OrderBy(g => g.Day).ToListAsync(Ct);
         var filedOnTheDay = await db.Readings.CountAsync(r => r.FiledAt!.Day == new DateOnly(2026, 10, 25), Ct);
 
