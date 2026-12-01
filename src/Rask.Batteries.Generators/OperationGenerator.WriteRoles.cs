@@ -149,7 +149,9 @@ public sealed partial class OperationGenerator
         foreach (var said in roles.Named)
         {
             var name = said.Key;
-            if (string.Equals(name, CreateName, StringComparison.Ordinal) ||
+            // Roles that are no constant leave the write with no entry, and RASK172 says so.
+            if (!said.Value.Constant ||
+                string.Equals(name, CreateName, StringComparison.Ordinal) ||
                 string.Equals(name, UpdateName, StringComparison.Ordinal) ||
                 (string.Equals(name, DeleteName, StringComparison.Ordinal) && AggregateShape.IsDeletable(symbol)) ||
                 operations.Exists(o => string.Equals(o.Name, name, StringComparison.Ordinal)) ||
