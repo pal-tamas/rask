@@ -56,6 +56,42 @@ public sealed partial class DeployCommandTests
         Assert.True(followed >= 0 && followed < exited && exited < probed, "the health check never runs while the migration does");
     }
 
+    /// <summary>
+    /// TA, 2026-12-01: the exclusive rewrite of a production table took ~268 s. The app ran it inside its own start, the
+    /// deploy's health wait (one minute, from the container's start) ran out first, and the container was removed in the
+    /// middle of its migration. Now the migration is its own step, as long as it takes, and the minute is the app's start alone.
+    /// </summary>
+    [Fact]
+    public async Task An_exclusive_migration_longer_than_the_health_window_completes_and_the_app_is_gated_after_it()
+    {
+        var fs = new FakeFileSystem();
+        var clock = new SteppedClock();
+        var runner = new FakeProcessRunner
+        {
+            CaptureHandler = Migrating(Captures("ta-blue\tta\tppta.hu\tblue\n"), _ => "20261130132842_RaskMomentsInUtc exclusive\n", migrateExit: 0, container: "ta-migrate"),
+            // Following the step's output lasts as long as the migration: 268 seconds on the deploy's clock.
+            DuringRunAsync = _ => clock.Pause(TimeSpan.FromSeconds(268), CancellationToken.None),
+        };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+        command.Clock = clock;
+        command.ReadinessTimeout = TimeSpan.FromSeconds(60);
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "ppta.hu", "--app", "ta"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.True(clock.Elapsed > command.ReadinessTimeout, "the migration outlasted the health window");
+        var all = runner.Invocations.ToList();
+        var exited = all.FindIndex(static i => i.Arguments.Contains("{{.State.ExitCode}}") && i.Arguments.Contains("ta-migrate"));
+        var started = all.FindIndex(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("ta-green"));
+        var probed = all.FindIndex(static i => i.Arguments.Contains(Curl));
+        Assert.True(exited >= 0 && exited < started && started < probed, "migrated, then started, then health-checked");
+        Assert.DoesNotContain(all.Skip(started), static i => i.Arguments is [.., "rm", "-f", "ta-green"]);
+        Assert.DoesNotContain(all, static i => i.Arguments is [.., "stop", _, _, "ta-migrate"]);
+        Assert.Contains("Migrated ta: 20261130132842_RaskMomentsInUtc.", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("Deployed.", console.OutText, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_migration_that_fails_before_it_commits_starts_the_old_version_again_and_saves_the_step_s_log()
     {
