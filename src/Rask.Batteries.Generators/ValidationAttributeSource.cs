@@ -39,23 +39,46 @@ internal static class ValidationAttributeSource
     /// </summary>
     public static string NameOf(ISymbol member)
     {
-        var attributes = member.GetAttributes();
         var fallback = SymbolDisplay.FormatLiteral(member.Name, quote: true);
-
-        if (attributes.FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() is DisplayAttribute) is not { } display)
+        return DisplayNameOf(member) switch
         {
-            return fallback;
+            null => fallback,
+            var named when named.EndsWith(".GetName()", StringComparison.Ordinal) => named + " ?? " + fallback,
+            var named => named,
+        };
+    }
+
+    /// <summary>The <c>[Display]</c> on <paramref name="member" />, or null for none.</summary>
+    public static AttributeData? DisplayOf(ISymbol? member) =>
+        member?.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() is DisplayAttribute);
+
+    /// <summary>
+    ///     The C# of the name <paramref name="member" />'s <c>[Display]</c> gives it — a literal, or the attribute's
+    ///     <c>GetName()</c> at run time where it names a <c>ResourceType</c> (a string or null) — or null for no name.
+    /// </summary>
+    public static string? DisplayNameOf(ISymbol? member)
+    {
+        if (DisplayOf(member) is not { } display)
+        {
+            return null;
         }
 
         if (display.NamedArguments.Any(static n => n.Key is "ResourceType" && !n.Value.IsNull))
         {
-            return "(" + Construction(display) + ").GetName() ?? " + fallback;
+            return "(" + Construction(display) + ").GetName()";
         }
 
         return display.NamedArguments.FirstOrDefault(static n => n.Key is "Name").Value is { Value: string { Length: > 0 } } name
             ? name.ToCSharpString()
-            : fallback;
+            : null;
     }
+
+    /// <summary>The attribute as C# that declares it again: <c>[global::…DisplayAttribute(Name = "Jármű")]</c>.</summary>
+    public static string Written(AttributeData attribute) =>
+        "[" + attribute.AttributeClass!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "("
+        + string.Join(", ", attribute.ConstructorArguments.Select(Argument)
+            .Concat(attribute.NamedArguments.Select(static n => n.Key + " = " + Argument(n.Value))))
+        + ")]";
 
     /// <summary>
     ///     One argument as C#. <c>TypedConstant.ToCSharpString</c> renders an array as a bare <c>{ a, b }</c>, which is not

@@ -561,3 +561,6 @@ Rask.Cqrs.RaskValidationException.RaskValidationException(string! message, Syste
 Rask.Uuid
 static Rask.Uuid.Create() -> System.Guid
 static Rask.Uuid.Create(System.TimeProvider! time) -> System.Guid
+Rask.StoredTimes
+Rask.StoredTimes.Local = 1 -> Rask.StoredTimes
+Rask.StoredTimes.Utc = 0 -> Rask.StoredTimes

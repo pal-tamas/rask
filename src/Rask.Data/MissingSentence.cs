@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -10,14 +9,15 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What a reference to no row says when nobody wrote a sentence for it: "No such vehicle." — "Nincs ilyen jármű." in
-///     Hungarian — named after the aggregate it points at.
+///     Hungarian — named as the member that holds the reference is named.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The name is the aggregate's <c>[DisplayName("…")]</c>, else the reference's own <c>[Display(Name = "…")]</c> (the
-///         label the reader picked the row under), else the aggregate's type name in words (<c>VehicleCategory</c> →
-///         "vehicle category"). It is written into the running sentence with its first letter lowered, unless it opens
-///         with an abbreviation (<c>VIN</c>).
+///         The name is the referencing member's <c>[Display(Name = "…")]</c> — the <c>BelongsTo&lt;Vehicle&gt;</c>, the
+///         typed-id key, the entry's parameter: the label the reader picked the row under, so the form and the sentence
+///         say one word — else the aggregate's type name in words (<c>VehicleCategory</c> → "vehicle category"). The
+///         aggregate itself names nothing: one aggregate is referenced under many names. It is written into the running
+///         sentence with its first letter lowered, unless it opens with an abbreviation (<c>VIN</c>).
 ///     </para>
 ///     <para>
 ///         The sentence is the strings catalog's <c>ValidationNoSuch</c>, which the host puts here (Rask.Data's server
@@ -38,19 +38,15 @@ internal static class MissingSentence
     internal static string Of(IReadOnlyForeignKey key) =>
         Say(NameOf(key.PrincipalEntityType.ClrType, MemberOf(key)));
 
-    /// <summary>What an id of <paramref name="aggregate" /> handed to an operation says when its row is not there.</summary>
-    internal static string Of(Type aggregate) => Say(NameOf(aggregate, member: null));
+    /// <summary>
+    ///     What an id of <paramref name="aggregate" /> handed to an operation says when its row is not there, called
+    ///     <paramref name="name" /> — the parameter's <c>[Display]</c> name — where it has one.
+    /// </summary>
+    internal static string Of(Type aggregate, string? name) => Say(Lowered(name is { Length: > 0 } ? name : Words(aggregate.Name)));
 
     /// <summary>The name a sentence calls a row of <paramref name="aggregate" /> by, as it reads mid-sentence.</summary>
-    internal static string NameOf(Type aggregate, MemberInfo? member)
-    {
-        if (aggregate.GetCustomAttribute<DisplayNameAttribute>(inherit: false)?.DisplayName is { Length: > 0 } named)
-        {
-            return Lowered(named);
-        }
-
-        return Lowered(member?.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : Words(aggregate.Name));
-    }
+    internal static string NameOf(Type aggregate, MemberInfo? member) =>
+        Lowered(member?.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : Words(aggregate.Name));
 
     // The member a reading of one column stands for: the BelongsTo<T> property, or the hand-written id itself. Public, as
     // an entity's members are; one the trimmer took leaves the name to the aggregate's.
