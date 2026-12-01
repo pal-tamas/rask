@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Data;
 
@@ -27,14 +28,18 @@ namespace Rask.Data;
 ///     <para>
 ///         Collected in <c>SavingChanges</c> (a deleted entity is detached once the save completes) and applied in
 ///         <c>SavedChanges</c>, or at the commit of a transaction the save found open, as <see cref="DataChangesInterceptor" />
-///         reports; a rollback drops it. A save of its own inside a transaction that then rolls back is taken back
+///         reports — whichever context commits it: a generated entry saves on a context that joined its
+///         <c>Db.Transaction</c>, and the context that began it commits — so the values are taken at the save; a rollback
+///         drops them. A save of its own inside a transaction that then rolls back is taken back
 ///         (<see cref="FixtureContextRollback" />), and one the database refused lets go of what it tracked.
 ///     </para>
 /// </remarks>
 internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransactionInterceptor
 {
     private readonly ConditionalWeakTable<DbContext, List<Written>> _collected = new();
-    private readonly ConditionalWeakTable<DbContext, List<Written>> _deferred = new();
+    // Keyed by the transaction, not the context that saved: a context that joined a Db.Transaction (a generated entry's
+    // save) never commits — the context that began it does — and it is disposed before then.
+    private readonly ConditionalWeakTable<DbTransaction, List<SavedRow>> _deferred = new();
     private readonly FixtureContextRollback _rollback = new();
 
     // The fixture's own context; null while it is not made yet.
@@ -134,14 +139,19 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
         }
 
         _collected.Remove(context);
-        if (context.Database.CurrentTransaction is not null)
+
+        // Taken now, while the saving context is alive: it may be gone by the time its transaction commits.
+        List<SavedRow> saved = [.. written.Select(static row => row.Key is { } deleted
+            ? new SavedRow(deleted, null)
+            : new SavedRow(RowKey.Of(row.Entry), row.Entry.CurrentValues.Clone()))];
+        if (context.Database.CurrentTransaction is { } transaction)
         {
-            // Not durable until the caller's transaction commits.
-            _deferred.GetOrCreateValue(context).AddRange(written);
+            // Not durable until the transaction commits — on whichever context began it.
+            _deferred.GetOrCreateValue(transaction.GetDbTransaction()).AddRange(saved);
             return;
         }
 
-        Apply(written);
+        Apply(saved);
     }
 
     private void Committed(DbTransaction transaction, DbContext? context)
@@ -151,21 +161,21 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
             _rollback.Committed(transaction);
         }
 
-        if (context is not null && _deferred.TryGetValue(context, out var written))
+        if (_deferred.TryGetValue(transaction, out var saved))
         {
-            _deferred.Remove(context);
-            Apply(written);
+            _deferred.Remove(transaction);
+            Apply(saved);
         }
     }
 
     private void RolledBack(DbTransaction transaction, DbContext? context)
     {
+        _deferred.Remove(transaction);
         if (context is null)
         {
             return;
         }
 
-        _deferred.Remove(context);
         if (ReferenceEquals(context, Owner))
         {
             _rollback.RolledBack(transaction, context);
@@ -188,7 +198,7 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
         }
     }
 
-    private void Apply(List<Written> written)
+    private void Apply(List<SavedRow> written)
     {
         if (Owner is not { } owner || written.Count == 0)
         {
@@ -203,14 +213,14 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
 
         foreach (var row in written)
         {
-            if (tracked.TryGetValue(row.Key ?? RowKey.Of(row.Entry), out var mine))
+            if (tracked.TryGetValue(row.Key, out var mine))
             {
                 Refresh(mine, row);
             }
         }
     }
 
-    private static void Refresh(EntityEntry mine, Written row)
+    private static void Refresh(EntityEntry mine, SavedRow row)
     {
         // A change the test made that EF Core has not noticed yet is still the test's.
         mine.DetectChanges();
@@ -219,13 +229,12 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
             return;
         }
 
-        if (row.Key is not null)
+        if (row.Values is not { } saved)
         {
             mine.State = EntityState.Detached;
             return;
         }
 
-        var saved = row.Entry.CurrentValues;
         try
         {
             mine.OriginalValues.SetValues(saved);
@@ -264,6 +273,9 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
 
     // A row another context wrote; its key taken at once when it is deleted, since the entry is let go by the save.
     private sealed record Written(EntityEntry Entry, RowKey? Key);
+
+    // A row another context saved: its key and the values it now has, or no values for a row it deleted.
+    private sealed record SavedRow(RowKey Key, PropertyValues? Values);
 
     private sealed class RowKey : IEquatable<RowKey>
     {

@@ -1210,6 +1210,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`TestDatabase.Context` reads what a generated operation entry saved.** `Order.Update(id, o => …)` refreshed the rows
+  the fixture's context tracks, but a generated entry (`Order.Update(id, version, …)`, `Order.Create(…)`, any written
+  step's entry) saves on a context that joined its `Db.Transaction`, and the commit is reported on the context that
+  began it — so what it wrote waited for a commit that never reached it, and the next query through `database.Context`
+  answered with the row as seeded. The rows are now taken at the save and applied when that transaction commits,
+  whichever context commits it.
 - **On a `Form.For` field the value object's rule runs first again, then the field's `.Validate(…)`.** Since the form
   model went, a value object's rule was asked only by the entry's dry run, so a `.Validate(…)` written on the field ran
   BEFORE it — a lookup asked about a name too short to be one, and its message hid the value object's. Each generated
