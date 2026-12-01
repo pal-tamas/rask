@@ -1119,6 +1119,8 @@ them until tagged releases begin.
 - **`Ui.Editor`'s engine takes `prosemirror-view` 1.44.0** (was 1.43.0; Tiptap stays 3.35.0, `prosemirror-model` still
   held at 1.25.1). `ui-editor.js` grows by 857 bytes (451,899 -> 452,756), which the tiptap follower leaves to the
   owner; approved, landed by hand (#1263).
+- **`Ui.Editor`'s engine takes Tiptap 3.35.1** (every `@tiptap/*` package, was 3.35.0). `ui-editor.js` grows by 292
+  bytes (452,756 -> 453,048); the follower's own regeneration, landed by hand on the owner's word (#1263).
 - **`Rask.Postgres` ships stable, at the version of every other package, on Npgsql's stable EF Core 11 provider.**
   `Npgsql.EntityFrameworkCore.PostgreSQL` moves from 11.0.0-rc.3 to 11.0.0, which asks for EF Core [11.0.0, 12.0.0),
   the line the rest of Rask is on. The November hold is lifted: no `x.y.z-rc.1` suffix on a stable tag, no NU1608 for a
