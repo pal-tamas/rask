@@ -11,13 +11,13 @@ the `docs/`, and the tests for depth. Keep this file small; put how-to detail in
 `.claude/skills/` holds the committed playbooks; apply the matching one without being asked.
 - **flux-component** — a `Rask.Ui` component, EXACTLY as Flux UI draws and behaves it: measure fluxui.dev's live docs
   (`scripts/flux/`), write it from the measurements, prove it with `flux parity` (`dotnet run --project scripts/flux/Flux -- parity`). Never read `livewire/flux` (proprietary).
-- **rask-ship** — definition of done before any commit: format the files you changed → build + test the
-  project you touched → CHANGELOG → review → land on main; CI runs the full gates after the push.
+- **rask-ship** — definition of done before any commit: write the code + its tests → CHANGELOG → review →
+  push to `ci/<topic>` → land on main when that run is green. The Mac only edits: no local build/test/format.
 - **add-html-tag** · **add-diagnostic** · **add-codefix** — elements from MDN (refresh + hand partial) / RASK0xx+docs+test / IDE quick-fix+test.
 - **run-benchmarks** — before/after `Allocated` delta for render-hotpath changes (required evidence).
 - **rask-review** — security / performance / memory / .NET-C# review lens (wraps /code-review, /security-review).
 - **rask-seo** — search + AI-assistant discoverability of rask.sh and the packages (page/guide copy, JSON-LD, sitemap, llms.txt); on EVERY site/docs/package-metadata change.
-- **land-on-main** — Conventional-Commit, merge `origin/main`, `git push origin HEAD:main`, CI reports after. **Never open a PR** for own work.
+- **land-on-main** — Conventional-Commit, merge `origin/main`, push `HEAD:ci/<topic>`, wait for its green `ci` run, then `git push origin HEAD:main`. **Never open a PR** for own work.
 - **cut-release** — CHANGELOG promote + `vX.Y.Z` tag. **check-dependency-updates** — NuGet + the pins outside CPM.
 - **upstream-follower** — anything generated from or pinned to an upstream release is a follower in `scripts/upstream/followers.json`
   (daily → gated → auto-landed, one issue per source); never a hand-run script or a build side effect.
@@ -31,20 +31,19 @@ independent sub-tasks fan out to subagents (a worktree each: two builds in one t
 build or gate runs in the background while the next step is prepared; a new script, gate or test runs
 concurrently on all cores under ONE shared `-m` budget, and anything serial states its reason at the site
 (a shared `obj/`, a port, a global sink); E2E for every `src/Rask.Site` change.
-**THE GATES RUN IN CI, NOT ON THIS MACHINE — never wait on one.** The hooks take seconds (commit-msg,
-front doors, attribution) and nothing blocks a commit or a push. AFTER the push to `main`, `ci.yml`
+**NEVER BUILD OR TEST LOCALLY — push to `ci/<topic>`, land when green** (owner, 2026-12-01: the Mac only
+edits; no `dotnet build/test/format`, no gate script). The hooks take seconds (commit-msg,
+front doors, attribution). A push to `ci/<topic>` or `main` runs `ci.yml`, which FAILS FAST — the first red
+job cancels the whole run (a cancelled run is not green); `full.yml` does not, it reports everything. `ci.yml`
 runs the gates the change can REACH, each its own job (`scripts/lib/affected_gates.py` decides, and runs
 everything for whatever it cannot narrow); `full.yml` runs the whole set — build, unit, format, every
 browser E2E, CLI build, templates — once a day, and `nightly.yml`/`pages.yml`
-publish only from main's VERDICT run of `ci` (a push, or a landing workflow's `main verdict` dispatch) — `pages` once it passed, `nightly` once its `build` job and `unit K/N` shards are green (until 1.0). Locally, build and test
-ONLY the project you touched (`dotnet test tests/Rask.X.Tests`), never the solution, never a gate script
-— several worktrees doing that at once is what made every gate take ten minutes. A red `main`
+publish only from main's VERDICT run of `ci` (a push, or a landing workflow's `main verdict` dispatch) — `pages` once it passed, `nightly` once its `build` job and `unit K/N` shards are green (until 1.0). A red `main`
 (`gh run list --branch main --workflow ci`, and `--workflow full` for what a scoped run cannot see) is
 fixed forward, first; a job is reproduced with the script
-it names. Until 1.0 finished work lands DIRECTLY on `main` after the local targeted tests — no `ci/**`
-pre-run — except a change to CI itself, a Linux-only risk the Mac cannot check, or a release-only gate
-(`ci/release/**` adds them: watch, deploy, storage providers, installer — `release.yml` runs
-them all before it packs). SQL Server/PostgreSQL legs run in CI only, on Testcontainers (`providers` gate); locally they SKIP unless `RASK_PROVIDERS_LOCAL=1`. Restore at 1.0: risky changes go through `ci/**` first.
+it names (in CI: `gh workflow run ci.yml --ref ci/<topic> -f only='<gate>'`). Finished work lands on `main` only after
+its `ci/<topic>` run is green; `ci/release/**` adds the release-only gates (watch, deploy, storage providers, installer —
+`release.yml` runs them all before it packs). SQL Server/PostgreSQL legs run in CI only, on Testcontainers (`providers` gate).
 **The benchmark gates run in CI** — `scripts/run-benchmarks-local.sh` is the `benchmarks` job: wire bytes,
 bundle size and the allocation budget, all exact counts; times are in no gate (a runner's clock proves nothing);
 the public installer is `rask.sh`/`rask.ps1` at the ROOT (published to Pages by `pages.yml`, gated by
@@ -98,7 +97,7 @@ no `AGENTS.md`; `ProjectGeneratorTests` keeps it that way). Full detail: `docs/d
   end-to-end suites. `tests/Rask.Benchmarks*` — BenchmarkDotNet; not test projects, so `dotnet test`
   skips them and the scoped runner filters them out by the `.Tests` suffix.
 
-## Commands
+## Commands (what CI runs — not on the Mac; the CI reproduction is `gh workflow run ci.yml --ref ci/<topic> -f only=…`)
 ```bash
 dotnet build Rask.slnx
 dotnet test Rask.slnx --filter "FullyQualifiedName!~Rask.Site.E2E"   # fast inner loop

@@ -298,6 +298,8 @@ public sealed partial class SiteExampleTests
     // whose only scoped stylesheet was CodeSample's own — gone since CodeSample went to utilities (#1101),
     // which left that page with nothing to scope and this assertion with nothing to find.
     [InlineData("/docs/guides/js-interop/index.html")]
+    // A guide that is code from top to bottom: "An aggregate, all in one".
+    [InlineData("/docs/guides/aggregate/index.html")]
     public async Task Published_pages_carry_their_scoped_styles_before_the_runtime_boots(string path)
     {
         using var http = new HttpClient { BaseAddress = new Uri(_app.BaseUrl) };

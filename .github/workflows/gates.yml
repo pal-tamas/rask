@@ -247,9 +247,10 @@ jobs:
       actions: write   # the fail-fast step cancels this run
       contents: read
     strategy:
-      # Each red gate is reported on its own; with fail_fast the last step cancels the whole run (every
-      # matrix, the browser shards too) the moment one fails.
-      fail-fast: false
+      # With fail_fast (ci.yml) the matrix stops at its first red gate, and the last step cancels the
+      # whole run (every matrix, the browser shards too). Without it (full.yml, release.yml) each red gate
+      # is reported on its own: the daily run is the complete picture.
+      fail-fast: ${{ inputs.fail_fast }}
       max-parallel: ${{ inputs.parallel }}
       matrix:
         gate: ${{ fromJSON(needs.plan.outputs.gates) }}
@@ -324,7 +325,7 @@ jobs:
       actions: write   # the fail-fast step cancels this run
       contents: read
     strategy:
-      fail-fast: false
+      fail-fast: ${{ inputs.fail_fast }}
       max-parallel: ${{ inputs.parallel }}
       matrix:
         gate: ${{ fromJSON(needs.plan.outputs.site_gates) }}
