@@ -1210,6 +1210,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **On a `Form.For` field the value object's rule runs first again, then the field's `.Validate(…)`.** Since the form
+  model went, a value object's rule was asked only by the entry's dry run, so a `.Validate(…)` written on the field ran
+  BEFORE it — a lookup asked about a name too short to be one, and its message hid the value object's. Each generated
+  entry form now registers its value-object fields' rules (`RaskValidation.RegisterFieldRules`, rows and groups
+  included): the value object first, on the field's own timing, then the written steps only for a value it accepted, as
+  [forms-validation.md](docs/forms-validation.md) documents.
 - **Security: no generated entry creates or updates an account.** Since the form model went, a `User : Authenticatable`
   with no factory got a PUBLIC generated `User.Create(…)` of its own properties (and, said `IUpdatable`, an `Update`) —
   an account minted or changed beside `IAuth`'s registering, confirming and resetting. A type deriving from any Rask.Auth

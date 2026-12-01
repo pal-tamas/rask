@@ -600,6 +600,21 @@ public class OperationGeneratorTests
         Assert.Contains("static () => global::Shop.Driver.MayChange", forms, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_forms_value_object_fields_register_their_rule_to_run_before_a_written_Validate()
+    {
+        var run = RunWithForms(Driver);
+
+        var forms = run.GeneratedSource("Shop.Driver.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::Rask.Core.Forms.RaskValidation.RegisterFieldRules(typeof(DriverChangeInput), static property => property switch", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Name\" => (global::System.Delegate)(global::Rask.Core.Forms.Validate<string?>)(static __value =>", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.DriverName.Create(__value ?? \"\", \"Name\")", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.Nickname.CreateOptional(__value, \"Nick\")", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Seats\" => (global::System.Delegate)", forms, StringComparison.Ordinal);
+    }
+
     // Every name the generated entry, form, reader and rules declare for themselves — none a parameter may shadow.
     private const string TakenNames = """
         using System;

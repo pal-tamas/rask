@@ -62,6 +62,9 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
 
     public void Measure(RigKm km) => Km = km;
 
+    // A one-value value object with rules of its own: a field over it asks them before what the page writes on it.
+    public void Rename(RigSerial name) => Name = name.Value;
+
     public ConvoyToll? Toll { get; private set; }
 
     public decimal? Fee { get; private set; }

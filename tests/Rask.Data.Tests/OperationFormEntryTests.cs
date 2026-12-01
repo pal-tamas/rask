@@ -172,6 +172,27 @@ public sealed class OperationFormEntryTests : IDisposable
         Assert.Null(input.From);
     }
 
+    [Fact]
+    public void A_fields_value_object_rule_runs_before_a_written_Validate_which_is_asked_only_of_a_value_it_accepted()
+    {
+        var input = new ConvoyRenameInput(Guid.CreateVersion7(), 0);
+        var asked = new List<string?>();
+        Validate<string?> written = name =>
+        {
+            asked.Add(name);
+            return ["Not that one."];
+        };
+        var rule = (Validate<string?>)RaskValidation.RuleFor<string?>(new FieldIdentifier(input, nameof(input.Name)), written)!;
+
+        var refused = rule("ab").ToList();
+        var accepted = rule("ABCD").ToList();
+
+        Assert.NotEmpty(refused);
+        Assert.DoesNotContain("Not that one.", refused);
+        Assert.Equal(["Not that one."], accepted);
+        Assert.Equal(["ABCD"], asked);
+    }
+
     private static async Task<IReadOnlyList<FieldFailure>> StoreRules<TInput>(TInput input) where TInput : class =>
         await RaskValidation.ResolveStoreRules(typeof(TInput), null)!.Check(input, null, Token);
 

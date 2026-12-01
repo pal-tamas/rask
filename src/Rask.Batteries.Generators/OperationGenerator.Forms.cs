@@ -511,6 +511,15 @@ public sealed partial class OperationGenerator
             var input = InputName(aggregate, operation);
             s.Append("        ").Append(ValidationFqn).Append(".RegisterFieldShapes(typeof(").Append(input).Append("), ").Append(operation.Name).AppendLine("ShapeOf);");
             s.Append("        ").Append(ValidationFqn).Append(".RegisterRequiredFields(typeof(").Append(input).Append("), ").Append(operation.Name).AppendLine("Required);");
+            AppendFieldRules(s, input, operation.Parameters.Select(static p => p.Field!));
+            foreach (var field in operation.Parameters.Select(static p => p.Field!))
+            {
+                if ((field.Group?.Model ?? field.Rows?.Model) is { } nested)
+                {
+                    AppendFieldRules(s, input + "." + nested, field.Group?.Members ?? field.Rows!.Members);
+                }
+            }
+
             foreach (var (key, type) in NestedModels(aggregate, operation))
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterFieldShapes(typeof(").Append(type).Append("), ").Append(key).AppendLine("ShapeOf);");

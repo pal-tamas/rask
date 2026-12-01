@@ -2457,7 +2457,10 @@ Form.For(Destination.Create)[f => [
 [declared from a base record](#declared-from-a-base-record) — `Text`, `Number`, `Integer`, `Day` or `Moment`, its base's
 arguments and any `Rules()` of its own, or `: Value` with ONE positional member (`record Rank(int Value) : Value`) and
 its `Rules()` — is a field of that value, made through the value object's `Create` as the field is committed, every
-refusal under the field. The control is told what the value object declares (`maxlength`, `min`, the input's type)
+refusal under the field. It is the field's FIRST rule: a `.Validate(…)` written on the field runs after it, and only for
+a value the value object accepted — `Ui.Input.Bind(() => f.Name).Validate(NameIsFree)` never looks up a name that is
+too short — exactly as on a [form over a model of your own](forms-validation.md). The control is told what the value
+object declares (`maxlength`, `min`, the input's type)
 through its generated `__Field`, so the form and the constructor cannot drift. A `public static Validate` on a value
 object an aggregate holds is never asked — the build says so ([RASK132](diagnostics.md#rask132)) rather than let it
 look like a rule that passed.
