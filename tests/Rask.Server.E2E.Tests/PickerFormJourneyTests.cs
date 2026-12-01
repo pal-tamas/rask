@@ -253,11 +253,11 @@ internal sealed class TankDraft
 
     public string City { get; set; } = "";
 
-    public DateOnly Day { get; set; }
+    public DateOnly? Day { get; set; }
 
     public List<string> Labels { get; set; } = [];
 
-    public DateOnly Checked { get; set; }
+    public DateOnly? Checked { get; set; }
 
     public DateOnly? From { get; set; }
 
