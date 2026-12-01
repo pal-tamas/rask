@@ -178,7 +178,7 @@ namespace Shop.Features.Orders;
 
 public static partial class OrderPlacedHandler
 {
-    static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
+    private static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
     {
         Placed(logger, e.Order);
         await Jobs.Enqueue(new SendOrderReceipt(e.Order));
