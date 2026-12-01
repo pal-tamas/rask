@@ -101,7 +101,10 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
                         + "A DateTimeOffset defaults to () => Clock.Now, a DateTime to () => Clock.Now.UtcDateTime.");
                 }
 
-                return sql.Now(clock, property.GetColumnType() ?? mapping?.StoreType);
+                // A column that keeps the wall clock (StoredTimes.Local) defaults to the database's clock on that wall, in
+                // the zone the model is built in.
+                var wall = OneValueConverters.KeepsWallClock(property.GetValueConverter()) ? Rask.Clock.Zone : null;
+                return sql.Now(clock, property.GetColumnType() ?? mapping?.StoreType, wall);
         }
     }
 

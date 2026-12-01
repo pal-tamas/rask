@@ -48,6 +48,11 @@ namespace Rask.Data;
 ///         A table a battery marks with <see cref="StoreKeyRebuild" /> whose key turns from a store-numbered integer into
 ///         a Guid is rebuilt rather than altered (<see cref="StoreKeyRebuildOperations" />).
 ///     </para>
+///     <para>
+///         A foreign key or an index Rask's own conventions add to a table already there is marked to be added only when
+///         the database does not have it yet (<see cref="IfMissing" />): a snapshot that lost one the database kept no
+///         longer stops the migration on its name.
+///     </para>
 /// </remarks>
 internal sealed class RaskMigrationsModelDiffer(
     IRelationalTypeMappingSource typeMappingSource,
@@ -138,6 +143,8 @@ internal sealed class RaskMigrationsModelDiffer(
             }
         }
 
+        // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
+        IfMissing.Mark(operations, target);
         return operations;
     }
 

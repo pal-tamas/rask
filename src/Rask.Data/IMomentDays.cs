@@ -14,4 +14,12 @@ internal interface IMomentDays
     /// <param name="zone">The app's zone, <see cref="Clock.Zone" />, as the query is translated.</param>
     /// <returns>The expression of the day.</returns>
     SqlExpression WallDay(SqlExpression utc, TimeZoneInfo zone);
+
+    /// <summary>
+    ///     The day of <paramref name="wall" /> (a <see cref="DateTime" /> column holding the wall clock of the app's zone,
+    ///     <see cref="StoredTimes.Local" />), as a <see cref="DateOnly" />: its date part, as it stands.
+    /// </summary>
+    /// <param name="wall">The column, typed as the <see cref="DateTime" /> it stores, with no converter.</param>
+    /// <returns>The expression of the day.</returns>
+    SqlExpression DayOfWall(SqlExpression wall);
 }

@@ -1,3 +1,5 @@
+using Rask.Data;
+
 namespace Rask.SqlServer;
 
 /// <summary>

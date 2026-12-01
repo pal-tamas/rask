@@ -163,14 +163,48 @@ internal sealed class ModelSql
         IsSqlServer ? $"CAST({number} AS nvarchar(20))" : $"CAST({number} AS TEXT)";
 
     /// <summary>
+    ///     The SQLite function that reads a UTC instant, as SQLite keeps a <see cref="DateTime" />, as the wall-clock time it
+    ///     shows in a zone: <c>rask_moment_wall(utc, 'Europe/Budapest')</c>, registered on every connection
+    ///     <c>UseRaskSqlite</c> opens.
+    /// </summary>
+    internal const string SqliteWallClock = "rask_moment_wall";
+
+    /// <summary>
+    ///     The database's clock as the wall clock of <paramref name="zone" />, the zone written into the SQL: SQL Server's
+    ///     <c>AT TIME ZONE</c> by its Windows name, SQLite's <see cref="SqliteWallClock" />, PostgreSQL's <c>AT TIME ZONE</c>
+    ///     by its IANA one.
+    /// </summary>
+    private string WallNow(TimeZoneInfo zone) => Provider switch
+    {
+        ProviderNames.SqlServer => $"CAST(SYSDATETIMEOFFSET() AT TIME ZONE N'{Quoted(SqlServerZone.Of(zone))}' AS datetime2)",
+        ProviderNames.Sqlite => $"{SqliteWallClock}(strftime('%Y-%m-%d %H:%M:%f', 'now'), '{Quoted(zone.Id)}')",
+        _ => $"(now() AT TIME ZONE '{Quoted(IanaId(zone))}')",
+    };
+
+    // PostgreSQL names a zone as IANA does.
+    private static string IanaId(TimeZoneInfo zone) =>
+        !zone.HasIanaId && TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana : zone.Id;
+
+    private static string Quoted(string text) => text.Replace("'", "''", StringComparison.Ordinal);
+
+    /// <summary>
     ///     The database's clock, in UTC, as a column of <paramref name="clrType" /> stored as
     ///     <paramref name="storeType" /> holds it.
     /// </summary>
     /// <param name="clrType">The property's type: a <see cref="DateTimeOffset" /> or a <see cref="DateTime" />.</param>
     /// <param name="storeType">The column's type in the database.</param>
-    internal string Now(Type clrType, string? storeType)
+    /// <param name="wall">
+    ///     The zone whose wall clock the column keeps (<see cref="StoredTimes.Local" />), fixed into the SQL; null for a
+    ///     column that keeps the instant.
+    /// </param>
+    internal string Now(Type clrType, string? storeType, TimeZoneInfo? wall = null)
     {
         var offset = clrType == typeof(DateTimeOffset);
+        if (wall is not null && !offset)
+        {
+            return WallNow(wall);
+        }
+
         return Provider switch
         {
             ProviderNames.SqlServer => offset ? "TODATETIMEOFFSET(SYSUTCDATETIME(), 0)" : "SYSUTCDATETIME()",

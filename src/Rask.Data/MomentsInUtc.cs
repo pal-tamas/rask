@@ -35,6 +35,12 @@ internal static class MomentsInUtc
     /// </summary>
     internal const string Annotation = "Rask:MomentInUtc";
 
+    /// <summary>
+    ///     The property annotation that says the column holds the UTC instant as it was written, and is rewritten by no
+    ///     migration: <c>b.StoredInUtc(f =&gt; f.FiledAt)</c>, kept by the migration snapshot.
+    /// </summary>
+    internal const string StoredInUtc = "Rask:StoredInUtc";
+
     // Opens with ExclusiveMigrations.Prefix: an older release beside it would go on writing wall-clock times into a
     // column that now holds UTC, so `rask db pending` marks the migration exclusive.
     private const string Prefix = "-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: ";
@@ -211,6 +217,14 @@ internal static class MomentsInUtc
         return names;
     }
 
+    /// <summary>
+    ///     Whether <paramref name="property" />'s column holds the UTC instant on a provider that once kept the wall clock:
+    ///     marked for its rewrite, or by the app as stored in UTC already (<see cref="StoredInUtc" />).
+    /// </summary>
+    internal static bool HoldsUtc(IReadOnlyProperty property) => Says(property, Annotation) || Says(property, StoredInUtc);
+
+    private static bool Says(IReadOnlyProperty property, string annotation) => property.FindAnnotation(annotation)?.Value is true;
+
     private static bool Marked(IColumn column) =>
-        column.PropertyMappings.Any(static m => m.Property.FindAnnotation(Annotation)?.Value is true);
+        column.PropertyMappings.Any(static m => Says(m.Property, Annotation));
 }

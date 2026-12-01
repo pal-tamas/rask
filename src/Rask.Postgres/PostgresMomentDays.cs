@@ -29,4 +29,8 @@ internal sealed class PostgresMomentDays(ISqlExpressionFactory sql, IRelationalT
             typeMappings.FindMapping("timestamp without time zone"));
         return sql.Convert(wall, typeof(DateOnly), typeMappings.FindMapping(typeof(DateOnly)));
     }
+
+    // A timestamp without time zone holding the wall clock (StoredTimes.Local): its day is its date part, ::date.
+    public SqlExpression DayOfWall(SqlExpression wall) =>
+        sql.Convert(wall, typeof(DateOnly), typeMappings.FindMapping(typeof(DateOnly)));
 }

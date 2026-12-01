@@ -88,6 +88,19 @@ internal static class OneValueConverters
     /// </summary>
     public static ValueConverter? StoringInstantInDocument(ValueConverter written) => (written as IOwn)?.OfInstant(inDocument: true);
 
+    /// <summary>
+    ///     Rask's own converter of a <see cref="Moment" /> (<paramref name="written" />), storing the instant it holds as the
+    ///     wall-clock time it shows in <see cref="Clock.Zone" /> and building it back from that wall time
+    ///     (<see cref="InstantOnTheWall" />): a column of an app that keeps moments as the wall clock
+    ///     (<see cref="StoredTimes.Local" />). Its <c>.Value</c>, the UTC instant, reads the column through the same
+    ///     conversion. Null for a converter of the app's own.
+    /// </summary>
+    public static ValueConverter? StoringWallClock(ValueConverter written) => (written as IOwn)?.OnTheWall();
+
+    /// <summary>Whether <paramref name="converter" /> keeps a moment as the wall clock (<see cref="StoringWallClock" />).</summary>
+    public static bool KeepsWallClock(ValueConverter? converter) =>
+        ReferenceEquals(converter, InstantOnTheWall.Converter) || ReferenceEquals(StoredAs(converter), InstantOnTheWall.Converter);
+
     private interface IOwn
     {
         /// <summary>The member the converter reads the value from — <c>v.Value</c> — or null for a computed one.</summary>
@@ -104,6 +117,9 @@ internal static class OneValueConverters
         ///     when <paramref name="inDocument" /> (<see cref="StoringInstantInDocument" />).
         /// </summary>
         ValueConverter OfInstant(bool inDocument);
+
+        /// <summary>The same converter of a moment, storing its instant as the wall clock (<see cref="StoringWallClock" />).</summary>
+        ValueConverter OnTheWall();
     }
 
     private sealed class Own<TValueObject, TValue>(
@@ -112,7 +128,12 @@ internal static class OneValueConverters
         ValueConverter? stored,
         Instant instant = Instant.None)
         : ValueConverter<TValueObject, TValue>(
-            instant == Instant.None ? Through(value, stored) : InstantOf(value),
+            instant switch
+            {
+                Instant.None => Through(value, stored),
+                Instant.OnTheWall => Through(InstantOf(value), stored),
+                _ => InstantOf(value),
+            },
             instant switch
             {
                 Instant.InColumn => FromInstant(build),
@@ -140,6 +161,16 @@ internal static class OneValueConverters
             return inDocument
                 ? new Own<TValueObject, TValue>(value, build, WallClockInUtc.InDocument, Instant.InDocument)
                 : new Own<TValueObject, TValue>(value, build, WallClockInUtc.Converter, Instant.InColumn);
+        }
+
+        public ValueConverter OnTheWall()
+        {
+            if (!typeof(Moment).IsAssignableFrom(typeof(TValueObject)) || typeof(TValue) != typeof(DateTime))
+            {
+                throw new InvalidOperationException($"{typeof(TValueObject).Name} is no moment over a DateTime.");
+            }
+
+            return new Own<TValueObject, TValue>(value, build, InstantOnTheWall.Converter, Instant.OnTheWall);
         }
 
         // v => v.Utc.UtcDateTime: the instant the moment holds, as UTC.
@@ -194,12 +225,13 @@ internal static class OneValueConverters
                     stored.ConvertFromProviderExpression.Parameters);
     }
 
-    // How Rask's own converter of a moment stores it: its value as it is, its instant in a column, or its instant in a
-    // JSON document, which may still hold a wall-clock time written before.
+    // How Rask's own converter of a moment stores it: its value as it is, its instant in a column, its instant in a
+    // JSON document, which may still hold a wall-clock time written before, or its instant as the wall clock shows it.
     private enum Instant
     {
         None,
         InColumn,
         InDocument,
+        OnTheWall,
     }
 }
