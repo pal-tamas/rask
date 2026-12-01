@@ -196,7 +196,7 @@ internal static class TenantSharing
     [UnconditionalSuppressMessage("Trimming", "IL2067",
         Justification = "The columns are a tenant's key value (a Guid, an int, a long) and a mapped aggregate's own key type, " +
                         "which the model maps already.")]
-    private static EntityTypeBuilder MapTable(ModelBuilder modelBuilder, Type aggregate, Type key, Type tenant)
+    private static EntityTypeBuilder<Dictionary<string, object>> MapTable(ModelBuilder modelBuilder, Type aggregate, Type key, Type tenant)
     {
         var name = NameOf(aggregate);
         Shared[name] = aggregate;
