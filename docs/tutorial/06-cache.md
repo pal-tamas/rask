@@ -28,7 +28,7 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
 
@@ -126,7 +126,7 @@ public static class ForgetTheCatalog
   `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Timestamp` it is.
 - **`Remember(…).For(5.Minutes)`** returns the stored value, or runs `Load` and stores what it returns. Nothing is read
   until it is awaited, which is why `Get` is `async`.
-- **`[Immediate] static Task On(CatalogChanged e)`** runs in memory, straight after the save that raised it commits —
+- **`[Immediate] private static Task On(CatalogChanged e)`** runs in memory, straight after the save that raised it commits —
   the right kind for a cache: if the process dies at that moment, the cache is gone with it. Nothing registers it; it
   is found at build time. Chapter 7 meets the default kind, durable, for what must not be lost.
 
