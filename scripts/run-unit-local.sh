@@ -164,6 +164,7 @@ fi
 #                  reference, analyzers off, runs them, and ends at once on a scoped run that reaches none
 #                  of them. Until 2026-11-25 `build` ran every test after the whole build, one runner for 44
 #                  assemblies: 16 minutes, the run's critical path.
+#   checks         the gate script tests and nothing else: no build (a change to the CI's own files).
 #   analyzers      the gate script tests, the same build with the analyzers ON, and the formatter over the
 #                  files the change touched (below); no tests. CI runs it as the shards below.
 #   analyzers-K    the analyzers of shard K's projects alone (scripts/lib/analyzer-shards.txt;
@@ -203,11 +204,11 @@ case "$unit_part" in
   unit-[1-9]|unit-[1-9][0-9]) unit_shard="${unit_part#unit-}" ;;
 esac
 case "$unit_part" in
-  ""|build|analyzers) ;;
+  ""|build|analyzers|checks) ;;
   *)
     if { [ -z "$analyzer_shard" ] || [ "$analyzer_shard" -gt "$shard_count" ]; } \
       && { [ -z "$unit_shard" ] || [ "$unit_shard" -gt "$unit_count" ]; }; then
-      echo "run-unit-local: RASK_UNIT_PART must be build, analyzers, analyzers-1..analyzers-$shard_count or unit-1..unit-$unit_count (or unset), not '$unit_part'." >&2
+      echo "run-unit-local: RASK_UNIT_PART must be build, analyzers, checks, analyzers-1..analyzers-$shard_count or unit-1..unit-$unit_count (or unset), not '$unit_part'." >&2
       exit 1
     fi
     ;;
@@ -339,6 +340,14 @@ fi
 
 rask_phase "scope"
 
+# RASK_UNIT_PLAN=1: decide the scope and stop, before anything needs the SDK. gates.yml's plan job asks each
+# unit and analyzer shard this on a scoped run and drops the shards that answer with one of the "nothing to
+# run/analyse" exits above, which would otherwise each hold a runner for a checkout and an SDK setup to say so.
+if [ "${RASK_UNIT_PLAN:-}" = "1" ]; then
+  echo "plan: this part has work"
+  exit 0
+fi
+
 # Cheap and first: the gates' own shared logic. rask_build_failure_kind decides whether a red gate tells
 # you your branch is broken or your machine is busy, and it is plain bash, so nothing else would catch a
 # regression in it.
@@ -422,6 +431,13 @@ for pid in $gate_test_pids; do
 done
 rask_phase "gate script tests"
 [ "$gate_tests_failed" -eq 0 ] || exit 1
+
+# `checks`: the gate script tests alone — the job a change to the CI's own scripts and workflows gets, and
+# nothing else (scripts/lib/affected_gates.py, "scripts"): it builds nothing.
+if [ "$unit_part" = "checks" ]; then
+  echo "==> Gate script tests passed (RASK_UNIT_PART=checks: nothing is built)."
+  exit 0
+fi
 
 # A coverage run (RASK_COVERAGE=1: the unit shards in CI) compiles the real source paths into the PDBs rather than
 # CI's deterministic /_/ root, so coverlet finds the files it maps lines to (tests/Directory.Build.props already

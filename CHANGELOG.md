@@ -627,6 +627,25 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **CI: a verdict is given once, and a run holds only the runners its change needs.** A push to `main` of the very
+  commit its `ci/<topic>` run passed, over at least the same change, takes that run's verdict and runs no gate
+  again (`scripts/lib/proven_by.sh`; each run's `base` job records its scope as an annotation) — every change used
+  to hold the account's twenty runners twice, and main's run queued 10-30 minutes behind the next branch's. The
+  `build` job is gone: the `analyzers K/N` shards between them compile every project the run reaches, warnings as
+  errors, and the nightly now waits for them and the `unit K/N` shards. The plan job starts no unit or analyzer shard
+  the change reaches none of the projects of (`RASK_UNIT_PLAN`), instead of a runner each to say so. The CLI build
+  (with the tutorial walk-through) and the templates run on a push only when the CLI, a template, `docs/tutorial/`
+  or a package's public surface (`src/*/PublicAPI/`) changed; daily in `full` and before every release as before.
+  The site's browser journeys run in four shards dealt by measured seconds in `scripts/lib/e2e-shards.txt` (the plan
+  writes each filter; three ran 6, 9 and 12.5 minutes). A red run names its red gate: the fail-fast cancel takes that job
+  down with the rest, so every job read `cancelled` as if something outside had stopped it; the gate now writes an
+  `<gate> failed` annotation and a summary line first, which `gh run view` prints.
+  Fewer runners per run: the four small browser suites (devtools, browser SQLite, data demo, WASM) are two jobs that
+  run the suites a change reaches in turn; `full` takes six runners at once, not fourteen; and a deleted `ci/**`
+  branch's run is cancelled (`ci-cancel-deleted.yml`, and `scripts/lib/prune_ci_branches.sh` for the landed ones it
+  deletes) — `scripts/lib/cancel_branch_runs.sh`. Checkouts are blobless. A change to a file only the CI runs (another
+  workflow than `ci.yml`/`gates.yml`, the scripts that decide, publish, cancel and prune, a gate script test) runs
+  one `gate scripts` job — the gate script tests, nothing built — where it ran all twenty gates.
 - **CI: every change is proved on a `ci/<topic>` branch before it lands, and nothing is built on the Mac.** A `ci/**`
   push runs the gates its own commits reach and fails fast like `main` (the gate matrix stops at its first red job too;
   the daily `full` run still reports every red gate). A landed `ci/**` branch is deleted after the push to `main`, and
