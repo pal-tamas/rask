@@ -1215,6 +1215,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`UpdateWhere` cannot move rows to another tenant** (Rask.Data). The tenant filter scoped the statement to the tenant
+  in flight, but a setter of the tenant-scoped aggregate's own `TenantId` (`s.SetProperty(v => v.TenantId, other)`) went
+  straight to SQL; it is now refused before the statement, as a save refuses it of a single row.
 - **`rask db restore` proves the backup a whole SQLite database before it touches anything.** A truncated or non-SQLite
   file used to be found only after the live database's `-wal` sidecar had been deleted — losing every write not yet
   checkpointed — and after the stored files had already been restored beside the old database. The backup now passes
