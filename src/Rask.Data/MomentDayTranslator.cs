@@ -48,6 +48,10 @@ internal sealed class MomentDayTranslator(
     // The mappings `.Utc` made, so a part of that instant (`.Utc.Date`) is refused as one of the column's is.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RelationalTypeMapping, RelationalTypeMapping> ReadAsUtc = [];
 
+    // The mappings `.Utc` made of a column that keeps the wall clock, each to the column's plain DateTime mapping — so
+    // `.Utc.UtcDateTime` reads the column through the wall clock too, rather than as the provider reads an offset's.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RelationalTypeMapping, RelationalTypeMapping> UtcOnTheWall = [];
+
     private readonly IMomentDays? _days = days.LastOrDefault();
 
     public IEnumerable<IMemberTranslator> Translators => [this];
@@ -66,6 +70,15 @@ internal sealed class MomentDayTranslator(
         if (OneValueConverters.KeepsWallClock(stored.Converter))
         {
             return OnTheWall(column, stored, member);
+        }
+
+        // `f.At.Utc.UtcDateTime` off a column that keeps the wall clock: the column, read back as the UTC DateTime.
+        if (member.DeclaringType == typeof(DateTimeOffset) &&
+            string.Equals(member.Name, nameof(DateTimeOffset.UtcDateTime), StringComparison.Ordinal) &&
+            UtcOnTheWall.TryGetValue(stored, out var plain))
+        {
+            var utc = (RelationalTypeMapping)plain.WithComposedConverter(InstantOnTheWall.Converter, null, null, null, null);
+            return new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTime), utc, column.IsNullable);
         }
 
         if ((member.DeclaringType == typeof(DateTime) || member.DeclaringType == typeof(DateTimeOffset)) &&
@@ -134,6 +147,11 @@ internal sealed class MomentDayTranslator(
 
         var utc = (RelationalTypeMapping)mapping.WithComposedConverter(asInstant, null, null, null, null);
         ReadAsUtc.AddOrUpdate(utc, utc);
+        if (ReferenceEquals(asInstant, UtcOffsetConverter.OnTheWall))
+        {
+            UtcOnTheWall.AddOrUpdate(utc, mapping);
+        }
+
         return new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTimeOffset), utc, column.IsNullable);
     }
 
