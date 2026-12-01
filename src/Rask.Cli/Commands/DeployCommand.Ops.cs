@@ -240,25 +240,9 @@ internal sealed partial class DeployCommand
         IReadOnlyList<string> env, bool healthEnabled, string healthPath, CancellationToken cancellationToken, string redirects = "",
         bool acceptRewrittenData = false)
     {
-        // Before anything moves: the serving version's deploy may have rewritten what the rows hold, and the version before
-        // it would misread them. Stable by default — refused, said why, and the safe way back named.
-        var listing = await Capture(BuildListArguments(host), cancellationToken).ConfigureAwait(false);
-        if (listing.ExitCode != 0)
+        if (await RefuseOverRewrittenDataAsync(host, slug, acceptRewrittenData, cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            return Unread(host, "what runs there", listing);
-        }
-
-        if (RewroteBy(listing, slug) is { } rewrote)
-        {
-            if (!acceptRewrittenData)
-            {
-                SayRewrittenData(slug, rewrote);
-                return 1;
-            }
-
-            Console.WriteErrorLine(
-                $"  ! Rolling {slug} back over the rows {rewrote} rewrote, as --accept-rewritten-data asks: {slug}:{PreviousTag} predates it.",
-                ConsoleStyle.Warning);
+            return refused;
         }
 
         var lookup = await ResolveRollbackImageAsync(host, slug, cancellationToken).ConfigureAwait(false);
@@ -300,6 +284,36 @@ internal sealed partial class DeployCommand
 
         Console.WriteLine("Rolled back. `rask deploy rollback` again to undo this.", ConsoleStyle.Dim);
         return 0;
+    }
+
+    /// <summary>
+    /// Before anything moves: the serving version's deploy may have rewritten what the rows hold, and the version before
+    /// it would misread them. Stable by default — the exit code of a refusal (said why, the safe way back named), or null
+    /// to go on (nothing rewritten, or <c>--accept-rewritten-data</c>, said).
+    /// </summary>
+    private async Task<int?> RefuseOverRewrittenDataAsync(string host, string slug, bool acceptRewrittenData, CancellationToken cancellationToken)
+    {
+        var listing = await Capture(BuildListArguments(host), cancellationToken).ConfigureAwait(false);
+        if (listing.ExitCode != 0)
+        {
+            return Unread(host, "what runs there", listing);
+        }
+
+        if (RewroteBy(listing, slug) is not { } rewrote)
+        {
+            return null;
+        }
+
+        if (!acceptRewrittenData)
+        {
+            SayRewrittenData(slug, rewrote);
+            return 1;
+        }
+
+        Console.WriteErrorLine(
+            $"  ! Rolling {slug} back over the rows {rewrote} rewrote, as --accept-rewritten-data asks: {slug}:{PreviousTag} predates it.",
+            ConsoleStyle.Warning);
+        return null;
     }
 
     /// <summary>The migrations the serving container's deploy ran that rewrote the rows (its <c>rask.rewrote</c>), or null.</summary>
