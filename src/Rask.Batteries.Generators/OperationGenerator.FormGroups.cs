@@ -21,14 +21,14 @@ public sealed partial class OperationGenerator
     /// <param name="Range">Whether it is a <c>Range</c>: its two ends are told the range's kind and bounds.</param>
     private sealed record FormGroup(string Model, string Type, EquatableArray<FormField> Members, bool Range);
 
-    private static FormField? GroupFieldOf(IParameterSymbol parameter, INamedTypeSymbol aggregate, string input)
+    private static FormField? GroupFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input)
     {
         var property = Capitalised(parameter.Name);
         var stored = parameter.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol type &&
                      PropertyNamed(aggregate, property) is { } kept && Same(kept.Type, type)
             ? kept
             : null;
-        return GroupOf(property, parameter.Type, parameter.NullableAnnotation == NullableAnnotation.Annotated, stored, "aggregate", input, property + "Fields");
+        return GroupOf(property, parameter.Type, parameter.Optional, stored, "aggregate", input, property + "Fields");
     }
 
     /// <summary>

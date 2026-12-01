@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     RASK179 requires the handler to answer exactly <c>Task</c>, and its natural body is one write that answers a
 ///     <c>Task&lt;int&gt;</c> (<c>=&gt; X.UpdateEach(…)</c>), so CA1859 asks for the very return type RASK179 refuses.
-///     Only a method of the handler's exact shape (<see cref="AggregateEventHandlerGenerator.IsHandler" />) is spared;
+///     Only a method of the handler's exact shape (<see cref="EventHandlerGenerator.IsHandler" />) is spared;
 ///     any other private method still hears it.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -49,6 +49,6 @@ public sealed class AggregateEventHandlerReturnTypeSuppressor : DiagnosticSuppre
             .OfType<IMethodSymbol>()
             .FirstOrDefault();
 
-        return method is not null && AggregateEventHandlerGenerator.IsHandler(method);
+        return method is not null && EventHandlerGenerator.IsHandler(method);
     }
 }

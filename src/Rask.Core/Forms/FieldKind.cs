@@ -35,4 +35,11 @@ public enum FieldKind
 
     /// <summary>A moment on the wall clock — a day and a time of day — and whether it may be after now.</summary>
     Moment,
+
+    /// <summary>
+    ///     A file picked into the form — a value object declared from <c>FileValue</c> — with the types it takes
+    ///     (<see cref="FieldShape.Accept" />), the most it may hold (<see cref="FieldShape.MaxSize" />) and what a file is
+    ///     told before it is read (<see cref="FieldShape.FileRefusal" />).
+    /// </summary>
+    File,
 }

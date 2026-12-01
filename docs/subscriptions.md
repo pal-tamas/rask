@@ -57,7 +57,7 @@ That is all. There is no subscription to dispose, no `OnMount` and no `StateHasC
 - **It lives as long as the component.** The subscription closes when the component that read it unmounts — the visitor
   navigates away, the tab closes, the session ends.
 - **Each value re-renders the component**, exactly as a query's result does when it lands.
-- **Publishing still runs the handlers.** `Publish` hands the event to its `IEventHandler`s *and* to
+- **Publishing still runs the handlers.** `Publish` hands the event to its `On(E e)` handlers *and* to
   every open subscription, so adding a screen never changes what the server does.
 
 Try it: the buttons publish, and the two boards — which know nothing about the buttons or each other — each receive every

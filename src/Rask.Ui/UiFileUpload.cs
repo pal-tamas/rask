@@ -81,6 +81,11 @@ public sealed partial class UiFileUpload : Component, IUiFormControl
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => null;
 
+    // Whether the control it is drawn as a part of is bound to a member that must be filled (UiRequiredPart).
+    private bool _partOfRequired;
+
+    bool IUiFieldControl.PartOfRequired => _partOfRequired;
+
     /// <inheritdoc />
     string? IUiFormControl.DescriptionTrailing => null;
 
@@ -96,6 +101,7 @@ public sealed partial class UiFileUpload : Component, IUiFormControl
     /// <inheritdoc />
     protected override Component? Render()
     {
+        _partOfRequired = UiRequiredPart.Around();
         var field = UiWithField.For(this, Label, Description, error: Error);
 
         // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.

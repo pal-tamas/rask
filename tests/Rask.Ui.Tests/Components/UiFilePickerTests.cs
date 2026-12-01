@@ -1,5 +1,8 @@
 using Rask.Core;
 using Rask.Core.Forms;
+using Rask.Testing;
+using Rask.Values;
+using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
@@ -10,7 +13,7 @@ public partial class UiFilePickerTests
 {
     private sealed class Registration
     {
-        public PickedFile? Scan { get; set; }
+        public Upload? Scan { get; set; }
     }
 
     [Fact]
@@ -29,7 +32,7 @@ public partial class UiFilePickerTests
     [Fact]
     public void A_picked_file_is_drawn_as_its_item_with_a_button_that_removes_it()
     {
-        var registration = new Registration { Scan = PickedFile.Of("scan.pdf", new byte[2048], "application/pdf") };
+        var registration = new Registration { Scan = Upload.Of("scan.pdf", new byte[2048], "application/pdf") };
 
         var html = Ui.FilePicker.Bind(() => registration.Scan).Label("Scan").ToHtml();
 
@@ -55,11 +58,65 @@ public partial class UiFilePickerTests
     {
         var file = new TestFile("scan.pdf", new byte[300]);
 
-        var picked = await PickedFile.Read(file, maxSize: 1_000, TestContext.Current.CancellationToken);
+        var picked = await Upload.Read(file, maxSize: 1_000, TestContext.Current.CancellationToken);
 
         Assert.Equal(300, picked.Size);
         Assert.Equal("scan.pdf", picked.Name);
-        await Assert.ThrowsAsync<IOException>(() => PickedFile.Read(file, maxSize: 100, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<IOException>(() => Upload.Read(file, maxSize: 100, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void A_picker_over_a_file_value_objects_field_takes_its_types()
+    {
+        var invoice = new Invoice();
+
+        var html = Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").ToHtml();
+
+        Assert.Contains("accept=\".pdf\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_its_rules_refuse_by_name_is_told_under_the_field_and_never_read()
+    {
+        var files = new TestFileBackend();
+        files.Add("setup.exe", "MZ");
+        var invoice = new Invoice();
+        var page = Page.Render(() => Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").Id("scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+
+        await page.On("#scan").Files(files);
+
+        Assert.Null(invoice.Scan);
+        Assert.Contains("Only a PDF.", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_its_rules_take_is_read_into_the_field()
+    {
+        var files = new TestFileBackend();
+        files.Add("invoice.pdf", "%PDF-1.7");
+        var invoice = new Invoice();
+        var page = Page.Render(() => Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").Id("scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+
+        await page.On("#scan").Files(files);
+
+        Assert.Equal("invoice.pdf", invoice.Scan?.Name);
+        Assert.DoesNotContain("Only a PDF.", page.Html, StringComparison.Ordinal);
+    }
+
+    // A model whose Scan is a file value object's field, as a generated form registers it.
+    private sealed class Invoice
+    {
+        static Invoice() =>
+            RaskValidation.RegisterFieldShapes(typeof(Invoice), static name => name == nameof(Scan)
+                ? new FieldShape(FieldKind.File)
+                {
+                    Accept = ".pdf",
+                    MaxSize = 1024,
+                    FileRefusal = static (file, _) => file.EndsWith(".pdf", StringComparison.Ordinal) ? null : "Only a PDF.",
+                }
+                : null);
+
+        public Upload? Scan { get; set; }
     }
 
     private sealed class TestFile(string name, byte[] content) : IRaskFile

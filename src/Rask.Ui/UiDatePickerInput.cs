@@ -90,8 +90,8 @@ public sealed partial class UiDatePickerInput : Component, IUiFieldControl
             ["controls"] = scope.CalendarId,
         };
 
-        // The typed date is a plain group, a role with no required state.
-        aria.Remove("required");
+        // The typed date is a plain group, a role with no required state: its parts say it, or the browser's own field.
+        var required = aria.Remove("required");
         if (Label is not null)
         {
             aria["labelledby"] = field.LabelId;
@@ -107,9 +107,9 @@ public sealed partial class UiDatePickerInput : Component, IUiFieldControl
             .Aria(aria)[
             Ui.Icon.Name(Ui.IconName.Calendar).Mini.Class(UiDatePickerLook.Leading),
             Variant == Ui.DatePickerInputVariant.Native
-                ? Native(scope, slot, locked)
+                ? Native(scope, slot, locked, required)
                 : Div.Class(UiDatePickerLook.Segments).Data(Inputs).Attributes([("dir", "ltr"), .. scope.FirstEdit])[
-                    UiDateParts.Of(scope.Culture, locked),
+                    UiDateParts.Of(scope.Culture, locked, required),
                     Whole(scope, slot)
                 ],
             Span.Class(UiDatePickerLook.Spacer),
@@ -127,8 +127,9 @@ public sealed partial class UiDatePickerInput : Component, IUiFieldControl
 
     // The browser's own date field, which says "yyyy-mm-dd" as the parts' field does; the calendar reads and
     // fills it the same way (data-rask-date).
-    private static HTMLInputElement<string> Native(UiDatePickerScope scope, int slot, bool disabled) =>
+    private static HTMLInputElement<string> Native(UiDatePickerScope scope, int slot, bool disabled, bool required) =>
         Written(scope, slot)
+            .AriaRequired(required ? true : null)
             .Key("native")
             .Type(InputType.Date)
             .Class(UiDatePickerLook.Native)

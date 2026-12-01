@@ -337,7 +337,7 @@ public partial class KitStringsTests
         // A form's list of ids or of rows: the generated model and Rask.Data's refused id.
         nameof(RaskString.ValidationNotFound), nameof(RaskString.ValidationDuplicateRow),
         // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
-        nameof(RaskString.ValidationChangedSince),
+        nameof(RaskString.ValidationChangedSince), nameof(RaskString.ValidationDeletedSince),
         // A unique rule or a refused delete that names a row, when none is the reader's to name: Rask.Data's neutral sentences.
         nameof(RaskString.ValidationTaken), nameof(RaskString.ValidationInUse),
         nameof(RaskString.FormSaveFailed),
@@ -367,6 +367,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationRangeNotBefore), nameof(RaskString.ValidationRangeAfter),
         // A value object declared from Url: Core's value words say it.
         nameof(RaskString.ValidationWebAddress),
+        // A value object declared from FileValue: Core's value words say what it refuses.
+        nameof(RaskString.ValidationFileEmpty), nameof(RaskString.ValidationFileTooLarge), nameof(RaskString.ValidationFileContent),
         // FluentValidation's GreaterThan, LessThan, Length(n) and PrecisionScale: Rask.Validation.FluentValidation words them.
         nameof(RaskString.ValidationAbove), nameof(RaskString.ValidationBelow), nameof(RaskString.ValidationExactLength),
         nameof(RaskString.ValidationDigits),

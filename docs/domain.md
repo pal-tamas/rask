@@ -141,9 +141,9 @@ framework writes them:
 var recent = await Product.OrderByDescending(p => p.CreatedAt).Take(10);
 ```
 
-`Aggregate<TId>` also carries the domain-events buffer: `Raise(…)` inside a method. After the save commits, each
-`IEventHandler<T>` runs in memory, and each `IDurableHandler<T>` runs from the [outbox](outbox.md), which stored it in
-the same transaction ([below](data.md#what-the-interceptors-do)).
+`Aggregate<TId>` also carries the domain-events buffer: `Raise(…)` inside a method, beside the `XCreated`/`XUpdated`/
+`XDeleted` every save raises. After the save commits, each `static Task On(E e)` hears it — from the [outbox](outbox.md),
+which stored it in the same transaction, or in memory when it says `[Immediate]` ([domain events](#domain-events)).
 
 **Aggregates declare no constructor.** The implicit parameterless one is what EF Core materialises rows
 through, what `Product.Create(model)` starts from, and what gives `new ProductModel()` the aggregate's
@@ -244,6 +244,7 @@ public sealed class Delivery : Aggregate<Guid>, IHasForm
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromWall(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
@@ -1491,11 +1492,46 @@ public sealed partial class Partner
 
 ### A file the row holds: `Attachment`
 
-A file that belongs to a row — a registration scan, an invoice's PDF — is a value of the aggregate too:
-`public Attachment? Registration { get; private set; }`, set by an operation that takes one. The bytes are stored by
-the operation's own save, inside its transaction, and a file the save replaces is let go after the commit; a form over
-the operation draws a `Ui.FilePicker` for the parameter. [File storage](file-storage.md#a-file-the-aggregate-holds-attachment)
-has the whole of it.
+A file that belongs to a row — a registration scan, an invoice's PDF — is a value of the aggregate too. It comes in as
+a **file value object**, declared like a `Text` with its rules as the base's arguments, and the aggregate keeps it as an
+`Attachment`:
+
+```csharp
+public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);
+
+public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
+{
+    public Attachment? Scan { get; private set; }
+
+    public void Attach(InvoiceScan scan)
+    {
+        if (Scan is not null) Refuse("Már van feltöltve számla.");
+        Scan = Attachment.Of(scan);   // stored through Rask.Storage when the operation saves
+    }
+
+    public void Detach() => Scan = null;   // the file goes once the save commits
+}
+
+// The page: the operation's form holds the picked file, and its picker is told the rules.
+Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.Scan)
+```
+
+- **Checked as it is made, synchronously.** `InvoiceScan.Create(upload, field)` refuses a missing or empty file, one
+  larger than `MaxSize`, one whose extension `Types` does not name, and one whose bytes are not of the type its name
+  says — a `.pdf` must start `%PDF-`, a `.jpg` `FF D8 FF`, a `.png`, `.gif`, `.webp`, `.zip`, `.docx`/`.xlsx`/`.pptx`,
+  `.doc`/`.xls` their own signatures. A type with no known signature (`.csv`, `.txt`, `.xml`) is checked by its name
+  alone. Every check reads the `Upload` already in hand — its bytes are in memory — so nothing awaits. `Message:` puts
+  every refusal but a missing file in the app's own words; otherwise Rask's catalog says them (in Hungarian too).
+- **In the browser, before it is uploaded.** A form over `Invoice.Attach` holds the file as an `Upload?` field and
+  draws a `Ui.FilePicker` told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
+  large or of another type is refused from its name and size before a byte is read, with the value object's own
+  message under the field. The bytes' signature is asked when the form makes the value object, on submit.
+- **Configured per value object.** `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `Rask:Uploads:InvoiceScan:Types`
+  (a list, or `".pdf,.jpg"`) win over what is declared, which stays the default — read once as the host starts, so
+  an install raises its limit without a build. That is the whole of an app's upload settings: no options class of its own.
+- **Stored with the row.** `Attachment.Of(scan)` is pending: the bytes are written by the operation's own save, inside
+  its transaction, and a file the save replaces is let go after the commit. The store sniffs the type and checks its own
+  `MaxFileSize` again. [File storage](file-storage.md#a-file-the-aggregate-holds-attachment) has the whole of it.
 
 ## Operations: what the aggregate does
 
@@ -1529,7 +1565,7 @@ step and the save in one call, called by the type's name — and **several steps
   remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
   s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
 - **`Supply.New(…)`** runs the same private `Create` and saves nothing (Rails' `new`): the value objects' rules, the
-  tenant and the id are there at once; `Validate()` and the roles of `Create` are asked when `Save()` inserts it, so
+  tenant and the id are there at once; `Rules()` and the roles of `Create` are asked when `Save()` inserts it, so
   a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
   `Create`.
 - **Several `Create`s.** An aggregate may write several `private static Create(…)` overloads — the form's, and a
@@ -1539,13 +1575,14 @@ step and the save in one call, called by the type's name — and **several steps
   `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
   roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
   the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
-  path no `Validate()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
-- **`Create`** is the aggregate's own `private static Supply Create(…)`. Its entry `Supply.Create(…)` exists for every
-  aggregate that writes one; one that writes none has none, and a call to it does not compile.
+  path no `Rules()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
+- **`Create`** is the aggregate's own `private static Supply Create(…)`. An aggregate that writes **no factory at all**
+  gets one generated from what it stores ([a generated Create and Update](#a-generated-create-and-update)).
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
   makes. Its entry `Supply.Update(id, version, …)` and `Supply.MayUpdate` exist only for an aggregate that says
   **`IUpdatable`**, as `Supply.Delete(id, version)` exists only for an `IDeletable` one. `IUpdatable` without an
-  `Update` is [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
+  `Update` gets one generated ([below](#a-generated-create-and-update)) — or, where none can be,
+  [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
   [RASK137](diagnostics.md#rask137), whose quick-fix adds it.
 - **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry and its `May…`
   whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
@@ -1558,11 +1595,58 @@ step and the save in one call, called by the type's name — and **several steps
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
   its entries and every call (Fix all).
 
+### A generated Create and Update
+
+An aggregate that is its fields — a category, a destination, a tank — needs no factory and no edit written out. One
+that declares **no factory** gets a `Create`, and one that says **`IUpdatable`** and declares **no `Update`** gets an
+`Update`, both generated from what it stores, and both entries like any other: `New`, the dry run, the roles, `May…`
+and `Form.For`.
+
+```csharp
+public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletable
+{
+    [Required, StringLength(20)] public string Plate { get; private set; } = "";
+    public int Axles { get; }
+    public string? Note { get; private set; }
+    public BelongsTo<Depot>? Depot { get; private set; }
+    public HasMany<Wheel> Wheels { get; } = [];
+}
+
+var truck = await Truck.Create("ABC-123", 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
+await Truck.Update(truck.Id, truck.Version, "ABC-124", 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
+var draft = Truck.New("XYZ-1", 2);                      // the generated Create, nothing saved
+```
+
+- **One parameter per stored property** — a `{ get; }` or `{ get; private set; }` one, in declaration order: one that
+  cannot be null is **required**, one that can (`string?`, `int?`, a nullable value object) is **optional**, defaulting
+  to `null`. The `Id`, the framework's columns, a computed property, a secret and a hashed value are never one.
+- **A `BelongsTo<Depot>?` is taken as the id it holds** — `DepotId? depot`.
+- **Children with fields of their own** — `HasMany<Wheel>` — are a list of a generated row,
+  `IEnumerable<WheelRow>? wheels`: `public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id =
+  null)` beside `Wheel`, its values as the aggregate's are, and its `Id` last. A create adds a child per row; an update
+  **syncs** them by `Id` (`HasMany.Sync`): a row with a child's id updates it, a row with none adds one, a child no row
+  names is removed — with the child's rules, a refusal under `Wheels[1].Pressure`. Left out (`null`), an update leaves
+  the children as they are.
+- **Links** — a child that is only the other aggregate's key — are the list of ids: `IEnumerable<ActivityId>?
+  activityIds`, synced as a set.
+- **The key**: a `Guid` (or a typed id over one) is made, an integer is the store's, and a key only the caller has —
+  a `string`, or an integer `Configure` says is never generated — is the create's first parameter, `id`.
+- **The update is the whole state**, as a form posts it: an optional value left out is written `null`. To change one
+  thing from code, write the step that says so.
+- **Every rule is asked** as for a written one — the value objects as they are made, the attributes, `Rules()`, the
+  store's rules — and a refusal is under the parameter's field. The roles are named by string,
+  `b.Operation("Create", roles: …)`, as there is no method for `nameof` to name.
+- **What a default cannot set, it does not guess at**: an aggregate holding a secret, a child collection that is no
+  `HasMany`, a child that holds children, or a child keyed by the caller gets neither — write its `Create` (and
+  `Update`; [RASK136](diagnostics.md#rask136) says so for an `IUpdatable` one).
+- **Written wins.** A `private static … Create(…)` of any name, or a `public void Update(…)`, replaces the generated one —
+  and a second `Create` overload or a narrower edit is written the same way, each its own form.
+
 ### Where each rule lives
 
 Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
 The line between the homes is one principle: **every business rule lives in the aggregate's code** — its value
-objects, its steps, its `Validate()` and `ValidateDelete()` — and **`Configure` holds only what the store enforces**:
+objects, its steps, its `Rules()` and `DeletionRules()` — and **`Configure` holds only what the store enforces**:
 uniqueness, existence, references, the column's shape, and the one cross-aggregate lock read under the save's own
 transaction, [`LockedBy`](#a-row-closed-by-its-parent-lockedby), which is of the same family as a unique index (the
 store answers it, with no race). A rule that depends on another aggregate's business state — a filed return holding
@@ -1572,14 +1656,17 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | The rule | Where it is written | When it is asked | Where its refusal lands |
 |---|---|---|---|
 | A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
-| Rules across members of the aggregate | its `Validate()` (any accessibility, [what every save asks](#what-every-save-asks)); `IsNew` and `IsChanged(…)` tell it what the save writes | by every save, before anything is written; by a form's dry run as it is filled | under the member each `Problem.At(…)` names, or the whole form |
-| Whether it may go | its `ValidateDelete()` | by every delete, and an editor's Delete before it asks | the whole form |
-| Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Validate()` / `ValidateDelete()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
-| What a delete announces | its private `OnDelete()` ([what a delete raises](#what-a-delete-raises-ondelete)) | in the save that deletes it | — (raises events, refuses nothing) |
+| Rules across members of the aggregate | its `protected override async IAsyncEnumerable<Problem> Rules()` ([what every save asks](#what-every-save-asks)); `IsNew` and `IsChanged(…)` tell it what the save writes | by every save, before anything is written; by a form's dry run as it is filled — every problem at once | under the member each `Problem.At(…)` names, or the whole form |
+| Whether it may go | its `protected override async IAsyncEnumerable<Problem> DeletionRules()` | by every delete — `X.Delete(id, version)`, `x.Delete(); await x.Save();` — and an editor's Delete before it asks | under the member it names, or the whole form |
+| Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Rules()` / `DeletionRules()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
+| What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
-| What only the store knows — a name taken, a row of another tenant | `IsUnique("…")`, `WhenMissing`, `WhenReferenced` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) | by the save, and as queries by a dry run; a function's row is read only once the store refused, never another tenant's | under that field |
+| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
+
+`Refuse.When(…)` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()` and
+`DeletionRules()` tell every problem at once, as a value object's do.
 
 ### An operation, run as one write
 
@@ -1612,7 +1699,7 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
 
 - **What is an operation.** A public instance method declared on the aggregate, not generic, with no `ref`/`out`/`in`
   parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Update(…)`). A method
-  that returns anything else answers a question and gets no entry; neither do `Validate`, `ValidateDelete`, `On` or a
+  that returns anything else answers a question and gets no entry; neither do `Rules`, `DeletionRules`, `On` or a
   method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
   [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
 - **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
@@ -1624,7 +1711,7 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
 - **A delete of its own.** An aggregate that can be deleted (`IDeletable`, `ISoftDeletes`) gets
   `await Supply.Delete(id, version)`: the roles of `b.Operation("Delete", roles: …)` asked (an extension member cannot
   be named by `nameof`), then the aggregate
-  loaded at that version and deleted in one `Db.Transaction`, its `ValidateDelete()` asked by the delete; a hidden
+  loaded at that version and deleted in one `Db.Transaction`, its `DeletionRules()` asked by the delete; a hidden
   `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Supply.MayDelete` says who may. Called with
   no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. `Ui.EditorDialog`'s
   [`.Delete(Supply.Delete)`](ui-kit.md) is built on the three.
@@ -1636,9 +1723,15 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
+- **A stale version says why, when it can.** Refused because the version moved on, the entry runs the same step as a
+  dry run on the aggregate as it now stands, saving nothing: when the step refuses there — its `Refuse.When(…)`,
+  `Rules()` or `DeletionRules()`, a store rule — that refusal is the answer ("This period is already closed."), a
+  row deleted meanwhile says *Someone else deleted this in the meantime.*, and only a step that would go through keeps
+  the concurrency refusal. So a step must be pure: it changes its own aggregate and calls nothing outside it
+  ([optimistic concurrency](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
-  `Validate()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it
+  `Rules()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
   write: each `IsUnique("…")` rule a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
@@ -1743,7 +1836,7 @@ writes what changed since — it never reads the row again.
   whole-form `RaskValidationException` above. So is a save whose row, or a changed child's, has been deleted outright: nothing is
   silently re-inserted. An aggregate with no `Version` that says `ISoftDeletes` is asked first whether its row is
   still there (by its key alone — one small SELECT), and is `KeyNotFoundException` when it is not.
-- **The domain is asked first** — the changed properties' attributes, `Validate()`, `ValidateDelete()` — and a save
+- **The domain is asked first** — the changed properties' attributes, `Rules()`, `DeletionRules()` — and a save
   it refuses is a `RaskValidationException` with nothing written, stamped or versioned
   ([what every save asks](#what-every-save-asks)).
 - **The interceptors run** as for any write: times stamped, `Version` bumped, tenant checked, domain events
@@ -1751,8 +1844,9 @@ writes what changed since — it never reads the row again.
 - **Nothing is held open.** `Find` takes no `db:` and returns the aggregate untracked, so it is safe to keep in a
   page field between `Find` and `Save`. Pass `db:` to `Save` to stage it in your own unit of work; its snapshot is
   taken when that context's `SaveChangesAsync` succeeds.
-- **Delete what you found: `await file.Delete();`** — `var file = await QueuedFile.Find(id); if (file.Expired) await
-  file.Delete();`. Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
+- **Delete what you found: `file.Delete(); await file.Save();`** — `var file = await QueuedFile.Find(id); if (file.Expired)
+  { file.Delete(); await file.Save(); }`. `Delete()` marks it and the save deletes it, its `DeletionRules()` asked then.
+  Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
   read first: an aggregate that says `ISoftDeletes` is stamped, any other has its row and its children removed. The
   `Version` read is compared, so a row changed or deleted since is the same whole-form refusal (an unversioned
   soft-deleting one is asked by its key first, `KeyNotFoundException` when gone); one never saved is
@@ -1781,14 +1875,14 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
 
     public void Seal() => Sealed = true;
 
-    IEnumerable<Problem> Validate()                     // the aggregate's own rule, over its rows
+    protected override async IAsyncEnumerable<Problem> Rules()           // the aggregate's own rules, over its rows
     {
         if (Sealed && _legs.Count == 0) yield return Problem.At(Legs, "A sealed voyage needs a leg.");
     }
 
-    async IAsyncEnumerable<Problem> ValidateDelete()    // asked by a delete, in its place
+    protected override async IAsyncEnumerable<Problem> DeletionRules()   // asked by a delete, in its place
     {
-        if (await Booking.Where(b => b.VoyageId == Id).Any()) yield return Problem.Whole("It has bookings.");
+        if (Sealed) yield return Problem.Whole("A sealed voyage stays.");
     }
 }
 ```
@@ -1803,17 +1897,24 @@ For every row the save adds or changes, in this order:
    or in an `AbstractValidator<T>` class ([forms validation](forms-validation.md#rules-inside-the-type)) — are asked the
    same way, `MustAsync` included: every rule of a new row, only the changed members' of a stored one.
 2. **Its type's attributes, and `IValidatableObject` / `IAsyncValidatableObject`** when it implements one.
-3. **Its `Validate()`** — the root's whenever anything in the aggregate changes, a removed row included, because a
+3. **Its `Rules()`** — the root's whenever anything in the aggregate changes, a removed row included, because a
    rule over the rows is the root's.
 
-A deleted aggregate is asked its `ValidateDelete()` instead. Both are plain methods found by name: an instance method
-with no parameters returning `IEnumerable<Problem>`, or `IAsyncEnumerable<Problem>` when it reads something. Private
-is fine, and the aggregate needs no `partial`.
+A deleted aggregate is asked its `DeletionRules()` instead. Both are overrides of Rask's bases —
+`protected override async IAsyncEnumerable<Problem> Rules()` and `DeletionRules()` — every problem yielded at once,
+`Problem.At(member, "…")` or `Problem.Whole("…")`, so the aggregate needs no `partial` and nothing is found by name.
+**Why async, when a value object's `Rules()` is not:** a value object is pure — it knows only what it holds — while an
+aggregate's rule may have to ask the store; one shape serves both, and a body that awaits nothing needs no `await`
+(the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
+exists, is taken or is still referenced is the store's to say**, in `Configure` — `IsUnique("…")`,
+`WhenMissing("…")`, `WhenReferenced("…")` — where no second save can slip between the question and the write; a
+query in `Rules()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
+no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
 
 **What the save writes, asked from inside.** A rule that depends on the write — not on the state alone — asks the
 aggregate's own protected members, which answer only while the save asks its rules (anywhere else they throw):
 
-| Asked inside `Validate()` / `ValidateDelete()` | True when |
+| Asked inside `Rules()` / `DeletionRules()` | True when |
 |---|---|
 | `IsNew` | the save inserts the aggregate |
 | `IsChanged()` | the save changes anything of it — a new aggregate changes everything, a deleted one nothing |
@@ -1831,7 +1932,7 @@ lets the exception through shows each message under its field. It is asked first
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
 request, live session, handler or job in progress (`validationContext.GetService<T>()`). `BulkInsert` is not a
 `Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
-`Validate()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
+`Rules()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 
 ### A row closed by its parent: `LockedBy`
 
@@ -1908,13 +2009,13 @@ public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, 
     public void HoldFor(GasReturnId filed) => HeldBy = filed;  // its own steps — and the only ones that touch HeldBy
     public void Release() => HeldBy = null;
 
-    IEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         if (HeldBy is not null && IsChanged(except: () => HeldBy))
             yield return Problem.Whole("A filed return holds it: it cannot change.");
     }
 
-    IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (HeldBy is not null) yield return Problem.Whole("A filed return holds it: it cannot be deleted.");
     }
@@ -1927,11 +2028,11 @@ public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, 
 }
 ```
 
-- **Every write holds to it**, whoever makes it — a page, a loader, a job: `Validate()` refuses any change but
-  `HoldFor`/`Release` themselves while the row is held, `ValidateDelete()` refuses the delete, and a change through a
+- **Every write holds to it**, whoever makes it — a page, a loader, a job: `Rules()` refuses any change but
+  `HoldFor`/`Release` themselves while the row is held, `DeletionRules()` refuses the delete, and a change through a
   child (`IsChanged` counts `Lines`) is a change too.
-- **A set write cannot skip it**: `X.UpdateWhere` on an aggregate that declares `Validate()`, and `X.DeleteWhere` on
-  one that declares `ValidateDelete()`, are refused and name the path that asks — `UpdateEach`, `Delete(id)`
+- **A set write cannot skip it**: `X.UpdateWhere` on an aggregate that overrides `Rules()`, and `X.DeleteWhere` on
+  one that overrides `DeletionRules()`, are refused and name the path that asks — `UpdateEach`, `Delete(id)`
   ([writes over many rows](data-writes.md#writes-over-many-rows)).
 - **It reads as the domain says it**: `HeldBy` is a column a page can show and a query can filter
   (`Transaction.Where(t => t.HeldBy == null)`), with no join through the other aggregate's tables.
@@ -2135,69 +2236,110 @@ loaded and saved on its own, and a change that spans two follows from an event �
 
 ### Domain events
 
-What happened is said once, by the aggregate, with `Raise(…)` inside the operation — `Raise(new OrderShipped(Id))`.
-An event a factory raises reads the id as it is then, so key the aggregate [on the client](#choosing-the-key-a-typed-id-over-a-guid):
-a store-generated key is still `0` there ([RASK145](diagnostics.md#rask145)).
-The events are saved with the aggregate and published after its transaction commits, never on a rollback: each
-`IEventHandler<T>` runs in memory straight after the commit, and each `IDurableHandler<T>` runs from the
-[outbox](outbox.md), which stored it in the save's own transaction, so it is retried until it succeeds. A handler
-decides nothing — a change to another aggregate is that aggregate's own operation, called from the handler
-([the transaction boundary](#the-transaction-boundary)). A test asserts what a save published with
-[`Events.Fake()`](testing.md#asserting-what-was-published-eventsfake).
+Two kinds of event say what happened to an aggregate, and one shape hears them all.
 
-**The handler is on the aggregate it changes**, one line, with no class and no registration:
+**Automatic — the lifecycle.** Every aggregate `X` has three events generated beside it, raised by every save that
+writes it — a generated entry, Find → change → `Save`, a form, a dialog, `db.Remove(x)` — after its rules passed, stored
+and published with the save, never on a rollback:
+
+| Event | Raised when | Carries |
+|---|---|---|
+| `XCreated(XId Id)` | a save inserts it | its id — the store's own, when the store makes the key |
+| `XUpdated(XId Id, Changes<X> Changed)` | a save really changes it — a member's value, or a child added, removed or changed | what changed, and what it was |
+| `XDeleted(XId Id, XRead Was)` | a save deletes it (a soft delete too) | its row as it was: columns, value objects, children |
 
 ```csharp
-public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
-{
-    public void Reserve(Quantity quantity) { /* its own rules */ }
+static Task On(SupplyUpdated e) =>
+    e.Changed.Has(s => s.InvoiceNumber)                       // what changed…
+        ? Ledger.Rebook(e.Id, from: e.Changed.Was(s => s.InvoiceNumber))   // …and what it was
+        : Task.CompletedTask;
+```
 
-    static Task On(OrderPlaced e) => StockItem.Reserve(e.Stock, e.Quantity);   // the entry without a version
+- **Published only when something hears it.** The build knows every `On(E)` of the app and of what it references; a
+  lifecycle event nothing handles is never made, never stored, and costs a save nothing.
+- **`XUpdated` only for a real change.** A save that writes the same values, or only its own bookkeeping (version, stamps,
+  tenant), raises none. `Changed.Has(s => s.Lines)` is true when a line was added, removed or changed; `Changed.Was(…)`
+  reads a column, a value object or a collection of values as it was — a child collection carries no old value.
+- **A bulk `ExecuteUpdate`/`ExecuteDelete` raises nothing**: no row is loaded, so nothing is known to have changed. A
+  prune of an aggregate whose `XDeleted` is heard is refused at boot for that reason.
+- **The names are the app's to take**: a type the app declares as `XCreated` keeps the name, and that one is not
+  generated ([RASK202](diagnostics.md#rask202)).
+
+**Custom — a business fact.** What the domain means is said by the aggregate, with `Raise(…)` inside an operation —
+`Raise(new SupplyClosed(Id))` — under its own name, carrying the id and the small facts a handler needs, never the
+aggregate itself ([RASK212](diagnostics.md#rask212)). An event a factory raises reads the id as it is then, so key the
+aggregate [on the client](#choosing-the-key-a-typed-id-over-a-guid): a store-generated key is still `0` there
+([RASK145](diagnostics.md#rask145)); `XCreated` waits for the store's key by itself.
+
+**Hearing one — `On(E e)`, wherever it belongs:**
+
+```csharp
+public sealed class Tank : Aggregate<TankId>
+{
+    static Task On(SupplyCreated e) => Tank.Refill(e.Id);            // changes THIS aggregate, through its entry
+}
+
+public static class SupplyMail                                       // side effects: a plain static class
+{
+    static Task On(SupplyClosed e, IMailer mail) => mail.Send(…);    // services are parameters, resolved per call
+
+    [Job(Lane = "nav")]                                              // long work: a job
+    static Task On(SupplyDeleted e, INav nav, CancellationToken ct) => nav.Revoke(e.Id, ct);
+
+    [Immediate]                                                      // in memory, after the commit
+    static Task On(SupplyUpdated e, IPriceCache cache) => cache.Forget(e.Id);
+}
+
+public sealed partial class SupplyList : Component
+{
+    void On(SupplyClosed e) => StateHasChanged();                    // every open page that has it mounted
 }
 ```
 
-- **`static Task On(E e)`** on a `partial` aggregate is a durable handler of `E`
-  ([a handler on the aggregate](outbox.md#a-handler-on-the-aggregate)): an outbox row in the transaction that raised
-  the event, run after the commit in a transaction of its own, retried alone. Its shape is checked at build
-  ([RASK179](diagnostics.md#rask179)). One that takes long — an import, a pull from a partner — runs as a job:
-  `b.Job<E>()` ([jobs](jobs.md#an-aggregates-handler-as-a-job)).
-- **It calls the entry without a version** (a job's or a handler's call: the aggregate as it now stands), so a
-  refusal is the second aggregate's to give, and a retry runs the operation again — write it so a second run is
-  harmless.
-- **Exactly once for the database, by default:** the outbox commits the handler's writes with the mark that says it
-  ran ([outbox](outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)); a
-  call outside the database names `DurableEvent.Current.MessageId` as its idempotency key.
+- **Durable by default.** A `static Task On(E e, …)` on an aggregate or a static class gets an [outbox](outbox.md) row in
+  the transaction that raised `E`, and runs from there after the commit in a transaction of its own — exactly once for
+  the database (the inbox), retried with backoff, dead-lettered and replayed from the dashboard; events of one aggregate
+  reach it in the order raised. A call outside the database names `e`'s `DurableEvent.Current.MessageId` as its
+  idempotency key.
+- **`[Immediate]`** runs it in memory straight after the commit, for what can be rebuilt — a cache, a counter. It is
+  lost if the process stops in between.
+- **`[Job(Lane = …, TenantLane = …, LaneOf = …, UnlessWaiting = …, Uninterruptible = …)]`** hands it to a
+  [job](jobs.md#an-event-handler-as-a-job): an import, a pull from a partner.
+- **On a component**, an instance `On(E e)` (returning `void` or `Task`) is heard by every open page that has the
+  component mounted, in that page's session.
+- **On an aggregate it changes that aggregate**, through its entry, without a version (the aggregate as it now stands);
+  another aggregate is changed by its own entry, never by a method called on an instance the handler loaded
+  ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
+- Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
+  `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
+  [RASK206](diagnostics.md#rask206)).
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and
   [`Numbered(…)`](data-writes.md#a-running-number) keeps a running number with no event at all.
+- **Live pages refresh by themselves**: a save of an aggregate a live query reads refetches it on every page reading it
+  ([staying fresh](query.md#staying-fresh)) — nothing to declare.
+- **In a test**, `using var events = Events.Fake();` records what the saves raised — every lifecycle event too, heard or
+  not — `events.Raised<SupplyClosed>().Once()`, and `await Events.Deliver()` runs the handlers, the durable ones inline
+  ([testing](testing.md#asserting-what-was-published-eventsfake)).
 
-#### What a delete raises: `OnDelete()`
+**Compared:**
 
-A delete is a change like any other, and others may need to hear of it — a driver removed frees the chips it held, so
-its fuelings are matched again. The generated delete (`Driver.Delete(id, version)`, an editor dialog's
-`.Delete(Driver.Delete)`) has no operation body to `Raise` in, so the aggregate says it in one private hook:
-
-```csharp
-public sealed partial class Driver : Aggregate<int>, IVersioned
-{
-    private void OnDelete() => Raise(new DriverChipsChanged([.. Chips.Select(c => c.Code)]));
-}
-```
-
-- **Every save that deletes the aggregate calls it** — the generated delete, a dialog's delete, `db.Remove(x)` and a
-  save — after its `ValidateDelete()` has passed and before an `ISoftDeletes` aggregate's removal becomes an update. What it
-  raises goes out exactly as an operation's events do: a durable handler's outbox row in the delete's own transaction,
-  the in-memory handlers after the commit, nothing on a rollback.
-- **Once per aggregate**: a save that fails keeps the events it raised, and its retry carries them without asking again.
-- **Its shape is checked at build** ([RASK190](diagnostics.md#rask190)): `private void OnDelete()` on a `partial`
-  aggregate. Private, since a public method of an aggregate is an operation of its own. A bulk `ExecuteDelete` is not a
-  save and calls no hook.
+| | Rails | Laravel | Rask |
+|---|---|---|---|
+| lifecycle | callbacks `after_create/update/destroy` | model events `created/updated/deleted` | generated `XCreated`/`XUpdated`/`XDeleted` |
+| custom | Wisper / RES gems | `event(new X)` | `Raise(new X(Id))` in an operation |
+| subscribe | callbacks / subscribers | Listener, Observer, Subscriber (auto-discovered) | `static On(E, services)` anywhere |
+| delivery | `after_commit` + job (can be lost) | `ShouldDispatchAfterCommit` + `ShouldQueue` (can be lost) | outbox, never lost |
+| dedup / order | none | none | inbox by default, per-aggregate order |
+| what changed | `saved_change_to_x?` | `wasChanged('x')` | `e.Changed.Has(s => s.X)` / `Was(…)` |
+| live UI | Turbo `broadcasts_refreshes` | Echo broadcasting | automatic from the saves |
+| test | `assert_enqueued_jobs` | `Event::fake` | `Events.Fake()` / `Events.Deliver()` |
 
 ## A form model for data-shaped aggregates
 
 Some aggregates have no steps — a category, a setting, a destination whose only rule is "the fields are valid".
 Such an aggregate may say `IHasForm`, and Rask generates a form model beside it and the writes that take it.
-Its rules are still the aggregate's own — its value objects, its `Validate()`, its unique indexes — and the save asks
+Its rules are still the aggregate's own — its value objects, its `Rules()`, its unique indexes — and the save asks
 them exactly as it asks an operation's. Where the aggregate has steps, leave `IHasForm` off and bind a form to each
 operation instead ([a form over an operation](forms.md#a-form-over-an-operation)).
 
@@ -2380,7 +2522,6 @@ form model and no generated `Delete`: its own columns, its read face, `X.Update(
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |
-| `IBroadcasts` | a save announced to the whole process — see [Announcing a save](#announcing-a-save) |
 | `IBelongsToTenantThrough<T>` | no column: the tenant of the `T` it points at — see [Multi-tenancy](multi-tenancy.md#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
@@ -2445,27 +2586,15 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 
 ### Announcing a save
 
-A save already refreshes the screen of the session that made it — that is `IDataChanges`, and it costs nothing and
-needs no declaration. What it deliberately does not do is reach anyone else's screen, because another session's cache
-is not this save's to touch.
-
-`IBroadcasts` is that other half:
-
-```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IBroadcasts { }
-```
-
-The save is now announced to the whole process once it commits, and every query that reads orders refetches — a
-read face keyed `QueryKey.For<Order>(…)`, or a message query carrying `[Live(typeof(Order))]`. Nothing is said in the
-component; see [live queries](query.md#staying-fresh). Nothing is published unless a page is listening, and the
-page's own query decides who may see the refresh.
-
-Three things worth knowing:
+A save refreshes the screen of the session that made it — `IDataChanges`, at no cost — and every other page whose live
+query reads what it wrote: the save is announced to the process once it commits, while a page is reading that aggregate,
+and to nothing otherwise. Nothing is declared on the aggregate or in the component; see
+[live queries](query.md#staying-fresh). `IBroadcasts`, which once had to say it, is retired
+([RASK208](diagnostics.md#rask208)).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.
-- **It needs no session.** A background job's write announces itself; `IDataChanges` could not, having no session's
-  cache to invalidate. That is the gap this closes.
-- **It is off unless named**, so nothing is published for a table no page is watching.
+- **It needs no session.** A background job's write announces itself too.
+- **Who may see it**: nobody new — the refetch is the page's own query, under its own rules (tenant, permissions).
 
 Like every subscription in Rask today, it reaches the process it was published in. Behind a load balancer, a page on
 the other server catches up on its next refetch.
@@ -2819,8 +2948,8 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 1. **Draw the boundary again.** Two things that must always change together are usually one aggregate: a part that
    never stands on its own is a [child](#children), not an aggregate of its own.
 2. **Follow from an event.** The first aggregate raises what happened, and a handler runs the second one's operation
-   after the commit — in memory (`IEventHandler<T>`), or through the [outbox](outbox.md) when it must not be lost
-   (`IDurableHandler<T>`), at least once and in its own transaction:
+   after the commit — through the [outbox](outbox.md) by default, at least once and in its own transaction
+   (`static Task On(E e)`; `[Immediate]` in memory for what can be lost):
 
    ```csharp
    public sealed record OrderPlaced(OrderId Order, StockItemId Stock, Quantity Quantity) : IEvent;
@@ -2869,7 +2998,7 @@ operation that always needs it says so once, in its `Configure`: `b.Operation(x 
 **Every write the block makes joins it**, with no parameter to pass: a factory's or an operation's entry, a set write
 (`X.UpdateWhere(…)`, `X.DeleteWhere(…)`) and a `SaveChangesAsync()` on the app's own context alike — one connection,
 one transaction, at the block's isolation. An entry's id is there for the rows added after it, a later read in the
-block sees what it wrote, and the stamps, the `Version` bump, `LockedBy` and `ValidateDelete()` apply as they do
+block sees what it wrote, and the stamps, the `Version` bump, `LockedBy` and `DeletionRules()` apply as they do
 outside. The one context that stays out is one whose connection its owner opened by hand
 (`db.Database.OpenConnectionAsync()`) — it runs as it always did — so open none inside a block.
 
@@ -2916,7 +3045,7 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
 
 #### After the commit: `AfterCommitFailures`
 
-What a `Db.Transaction` announces runs once it has committed: its in-memory `IEventHandler`s, the data-changed notice
+What a `Db.Transaction` announces runs once it has committed: its `[Immediate]` handlers and components, the data-changed notice
 to the live pages, the outbox's wake-up. The work has happened by then, so a step that throws there does not make the
 call fail:
 
@@ -2957,8 +3086,8 @@ public static void Configure(EntityTypeBuilder<Fueling> b) =>
   removed one). `changed.Values(f => f.PistolId)` is every value a member holds on either side, each once: the pistol a
   fueling left as well as the one it went to. Return `null` to raise nothing for this save.
 - **Raised as the aggregate's own event**, onto the first row the save changed: a [durable handler](outbox.md) of it —
-  `IDurableHandler<FuelingsToNumber>` — has its outbox row written **in that same save**, so the projection's work is
-  stored with the change or not at all; an in-memory `IEventHandler` hears it after the commit, and a rollback raises
+  `static Task On(FuelingsToNumber e)` — has its outbox row written **in that same save**, so the projection's work is
+  stored with the change or not at all; an `[Immediate]` handler hears it after the commit, and a rollback raises
   nothing. A retried save raises it once, and a `raise` that throws fails the save.
 - **On an aggregate**, since its events ride on its rows: a `Projects` on a child or a plain entity is refused where it
   is declared. Declaring the same event again on the same type replaces the first declaration.
@@ -2968,7 +3097,7 @@ public static void Configure(EntityTypeBuilder<Fueling> b) =>
 
 A read face (`Pistol.Count`, `Tank.Any`) opens a context of its own, so a check made with one outside the write runs
 outside the save it guards, and two requests can both see "free" and both take it. A check like that belongs in the
-operation itself — its `Validate()` or a `Refuse` reading the read face runs in the entry's transaction. Where the check
+operation itself — its `Rules(…)` or a `Refuse` reading the read face runs in the entry's transaction. Where the check
 and the write must still be put together by hand, `Db.Transaction` holds them — Laravel's `DB::transaction`, Rails'
 `transaction(isolation:)`:
 

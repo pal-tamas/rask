@@ -348,7 +348,7 @@ When the user clears an input, the binding decides what the empty string maps to
 |---|---|
 | `Nullable<T>` value type (`int?`, `DateOnly?`, …) | `null` |
 | NRT-nullable reference type (`string?`) | `null` (detected via `NullabilityInfoContext`) |
-| Non-nullable value type (`int`, `DateOnly`, enum) | `default(T)` — so a number/date/enum input is clearable |
+| Non-nullable value type (`int`, `DateOnly`, enum) | nothing: the member keeps its value and the field says *This field is required.* — its unset value is no answer ([required fields](forms-validation.md#how-a-control-knows-a-field-is-required)) |
 | Non-nullable `string` | `""` (verbatim) |
 
 A value that fails to parse (`"1.5"` or `"99999999999"` into an `int`, a date half typed) leaves the model
@@ -1058,7 +1058,7 @@ Form.For(Note.Rename, id)[f => [
 - **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Refuse`, an attribute, `Validate()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
+  a `Refuse`, an attribute, `Rules()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
   id that names no row of the tenant's (`WhenMissing`) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is

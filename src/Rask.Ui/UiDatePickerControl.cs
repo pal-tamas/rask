@@ -210,6 +210,11 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
 
     LambdaExpression? IUiFieldControl.Bound => BoundMember;
 
+    // Whether the control it is drawn as a part of is bound to a member that must be filled (UiRequiredPart).
+    private bool _partOfRequired;
+
+    bool IUiFieldControl.PartOfRequired => _partOfRequired;
+
     // A choice the picker keeps itself, and the typed fields emptied, are FIELDS, which the render cache cannot see.
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
@@ -248,6 +253,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     /// <inheritdoc />
     protected override Component? Render()
     {
+        _partOfRequired = UiRequiredPart.Around();
         var field = UiWithField.For(this);
         UiDatePickerModes.Check(Mode, Bound);
         _relay = UiUnreadRelay.Around();

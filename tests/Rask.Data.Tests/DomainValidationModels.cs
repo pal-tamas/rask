@@ -37,7 +37,7 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IHasForm, IDeletable
 
     public void Remove(VoyageLeg leg) => _legs.Remove(leg);
 
-    private IEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         if (Sealed && _legs.Count == 0)
         {
@@ -45,7 +45,7 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IHasForm, IDeletable
         }
     }
 
-    private async IAsyncEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         await Task.Yield();
         if (Sealed)
@@ -68,7 +68,7 @@ public sealed class VoyageLeg : Entity<Guid>
 
     internal static VoyageLeg To(string port, int days) => new() { Id = Guid.CreateVersion7(), Port = port, Days = days };
 
-    private IEnumerable<Problem> Validate()
+    protected override async IAsyncEnumerable<Problem> Rules()
     {
         if (Days < 0)
         {

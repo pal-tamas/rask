@@ -28,6 +28,24 @@ public static class GeneratedValueRules
     public static ValueLoading Loading() => ValueLoading.Begin();
 
     /// <summary>
+    ///     What a control bound to a value object declared from <see cref="FileValue" /> is told — the types it takes, the
+    ///     most it may hold and what a file is told before it is read — read off a value of it made without a file, which
+    ///     checks nothing. Its generated <c>__Field</c>.
+    /// </summary>
+    /// <param name="make">Makes the value object, from no file.</param>
+    /// <returns>Its field.</returns>
+    public static FieldShape FileField(Action make)
+    {
+        var rules = DeclaredRules.Read(make) as FileRules ?? FileRules.Declared(0, null, null);
+        return new FieldShape(FieldKind.File)
+        {
+            Accept = rules.Accept,
+            MaxSize = rules.MaxSize > 0 ? rules.MaxSize : null,
+            FileRefusal = rules.Refusal,
+        };
+    }
+
+    /// <summary>
     ///     Registers a value object of one value, so a form's model may hold it as it is —
     ///     <c>public TankCapacity? Size { get; set; }</c> — and a control bound to it shows and is typed into the value it
     ///     holds, makes it through its <c>TryCreate</c>, and is told its field. Called by the generated module initializer

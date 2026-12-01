@@ -372,14 +372,14 @@ public sealed partial class ModelInputGenerator
             s.Append("        if (").Append(read).Append(" is { } ").Append(given)
                 .Append(member.ValueObject is { } held ? AndNotEmpty(given, held, member.Nullable) : "").AppendLine(")");
             s.AppendLine("        {");
-            s.Append("            ").AppendLine(Assignment(member.Write!, "entity", member.EntityMember, value));
+            s.Append("            ").AppendLine(PropertyWrites.Assignment(member.Write!, "entity", member.EntityMember, value));
             s.AppendLine("        }");
 
             if (member.Nullable)
             {
                 s.AppendLine("        else");
                 s.AppendLine("        {");
-                s.Append("            ").AppendLine(Assignment(
+                s.Append("            ").AppendLine(PropertyWrites.Assignment(
                     member.Write!, "entity", member.Name,
                     member.ValueObject is { SingleValue: false } absent ? KeptMethod(absent) + "(entity." + member.EntityMember + ")" : "null"));
                 s.AppendLine("        }");
@@ -592,7 +592,7 @@ public sealed partial class ModelInputGenerator
 
         if (entity.KeyWrite is { Kind: not ModelWriteKind.Public } key)
         {
-            EmitAccessor(s, key, "Id");
+            PropertyWrites.EmitAccessor(s, key, "Id");
         }
     }
 
@@ -602,7 +602,7 @@ public sealed partial class ModelInputGenerator
         {
             if (member.Write is { Kind: not ModelWriteKind.Public } write)
             {
-                EmitAccessor(s, write, member.EntityMember);
+                PropertyWrites.EmitAccessor(s, write, member.EntityMember);
             }
         }
 
@@ -616,7 +616,7 @@ public sealed partial class ModelInputGenerator
             EmitReplaceAccessor(s, ids.Collection.Replace, ids.Collection.Name);
             if (ids.PartWrite.Kind != ModelWriteKind.Public)
             {
-                EmitAccessor(s, ids.PartWrite, ids.PartName);
+                PropertyWrites.EmitAccessor(s, ids.PartWrite, ids.PartName);
             }
 
             s.AppendLine();
@@ -639,7 +639,7 @@ public sealed partial class ModelInputGenerator
     {
         if (replace is { Kind: not ModelWriteKind.Public })
         {
-            EmitAccessor(s, replace, name);
+            PropertyWrites.EmitAccessor(s, replace, name);
         }
     }
 
@@ -670,14 +670,14 @@ public sealed partial class ModelInputGenerator
 
         if (withId)
         {
-            s.Append("            ").AppendLine(Assignment(entity.KeyWrite!, "entity", "Id", "id"));
+            s.Append("            ").AppendLine(PropertyWrites.Assignment(entity.KeyWrite!, "entity", "Id", "id"));
         }
         else if (entity.KeySource == KeySource.Guid && entity.KeyWrite is { } generatedKey)
         {
             s.Append("            if (global::System.Collections.Generic.EqualityComparer<").Append(entity.IdTypeName)
                 .AppendLine(">.Default.Equals(entity.Id, default!))");
             s.AppendLine("            {");
-            s.Append("                ").AppendLine(Assignment(generatedKey, "entity", "Id", entity.KeyFactory!));
+            s.Append("                ").AppendLine(PropertyWrites.Assignment(generatedKey, "entity", "Id", entity.KeyFactory!));
             s.AppendLine("            }");
         }
     }

@@ -268,6 +268,11 @@ internal static class BoundFieldHandlers
             }
         };
 
+    // A value type other than bool, declared without `?`, on a field that must be filled: `int Floor`, `DateOnly Due`.
+    private static bool CannotBeEmptied(ExpressionAccessor.Accessor acc) =>
+        acc.PropertyType is { IsValueType: true } type && type != typeof(bool) && Nullable.GetUnderlyingType(type) is null
+        && RaskValidation.NeedOf(acc) != FieldNeed.None;
+
     // Writes what arrived to the model and says the field changed. Text the member cannot hold — a fraction
     // for a whole number, a number too large, a date that does not exist — leaves the model as it was, and
     // must not pass for it: the form says under the field what it could not read (UnreadValue), and until a
@@ -286,6 +291,14 @@ internal static class BoundFieldHandlers
         }
 
         var heldBack = UnreadInput.Current is { } input ? UnreadValue.HeldBack(acc.PropertyType, input) : null;
+        if (heldBack is null && raw.Length == 0 && ctx is not null && CannotBeEmptied(acc))
+        {
+            // Emptied, a member that cannot hold "nothing" keeps what it held, and the field says it is required — as
+            // a value object's does (ValueBinding) — rather than passing its unset value off as the reader's answer.
+            ctx.NoteUnread(fid, Rules.Required);
+            return false;
+        }
+
         if (heldBack is null && TrySetTyped(acc, raw))
         {
             ctx?.NotifyFieldChanged(fid);

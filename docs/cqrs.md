@@ -26,7 +26,7 @@ abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app,
 | `IQuery<TResult>` | read, no side effects | `IQueryHandler<TQuery, TResult>` | `TResult` |
 | `ICommand` | write, no value | `ICommandHandler<TCommand>` | — |
 | `ICommand<TResult>` | write, returns a value | `ICommandHandler<TCommand, TResult>` | `TResult` |
-| `IEvent` | event, fanned out to many | `IEventHandler<TEvent>` | — |
+| `IEvent` | event, fanned out to many | `static Task On(TEvent e, …)` | — |
 
 ```csharp
 public sealed record GetCounterState : IQuery<CounterState>;
@@ -73,7 +73,7 @@ public sealed partial class CounterView(IDispatcher dispatcher) : Component
 ## Events
 
 An aggregate's domain events are published by its save, after the commit; an event with no save behind it is
-published through the dispatcher. Either way every registered `IEventHandler` runs. Choose
+published through the dispatcher. Either way every `On(E e)` of it runs. Choose
 `Sequential` (default) or `WhenAll` fan-out via `CqrsOptions.EventPublishStrategy`. Handlers are
 matched by the event's **concrete runtime type** (a handler declared against a base type is not
 invoked for a derived one — see Limitations), their run order is deterministic but not the declaration
@@ -95,14 +95,14 @@ public sealed class IncrementCounterHandler(CqrsCounterStore store, IDispatcher 
 
 ### A page that handles an event
 
-A component can implement `IEventHandler<T>` too. **A service handler runs once per event; a component handler runs
-once per open page** that has the component mounted, in that page's own session — after what the page is doing, as its
+A component hears an event with an instance `On(E e)`. **A static `On` runs once per event; a component's runs once
+per open page** that has the component mounted, in that page's own session — after what the page is doing, as its
 user, and rendered once:
 
 ```csharp
-public sealed partial class OrdersPage : Component, IEventHandler<OrderPlaced>
+public sealed partial class OrdersPage : Component
 {
-    public async Task Handle(OrderPlaced e) => _orders = await Order.Where(o => o.Open).ToList();
+    async Task On(OrderPlaced e) => _orders = await Order.Where(o => o.Open).ToList();
 }
 ```
 
@@ -118,12 +118,16 @@ needs no `ExecutionContext.SuppressFlow()` around it.
 
 ### Durable handlers
 
-A handler that must not be lost implements `IDurableHandler<T>` instead. It is written to the
-[outbox](outbox.md) and runs from there after the commit, retried until it succeeds; each handler of the event chooses:
+A `static Task On(E e, …services)` — on the aggregate it changes, or on a static class — is durable by default: written
+to the [outbox](outbox.md) and run from there after the commit, retried until it succeeds; `[Immediate]` runs it in
+memory instead ([domain events](domain.md#domain-events)):
 
 ```csharp
-public sealed class RefreshDashboard : IEventHandler<OrderPlaced> { … }   // in memory, at once
-public sealed class SendReceipt : IDurableHandler<OrderPlaced> { … }      // outbox: atomic, retried
+public static class Orders
+{
+    [Immediate] static Task On(OrderPlaced e, IDashboard board) => …;   // in memory, at once
+    static Task On(OrderPlaced e, IMailer mail) => …;                    // outbox: atomic, retried
+}
 ```
 
 Raised on an aggregate, the event's durable rows commit in the save's own transaction; published through the

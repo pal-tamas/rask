@@ -94,6 +94,7 @@ public static class RaskDashboardServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IQueuePanel, OutboxQueuePanel<TContext>>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IQueuePanel, MailQueuePanel<TContext>>());
         services.AddScoped<ICachePanelReader, CachePanel<TContext>>();
+        services.AddScoped<IEventsPanelReader, EventsPanel<TContext>>();
         services.AddScoped<IStoragePanelReader, StoragePanel<TContext>>();
         services.AddScoped<ISystemPanelReader, SystemPanel<TContext>>();
 

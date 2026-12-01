@@ -353,7 +353,8 @@ public sealed class AggregateSaveTests : IDisposable
         _log.Clear();
 
         var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        await found.Delete(cancellationToken: TestContext.Current.CancellationToken);
+        found.Delete();
+        await found.Save(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, Selects());
         var stored = Assert.Single(await Widget.IgnoreQueryFilters());
@@ -369,7 +370,8 @@ public sealed class AggregateSaveTests : IDisposable
         _log.Clear();
 
         var basket = (await Basket.Find(id, cancellationToken: TestContext.Current.CancellationToken))!;
-        await basket.Delete(cancellationToken: TestContext.Current.CancellationToken);
+        basket.Delete();
+        await basket.Save(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, Selects());
         Assert.Null(await database.Load<Basket>(id, TestContext.Current.CancellationToken));
@@ -386,7 +388,7 @@ public sealed class AggregateSaveTests : IDisposable
         theirs.Rename("theirs");
         await theirs.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => mine.Delete(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<RaskValidationException>(() => { mine.Delete(); return mine.Save(cancellationToken: TestContext.Current.CancellationToken); });
 
         Assert.Equal("theirs", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
     }
@@ -400,7 +402,7 @@ public sealed class AggregateSaveTests : IDisposable
         var found = (await Satchel.Find(satchel.Id, cancellationToken: TestContext.Current.CancellationToken))!;
         await Satchel.Delete(satchel.Id, cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => found.Delete(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); });
     }
 
     [Fact]
@@ -409,7 +411,7 @@ public sealed class AggregateSaveTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var basket = Basket.Open("ada");
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => basket.Delete(cancellationToken: TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => { basket.Delete(); return basket.Save(cancellationToken: TestContext.Current.CancellationToken); });
 
         Assert.Contains("never been saved", refused.Message, StringComparison.Ordinal);
     }

@@ -14,14 +14,13 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Tells <c>Rask.Data.GeneratedDomainRules</c> what every aggregate and entity in the compilation is asked before a
 /// save writes it: the validation attributes on its properties and its type, whether it validates itself
-/// (<c>IValidatableObject</c>), and its own <c>Validate()</c> and <c>ValidateDelete()</c>.
+/// (<c>IValidatableObject</c>), its own <c>Rules()</c>, and — what its delete is asked — its <c>DeletionRules()</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Validate()</c> and <c>ValidateDelete()</c> are found by convention: an instance method with no parameters
-/// returning <c>IEnumerable&lt;Problem&gt;</c> or <c>IAsyncEnumerable&lt;Problem&gt;</c>, of any accessibility. A
-/// private one is reached through an <c>[UnsafeAccessor]</c>, so the entity needs no <c>partial</c> and nothing is
-/// found by reflection.
+/// <c>Rules()</c> and <c>DeletionRules()</c> are virtuals of Rask's <c>Entity</c> and <c>Aggregate</c> bases, overridden
+/// where the entity has a rule: the base calls its own override, so the entity needs no <c>partial</c>, no accessor is
+/// written and nothing is found by reflection. One left alone is not registered at all.
 /// </para>
 /// <para>
 /// The attributes are built exactly as the generated form model's write builds them
@@ -31,10 +30,6 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class DomainRulesGenerator : IIncrementalGenerator
 {
-    private const string ProblemType = "Rask.Values.Problem";
-    private const string Enumerable = "System.Collections.Generic.IEnumerable<T>";
-    private const string AsyncEnumerable = "System.Collections.Generic.IAsyncEnumerable<T>";
-    private const string ProblemFqn = "global::Rask.Values.Problem";
     private const string WordsType = "Rask.Core.Forms.DataAnnotationsFieldValidator";
 
     private static readonly string[] SelfValidating =
@@ -78,11 +73,11 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .Where(ValidationAttributeSource.IsValidation)
             .Select(ValidationAttributeSource.Construction)
             .ToList();
-        var validate = Convention(symbol, "Validate");
-        var validateDelete = Convention(symbol, "ValidateDelete");
+        var validate = Overrides(symbol, "Rules");
+        var validateDelete = Overrides(symbol, "DeletionRules");
         var selfValidating = symbol.AllInterfaces.Any(static i => SelfValidating.Contains(i.ToDisplayString(), StringComparer.Ordinal));
 
-        if (properties.Count == 0 && typeChecks.Count == 0 && validate is null && validateDelete is null && !selfValidating)
+        if (properties.Count == 0 && typeChecks.Count == 0 && !validate && !validateDelete && !selfValidating)
         {
             return null;
         }
@@ -146,42 +141,12 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
                " value ? (object?)value." + held.Name + " : null";
     }
 
-    // `Validate()` / `ValidateDelete()`: an instance method with no parameters that yields problems, on the entity or a
-    // base of the app's. One on a generic base cannot be named by an accessor and is not one.
-    private static ConventionRule? Convention(INamedTypeSymbol symbol, string name)
-    {
-        foreach (var type in AppTypes(symbol))
-        {
-            foreach (var method in type.GetMembers(name).OfType<IMethodSymbol>())
-            {
-                if (method is { IsStatic: false, IsGenericMethod: false, Parameters.Length: 0 } &&
-                    !type.IsGenericType &&
-                    YieldsProblems(method.ReturnType) is { } awaited)
-                {
-                    return new ConventionRule(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), awaited);
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // Whether the method's sequence is awaited; null when it yields something other than problems.
-    private static bool? YieldsProblems(ITypeSymbol type)
-    {
-        if (type is not INamedTypeSymbol { TypeArguments.Length: 1 } sequence ||
-            !string.Equals(sequence.TypeArguments[0].ToDisplayString(), ProblemType, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        return sequence.OriginalDefinition.ToDisplayString() switch
-        {
-            Enumerable => false,
-            AsyncEnumerable => true,
-            _ => null,
-        };
-    }
+    // `protected override … Rules()` / `DeletionRules()` on the entity or an app base of it: what the base asks. One the
+    // app leaves alone asks nothing, so nothing is registered for it.
+    private static bool Overrides(INamedTypeSymbol symbol, string name) =>
+        AppTypes(symbol)
+            .SelectMany(t => t.GetMembers(name).OfType<IMethodSymbol>())
+            .Any(static m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 });
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates, bool fromCatalog)
     {
@@ -205,20 +170,18 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         s.AppendLine("    internal static void Initialize()");
         s.AppendLine("    {");
 
-        var accessors = new StringBuilder();
         for (var i = 0; i < ruled.Count; i++)
         {
-            AppendAdd(s, accessors, ruled[i], i.ToString(CultureInfo.InvariantCulture), fromCatalog);
+            AppendAdd(s, ruled[i], fromCatalog);
         }
 
         s.AppendLine("    }");
-        s.Append(accessors);
         s.AppendLine("}");
 
         context.AddSource("__RaskDomainRules.g.cs", SourceText.From(s.ToString(), Encoding.UTF8));
     }
 
-    private static void AppendAdd(StringBuilder s, StringBuilder accessors, Ruled entity, string index, bool fromCatalog)
+    private static void AppendAdd(StringBuilder s, Ruled entity, bool fromCatalog)
     {
         s.Append("        global::Rask.Data.GeneratedDomainRules.Add<").Append(entity.FullyQualifiedName).AppendLine(">(");
         s.AppendLine("            [");
@@ -236,44 +199,22 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
 
         s.AppendLine("            ],");
         s.Append("            [").Append(string.Join(", ", entity.TypeChecks)).AppendLine("],");
-        s.Append("            ").Append(Rule(accessors, entity, entity.Validation, "Validate", index)).AppendLine(",");
-        s.Append("            ").Append(Rule(accessors, entity, entity.DeleteValidation, "ValidateDelete", index)).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Validation, "RulesOf")).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.DeleteValidation, "DeletionRulesOf")).AppendLine(",");
         s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
     }
 
-    // The delegate the registry keeps, and the accessor it calls: a synchronous rule is handed over as a sequence that
-    // completes as it is read.
-    private static string Rule(StringBuilder accessors, Ruled entity, ConventionRule? rule, string name, string index)
-    {
-        if (rule is null)
-        {
-            return "null";
-        }
-
-        var accessor = name + "_" + index;
-        var sequence = rule.Awaited
-            ? "global::System.Collections.Generic.IAsyncEnumerable<" + ProblemFqn + ">"
-            : "global::System.Collections.Generic.IEnumerable<" + ProblemFqn + ">";
-
-        accessors.AppendLine();
-        accessors.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"")
-            .Append(name).AppendLine("\")]");
-        accessors.Append("    private static extern ").Append(sequence).Append(' ').Append(accessor).Append('(')
-            .Append(rule.DeclaringType).AppendLine(" entity);");
-
-        return rule.Awaited
-            ? "static (" + entity.FullyQualifiedName + " entity) => " + accessor + "(entity)"
-            : "static (" + entity.FullyQualifiedName + " entity) => global::System.Linq.AsyncEnumerable.ToAsyncEnumerable(" + accessor + "(entity))";
-    }
+    // The delegate the registry keeps: the base's own call of the override, which is protected and so needs no accessor.
+    private static string Rule(Ruled entity, bool overridden, string bridge) =>
+        overridden ? "static (" + entity.FullyQualifiedName + " entity) => global::Rask.Data.GeneratedDomainRules." + bridge + "(entity)" : "null";
 
     private sealed record Ruled(
         string FullyQualifiedName,
         EquatableArray<RuledProperty> Properties,
         EquatableArray<string> TypeChecks,
-        ConventionRule? Validation,
-        ConventionRule? DeleteValidation);
+        bool Validation,
+        bool DeleteValidation);
 
     private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
 
-    private sealed record ConventionRule(string DeclaringType, bool Awaited);
 }

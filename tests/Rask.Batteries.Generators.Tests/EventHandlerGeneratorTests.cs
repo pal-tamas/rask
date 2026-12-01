@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Tests;
 ///     aggregate needs no <c>partial</c>), and refuses an <c>On</c> of the wrong shape (RASK179) or
 ///     on an aggregate it cannot add to (RASK191).
 /// </summary>
-public class AggregateEventHandlerGeneratorTests
+public class EventHandlerGeneratorTests
 {
     private const string Fuelings = """
         using System.Collections.Generic;
@@ -30,7 +30,7 @@ public class AggregateEventHandlerGeneratorTests
         """;
 
     private static GeneratorRun Run(string source) =>
-        GeneratorHarness.Run(source, [new AggregateEventHandlerGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+        GeneratorHarness.Run(source, [new EventHandlerGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
     private static IEnumerable<string> Messages(GeneratorRun run, string id) =>
         run.Diagnostics.Where(d => d.Id == id).Select(static d => d.GetMessage(CultureInfo.InvariantCulture));
@@ -49,7 +49,7 @@ public class AggregateEventHandlerGeneratorTests
         Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.Fueling)", registration, StringComparison.Ordinal);
         Assert.Contains("(typeof(global::Fuel.DriverChipsChanged), typeof(global::Fuel.Fueling),", registration, StringComparison.Ordinal);
         Assert.Contains(
-            "AggregateEvents.Handle<global::Fuel.Fueling, global::Fuel.DriverChipsChanged>(provider, (global::Fuel.DriverChipsChanged)e, static ev => __On0(null, ev), ct)",
+            "AggregateEvents.Handle(provider, typeof(global::Fuel.Fueling), (global::Fuel.DriverChipsChanged)e, ev => __On0(null, ev), ct)",
             registration,
             StringComparison.Ordinal);
     }
@@ -73,7 +73,7 @@ public class AggregateEventHandlerGeneratorTests
     [InlineData("Task On(DriverChipsChanged e) => Task.CompletedTask;", "is not static")]
     [InlineData("static void On(DriverChipsChanged e) { }", "returns 'void', not Task")]
     [InlineData("static Task On(string code) => Task.CompletedTask;", "takes 'string', which is not an IEvent")]
-    [InlineData("static Task On(DriverChipsChanged e, int n) => Task.CompletedTask;", "takes 2 parameters, not one event")]
+    [InlineData("static Task On(DriverChipsChanged e, int n) => Task.CompletedTask;", "takes 'int' after the event, which no service is")]
     public void An_On_of_another_shape_is_refused_saying_what_it_is(string declaration, string refusal)
     {
         var run = Run(Fuelings.Replace("static Task On(DriverChipsChanged e) => Task.CompletedTask;", declaration, StringComparison.Ordinal));
@@ -119,5 +119,100 @@ public class AggregateEventHandlerGeneratorTests
 
         Assert.False(generated);
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK179" or "RASK191");
+    }
+
+    [Fact]
+    public void The_parameters_after_the_event_are_services_resolved_per_call()
+    {
+        var run = Run(Fuelings.Replace(
+            "static Task On(DriverChipsChanged e) => Task.CompletedTask;",
+            "static Task On(DriverChipsChanged e, IChipLog log, System.Threading.CancellationToken ct) => Task.CompletedTask;",
+            StringComparison.Ordinal) + "\npublic interface IChipLog;");
+
+        var registration = run.GeneratedSource("Fuel.Fueling.On");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ev => __On0(null, ev, global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::Fuel.IChipLog>(provider), ct)", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_static_class_declares_handlers_of_side_effects()
+    {
+        var run = Run(Fuelings + """
+
+            public static class ChipMail
+            {
+                static Task On(DriverChipsChanged e, IChipLog log) => Task.CompletedTask;
+            }
+
+            public interface IChipLog;
+            """);
+
+        var registration = run.GeneratedSource("Fuel.ChipMail.On");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.ChipMail)", registration, StringComparison.Ordinal);
+        Assert.Contains("[global::System.Runtime.CompilerServices.UnsafeAccessorType(\"Fuel.ChipMail, ", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Immediate_runs_in_memory_and_Job_hands_to_a_job()
+    {
+        var run = Run(Fuelings + """
+
+            public static class ChipWork
+            {
+                [Immediate] static Task On(DriverChipsChanged e) => Task.CompletedTask;
+
+                [Job(Lane = "chips", UnlessWaiting = nameof(VehicleChipsChanged.Codes), Uninterruptible = true)]
+                static Task On(VehicleChipsChanged e) => Task.CompletedTask;
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fuel.ChipWork.On");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("ReplaceImmediateHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
+        Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
+        Assert.Contains("DeclareJob(typeof(global::Fuel.ChipWork), typeof(global::Fuel.VehicleChipsChanged), new global::Rask.Cqrs.JobRoute(static _ => \"chips\", false,", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_components_On_is_heard_on_every_open_page_that_has_it()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+            namespace Rask.Core { public abstract class Component { } }
+            namespace Fuel
+            {
+                public sealed record DriverChipsChanged(int Driver) : IEvent;
+                public sealed class ChipBoard : Rask.Core.Component
+                {
+                    private void On(DriverChipsChanged e) { }
+                }
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fuel.ChipBoard.On");
+
+        Assert.Contains("ReplaceListeners(typeof(global::Fuel.ChipBoard)", registration, StringComparison.Ordinal);
+        Assert.Contains("UnsafeAccessorKind.Method, Name = \"On\")]", registration, StringComparison.Ordinal);
+        Assert.Contains("return global::System.Threading.Tasks.Task.CompletedTask;", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_On_of_a_lifecycle_event_this_compilation_generates_is_registered()
+    {
+        var run = Run(Fuelings + """
+
+            public static class FuelingWatch
+            {
+                static Task On(FuelingCreated e) => Task.CompletedTask;
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fuel.FuelingWatch.On");
+
+        Assert.Contains("(typeof(global::Fuel.FuelingCreated), typeof(global::Fuel.FuelingWatch),", registration, StringComparison.Ordinal);
     }
 }

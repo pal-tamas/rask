@@ -533,6 +533,7 @@ public static partial class RaskEndpointExtensions
     {
         AdoptHost(endpoints.ServiceProvider);
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
+        FileValueConfiguration.Bind(endpoints.ServiceProvider);
 
         // How a session's tree is built, captured once here because two call sites need it: the GET that
         // mints a session, and the WebSocket that rebuilds one from a resume record. Wrapping the App in an
@@ -609,6 +610,7 @@ public static partial class RaskEndpointExtensions
         // Either way: the path base it settles is the one the storage and push routes mapped after this live under.
         var endpoints = (IEndpointRouteBuilder)app;
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
+        FileValueConfiguration.Bind(endpoints.ServiceProvider);
         if (!app.Services.GetServices<RaskMountedApp>().Any())
         {
             return app;

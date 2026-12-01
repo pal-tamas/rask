@@ -129,6 +129,7 @@ public sealed partial class DashboardLayout(
             yield return Section(Routes.QueuePage(target.Slug), "Queues", Ui.IconName.QueueList, exact: false, prefix: QueuesPrefix);
         }
 
+        yield return Section(Routes.EventsPage(), "Events", Ui.IconName.Bolt, exact: false);
         yield return Section(Routes.CachePage(), "Cache", Ui.IconName.CircleStack, exact: false);
         yield return Section(Routes.StoragePage(), "Storage", Ui.IconName.ArchiveBox, exact: false);
         yield return Section(Routes.LogsPage(), "Logs", Ui.IconName.DocumentText, exact: false);

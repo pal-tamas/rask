@@ -172,7 +172,8 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
             .Class(TimeWidth(Culture));
 
         // What either cannot take is said under the pair, in the bound member's name.
-        return field.Wrap(Div.Class(Row, Class).Data(Marks)[Context.Provide(new UiUnreadRelay(UnreadAsync))[day, time]]);
+        return field.Wrap(Div.Class(Row, Class).Data(Marks)[Context.Provide(new UiUnreadRelay(UnreadAsync))[
+            Context.Provide(UiRequiredPart.Of(field.Required))[day, time]]]);
     }
 
     // Room for AM/PM where the culture's clock has twelve hours.

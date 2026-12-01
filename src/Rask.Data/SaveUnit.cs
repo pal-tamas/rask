@@ -30,6 +30,8 @@ internal static class SaveUnit
     /// <summary>Saves <paramref name="context" /> as one unit; see <see cref="SaveUnit" />.</summary>
     internal static async Task SaveAsync(DbContext context, CancellationToken cancellationToken)
     {
+        DryRun.RefuseSave();
+
         var strategy = context.Database.CreateExecutionStrategy();
         if (!strategy.RetriesOnFailure || context.Database.CurrentTransaction is not null)
         {

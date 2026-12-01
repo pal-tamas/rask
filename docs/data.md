@@ -1542,6 +1542,35 @@ changed this in the meantime. Reload it and try again.* — which a form shows a
 still on screen ([find, change, save](domain.md#find-change-save)). A test proves it with
 [`Test.Concurrently`](testing.md#two-at-once-testconcurrently).
 
+### A stale save says why, when the step itself would refuse
+
+"Reload and try again" is the wrong answer when trying again could only fail. Two people press **Close** on the same
+period from two screens read at version 3: the second save finds version 4 and is refused — and after the reload the
+period says it is closed already. So when a versioned entry is refused because the version moved on, Rask runs the
+**same step as a dry run on the aggregate as it now stands** — read afresh, nothing saved, its events discarded — and
+answers with what that says:
+
+- **The step refuses there** — a `Refuse.When(…)` in the method, `Rules()` or `DeletionRules()`, a store rule
+  (`IsUnique`, a reference) asked as a query: the caller hears that refusal, its sentence under its field — *This
+  period is already closed.*
+- **There is no row any more** — deleted, or soft-deleted, meanwhile: *Someone else deleted this in the meantime.*
+  (`RaskString.ValidationDeletedSince`).
+- **The step would go through**: the concurrency refusal stands — the reader reviews what changed and saves again.
+
+Nothing is written in any case. It covers every versioned entry — `Supply.Close(id, version, …)`,
+`Supply.Update(id, version, …)`, `Supply.Delete(id, version)`, the aggregate-taking `Supply.Close(supply, …)` and
+`Supply.Delete(supply)`, a `Form.For(…)` saving through them, the model writes `Update(id, model)` /
+`Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor dialog's
+Delete, which tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
+An entry without a version is untouched: it runs on the row as it stands anyway. A versioned entry over an id no row
+has any more is the same gone refusal, not a `KeyNotFoundException`. Code that holds the aggregate itself
+(`Find(id, version)`, change, `Save()`) keeps the plain concurrency refusal: Rask does not know which step it ran.
+
+**A step must be pure.** It changes its own aggregate and calls nothing outside it — no mail, no HTTP, no other
+aggregate's `Save()`: what has to happen elsewhere is an event's handler, after the commit. A dry run (this one, and a
+form's as it is filled in) refuses a save tried inside it with an `InvalidOperationException`, takes no `Db.Lock`, and
+publishes no event, so it cannot write an outbox row; but it cannot stop a call out of the process.
+
 ## Using EF Core the usual way
 
 An app that already has a `DbContext` of its own — a schema another tool made, tables a library maps — keeps it,
@@ -1772,8 +1801,8 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
   entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; to restore, load with
   `IgnoreQueryFilters()` and clear `DeletedAt`. Every other entity's delete removes the row.
 - **`DomainEventInterceptor`**: after the change commits, publishes each entity's `DomainEvents`
-  through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `IEventHandler<T>` reacts in memory.
-  An `IDurableHandler<T>` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
+  through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `[Immediate]` handler and component reacts in memory.
+  A durable `On(E e)` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
   transaction, reading the same events. The events are cleared only after the commit, so the order of the two
   interceptors doesn't matter. With no `AddRaskCqrs()` there is nothing to reach, and nothing is published.
 

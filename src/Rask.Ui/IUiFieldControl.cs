@@ -20,6 +20,12 @@ internal interface IUiFieldControl
     /// </summary>
     bool TakesAriaRequired => true;
 
+    /// <summary>
+    ///     Whether the control is part of one whose member must be filled, and so says <c>aria-required</c> though it is
+    ///     bound to nothing itself: the day and the time of <c>Ui.DayAndTime</c>, the upload of <c>Ui.FilePicker</c>.
+    /// </summary>
+    bool PartOfRequired => false;
+
     /// <summary>How the field the control draws around itself lays out: Flux's inline field for a checkbox or a switch.</summary>
     Ui.FieldVariant FieldVariant => Ui.FieldVariant.Block;
 

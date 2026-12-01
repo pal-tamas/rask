@@ -345,6 +345,10 @@ public static class RaskValidation
 
     internal static bool IsUnderOptional(Expression? holder) => _requiredFields.IsUnderOptional(holder);
 
+    // What the field a control Core binds needs: nothing under an object that may be left wholly empty.
+    internal static FieldNeed NeedOf(ExpressionAccessor.Accessor bound) =>
+        bound.UnderOptional ? FieldNeed.None : _requiredFields.NeedOf(bound.Target.GetType(), bound.PropertyName);
+
     /// <summary>
     ///     Registers what each field of one model type is — its <see cref="FieldShape" />: the kind of value it holds
     ///     and the rules its value object declares (<c>Text(Value, MaxLength: 1000)</c>) — so a control bound to one is

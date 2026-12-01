@@ -345,54 +345,57 @@ public partial class FormBindingTests
     }
 
     [Fact]
-    public async Task An_empty_change_sets_a_non_nullable_int_to_default()
+    public async Task An_empty_change_keeps_a_non_nullable_int_and_says_it_is_required()
     {
-        // Non-nullable value-type bindings (here `int Age`) treat empty input as `default(T)`
-        // so the user can clear a number/date/enum input. The sibling nullable test above
-        // (An_empty_change_sets_a_nullable_int_to_null) pins the null path for `int?`.
+        // A non-nullable value type (`int Age`) has no "nothing" to hold: emptied, it keeps what it held and the field
+        // says it is required. The sibling nullable test (An_empty_change_sets_a_nullable_int_to_null) pins `int?`.
         var p = new Person { Name = "Ada", Age = 30 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Age)]);
+        EditContext? ctx = null;
+        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Age), Test.EditContextProbe(c => ctx = c)]);
 
-        var ok = await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
+        await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
 
-        Assert.True(ok);
-        Assert.Equal(0, p.Age);
+        Assert.Equal(30, p.Age);
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Fact]
-    public async Task An_empty_change_sets_a_non_nullable_decimal_to_default()
+    public async Task An_empty_change_keeps_a_non_nullable_decimal_and_says_it_is_required()
     {
         var p = new Person { Name = "Ada", Age = 30, Salary = 5000m };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Salary)]);
+        EditContext? ctx = null;
+        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Salary), Test.EditContextProbe(c => ctx = c)]);
 
-        var ok = await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
+        await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
 
-        Assert.True(ok);
-        Assert.Equal(0m, p.Salary);
+        Assert.Equal(5000m, p.Salary);
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Fact]
-    public async Task An_empty_change_sets_a_non_nullable_DateOnly_to_default()
+    public async Task An_empty_change_keeps_a_non_nullable_DateOnly_and_says_it_is_required()
     {
         var p = new Person { Name = "Ada", Age = 30, HireDate = new DateOnly(2020, 6, 1) };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.HireDate)]);
+        EditContext? ctx = null;
+        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.HireDate), Test.EditContextProbe(c => ctx = c)]);
 
-        var ok = await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
+        await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
 
-        Assert.True(ok);
-        Assert.Equal(default, p.HireDate);
+        Assert.Equal(new DateOnly(2020, 6, 1), p.HireDate);
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Fact]
-    public async Task An_empty_change_sets_a_non_nullable_enum_to_default()
+    public async Task An_empty_change_keeps_a_non_nullable_enum_and_says_it_is_required()
     {
         var p = new Person { Name = "Ada", Age = 30, CurrentStatus = PersonStatus.Inactive };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.CurrentStatus)]);
+        EditContext? ctx = null;
+        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.CurrentStatus), Test.EditContextProbe(c => ctx = c)]);
 
-        var ok = await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
+        await page.TryInvoke(page.HandlerId("change")!, "{\"value\":\"\"}");
 
-        Assert.True(ok);
-        Assert.Equal(default, p.CurrentStatus);
+        Assert.Equal(PersonStatus.Inactive, p.CurrentStatus);
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Fact]

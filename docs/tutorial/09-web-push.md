@@ -185,7 +185,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
-    private IEnumerable<Problem> ValidateDelete()
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Status == OrderStatus.Shipped)
         {
@@ -237,9 +237,9 @@ using Rask.WebPush;
 
 namespace Shop.Features.Orders;
 
-public sealed class OrderShippedHandler : IDurableHandler<OrderShipped>
+public static class OrderShippedHandler
 {
-    public async Task Handle(OrderShipped e)
+    static async Task On(OrderShipped e)
     {
         var order = await Order.Where(o => o.Id == e.Order).FirstOrDefault();
         if (order?.Account is not { } account)

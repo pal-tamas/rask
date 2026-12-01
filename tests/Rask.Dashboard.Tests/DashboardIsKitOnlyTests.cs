@@ -55,7 +55,7 @@ public sealed partial class DashboardIsKitOnlyTests
             .Select(columns => columns[0].Value.Trim())
             .ToList();
 
-        Assert.Equal(7, tables.Count);
+        Assert.Equal(8, tables.Count);
         Assert.True(loose.Count == 0, "A table's columns shift with its rows:\n" + string.Join('\n', loose));
     }
 

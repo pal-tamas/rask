@@ -155,7 +155,8 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
         foreach (var e in events)
         {
             // Publish resolves handlers by the event's concrete runtime type, so the IEvent static type is fine.
-            await dispatcher.Publish(e, cancellationToken).ConfigureAwait(false);
+            // A lifecycle event made before the store keyed its aggregate goes out with the key it has now.
+            await dispatcher.Publish(LifecycleEvents.Keyed(e), cancellationToken).ConfigureAwait(false);
         }
     }
 

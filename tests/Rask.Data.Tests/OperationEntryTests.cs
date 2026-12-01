@@ -87,11 +87,14 @@ public sealed class OperationEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task An_entry_for_an_id_no_row_has_is_KeyNotFound()
+    public async Task An_entry_at_a_version_for_an_id_no_row_has_says_it_is_gone_and_one_without_is_KeyNotFound()
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Expedition.Book(Guid.NewGuid(), 0, 7, Token));
+        var gone = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Book(Guid.NewGuid(), 0, 7, Token));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Expedition.Rename(Guid.NewGuid(), "South", Token));
+
+        Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(gone.Failures).Message);
     }
 
     [Fact]
@@ -199,7 +202,7 @@ public sealed class OperationEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task The_delete_entry_is_refused_by_the_records_rules_and_a_stale_version()
+    public async Task The_delete_entry_is_refused_by_the_records_rules_at_a_stale_version_too()
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
@@ -209,7 +212,7 @@ public sealed class OperationEntryTests : IDisposable
         var stale = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Delete(expedition.Id, 0, Token));
         var kept = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Delete(expedition.Id, 1, Token));
 
-        Assert.Empty(Assert.Single(stale.Failures).Fields);
+        Assert.Equal("A sealed expedition is kept.", Assert.Single(stale.Failures).Message);
         Assert.Equal("A sealed expedition is kept.", Assert.Single(kept.Failures).Message);
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));
     }

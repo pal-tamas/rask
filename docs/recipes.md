@@ -224,8 +224,11 @@ choose. A `RaskApp` has the outbox on already:
 ```csharp
 [LocalOnly] public sealed record OrderCreated(Guid Id) : IEvent;   // then Raise(new OrderCreated(Id)) in Create
 
-public sealed class NotifyWarehouse : IDurableHandler<OrderCreated> { … }   // via the outbox, retried
-public sealed class RefreshTotals : IEventHandler<OrderCreated> { … }       // in memory, at once
+public static class Warehouse
+{
+    static Task On(OrderCreated e, IWarehouse warehouse) => …;        // via the outbox, retried
+    [Immediate] static Task On(OrderCreated e, ITotals totals) => …;   // in memory, at once
+}
 ```
 
 → Reference: [outbox](outbox.md) · Learn it: [Tutorial Ch 7](tutorial/07-outbox-events.md)

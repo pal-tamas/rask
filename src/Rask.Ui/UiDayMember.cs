@@ -50,7 +50,9 @@ internal sealed class UiDayMember<TMember> : UiPickerBinding<DateOnly>
             // The member's own rules, with the picker's `.Validate(…)` asked of the day it holds; every render, as
             // IFormControl<T>.RegisterValidator does, so a rule dropped goes.
             context.RegisterFieldValidator(
-                accessor.Field, RaskValidation.RuleFor<TMember>(accessor.Field, Asked(control.Validate), accessor.UnderOptional), accessor.Getter);
+                accessor.Field,
+                RequiredValue.Of(RaskValidation.RuleFor<TMember>(accessor.Field, Asked(control.Validate), accessor.UnderOptional), accessor),
+                accessor.Getter);
             context.TrackBindingOwner(accessor.Field, accessor.Owner as Component ?? BindingConsumerRegistry.Resolve(control));
         }
 

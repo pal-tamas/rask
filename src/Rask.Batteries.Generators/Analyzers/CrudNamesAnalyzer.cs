@@ -36,14 +36,16 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
 
     internal static readonly DiagnosticDescriptor Rask136 = new(
         "RASK136",
-        "An aggregate says IUpdatable but has no Update",
-        "'{0}' says IUpdatable, but declares no public 'Update(…)' for 'X.Update(id, version, …)' to run — write the edit "
-        + "as 'public void Update(…)', or drop IUpdatable",
+        "An aggregate says IUpdatable but has no Update, and none can be generated",
+        "'{0}' says IUpdatable, declares no public 'Update(…)', and stores something a generated Update cannot set (a "
+        + "secret, a child collection that is no HasMany, a grandchild, a key only the caller has) — write the edit as "
+        + "'public void Update(…)', or drop IUpdatable",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "IUpdatable gives an aggregate's own public Update(…) its generated entry, X.Update(id, version, …), "
-                     + "the edit a form makes. Said with no Update to run, it promises an entry that cannot exist.",
+        description: "IUpdatable gives an aggregate X.Update(id, version, …): its own public Update(…) run as one write, or — "
+                     + "when it writes none — one generated from what it stores. Said where neither can be, it promises an "
+                     + "entry that cannot exist.",
         helpLinkUri: DiagnosticHelp.Link("RASK136"));
 
     internal static readonly DiagnosticDescriptor Rask137 = new(
@@ -105,7 +107,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
 
         var updates = methods.Where(m => Named(m, UpdateName) && OperationGenerator.IsOperation(m, aggregate)).ToList();
         var updatable = AggregateShape.IsUpdatable(aggregate);
-        if (updatable && updates.Count == 0)
+        if (updatable && updates.Count == 0 && !OperationGenerator.CanGenerateUpdate(aggregate, context.Compilation, context.CancellationToken))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask136, aggregate.Locations.FirstOrDefault(), aggregate.Name));
         }

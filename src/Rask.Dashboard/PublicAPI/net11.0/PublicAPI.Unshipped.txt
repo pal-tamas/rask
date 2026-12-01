@@ -493,3 +493,41 @@ override Rask.Dashboard.Panels.BatteryStatus.GetHashCode() -> int
 override Rask.Dashboard.Panels.BatteryStatus.ToString() -> string!
 static Rask.Dashboard.Panels.BatteryStatus.operator !=(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
 static Rask.Dashboard.Panels.BatteryStatus.operator ==(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
+Rask.Dashboard.Pages.EventsPage
+Rask.Dashboard.Pages.EventsPage.EventsPage(Rask.Dashboard.Panels.IEventsPanelReader! events, Rask.Dashboard.OpsOptions! options) -> void
+Rask.Dashboard.Pages.__RaskNav_EventsPage
+Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!)
+Rask.Dashboard.Panels.EventHandlerRow
+Rask.Dashboard.Panels.EventHandlerRow.<Clone>$() -> Rask.Dashboard.Panels.EventHandlerRow!
+Rask.Dashboard.Panels.EventHandlerRow.DeadLetters.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.DeadLetters.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Deconstruct(out string! Event, out string! RaisedBy, out string! Handler, out string! Kind, out int Pending, out int Retrying, out int DeadLetters, out System.TimeSpan? Lag) -> void
+Rask.Dashboard.Panels.EventHandlerRow.Equals(Rask.Dashboard.Panels.EventHandlerRow? other) -> bool
+Rask.Dashboard.Panels.EventHandlerRow.Event.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Event.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.EventHandlerRow(string! Event, string! RaisedBy, string! Handler, string! Kind, int Pending, int Retrying, int DeadLetters, System.TimeSpan? Lag) -> void
+Rask.Dashboard.Panels.EventHandlerRow.Handler.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Handler.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Kind.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Kind.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Lag.get -> System.TimeSpan?
+Rask.Dashboard.Panels.EventHandlerRow.Lag.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Pending.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.Pending.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.RaisedBy.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.RaisedBy.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Retrying.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.Retrying.init -> void
+Rask.Dashboard.Panels.IEventsPanelReader
+Rask.Dashboard.Panels.IEventsPanelReader.Rows(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.EventHandlerRow!>!>!
+override Rask.Dashboard.Panels.EventHandlerRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.EventHandlerRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.EventHandlerRow.ToString() -> string!
+static Rask.Dashboard.Pages.__RaskNav_EventsPage.Go() -> Rask.Core.GoTo!
+static Rask.Dashboard.Pages.__RaskNav_EventsPage.Url() -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!).Go() -> Rask.Core.GoTo!
+static Rask.Dashboard.Pages.__RaskNav_EventsPage.extension(Rask.Dashboard.Pages.EventsPage!).Url() -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Panels.EventHandlerRow.operator !=(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
+static Rask.Dashboard.Panels.EventHandlerRow.operator ==(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
+static Rask.Dashboard.Routes.EventsPage() -> Rask.Core.Routing.RouteUrl
+static RaskEntriesRask_Dashboard.EventsPage.get -> Rask.Dashboard.Pages.EventsPage!

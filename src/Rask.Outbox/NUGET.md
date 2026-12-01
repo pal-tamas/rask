@@ -3,11 +3,9 @@
 A **transactional outbox** for [Rask.Data](https://www.nuget.org/packages/Rask.Data) aggregates. It runs a handler
 durably, on the app's own database, with no broker or Redis.
 
-- Give a handler **`IDurableHandler<T>`** and the event is written to an `OutboxMessage` table **in the same
-  transaction** as the change that raised it. It is never lost, and it never fires for a change that rolled back.
-  Plain `IEventHandler<T>`s of the same event keep running in memory; each handler chooses.
-- An aggregate's **`static Task On(E e)`** is a durable handler too — one line on the aggregate the event changes, no
-  class to write — run in a transaction of its own.
+- A **`static Task On(E e, …services)`** — on the aggregate the event changes, or on a static class — is durable: the
+  event is written to an `OutboxMessage` table **in the same transaction** as the change that raised it, never lost,
+  never fired for a change that rolled back, and run in a transaction of its own. `[Immediate]` keeps one in memory.
 - **An inbox by default**: a handler's writes and its processed-mark commit together, so a retry never meets half its
   work; `DurableEvent.Current.MessageId` keys a call outside the database.
 - **One aggregate's events in the order raised**, per handler; failures **back off** (exponential, with jitter) to a
@@ -25,9 +23,9 @@ durably, on the app's own database, with no broker or Redis.
 [LocalOnly]                                                    // only the server says a sale happened
 public sealed record OrderPlaced(Guid Id) : IEvent;           // raised on your aggregate
 
-public sealed class SendReceipt : IDurableHandler<OrderPlaced>
+public static class Receipts
 {
-    public Task Handle(OrderPlaced e) => …;                    // through the outbox: atomic, retried
+    static Task On(OrderPlaced e, IMailer mail) => …;          // through the outbox: atomic, retried
 }
 
 // Program.cs

@@ -80,6 +80,13 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
 
+        // `x.Delete(); await x.Save();`: the aggregate's own Delete() asked its rules, and the save deletes it.
+        if (entity is IStoredAggregate { DeleteMarked: true })
+        {
+            await Delete(entity, db, cancellationToken).ConfigureAwait(false);
+            return entity;
+        }
+
         if (db is not null)
         {
             AmbientTransaction.Admit(db);
@@ -159,7 +166,9 @@ public static class GeneratedModelWrites
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
 
-        return InContextAsync(db, async context =>
+        // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
+        // the caller's context, the caller's save throws EF's exception, which is theirs.
+        return StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
         {
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
@@ -172,7 +181,7 @@ public static class GeneratedModelWrites
             ReplacedChildren.Match(context);
 
             return entity;
-        }, cancellationToken);
+        }, cancellationToken), () => StaleExplanation.Step(key, apply, cancellationToken));
     }
 
     /// <summary>
@@ -204,7 +213,7 @@ public static class GeneratedModelWrites
 
         RefuseUndeletable<TEntity>();
 
-        return InContextAsync(db, async context =>
+        return StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
         {
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
@@ -212,7 +221,7 @@ public static class GeneratedModelWrites
             TrackedReferenceRefusal.Remove(context, entity);
 
             return entity;
-        }, cancellationToken);
+        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
     }
 
     /// <summary>
