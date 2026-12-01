@@ -423,6 +423,12 @@ done
 rask_phase "gate script tests"
 [ "$gate_tests_failed" -eq 0 ] || exit 1
 
+# A coverage run (RASK_COVERAGE=1: the unit shards in CI) compiles the real source paths into the PDBs rather than
+# CI's deterministic /_/ root, so coverlet finds the files it maps lines to (tests/Directory.Build.props already
+# keeps them for the test projects; this is the src/ half). Nothing else reads the paths of a unit build.
+coverage_flags=""
+[ "${RASK_COVERAGE:-}" != "1" ] || coverage_flags="-p:DeterministicSourcePaths=false"
+
 # A shard builds the set it chose above.
 skip_build=0
 if [ -n "$analyzer_shard" ]; then
@@ -474,7 +480,7 @@ elif [ -n "$scope_projects" ]; then
   # shellcheck disable=SC2086  # deliberate word split: no flag at all when the analyzers run
   dotnet build "$scope_proj" -c Release -m:"$lane_slots" \
     -p:RaskWasm=false -p:WasmBuildNative=false -p:MinVerSkip=true \
-    -p:RaskSpaBuild=false $analyzer_flags
+    -p:RaskSpaBuild=false $analyzer_flags $coverage_flags
   rm -f "$scope_proj"
 else
 
@@ -895,6 +901,15 @@ else
     --filter "FullyQualifiedName!~.E2E.Tests.$tsc_filter" || unit_status=$?
 fi
 rask_phase "tests"
+
+# The shard's coverage, out of the Cobertura files its run just wrote beside the TRX (scripts/lib/coverage.py):
+# its table in the job summary, and artifacts/coverage/<part>.json for the coverage job to merge across shards
+# and hold against the floor. Only on a green run — a red one is cancelling the run anyway.
+if [ "${RASK_COVERAGE:-}" = "1" ] && [ -n "$unit_shard" ] && [ "$unit_status" -eq 0 ] && [ -d "$root/artifacts/test-results" ]; then
+  python3 "$root/scripts/lib/coverage.py" shard "$root/artifacts/test-results" "$root/artifacts/coverage/$unit_part.json" \
+    --part "unit $unit_shard/$unit_count" || unit_status=$?
+  rask_phase "coverage"
+fi
 
 # Collected before anything can exit, so the formatter's verdict is never lost to an early `exit` on
 # the test status. A gate that starts a check and then leaves without reading it is a gate that has

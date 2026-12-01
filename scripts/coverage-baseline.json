@@ -1,0 +1,4 @@
+{
+ "about": "The coverage floor per shipped package (scripts/lib/coverage.py). Raised by `coverage.py raise`, never lowered by hand.",
+ "packages": {}
+}

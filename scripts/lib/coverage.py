@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""Line and branch coverage of the shipped packages, out of the unit shards' own test runs, and its ratchet.
+
+No test runs twice for this. Each "unit K/N" job runs its test projects with coverlet's VSTest collector on
+(RASK_COVERAGE=1, scripts/lib/dotnet-test.sh), which writes one Cobertura file per test project beside its TRX.
+This script turns those into one figure per PACKAGE (an assembly built from src/<name>/), and the figure only
+ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fails when a package falls under it.
+
+    coverage.py shard   <results-dir> <out.json> [--part NAME]
+        Fold every Cobertura file under <results-dir> (one per test project) into one shard file: per package,
+        per source line, whether any test project hit it and its best branch count; and per test project, the
+        packages it reached. Prints that shard's table (and appends it to $GITHUB_STEP_SUMMARY).
+
+    coverage.py merge   <shard-dir> <out.json> [--baseline FILE] [--check]
+        Union every shard file under <shard-dir> into the run's figure per package, print the table (and append it
+        to $GITHUB_STEP_SUMMARY). With --check, fail when a package is under its floor in the baseline by more
+        than the tolerance — but only a package whose every contributing test project (as the baseline records
+        them) ran in this run: a scoped run that reached two of a package's twelve test projects measures a
+        twelfth of what the floor was set against. Whatever changes a package reaches every test project that
+        references it, so a change that can lower a package's figure is a change that measures all of it; a
+        change to one test project alone is measured on the daily full run.
+
+    coverage.py settings <results-dir> <dotnet test arguments...>
+        The runsettings a coverage run passes with --settings: tests/coverage.runsettings, merged with the test
+        project's own <RunSettingsFilePath> when it has one (the hot-reload suites set an environment variable
+        there), since --settings replaces that file rather than adding to it. Prints the path.
+
+    coverage.py raise   <merged.json> [--baseline FILE] [--allow-drop PACKAGE ...]
+        Raise the committed floor to a run's figure (the coverage-merged artifact of a whole run: `gh run
+        download <id> -n coverage-merged`). A package's floor never goes down here unless it is named with
+        --allow-drop, which is for a package whose code was deleted or moved, said in the commit.
+
+Union semantics: a line is covered when any test project hit it; a line's branches are the most any one test
+project covered of them (Cobertura gives a count, not which ones, so two projects covering different halves of a
+switch read as half — the figure can only understate).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = ROOT / "scripts" / "coverage-baseline.json"
+# Percentage points a package may move under its floor before the ratchet calls it a drop: timing-dependent paths
+# (a retry, a timeout branch) are hit on one run and not the next, and that is no lost test.
+TOLERANCE = 0.3
+COND = re.compile(r"\((\d+)/(\d+)\)")
+
+
+def shipped_packages() -> set[str]:
+    """The assemblies built from src/: what the figures are about. The site is an app, not a package."""
+    names = set()
+    for csproj in (ROOT / "src").glob("*/*.csproj"):
+        if csproj.stem == csproj.parent.name and not csproj.stem.startswith("Rask.Site"):
+            names.add(csproj.stem)
+    return names
+
+
+def norm_path(path: str) -> str:
+    """A source path relative to the repository, whichever checkout or source root the PDB recorded it under."""
+    path = path.replace("\\", "/")
+    for marker in ("/src/", "/tests/"):
+        at = path.find(marker)
+        if at >= 0:
+            return path[at + 1:]
+    return path.lstrip("/")
+
+
+def read_cobertura(path: Path, wanted: set[str]) -> dict[str, dict[str, dict[int, list[int]]]]:
+    """package -> file -> line -> [hit, branches covered, branches]."""
+    out: dict[str, dict[str, dict[int, list[int]]]] = {}
+    package = None
+    filename = None
+    in_class_lines = False
+    depth_method = 0
+    for event, elem in ET.iterparse(path, events=("start", "end")):
+        tag = elem.tag
+        if event == "start":
+            if tag == "package":
+                name = elem.get("name", "")
+                package = out.setdefault(name, {}) if name in wanted else None
+            elif tag == "class" and package is not None:
+                filename = norm_path(elem.get("filename", ""))
+            elif tag == "method":
+                depth_method += 1
+            elif tag == "lines" and depth_method == 0:
+                in_class_lines = True
+            continue
+        if tag == "line" and in_class_lines and package is not None and filename is not None:
+            number = int(elem.get("number", "0"))
+            hit = 1 if int(elem.get("hits", "0")) > 0 else 0
+            bc = bt = 0
+            if elem.get("branch") == "True":
+                m = COND.search(elem.get("condition-coverage", ""))
+                if m:
+                    bc, bt = int(m.group(1)), int(m.group(2))
+            lines = package.setdefault(filename, {})
+            old = lines.get(number)
+            if old is None:
+                lines[number] = [hit, bc, bt]
+            else:
+                old[0] = max(old[0], hit)
+                if bt > old[2] or (bt == old[2] and bc > old[1]):
+                    old[1], old[2] = bc, bt
+        elif tag == "lines":
+            in_class_lines = False
+        elif tag == "method":
+            depth_method -= 1
+        elif tag == "class":
+            filename = None
+        elif tag == "package":
+            package = None
+            elem.clear()
+    return out
+
+
+def fold(into: dict, packages: dict) -> None:
+    """Union one package -> file -> line map into another (the semantics in the module docstring)."""
+    for pkg, files in packages.items():
+        dst_files = into.setdefault(pkg, {})
+        for f, lines in files.items():
+            dst = dst_files.setdefault(f, {})
+            for n, (hit, bc, bt) in lines.items():
+                n = int(n)
+                old = dst.get(n)
+                if old is None:
+                    dst[n] = [hit, bc, bt]
+                else:
+                    old[0] = max(old[0], hit)
+                    if bt > old[2] or (bt == old[2] and bc > old[1]):
+                        old[1], old[2] = bc, bt
+
+
+def figures(packages: dict) -> dict[str, dict[str, float | int]]:
+    out = {}
+    for pkg, files in sorted(packages.items()):
+        lc = lv = bc = bv = 0
+        for lines in files.values():
+            for hit, c, t in lines.values():
+                lv += 1
+                lc += hit
+                bc += c
+                bv += t
+        out[pkg] = {
+            "lines": lv,
+            "line": round(100.0 * lc / lv, 2) if lv else 0.0,
+            "branches": bv,
+            "branch": round(100.0 * bc / bv, 2) if bv else 100.0,
+        }
+    return out
+
+
+def table(title: str, figs: dict, baseline: dict | None = None, checked: set[str] | None = None) -> str:
+    rows = [f"### {title}", "", "| package | line % | branch % | lines | floor (line / branch) |", "|---|---:|---:|---:|---|"]
+    for pkg, f in sorted(figs.items(), key=lambda kv: kv[1]["line"]):
+        floor = ""
+        if baseline and pkg in baseline:
+            b = baseline[pkg]
+            floor = f"{b['line']:.2f} / {b['branch']:.2f}" + ("" if checked is None or pkg in checked else " (not all its tests ran)")
+        rows.append(f"| {pkg} | {f['line']:.2f} | {f['branch']:.2f} | {f['lines']} | {floor} |")
+    return "\n".join(rows) + "\n"
+
+
+def summary(text: str) -> None:
+    print(text)
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+
+
+def encode(packages: dict) -> dict:
+    return {p: {f: [[n, *v] for n, v in sorted(lines.items())] for f, lines in files.items()} for p, files in packages.items()}
+
+
+def decode(packages: dict) -> dict:
+    return {p: {f: {row[0]: row[1:] for row in rows} for f, rows in files.items()} for p, files in packages.items()}
+
+
+def cmd_shard(args: argparse.Namespace) -> int:
+    wanted = shipped_packages()
+    results = Path(args.results)
+    union: dict = {}
+    projects: dict[str, list[str]] = {}
+    for cob in sorted(results.rglob("coverage.cobertura.xml")):
+        # <results>/<test project>/<run guid>/coverage.cobertura.xml (RaskTestResults, tests/Directory.Build.props)
+        project = cob.relative_to(results).parts[0]
+        one = read_cobertura(cob, wanted)
+        reached = sorted(p for p, files in one.items() if any(v[0] for lines in files.values() for v in lines.values()))
+        projects[project] = sorted(set(projects.get(project, [])) | set(reached))
+        fold(union, one)
+    out = {"part": args.part, "projects": projects, "packages": encode(union)}
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    if not projects:
+        print(f"coverage: no Cobertura file under {results} — nothing measured.")
+        return 0
+    summary(table(f"Coverage measured by {args.part or 'this run'} ({len(projects)} test project(s); the run's merged figure is the coverage job's)", figures(union)))
+    return 0
+
+
+def load_baseline(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8")).get("packages", {})
+
+
+def cmd_merge(args: argparse.Namespace) -> int:
+    union: dict = {}
+    projects: dict[str, list[str]] = {}
+    for shard in sorted(Path(args.shards).rglob("*.json")):
+        data = json.loads(shard.read_text(encoding="utf-8"))
+        fold(union, decode(data.get("packages", {})))
+        for proj, pkgs in data.get("projects", {}).items():
+            projects[proj] = sorted(set(projects.get(proj, [])) | set(pkgs))
+    figs = figures(union)
+    contributors: dict[str, list[str]] = {}
+    for proj, pkgs in projects.items():
+        for p in pkgs:
+            contributors.setdefault(p, []).append(proj)
+    merged = {"projects": sorted(projects), "packages": {p: {**f, "tests": sorted(contributors.get(p, []))} for p, f in figs.items()}}
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+    baseline = load_baseline(Path(args.baseline))
+    ran = set(projects)
+    checked = {p for p, b in baseline.items() if set(b.get("tests", [])) <= ran and b.get("tests")}
+    if not projects:
+        summary("### Coverage\n\nNo unit shard ran a test project in this run — nothing measured, nothing checked.\n")
+        return 0
+    summary(table(f"Coverage of the shipped packages ({len(projects)} test projects ran)", figs, baseline, checked))
+
+    if not args.check:
+        return 0
+    drops = []
+    for pkg in sorted(checked):
+        b = baseline[pkg]
+        f = figs.get(pkg, {"line": 0.0, "branch": 0.0})
+        for kind in ("line", "branch"):
+            if f[kind] < b[kind] - TOLERANCE:
+                drops.append(f"{pkg}: {kind} coverage {f[kind]:.2f}% is under its floor {b[kind]:.2f}% (tolerance {TOLERANCE})")
+    skipped = sorted(set(baseline) - checked)
+    if skipped:
+        print(f"coverage: {len(skipped)} package(s) not checked — not every test project behind their floor ran in this run: {', '.join(skipped)}")
+    if drops:
+        summary("**Coverage ratchet: FAILED**\n\n" + "\n".join(f"- {d}" for d in drops) + "\n\nA test that proved a behaviour went away, or new code came without its tests. Restore the test, test the new code, or — when the code itself was deleted — lower that one floor with `scripts/lib/coverage.py raise <merged.json> --allow-drop <package>` and say why in the commit.\n")
+        return 1
+    print(f"coverage: ratchet held for {len(checked)} package(s).")
+    return 0
+
+
+def cmd_raise(args: argparse.Namespace) -> int:
+    merged = json.loads(Path(args.merged).read_text(encoding="utf-8"))["packages"]
+    path = Path(args.baseline)
+    baseline = load_baseline(path)
+    allow = set(args.allow_drop or [])
+    changed = []
+    for pkg, f in sorted(merged.items()):
+        old = baseline.get(pkg)
+        new = {"line": f["line"], "branch": f["branch"], "tests": f["tests"]}
+        if old is not None and pkg not in allow:
+            new["line"] = max(old["line"], f["line"])
+            new["branch"] = max(old["branch"], f["branch"])
+        if old != new:
+            changed.append(f"{pkg}: {old and old['line']} -> {new['line']} line, {old and old['branch']} -> {new['branch']} branch")
+        baseline[pkg] = new
+    doc = {
+        "about": "The coverage floor per shipped package (scripts/lib/coverage.py). Raised by `coverage.py raise`, never lowered by hand.",
+        "packages": dict(sorted(baseline.items())),
+    }
+    path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    print("\n".join(changed) if changed else "coverage: nothing to raise.")
+    return 0
+
+
+def cmd_settings(args: argparse.Namespace) -> int:
+    common = ROOT / "tests" / "coverage.runsettings"
+    own = None
+    for arg in args.rest:
+        if arg.endswith(".csproj") and Path(arg).is_file():
+            m = re.search(r"<RunSettingsFilePath>([^<]+)</RunSettingsFilePath>", Path(arg).read_text(encoding="utf-8"))
+            if m:
+                own = Path(m.group(1).replace("$(MSBuildProjectDirectory)", str(Path(arg).resolve().parent)))
+    if own is None or not own.is_file():
+        print(common)
+        return 0
+    merged = ET.parse(own).getroot()
+    for child in ET.parse(common).getroot():
+        if merged.find(child.tag) is None:
+            merged.append(child)
+    out = Path(args.results) / "coverage.runsettings"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(merged).write(out, encoding="utf-8", xml_declaration=True)
+    print(out)
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("shard")
+    s.add_argument("results")
+    s.add_argument("out")
+    s.add_argument("--part", default="")
+    s.set_defaults(fn=cmd_shard)
+    m = sub.add_parser("merge")
+    m.add_argument("shards")
+    m.add_argument("out")
+    m.add_argument("--baseline", default=str(BASELINE))
+    m.add_argument("--check", action="store_true")
+    m.set_defaults(fn=cmd_merge)
+    st = sub.add_parser("settings")
+    st.add_argument("results")
+    st.add_argument("rest", nargs=argparse.REMAINDER)
+    st.set_defaults(fn=cmd_settings)
+    r = sub.add_parser("raise")
+    r.add_argument("merged")
+    r.add_argument("--baseline", default=str(BASELINE))
+    r.add_argument("--allow-drop", nargs="*")
+    r.set_defaults(fn=cmd_raise)
+    args = ap.parse_args()
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

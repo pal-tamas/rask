@@ -281,6 +281,9 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
+          # The unit shards measure coverage on the run they make anyway (scripts/lib/coverage.py; the coverage
+          # job below merges the shards and holds each package to its floor).
+          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
           # which builds and tests everything. The formatter checks the files the range changed on
@@ -294,6 +297,16 @@ jobs:
           MSBUILDDISABLENODEREUSE: 1
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
         run: ${{ matrix.gate.run }}
+
+      # A unit shard's coverage (scripts/run-unit-local.sh writes it on a green run), for the coverage job.
+      - name: This shard's coverage
+        if: success() && startsWith(matrix.gate.part || '', 'unit-')
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.gate.part }}
+          path: artifacts/coverage/${{ matrix.gate.part }}.json
+          retention-days: 1   # read by this run's coverage job, minutes from now
+          if-no-files-found: ignore   # a shard the change reached none of measured nothing
 
       # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and
       # ci's publish. A gate that already passed keeps its success, which is all nightly.yml reads
@@ -313,6 +326,46 @@ jobs:
         run: |
           dotnet build-server shutdown >/dev/null 2>&1 || true
           pkill -KILL -f 'testhost|VBCSCompiler|MSBuild\.dll|vstest\.console' 2>/dev/null || true
+
+  # Coverage: the unit shards' figures merged into one per shipped package, published (job summary, and the
+  # coverage-merged artifact for a week), and held to the committed floor, scripts/coverage-baseline.json — a
+  # package whose every test project ran this time fails the run when it fell under its floor
+  # (scripts/lib/coverage.py says why only those). Seconds of python over what the shards already measured.
+  coverage:
+    needs: [plan, gate]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && contains(needs.plan.outputs.gates, '"part":"unit-') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: write   # the fail-fast step cancels this run
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-unit-*
+          path: artifacts/coverage-shards
+          merge-multiple: true
+
+      - name: Merge the shards and hold the floor
+        run: python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-merged
+          path: artifacts/coverage-merged.json
+          retention-days: 7   # `coverage.py raise` reads a whole run's from here
+          if-no-files-found: ignore
+
+      - name: Fail fast — cancel the run
+        if: failure() && inputs.fail_fast
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
 
   # The browser shards: the same steps as every gate (one YAML anchor, so the two cannot drift), started
   # once the site they drive is published.
