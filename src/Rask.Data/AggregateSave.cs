@@ -126,15 +126,7 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            if (entry.State == EntityState.Added)
-            {
-                WriteRoles.DemandCreate(typeof(TEntity), aggregate);
-            }
-            else
-            {
-                WriteRoles.DemandSave(typeof(TEntity), aggregate);
-            }
-
+            DemandTracked(entry.State, aggregate);
             return;
         }
 
@@ -180,6 +172,20 @@ internal static class AggregateSave
 
         var now = Index(entry.Metadata, stored);
         StageOver(context, entry, aggregate, now, now);
+    }
+
+    // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
+    private static void DemandTracked<TEntity>(EntityState state, TEntity aggregate)
+        where TEntity : class, IAggregate
+    {
+        if (state == EntityState.Added)
+        {
+            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
+        }
+        else
+        {
+            WriteRoles.DemandSave(typeof(TEntity), aggregate);
+        }
     }
 
     /// <summary>
