@@ -249,6 +249,7 @@ jobs:
           path: |
             ${{ runner.temp }}/parity.log
             artifacts/flux-parity
+          retention-days: 7   # read the week it drifted, by whoever fixes it
 
       - name: Rask.Ui no longer matches Flux UI
         if: steps.parity.outputs.drifted == 'true' && github.ref == 'refs/heads/main'

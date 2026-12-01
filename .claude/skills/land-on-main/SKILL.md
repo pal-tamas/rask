@@ -1,18 +1,16 @@
 ---
 name: land-on-main
-description: Land a finished Rask change directly on main — Conventional-Commit it on the worktree branch, bring main in, and push the branch to main. Use when ready to ship a change. Never opens a pull request; PRs are reserved for external contributions from forks.
+description: Land a finished Rask change on main — Conventional-Commit it on the worktree branch, bring main in, push it to a ci/<topic> branch, and push it to main once that ci run is green. Use when ready to ship a change. Never opens a pull request; PRs are reserved for external contributions from forks.
 ---
 
 # land-on-main
 
-Assumes the `rask-ship` steps are done (changed files formatted, the touched project built and
-tested, CHANGELOG entry, review).
+Assumes the `rask-ship` steps are done (code + tests written, CHANGELOG entry, review). **Nothing is
+built or tested on the Mac** — the `ci/<topic>` run of step 3 is the proof.
 
-**Own work goes straight to `main`. Do not open a pull request.** The owner is the only regular
-committer, so a PR per change is ceremony that buys nothing. **Nothing gates the commit or the push:**
-`ci.yml` runs every gate after the push and nobody waits for it (`docs/repo-administration.md`). PRs
-stay for **external** contributions, which arrive from forks anyway. `main` no longer requires a pull
-request: `upstream.yml` lands regenerated sources with the workflow's own token (`docs/repo-administration.md`).
+**Own work goes to `main` without a pull request**, once its `ci/<topic>` run is green. PRs stay for
+**external** contributions, which arrive from forks. `main` requires no pull request: `upstream.yml`
+lands regenerated sources with the workflow's own token (`docs/repo-administration.md`).
 
 ## 1. Commit on the worktree branch — Conventional Commits
 Format `type(scope): subject`, imperative, lower-case subject, ≤100 chars. Allowed types:
@@ -35,8 +33,7 @@ toward the contributor list, and only a full history rewrite takes an account ba
 git fetch origin main
 git merge origin/main
 ```
-A conflict you resolve gets `rask-ship`'s project-level build + test again, for the projects the
-conflict touched — not the solution.
+A conflict you resolve is proved by the `ci/<topic>` run of step 3, like the rest.
 
 Bullets added to `CHANGELOG.md`, blocks appended to `client-bundle-size.csv` and edits to different
 sentences of an `llms.txt` guide merge without a conflict (`.gitattributes`; docs/development-workflow.md).
@@ -45,38 +42,28 @@ A conflict that still appears in one of them is two changes to the SAME line: re
 A merge from `main` also **invalidates every RASK0xx diagnostic id you hold** — re-grep `src/` for
 your ids before you push (four assemblies allocate in that space).
 
-## 3. Push the branch straight to `main`
-A worktree cannot `git switch main` (the primary checkout holds it), and it does not need to — push
-the branch at `main`, which is now a fast-forward:
+## 3. Prove it on `ci/<topic>`, then push to `main`
 ```bash
-git push origin HEAD:main
+git push -f origin HEAD:refs/heads/ci/<topic>      # your own branch: force is fine here, never on main
+run=$(gh run list --workflow ci --branch ci/<topic> --limit 1 --json databaseId -q '.[0].databaseId')
+gh run watch "$run" --exit-status                   # in the background; prepare the next step meanwhile
 ```
-- **Verify by remote SHA, never by exit code.** A pipe or a `tail` after the push reports *its* exit
-  status, so a failed push looks green:
+- The run is SCOPED to the branch's own commits (`scripts/lib/green_base.sh branch` →
+  `scripts/lib/affected_gates.py`), exactly the gates a push to `main` would run; a change to CI, a gate
+  script or the package pins runs the whole set. `ci/release/<topic>` adds the release-only gates.
+- It **fails fast**: the first red job cancels the run. Read it (`gh run view "$run" --log-failed`), fix,
+  commit, push to the same branch again (a newer push cancels the older run). Re-run one gate alone with
+  `gh workflow run ci.yml --ref ci/<topic> -f only='<gate name>'`.
+- **Green → land:** `git fetch origin main`; if `main` moved, merge it in (a conflict → back to the
+  `ci/<topic>` run), then
   ```bash
-  git ls-remote --heads origin main      # must equal `git rev-parse HEAD`
+  git push origin HEAD:main
+  git ls-remote --heads origin main      # must equal `git rev-parse HEAD` — never trust an exit code
+  git push origin --delete ci/<topic>    # always: a landed ci/ branch is deleted at once
   ```
-- **Do not wait for CI.** It takes minutes and reports on its own; carry on with the next task. Check
-  it when you next touch the repo — `gh run list --workflow ci --branch main --limit 3`, then
-  `--workflow full` — and if your
-  push is the red one, fixing it forward is the next thing you do (`gh run view <id> --log-failed`,
-  then the script the failing job names, filtered to the failing test).
-- **Until 1.0, land it directly.** Finished work goes straight to `main` once its local targeted tests
-  pass — no `ci/**` pre-run, even when unsure (restore at 1.0: risky changes go through `ci/**` first;
-  docs/development-workflow.md, "Loosened until 1.0"). The exceptions: a change to CI itself, a
-  Linux-only risk the Mac cannot check, and a release-only gate. For those, push to a `ci/<name>` branch
-  first (`git push origin HEAD:refs/heads/ci/<name>`): same gates, nothing lands, nothing is published.
-  `ci/release/<name>` adds the release-only gates. Delete the branch afterwards. That is a full round
-  of jobs on runners `main` is waiting for, so when one gate is the question, run that one: push the
-  branch under any other name and `gh workflow run ci.yml --ref <branch> -f only='CLI build'`
-  (`-f set=all` to reach a release-only gate).
-- **A push is gated by a SCOPED run.** `ci.yml` runs the gates the change reaches; a change to the CI
-  itself, a script, or the package pins runs everything. The CLI build and template gates run on a push
-  only when the CLI, a template or a project/props/targets file changed — otherwise `full.yml`, once a day,
-  runs them.
-- **A red `main` publishes nothing.** `pages.yml` runs only from a commit a push run of `ci.yml` passed on
-  `main` (scoped — until 1.0 `main` runs once), so a site change is live minutes after its run goes green;
-  `nightly.yml` publishes once that run's `build` job and its `unit K/N` shards are green (until 1.0), GitHub Packages first.
+- `main`'s own `ci` run then gives the verdict that publishes: `pages.yml` once it passed, `nightly.yml`
+  once its `build` job and `unit K/N` shards are green. A cancelled (fail-fast) run is not green and
+  publishes nothing. A red `main` is fixed forward, first.
 
 If the push is rejected as non-fast-forward, someone landed first: `git fetch origin main` and redo
 step 2 — never `--force` `main`.
@@ -86,8 +73,8 @@ step 2 — never `--force` `main`.
 git ls-remote --heads origin main                   # equals HEAD → it landed
 gh issue list --state open                          # a subject mentioning #N closes it, even negated
 ```
-Delete the branch if it was pushed to the remote at any point (`git push origin --delete <branch>`),
-then let the worktree go (ExitWorktree → remove). Tell the user to `git pull --ff-only` in the
+Delete every remote branch you pushed (`git push origin --delete ci/<topic>`; `ci-sweep.yml` removes a
+landed one you forgot, weekly), then let the worktree go (ExitWorktree → remove). Tell the user to `git pull --ff-only` in the
 primary checkout; a worktree session must not switch or update `main` there.
 
 ## When it IS a PR
