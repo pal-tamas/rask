@@ -136,6 +136,9 @@ internal sealed partial class DeployCommand : CliCommand
         set => _process.Deadlines = value;
     }
 
+    /// <summary>The deeper readiness path a new version must answer after its health path — <c>--ready-path</c>, or none.</summary>
+    internal string? ReadyPath { get; set; }
+
     public override string Name => "deploy";
 
     public override string Summary => "Build the app here and deploy it to a single host over SSH (auto-HTTPS with --domain).";
@@ -187,6 +190,7 @@ internal sealed partial class DeployCommand : CliCommand
             .MultiOption("env", 'e', "KEY=VALUE", "Environment variable to pass (repeatable).")
             .Option("health-path", valueHint: "path", description: "HTTP path probed for readiness before traffic moves to the new version (default: /health).")
             .Flag("no-health-check", description: "Skip the post-deploy HTTP health check.")
+            .Option("ready-path", valueHint: "path", description: "A deeper readiness path probed after the health path before traffic moves, e.g. /health/ready opening the database (remembered).")
             .Option("wait-for-work", valueHint: "minutes", description: "How long to wait for the running version's uninterruptible jobs to end before stopping it (default: 30; '1h' works too; remembered).")
             .Flag("force", description: "Deploy even while uninterruptible jobs run, cutting them, instead of waiting for them.")
             .Flag("no-prune", description: "Skip this deploy's clean-up of old images and build cache (`rask host clean` runs it on demand).")
@@ -346,6 +350,8 @@ internal sealed partial class DeployCommand : CliCommand
             // Written only when turned: the defaults suit a build that prints as it goes.
             BuildTimeout = Deadlines.Build == DeployDeadlines.DefaultBuild ? null : Cli.StopTimeout.Format(Deadlines.Build),
             BuildIdleTimeout = Deadlines.BuildIdle == DeployDeadlines.DefaultBuildIdle ? null : Cli.StopTimeout.Format(Deadlines.BuildIdle),
+            MigrateTimeout = Deadlines.Migrate == DeployDeadlines.DefaultMigrate ? null : Cli.StopTimeout.Format(Deadlines.Migrate),
+            ReadyPath = ReadyPath,
             WaitForWork = WorkWait == DefaultWorkWait ? null : Cli.StopTimeout.Format(WorkWait),
         };
 
@@ -377,16 +383,17 @@ internal sealed partial class DeployCommand : CliCommand
         writer.WriteLine($"  # before the running version is stopped or switched, ask it for uninterruptible jobs, waiting up to {Cli.StopTimeout.Format(WorkWait)} while any runs{(ForceOverWork ? " (--force: cut them instead)" : "")}:");
         Line(BuildImageOfArguments(host, domain is null ? slug : $"{slug}-<running colour>"));
         Line(BuildJobsBusyArguments(host, slug, domain, redacted, "<its image>"));
+        PrintMigrationPlan(writer, host, slug, domain, redacted);
         if (domain is null)
         {
             Line(BuildStopArguments(host, slug, ShutdownBudget.PortModeStopTimeout));
-            Line(BuildRemoveArguments(host, slug));
+            writer.WriteLine("  # kept, stopped, until the new container is healthy — started again if it is not:");
+            Line(BuildRenameArguments(host, slug, HeldContainer(slug)));
             Line(BuildRunArguments(host, slug, domain: null, color: null, port, redacted, containerPort, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release));
-            Line(BuildInspectRunningArguments(host, slug));
-            if (healthEnabled)
-            {
-                Line(BuildHealthCheckArguments(host, slug, healthPath, containerPort));
-            }
+            PrintGatePlan(writer, host, slug, containerPort, healthEnabled, healthPath);
+
+            writer.WriteLine("  # once it serves, the kept version goes; if it does not, it is kept as -failed (its log saved) and the kept one started again:");
+            Line(BuildRemoveArguments(host, HeldContainer(slug)));
         }
         else
         {
@@ -396,11 +403,7 @@ internal sealed partial class DeployCommand : CliCommand
             writer.WriteLine("  # when the box has no network yet, under the deploy lock:");
             Line(BuildNetworkCreateArguments(host, Network));
             Line(BuildRunArguments(host, slug, domain, color, containerPort, redacted, containerPort, redirects: redirects, stopTimeout: StopBudget, release: release));
-            Line(BuildInspectRunningArguments(host, container));
-            if (healthEnabled)
-            {
-                Line(BuildHealthCheckArguments(host, container, healthPath, containerPort));
-            }
+            PrintGatePlan(writer, host, container, containerPort, healthEnabled, healthPath);
 
             PrintSwitchPlan(writer, host, slug, domain, container, healthEnabled ? healthPath : "/", dns);
         }
@@ -416,6 +419,35 @@ internal sealed partial class DeployCommand : CliCommand
         Line(PruneCommands.BuildImagePruneArguments(host));
         Line(PruneCommands.BuildBuilderPruneArguments(host, DiskPolicy.BuildCacheKeepArgument));
         writer.WriteLine($"  # release the box's lock, then {slug}'s own");
+    }
+
+    /// <summary>The dry run's migration step: the new image asked, then — when anything is pending — migrated on its own.</summary>
+    private void PrintMigrationPlan(TextWriter writer, string host, string slug, string? domain, IReadOnlyList<string> redacted)
+    {
+        void Line(IReadOnlyList<string> args) => writer.WriteLine($"  docker {string.Join(' ', args)}");
+
+        writer.WriteLine("  # ask the new image what it would migrate; an exclusive migration stops (and keeps) the running version first:");
+        Line(BuildPendingMigrationsArguments(host, slug, domain, redacted));
+        writer.WriteLine($"  # when any is pending: migrate as a step of its own before the app starts, its output followed (up to {Cli.StopTimeout.Format(Deadlines.Migrate)}):");
+        Line(BuildMigrateArguments(host, slug, domain, redacted));
+        Line(BuildLogsArguments(host, MigrateContainer(slug), "all", follow: true));
+    }
+
+    /// <summary>The dry run's gate on a started container: running, its health path, then its readiness path.</summary>
+    private void PrintGatePlan(TextWriter writer, string host, string container, int containerPort, bool healthEnabled, string healthPath)
+    {
+        void Line(IReadOnlyList<string> args) => writer.WriteLine($"  docker {string.Join(' ', args)}");
+
+        Line(BuildInspectRunningArguments(host, container));
+        if (healthEnabled)
+        {
+            Line(BuildHealthCheckArguments(host, container, healthPath, containerPort));
+        }
+
+        if (ReadyPath is { } ready)
+        {
+            Line(BuildHealthCheckArguments(host, container, ready, containerPort));
+        }
     }
 
     /// <summary>

@@ -46,7 +46,15 @@ internal static class GitHubActionsWorkflow
     /// <summary>Whether <paramref name="workflow"/> is one <see cref="Render"/> wrote.</summary>
     public static bool IsGenerated(string workflow) => workflow.StartsWith(Marker, StringComparison.Ordinal);
 
-    private const string InstallStep = "dotnet tool install --global Rask.Cli --version ";
+    /// <summary>
+    /// The install line: <c>update</c> installs when absent and, with <c>--allow-downgrade</c>, moves a CLI a
+    /// self-hosted runner already holds to the pinned one in either direction — a rollback to an older app, whose
+    /// workflow pins an older CLI, must not fail with "the requested version is lower than the existing one".
+    /// </summary>
+    private const string InstallStep = "dotnet tool update --global Rask.Cli --allow-downgrade --version ";
+
+    /// <summary>The install line an earlier CLI wrote, which <see cref="Repin"/> moves to <see cref="InstallStep"/>.</summary>
+    private const string LegacyInstallStep = "dotnet tool install --global Rask.Cli --version ";
 
     /// <summary>
     /// <paramref name="workflow"/> with its pinned CLI moved up to <paramref name="cliVersion"/>, or null when there is
@@ -61,13 +69,14 @@ internal static class GitHubActionsWorkflow
             return null;
         }
 
-        var at = workflow.IndexOf(InstallStep, StringComparison.Ordinal);
+        var step = workflow.Contains(InstallStep, StringComparison.Ordinal) ? InstallStep : LegacyInstallStep;
+        var at = workflow.IndexOf(step, StringComparison.Ordinal);
         if (at < 0)
         {
             return null;
         }
 
-        var start = at + InstallStep.Length;
+        var start = at + step.Length;
         var end = start;
         while (end < workflow.Length && !char.IsWhiteSpace(workflow[end]))
         {
@@ -82,7 +91,7 @@ internal static class GitHubActionsWorkflow
             return null;
         }
 
-        return (workflow[..start] + cliVersion + workflow[end..], pinned);
+        return (workflow[..at] + InstallStep + cliVersion + workflow[end..], pinned);
     }
 
     private const string Header = """
@@ -97,6 +106,9 @@ internal static class GitHubActionsWorkflow
         #
         #   RASK_SSH_PRIVATE_KEY  a deploy-only private key that can log in to the host
         #   RASK_SSH_KNOWN_HOSTS  the host's public key, so the runner won't trust an impostor
+        #
+        # Run it by hand (Actions → Deploy → Run workflow) to deploy again, or with action: rollback to put the
+        # previous image back (`rask deploy rollback`) — same host, same --env flags, same gates.
         name: Deploy
 
         on:
@@ -115,6 +127,12 @@ internal static class GitHubActionsWorkflow
             push:
               branches: [main]
             workflow_dispatch:
+              inputs:
+                action:
+                  description: 'deploy (build and ship this commit) or rollback (put the previous image back)'
+                  type: choice
+                  options: [deploy, rollback]
+                  default: deploy
 
           """
         : $$"""
@@ -124,6 +142,12 @@ internal static class GitHubActionsWorkflow
               types: [completed]
               branches: [main]
             workflow_dispatch:
+              inputs:
+                action:
+                  description: 'deploy (build and ship this commit) or rollback (put the previous image back)'
+                  type: choice
+                  options: [deploy, rollback]
+                  default: deploy
 
           """;
 
@@ -183,7 +207,7 @@ internal static class GitHubActionsWorkflow
               # Pinned to the CLI that wrote this file. After you upgrade the CLI on your machine, your next
               # `rask deploy` (or `rask deploy --github-actions`) moves this version up to it; commit the change.
               - name: Install the Rask CLI
-                run: dotnet tool install --global Rask.Cli --version {rask-cli-version}
+                run: dotnet tool update --global Rask.Cli --allow-downgrade --version {rask-cli-version}
 
               # --no-setup-host is deliberate: a host that isn't ready should fail this job loudly rather
               # than be reconfigured from CI. Prepare the box once from your own machine, where you can
@@ -203,8 +227,14 @@ internal static class GitHubActionsWorkflow
               # a deploy that doesn't supply one of them FAILS rather than quietly starting the app without
               # it. So if this job starts failing after you deploy with a new --env from your machine, add
               # the same --env here — that's the check doing its job.
+              #
+              # A manual run with action: rollback runs `rask deploy rollback` with the same flags: keep every --env in
+              # this one line, and both stay in step. A failed deploy keeps what it replaced and what failed on the
+              # box, and says how to recover.
               - name: Deploy
-                run: rask deploy --no-setup-host
+                env:
+                  RASK_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'rollback' && 'rollback' || '' }}
+                run: rask deploy $RASK_ACTION --no-setup-host
 
         """;
 }

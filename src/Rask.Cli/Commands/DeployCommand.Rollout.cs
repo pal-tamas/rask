@@ -283,67 +283,111 @@ internal sealed partial class DeployCommand
     }
 
     // ── The bare port path: stop-old-start-new (brief downtime — no proxy to swap behind). ──────────────
-    private async Task<int> DeployPortAsync(string host, string slug, int port, int containerPort, IReadOnlyList<string> env, string? project, string? envFile, bool healthEnabled, string healthPath, CancellationToken cancellationToken, string tag = CurrentTag, bool persist = true, bool fallBack = true)
+    private async Task<int> DeployPortAsync(string host, string slug, int port, int containerPort, IReadOnlyList<string> env, string? project, string? envFile, bool healthEnabled, string healthPath, CancellationToken cancellationToken, string tag = CurrentTag, bool persist = true)
     {
-        // Retire the old container gracefully — SIGTERM, WAL checkpoint, Litestream flush — before removing it. There
-        // is no proxy to switch in this mode: the old container holds the port until it exits, so it gets the short
+        // The old container is stopped gracefully — SIGTERM, WAL checkpoint, Litestream flush — before the new one starts.
+        // There is no proxy to switch in this mode: the old container holds the port until it exits, so it gets the short
         // port-mode budget whatever stopTimeout says, and a job it is still running is cut. A no-op on a first deploy.
-        if (string.Equals(tag, CurrentTag, StringComparison.Ordinal))
-        {
-            Console.WriteErrorLine(
-                $"  ! A --port deploy stops the old container within {StopTimeout.Format(ShutdownBudget.PortModeStopTimeout)}: running jobs are cut there and run again on the new one. Deploy with --domain to let them finish (up to \"{StopTimeout.Key}\").",
-                ConsoleStyle.Warning);
-        }
-
-        // The old container is stopped next, and what it runs with it: never uninterruptible work, which is waited out first.
-        var deploying = fallBack && string.Equals(tag, CurrentTag, StringComparison.Ordinal);
-        if (deploying && !await WaitOutWorkAsync(host, slug, domain: null, env, slug, cancellationToken).ConfigureAwait(false))
+        // The old container is stopped next, and what it runs with it: never uninterruptible work, which is waited out
+        // first. What the new image would migrate is asked before anything stops; a rollback's image is the one that served before.
+        var deploying = string.Equals(tag, CurrentTag, StringComparison.Ordinal);
+        if ((deploying && !await WarnAndWaitOutWorkAsync(host, slug, env, cancellationToken).ConfigureAwait(false))
+            || await PlanMigrationsAsync(host, slug, domain: null, env, tag, deploying, cancellationToken).ConfigureAwait(false) is not { } pending)
         {
             return 1;
         }
 
-        // Port mode stops the old container first anyway; what an exclusive migration changes is the way back — once it
-        // has run, `:previous` would misread the rewritten rows, so a failed start is not rolled back onto it.
-        if ((deploying ? await StoppingForExclusiveAsync(host, slug, domain: null, env, tag, slug, cancellationToken).ConfigureAwait(false) : []) is not { } exclusive)
+        var serving = new ServingCheck(containerPort, healthEnabled, healthPath, ReadyPath);
+
+        // Migrations the running version may run beside go first, while it still serves; an exclusive one waits for it to stop.
+        if (!pending.HasExclusive && !await MigrateFirstAsync(host, slug, domain: null, env, tag, pending, held: null, serving, cancellationToken).ConfigureAwait(false))
         {
             return 1;
         }
 
-        Task<int> FailedStart(string reason) => exclusive.Count > 0
-            ? StayDown(slug, exclusive, reason)
-            : RestorePreviousAsync(host, slug, port, containerPort, env, healthEnabled, healthPath, tag, fallBack, reason, cancellationToken);
+        if (pending.HasExclusive)
+        {
+            SayStoppingForExclusive(slug, pending.Exclusive);
+        }
 
-        await RetireContainerAsync(host, slug, ShutdownBudget.PortModeStopTimeout, cancellationToken, PortModeAdvice).ConfigureAwait(false);
+        // Held, not removed: stopped and set aside until the new container is healthy, and started again if it is not.
+        var (holding, held) = await HoldAsync(host, slug, slug, ShutdownBudget.PortModeStopTimeout, cancellationToken, PortModeAdvice).ConfigureAwait(false);
+        if (!holding
+            || (pending.HasExclusive && !await MigrateFirstAsync(host, slug, domain: null, env, tag, pending, held, serving, cancellationToken).ConfigureAwait(false)))
+        {
+            return 1;
+        }
+
         await Console.Out.WriteLineAsync($"Starting {slug} on port {port}…", cancellationToken).ConfigureAwait(false);
-        if (await StartPortContainerAsync(host, slug, port, containerPort, env, tag, cancellationToken).ConfigureAwait(false) != 0)
+        var failure = await StartPortContainerAsync(host, slug, port, containerPort, env, tag, cancellationToken).ConfigureAwait(false) != 0
+            ? "Failed to start the container."
+            : await ServesAsync(host, slug, serving, cancellationToken).ConfigureAwait(false);
+        if (failure is not null)
         {
-            Console.WriteErrorLine("Failed to start the container.", ConsoleStyle.Error);
-            return 1;
-        }
-
-        if (!await WaitUntilRunningAsync(host, slug, cancellationToken).ConfigureAwait(false))
-        {
-            await DumpLogsAsync(host, slug, env, cancellationToken).ConfigureAwait(false);
-            return await FailedStart("The new container did not stay running.").ConfigureAwait(false);
-        }
-
-        // There is no blue-green swap on a single published port — the old container is stopped before the
-        // new one starts, so the downtime is real and documented. What is NOT acceptable is *staying* down:
-        // on a bad image the gate used to report the failure and leave nothing serving. It now re-enters
-        // with `:previous`, which is the last image that passed this same gate.
-        if (healthEnabled && !await WaitUntilHealthyAsync(host, slug, healthPath, containerPort, cancellationToken).ConfigureAwait(false))
-        {
-            await DumpLogsAsync(host, slug, env, cancellationToken).ConfigureAwait(false);
-            return await FailedStart(HealthFailureMessage(healthPath, rolledBack: false)).ConfigureAwait(false);
+            Console.WriteErrorLine(failure, ConsoleStyle.Error);
+            return await FailedPortStartAsync(host, slug, port, env, held, pending, serving, cancellationToken).ConfigureAwait(false);
         }
 
         if (persist)
         {
             PersistConfig(host, domain: null, port, slug, project, envFile, healthEnabled, healthPath, containerPort, env);
         }
+
         Console.WriteLine($"Deployed. The app is live at http://{HostName(host)}:{port}", ConsoleStyle.Success);
+        await DropHeldAsync(host, held, cancellationToken).ConfigureAwait(false);
         return 0;
     }
+
+    /// <summary>A port deploy cuts the old container's jobs at its short budget — said — after its uninterruptible work is waited out.</summary>
+    private async Task<bool> WarnAndWaitOutWorkAsync(string host, string slug, IReadOnlyList<string> env, CancellationToken cancellationToken)
+    {
+        Console.WriteErrorLine(
+            $"  ! A --port deploy stops the old container within {StopTimeout.Format(ShutdownBudget.PortModeStopTimeout)}: running jobs are cut there and run again on the new one. Deploy with --domain to let them finish (up to \"{StopTimeout.Key}\").",
+            ConsoleStyle.Warning);
+        return await WaitOutWorkAsync(host, slug, domain: null, env, slug, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Port mode's automatic rollback: the new container is parked (its log saved) and the held one — what served before:
+    ///     the previous version after a deploy, the current one after <c>rask deploy rollback</c> — is started again as it
+    ///     was. Not after an exclusive migration committed: its code would misread the rewritten rows, so both are kept,
+    ///     stopped, and the way out said. Always a non-zero exit code — the deploy (or the rollback) failed either way.
+    /// </summary>
+    private async Task<int> FailedPortStartAsync(
+        string host, string slug, int port, IReadOnlyList<string> env, HeldContainer? held, PendingMigrations pending, ServingCheck serving, CancellationToken cancellationToken)
+    {
+        await ParkFailedAsync(host, slug, slug, env, cancellationToken).ConfigureAwait(false);
+        if (held is not { } stopped)
+        {
+            Console.WriteErrorLine("There is no previous version to fall back to: this is the app's first deploy. Fix the problem above and deploy again.", ConsoleStyle.Error);
+            return 1;
+        }
+
+        if (pending.HasExclusive)
+        {
+            SayDownAfterMigration(slug, pending.Exclusive);
+            SayRecovery(host, stopped, FailedContainer(slug), pending.Exclusive, committed: true);
+            return 1;
+        }
+
+        if (await RestoreHeldAsync(host, stopped, serving, cancellationToken).ConfigureAwait(false))
+        {
+            Console.WriteLine($"The version that served before is serving again on port {port}. The deploy itself failed — fix the image and deploy again.", ConsoleStyle.Warning);
+        }
+        else
+        {
+            SayHeldDidNotComeBack(host, slug, stopped);
+        }
+
+        return 1;
+    }
+
+    /// <summary>A new version that failed after its exclusive migration committed: down, and why the old one is not started.</summary>
+    private void SayDownAfterMigration(string slug, IReadOnlyList<string> exclusive) =>
+        Console.WriteErrorLine(
+            $"{slug} is DOWN. {string.Join(", ", exclusive)} committed, so the previous version is not started again — its code "
+            + "would misread the rewritten rows.",
+            ConsoleStyle.Error);
 
     // The one container port mode runs, on the published port.
     private async Task<int> StartPortContainerAsync(
@@ -363,85 +407,6 @@ internal sealed partial class DeployCommand
                 _fileSystem.TryDelete(runtimeEnv);
             }
         }
-    }
-
-    /// <summary>
-    ///     Port mode's automatic rollback: bring back what served before a start that did not come up healthy —
-    ///     <c>:previous</c> after a deploy of <c>:current</c>, and <c>:current</c> after <c>rask deploy rollback</c>'s
-    ///     start of <c>:previous</c>, which had stopped it. Always returns a non-zero exit code — the deploy (or the
-    ///     rollback) failed either way; the only question is whether the box is left serving something.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         Guarded by <paramref name="fallBack" />: the re-entry passes <c>false</c>, so it cannot recurse.
-    ///         That flag is the whole recursion guard — there is no depth counter to get wrong.
-    ///     </para>
-    ///     <para>
-    ///         Tags are deliberately left alone, unlike <c>rask deploy rollback</c>, which swaps them.
-    ///         Nothing about the *configuration* succeeded here: the operator fixes the image and deploys
-    ///         again, which overwrites <c>:current</c>. Swapping would file the last known-good image away
-    ///         as <c>:previous</c> and let the next deploy lose it.
-    ///     </para>
-    /// </remarks>
-    private async Task<int> RestorePreviousAsync(
-        string host, string slug, int port, int containerPort, IReadOnlyList<string> env,
-        bool healthEnabled, string healthPath, string tag, bool fallBack, string reason,
-        CancellationToken cancellationToken)
-    {
-        if (!fallBack)
-        {
-            // Already the restore attempt. Report plainly rather than trying again.
-            Console.WriteErrorLine($"{reason} The version that served before did not come up either.", ConsoleStyle.Error);
-            return 1;
-        }
-
-        // A rollback stopped :current to start :previous; :current is what served, and is what comes back.
-        if (!string.Equals(tag, CurrentTag, StringComparison.Ordinal))
-        {
-            Console.WriteErrorLine(reason, ConsoleStyle.Error);
-            WriteHeading($"Restoring {slug}:{CurrentTag}…");
-            var back = await DeployPortAsync(
-                host, slug, port, containerPort, env, project: null, envFile: null, healthEnabled, healthPath,
-                cancellationToken, tag: CurrentTag, persist: false, fallBack: false).ConfigureAwait(false);
-            if (back == 0)
-            {
-                Console.WriteLine(
-                    $"The version that was serving is back on port {port}. The rollback itself failed — {slug}:{PreviousTag} did not come up.",
-                    ConsoleStyle.Warning);
-            }
-
-            return 1;
-        }
-
-        var lookup = await ResolveRollbackImageAsync(host, slug, cancellationToken).ConfigureAwait(false);
-        if (lookup.Failure is { } failure)
-        {
-            Console.WriteErrorLine(reason, ConsoleStyle.Error);
-            return Unread(host, $"{slug}:{PreviousTag}, so nothing was restored,", failure);
-        }
-
-        if (lookup.Image is null)
-        {
-            Console.WriteErrorLine($"{reason} There is no previous image to fall back to.", ConsoleStyle.Error);
-            await Console.Error.WriteLineAsync("This is the app's first deploy, so there is no earlier version to go back to. Fix the problem above and deploy again.", cancellationToken).ConfigureAwait(false);
-            return 1;
-        }
-
-        Console.WriteErrorLine(reason, ConsoleStyle.Error);
-        WriteHeading($"Restoring {slug}:{PreviousTag}…");
-
-        var restored = await DeployPortAsync(
-            host, slug, port, containerPort, env, project: null, envFile: null, healthEnabled, healthPath,
-            cancellationToken, tag: PreviousTag, persist: false, fallBack: false).ConfigureAwait(false);
-
-        if (restored == 0)
-        {
-            Console.WriteLine(
-                $"The previous version is serving again on port {port}. The deploy itself failed — fix the image and deploy again.",
-                ConsoleStyle.Warning);
-        }
-
-        return 1;
     }
 
     // ── The domain path: blue-green swap behind a shared, multi-app Caddy proxy (zero downtime). ────────
@@ -480,18 +445,9 @@ internal sealed partial class DeployCommand
             return 1;
         }
 
-        if (await StopForExclusiveAsync(host, slug, domain, env, tag, current, newContainer, cancellationToken).ConfigureAwait(false) is not { } exclusive)
-        {
-            return 1;
-        }
-
-        if (!await StartAndGateAsync(host, slug, domain, newColor, containerPort, env, tag, healthEnabled, healthPath, redirects, cancellationToken).ConfigureAwait(false))
-        {
-            return exclusive.Count > 0 ? await StayDown(slug, exclusive, reason: null).ConfigureAwait(false) : 1;
-        }
-
-        var change = new ProxySwitch(host, slug, domain, new RouteTarget(newContainer, containerPort, redirects), proxy.Value, healthEnabled, healthPath);
-        if (!await RouteNewColorAsync(change, cancellationToken).ConfigureAwait(false))
+        var swap = new ColourSwap(host, slug, domain, current, newColor, env, tag, new ServingCheck(containerPort, healthEnabled, healthPath, ReadyPath), redirects, proxy.Value);
+        var (routed, held) = await SwapColoursAsync(swap, cancellationToken).ConfigureAwait(false);
+        if (!routed)
         {
             return 1;
         }
@@ -501,6 +457,7 @@ internal sealed partial class DeployCommand
             PersistConfig(host, domain, port: null, slug, project, envFile, healthEnabled, healthPath, containerPort, env, redirects);
         }
         ReportDeployed(host, domain, redirects);
+        await DropHeldAsync(host, held, cancellationToken).ConfigureAwait(false);
 
         // Traffic is already on the new colour. The old one finishes its running jobs, outside the box's lock — other
         // apps' deploys never wait out this app's drain — but under this app's, so its next deploy does.
@@ -595,23 +552,31 @@ internal sealed partial class DeployCommand
     private readonly record struct ProxyPlan(DnsProvider? Provider, string? CreateWithCredentials);
 
     /// <summary>
-    /// Start the next colour and gate it. A step that stalls on the way takes the new colour back out (best effort) before
-    /// the deploy stops, so the box is left as it was: the old colour serving, no half-started one beside it.
+    /// Start the next colour and gate it (<see cref="ServesAsync"/>); null when it serves, else what it failed — it is then
+    /// parked (its log saved, kept stopped) and the old colour, untouched, keeps serving. A step that stalls on the way
+    /// parks it too (best effort) before the deploy stops.
     /// </summary>
-    private async Task<bool> StartAndGateAsync(
-        string host, string slug, string domain, string newColor, int containerPort, IReadOnlyList<string> env, string tag, bool healthEnabled, string healthPath, string redirects, CancellationToken cancellationToken)
+    private async Task<string?> StartAndGateAsync(
+        string host, string slug, string domain, string newColor, IReadOnlyList<string> env, string tag, ServingCheck serving, string redirects, CancellationToken cancellationToken)
     {
         var newContainer = $"{slug}-{newColor}";
         try
         {
-            return await StartColorAsync(host, slug, domain, newColor, containerPort, env, tag, cancellationToken, redirects).ConfigureAwait(false)
-                && await GateColorAsync(host, newContainer, containerPort, env, healthEnabled, healthPath, cancellationToken).ConfigureAwait(false);
+            var failure = await StartColorAsync(host, slug, domain, newColor, serving.ContainerPort, env, tag, cancellationToken, redirects).ConfigureAwait(false)
+                ? await ServesAsync(host, newContainer, serving, cancellationToken).ConfigureAwait(false)
+                : "Failed to start the new container.";
+            if (failure is not null)
+            {
+                await ParkFailedAsync(host, slug, newContainer, env, cancellationToken).ConfigureAwait(false);
+            }
+
+            return failure;
         }
         catch (TimeoutException)
         {
             try
             {
-                await Run(BuildRemoveArguments(host, newContainer), cancellationToken).ConfigureAwait(false);
+                await ParkFailedAsync(host, slug, newContainer, env, cancellationToken).ConfigureAwait(false);
             }
             catch (TimeoutException)
             {
@@ -622,7 +587,7 @@ internal sealed partial class DeployCommand
         }
     }
 
-    /// <summary>Starts the next color's container beside the live one.</summary>
+    /// <summary>Starts the next color's container beside the live one; false when <c>docker run</c> failed.</summary>
     private async Task<bool> StartColorAsync(
         string host, string slug, string domain, string newColor, int containerPort, IReadOnlyList<string> env, string tag, CancellationToken cancellationToken, string redirects = "")
     {
@@ -636,10 +601,9 @@ internal sealed partial class DeployCommand
         // In domain mode the app is reached internally on its container port; no host port is published.
         var release = await ReleaseForAsync(host, slug, tag, env, cancellationToken).ConfigureAwait(false);
         var runtimeEnv = WriteEnvFile(slug, env);
-        int started;
         try
         {
-            started = await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release), cancellationToken).ConfigureAwait(false);
+            return await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release), cancellationToken).ConfigureAwait(false) == 0;
         }
         finally
         {
@@ -648,42 +612,6 @@ internal sealed partial class DeployCommand
                 _fileSystem.TryDelete(runtimeEnv);
             }
         }
-
-        if (started != 0)
-        {
-            Console.WriteErrorLine("Failed to start the new container.", ConsoleStyle.Error);
-            return false;
-        }
-
-        return true;
-    }
-
-    /// <summary>Whether the new color came up and answers; when it didn't, it is removed and the old one keeps serving.</summary>
-    private async Task<bool> GateColorAsync(
-        string host, string newContainer, int containerPort, IReadOnlyList<string> env, bool healthEnabled, string healthPath, CancellationToken cancellationToken)
-    {
-        // Gate before switching traffic: a container that never came up must not take the domain, and the
-        // old one keeps serving (safe rollback — this deploy simply didn't happen).
-        if (!await WaitUntilRunningAsync(host, newContainer, cancellationToken).ConfigureAwait(false))
-        {
-            await DumpLogsAsync(host, newContainer, env, cancellationToken).ConfigureAwait(false);
-            await Run(BuildRemoveArguments(host, newContainer), cancellationToken).ConfigureAwait(false);
-            Console.WriteErrorLine("The new container exited before it was ready — left the previous version serving.", ConsoleStyle.Error);
-            return false;
-        }
-
-        // Second gate: the container is up, but is the app actually answering? Probe over HTTP before
-        // touching the proxy, so a container that starts but 500s (bad config, failed migration) never
-        // takes the domain — remove it and leave the old color serving (safe rollback).
-        if (healthEnabled && !await WaitUntilHealthyAsync(host, newContainer, healthPath, containerPort, cancellationToken).ConfigureAwait(false))
-        {
-            await DumpLogsAsync(host, newContainer, env, cancellationToken).ConfigureAwait(false);
-            await Run(BuildRemoveArguments(host, newContainer), cancellationToken).ConfigureAwait(false);
-            await Console.Error.WriteLineAsync(HealthFailureMessage(healthPath, rolledBack: true), cancellationToken).ConfigureAwait(false);
-            return false;
-        }
-
-        return true;
     }
 
     private async Task<bool> WaitUntilRunningAsync(string host, string container, CancellationToken cancellationToken)
@@ -732,26 +660,6 @@ internal sealed partial class DeployCommand
     }
 
     /// <summary>
-    /// Show the failing container's last log lines, with any value we passed in via <c>--env</c> /
-    /// <c>--env-file</c> masked out first. An app that logs its own configuration on a failed start is
-    /// ordinary, and this output goes to stderr — which, in the workflow <c>--github-actions</c> writes,
-    /// is a CI job log. We can't know what else is a secret, but we do know exactly what we handed it.
-    /// </summary>
-    private async Task DumpLogsAsync(string host, string container, IReadOnlyList<string> env, CancellationToken cancellationToken)
-    {
-        var logs = await Capture(BuildLogsArguments(host, container), cancellationToken).ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(logs.StandardOutput))
-        {
-            await Console.Error.WriteLineAsync(MaskSecrets(logs.StandardOutput.TrimEnd(), env), cancellationToken).ConfigureAwait(false);
-        }
-
-        if (!string.IsNullOrWhiteSpace(logs.StandardError))
-        {
-            await Console.Error.WriteLineAsync(MaskSecrets(logs.StandardError.TrimEnd(), env), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
     /// Write the runtime environment to a local file for <c>--env-file</c>, or return null when there is
     /// nothing it can carry. The file is this machine's, not the host's: the docker CLI reads it here and
     /// sends the values over the API, which is the point — they never reach an argv anyone can read.
@@ -776,8 +684,7 @@ internal sealed partial class DeployCommand
     private Task<ProcessResult> Capture(IReadOnlyList<string> args, CancellationToken cancellationToken) =>
         _process.CaptureAsync("docker", args, _workingDirectory, cancellationToken);
 
-    private static string HealthFailureMessage(string healthPath, bool rolledBack) =>
-        $"The new container is running but failed its HTTP health check at {healthPath}"
-        + (rolledBack ? " — left the previous version serving." : ".")
-        + " Fix the app, or deploy with --no-health-check (or --health-path <path> if readiness is served elsewhere).";
+    /// <summary>What a domain deploy whose new colour did not come up says after why: the old colour serves on.</summary>
+    private const string GateFailureAdvice =
+        "Left the previous version serving. Fix the app, or deploy with --no-health-check (or --health-path <path> if readiness is served elsewhere).";
 }

@@ -106,9 +106,12 @@ public sealed class QuietRefusalTests : IDisposable
         var trailer = Trailer.Plated("ABC-123");
         await trailer.Save(cancellationToken: Cancellation);
         await Docket.For(trailer.Id).Save(cancellationToken: Cancellation);
+        var garage = Garage.Named("North");
+        await garage.Save(cancellationToken: Cancellation);
+        await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
         await Assert.ThrowsAsync<RaskValidationException>(() => Trailer.Delete(trailer.Id, cancellationToken: Cancellation));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => Docket.For(404).Save(cancellationToken: Cancellation));
+        await Assert.ThrowsAsync<DbUpdateException>(() => Garage.Delete(garage.Id, cancellationToken: Cancellation));
 
         Assert.Equal(2, _logs.Errors.Count);
         Assert.Contains(_logs.Errors, static e => e.Id.Id == CoreEventId.SaveChangesFailed.Id);
@@ -118,11 +121,14 @@ public sealed class QuietRefusalTests : IDisposable
     public async Task An_untranslated_failure_reaches_the_apps_logger_in_the_scope_it_was_logged_in()
     {
         await using var database = await StartDatabaseAsync();
+        var garage = Garage.Named("North");
+        await garage.Save(cancellationToken: Cancellation);
+        await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
         var app = _loggerFactory.CreateLogger("App");
 
         using (app.BeginScope("request-42"))
         {
-            await Assert.ThrowsAsync<DbUpdateException>(() => Docket.For(404).Save(cancellationToken: Cancellation));
+            await Assert.ThrowsAsync<DbUpdateException>(() => Garage.Delete(garage.Id, cancellationToken: Cancellation));
         }
 
         Assert.Equal(

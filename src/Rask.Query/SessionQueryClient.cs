@@ -490,7 +490,7 @@ internal sealed class SessionQueryClient : IQueryClient
 
                 foreach (var prefix in prefixes)
                 {
-                    Invalidate(prefix);
+                    InvalidateUnseen(prefix, changed.At);
                 }
             }
         }
@@ -537,7 +537,8 @@ internal sealed class SessionQueryClient : IQueryClient
     public void Set<TResult>(QueryKey key, TResult data)
     {
         var entry = GetOrAdd(key);
-        entry.Succeeded(data, _time.GetUtcNow(), entry.Generation);
+        var now = _time.GetUtcNow();
+        entry.Succeeded(data, now, entry.Generation, now);
     }
 
     /// <summary>Dispatches a void command, for a Command that owns the surrounding state.</summary>
@@ -732,6 +733,9 @@ internal sealed class SessionQueryClient : IQueryClient
         CancellationToken cancellationToken)
     {
         var generation = entry.Generation;
+
+        // Before the read starts: every write committed by now is in what it brings back.
+        var readSince = _time.GetUtcNow();
         try
         {
             object? data;
@@ -741,7 +745,7 @@ internal sealed class SessionQueryClient : IQueryClient
                 data = await fetch(cancellationToken).ConfigureAwait(false);
             }
 
-            entry.Succeeded(data, _time.GetUtcNow(), generation);
+            entry.Succeeded(data, _time.GetUtcNow(), generation, readSince);
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -790,12 +794,25 @@ internal sealed class SessionQueryClient : IQueryClient
         }
     }
 
-    private void InvalidateWhere(Func<QueryKey, bool> predicate)
+    // A change announced process-wide reaches the session that made it too, which has already refetched it through
+    // IDataChanges: an entry read after the change committed shows it, and reading it again would cost a second request.
+    private void InvalidateUnseen(Type prefix, DateTimeOffset changedAt)
+    {
+        QueryMatch match = prefix;
+        InvalidateWhere(match.Reaches, entry => !entry.ShowsChangeAt(changedAt));
+    }
+
+    private void InvalidateWhere(Func<QueryKey, bool> predicate, Func<QueryEntry, bool>? stillNeeded = null)
     {
         List<QueryEntry> affected;
         lock (_gate)
         {
-            affected = [.. _entries.Where(pair => predicate(pair.Key)).Select(pair => pair.Value)];
+            affected =
+            [
+                .. _entries
+                    .Where(pair => predicate(pair.Key) && (stillNeeded is null || stillNeeded(pair.Value)))
+                    .Select(pair => pair.Value),
+            ];
         }
 
         foreach (var entry in affected)

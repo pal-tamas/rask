@@ -168,12 +168,48 @@ internal static class DockerCommands
     internal static IReadOnlyList<string> BuildImageOfArguments(string host, string container) =>
         [.. Prefix(host), "inspect", "--format", "{{.Image}}", container];
 
+    /// <summary>
+    /// The new image's <c>rask db migrate</c> as a deploy step of its own, before the app starts: the same one-off shape as
+    /// <see cref="BuildPendingMigrationsArguments"/>, but detached and kept (no <c>--rm</c>) — the deploy follows its
+    /// output, reads its exit code, and a failed one stays on the box, its log with it, until the next deploy's step.
+    /// </summary>
+    /// <param name="host">The box.</param>
+    /// <param name="slug">The app.</param>
+    /// <param name="domain">The domain in domain mode — the one-off joins the app's network — or null.</param>
+    /// <param name="env">The app's environment.</param>
+    /// <param name="tag">The image tag to migrate with.</param>
+    /// <param name="envFilePath">The env file carrying the values, when there is one.</param>
+    internal static IReadOnlyList<string> BuildMigrateArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string tag = CurrentTag, string? envFilePath = null) =>
+        BuildAppCommandArguments(host, slug, MigrateContainer(slug), domain, env, $"{slug}:{tag}", envFilePath, ["rask", "db", "migrate"], detached: true);
+
+    /// <summary>The one-off container <see cref="BuildMigrateArguments"/> runs.</summary>
+    internal static string MigrateContainer(string slug) => $"{slug}-migrate";
+
+    /// <summary>Where the running version waits, stopped, while an exclusive migration runs and the new version proves itself.</summary>
+    internal static string HeldContainer(string slug) => $"{slug}-held";
+
+    /// <summary>Where a new version that did not come up is kept, stopped, with its log — until the next one that fails.</summary>
+    internal static string FailedContainer(string slug) => $"{slug}-failed";
+
+    /// <summary>Renames a container — a stopped one keeps its log, its volume and its image under the new name.</summary>
+    internal static IReadOnlyList<string> BuildRenameArguments(string host, string container, string name) =>
+        [.. Prefix(host), "rename", container, name];
+
+    /// <summary>Starts a stopped container again, as it was.</summary>
+    internal static IReadOnlyList<string> BuildStartArguments(string host, string container) =>
+        [.. Prefix(host), "start", container];
+
+    /// <summary>Copies a local directory into <paramref name="container"/> at <paramref name="path"/> — a volume it mounts, too, while it is stopped.</summary>
+    internal static IReadOnlyList<string> BuildCopyIntoArguments(string host, string localDirectory, string container, string path) =>
+        [.. Prefix(host), "cp", localDirectory, $"{container}:{path}"];
+
     // One of the app's own commands (AppCommand) in a one-off container of `image`: the app's environment, data volume and
     // — in domain mode — network, and nothing else of a running app (no port, no labels, no restart).
     private static List<string> BuildAppCommandArguments(
-        string host, string slug, string container, string? domain, IReadOnlyList<string> env, string image, string? envFilePath, IReadOnlyList<string> command)
+        string host, string slug, string container, string? domain, IReadOnlyList<string> env, string image, string? envFilePath, IReadOnlyList<string> command, bool detached = false)
     {
-        var args = new List<string>(Prefix(host)) { "run", "--rm", "--name", container };
+        var args = new List<string>(Prefix(host)) { "run" };
+        args.AddRange(detached ? ["-d", "--name", container] : ["--rm", "--name", container]);
         if (domain is not null)
         {
             args.AddRange(["--network", Network]);
@@ -352,12 +388,17 @@ internal static class DockerCommands
         "-fsS", "-m", "5", $"http://localhost:{containerPort}{healthPath}",
     ];
 
-    internal static IReadOnlyList<string> BuildLogsArguments(string host, string container, string tail = "50", bool follow = false)
+    internal static IReadOnlyList<string> BuildLogsArguments(string host, string container, string tail = "50", bool follow = false, bool timestamps = false)
     {
         var args = new List<string>(Prefix(host)) { "logs", "--tail", tail };
         if (follow)
         {
             args.Add("--follow");
+        }
+
+        if (timestamps)
+        {
+            args.Add("--timestamps");
         }
 
         args.Add(container);

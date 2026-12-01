@@ -50,6 +50,15 @@ internal sealed class QueryEntry
     public DateTimeOffset? FetchedAt { get; private set; }
 
     /// <summary>
+    ///     When the read that brought <see cref="Data" /> began: it reflects every write committed before then. A
+    ///     change announced as committed earlier is already on screen, so it is no reason to read again.
+    /// </summary>
+    public DateTimeOffset? ReadSince { get; private set; }
+
+    /// <summary>Whether what is held was read after a change committed at <paramref name="at" />, so shows it.</summary>
+    public bool ShowsChangeAt(DateTimeOffset at) => !_fetchOwed && ReadSince is { } since && since > at;
+
+    /// <summary>
     ///     The fetch currently running, shared by every caller that asks while it is in flight.
     /// </summary>
     /// <remarks>
@@ -148,7 +157,7 @@ internal sealed class QueryEntry
         _fetchCts = cancellation;
     }
 
-    public void Succeeded(object? data, DateTimeOffset now, int generation)
+    public void Succeeded(object? data, DateTimeOffset now, int generation, DateTimeOffset readSince)
     {
         if (generation != Generation)
         {
@@ -159,6 +168,7 @@ internal sealed class QueryEntry
         HasData = true;
         Error = null;
         FetchedAt = now;
+        ReadSince = readSince;
         InFlight = null;
         _fetchOwed = false;
         ReleaseCancellation();

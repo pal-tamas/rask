@@ -54,27 +54,46 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   is waited on until its container is running **and answers an HTTP health check** (`GET /health` by
   default), then Caddy is reloaded to point at it and the route is **checked through the proxy** before
   the old one is removed. A container that fails to start — or that starts but fails its probe (bad
-  config, a failed migration), or that the proxy does not actually reach — is removed and the previous
+  config, a failed migration), or that the proxy does not actually reach — is taken out (kept, stopped, as `<app>-failed`, its log saved) and the previous
   version keeps serving. See [The shared proxy](#the-shared-proxy-one-file-per-app).
-- **Migrations apply themselves.** The new container applies the app's pending migrations as it starts,
-  before it listens — so the health check cannot pass over an un-migrated database, and there is no
-  separate migrate step to run. One that fails stops the container, and the old one keeps serving. When a
+- **Migrations apply themselves.** The app applies its pending migrations as it starts, before it listens — so
+  the health check cannot pass over an un-migrated database. A deploy runs them first as a step of its own (below),
+  so the container it health-checks has nothing left to apply. One that fails stops the deploy, and the old version
+  keeps serving. When a
   pipeline applies migrations instead, pass `--env Rask:Database:MigrateOnStart=false`. See
   [migrations apply themselves on start](data.md#migrations-apply-themselves-on-start).
-- **A migration that rewrites the rows is stop-then-start.** Before it starts the new colour, the deploy asks the
+- **Migrations run as their own step, before the app starts.** Before it starts the new colour, the deploy asks the
   new image which migrations the database has not had (`dotnet App.dll rask db pending`, in a one-off container on
-  the app's network and volume). One marked *exclusive* — Rask's one-time rewrite of a SQL Server app's Guid columns
-  into [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread
-  every row it touched once it ran, so the deploy says so, stops the old version first and starts the new one after
-  it (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run alone …`): the app is down until the new
-  version is healthy. A start that then fails is not rolled back onto the old image, which could not read the
-  rewritten rows: the deploy says nothing serves the app, and the fix is a new deploy. **An image that cannot answer
-  stops the deploy before anything is stopped or started** — a database the one-off cannot reach, a Rask from before
-  `rask db pending`, a host that started its server instead of answering (cut short after two minutes) — and the
-  old version keeps serving: without the answer the deploy cannot know the two may run side by side. A `RaskApp` and a
-  host wired by hand (`AddRask()`, `AddRaskData(…).OwnsSchema(…)`) both answer, without starting anything. Do not
-  run any other instance of the old version against the database while such a migration applies, and do not
-  `rask deploy rollback` past it.
+  the app's network and volume). When any is pending it runs them as a step of its own — a one-off `<app>-migrate`
+  container of the new image (`rask db migrate`, same environment, volume and network), its output streamed into the
+  deploy's with a line a minute while it runs, held to `"migrateTimeout"` in `.rask/deploy.json` (default `1h`) —
+  and only once that has succeeded does the app start and its health check begin. The health window (a minute) is
+  the app's start alone, never a migration: an app that migrates on start finds nothing left to apply.
+- **A migration that rewrites the rows is stop-then-start, and the old version is kept.** One marked *exclusive* —
+  Rask's one-time rewrite of a SQL Server app's Guid columns into
+  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread every
+  row it touched once it ran, so the deploy says so (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run
+  alone …`), **stops the old version and keeps it** as `<app>-held`, runs the migration step, then starts the new one;
+  the app is down until the new version is healthy. When the step fails, the deploy asks the new image again: still
+  pending means nothing committed, and the held version is started again under its own name — the app serves as it
+  did. When it committed (or the image cannot say), or the new version fails after it, nothing is started on the
+  rewritten rows and **nothing is deleted**: the held version and what failed stay on the box, stopped, and the
+  deploy prints the recovery commands — forward (fix and deploy again: the migration is already applied), or back
+  (only with the database restored from before it). **An image that cannot answer stops the deploy before anything
+  is stopped or started** — a database the one-off cannot reach, an answer that never comes — and the old version
+  keeps serving. An image whose Rask predates the question (it answers `Unknown command 'rask db pending'`, or starts
+  its server instead) has no exclusive migration to run, and deploys as it did before; `rask deploy rollback` never
+  asks the image it goes back to. Do not run any other instance of the old version against the database while an
+  exclusive migration applies.
+- **Nothing is removed before what replaces it is healthy, and nothing that failed without its log.** A new version
+  that does not come up has its whole log — both streams, in order, every value the deploy passed masked — saved on
+  the box in the app's data volume (`/data/deploy-logs/<container>-<time>.log`), its last lines printed in the
+  deploy's output, and is kept, stopped, as `<app>-failed` (`docker logs <app>-failed`) until the next one that fails.
+  A `--port` deploy, which must stop the old container first, holds it the same way and starts it again when the new
+  one fails its gate.
+- **A deeper readiness probe**: `--ready-path /health/ready` (remembered as `"readyPath"`) is probed after the health
+  path, before traffic moves — point it at an endpoint that opens the database. A new version that fails it is taken
+  out like one that fails the health check, and what served before serves on.
 - Apps scaffolded with `rask new` ship the `/health` endpoint; probe a
   different path with `--health-path <path>`, or skip the probe with `--no-health-check`.
   HTTP requests are zero-downtime; **live sessions re-establish**, because a session is a component tree
@@ -385,8 +404,12 @@ the repository's CI workflow (`ci.yml`, or the only other workflow that runs on 
 runs only for a successful run of a push — then checks out exactly the commit CI passed
 (`github.event.workflow_run.head_sha`), not whatever `main` has moved on to. A repository with no CI workflow yet
 gets a workflow that deploys every push to `main`, with a comment saying what to change once it has one. Manual
-runs (`workflow_dispatch`) always work. The runner image is named (`ubuntu-26.04`) and the CLI it installs is pinned
-to the version that wrote the file; after you upgrade the CLI, your next `rask deploy` (or `rask deploy
+runs (`workflow_dispatch`) always work, and take an `action` input: `deploy` (the default) or `rollback`, which runs
+`rask deploy rollback` with the deploy step's own flags — so keep every `--env` on that one `run:` line
+(`rask deploy $RASK_ACTION --no-setup-host --env …`). The runner image is named (`ubuntu-26.04`) and the CLI it
+installs is pinned to the version that wrote the file — installed with `dotnet tool update --global Rask.Cli
+--allow-downgrade --version <pin>`, so a self-hosted runner that already holds a newer CLI moves to the pin (a
+rollback to an older app's commit runs that commit's CLI); after you upgrade the CLI, your next `rask deploy` (or `rask deploy
 --github-actions`) moves the pin up to it and says so — commit the change. It never moves the pin down, and it
 changes nothing else in the file. One deploy of an app runs at a time (`concurrency`, never cancelled
 half-way); different apps' pipelines deploy to the same box in parallel.

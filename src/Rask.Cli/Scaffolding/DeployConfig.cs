@@ -64,6 +64,13 @@ internal sealed class DeployConfig
     public bool? HealthCheckDisabled { get; set; }
 
     /// <summary>
+    /// A deeper readiness path probed after <see cref="HealthPath"/> before traffic moves — one that opens the database,
+    /// such as <c>/health/ready</c>. A new version that fails it is rolled back like one that fails the health check.
+    /// Absent unless the app sets one (<c>--ready-path</c>).
+    /// </summary>
+    public string? ReadyPath { get; set; }
+
+    /// <summary>
     /// The <b>names</b> of the environment variables this app was last deployed with — never their values.
     ///
     /// <para>Values deliberately aren't remembered: this file is committed. But forgetting that the
@@ -92,6 +99,12 @@ internal sealed class DeployConfig
     /// keeps serving. Absent unless an app needs more.
     /// </summary>
     public string? BuildTimeout { get; set; }
+
+    /// <summary>
+    /// How long the migration step — the new image's <c>rask db migrate</c>, run before the app starts — may take (default
+    /// <c>1h</c>) before the deploy stops it. Absent unless an app needs more.
+    /// </summary>
+    public string? MigrateTimeout { get; set; }
 
     /// <summary>
     /// How long a deploy waits for the running version's uninterruptible jobs (<c>Jobs.Enqueue(job).Uninterruptible()</c>)
