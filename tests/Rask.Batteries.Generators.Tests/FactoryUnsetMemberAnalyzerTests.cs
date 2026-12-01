@@ -40,6 +40,18 @@ public class FactoryUnsetMemberAnalyzerTests
         }
         """;
 
+    [Theory]
+    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Pump pump) { var chip = new Chip(); (chip.Code, chip.Valid, chip.Pump) = (code, valid, pump); return chip; }")]
+    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Pump pump) { var chip = new Chip(); chip.Fill(code, valid, pump); return chip; } private void Fill(ChipCode code, ChipValidity valid, Pump pump) => (Code, this.Valid, Pump) = (code, valid, pump);")]
+    public async Task Members_a_tuple_assignment_sets_are_set(string factory)
+    {
+        var source = Chip(factory);
+
+        var found = await ModelStateAnalyzerHarness.RunAsync(new FactoryUnsetMemberAnalyzer(), source);
+
+        Assert.Empty(found);
+    }
+
     [Fact]
     public async Task A_factory_leaving_a_member_unset_is_RASK198()
     {

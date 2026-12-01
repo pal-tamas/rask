@@ -1151,6 +1151,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An internal aggregate's generated forms are internal.** The forms class and the input type `Form.For` over an
+  entry makes take the aggregate's own accessibility, so an internal aggregate with a generated `Create` no longer
+  fails to build (CS0051).
+- **RASK198 reads a tuple assignment.** A factory or a step that sets members as `(Name, Size) = (name, size);` (or
+  `(chip.Code, chip.Valid) = (…)` on the new one) sets them; it was reported as leaving them unset.
 - **Every bound value control says "required" when a field that must be filled is left empty — a date picker
   included.** A day never picked, a select never opened, a checkbox group with nothing ticked or a file never chosen
   said nothing unless an attribute's validator happened to catch it, so apps collected "required" days by hand in the
