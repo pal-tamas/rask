@@ -1211,6 +1211,14 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A select over a read face's rows asks again when a later render hands it a source that asks something else**
+  (Rask.Ui, Rask.Data). `Ui.Select…Choices(Tank.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name))` was
+  asked once, as the select first drew, and kept that answer render after render — so a page that drew it before its
+  data was read (`ids` empty, filled in `OnUpdated`) showed an empty list until something was typed (TA, 2026-12-01).
+  `IChoiceSource<TKey>` now says what it asks (`Question`, null by default); the read face's is its query and every
+  value its lambdas close over, taken as it is built (a captured list by its items). A source asking another question
+  is asked again for its first page, with the rows seen so far kept; an equal one — the same query built again every
+  render — is not asked again. A source of the app's own opts in by returning a value of its filter.
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
