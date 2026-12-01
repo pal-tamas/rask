@@ -624,6 +624,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **CI: every change is proved on a `ci/<topic>` branch before it lands, and nothing is built on the Mac.** A `ci/**`
+  push runs the gates its own commits reach and fails fast like `main` (the gate matrix stops at its first red job too;
+  the daily `full` run still reports every red gate). A landed `ci/**` branch is deleted after the push to `main`, and
+  the weekly `ci-sweep.yml` removes forgotten or 14-day-stale ones and the caches of deleted branches
+  (`scripts/lib/prune_ci_branches.sh`). Workflow artifacts keep 7 days (`docs/development-workflow.md`, "Proving a change").
 - **SQLite: every Guid is one lower-case text.** EF Core wrote a `Guid` as upper-case text and Rask a typed id as
   lower-case, so a plain `Guid` column and a typed id's never matched in a join, a foreign key, a `Contains` or a
   `NOT EXISTS`. Now every `Guid`, `Guid?`, typed id and value object over one — Rask's own tables (jobs, outbox, auth,
