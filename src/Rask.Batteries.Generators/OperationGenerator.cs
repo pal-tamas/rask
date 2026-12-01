@@ -963,7 +963,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
-        WrittenBy? WrittenBy);
+        WrittenBy? Told);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
     private sealed record DeleteEntry(string? Roles);

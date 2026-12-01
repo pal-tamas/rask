@@ -186,7 +186,7 @@ public sealed partial class OperationGenerator
     // `GeneratedOperations.WrittenBy<Supply>(…)` at start-up: what the writes that are no entry ask.
     private static void AppendWrittenBy(StringBuilder s, OperatedAggregate aggregate)
     {
-        if (aggregate.WrittenBy is not { } told)
+        if (aggregate.Told is not { } told)
         {
             return;
         }
