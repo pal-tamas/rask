@@ -111,7 +111,9 @@ await Company.Where(c => c.Active).Choices(c => c.Id, c => c.Name).Page(typed, 0
 - **`IChoiceSource<TKey>`** (namespace `Rask`, in the `Rask` package) is what a picker reads: `Page(typed, skip, take,
   picked)` → `ChoiceRowPage<TKey>` (`Rows`, `Total`, `Picked`) and `Find(id)` → `ChoiceRow<TKey>?` (`Id`, `Text`,
   `Detail`). The read face's is one; a source of your own — rows worked out in C#, another service — implements the
-  same two members.
+  same two members, and `Question` when what it filters by can change between renders: a value of that filter, taken as
+  the source is built, which a picker compares render to render to ask again once it differs. The read face's
+  says it by itself — its query and every value the query's lambdas close over (`ids` in `t => ids.Contains(t.Id)`).
 - The text and the detail run in the database, so they are columns and what SQL can make of them
   (`c.Code + " " + c.Name`). Words only C# can write — a date formatted for the reader — are a page you read yourself.
 
