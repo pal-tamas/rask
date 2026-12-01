@@ -30,7 +30,7 @@ public class ManyAggregatesTransactionAnalyzerTests
         {
             private Pump() { }
         }
-        public static class TankModelExtensions
+        public static class TankWrites
         {
             extension(Tank)
             {
@@ -43,7 +43,7 @@ public class ManyAggregatesTransactionAnalyzerTests
                 public Task Save() => Task.CompletedTask;
             }
         }
-        public static class PumpModelExtensions
+        public static class PumpWrites
         {
             extension(Pump)
             {

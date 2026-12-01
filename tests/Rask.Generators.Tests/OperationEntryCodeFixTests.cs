@@ -33,7 +33,7 @@ public class OperationEntryCodeFixTests
                 public static Task Distribute(Guid id, {{version}}int litres, CancellationToken cancellationToken = default) => Task.CompletedTask;
             }
         }
-        public static class SupplyModelExtensions
+        public static class SupplyWrites
         {
             extension(Supply)
             {

@@ -17,7 +17,7 @@ public class OutsideTransactionLoadAnalyzerTests
             public int Level { get; private set; }
             public void Fill(int litres) => Level += litres;
         }
-        public static class TankModelExtensions
+        public static class TankWrites
         {
             extension(Tank)
             {

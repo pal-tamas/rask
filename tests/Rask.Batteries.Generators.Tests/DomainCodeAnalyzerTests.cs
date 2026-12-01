@@ -149,7 +149,7 @@ public class DomainCodeAnalyzerTests
             public static Task<Tank?> Load(Guid id) => Task.FromResult<Tank?>(null);
         }
         // The shape the generated reads and writes take: an extension block over the aggregate.
-        public static class TankModelExtensions
+        public static class TankWrites
         {
             extension(Tank)
             {

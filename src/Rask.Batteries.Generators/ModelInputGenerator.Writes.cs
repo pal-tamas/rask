@@ -27,7 +27,7 @@ public sealed partial class ModelInputGenerator
         var entityType = entity.FullyQualifiedName;
         var idType = entity.IdTypeName!;
         s.Append("/// <summary>The writes Rask generates for <see cref=\"").Append(entityType).AppendLine("\" />.</summary>");
-        s.Append(entity.Accessibility).Append(" static class ").Append(entity.Name).AppendLine(ExtensionsSuffix);
+        s.Append(entity.Accessibility).Append(" static class ").Append(entity.Name).AppendLine(WritesSuffix);
         s.AppendLine("{");
 
         s.Append("    extension(").Append(entityType).AppendLine(")");

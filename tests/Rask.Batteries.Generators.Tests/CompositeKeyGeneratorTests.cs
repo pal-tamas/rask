@@ -194,7 +194,7 @@ public class CompositeKeyGeneratorTests
     {
         var run = Run(Fuelling);
 
-        Assert.False(run.HasGeneratedSource("DeliveryNoteTransactionModel"));
+        Assert.False(run.HasGeneratedSource("DeliveryNoteTransactionWrites"));
         Assert.Empty(Rask106(run));
     }
 

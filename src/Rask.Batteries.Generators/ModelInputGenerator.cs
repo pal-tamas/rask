@@ -29,8 +29,8 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed partial class ModelInputGenerator : IIncrementalGenerator
 {
-    // The extensions class keeps the name it had beside the retired form model: `ProductModelExtensions`.
-    private const string ExtensionsSuffix = GeneratedModelShape.ModelSuffix + "Extensions";
+    // `ProductWrites`, beside `ProductOperations` (the entries) and `ProductOperationForms`: what the class holds.
+    private const string WritesSuffix = "Writes";
 
     private static readonly SymbolDisplayFormat TypeFormat = GeneratedModelShape.TypeFormat;
 
@@ -85,7 +85,7 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
                 continue;
             }
 
-            var hint = entity.FullyQualifiedName.Replace("global::", "") + GeneratedModelShape.ModelSuffix + ".g.cs";
+            var hint = entity.FullyQualifiedName.Replace("global::", "") + WritesSuffix + ".g.cs";
             var loadsById = loadable.Contains(entity.IdTypeName.TrimEnd('?'));
             context.AddSource(hint, SourceText.From(Render(entity, loadsById), Encoding.UTF8));
         }

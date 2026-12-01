@@ -611,6 +611,12 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: the class that holds an aggregate's generated writes is `ProductWrites`, not `ProductModelExtensions`.**
+  It kept the retired form model's name although it holds no model any more — `Product.Find`, `product.Save()`,
+  `Product.Update(id, apply)`, `Product.Delete`, `id.Load(…)` — and now reads beside `ProductOperations` (the entries)
+  and `ProductOperationForms`. Every call is an extension member, so code that calls them is unchanged; only code that
+  named the class (`ProductModelExtensions.Find(…)`, a `using static`) moves to `ProductWrites`. The generated file is
+  `ProductWrites.g.cs`.
 - **SQLite: every Guid is one lower-case text.** EF Core wrote a `Guid` as upper-case text and Rask a typed id as
   lower-case, so a plain `Guid` column and a typed id's never matched in a join, a foreign key, a `Contains` or a
   `NOT EXISTS`. Now every `Guid`, `Guid?`, typed id and value object over one — Rask's own tables (jobs, outbox, auth,

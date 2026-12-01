@@ -33,16 +33,16 @@ public class ModelInputGeneratorTests
             }
             """);
 
-        var source = run.GeneratedSource("Shop.ChipModel");
+        var source = run.GeneratedSource("Shop.ChipWrites");
         var documented = CSharpSyntaxTree.ParseText(
             source,
             new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.Diagnose),
-            path: "ChipModel.g.cs",
+            path: "ChipWrites.g.cs",
             cancellationToken: TestContext.Current.CancellationToken);
         var unresolved = run.Compilation.AddSyntaxTrees(documented).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(d => d.Id == "CS1574" && d.Location.SourceTree == documented);
 
-        Assert.Contains("public static class ChipModelExtensions", source, StringComparison.Ordinal);
+        Assert.Contains("public static class ChipWrites", source, StringComparison.Ordinal);
         Assert.DoesNotContain("<see cref=\"global::Shop.ChipModel\" />", source, StringComparison.Ordinal);
         Assert.Empty(unresolved);
     }
@@ -63,7 +63,7 @@ public class ModelInputGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
             "Delete(global::System.Guid id, int? version = null, global::Microsoft.EntityFrameworkCore.DbContext? db = null, ",
-            run.GeneratedSource("Shop.TagModel"),
+            run.GeneratedSource("Shop.TagWrites"),
             StringComparison.Ordinal);
     }
 
@@ -81,9 +81,9 @@ public class ModelInputGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
 
-        var source = run.GeneratedSource("NoteModel");
+        var source = run.GeneratedSource("NoteWrites");
         Assert.DoesNotContain("class NoteModel\n", source, StringComparison.Ordinal);
-        Assert.Contains("internal static class NoteModelExtensions", source, StringComparison.Ordinal);
+        Assert.Contains("internal static class NoteWrites", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -177,7 +177,7 @@ public class ModelInputGeneratorTests
         Assert.False(run.HasGeneratedSource("__RaskDbSets"));
 
         // And not the writes: nothing should save one of these but the package's own code.
-        Assert.False(run.HasGeneratedSource("SessionModel"));
+        Assert.False(run.HasGeneratedSource("SessionWrites"));
 
         // Nor a picker's members: they name Rask.Core's IChoiceSource, and Rask.Storage references no Rask.Core.
         Assert.DoesNotContain("IChoiceSource", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
@@ -201,7 +201,7 @@ public class ModelInputGeneratorTests
         Assert.True(run.HasGeneratedSource("OrderRead"));
         Assert.True(run.HasGeneratedSource("__RaskModelRegistry"));
         Assert.True(run.HasGeneratedSource("__RaskDbSets"));
-        Assert.True(run.HasGeneratedSource("OrderModel"));
+        Assert.True(run.HasGeneratedSource("OrderWrites"));
         Assert.Contains("global::Rask.IChoiceSource<global::System.Guid> Choices(", run.GeneratedSource("OrderRead"), StringComparison.Ordinal);
     }
 
@@ -268,7 +268,7 @@ public class ModelInputGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
 
-        var source = run.GeneratedSource("Shop.PasskeyModel");
+        var source = run.GeneratedSource("Shop.PasskeyWrites");
 
         // No model type, and nothing that takes one.
         Assert.DoesNotContain("partial class PasskeyModel", source, StringComparison.Ordinal);
@@ -300,7 +300,7 @@ public class ModelInputGeneratorTests
             }
             """);
 
-        var source = run.GeneratedSource("Shop.QueuedFileModel");
+        var source = run.GeneratedSource("Shop.QueuedFileWrites");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public void Delete() => global::Rask.Data.GeneratedOperations.MarkDeleted(entity);", source, StringComparison.Ordinal);
@@ -323,7 +323,7 @@ public class ModelInputGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
 
-        var source = run.GeneratedSource("Shop.InvoiceModel");
+        var source = run.GeneratedSource("Shop.InvoiceWrites");
         Assert.DoesNotContain("Delete(", source, StringComparison.Ordinal);
         Assert.DoesNotContain("Create(global::System.Action<global::Shop.Invoice> apply", source, StringComparison.Ordinal);
         Assert.Contains("Update(global::System.Guid id, global::System.Action<global::Shop.Invoice> apply", source, StringComparison.Ordinal);
@@ -346,7 +346,7 @@ public class ModelInputGeneratorTests
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Delete(global::System.Guid id", run.GeneratedSource("Shop.InvoiceModel"), StringComparison.Ordinal);
+        Assert.Contains("Delete(global::System.Guid id", run.GeneratedSource("Shop.InvoiceWrites"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -428,8 +428,8 @@ public class ModelInputGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
 
         // A child is created, changed and removed as part of the aggregate that holds it, never off its own type.
-        Assert.Contains("Find(global::System.Guid id", run.GeneratedSource("Shop.OrderModel"), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource("Shop.OrderLineModel"));
+        Assert.Contains("Find(global::System.Guid id", run.GeneratedSource("Shop.OrderWrites"), StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("Shop.OrderLineWrites"));
     }
 
     [Fact]
@@ -467,8 +467,8 @@ public class ModelInputGeneratorTests
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.EndsWith("/docs/diagnostics.md#rask083", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
         Assert.StartsWith("'Product' is declared inside 'Catalog', so Rask generates none of its writes", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource("Shop.Catalog.ProductModel"));
-        Assert.False(run.HasGeneratedSource("Shop.ProductModel"));
+        Assert.False(run.HasGeneratedSource("Shop.Catalog.ProductWrites"));
+        Assert.False(run.HasGeneratedSource("Shop.ProductWrites"));
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -505,11 +505,11 @@ public class ModelInputGeneratorTests
         Assert.Contains("Shipment.Where(…)", message, StringComparison.Ordinal);
 
         // Another aggregate is somebody else's data: nothing about it reaches this one's writes.
-        var order = run.GeneratedSource("Shop.OrderModel");
+        var order = run.GeneratedSource("Shop.OrderWrites");
         Assert.DoesNotContain("Shipments", order, StringComparison.Ordinal);
 
         // And the shipment keeps its own writes, because it is a root.
-        Assert.Contains("Find(global::System.Guid id", run.GeneratedSource("Shop.ShipmentModel"), StringComparison.Ordinal);
+        Assert.Contains("Find(global::System.Guid id", run.GeneratedSource("Shop.ShipmentWrites"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -543,7 +543,7 @@ public class ModelInputGeneratorTests
         Assert.Contains("inferred back as 'Customer'", message, StringComparison.Ordinal);
 
         // Nothing about the customer reaches the order's writes.
-        Assert.DoesNotContain("Customer", run.GeneratedSource("Shop.OrderModel"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Customer", run.GeneratedSource("Shop.OrderWrites"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -583,7 +583,7 @@ public class ModelInputGeneratorTests
             }
             """);
 
-        var source = run.GeneratedSource("Shop.DepotModel");
+        var source = run.GeneratedSource("Shop.DepotWrites");
 
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
