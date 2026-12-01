@@ -1,7 +1,7 @@
 namespace Rask;
 
 /// <summary>
-///     How the app's database keeps its moments: as the UTC instant (the default), or as the wall clock of the app's
+///     How the app's database keeps its moments: as the UTC instant (where nothing says otherwise), or as the wall clock of the app's
 ///     zone — <c>AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)</c>, or
 ///     <c>c.StoredTimes = StoredTimes.Local</c> on a RaskApp.
 /// </summary>
@@ -22,14 +22,15 @@ public enum StoredTimes
 {
     /// <summary>
     ///     Each moment column holds the UTC instant: every instant kept apart, the hour the clock shows twice in autumn
-    ///     included. The default, and what a new app chooses.
+    ///     included. What an app that says nothing keeps, as every app did before the choice existed.
     /// </summary>
     Utc,
 
     /// <summary>
     ///     Each moment column holds the wall clock of the app's zone (<c>AddRask(timeZone: …)</c>), as a database that
     ///     other programs write, or that kept its times so before, holds it — so it needs no rewrite. The hour the clock
-    ///     shows twice in autumn reads back as its first occurrence. Needs the app's zone named.
+    ///     shows twice in autumn reads back as its first occurrence. Needs the app's zone named. What <c>rask new</c>
+    ///     writes into a new app's appsettings.json (<c>"StoredTimes": "Local"</c>).
     /// </summary>
     Local,
 }

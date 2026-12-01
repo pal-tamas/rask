@@ -8,6 +8,11 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
+  machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
+  where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
+  design-time factory, so `dotnet ef` builds the model the app runs. An app that says nothing anywhere keeps the UTC
+  instant, so upgrading never changes how an existing database is read; `StoredTimes.Utc` stays fully supported.
 - **An app chooses how its moments are stored: the UTC instant (the default) or the wall clock of its zone.**
   `AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)`, or `c.StoredTimes = StoredTimes.Local` on a
   RaskApp, keeps every `Moment` column as the app-zone wall clock — SQL Server `datetime2`, SQLite text, PostgreSQL

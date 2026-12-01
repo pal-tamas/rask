@@ -1500,14 +1500,25 @@ one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it ho
 
 ### How moments are stored: UTC or the wall clock
 
-An app chooses how its database keeps moments, once, beside its zone:
+An app chooses how its database keeps moments, once, beside its zone. A new app (`rask new`) keeps them on the wall
+clock of the zone it was made in, in its appsettings.json — which a RaskApp reads where its code says nothing:
 
-```csharp
-builder.Services.AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);   // a host wired by hand
-RaskApp.Create(args).Configure(c => { c.TimeZone = "Europe/Budapest"; c.StoredTimes = StoredTimes.Local; });
+```jsonc
+"Rask": {
+  "TimeZone": "Europe/Budapest",   // the scaffolding machine's zone, as IANA names it
+  "StoredTimes": "Local"           // or "Utc"
+}
 ```
 
-| | `StoredTimes.Utc` (the default) | `StoredTimes.Local` |
+```csharp
+RaskApp.Create(args).Configure(c => { c.TimeZone = "Europe/Budapest"; c.StoredTimes = StoredTimes.Local; });   // in code, which wins
+builder.Services.AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);                          // a host wired by hand
+```
+
+An app that says nothing — no setting, no code — keeps the UTC instant, as every app did before the choice existed, so
+upgrading Rask never changes how an existing database is read.
+
+| | `StoredTimes.Utc` (when nothing is said) | `StoredTimes.Local` (a new app's scaffold) |
 |---|---|---|
 | A moment column holds | the UTC instant | the wall clock of the app's zone |
 | SQL Server / SQLite / PostgreSQL column | `datetime2` / text / `timestamptz` | `datetime2` / text without offset / `timestamp without time zone` |
@@ -1530,12 +1541,14 @@ outbox, sessions, cache, logs, mail) are `Timestamp`s that Rask always wrote as 
 either mode, and a job's `RunAt` stays monotonic across the October hour. A moment inside a JSON document keeps its
 instant with its `Z` under both.
 
-**When to choose which.** `Utc` — the default, and what a new app chooses — keeps every instant apart and needs no zone
-to read a column. `Local` is for a database other programs read or write by wall clock (a report tool, an import, a
-legacy client), or one that kept the wall clock before and must not be rewritten in place: switching such an app's
-`DateTime` columns to moments under `Local` needs **no data migration**. `Local` needs the zone named
-(`AddRask(storedTimes: StoredTimes.Local)` alone is refused), and the design-time factory reads both from the code as
-constants, so `dotnet ef` / `rask db add` never write a `MomentsInUtc` step for a `Local` app.
+**When to choose which.** `Local` — what `rask new` writes — keeps each column readable by eye and by anything else that
+reads the database (a report tool, an import, a legacy client), and an app whose wall-clock `DateTime` columns become
+moments needs **no data migration**; its one cost is October's repeated hour, read back as its first occurrence. `Utc`
+keeps every instant apart and needs no zone to read a column — for an app that spans zones, or whose times must order
+exactly through the clock change. Both are fully supported, on every provider. `Local` needs the zone named
+(`AddRask(storedTimes: StoredTimes.Local)` alone is refused). The design-time factory reads both from the code as
+constants, else from `Rask:TimeZone`/`Rask:StoredTimes` in the configuration, as the running app does, so `dotnet ef` /
+`rask db add` never write a `MomentsInUtc` step for a `Local` app.
 
 **A column whose values arrive as UTC.** Under `Local` a column is UTC only when its values really come in as UTC from
 an external source — a tachograph's card download, whose activity times are UTC by regulation. Mark it, and it keeps the
