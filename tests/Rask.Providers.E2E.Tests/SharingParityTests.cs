@@ -124,19 +124,21 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
 
     private protected override SharingDbContext Open() => Leg.Open<SharingDbContext>(o => new SharingDbContext(o));
 
-    private static async Task<List<string>> CodesIn(Guid tenant)
+    private async Task<List<string>> CodesIn(Guid tenant)
     {
+        await using var db = Open();
         using (Tenant.Use(tenant))
         {
-            return await SharedGrade.Select(static g => g.Code);
+            return await db.Set<SharedGrade>().Select(static g => g.Code).ToListAsync(Ct);
         }
     }
 
-    private static async Task<int> AcrossAsync()
+    private async Task<int> AcrossAsync()
     {
+        await using var db = Open();
         using (Tenant.Across())
         {
-            return await SharedGrade.Count(cancellationToken: Ct);
+            return await db.Set<SharedGrade>().CountAsync(Ct);
         }
     }
 

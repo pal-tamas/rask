@@ -606,7 +606,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
-            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
+            .Where(static d => d.Traits != 0 || d.Entity.SharedBy is not null || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
