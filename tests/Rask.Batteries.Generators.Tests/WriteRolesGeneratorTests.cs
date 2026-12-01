@@ -210,6 +210,20 @@ public class WriteRolesGeneratorTests
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK213");
     }
 
+    [Fact]
+    public void Roles_that_are_no_constant_are_left_to_RASK172_and_not_reported_as_RASK213()
+    {
+        var run = Run(Shelf("""
+            private static readonly string Admins = "Admin";
+            public static void Configure(EntityTypeBuilder<Shelf> b) => b.Operation(s => s.Empty, roles: Admins);
+            """));
+
+        var generated = run.GeneratedSource("Shop.Shelf.Operations");
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK213");
+        Assert.DoesNotContain(" Empty(", generated, StringComparison.Ordinal);
+    }
+
     // A versioned shelf that is updatable and deletable, with a default Create and Update, a step of its own (Empty), a
     // step meant for customers (Rate) and a question (IsFull) — its Configure, and any trait, given.
     private static string Shelf(string configure, string? trait = null, string traits = "") => $$"""
