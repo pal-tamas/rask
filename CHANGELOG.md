@@ -8,6 +8,11 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
+  machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
+  where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
+  design-time factory, so `dotnet ef` builds the model the app runs. An app that says nothing anywhere keeps the UTC
+  instant, so upgrading never changes how an existing database is read; `StoredTimes.Utc` stays fully supported.
 - **A `<RaskStrict>` app sends the database no SQL of its own: raw SQL is an error.** Raw SQL in app code (`FromSql*`,
   `ExecuteSql*`, `SqlQuery*`, `MigrationBuilder.Sql` outside a migration) moves out of RASK177 into its own
   [RASK209](docs/diagnostics.md#rask209) — a suggestion by default, an ERROR under `<RaskStrict>` — whose message names
