@@ -212,6 +212,16 @@ public sealed class EndpointSecurityTests
     }
 
     [Fact]
+    public async Task A_policy_with_no_authorization_services_to_ask_is_an_error_never_a_pass()
+    {
+        var evaluator = new AuthorizationPolicyEvaluator(new ServiceCollection().BuildServiceProvider());
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => evaluator.Permits(new ClaimsPrincipal(), "staff"));
+
+        Assert.Contains("AddAuthorization()", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_oversized_body_is_refused()
     {
         using var client = Host(o => o.MaxRequestBytes = 64).CreateClient();

@@ -80,7 +80,8 @@ that closed it.
    Integration. **Done** (`AuthEndpointTests.A_cookie_signed_with_the_apps_key_that_names_no_session_is_not_honoured`).
    Still open: the bearer twin (`AuthBearerEvents.OnTokenValidated` with no session claim).
 2. **The policy evaluator fails closed** when `IAuthorizationService` is not registered
-   (`AuthorizationPolicyEvaluator.Permits`). Unit.
+   (`AuthorizationPolicyEvaluator.Permits`). Unit. **Done**
+   (`EndpointSecurityTests.A_policy_with_no_authorization_services_to_ask_is_an_error_never_a_pass`).
 3. **RASK109 for an `[Authorize]` handler called through `base.`** — a call the interceptor cannot reach
    skips authorization; only the generic-method case is tested. Generator unit test.
 4. **File signatures beyond PDF** (`FileSignatures.Matches`): the two-part WebP check, GIF 87a/89a,
