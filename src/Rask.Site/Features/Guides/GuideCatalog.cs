@@ -495,8 +495,8 @@ public static class GuideCatalog
         },
         new("testing-gaps", "Testing gaps", "Where the test pyramid is thin, ranked by risk.", "Contributing & internals")
         {
-            SearchTitle = "Rask test coverage gaps by package and risk",
-            Description = "Where Rask's own tests are thin: coverage per package, what unit, integration and E2E prove, the riskiest untested behaviours and the tests that would close them.",
+            SearchTitle = "Test coverage gaps by package, ranked by risk",
+            Description = "Where the framework's own tests are thin: coverage per package, what each test layer proves, the riskiest untested behaviours and the tests that close them.",
         },
         new("repo-administration", "Repo administration", "Governance, CODEOWNERS, releases, automation.", "Contributing & internals")
         {
