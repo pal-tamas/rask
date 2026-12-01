@@ -143,22 +143,19 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         var roles = RolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
-        var operations = new List<Operation>();
         var problems = new List<OperationProblem>();
+        var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
-        // Update is the IUpdatable aggregate's alone: without the marker its Update has no entry (RASK137 says add it).
-        var updatable = AggregateShape.IsUpdatable(symbol);
-        foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(m => IsOperation(m, symbol) || IsFactory(m, symbol)))
+        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each from what it stores.
+        var defaults = DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
+        if (defaults?.Create is { } create)
         {
-            if (!method.IsStatic && !updatable && string.Equals(method.Name, UpdateName, StringComparison.Ordinal))
-            {
-                continue;
-            }
+            operations.Insert(0, create);
+        }
 
-            if (OperationOf(method, symbol, roles, problems, ctx.SemanticModel.Compilation) is { } operation)
-            {
-                operations.Add(operation);
-            }
+        if (defaults?.Update is { } update)
+        {
+            operations.Add(update);
         }
 
         var delete = DeleteOf(symbol, roles, operations);
@@ -178,7 +175,33 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(OperationFormType) is not null,
             delete,
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorDialogType) is not null,
-            symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal");
+            symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
+            defaults?.Members,
+            defaults?.Rows ?? new EquatableArray<RowType>([]));
+    }
+
+    // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
+    private static List<Operation> WrittenOperations(
+        INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, List<OperationProblem> problems, Compilation compilation)
+    {
+        var operations = new List<Operation>();
+
+        // Update is the IUpdatable aggregate's alone: without the marker its Update has no entry (RASK137 says add it).
+        var updatable = AggregateShape.IsUpdatable(symbol);
+        foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(m => IsOperation(m, symbol) || IsFactory(m, symbol)))
+        {
+            if (!method.IsStatic && !updatable && string.Equals(method.Name, UpdateName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (OperationOf(method, symbol, roles, problems, compilation) is { } operation)
+            {
+                operations.Add(operation);
+            }
+        }
+
+        return operations;
     }
 
     // One operation or factory, or null with what keeps it from an entry recorded in problems.
@@ -215,7 +238,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             method.Name,
             factory ? FactoryCallOf(method, symbol)! : CallOf(method, symbol)!,
             named?.Roles,
-            new EquatableArray<OperationParameter>(method.Parameters.Select(p => Parameter(p, symbol))),
+            new EquatableArray<OperationParameter>(method.Parameters.Select(p => Parameter(EntryValue.Of(p), symbol))),
             factory,
             named?.ManyAggregates,
             factory ? null : named?.ForUpdate,
@@ -306,8 +329,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
-    private static OperationParameter Parameter(IParameterSymbol parameter, INamedTypeSymbol aggregate) =>
-        new(parameter.Type.ToDisplayString(TypeFormat), Identifier(parameter.Name), DefaultOf(parameter), FieldOf(parameter, aggregate), GivenOf(parameter));
+    private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate) =>
+        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value.Name, value.Type));
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -423,8 +446,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext context, ImmutableArray<OperatedAggregate> all)
     {
         var signatures = SignatureCounts(all.Distinct());
+        var rows = new HashSet<string>(StringComparer.Ordinal);
         foreach (var aggregate in all.Distinct())
         {
+            // A child two aggregates hold is one row type, written once.
+            foreach (var row in aggregate.Rows.Where(row => rows.Add(row.FullName)))
+            {
+                context.AddSource(row.FullName.Replace("global::", "") + ".g.cs", SourceText.From(row.Source, Encoding.UTF8));
+            }
+
             foreach (var problem in aggregate.Problems)
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rask171, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
@@ -473,6 +503,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         AppendFactoryAccessors(s, aggregate);
         AppendCreateRoles(s, aggregate);
+        if (aggregate.Defaults is { } defaults)
+        {
+            s.Append(defaults);
+        }
+
         s.AppendLine("}");
         return s.ToString();
     }
@@ -567,6 +602,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var index = 0;
         foreach (var operation in aggregate.Operations.Where(static o => o.Factory))
         {
+            // A generated default Create is written in full beside the accessors, under the same name.
+            if (operation.Synthesized)
+            {
+                index++;
+                continue;
+            }
+
             s.AppendLine();
             s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"")
                 .Append(operation.Name).AppendLine("\")]");
@@ -582,7 +624,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded and deleted in one transaction,
-    // its ValidateDelete() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
+    // its DeletionRules() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
@@ -591,7 +633,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var roles = delete.Roles is { } named ? SymbolDisplay.FormatLiteral(named, quote: true) : "null";
 
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its ValidateDelete() asked — in one transaction.</summary>");
+            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its DeletionRules() asked — in one transaction.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {
@@ -611,7 +653,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         if (!aggregate.Versioned)
         {
             s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its ValidateDelete() asked — in one transaction.</summary>");
+                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its DeletionRules() asked — in one transaction.</summary>");
             s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
             s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
             s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
@@ -620,7 +662,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
-        s.AppendLine("    /// <summary>Tries the delete without doing it: what its ValidateDelete() and a stale version would refuse.</summary>");
+        s.AppendLine("    /// <summary>Tries the delete without doing it: what its DeletionRules() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {
@@ -648,7 +690,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <returns>The new aggregate, not yet stored.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.Append("    public static ").Append(operation.ReturnType).Append(" New(")
-            .Append(string.Join(", ", operation.Parameters.Select(static p => p.Type + " " + p.Name))).Append(") =>");
+            .Append(string.Join(", ", operation.Parameters.Select(static p => p.Type + " " + p.Name + (p.Default is { } value ? " = " + value : "")))).Append(") =>");
         s.AppendLine();
         s.Append("        ").Append(OperationsClass(aggregate)).Append('.').Append(accessor).Append("(null")
             .Append(string.Concat(operation.Parameters.Select(static p => ", " + p.Name))).AppendLine(");");
@@ -924,7 +966,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool Forms,
         DeleteEntry? Delete,
         bool Dialog,
-        string Accessibility);
+        string Accessibility,
+        string? Defaults,
+        EquatableArray<RowType> Rows);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
     private sealed record DeleteEntry(string? Roles);
@@ -939,7 +983,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         RowLock? ForUpdate = null,
         bool Unversioned = false,
         SymbolLocation? Location = null,
-        string? ReturnType = null);
+        string? ReturnType = null,
+        bool Synthesized = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

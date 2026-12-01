@@ -26,6 +26,8 @@ internal static class BrowserData
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
+        StaleWrite.GoneSentence = static () =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationDeletedSince, StaleWrite.GoneMessage);
 
         // The tenant the resolver named is the page's answer, asked again at each event, not a new question per event.
         EventScopeCatalog.KeepForSession(services, typeof(ResolvedTenant));

@@ -262,7 +262,7 @@ The rest of this guide covers `Rask`'s own in-repo test helpers (`Rask.TestSuppo
 ## Testing the domain
 
 An aggregate's rules are tested where they live, on a database of the test's own: SQLite in memory, made from the
-app's own context, so a save runs exactly what it runs in production — the value objects' rules, `Validate()`, the
+app's own context, so a save runs exactly what it runs in production — the value objects' rules, `Rules()`, the
 interceptors, the version check, the domain events. Nothing is mocked: not the context, not a read face, not
 `X.Find`, which would step around the provider's translation and the tenant and soft-delete filters.
 
@@ -286,7 +286,7 @@ public async Task A_company_that_still_has_contacts_is_not_removed()
     var company = await Company.Create(CompanyName.Create("Acme"));
     await Contact.Add(company, ContactName.Create("Ann"));
 
-    (await Test.Refuses(() => Company.Delete(company))).Whole();   // its ValidateDelete() says why
+    (await Test.Refuses(() => Company.Delete(company))).Whole();   // its DeletionRules() says why
 }
 ```
 
@@ -435,7 +435,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
   attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and `Validate()` among
+  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and `Rules()` among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.
@@ -519,18 +519,24 @@ using var events = Events.Fake();
 
 await Dispatcher.Send(new ChangeDriverChips(driver.Id, chips));
 
-events.Published<DriverChipsChanged>().Once();
-events.Published<DriverChipsChanged>().Where(e => e.DriverId == driver.Id).Once();
-events.Published<DriverRetired>().None();
-var changed = events.Published<DriverChipsChanged>().Only();   // the event itself; .All for every one
+events.Raised<DriverChipsChanged>().Once();
+events.Raised<DriverChipsChanged>().Where(e => e.DriverId == driver.Id).Once();
+events.Raised<DriverUpdated>().Where(e => e.Changed.Has(d => d.Chips)).Once();   // a lifecycle event
+events.Raised<DriverRetired>().None();
+var changed = events.Raised<DriverChipsChanged>().Only();   // the event itself; .All for every one
+
+await Events.Deliver();   // now run their handlers — the durable ones too, here
 ```
 
 It records every event handed to `Dispatcher.Publish` or an injected `IDispatcher` in the test's own flow —
 and so the domain events an aggregate raises, which its save publishes once the change commits (with
 `AddRaskCqrs()` registered, as a `RaskApp` has it). As with `Jobs.Fake()`, **nothing hears a recorded event**:
 no handler, no subscription, no open page. `await events.Run()` publishes every recorded event for real, and
-what its handlers publish in turn. A durable handler the outbox stored in the save's transaction stays the
-outbox's to run (`Outbox.Fake()`). `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
+what its handlers publish in turn; a durable handler the outbox stored in the save's transaction stays the
+outbox's to run (`Outbox.Fake()`). **`await Events.Deliver()`** runs every recorded event's handlers, its durable ones
+included, inline — the way to test what a save sets off, end to end. While a fake is open every
+[lifecycle event](domain.md#domain-events) a save makes is recorded, whether or not anything handles it.
+`Published<T>()` is the older name of `Raised<T>()`. `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
 published instead.
 
 ### A real database server, in CI

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Rask.Cqrs;
 using Rask.Wire;
@@ -27,9 +28,31 @@ internal static class StaleWrite
     /// </summary>
     internal static Func<string> Sentence { get; set; } = static () => Message;
 
+    /// <summary>What the refusal of a row deleted since it was read says: the strings catalog's English.</summary>
+    internal const string GoneMessage = "Someone else deleted this in the meantime.";
+
+    /// <summary>
+    ///     The gone sentence in the reader's language — <c>RaskString.ValidationDeletedSince</c>, put here by the host as
+    ///     <see cref="Sentence" /> is; the English without one.
+    /// </summary>
+    internal static Func<string> GoneSentence { get; set; } = static () => GoneMessage;
+
+    // The refusals said for a version that moved on, told apart from a rule's whole-form refusal by identity, not text.
+    private static readonly ConditionalWeakTable<RaskValidationException, object> Stale = new();
+
     /// <summary>The refusal, carrying what actually failed for the log.</summary>
-    internal static RaskValidationException Refusal(Exception? cause = null) =>
-        new([new FieldFailure(Sentence(), [])], cause);
+    internal static RaskValidationException Refusal(Exception? cause = null)
+    {
+        var refusal = new RaskValidationException([new FieldFailure(Sentence(), [])], cause);
+        Stale.AddOrUpdate(refusal, refusal);
+        return refusal;
+    }
+
+    /// <summary>The refusal of a write over a row that was read and is gone now — deleted, or soft-deleted, since.</summary>
+    internal static RaskValidationException Gone(Exception? cause = null) => new([new FieldFailure(GoneSentence(), [])], cause);
+
+    /// <summary>Whether <paramref name="refusal" /> is this one — a version that moved on — rather than a rule's.</summary>
+    internal static bool IsStale(RaskValidationException refusal) => Stale.TryGetValue(refusal, out _);
 
     /// <summary>
     ///     Saves <paramref name="context" /> as one unit (<see cref="SaveUnit" />), refusing a stale save with the sentence

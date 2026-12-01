@@ -807,6 +807,9 @@ they say when you set nothing.
 | `SignOutQuestion` | A menu item's `.SignOut()`: what it asks first | `Are you sure you want to sign out?` |
 | `SelectChoose` | Select and pillbox given rows by `.Choices(…)`, while nothing is chosen | `Choose...` |
 | `SelectAll` | Select and pillbox given `.NoneMeansAll()`, while nothing is chosen | `All` |
+| `ValidationFileEmpty` | Validation — an empty file (`FileValue`) | `The file is empty.` |
+| `ValidationFileTooLarge` | Validation — a file larger than a value object's `FileValue(MaxSize: …)`; `{0}` is the size (`10 MB`) | `The file may be at most {0}.` |
+| `ValidationFileContent` | Validation — a file whose bytes are not of the type its name says (`FileValue`); `{0}` is the extension | `The file's content is not a {0} file.` |
 | `FormTabsInvalid` | Form tabs: what a tab's red count says to a screen reader | `Fields to correct: {0}` |
 | `ChartLine` | Chart (a screen reader's name for a chart of lines) | `Line chart` |
 | `ChartArea` | Chart (… of areas) | `Area chart` |
@@ -872,7 +875,7 @@ they say when you set nothing.
 | `ValidationCreditCard` | Validation — `[CreditCard]` | `Enter a valid card number.` |
 | `ValidationPattern` | Validation — `[RegularExpression]` | `Enter a value in the expected format.` |
 | `ValidationMatch` | Validation — `[Compare]`; `{0}` is the other field | `Must match {0}.` |
-| `ValidationFileType` | Validation — `[FileExtensions]` | `Choose a file of type {0}.` |
+| `ValidationFileType` | Validation — `[FileExtensions]`, and an extension a `FileValue(Types: …)` does not name | `Choose a file of type {0}.` |
 | `ValidationNotAllowed` | Validation — `[AllowedValues]`, `[DeniedValues]` | `This value is not allowed.` |
 | `ValidationBase64` | Validation — `[Base64String]` | `Enter valid Base64 text.` |
 | `ValidationInvalid` | Validation — `[EnumDataType]` | `Enter a valid value.` |
@@ -926,6 +929,7 @@ they say when you set nothing.
 | `ValidationRangeNotBefore` | Validation — a range's end before its start (`Range(Start, End)`) | `It cannot be before the start, {0}.` |
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |
 | `EditorDeleted` | Editor: What the toast says once an editor dialog's record has been deleted (`Ui.EditorDialog`). | `Deleted` |
 | `EditorNotFound` | Editor: What an editor dialog shows for an id no row has any more (`Ui.EditorDialog`). | `It is not there any more.` |

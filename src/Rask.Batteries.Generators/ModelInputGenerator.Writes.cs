@@ -349,21 +349,15 @@ public sealed partial class ModelInputGenerator
         s.AppendLine();
     }
 
-    // `file.Delete()`: the aggregate the caller holds, deleted from what Find read — no read first. Only where the
-    // static Delete(id) is, so an aggregate retired through its own methods has neither.
+    // `file.Delete();` then `await file.Save();`: the save deletes the aggregate the caller holds, from what Find read —
+    // no read first, its DeletionRules() asked by that save. Only where the static Delete(id) is, so an aggregate retired
+    // through its own methods has neither.
     private static void AppendInstanceDelete(StringBuilder s, Entity entity)
     {
         var deleteMark = s.Length;
         s.AppendLine();
-        s.AppendLine("        /// <summary>Deletes this aggregate from what was read, with no read first: stamped when it soft-deletes, otherwise its row and its children removed.</summary>");
-        s.AppendLine(DbDoc);
-        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the save.</param>");
-        s.AppendLine("        /// <exception cref=\"global::System.InvalidOperationException\">It has never been saved.</exception>");
-        s.AppendLine("        /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">Its row was changed or deleted by someone else since it was read.</exception>");
-        s.Append("        public ").Append(TaskFqn).Append(" Delete(").Append(DbParameter).Append(TokenFqn)
-            .AppendLine(" cancellationToken = default) =>");
-        s.Append("            ").Append(WritesFqn).Append(".Delete<").Append(entity.FullyQualifiedName)
-            .AppendLine(">(entity, db, cancellationToken);");
+        s.AppendLine("        /// <summary>Marks this aggregate deleted: its next <c>Save()</c> deletes it from what was read, its delete's rules asked then.</summary>");
+        s.AppendLine("        public void Delete() => global::Rask.Data.GeneratedOperations.MarkDeleted(entity);");
         Keep(s, entity.Deletable, deleteMark);
     }
 

@@ -42,7 +42,7 @@ public partial class BuilderBoundControlTests
     {
         var html = Markup.BoundBuilderProbe.ToHtml();
 
-        Assert.Contains("<input id=\"age\" type=\"number\" name=\"Age\" value=\"36\"", html, StringComparison.Ordinal);
+        Assert.Contains("<input id=\"age\" aria-required=\"true\" type=\"number\" name=\"Age\" value=\"36\"", html, StringComparison.Ordinal);
         Assert.Contains("<input id=\"name\" class=\"field\" type=\"text\" name=\"Name\" value=\"Ada\"", html,
             StringComparison.Ordinal);
     }

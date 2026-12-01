@@ -917,9 +917,11 @@ dialog says "Saved" in a toast (`RaskString.EditorSaved`, "Mentve") and closes, 
 there any more." (`EditorNotFound`) instead of the form. `.Delete(Driver.Delete)` — generated for every `partial`
 aggregate that can be deleted — adds a Delete button for a stored record whose roles admit the reader
 (`Driver.MayDelete`; roles by `b.Operation("Delete", roles: …)`). Pressed, it first tries the delete
-(`Driver.DryRunDelete`, its `ValidateDelete()`) and shows what that refuses in place of asking; otherwise it asks
-in the page's `Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says
-"Deleted" and closes.
+on the record as it is stored now (its `DeletionRules()`, or "Someone else deleted this in the meantime." for one
+deleted since the dialog opened) and shows what that refuses in place of asking; otherwise it asks in the page's
+`Ui.Confirm` ("Delete it? This cannot be undone."), deletes through `Driver.Delete(id, version)`, says "Deleted" and
+closes. A delete refused after the question — somebody changed or deleted the record meanwhile — shows its refusal
+the same way and leaves the dialog open ([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 
 **A form that names its record once it has read it draws the heading itself:** `Ui.EditorDialogHeading[text]` is the
 dialog's own `.Heading(…)` — a large second-level `Ui.Heading`, six steps above the form and clear of the cross — with
@@ -2096,9 +2098,12 @@ would have exactly one legal argument.
 that takes files clicked, reached by keyboard or dropped, and a `Ui.FileItem` per file with a `Ui.FileItemRemove`.
 The files reach the page through `OnFiles`, and the page draws the list from its own state. Every example, dragging,
 progress, previews and the reference: **[rask.sh/ui/file-upload](https://rask.sh/ui/file-upload/)**.
-**One file bound to a form** is `Ui.FilePicker.Bind(() => f.Scan)` over a `PickedFile?` member — the upload while it
+**One file bound to a form** is `Ui.FilePicker.Bind(() => f.Scan)` over an `Upload?` member — the upload while it
 is empty, the file and its remove button once picked, read as it is picked and refused under the field above
-`MaxSize`; `Ui.Field.Bind` draws one for an operation's `Attachment` parameter ([file storage](file-storage.md#a-file-the-aggregate-holds-attachment)).
+`MaxSize`; `Ui.Field.Bind` draws one for an operation's file value object or `Attachment` parameter. Over a file value
+object (`FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf"])`) it is told the rules: `accept` is the types, and a
+file too large or of another type is refused before it is uploaded, in the value object's words
+([a file the row holds](domain.md#a-file-the-row-holds-attachment)).
 
 **A field with no value yet opens on its type alone**: `Ui.Input.Of<string>().Label("Search")`. A form
 control's openings are its mode pins, so a step like `Label` never gets to pin `T` — without

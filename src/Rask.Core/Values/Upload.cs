@@ -1,22 +1,25 @@
-namespace Rask.Core.Forms;
+using Rask.Core.Forms;
+
+namespace Rask.Values;
 
 /// <summary>
-///     A file the reader picked in a form, read into memory as it was picked — so it is still there when the form is
-///     submitted, long after the browser's own handle has gone. What a form over an operation that takes an
-///     <c>Attachment</c> holds in that field, and what <c>Ui.Field.Bind</c> draws as a <c>Ui.FileUpload</c>.
+///     A file in hand, read into memory as it was picked — so it is still there when the form is submitted, long after
+///     the browser's own handle has gone. What a file value object holds
+///     (<c>record InvoiceScan(Upload File) : FileValue(File, …)</c>), what a form holds in a file field, and what
+///     <c>Ui.FilePicker</c> draws.
 /// </summary>
 /// <remarks>
-///     Its name, size and media type are the browser's word: the store sniffs the type from the bytes and checks the size
-///     again when the file is saved, and that check is the one that holds.
+///     Its name, size and media type are the browser's word. A <see cref="FileValue" /> checks the size, the extension
+///     and the bytes' own signature as it is made, and the store sniffs the type again when the file is saved.
 /// </remarks>
-public sealed class PickedFile
+public sealed class Upload
 {
     /// <summary>The most a picked file is read up to when nothing else is said: the store's own default limit, 50 MB.</summary>
     public const long DefaultMaxSize = 50 * 1024 * 1024;
 
     private readonly byte[] _content;
 
-    private PickedFile(string name, string contentType, byte[] content)
+    private Upload(string name, string contentType, byte[] content)
     {
         Name = name;
         ContentType = contentType;
@@ -32,13 +35,16 @@ public sealed class PickedFile
     /// <summary>How many bytes were read.</summary>
     public long Size => _content.LongLength;
 
+    // The bytes, for the signature a FileValue checks: no copy, no I/O.
+    internal ReadOnlySpan<byte> Content => _content;
+
     /// <summary>Reads <paramref name="file" /> into memory while its handle is still open.</summary>
     /// <param name="file">The file the browser handed over.</param>
     /// <param name="maxSize">The most bytes to read; a larger file is refused.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The picked file.</returns>
+    /// <returns>The file in hand.</returns>
     /// <exception cref="IOException">The file is larger than <paramref name="maxSize" />.</exception>
-    public static async Task<PickedFile> Read(IRaskFile file, long maxSize = DefaultMaxSize, CancellationToken cancellationToken = default)
+    public static async Task<Upload> Read(IRaskFile file, long maxSize = DefaultMaxSize, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(file);
         if (file.Size > maxSize)
@@ -53,19 +59,19 @@ public sealed class PickedFile
             await source.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         }
 
-        return new PickedFile(file.Name, file.ContentType, buffer.ToArray());
+        return new Upload(file.Name, file.ContentType, buffer.ToArray());
     }
 
-    /// <summary>A file made in code — a test's, or one the page built itself.</summary>
+    /// <summary>A file made in code — a test's, a loader's, or one the page built itself.</summary>
     /// <param name="name">Its name.</param>
     /// <param name="content">Its bytes.</param>
     /// <param name="contentType">Its media type, as a browser would claim it.</param>
-    /// <returns>The picked file.</returns>
-    public static PickedFile Of(string name, byte[] content, string contentType = "application/octet-stream")
+    /// <returns>The file in hand.</returns>
+    public static Upload Of(string name, byte[] content, string contentType = "application/octet-stream")
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(content);
-        return new PickedFile(name, contentType, [.. content]);
+        return new Upload(name, contentType, [.. content]);
     }
 
     /// <summary>Opens what was read, from the start.</summary>

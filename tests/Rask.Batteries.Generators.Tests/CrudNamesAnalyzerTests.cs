@@ -42,13 +42,29 @@ public class CrudNamesAnalyzerTests
         ModelStateAnalyzerHarness.RunAsync(new CrudNamesAnalyzer(), source);
 
     [Fact]
-    public async Task An_aggregate_that_says_IUpdatable_with_no_Update_is_RASK136()
+    public async Task An_IUpdatable_aggregate_with_no_Update_and_children_no_default_can_sync_is_RASK136()
     {
-        var diagnostics = await Analyze(Source(", IUpdatable", "public void Close() => Note = \"closed\";"));
+        var diagnostics = await Analyze(Source(", IUpdatable", """
+            private readonly System.Collections.Generic.List<SupplyPart> _parts = [];
+            public System.Collections.Generic.IReadOnlyList<SupplyPart> Parts => _parts;
+            public void Close() => Note = "closed";
+            }
+            public sealed class SupplyPart : Entity<Guid>
+            {
+                public int Quantity { get; private set; }
+            """));
 
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK136");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("Supply", diagnostic.Flagged());
+    }
+
+    [Fact]
+    public async Task An_IUpdatable_aggregate_with_no_Update_gets_one_generated_and_is_no_RASK136()
+    {
+        var diagnostics = await Analyze(Source(", IUpdatable", "public void Close() => Note = \"closed\";"));
+
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK136");
     }
 
     [Fact]

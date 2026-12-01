@@ -339,7 +339,7 @@ public partial class KitStringsTests
         // A reference, or an id an operation is handed, that names no row: Rask.Data's "No such vehicle.".
         nameof(RaskString.ValidationNoSuch),
         // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
-        nameof(RaskString.ValidationChangedSince),
+        nameof(RaskString.ValidationChangedSince), nameof(RaskString.ValidationDeletedSince),
         nameof(RaskString.FormSaveFailed),
         nameof(RaskString.ErrorHeading), nameof(RaskString.ErrorTryAgain), nameof(RaskString.ErrorReload), nameof(RaskString.ErrorReference),
         nameof(RaskString.HandlerFailed),
@@ -367,6 +367,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationRangeNotBefore), nameof(RaskString.ValidationRangeAfter),
         // A value object declared from Url: Core's value words say it.
         nameof(RaskString.ValidationWebAddress),
+        // A value object declared from FileValue: Core's value words say what it refuses.
+        nameof(RaskString.ValidationFileEmpty), nameof(RaskString.ValidationFileTooLarge), nameof(RaskString.ValidationFileContent),
         // FluentValidation's GreaterThan, LessThan, Length(n) and PrecisionScale: Rask.Validation.FluentValidation words them.
         nameof(RaskString.ValidationAbove), nameof(RaskString.ValidationBelow), nameof(RaskString.ValidationExactLength),
         nameof(RaskString.ValidationDigits),

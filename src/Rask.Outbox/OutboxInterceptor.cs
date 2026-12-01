@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
@@ -111,6 +112,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         var now = Timestamp.At(_timeProvider.GetUtcNow());
         var rows = new List<OutboxMessage>();
         var held = new List<(OutboxFake Fake, OutboxFake.Held Held)>();
+        List<(IEvent Event, List<OutboxMessage> Rows, EntityEntry Entry)>? beforeKey = null;
         foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>())
         {
             var entity = entry.Entity;
@@ -128,7 +130,12 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                     }
                     else
                     {
-                        rows.AddRange(Rows(e, handlers, stream, now));
+                        var stored = Rows(e, handlers, stream, now);
+                        rows.AddRange(stored);
+                        if (LifecycleEvents.IsBeforeKey(e))
+                        {
+                            (beforeKey ??= []).Add((e, stored, entry));
+                        }
                     }
 
                     // So the publish after the commit runs only the in-memory handlers.
@@ -147,6 +154,29 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         if (held.Count > 0)
         {
             _held.AddOrUpdate(context, held);
+        }
+
+        if (beforeKey is not null)
+        {
+            // Made before the store keyed its aggregate: written again with the key, in the save's transaction.
+            SaveFollowUps.Add(context, ct => StoreKeyed(context, beforeKey, ct));
+        }
+    }
+
+    private static async Task StoreKeyed(
+        DbContext context, List<(IEvent Event, List<OutboxMessage> Rows, EntityEntry Entry)> beforeKey, CancellationToken cancellationToken)
+    {
+        foreach (var (e, rows, entry) in beforeKey)
+        {
+            var keyed = LifecycleEvents.Keyed(e);
+            DurableEvents.MarkStored(keyed);
+            var (_, payload) = OutboxSerializerRegistry.Serialize(keyed);
+            var stream = StreamOf(entry);
+            var ids = rows.Select(static r => r.Id).ToList();
+            await context.Set<OutboxMessage>()
+                .Where(m => ids.Contains(m.Id))
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.Payload, payload).SetProperty(m => m.Stream, stream), cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 

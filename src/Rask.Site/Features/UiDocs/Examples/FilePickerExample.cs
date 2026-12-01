@@ -1,4 +1,4 @@
-using Rask.Core.Forms;
+using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
@@ -23,6 +23,6 @@ public sealed partial class FilePickerExample : Component
 
     public sealed class Registration
     {
-        public PickedFile? Scan { get; set; }
+        public Upload? Scan { get; set; }
     }
 }

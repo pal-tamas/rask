@@ -46,7 +46,7 @@ public sealed partial class ModelInputGenerator
                 var index = 0;
                 foreach (var member in shape.Members)
                 {
-                    s.Append("        ").AppendLine(Assignment(
+                    s.Append("        ").AppendLine(PropertyWrites.Assignment(
                         member.Write!, "value", member.Name, "p" + index.ToString(CultureInfo.InvariantCulture)));
                     index++;
                 }
@@ -58,7 +58,7 @@ public sealed partial class ModelInputGenerator
                 {
                     if (member.Write is { Kind: not ModelWriteKind.Public } write)
                     {
-                        EmitAccessor(s, write, member.Name);
+                        PropertyWrites.EmitAccessor(s, write, member.Name);
                     }
                 }
 
@@ -84,7 +84,7 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("                }");
         s.AppendLine("            }");
         s.AppendLine();
-        s.Append("            ").AppendLine(Assignment(replace, "entity", collection.Name, "[.. __values]"));
+        s.Append("            ").AppendLine(PropertyWrites.Assignment(replace, "entity", collection.Name, "[.. __values]"));
         s.AppendLine("        }");
     }
 
@@ -192,7 +192,7 @@ public sealed partial class ModelInputGenerator
         if (child.Replace is { } replace)
         {
             s.AppendLine();
-            s.Append("                ").AppendLine(Assignment(replace, "entity", child.Name, "__children"));
+            s.Append("                ").AppendLine(PropertyWrites.Assignment(replace, "entity", child.Name, "__children"));
         }
     }
 
@@ -264,7 +264,7 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("                    if (__new.Remove(__id))");
         s.AppendLine("                    {");
         s.Append("                        var __link = __New_").Append(ids.Name).AppendLine("();");
-        s.Append("                        ").AppendLine(Assignment(ids.PartWrite, "__link", ids.PartName, "__id"));
+        s.Append("                        ").AppendLine(PropertyWrites.Assignment(ids.PartWrite, "__link", ids.PartName, "__id"));
         s.AppendLine("                        __children.Add(__link);");
         s.AppendLine("                    }");
         s.AppendLine("                }");
@@ -294,48 +294,6 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("                        __children.Remove(__stored);");
         s.AppendLine("                    }");
         s.AppendLine("                }");
-    }
-
-    private static void EmitAccessor(StringBuilder s, Write write, string memberName)
-    {
-        s.AppendLine();
-        var attribute = write.Kind == ModelWriteKind.Setter
-            ? "[" + UnsafeAccessor + "(" + UnsafeAccessorKind + ".Method, Name = \"set_" + memberName + "\")]"
-            : "[" + UnsafeAccessor + "(" + UnsafeAccessorKind + ".Field, Name = \"<" + memberName + ">k__BackingField\")]";
-
-        // A value type is reached by reference, or the accessor would write into a copy.
-        var target = (write.ByRef ? "ref " : "") + write.TargetType;
-        var signature = write.Kind == ModelWriteKind.Setter
-            ? "void {0}(" + target + " target, " + write.ValueType + " value);"
-            : "ref " + write.ValueType + " {0}(" + target + " target);";
-
-        if (write.TypeParameters is null)
-        {
-            s.Append("    ").AppendLine(attribute);
-            s.Append("    private static extern ").AppendLine(string.Format(CultureInfo.InvariantCulture, signature, write.AccessorName));
-        }
-        else
-        {
-            s.Append("    private static class ").Append(write.AccessorName).Append('<').Append(write.TypeParameters).Append('>')
-                .AppendLine(write.Constraints);
-            s.AppendLine("    {");
-            s.Append("        ").AppendLine(attribute);
-            s.Append("        public static extern ").AppendLine(string.Format(CultureInfo.InvariantCulture, signature, "Invoke"));
-            s.AppendLine("    }");
-        }
-    }
-
-    private static string Assignment(Write write, string receiver, string name, string value)
-    {
-        var target = (write.ByRef ? "ref " : "") + receiver;
-        return write.Kind switch
-        {
-            ModelWriteKind.Public => receiver + "." + name + " = " + value + ";",
-            ModelWriteKind.Setter when write.TypeParameters is null => write.AccessorName + "(" + target + ", " + value + ");",
-            ModelWriteKind.Setter => write.AccessorName + "<" + write.TypeArguments + ">.Invoke(" + target + ", " + value + ");",
-            _ when write.TypeParameters is null => write.AccessorName + "(" + target + ") = " + value + ";",
-            _ => write.AccessorName + "<" + write.TypeArguments + ">.Invoke(" + target + ") = " + value + ";",
-        };
     }
 
     // The value object built from one value per member, in whichever way this value object is built.

@@ -403,7 +403,7 @@ public class OperationGeneratorTests
 
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Contains("'Tag.Bump' has a parameter named 'version'", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(run.RunResult.Results.SelectMany(static r => r.GeneratedSources), static s => s.HintName.Contains(".Operations", StringComparison.Ordinal));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -422,7 +422,7 @@ public class OperationGeneratorTests
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK172");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("its roles are not a constant", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource(".Operations"));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -913,6 +913,39 @@ public class OperationGeneratorTests
     }
 
     [Fact]
+    public void The_editor_dialogs_delete_tries_the_record_as_stored_now_and_deletes_at_its_version()
+    {
+        var run = RunWithForms("""
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            namespace Rask
+            {
+                public sealed class UiEditorDialog
+                {
+                    public void Deleting(
+                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure>>> check,
+                        System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task> delete,
+                        System.Func<bool> may) { }
+                }
+            }
+            namespace Shop
+            {
+                public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
+                {
+                    public string Name { get; private set; } = "";
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("await delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_aggregate_that_is_never_deleted_gets_no_delete_entry()
     {
         var run = Run(Tagged("""
@@ -1001,11 +1034,43 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Vehicle.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public global::Rask.Core.Forms.PickedFile? Registration { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Core.Forms.PickedFile? Photo { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Upload? Registration { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Upload? Photo { get; set; }", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Registration = aggregate", forms, StringComparison.Ordinal);
-        Assert.Contains("input.Registration is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
-        Assert.Contains("input.Photo is { } __picked ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked.OpenRead(), __picked.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Registration is { } __picked_Registration ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Registration.OpenRead(), __picked_Registration.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Photo is { } __picked_Photo ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Photo.OpenRead(), __picked_Photo.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_value_object_parameter_is_a_file_field_made_through_its_rules_and_told_them()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+
+            namespace Shop
+            {
+                public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10 * 1024 * 1024, Types: [".pdf", ".jpg"]);
+
+                public sealed partial class Invoice : Aggregate<Guid>, IVersioned
+                {
+                    public string? ScanName { get; private set; }
+
+                    public void Attach(InvoiceScan scan, InvoiceScan? copy) => ScanName = scan.File.Name + copy?.File.Name;
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Invoice.OperationForms");
+        var scan = run.GeneratedSource("InvoiceScan.Value.g.cs");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public global::Rask.Values.Upload? Scan { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("input.Scan is { } __given ? global::Shop.InvoiceScan.Create(__given, \"Scan\")", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.InvoiceScan.CreateOptional(input.Copy, \"Copy\")", forms, StringComparison.Ordinal);
+        Assert.Contains("\"Scan\" => global::Shop.InvoiceScan.__Field", forms, StringComparison.Ordinal);
+        Assert.Contains("__Field => global::Rask.Values.GeneratedValueRules.FileField(static () => _ = new InvoiceScan(default(global::Rask.Values.Upload)!));", scan, StringComparison.Ordinal);
     }
 
     private const string Cargo = """
@@ -1070,7 +1135,7 @@ public class OperationGeneratorTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.False(run.HasGeneratedSource(".OperationForms"));
+        Assert.DoesNotContain("TagRetagInput", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
     }
 
     private const string Depot = """
@@ -1402,7 +1467,7 @@ public class OperationGeneratorTests
         var diagnostics = await Analyze(Tagged(source), new UnreadConfigurationAnalyzer());
 
         Assert.Contains("manyAggregates reason is not a constant", Assert.Single(diagnostics, static d => d.Id == "RASK172").GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource(".Operations"));
+        Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     private static string Tagged(string members) => $$"""

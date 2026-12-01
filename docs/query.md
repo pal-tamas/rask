@@ -362,12 +362,10 @@ Three things it deliberately does not do:
 A save already refreshes the screen of the session that made it. `Person.Create(model)` refetches every query
 about people beside the form, and that costs nothing and needs no call — it is the list of exceptions just above.
 
-What it deliberately does not do is reach **anyone else's** screen. That is declared, once, in the two places the
-facts already live — and never at the call site:
+It reaches **everyone else's** screen too: a save of an aggregate a live page's query reads is announced to the
+process once it commits, and that page refetches. Only the query says what it reads — the model declares nothing:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IBroadcasts { }   // the model announces its saves
-
 [Live(typeof(Order))]                                 // the query says what it reads
 public sealed record GetOrders(int Page) : IQuery<IReadOnlyList<OrderRead>>;
 ```
@@ -379,7 +377,7 @@ var orders = QueryClient.Query(new GetOrders(Page));   // refetches when anyone 
 ```
 
 **A query keyed by the thing it reads needs no attribute at all.** `QueryKey.For<Order>(…)` already names the entity,
-so a Rask.Data read face is live the moment the model opts in:
+so a Rask.Data read face is live with nothing to add:
 
 ```csharp
 var people = QueryClient.Query(QueryKey.For<Person>("active"),

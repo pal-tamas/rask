@@ -3,8 +3,8 @@ using Rask.Core.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     How the rules of <see cref="Text" />, <see cref="Number" />, <see cref="Integer" />, <see cref="Day" />, <see cref="Moment" /> and
-///     <see cref="Range" /> are worded: from Rask's strings catalog, so they are said in the reader's language, and in
+///     How the rules of <see cref="Text" />, <see cref="Number" />, <see cref="Integer" />, <see cref="Day" />, <see cref="Moment" />,
+///     <see cref="Range" /> and <see cref="FileValue" /> are worded: from Rask's strings catalog, so they are said in the reader's language, and in
 ///     English where the catalog says nothing.
 /// </summary>
 internal static class ValueWords
@@ -35,6 +35,10 @@ internal static class ValueWords
             ValueProblemKind.AfterLatest => RaskStrings.Get(RaskString.ValidationDateMax, problem.Template, problem.Limit),
             ValueProblemKind.EndBeforeStart => RaskStrings.Get(RaskString.ValidationRangeNotBefore, problem.Template, problem.Limit),
             ValueProblemKind.EndNotAfterStart => RaskStrings.Get(RaskString.ValidationRangeAfter, problem.Template, problem.Limit),
+            ValueProblemKind.FileEmpty => RaskStrings.Get(RaskString.ValidationFileEmpty, problem.Template),
+            ValueProblemKind.FileTooLarge => RaskStrings.Get(RaskString.ValidationFileTooLarge, problem.Template, problem.Limit),
+            ValueProblemKind.FileType => RaskStrings.Get(RaskString.ValidationFileType, problem.Template, problem.Limit),
+            ValueProblemKind.FileContent => RaskStrings.Get(RaskString.ValidationFileContent, problem.Template, problem.Limit),
             _ => problem.English,
         };
 }

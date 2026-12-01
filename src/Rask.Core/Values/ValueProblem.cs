@@ -29,6 +29,10 @@ internal readonly record struct ValueProblem(ValueProblemKind Kind, object? Limi
             ValueProblemKind.BeforeEarliest => "Choose a date on or after {0}.",
             ValueProblemKind.AfterLatest => "Choose a date on or before {0}.",
             ValueProblemKind.EndBeforeStart => "It cannot be before the start, {0}.",
+            ValueProblemKind.FileEmpty => "The file is empty.",
+            ValueProblemKind.FileTooLarge => "The file may be at most {0}.",
+            ValueProblemKind.FileType => "Choose a file of type {0}.",
+            ValueProblemKind.FileContent => "The file's content is not a {0} file.",
             _ => "It must be after the start, {0}.",
         };
 

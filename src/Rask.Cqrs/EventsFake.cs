@@ -22,12 +22,22 @@ public sealed class EventsFake : IDisposable
     }
 
     /// <summary>
-    ///     Asks about what was published: <c>events.Published&lt;OrderPlaced&gt;().Once()</c>,
+    ///     Asks about what the test's saves raised and its code published: <c>events.Raised&lt;OrderPlaced&gt;().Once()</c>,
+    ///     <c>events.Raised&lt;SupplyUpdated&gt;().Where(e =&gt; e.Changed.Has(s =&gt; s.Quantity)).Once()</c>,
+    ///     <c>events.Raised&lt;OrderCancelled&gt;().None()</c>. <c>All</c> and <c>Only()</c> hand back the events themselves.
+    /// </summary>
+    /// <typeparam name="TEvent">The event to ask about; a base type or interface counts every event it covers.</typeparam>
+    public PublishedEvents<TEvent> Raised<TEvent>()
+        where TEvent : IEvent => Published<TEvent>();
+
+    /// <summary>
+    ///     The older name of <see cref="Raised{TEvent}" />: <c>events.Published&lt;OrderPlaced&gt;().Once()</c>,
     ///     <c>events.Published&lt;OrderPlaced&gt;().Where(e =&gt; e.Id == id).Exactly(2)</c>,
     ///     <c>events.Published&lt;OrderCancelled&gt;().None()</c>. <c>All</c> and <c>Only()</c> hand back the events
     ///     themselves.
     /// </summary>
     /// <typeparam name="TEvent">The event to ask about; a base type or interface counts every event it covers.</typeparam>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public PublishedEvents<TEvent> Published<TEvent>()
         where TEvent : IEvent
     {
@@ -68,6 +78,26 @@ public sealed class EventsFake : IDisposable
             {
                 _releasing.Value = null;
             }
+        }
+    }
+
+    /// <summary>
+    ///     Delivers every recorded event that has not been delivered yet, to every handler it has — its durable ones too,
+    ///     here and now, as the outbox would run them later: <c>await events.Deliver();</c>. What a handler raises or
+    ///     publishes is delivered in the same call. A handler that throws lets its exception out.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the handlers.</param>
+    public async Task Deliver(CancellationToken cancellationToken = default)
+    {
+        var previous = Events.Inline.Value;
+        Events.Inline.Value = true;
+        try
+        {
+            await Run(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Events.Inline.Value = previous;
         }
     }
 

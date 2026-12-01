@@ -180,7 +180,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     <para>
     ///         It only reads. A row it hands back that is then changed is saved in the tenant it belongs to, and a
     ///         save into another is refused as any is; a rule that must SEE every tenant's rows — a user name unique
-    ///         across all of them — asks with this inside its <c>Validate()</c>.
+    ///         across all of them — asks with this inside its <c>Rules()</c>.
     ///     </para>
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="reason" /> is empty.</exception>

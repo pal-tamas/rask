@@ -248,17 +248,17 @@ public partial class PrimitiveBindingTests
     }
 
     [Fact]
-    public async Task Empty_input_sets_a_numeric_property_to_its_default()
+    public async Task Empty_input_in_a_form_keeps_a_numeric_property_and_says_it_is_required()
     {
         var p = new NumericHolder { D = 1.5 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.D)]);
+        EditContext? ctx = null;
+        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.D), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Change("");
 
-        // Empty input on a non-nullable value type clears to default(T) so the user can
-        // actually empty the field. Without this, the next render snaps the input back to
-        // the prior value because TrySetTyped failed.
-        Assert.Equal(0d, p.D);
+        // A member that cannot hold "nothing" is not handed its unset value as if the reader had typed it.
+        Assert.Equal(1.5, p.D);
+        Assert.Equal([Rules.Required], ctx!.GetValidationMessages());
     }
 
     [Theory]

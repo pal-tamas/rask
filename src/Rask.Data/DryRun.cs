@@ -40,6 +40,22 @@ internal static class DryRun
     /// <summary>Whether the work in flight is a dry run, which takes no lock.</summary>
     internal static bool IsRunning => Running.Value;
 
+    /// <summary>
+    ///     Refuses a save made while a dry run is in flight: a step that saves another aggregate, or anything else, from
+    ///     inside itself would write for real what was only being tried.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A dry run is in flight.</exception>
+    internal static void RefuseSave()
+    {
+        if (IsRunning)
+        {
+            throw new InvalidOperationException(
+                "A step tried as a dry run — a form's check, or the answer to a save refused as stale — went to save. A step " +
+                "changes its own aggregate and calls nothing outside it: write another aggregate from the entry " +
+                "(manyAggregates:) or from a handler of its event instead.");
+        }
+    }
+
     /// <summary>What a <c>Db.Lock</c> inside a dry run hands back: held by nobody, let go by nothing.</summary>
     internal static IAsyncDisposable NoLock { get; } = new Unheld();
 
@@ -50,7 +66,7 @@ internal static class DryRun
         Of(change, static (context, aggregate, token) => AggregateSave.StageAsync(context, aggregate, token), SaveRefusalsAsync, cancellationToken);
 
     /// <summary>
-    ///     What the delete of what <paramref name="find" /> loads would be refused for — its <c>ValidateDelete()</c>, and a
+    ///     What the delete of what <paramref name="find" /> loads would be refused for — its <c>DeletionRules()</c>, and a
     ///     row that still points at it (<c>WhenReferenced("…")</c>).
     /// </summary>
     internal static Task<IReadOnlyList<FieldFailure>> OfDelete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(

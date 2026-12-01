@@ -352,7 +352,8 @@ internal static class AggregateShape
 
     /// <summary>
     ///     The Rask.Values base record a value object checked as it is made derives from directly — <c>Value</c>,
-    ///     <c>Text</c>, <c>Number</c>, <c>Integer</c>, <c>Day</c>, <c>Moment</c> or <c>Range</c> — or null for any other type.
+    ///     <c>Text</c>, <c>Number</c>, <c>Integer</c>, <c>Day</c>, <c>Moment</c>, <c>Range</c> or <c>FileValue</c> — or null
+    ///     for any other type. A <c>FileValue</c> is a file on its way in, never a column: <see cref="ValueBaseOf" /> leaves it out.
     /// </summary>
     /// <remarks>
     ///     A record declared from one of the kinds of text — <c>Email</c>, <c>Phone</c>, <c>Url</c>, <c>Password</c>,
@@ -366,7 +367,7 @@ internal static class AggregateShape
             return "Text";
         }
 
-        return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range", Arity: 0, ContainingType: null } valueBase &&
+        return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue", Arity: 0, ContainingType: null } valueBase &&
                IsRaskValuesType(valueBase)
             ? valueBase.Name
             : null;

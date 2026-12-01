@@ -251,8 +251,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     }
 
     /// <summary>
-    ///     Publishes a <c>DataChanged</c> for each written entity that says <see cref="IBroadcasts" />,
-    ///     which is what a query's <c>Live()</c> listens for.
+    ///     Publishes a <c>DataChanged</c> for each written entity a live page's query reads, which is what that query
+    ///     listens for to refetch.
     /// </summary>
     [SuppressMessage(
         "Design",
@@ -268,7 +268,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
 
         foreach (var type in types)
         {
-            if (!ConventionRegistry.Has(type, TraitSet.Broadcast))
+            // Announced while a live page reads it: nothing is published for a table no page is watching.
+            if (!Cqrs.LiveQueries.IsWatched(type.FullName ?? type.Name))
             {
                 continue;
             }

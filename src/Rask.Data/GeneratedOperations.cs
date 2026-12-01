@@ -103,7 +103,8 @@ public static class GeneratedOperations
 
         Demand<TAggregate>(operation, roles);
 
-        return InTransaction(manyAggregates, async () =>
+        // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
+        return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
         {
             if (forUpdate is not null)
             {
@@ -115,7 +116,7 @@ public static class GeneratedOperations
             await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
-        }, cancellationToken);
+        }, cancellationToken), () => StaleExplanation.Step(key, apply, cancellationToken));
     }
 
     /// <summary>
@@ -183,7 +184,7 @@ public static class GeneratedOperations
     /// <summary>
     ///     Deletes one aggregate as one write — what a generated <c>await Supply.Delete(id, version)</c> does: the roles of
     ///     <c>b.Operation(nameof(Delete), roles: …)</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate
-    ///     loaded at <paramref name="version" /> and deleted, its <c>ValidateDelete()</c> asked by the delete.
+    ///     loaded at <paramref name="version" /> and deleted, its <c>DeletionRules()</c> asked by the delete.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
     /// <param name="operation">The entry's name, for the refusal a missing role gets.</param>
@@ -209,16 +210,17 @@ public static class GeneratedOperations
 
         Demand<TAggregate>(operation, roles);
 
-        return Db.Transaction(async () =>
+        return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }, cancellationToken: cancellationToken);
+            return true;
+        }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
     }
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
-    ///     does, and an editor's delete asks before it confirms: its <c>ValidateDelete()</c> and a stale version, with
+    ///     does, and an editor's delete asks before it confirms: its <c>DeletionRules()</c> and a stale version, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
@@ -237,16 +239,59 @@ public static class GeneratedOperations
         return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
     }
 
-    // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do.
+    /// <summary>
+    ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
+    ///     its <c>DeletionRules()</c>, and a row somebody deleted since the dialog opened, with
+    ///     nothing deleted.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
+    /// <returns>Every failure the delete would be refused for — a row gone among them; empty when it would go through.</returns>
+    public static Task<IReadOnlyList<FieldFailure>> TryRemoveAsStored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return StaleExplanation.Deletion<TAggregate>(key, Ambient.Or(cancellationToken));
+    }
+
+    /// <summary>
+    ///     Loads one aggregate as it is stored now, refusing a row deleted meanwhile with the whole-form sentence a form
+    ///     shows — what the editor dialog's Delete reads the version to delete at with.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
+    /// <returns>The aggregate as stored.</returns>
+    /// <exception cref="RaskValidationException">No row has <paramref name="key" /> any more.</exception>
+    public static async Task<TAggregate> Stored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        Tenant.DemandForWrite(typeof(TAggregate));
+        return await GeneratedModelWrites.Find<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
+               ?? throw StaleWrite.Gone();
+    }
+
+    // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do. A
+    // row the caller read at a version and that is missing now was deleted meanwhile: said to the form as gone.
     private static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
         Tenant.DemandForWrite(typeof(TAggregate));
-        return (version is { } read
-                   ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
-                   : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
-               ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+        if (version is not { } read)
+        {
+            return await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false)
+                   ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+        }
+
+        return await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
+               ?? throw StaleWrite.Gone();
     }
 
     /// <summary>
@@ -280,10 +325,7 @@ public static class GeneratedOperations
 
         return Tried(given, () => DryRun.Of(async () =>
         {
-            var aggregate = (version is { } read
-                                ? await GeneratedModelWrites.Find<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
-                                : await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false))
-                            ?? throw GeneratedModelWrites.Missing<TAggregate>(key);
+            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await apply(aggregate).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken), cancellationToken);
@@ -349,6 +391,24 @@ public static class GeneratedOperations
             }
             return default;
         }
+    }
+
+    /// <summary>
+    ///     Marks <paramref name="aggregate" /> deleted: its next <c>Save()</c> deletes it — what <c>x.Delete()</c> does, after
+    ///     the aggregate's own <c>Delete()</c> has run its rules. Written by generated code only.
+    /// </summary>
+    /// <param name="aggregate">The aggregate.</param>
+    /// <exception cref="InvalidOperationException">It is no aggregate a save can delete.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void MarkDeleted(object aggregate)
+    {
+        ArgumentNullException.ThrowIfNull(aggregate);
+        if (aggregate is not IStoredAggregate stored)
+        {
+            throw new InvalidOperationException($"{aggregate.GetType().Name} is no aggregate, so nothing deletes it on Save().");
+        }
+
+        stored.MarkDeleted();
     }
 
     /// <summary>

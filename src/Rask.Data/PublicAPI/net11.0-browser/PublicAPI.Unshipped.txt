@@ -528,8 +528,6 @@ Rask.Data.ProjectionBuilderExtensions
 Rask.Data.ProjectionBuilderExtensions.extension<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!)
 Rask.Data.ProjectionBuilderExtensions.extension<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!).Projects<TEvent>(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! watched, System.Func<Rask.Data.ProjectedRows<T!>!, TEvent?>! raise) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!
 static Rask.Data.ProjectionBuilderExtensions.Projects<T, TEvent>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, object?>!>! watched, System.Func<Rask.Data.ProjectedRows<T!>!, TEvent?>! raise) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!
-Rask.Data.DeleteHooks
-static Rask.Data.DeleteHooks.Register(System.Type! aggregate, System.Action<object!>! onDelete) -> void
 override Rask.Data.RefusedRow<TRow>.Equals(object? obj) -> bool
 override Rask.Data.RefusedRow<TRow>.GetHashCode() -> int
 override Rask.Data.RefusedRow<TRow>.ToString() -> string!
@@ -720,8 +718,25 @@ static Rask.Data.ConventionRegistry.DeclareBelongsTo<TEntity, TAggregate, TKey>(
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TAggregate!>>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TAggregate!, TEntity!>!
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TAggregate!>?>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TAggregate!, TEntity!>!
 Rask.Data.IUpdatable
+Rask.Data.Changes<TAggregate>
+Rask.Data.Changes<TAggregate>.Before.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Rask.Data.Changes<TAggregate>.Changes(System.Collections.Generic.IReadOnlyList<string!>! members, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! before) -> void
+Rask.Data.Changes<TAggregate>.Has(System.Linq.Expressions.Expression<System.Func<TAggregate!, object?>!>! member) -> bool
+Rask.Data.Changes<TAggregate>.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Data.Changes<TAggregate>.Was<TValue>(System.Linq.Expressions.Expression<System.Func<TAggregate!, TValue>!>! member) -> TValue
+Rask.Data.LifecycleEvents
+static Rask.Data.LifecycleEvents.Keyed(Rask.Cqrs.IEvent! e) -> Rask.Cqrs.IEvent!
+static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? created, System.Func<object!, Rask.Cqrs.IEvent!>? create, System.Type? updated, System.Func<object!, System.Collections.Generic.IReadOnlyList<string!>!, System.Collections.Generic.IReadOnlyDictionary<string!, object?>!, Rask.Cqrs.IEvent!>? update, System.Type? deleted, System.Func<object!, object?, Rask.Cqrs.IEvent!>? delete) -> void
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.CreatedBy<TAggregate>(string! roles) -> void
+static Rask.Data.LifecycleEvents.AggregateOf(System.Type! eventType) -> System.Type?
+virtual Rask.Data.Aggregate<TId>.DeletionRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+virtual Rask.Data.Entity<TId>.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.RulesOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
+static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
+static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 Rask.Data.GivenIds
 Rask.Data.GivenIds.GivenIds() -> void
 Rask.Data.GivenIds.One<TId>(string! field, TId id) -> Rask.Data.GivenIds!

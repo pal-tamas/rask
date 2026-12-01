@@ -2,12 +2,12 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 /// What a save asks of an aggregate, as the generator registers it: the attributes on its properties, its
-/// <c>Validate()</c> and <c>ValidateDelete()</c> found by convention, and nothing for an entity that declares none.
+/// <c>Rules()</c> and <c>DeletionRules()</c> overrides, and nothing for an entity that overrides none.
 /// </summary>
 public class DomainRulesGeneratorTests
 {
     [Fact]
-    public void A_private_Validate_and_an_async_ValidateDelete_are_reached_through_accessors_that_compile()
+    public void Rules_and_an_async_DeletionRules_override_are_registered_through_the_base_and_compile()
     {
         var run = Run("""
             using System.Collections.Generic;
@@ -21,9 +21,13 @@ public class DomainRulesGeneratorTests
                 {
                     [Required, StringLength(200)] public string Title { get; private set; } = "";
 
-                    private IEnumerable<Problem> Validate() { yield break; }
+                    protected override async IAsyncEnumerable<Problem> Rules() { yield break; }
 
-                    private async IAsyncEnumerable<Problem> ValidateDelete() { await System.Threading.Tasks.Task.Yield(); yield break; }
+                    protected override async IAsyncEnumerable<Problem> DeletionRules()
+                    {
+                        await System.Threading.Tasks.Task.Yield();
+                        yield break;
+                    }
                 }
             }
             """);
@@ -32,13 +36,13 @@ public class DomainRulesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("new global::Rask.Data.CheckedProperty(\"Title\", static () => \"Title\", null, new global::System.ComponentModel.DataAnnotations.RequiredAttribute(), new global::System.ComponentModel.DataAnnotations.StringLengthAttribute(200))", generated, StringComparison.Ordinal);
-        Assert.Contains("UnsafeAccessorKind.Method, Name = \"Validate\")]", generated, StringComparison.Ordinal);
-        Assert.Contains("global::System.Linq.AsyncEnumerable.ToAsyncEnumerable(Validate_0(entity))", generated, StringComparison.Ordinal);
-        Assert.Contains("static (global::Shop.Order entity) => ValidateDelete_0(entity)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.RulesOf(entity)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.DeletionRulesOf(entity)", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("UnsafeAccessor", generated, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_Validate_that_yields_no_problems_is_not_the_convention()
+    public void A_Validate_method_is_no_rule_a_save_asks()
     {
         var run = Run("""
             using System.Collections.Generic;

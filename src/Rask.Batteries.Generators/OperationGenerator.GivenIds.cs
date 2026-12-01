@@ -16,17 +16,17 @@ public sealed partial class OperationGenerator
 
     // `.One("Vehicle", vehicle)`, `.Many("Products", products)`, `.Rows("Parts", parts, static (ids, row, at) => ids…)`:
     // what the parameter adds to the entry's GivenIds, or null for one that holds no typed id.
-    private static string? GivenOf(IParameterSymbol parameter)
+    private static string? GivenOf(string parameter, ITypeSymbol type)
     {
-        var field = Capitalised(parameter.Name);
-        var name = Identifier(parameter.Name);
+        var field = Capitalised(parameter);
+        var name = Identifier(parameter);
 
-        if (IsTypedId(parameter.Type))
+        if (IsTypedId(type))
         {
             return ".One(" + Literal(field) + ", " + name + ")";
         }
 
-        if (ListElementOf(parameter.Type) is not { } element)
+        if (ListElementOf(type) is not { } element)
         {
             return null;
         }
