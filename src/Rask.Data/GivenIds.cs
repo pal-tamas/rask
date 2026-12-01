@@ -37,6 +37,26 @@ public sealed class GivenIds
 
     private readonly List<(Type Type, string Field, object Value)> _ids = [];
     private readonly HashSet<string> _found = new(StringComparer.Ordinal);
+    private Dictionary<string, string>? _names;
+
+    /// <summary>
+    ///     What the ids under <paramref name="field" /> are called in the sentence of one that is not there: the
+    ///     parameter's <c>[Display(Name = …)]</c> — or the aggregate property's it writes — so the form's label and the
+    ///     sentence say one word ("Nincs ilyen jármű."). An id list's (<c>Products[2]</c>) is its parameter's.
+    /// </summary>
+    /// <param name="field">The parameter's field: <c>Vehicle</c>, or a row's member: <c>Parts[1].Tank</c>.</param>
+    /// <param name="name">The name, or null for none: the aggregate's type name in words is said then.</param>
+    /// <returns>The same ids, for the next.</returns>
+    public GivenIds Named(string field, string? name)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        if (name is { Length: > 0 })
+        {
+            (_names ??= new Dictionary<string, string>(StringComparer.Ordinal))[field] = name;
+        }
+
+        return this;
+    }
 
     /// <summary>One id, told under <paramref name="field" />.</summary>
     /// <typeparam name="TId">The typed id.</typeparam>
@@ -168,7 +188,7 @@ public sealed class GivenIds
             {
                 if (missing.Contains(ReferencedTenantCheck.Joined([value])))
                 {
-                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate, value), [field]));
+                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate, value, NameOf(field)), [field]));
                 }
                 else
                 {
@@ -178,6 +198,22 @@ public sealed class GivenIds
         }
 
         return failures;
+    }
+
+    // The name `Products[2]` is said under: its own, else its list's (`Products`).
+    private string? NameOf(string field)
+    {
+        if (_names is null)
+        {
+            return null;
+        }
+
+        if (_names.TryGetValue(field, out var name))
+        {
+            return name;
+        }
+
+        return field.EndsWith(']') && field.LastIndexOf('[') is > 0 and var at && _names.TryGetValue(field[..at], out var listed) ? listed : null;
     }
 
     private static IEntityType? AggregateKeyedBy(IModel model, Type id) =>

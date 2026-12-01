@@ -1304,9 +1304,12 @@ await fueling.Save();                           // RaskValidationException: Vehi
 ```
 
 - **The sentence is the referenced aggregate's name**: "No such vehicle." — "Nincs ilyen jármű." in Hungarian, the
-  strings catalog's `ValidationNoSuch` ([localization](localization.md#every-key)). The name is the aggregate's
-  `[DisplayName("Jármű")]`, else the reference's own `[Display(Name = "…")]` — the label the reader picked the row
-  under — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read mid-sentence.
+  strings catalog's `ValidationNoSuch` ([localization](localization.md#every-key)). The name is the referencing
+  member's `[Display(Name = "Jármű")]` — on the `BelongsTo<Vehicle>`, the typed-id key, or the entry's parameter (else
+  the aggregate property of its name the entry writes): the label the reader picked the row under, so the form and the
+  sentence say one word — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read
+  mid-sentence. The aggregate names nothing itself: a `[DisplayName]` on it is not read, since one aggregate is
+  referenced under many names (a driver's `Vehicle`, a trailer's `Tractor`).
 - **Words of your own** override it: `b.Reference(f => f.Vehicle).WhenMissing("That vehicle was retired.")` for one
   reference — or `WhenMissing(id => $"No such vehicle: {id}.")`, which names the id — and `b.WhenMissing("…")` in the
   referenced aggregate's `Configure` for every reference to it.

@@ -88,10 +88,7 @@ internal static class FieldShapeHints
             .Where(static a => a.AttributeClass is { } type
                                && string.Equals(type.ContainingNamespace?.ToDisplayString() + ".", Annotations, StringComparison.Ordinal)
                                && ShownBy.Contains(type.Name, StringComparer.Ordinal))
-            .Select(static a => "[" + a.AttributeClass!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "("
-                                + string.Join(", ", a.ConstructorArguments.Select(ValidationAttributeSource.Argument)
-                                    .Concat(a.NamedArguments.Select(static n => n.Key + " = " + ValidationAttributeSource.Argument(n.Value))))
-                                + ")]"));
+            .Select(ValidationAttributeSource.Written));
 
     private static Hints Read(IEnumerable<AttributeData> attributes)
     {

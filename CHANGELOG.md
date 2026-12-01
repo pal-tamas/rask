@@ -12,8 +12,8 @@ them until tagged releases begin.
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
   `Axles[1].DepotId`), every one that misses at once, with **no query before the save** (SQLite, which names no
-  constraint, is asked which keys missed once, after the refusal). The sentence is named after the referenced aggregate —
-  its `[DisplayName("Jármű")]`, else the reference's `[Display(Name = …)]`, else its type name in words — through the
+  constraint, is asked which keys missed once, after the refusal). The sentence names the reference as its member is
+  named — the reference's `[Display(Name = …)]`, else the referenced aggregate's type name in words — through the
   strings catalog's new `ValidationNoSuch` ("No such {0}.", "Nincs ilyen {0}." in the kit's Hungarian), and it replaces
   `ValidationNotFound` as the default of a tenant's reference check, so another tenant's row and no row read the same.
   `b.Reference(x => x.Vehicle).WhenMissing("…")` and the entity's `b.WhenMissing("…")` still override it. A dry run — a
@@ -610,6 +610,20 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
+  `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
+  `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry
+  writes) — else the aggregate's type name in words. `System.ComponentModel.DisplayNameAttribute` is now read nowhere in
+  Rask. **Migration:** move `[DisplayName("Jármű")]` off the aggregate onto each reference that points at it as
+  `[Display(Name = "Jármű")]` (`[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle { get; private set; }`).
+- **A `[Display]` is written once and said everywhere.** A `Form.For(X.Create)` / `Form.For(X.Update, id)` field
+  carries the entry parameter's `[Display]` — else the aggregate property's of its name, which a generated Create/Update
+  is made from — so `Ui.Field.Bind(() => f.Vehicle)` is labelled, described and prompted by it with no `.Label(…)` (which
+  still wins), and the `{0}` of a DataAnnotations message says it; a row's and a value object's members carry theirs. An
+  id an entry is handed that names no row is called by the same name ("Nincs ilyen jármű." under `Vehicle`, through the
+  new hidden `GivenIds.Named` the generated entry calls), and a read face's `BelongsTo` key column (`VehicleId`) carries
+  the reference's `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` like every other column, so a
+  `Ui.TableColumn.For` over it is headed by it ([domain.md — attributes](docs/domain.md#what-a-form-over-an-entry-asks-by-itself)).
 - **SQLite: every Guid is one lower-case text.** EF Core wrote a `Guid` as upper-case text and Rask a typed id as
   lower-case, so a plain `Guid` column and a typed id's never matched in a join, a foreign key, a `Contains` or a
   `NOT EXISTS`. Now every `Guid`, `Guid?`, typed id and value object over one — Rask's own tables (jobs, outbox, auth,
