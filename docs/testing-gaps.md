@@ -159,10 +159,11 @@ origin and frame limits (`Rask.Server.Tests/Security`), passkey replay and forge
 ### 3. Generators and analyzers
 
 1. **Diagnostics no test raised.** RASK006, RASK016 and RASK018 — **Done**
-   (`ActionableDiagnosticMessageTests.RASK006_…`, `AmbiguousScopedAssetTests`). Still open: RASK202
-   (a type named like a lifecycle event).
-2. **`LifecycleEventGenerator`** has no generator-level test; it is exercised only at run time
-   (`Rask.Data.Tests/LifecycleEventTests`). One driver test for what it emits and RASK202.
+   (`ActionableDiagnosticMessageTests.RASK006_…`, `AmbiguousScopedAssetTests`). And RASK202 (a type named
+   like a lifecycle event).
+2. **`LifecycleEventGenerator`** had no generator-level test; it was exercised only at run time
+   (`Rask.Data.Tests/LifecycleEventTests`). **Done** (`Rask.Batteries.Generators.Tests/LifecycleEventGeneratorTests`:
+   the three events and RASK202).
 3. **`GatedMembersGenerator`** is covered only through `OperationGeneratorTests`.
 
 ### 4. Hosts
