@@ -52,10 +52,10 @@ using Rask.Server.Hibernation;
 using Rask.Server.Http;
 using Rask.Server.JSInterop;
 using Rask.Server.Transport;
+using static Rask.Markup;
 using IQueryCollection = Microsoft.AspNetCore.Http.IQueryCollection;
 using QueryCollection = Rask.Core.Routing.QueryCollection;
 using QueryString = Rask.Core.Routing.QueryString;
-using static Rask.Markup;
 
 namespace Rask.Server;
 
