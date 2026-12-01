@@ -639,6 +639,15 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a component's children indexer hands back the component it was called on** (Rask). The three
+  `Component.this[…]` indexers (a literal list, a sequence, a mixed list) are now C# 15 extension indexers over the
+  receiver (`ComponentChildren`), so `Div["hi"]` is an `HTMLDivElement`, `Ui.EditorDialog[form]` a `UiEditorDialog`,
+  and a step can follow the children: `Div["hi"].Class("panel")`. Call sites do not change; what breaks is a
+  consumer below C# 15 (`<LangVersion>14</LangVersion>` — `net11.0`'s default is 15; CS9327 says so) and code that
+  read `base[children]` in a component (cast instead: `((Component)this)[children]`). `UiEditorDialog`'s own
+  indexer is gone (the extension also scopes a keyed dialog's children, which it did not), the generated seed of a
+  joined container (`Ui.Field[…]`) hands back the container, and the generator test projects compile on the
+  SDK's Roslyn (5.12) while the generators stay on 5.3.
 - **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
   `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
   `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry

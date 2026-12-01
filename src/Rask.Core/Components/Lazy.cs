@@ -29,7 +29,7 @@ public sealed class Lazy : Component
 
     /// <summary>What it stands for: built with the page, mounted only once the placeholder is in view.</summary>
     /// <param name="children">The wrapped components.</param>
-    public new Lazy this[params Component?[] children]
+    public Lazy this[params Component?[] children]
     {
         get
         {

@@ -87,16 +87,6 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
     /// </summary>
     public string? Heading { get; set; }
 
-    /// <summary>What the dialog holds — the form — handing the dialog back, so a <c>.Delete(…)</c> can follow it.</summary>
-    /// <param name="children">The dialog's content.</param>
-    public new UiEditorDialog this[params Component?[] children]
-    {
-        get
-        {
-            Children = children;
-            return this;
-        }
-    }
 
     /// <summary>Classes for the dialog, added to its own.</summary>
     public string? Class { get; set; }

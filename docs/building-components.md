@@ -278,9 +278,13 @@ exactly as a literal child does.
 
 This last overload takes `object?`, so it is the one place in the chain where a mistake is not a
 compile error: an element that is neither a component, nor a chain, nor a value with a text
-representation throws while rendering, naming the type. A generic indexer cannot express the typed
-version — C# forbids generic indexers, and a C# 14 extension block cannot declare one either
-(`CS9282`).
+representation throws while rendering, naming the type. A mixed list has no single element type to
+check, so there is no typed version of it to write.
+
+Every children indexer hands back the component it was called on — they are C# 15 extension indexers
+over the receiver (`ComponentChildren`), not members of `Component` — so a step can follow the children:
+`Ui.EditorDialog[form].Delete(…)`. A component whose children mean more (`Cached`, `Lazy`) declares its
+own instance indexer, and an instance indexer always wins over an extension one.
 
 Keys still matter. [RASK022](diagnostics.md#rask022) reads a chain that ends at a step, so a list item
 without `.Key(…)` is reported in every one of the shapes above — as a build error when the item is a

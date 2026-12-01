@@ -580,9 +580,14 @@ Rask.Core.Component.Key.get -> object?
 Rask.Core.Component.Key.set -> void
 Rask.Core.Component.StateHasChanged() -> void
 Rask.Core.Component.ToHtml() -> string!
-Rask.Core.Component.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! children].get -> Rask.Core.Component!
-Rask.Core.Component.this[params Rask.Core.Component?[]! children].get -> Rask.Core.Component!
-Rask.Core.Component.this[params object?[]! children].get -> Rask.Core.Component!
+Rask.Core.ComponentChildren
+Rask.Core.ComponentChildren.extension<T>(T!)
+Rask.Core.ComponentChildren.extension<T>(T!).this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! children].get -> T!
+Rask.Core.ComponentChildren.extension<T>(T!).this[params Rask.Core.Component?[]! children].get -> T!
+Rask.Core.ComponentChildren.extension<T>(T!).this[params object?[]! children].get -> T!
+static Rask.Core.ComponentChildren.get_Item<T>(T! component, System.Collections.Generic.IEnumerable<Rask.Core.Component?>! children) -> T!
+static Rask.Core.ComponentChildren.get_Item<T>(T! component, params Rask.Core.Component?[]! children) -> T!
+static Rask.Core.ComponentChildren.get_Item<T>(T! component, params object?[]! children) -> T!
 Rask.Core.Components.Authorize
 Rask.Core.Components.Authorize.Authorize() -> void
 Rask.Core.Components.Authorize.Authorized.get -> Rask.Core.Fn<System.Security.Claims.ClaimsPrincipal!, Rask.Core.Component!>?

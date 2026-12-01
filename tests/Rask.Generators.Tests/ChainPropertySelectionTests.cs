@@ -94,7 +94,7 @@ public class ChainPropertySelectionTests
 
     [Fact]
     public void Children_is_the_indexer_not_a_step() =>
-        // Children arrive through `Component this[params Component[]]`. A step of the same name would be a
+        // Children arrive through the `T this[params Component[]]` extension indexer. A step of the same name would be a
         // second way to say it, and the two would disagree.
         Assert.False(HasSetter(
             Setters("    public IEnumerable<Component>? Children { get; set; }"), "Children"));

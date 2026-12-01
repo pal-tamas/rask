@@ -107,8 +107,10 @@ public sealed partial class ComponentFactoryGenerator
         {
             sb.Append(pad).AppendLine();
             sb.Append(pad).Append("/// <summary>The ").Append(container.TypeName).AppendLine(" with these children.</summary>");
-            sb.Append(pad).Append("public global::Rask.Core.Component this[").Append(children)
-                .AppendLine(" children] => Container()[children];");
+            // The extension indexer's implementation method, called by name: the generated file reaches it
+            // whatever the host's usings are, and it hands back the container rather than a bare Component.
+            sb.Append(pad).Append("public ").Append(self).Append(" this[").Append(children)
+                .AppendLine(" children] => global::Rask.Core.ComponentChildren.get_Item(Container(), children);");
         }
 
         foreach (var p in ForwardedProps(container))

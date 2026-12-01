@@ -191,6 +191,22 @@ The only departures are the DOM's own JavaScript workarounds — `For` for `html
 `className` — and Rask's security and in-process policies (a form offers no `action`), each named in
 `src/Rask.Dom.Tasks/DomEmitter.cs` beside its reason.
 
+### 15. An extension indexer or property where it reads as the domain
+
+A read that names a thing is a property, not a call; a lookup is an indexer, not a `Find`. When the type that
+should carry it is not ours to change, or the member must keep the receiver's own type, it is a C# 14 extension
+member (property, static member, operator) or a C# 15 extension indexer:
+
+```csharp
+Div["hi"].Class("panel")      // ComponentChildren: the children indexer hands back the HTMLDivElement it was given
+```
+
+not a `Component this[…]` re-declared with `new` on every component to keep its type. Three limits keep it
+honest. An INSTANCE member always wins, so an extension indexer helps only with a parameter shape the type
+lacks — a typed key, a fallback, a nullable lookup — never one beside an indexer of the same shape. A
+call with a side effect, a cost or an argument stays a method (`Add…`, `Map…`, a chain step). And a LINQ marker
+EF Core translates (`.Loosely()`) stays a method, because an expression tree is read by its call.
+
 ## The vocabulary
 
 What the rules above settled, so a new package has one place to look rather than a precedent to guess at.

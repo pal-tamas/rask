@@ -113,7 +113,7 @@ public sealed class MissingKeyAnalyzer : DiagnosticAnalyzer
     }
 
     // The row's own type when the construction did not name it (a seed-opened chain): the chain's type, read
-    // beneath any children indexer, which hands back `Component` rather than the row.
+    // beneath any children indexer (a component's own may hand back `Component` rather than the row).
     private static ITypeSymbol? RowType(ExpressionSyntax node, SemanticModel model, INamedTypeSymbol component,
         CancellationToken cancellationToken)
     {

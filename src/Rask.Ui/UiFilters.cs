@@ -93,11 +93,11 @@ public sealed partial class UiFilters : Component
     /// <summary>The controls it holds, in the order its panel stacks them.</summary>
     /// <param name="children">The controls, each bound to a member the address fills.</param>
     [OverloadResolutionPriority(1)]
-    public new UiFilters this[params Component?[] children]
+    public UiFilters this[params Component?[] children]
     {
         get
         {
-            _ = base[children];
+            _ = ((Component)this)[children];
             return Waiting();
         }
     }
@@ -105,22 +105,22 @@ public sealed partial class UiFilters : Component
     /// <summary>The controls it holds, in the order its panel stacks them.</summary>
     /// <param name="children">The controls, each bound to a member the address fills.</param>
     [OverloadResolutionPriority(1)]
-    public new UiFilters this[IEnumerable<Component?> children]
+    public UiFilters this[IEnumerable<Component?> children]
     {
         get
         {
-            _ = base[children];
+            _ = ((Component)this)[children];
             return Waiting();
         }
     }
 
     /// <summary>The controls it holds, a projection among them, in the order its panel stacks them.</summary>
     /// <param name="children">The controls, each bound to a member the address fills.</param>
-    public new UiFilters this[params object?[] children]
+    public UiFilters this[params object?[] children]
     {
         get
         {
-            _ = base[children];
+            _ = ((Component)this)[children];
             return Waiting();
         }
     }

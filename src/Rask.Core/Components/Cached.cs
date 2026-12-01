@@ -108,7 +108,7 @@ public sealed class Cached : Component
 
     /// <summary>What it wraps: drawn and stored on a miss, never mounted on a hit.</summary>
     /// <param name="children">The wrapped components.</param>
-    public new Cached this[params Component?[] children]
+    public Cached this[params Component?[] children]
     {
         get
         {

@@ -160,4 +160,32 @@ public partial class BuilderChildrenShapesTests
 
         Assert.Contains("System.IO.MemoryStream", error.Message, StringComparison.Ordinal);
     }
+
+    // ---- The indexer hands back what it was called on ----------------------------------------
+    // The children indexers are extension indexers over the receiver, so the chain keeps its type
+    // through them: the static types below are the proof, the markup only that nothing else moved.
+
+    [Fact]
+    public void Every_children_shape_hands_back_the_component_it_was_called_on()
+    {
+        IEnumerable<Component?> sequence = [Span["b"]];
+
+        HTMLDivElement literal = Div["a"];
+        HTMLDivElement listed = Div[sequence];
+        HTMLDivElement mixed = Div["a", new[] { "b" }.Select(s => Span[s])];
+
+        Assert.Equal("<div>a</div>", literal.ToHtml());
+        Assert.Equal("<div><span>b</span></div>", listed.ToHtml());
+        Assert.Equal("<div>a<span>b</span></div>", mixed.ToHtml());
+    }
+
+    [Fact]
+    public void A_step_can_follow_the_children()
+    {
+        var title = "panel";
+
+        var div = Div["hi"].Class(title);
+
+        Assert.Equal("<div class=\"panel\">hi</div>", div.ToHtml());
+    }
 }

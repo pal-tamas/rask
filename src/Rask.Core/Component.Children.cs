@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Runtime.CompilerServices;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 
@@ -7,105 +6,56 @@ namespace Rask.Core;
 
 public abstract partial class Component
 {
-    // Primary children indexer. `Div()[Span(...), "hi"]` is the call shape: literal lists of
-    // components/strings (each implicitly a Component via the converters above). Overload
-    // resolution prefers this `params Component[]` form over the IEnumerable<…> variant below —
-    // the compiler emits a single `new Component[N]{ … }` and we assign it directly, no copy.
-    // [OverloadResolutionPriority] is load-bearing, not tuning. `string` implements IEnumerable, so
-    // without it the `params object?[]` overload below — applicable in NORMAL form, which beats this
-    // one's EXPANDED form — would capture `Div["hi"]` and render one child per character. The priority
-    // keeps every call site that the typed overloads can serve on the typed path, so the loose overload
-    // is reached only when nothing else binds.
-    [OverloadResolutionPriority(1)]
-    public Component this[params Component?[] children]
-    {
-        get => WithChildren(children);
-    }
+    // The children indexers themselves are extension indexers (ComponentChildren), so each hands back the type
+    // it was called on: `Cached`, `HTMLDivElement`, a generated component — never a bare `Component`. These are
+    // what they run, one per overload.
 
-    // Single-arg enumerable form: a `List<Component>`, a `.Select(...)` LINQ projection, or any
-    // pre-built `IEnumerable<Component>`. The compiler picks this over the `params Component[]`
-    // overload only when the arg is a single sequence that isn't already a `Component[]`.
-    [OverloadResolutionPriority(1)]
-    public Component this[IEnumerable<Component?> children]
+    // A literal list: the compiler emits a single `new Component[N]{ … }` and it is assigned directly, no copy.
+    internal void Give(Component?[] children) => WithChildren(children);
+
+    // Materialise a *lazy* sequence (a `yield`/LINQ pipeline that hasn't been evaluated) right here, during
+    // Render. A component may be built by a factory, and those factories must run NOW — inside the owning
+    // component's render walk, where child-reuse bookkeeping (GetOrCreateChild's position map + PreviousChildren
+    // swap) is live — not later during serialization when that state is gone. Deferring would recreate any
+    // embedded component every render and silently drop its state (e.g. a demo mounted from a yield-built list).
+    // Already-materialised collections (Component?[]/List<Component?>/…) ran their factories when the caller
+    // built them, so they pass through without a copy.
+    internal void Give(IEnumerable<Component?> children) =>
+        WithChildren(children is IReadOnlyCollection<Component?> ? children : children.ToArray());
+
+    // Children a typed list cannot express — a projection of chains, or literals and a projection mixed in one
+    // list — flattened. Materialised to Component?[] rather than kept lazy, for the same reason the enumerable
+    // overload materialises: embedded factories must run inside the owning component's render walk. The array
+    // shape also keeps ChildrenArray's serializer fast-path below.
+    internal void GiveFlattened(object?[] children)
     {
-        get
+        var flat = new ChildBuffer(children.Length);
+        try
         {
-            // Materialise a *lazy* sequence (a `yield`/LINQ pipeline that hasn't been evaluated)
-            // right here, during Render. A component may be built by a factory, and those factories
-            // must run NOW — inside the owning component's render walk, where child-reuse bookkeeping
-            // (GetOrCreateChild's position map + PreviousChildren swap) is live — not later during
-            // serialization when that state is gone. Deferring would recreate any embedded component
-            // every render and silently drop its state (e.g. a demo mounted from a yield-built list).
-            // Already-materialised collections (Component?[]/List<Component?>/…) ran their factories
-            // when the caller built them, so they pass through without a copy.
-            return WithChildren(children is IReadOnlyCollection<Component?> ? children : children.ToArray());
-        }
-    }
-
-    /// <summary>
-    ///     Children that a typed list cannot express: a projection of chains, or literals and a
-    ///     projection mixed in one list.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         A chain that ends at a STEP has the type <c>Build&lt;T&gt;</c>, not <c>Component</c> — the
-    ///         implicit conversion is what makes it a component at the call site, and a user-defined
-    ///         conversion never lifts through <c>IEnumerable&lt;&gt;</c>. So
-    ///         <c>rows.Select(r =&gt; Badge.Label(r))</c> yields <c>IEnumerable&lt;Build&lt;Badge&gt;&gt;</c>,
-    ///         which the typed overloads cannot accept. The fix belongs here rather than at every call
-    ///         site, where it would otherwise be a cast or a named method per list.
-    ///     </para>
-    ///     <para>
-    ///         The parameter is <c>object?</c> rather than a sequence because that also makes the mixed
-    ///         list expressible — a spread element (<c>..</c>) is only grammar inside a collection
-    ///         expression, never in an argument list, so flattening is what lets a projection sit beside
-    ///         literal children:
-    ///         <c>Div["Showing ", rows.Select(r =&gt; Row.For(r)), " of ", total]</c>.
-    ///     </para>
-    ///     <para>
-    ///         An INDEXER cannot be generic in C#, and a C# 14 extension block cannot declare one
-    ///         (CS9282), so a type-safe <c>this[IEnumerable&lt;Build&lt;T&gt;&gt;]</c> is not expressible
-    ///         in the language. What this overload gives up is the compile error on an element that
-    ///         cannot be a child; it throws while rendering instead, naming the type.
-    ///     </para>
-    /// </remarks>
-    public Component this[params object?[] children]
-    {
-        get
-        {
-            // Materialised to Component?[] rather than kept lazy, for the same reason the enumerable
-            // overload materialises: embedded factories must run inside the owning component's render
-            // walk. The array shape also keeps ChildrenArray's serializer fast-path below.
-            var flat = new ChildBuffer(children.Length);
-            try
+            foreach (var child in children)
             {
-                foreach (var child in children)
-                {
-                    AddChild(ref flat, child);
-                }
-
-                Children = flat.ToArray();
-            }
-            finally
-            {
-                flat.Dispose();
+                AddChild(ref flat, child);
             }
 
-            return WithChildren(Children);
+            Children = flat.ToArray();
         }
+        finally
+        {
+            flat.Dispose();
+        }
+
+        WithChildren(Children);
     }
 
     // A keyed node given its children after its key is complete: the unkeyed components it holds are its own from
     // here on, told apart by their order among its children rather than among everything its owner writes (#1309).
-    private Component WithChildren(IEnumerable<Component?> children)
+    private void WithChildren(IEnumerable<Component?> children)
     {
         Children = children;
         if (Key is { } key)
         {
             BuilderRuntime.ScopeRow(this, key);
         }
-
-        return this;
     }
 
     // Mirrors the implicit operators above — anything spellable as a child directly is spellable

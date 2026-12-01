@@ -560,7 +560,7 @@ public sealed partial class ComponentFactoryGenerator
         && (prop.SetMethod is { DeclaredAccessibility: Accessibility.Public } || IsInternalStep(prop, compilation))
         && !HasSkipFactoryAttribute(prop)
         && !IsOverrideOfRaskCoreMember(prop)
-        // Children is exposed via the `Component this[params Component[]]` indexer, not as
+        // Children is exposed via the `T this[params Component[]]` extension indexer, not as
         // a factory parameter. Skip any property that matches the standard Children shape
         // so subclasses can't accidentally bring it back into the factory signature.
         && !(string.Equals(prop.Name, "Children", StringComparison.Ordinal) && IsChildCollectionType(

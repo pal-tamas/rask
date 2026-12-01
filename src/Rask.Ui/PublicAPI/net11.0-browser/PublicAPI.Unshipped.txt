@@ -9350,9 +9350,9 @@ Rask.RaskSeed_UiField.Inline.get -> Rask.UiField!
 Rask.RaskSeed_UiField.Key(object? key) -> Rask.RaskSeed_UiField
 Rask.RaskSeed_UiField.RaskSeed_UiField() -> void
 Rask.RaskSeed_UiField.Variant(Rask.Ui.FieldVariant? value) -> Rask.UiField!
-Rask.RaskSeed_UiField.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! children].get -> Rask.Core.Component!
-Rask.RaskSeed_UiField.this[params Rask.Core.Component?[]! children].get -> Rask.Core.Component!
-Rask.RaskSeed_UiField.this[params object?[]! children].get -> Rask.Core.Component!
+Rask.RaskSeed_UiField.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! children].get -> Rask.UiField!
+Rask.RaskSeed_UiField.this[params Rask.Core.Component?[]! children].get -> Rask.UiField!
+Rask.RaskSeed_UiField.this[params object?[]! children].get -> Rask.UiField!
 Rask.UiBoundField<T>
 Rask.UiBoundField<T>.UiBoundField() -> void
 static Rask.RaskSeed_UiField.implicit operator Rask.UiField!(Rask.RaskSeed_UiField seed) -> Rask.UiField!
@@ -9408,7 +9408,6 @@ static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, Sy
 Rask.UiTableCell.For<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member) -> Rask.UiTableCell!
 Rask.UiTableColumn.For<TRow>(System.Linq.Expressions.Expression<System.Func<TRow, object?>!>! member) -> Rask.UiTableColumn!
 Rask.UiEditorDialog.Deleting(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!>! check, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! delete, System.Func<bool>! may) -> void
-Rask.UiEditorDialog.this[params Rask.Core.Component?[]! children].get -> Rask.UiEditorDialog!
 Rask.RaskSeed_UiFilePicker
 Rask.RaskSeed_UiFilePicker.Bind(System.Linq.Expressions.Expression<System.Func<Rask.Values.Upload?>!>! Bind) -> Rask.UiFilePicker!
 Rask.RaskSeed_UiFilePicker.RaskSeed_UiFilePicker() -> void
