@@ -43,7 +43,7 @@ public sealed partial class OperationGenerator
     /// </summary>
     private sealed class DeclaredRoles(Dictionary<string, NamedRoles> named, string? writes)
     {
-        public Dictionary<string, NamedRoles> Named { get; } = named;
+        public Dictionary<string, NamedRoles> Said { get; } = named;
 
         /// <summary>
         ///     What <c>b.Operation(name, …)</c> says, its roles the ones every write asks where it names none; false when it
@@ -51,7 +51,7 @@ public sealed partial class OperationGenerator
         /// </summary>
         public bool TryGetValue(string name, out NamedRoles? roles)
         {
-            if (Named.TryGetValue(name, out var said))
+            if (Said.TryGetValue(name, out var said))
             {
                 roles = said is { Constant: true, Roles: null } && writes is not null ? said with { Roles = writes } : said;
                 return true;
@@ -146,7 +146,7 @@ public sealed partial class OperationGenerator
     private static IEnumerable<OperationProblem> UnaskedRoles(
         INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations, List<OperationProblem> problems)
     {
-        foreach (var said in roles.Named)
+        foreach (var said in roles.Said)
         {
             var name = said.Key;
             // Roles that are no constant leave the write with no entry, and RASK172 says so.
