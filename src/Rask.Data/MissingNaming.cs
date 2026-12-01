@@ -34,14 +34,17 @@ internal static class MissingNaming
         Relationships.IsEmpty ? null : Said(Relationships.GetValueOrDefault(KeyOf(key)), values);
 
     /// <summary>The referenced entity's sentence about <paramref name="values" />, or null.</summary>
-    internal static string? OfEntity(IReadOnlyForeignKey key, IReadOnlyList<object?> values)
+    internal static string? OfEntity(IReadOnlyForeignKey key, IReadOnlyList<object?> values) => OfEntity(key.PrincipalEntityType, values);
+
+    /// <summary>The sentence <paramref name="referenced" /> says about <paramref name="values" /> of its own key, or null.</summary>
+    internal static string? OfEntity(IReadOnlyEntityType referenced, IReadOnlyList<object?> values)
     {
         if (Entities.IsEmpty)
         {
             return null;
         }
 
-        for (var principal = key.PrincipalEntityType; principal is not null; principal = principal.BaseType)
+        for (var principal = referenced; principal is not null; principal = principal.BaseType)
         {
             if (Entities.TryGetValue(principal.ClrType, out var namer))
             {

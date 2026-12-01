@@ -764,14 +764,15 @@ public void Change(int? companyId, …) => CompanyId = companyId;
 ```
 
 - **The sentence** is the relationship's `WhenMissing("…")`, else the referenced entity's — `b.WhenMissing("No such
-  company.")` in `Company`'s `Configure` answers for every reference to a company — else the strings catalog's
-  `ValidationNotFound` ("Something chosen here does not exist.", Hungarian in the kit). A row of another tenant's
-  and no row at all are told the same, so the answer never says that somebody else has it.
+  company.")` in `Company`'s `Configure` answers for every reference to a company — else "No such company.", named after
+  the referenced aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)). A row of another
+  tenant's and no row at all are told the same — here and by the foreign key of a reference to a table no tenant
+  partitions — so the answer never says that somebody else has it.
 - **A function names the id**: `b.Reference(t => t.Company).WhenMissing(id => $"No such company: {id}.")`, or
   `b.WhenMissing(id => …)` on the referenced entity. `id` is the referenced aggregate's own key type (`CompanyId`),
   typed by the overload its read face generates. Nothing is read for it — the id is the one the person chose — so it
   is told alike for a row that is not there and another tenant's. A function answers before a string at the same
-  level: the relationship's function, its string, the entity's function, its string, the catalog.
+  level: the relationship's function, its string, the entity's function, its string, "No such company.".
 - **Only what the save sets is asked**: every reference of an added row, a changed row's only when its value
   changed, never a NULL. A row added in the same save — the company and the vehicle saved together — is the
   tenant's by construction and asks nothing. A row written inside `Tenant.Across()` keeps a reference across

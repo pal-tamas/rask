@@ -166,11 +166,11 @@ internal static class ReferenceProbe
         return "SELECT " + Columns(sql, key.PrincipalKey.Properties, store, delete.Qualifier) + " " + delete.From;
     }
 
-    private static string Table(ISqlGenerationHelper sql, IEntityType type) =>
+    internal static string Table(ISqlGenerationHelper sql, IEntityType type) =>
         sql.DelimitIdentifier(type.GetTableName()!, type.GetSchema());
 
     // "a" or ("a", "b") — a row value, which SQLite compares with IN since 3.15.
-    private static string Columns(ISqlGenerationHelper sql, IReadOnlyList<IProperty> properties, StoreObjectIdentifier store, string? qualifier)
+    internal static string Columns(ISqlGenerationHelper sql, IReadOnlyList<IProperty> properties, StoreObjectIdentifier store, string? qualifier)
     {
         var columns = properties
             .Select(property => (qualifier is null ? "" : qualifier + ".") + sql.DelimitIdentifier(property.GetColumnName(store)!))
@@ -179,6 +179,6 @@ internal static class ReferenceProbe
         return columns is [var one] ? one : "(" + string.Join(", ", columns) + ")";
     }
 
-    private static StoreObjectIdentifier? StoreOf(IEntityType type) =>
+    internal static StoreObjectIdentifier? StoreOf(IEntityType type) =>
         StoreObjectIdentifier.Create(type, StoreObjectType.Table);
 }

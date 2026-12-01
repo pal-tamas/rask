@@ -319,14 +319,15 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_row_inserted_with_a_key_that_points_nowhere_keeps_the_providers_own_error()
+    public async Task A_row_inserted_with_a_key_that_points_nowhere_is_told_under_the_key_not_as_a_refused_delete()
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(
             () => Docket.For(404).Save(cancellationToken: Cancellation));
 
-        Assert.Contains("FOREIGN KEY", refused.InnerException!.Message, StringComparison.Ordinal);
+        Assert.Equal(["TrailerId"], refused.Errors.Keys);
+        Assert.Contains("FOREIGN KEY", refused.InnerException!.InnerException!.Message, StringComparison.Ordinal);
     }
 
     [Fact]

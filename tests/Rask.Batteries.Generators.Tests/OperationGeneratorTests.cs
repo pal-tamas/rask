@@ -465,8 +465,8 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Tag> Open(int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag>(\"Open\", \"Admin\", null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag>(\"Later\", null, null, () => TagOperations.__Later1(null, level), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Open\", \"Admin\", null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Later\", null, null, () => TagOperations.__Later1(null, level), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"Open\")]", generated, StringComparison.Ordinal);
         Assert.Contains("private static extern global::Shop.Tag __Open0(global::Shop.Tag? __type, int level);", generated, StringComparison.Ordinal);
     }
@@ -485,8 +485,33 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("DryRunBump(global::System.Guid id, int version, int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Try<global::Shop.Tag>(id!, version, __aggregate => { __aggregate.Bump(level); return", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.TryBuild<global::Shop.Tag>(() => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.TryBuild<global::Shop.Tag>(() => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("EditorBrowsableState.Never", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_typed_ids_an_operation_is_handed_are_asked_by_its_entry_and_its_dry_run()
+    {
+        var run = Run(Tagged("""
+            public int Level { get; private set; }
+            public void Use(PumpId pump, PumpId? spare, System.Collections.Generic.IReadOnlyList<PumpId> pumps, System.Collections.Generic.IReadOnlyList<Reading> readings, int count) => Level = count;
+            public void Bump(int level) => Level = level;
+            private static Tag Open(PumpId? pump) => new() { Id = Guid.CreateVersion7() };
+            }
+            public readonly partial record struct PumpId(Guid Value);
+            public sealed record Reading(PumpId Pump, decimal Litres, string Note);
+            public sealed class Unused {
+            """));
+
+        var generated = run.GeneratedSource("Shop.Tag.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        const string Given = "new global::Rask.Data.GivenIds().One(\"Pump\", pump).One(\"Spare\", spare).Many(\"Pumps\", pumps)"
+                             + ".Rows(\"Readings\", readings, static (ids, row, at) => ids.One(at + \"Pump\", row.Pump))";
+        Assert.Contains("readings, count); return global::System.Threading.Tasks.Task.CompletedTask; }, " + Given + ", cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Try<global::Shop.Tag>(id!, version, __aggregate => { __aggregate.Use(", generated, StringComparison.Ordinal);
+        Assert.Contains("TagOperations.__Open0(null, pump)), new global::Rask.Data.GivenIds().One(\"Pump\", pump), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("__aggregate => { __aggregate.Bump(level); return global::System.Threading.Tasks.Task.CompletedTask; }, cancellationToken);", generated, StringComparison.Ordinal);
     }
 
     [Theory]

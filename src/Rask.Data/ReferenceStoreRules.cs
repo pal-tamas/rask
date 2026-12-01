@@ -31,7 +31,7 @@ internal sealed class ReferenceStoreRules<[DynamicallyAccessedMembers(DataTrimmi
         List<FieldFailure>? failures = null;
         var answers = GeneratedStoreRules.Answers.GetOrCreateValue(model);
 
-        foreach (var key in ReferencedTenantCheck.KeysOf(entityType))
+        foreach (var key in ReferencedTenantCheck.ReferencesOf(entityType))
         {
             if (key.Properties is not [var property] ||
                 (field is not null && !string.Equals(BelongsToRelationships.FieldOf(property), field, StringComparison.Ordinal)) ||

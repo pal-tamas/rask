@@ -336,6 +336,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationColor),
         // A form's list of ids or of rows: the generated model and Rask.Data's refused id.
         nameof(RaskString.ValidationNotFound), nameof(RaskString.ValidationDuplicateRow),
+        // A reference, or an id an operation is handed, that names no row: Rask.Data's "No such vehicle.".
+        nameof(RaskString.ValidationNoSuch),
         // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
         nameof(RaskString.ValidationChangedSince), nameof(RaskString.ValidationDeletedSince),
         // A unique rule or a refused delete that names a row, when none is the reader's to name: Rask.Data's neutral sentences.

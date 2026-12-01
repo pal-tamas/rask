@@ -1663,6 +1663,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
 | What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
+| That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
 `Refuse.When(…)` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()` and
@@ -1723,6 +1724,12 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
+- **The ids it is handed are asked first.** A parameter that is another aggregate's [typed id](#strongly-typed-ids) —
+  `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the `TankId` of each row of a list — is asked before the step
+  runs: one query per aggregate they name, through its tenant's and soft delete's filters, and a failure under the
+  parameter for each that is not there (`Products[2]`, `Parts[1].Tank`), in the sentence a
+  [missing reference](data.md#what-a-missing-reference-says) says. A null is not asked, nor a child's own id. The save
+  does not ask again for an id found here, so an id the step writes into a reference costs that one query.
 - **A stale version says why, when it can.** Refused because the version moved on, the entry runs the same step as a
   dry run on the aggregate as it now stands, saving nothing: when the step refuses there — its `Refuse.When(…)`,
   `Rules()` or `DeletionRules()`, a store rule — that refusal is the answer ("This period is already closed."), a

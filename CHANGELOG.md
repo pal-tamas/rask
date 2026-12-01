@@ -8,6 +8,24 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A reference to a row that is not there is told by default, under its member: "No such vehicle."** Every reference —
+  a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
+  save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
+  `Axles[1].DepotId`), every one that misses at once, with **no query before the save** (SQLite, which names no
+  constraint, is asked which keys missed once, after the refusal). The sentence is named after the referenced aggregate —
+  its `[DisplayName("Jármű")]`, else the reference's `[Display(Name = …)]`, else its type name in words — through the
+  strings catalog's new `ValidationNoSuch` ("No such {0}.", "Nincs ilyen {0}." in the kit's Hungarian), and it replaces
+  `ValidationNotFound` as the default of a tenant's reference check, so another tenant's row and no row read the same.
+  `b.Reference(x => x.Vehicle).WhenMissing("…")` and the entity's `b.WhenMissing("…")` still override it. A dry run — a
+  form over an aggregate or an operation — asks every reference it sets, not only a tenant's, one query per table
+  ([what a missing reference says](docs/data.md#what-a-missing-reference-says)).
+- **An operation entry asks the typed ids it is handed before the step runs.** `VehicleId vehicle`,
+  `IReadOnlyList<ProductId> products` and the ids in each row of a list (`Parts[1].Tank`) are looked up in the tenant in
+  flight with ONE query per aggregate they name, and each that is not there is a failure under its parameter
+  (`Products[2]`) — an id list applied through an event, which no foreign key guards, included. A null is not asked, a
+  child's own id is not asked, and the save does not ask again for an id found there. The generated
+  `DryRun…` entries say the same. `GeneratedOperations.Run`/`Build`/`Try`/`TryBuild` (generated code's) take the ids as
+  a `GivenIds` before the token.
 - **A store rule's sentence can name the row it is about** (Rask.Data). `b.HasIndex(d => new { d.TenantId, d.Card })
   .IsUnique(taken => $"The card is already {taken.Name}'s.")` names the conflicting row (`taken` is its read face,
   `DriverRead`); `b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).")`

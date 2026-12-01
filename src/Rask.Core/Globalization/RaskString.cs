@@ -1052,4 +1052,10 @@ public enum RaskString
     ///     is the reader's to name, and the relationship and the entity say no sentence of their own (Rask.Data).
     /// </summary>
     ValidationInUse,
+
+    /// <summary>
+    ///     What a reference says when the row it names is not there — "No such vehicle." — its <c>{0}</c> the referenced
+    ///     aggregate's name (Rask.Data).
+    /// </summary>
+    ValidationNoSuch,
 }

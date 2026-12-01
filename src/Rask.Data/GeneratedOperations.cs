@@ -50,7 +50,7 @@ public static class GeneratedOperations
         Func<TAggregate, Task> apply,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate =>
-        Run(operation, roles, manyAggregates: null, forUpdate: null, key, version, apply, cancellationToken);
+        Run(operation, roles, manyAggregates: null, forUpdate: null, key, version, apply, given: null, cancellationToken);
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write, as
@@ -74,11 +74,15 @@ public static class GeneratedOperations
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="apply">Calls the method on the loaded aggregate.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <param name="given">
+    ///     The ids of other aggregates the operation is handed, asked before the method runs; <see langword="null" /> for none.
+    /// </param>
     /// <returns>A task that completes once the operation has committed.</returns>
     /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
     /// <exception cref="KeyNotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     /// <exception cref="RaskValidationException">
-    ///     It was saved by someone else since <paramref name="version" />, or a rule refused the change.
+    ///     It was saved by someone else since <paramref name="version" />, a rule refused the change, or an id it was
+    ///     handed names no row.
     /// </exception>
     public static Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
@@ -88,6 +92,7 @@ public static class GeneratedOperations
         object key,
         int? version,
         Func<TAggregate, Task> apply,
+        GivenIds? given,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
@@ -106,6 +111,7 @@ public static class GeneratedOperations
                 await forUpdate(key, cancellationToken).ConfigureAwait(false);
             }
 
+            await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -124,17 +130,21 @@ public static class GeneratedOperations
     /// <param name="manyAggregates">Why the factory writes more than one aggregate, or <see langword="null" />.</param>
     /// <param name="build">Calls the factory.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <param name="given">
+    ///     The ids of other aggregates the factory is handed, asked before it runs; <see langword="null" /> for none.
+    /// </param>
     /// <returns>
     ///     The saved aggregate, once committed: its id and version set and its state remembered, so a step of its own
     ///     and <c>Save()</c> write only what changed, at that version.
     /// </returns>
     /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
-    /// <exception cref="RaskValidationException">A rule refused what the factory built.</exception>
+    /// <exception cref="RaskValidationException">A rule refused what the factory built, or an id it was handed names no row.</exception>
     public static async Task<TAggregate> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
         string? roles,
         string? manyAggregates,
         Func<Task<TAggregate>> build,
+        GivenIds? given,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
@@ -146,10 +156,23 @@ public static class GeneratedOperations
 
         return await InTransaction(manyAggregates, async () =>
         {
+            await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await build().ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The ids the operation is handed, asked in its own flow — so its save, later in that flow, does not ask them again.
+    private static Task Asked(GivenIds? given, CancellationToken cancellationToken)
+    {
+        if (given is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        GivenIds.Enter(given);
+        return given.RefuseMissingAsync(cancellationToken);
     }
 
     // The operation's one transaction, stating the reason its Configure gave for a second aggregate.
@@ -282,15 +305,17 @@ public static class GeneratedOperations
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="apply">Calls the method on the copy.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
+    /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
     /// <returns>
-    ///     Every failure the operation would be refused for — a stale version, a <c>Refuse</c>, a rule — each under the
-    ///     field it names; empty when it would go through.
+    ///     Every failure the operation would be refused for — a stale version, a <c>Refuse</c>, a rule, an id it is handed
+    ///     that names no row — each under the field it names; empty when it would go through.
     /// </returns>
     /// <exception cref="KeyNotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     public static Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         int? version,
         Func<TAggregate, Task> apply,
+        GivenIds? given,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
@@ -298,12 +323,28 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        return DryRun.Of(async () =>
+        return Tried(given, () => DryRun.Of(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await apply(aggregate).ConfigureAwait(false);
             return aggregate;
-        }, cancellationToken);
+        }, cancellationToken), cancellationToken);
+    }
+
+    // A dry run that is handed ids asks them first: one that names no row is what the form hears, the step not tried.
+    private static async Task<IReadOnlyList<FieldFailure>> Tried(
+        GivenIds? given, Func<Task<IReadOnlyList<FieldFailure>>> dryRun, CancellationToken cancellationToken)
+    {
+        if (given is not null)
+        {
+            GivenIds.Enter(given);
+            if (await given.MissingAsync(cancellationToken).ConfigureAwait(false) is { Count: > 0 } missing)
+            {
+                return missing;
+            }
+        }
+
+        return await dryRun().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -313,14 +354,17 @@ public static class GeneratedOperations
     /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
     /// <param name="build">Calls the factory.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
+    /// <param name="given">The ids of other aggregates the factory is handed; <see langword="null" /> for none.</param>
     /// <returns>Every failure the save would be refused for, each under the field it names; empty when none.</returns>
     public static Task<IReadOnlyList<FieldFailure>> TryBuild<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         Func<Task<TAggregate>> build,
+        GivenIds? given,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(build);
-        return DryRun.Of(build, Ambient.Or(cancellationToken));
+        cancellationToken = Ambient.Or(cancellationToken);
+        return Tried(given, () => DryRun.Of(build, cancellationToken), cancellationToken);
     }
 
     /// <summary>

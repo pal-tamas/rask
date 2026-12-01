@@ -5,8 +5,8 @@ namespace Rask.Data;
 public static partial class ViolationMessageBuilderExtensions
 {
     /// <summary>
-    ///     Says what a save is refused with when this reference names a row the tenant in flight has no such row of —
-    ///     none at all, or another tenant's.
+    ///     Says what a save is refused with when this reference names a row that is not there — none at all, or another
+    ///     tenant's — in place of the default "No such company.".
     /// </summary>
     /// <param name="relationship">The relationship.</param>
     /// <param name="message">What to tell the person who chose the row, under the reference's field. Shown as written.</param>
@@ -15,9 +15,10 @@ public static partial class ViolationMessageBuilderExtensions
     ///     <code>
     /// builder.HasOne&lt;Company&gt;().WithMany().HasForeignKey(v =&gt; v.CompanyId).WhenMissing("No such company.");
     ///     </code>
-    ///     A save of a <see cref="IBelongsTo{TTenant}" /> row checks every reference it sets to another tenant's table, so a
-    ///     method needs no <c>Refuse.When(…)</c> of its own for it. Without a sentence here the referenced entity's
-    ///     <c>WhenMissing("…")</c> answers, and without that the strings catalog's <c>ValidationNotFound</c>.
+    ///     Every reference is checked by default — by the save's foreign key, and for a <see cref="IBelongsTo{TTenant}" />
+    ///     row's reference to a tenant's table before the save too — so a method needs no <c>Refuse.When(…)</c> of its own
+    ///     for it. Without a sentence here the referenced entity's <c>WhenMissing("…")</c> answers, and without that "No
+    ///     such company.", named after the referenced aggregate (the strings catalog's <c>ValidationNoSuch</c>).
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
     public static ReferenceCollectionBuilder WhenMissing(this ReferenceCollectionBuilder relationship, string message)

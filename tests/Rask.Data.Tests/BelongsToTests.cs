@@ -191,13 +191,15 @@ public sealed class BelongsToTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reference_to_a_row_that_does_not_exist_is_refused_by_the_store()
+    public async Task A_reference_to_a_row_that_does_not_exist_is_refused_by_the_store_under_the_reference()
     {
         await using var database = await StartDatabaseAsync();
-
         var orphan = NewDig(ExcavatorId.Create(), 1m);
 
-        await Assert.ThrowsAnyAsync<DbUpdateException>(() => orphan.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => orphan.Save(cancellationToken: Token));
+
+        Assert.Equal(["No such excavator."], refused.Errors["Excavator"]);
+        Assert.IsType<DbUpdateException>(refused.InnerException);
     }
 
     // The internal factories alone: built, not saved. Their generated entries (which save) take a token, so a test method
