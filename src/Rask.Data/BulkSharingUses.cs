@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -10,7 +11,7 @@ namespace Rask.Data;
 internal static class BulkSharingUses
 {
     /// <summary>Each shared row <paramref name="rows" /> name, with the tenant of the row naming it.</summary>
-    internal static List<TenantUse> Of<TEntity>(DbContext context, IEnumerable<TEntity> rows)
+    internal static List<TenantUse> Of<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(DbContext context, IEnumerable<TEntity> rows)
         where TEntity : class
     {
         if (!ConventionRegistry.AnyShared || !ConventionRegistry.IsPerTenant(typeof(TEntity)) ||

@@ -55,7 +55,7 @@ internal static class TenantSharingReach
 
         while (pending.TryDequeue(out var level))
         {
-            var source = context.Model.FindEntityType(level.Aggregate)!;
+            var source = EntityOf(context.Model, level.Aggregate)!;
             var store = StoreObjectIdentifier.Table(source.GetTableName()!, source.GetSchema());
             var table = first.Delimit(store.Name, store.Schema);
             var key = first.Delimit(source.FindPrimaryKey()!.Properties[0].GetColumnName(store)!);
@@ -81,6 +81,10 @@ internal static class TenantSharingReach
 
     // The references a shared aggregate's own row holds to another shared aggregate.
     private static IEnumerable<IForeignKey> References(IModel model, Type aggregate) =>
-        model.FindEntityType(aggregate)?.GetForeignKeys().Where(static k =>
+        EntityOf(model, aggregate)?.GetForeignKeys().Where(static k =>
             k.Properties.Count == 1 && ConventionRegistry.IsShared(k.PrincipalEntityType.ClrType)) ?? [];
+
+    // The aggregate's own entity type: looked up among the model's, so no type is asked for by reflection.
+    private static IEntityType? EntityOf(IModel model, Type aggregate) =>
+        model.GetEntityTypes().FirstOrDefault(e => !e.HasSharedClrType && e.ClrType == aggregate);
 }

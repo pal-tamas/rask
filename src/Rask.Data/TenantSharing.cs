@@ -43,10 +43,6 @@ internal static class TenantSharing
         ((MethodCallExpression)((Expression<Func<IQueryable<Dictionary<string, object>>, bool>>)(q => q.Any(x => x != null))).Body)
         .Method;
 
-    private static readonly MethodInfo EfProperty =
-        ((MethodCallExpression)((Expression<Func<object, object?>>)(e => EF.Property<object?>(e, ""))).Body)
-        .Method.GetGenericMethodDefinition();
-
     private static readonly MethodInfo MarkerReader =
         Call((Expression<Func<ITenantScoped, int?>>)(scope => Marker(scope)));
 
@@ -197,12 +193,15 @@ internal static class TenantSharing
                 $"'{entityType.ClrType.Name}' is shared by the tenants, which a key of one column is needed for: its " +
                 "sharing table names a row by it.");
 
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "The columns are a tenant's key value (a Guid, an int, a long) and a mapped aggregate's own key type, " +
+                        "which the model maps already.")]
     private static EntityTypeBuilder MapTable(ModelBuilder modelBuilder, Type aggregate, Type key, Type tenant)
     {
         var name = NameOf(aggregate);
         Shared[name] = aggregate;
 
-        var sharing = modelBuilder.SharedTypeEntity(name, typeof(Dictionary<string, object>));
+        var sharing = modelBuilder.SharedTypeEntity<Dictionary<string, object>>(name);
         sharing.IndexerProperty(tenant, Columns.TenantId).IsRequired();
         sharing.IndexerProperty(Nullable.GetUnderlyingType(key) ?? key, KeyOf(aggregate)).IsRequired();
         sharing.HasKey(Columns.TenantId, KeyOf(aggregate));
@@ -227,7 +226,7 @@ internal static class TenantSharing
         }
     }
 
-    // row => unrestricted || Set<Sharing>().Any(s => s.ProductId == row.Id && s.TenantId == current)
+    // Every row when unrestricted, else the rows the sharing table holds for the tenant in flight: an EXISTS on its key.
     private static LambdaExpression BuildFilter(Type clrType, IReadOnlyProperty key, IReadOnlyEntityType sharing, DbContext context)
     {
         var row = Expression.Parameter(clrType, "row");
@@ -238,9 +237,9 @@ internal static class TenantSharing
         var sharedKey = sharing.FindProperty(KeyOf(AggregateOf(sharing)!))!;
         var tenantColumn = sharing.FindProperty(Columns.TenantId)!;
 
-        var sameRow = Same(Property(shared, sharedKey), StoredProperty.Of(row, key));
+        var sameRow = Same(StoredProperty.Of(shared, sharedKey), StoredProperty.Of(row, key));
         var current = Expression.Call(ReaderFor(tenantColumn.ClrType), scope, table);
-        var sameTenant = Expression.Equal(Expression.Convert(Property(shared, tenantColumn), current.Type), current);
+        var sameTenant = Expression.Equal(Expression.Convert(StoredProperty.Of(shared, tenantColumn), current.Type), current);
 
         var rows = Expression.Call(Expression.Constant(context), SetMethod, Expression.Constant(sharing.Name));
         var used = Expression.Call(AnyMethod, rows, Expression.Lambda(Expression.AndAlso(sameRow, sameTenant), shared));
@@ -251,11 +250,6 @@ internal static class TenantSharing
 
         return Expression.Lambda(Expression.OrElse(unrestricted, used), row);
     }
-
-    [UnconditionalSuppressMessage("AOT", "IL3050",
-        Justification = "EF.Property<T> closed over a mapped property's own type, which the model already roots.")]
-    private static MethodCallExpression Property(Expression row, IReadOnlyProperty property) =>
-        Expression.Call(EfProperty.MakeGenericMethod(property.ClrType), row, Expression.Constant(property.Name));
 
     // The shared row's key is never null; the row's own may be read as its nullable type.
     private static BinaryExpression Same(Expression shared, Expression row) =>
