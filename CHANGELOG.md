@@ -22,6 +22,9 @@ them until tagged releases begin.
   outside the app (a tachograph's card times) as the instant, never rewritten; **RASK167** (a warning, an error under
   `<RaskStrict>`) flags a moment of the app's own clock written into one
   ([how moments are stored](docs/data.md#how-moments-are-stored-utc-or-the-wall-clock)).
+- **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
+  rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
+  comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
 - **A reference to a row that is not there is told by default, under its member: "No such vehicle."** Every reference —
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
