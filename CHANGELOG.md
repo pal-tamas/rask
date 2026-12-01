@@ -8,6 +8,9 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
+  rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
+  comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
 - **A reference to a row that is not there is told by default, under its member: "No such vehicle."** Every reference —
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
@@ -624,6 +627,11 @@ them until tagged releases begin.
   new hidden `GivenIds.Named` the generated entry calls), and a read face's `BelongsTo` key column (`VehicleId`) carries
   the reference's `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` like every other column, so a
   `Ui.TableColumn.For` over it is headed by it ([domain.md — attributes](docs/domain.md#what-a-form-over-an-entry-asks-by-itself)).
+- **CI: every change is proved on a `ci/<topic>` branch before it lands, and nothing is built on the Mac.** A `ci/**`
+  push runs the gates its own commits reach and fails fast like `main` (the gate matrix stops at its first red job too;
+  the daily `full` run still reports every red gate). A landed `ci/**` branch is deleted after the push to `main`, and
+  the weekly `ci-sweep.yml` removes forgotten or 14-day-stale ones and the caches of deleted branches
+  (`scripts/lib/prune_ci_branches.sh`). Workflow artifacts keep 7 days (`docs/development-workflow.md`, "Proving a change").
 - **SQLite: every Guid is one lower-case text.** EF Core wrote a `Guid` as upper-case text and Rask a typed id as
   lower-case, so a plain `Guid` column and a typed id's never matched in a join, a foreign key, a `Contains` or a
   `NOT EXISTS`. Now every `Guid`, `Guid?`, typed id and value object over one — Rask's own tables (jobs, outbox, auth,

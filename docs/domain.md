@@ -1,5 +1,6 @@
 # Domain modelling — aggregates, entities and value objects
 
+> **All on one page:** [an aggregate, all in one](aggregate.md) — one aggregate whole, then the five principles.
 > **In practice:** [Tutorial Ch 2](tutorial/02-first-feature.md) · [forms over an operation](forms.md#a-form-over-an-operation) · [testing the domain](testing.md#testing-the-domain) · [cheat sheet](cheatsheet.md).
 > **The rest of Rask.Data:** [storage — queries, conventions and the database](data.md) · [writing many rows](data-writes.md).
 > **An app written before this?** [Upgrading to the domain way](upgrading-to-domain.md), step by step.
