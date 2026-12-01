@@ -493,6 +493,11 @@ public static class GuideCatalog
             SearchTitle = "Contributor workflow: build, test and release gates",
             Description = "How changes to the framework are built, tested and shipped: warnings-as-errors builds, CI gates on every push, MinVer tags and NuGet releases.",
         },
+        new("testing-gaps", "Testing gaps", "Where the test pyramid is thin, ranked by risk.", "Contributing & internals")
+        {
+            SearchTitle = "Rask test coverage gaps by package and risk",
+            Description = "Where Rask's own tests are thin: coverage per package, what unit, integration and E2E prove, the riskiest untested behaviours and the tests that would close them.",
+        },
         new("repo-administration", "Repo administration", "Governance, CODEOWNERS, releases, automation.", "Contributing & internals")
         {
             SearchTitle = "GitHub branch protection and repository settings",
