@@ -20,11 +20,7 @@ public partial class UiCalendarTests
 {
     private static readonly DateOnly Today = new(2026, 1, 15);
 
-    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
-
     private static DateOnly Jan(int day) => new(2026, 1, day);
-
-    private static string Day(DateOnly day) => "button[aria-label=\"" + day.ToString("D", English) + "\"]";
 
     private static UiCalendar Single(DateOnly value = default) => Ui.Calendar.Value(value).Locale("en-US").On(Today);
 

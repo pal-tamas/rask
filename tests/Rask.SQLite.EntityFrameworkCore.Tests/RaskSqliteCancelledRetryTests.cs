@@ -50,19 +50,6 @@ public sealed class RaskSqliteCancelledRetryTests : IDisposable
             $"expected the thrown exception to BE cancellation, got {Describe(exception)}");
     }
 
-    private static bool IsCancellation(Exception exception)
-    {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is OperationCanceledException)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private static string Describe(Exception exception)
     {
         var parts = new List<string>();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
 using Page = Rask.Testing.Page;
@@ -36,9 +35,6 @@ public partial class UiChosenBindTimingTests
 
         public string Code { get; set; } = "";
     }
-
-    private static string Day(int day) =>
-        "button[aria-label=\"" + new DateOnly(2026, 1, day).ToString("D", CultureInfo.GetCultureInfo("en-US")) + "\"]";
 
     private static IEnumerable<string> NotTheBasement(string room) => room == "Basement" ? ["Not the basement."] : [];
 

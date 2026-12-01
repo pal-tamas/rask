@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
 using Page = Rask.Testing.Page;
@@ -23,9 +22,6 @@ public partial class UiDrawsTests
     private static IEnumerable<Component> Options() => Words.Select(word => Ui.SelectOption.Key(word).Value(word)[word]);
 
     private static string? Draws(Page page, string selector) => page.FindAll(selector)[0].Attribute(Mark);
-
-    private static string Day(int day) =>
-        "button[aria-label=\"" + new DateOnly(2026, 1, day).ToString("D", CultureInfo.GetCultureInfo("en-US")) + "\"]";
 
     // The list itself is the browser's (`data-rask-list`, rask-list.ts): opening it, its cursor, its keys and
     // its search have no handler to name. A pick that waits is the browser's too (rask-list-held.ts): the one

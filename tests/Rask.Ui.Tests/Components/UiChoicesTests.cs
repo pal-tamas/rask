@@ -44,11 +44,6 @@ public partial class UiChoicesTests
     // The placeholder as the trigger says it; a held list draws it again in the faces the browser stamps.
     private static string Placeholder(Page page, string selector) => page.FindAll(selector)[0].TextContent.Trim();
 
-    // The words the button shows once a row is picked; the line under them is in the button too, hidden there.
-    private static string Shown(Page page) => page.FindAll("[data-ui-select-button] [data-rask-list-shows] [data-ui-text]") is [var line]
-        ? page.TextOf("[data-ui-select-button] [data-rask-list-shows]").Replace(line.TextContent.Trim(), string.Empty, StringComparison.Ordinal).Trim()
-        : page.TextOf("[data-ui-select-button] [data-rask-list-shows]");
-
     // A Hungarian app, which a picker's rows are ordered in (TextOrder.App), read in Hungarian.
     private static T InHungarian<T>(Func<T> render)
     {

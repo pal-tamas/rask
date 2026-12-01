@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Rask.Testing;
 
 namespace Rask.UiTests.Components;
@@ -174,7 +173,4 @@ public partial class UiAccordionTests
 
     private static string? Drawing(Ui.IconName name) =>
         Page.Render(() => Ui.Icon.Name(name).Mini).Find("svg").Children[0].Attribute("d");
-
-    [GeneratedRegex("class=\"([^\"]*)\"")]
-    private static partial Regex ClassAttribute();
 }

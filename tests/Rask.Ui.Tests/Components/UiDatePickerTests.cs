@@ -21,8 +21,6 @@ public partial class UiDatePickerTests
 
     private static DateOnly Jan(int day) => new(2026, 1, day);
 
-    private static string Day(int day) => "button[aria-label=\"" + Jan(day).ToString("D", System.Globalization.CultureInfo.GetCultureInfo("en-US")) + "\"]";
-
     // The one field the page hears the choice through, first in the picker.
     private const string Field = "[data-ui-date-picker] > input[type=\"hidden\"]";
 

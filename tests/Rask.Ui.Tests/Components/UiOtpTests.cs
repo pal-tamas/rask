@@ -349,9 +349,6 @@ public partial class UiOtpTests
     private static string Hidden(string html) =>
         Inputs(html).Single(input => input.Contains("type=\"hidden\"", StringComparison.Ordinal));
 
-    private static int Marked(string html, string attribute) =>
-        System.Text.RegularExpressions.Regex.Matches(html, $"\\s{attribute}[\\s=/>]").Count;
-
     [System.Text.RegularExpressions.GeneratedRegex("<input[^>]*>")]
     private static partial System.Text.RegularExpressions.Regex InputTag();
 

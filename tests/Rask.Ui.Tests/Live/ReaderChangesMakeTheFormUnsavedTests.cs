@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
 using Page = Rask.Testing.Page;
@@ -74,9 +73,6 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
     };
 
     public static TheoryData<string> Names => [.. Controls.Keys];
-
-    private static string Day(int day) =>
-        "button[aria-label=\"" + new DateOnly(2026, 1, day).ToString("D", CultureInfo.GetCultureInfo("en-US")) + "\"]";
 
     private static IEnumerable<Component> Options() => Words.Select(word => Ui.SelectOption.Key(word).Value(word)[word]);
 
