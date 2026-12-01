@@ -1258,6 +1258,16 @@ them until tagged releases begin.
   value its lambdas close over, taken as it is built (a captured list by its items). A source asking another question
   is asked again for its first page, with the rows seen so far kept; an equal one — the same query built again every
   render — is not asked again. A source of the app's own opts in by returning a value of its filter.
+- **A migration no longer stops on a key or an index of Rask's own that the database has already** (Rask.Data,
+  Rask.SqlServer, Rask.Postgres, Rask.SQLite.EntityFrameworkCore). A snapshot that had lost the tenant keys
+  (`TenantId → Tenant`) while the database kept them got them back from a later Rask, and `rask db add` wrote a plain
+  `AddForeignKey` for each: SQL Server stopped on error 2714 *"There is already an object named 'FK_…'"* (Eszaf's
+  migration rehearsal, 37 keys). The differ now marks the adds Rask's conventions own on a table already there — the
+  tenant's key, a `BelongsTo`'s key and the index over either's columns — with `.Annotation("Rask:IfMissing", true)` in
+  the migration file, and each provider writes them behind a catalog check: `IF OBJECT_ID(…, N'F') IS NULL` and a `PRINT`
+  on SQL Server, a `DO` block with a `RAISE NOTICE` on PostgreSQL, `CREATE INDEX IF NOT EXISTS` on SQLite. A key or an
+  index the app wrote itself, and anything on a table the migration creates, is added as before, so a mistake of the
+  app's still fails where it is. See [`docs/data.md`](docs/data.md#keys-and-indexes-the-database-has-already).
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change

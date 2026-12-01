@@ -2058,6 +2058,25 @@ A step at a time works too: keep a table's old names with `ToTable`/`HasColumnNa
 pattern for the whole app (`c.TableNames(t => t.AsDeclared).ColumnNames(n => n.AsDeclared).ConstraintNames(_ => null)`)
 and drop it later. Raw SQL, views and reports that name the old tables and columns change with them.
 
+### Keys and indexes the database has already
+
+A migration snapshot can lose an object the database still has — one an older Rask did not write down, or a snapshot
+merged by hand — and the next migration then adds it again. For the keys and indexes Rask's own conventions make, that
+is no error: the tenant's key (`TenantId → Tenant`), a `BelongsTo`'s key, and the index over either's columns, added to
+a table already there, carry `.Annotation("Rask:IfMissing", true)` in the migration file, and each provider adds them
+only when the database has none of that name:
+
+| Provider | What the migration runs | When the object is there |
+|---|---|---|
+| SQL Server | `IF OBJECT_ID(N'[dbo].[FK_…]', N'F') IS NULL BEGIN ALTER TABLE … END` (`sys.indexes` for an index) | `PRINT N'Rask: the foreign key FK_… is on dbo.Driver already, so the migration kept it.'` |
+| PostgreSQL | a `DO` block that looks in `pg_constraint` (`to_regclass` for an index) | `RAISE NOTICE` with the same line |
+| SQLite | `CREATE INDEX IF NOT EXISTS …` (a key is part of its table, which SQLite rebuilds) | nothing |
+
+Only those: a key or an index your own configuration wrote (`HasOne(…).HasForeignKey(…)`, `HasIndex(…)`), and anything
+on a table the migration creates, is added as EF Core writes it — a name the database already has still stops the
+migration there, as it should. The check is by name: an object of the same name but another shape is kept as it is, so
+read the migration's log on its first run against a database that drifted.
+
 ### Taking over an existing schema
 
 An app moving onto Rask has a live database its new migrations did not make. Their first migration — the baseline —
