@@ -162,7 +162,7 @@ public sealed class StaleRefusalTests : IDisposable
             var other = Fiscal.Opened("Smuggled");
             await other.Save(cancellationToken: Token);
             return Fiscal.Opened("Tried");
-        }, Token));
+        }, given: null, Token));
 
         Assert.Contains("went to save", refused.Message, StringComparison.Ordinal);
         Assert.Empty(await database.Context.Set<Fiscal>().ToListAsync(Token));
