@@ -1211,6 +1211,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A store sentence names its row on SQL Server inside `Db.Transaction` too.** Under `XACT_ABORT ON` a refused insert
+  rolls the whole transaction back; the read that names the colliding or referencing row now runs on a connection of
+  its own instead of failing to enlist in the ended transaction and falling back to the neutral sentence.
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
