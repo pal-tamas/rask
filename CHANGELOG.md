@@ -1187,6 +1187,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
+  query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
+  `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
+  committed already shows it, so the announcement now refetches only the queries read before it.
 - **`rask deploy` never removes what served before the new version is healthy, and runs migrations as their own step**
   (Rask.Cli). A deploy whose new image had an exclusive migration stopped AND removed the old colour, started the new one —
   which ran the migration inside its own start, before it listened — and gave it the health check's one minute: the

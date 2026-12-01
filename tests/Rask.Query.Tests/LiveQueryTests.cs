@@ -100,6 +100,25 @@ public sealed class LiveQueryTests
     }
 
     [Fact]
+    public async Task A_live_query_read_since_a_change_committed_does_not_read_it_again()
+    {
+        var (client, dispatcher, clock) = Session();
+        var fetches = 0;
+        var query = client.Query(QueryKey.For<Order>(), Counting(() => fetches++), Keep);
+        await Settled(query);
+        var committed = clock.GetUtcNow() + TimeSpan.FromSeconds(1);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        client.Invalidate<Order>();
+        await WaitFor.True(() => fetches == 2);
+
+        // The writing session's own save: it refetched through IDataChanges, then hears the save announced to all.
+        await dispatcher.Publish(new DataChanged(typeof(Order).FullName!, committed), TestContext.Current.CancellationToken);
+
+        await Task.Delay(150, TestContext.Current.CancellationToken);
+        Assert.Equal(2, fetches);
+    }
+
+    [Fact]
     public async Task A_key_that_names_no_type_is_not_live()
     {
         var (client, dispatcher, clock) = Session();
