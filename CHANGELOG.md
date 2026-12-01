@@ -8,6 +8,12 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A migration's data steps run in one transaction with the row that records them, under the migration lock**
+  (Rask.Data). A step that failed half-way left what it had written, and a crash between a step and its record ran it
+  again on the next start; two instances starting together could both run it. Now the steps' own writes and the
+  `__RaskDataSteps` row commit together (a `Db.Transaction` the steps join), under EF Core's migration lock, so a
+  finished step is never run twice and a failed one leaves nothing behind
+  ([moving data in C#](docs/data-writes.md#moving-data-in-c-with-bdata)).
 - **`rask deploy rollback` refuses to go back past a migration that rewrote the rows.** A deploy that runs an exclusive
   migration labels its container with it (`rask.rewrote`); a rollback reads the label first and stops before anything
   moves, naming the migration and the safe way back (restore the backup taken before that deploy, then roll back).

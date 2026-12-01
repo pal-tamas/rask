@@ -110,10 +110,10 @@ that closed it.
    rows. **Done**: the deploy labels its container `rask.rewrote`, and a rollback refuses past it unless
    `--accept-rewritten-data` (`DeployCommandTests.A_rollback_past_a_deploy_that_rewrote_the_rows_is_refused_before_anything_moves`).
    Still open: a redeploy of the same image after a failed start finds nothing pending and carries no label.
-5. **Data steps run outside a transaction and outside the migration lock.** `DataSteps.RunPendingAsync`
-   records a step after it ran, so a crash re-runs the earlier ones, and two instances can run one
-   twice. Integration: a step that throws half-way; two concurrent `RunPendingAsync`. Needs a decision
-   (steps idempotent by contract, or one transaction per step plus the lock).
+5. **Data steps ran outside a transaction and outside the migration lock.** **Done**: each migration's steps run
+   in one `Db.Transaction` with their record, under EF Core's migration lock
+   (`DataStepTests.A_step_that_fails_half_way_writes_nothing_and_is_not_recorded`,
+   `A_step_and_its_record_commit_together_so_it_runs_once`).
 6. **`MomentsInUtc` branches.** A step written before the zone was recorded (`id is null`), a machine on
    UTC, a zone the machine does not know; SQLite's `SqliteMoments.Convert` leaving an unparseable value
    as it is, and parsing a value that carries `Z` or an offset as machine-local. Unit for the parser,
