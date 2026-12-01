@@ -1,5 +1,4 @@
 using Microsoft.Playwright;
-using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
 
 namespace Rask.SQLite.Browser.E2E.Tests;
@@ -17,51 +16,41 @@ public sealed class FullTextSearchJourneyTests(PlaywrightFixture playwright, Ful
     private static readonly LocatorAssertionsToHaveCountOptions Count = new() { Timeout = 15_000 };
 
     [Fact]
-    public async Task A_search_finds_its_rows_best_first_and_marks_every_matched_term()
+    public async Task A_search_finds_its_rows_best_first_marks_its_terms_matches_a_last_word_as_a_prefix_and_finds_nothing_for_a_word_in_no_row()
     {
-        var page = await OpenAsync();
-
-        await page.ClickAsync("#search-sqlite");
-
-        await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'sqlite': 1", Text);
+        // Its own context: its own IndexedDB, so the fixture migrates and seeds a new database.
+        await using var journey = await Journey.StartAsync(playwright.Browser, "browser-sqlite", nameof(FullTextSearchJourneyTests));
+        var page = journey.Page;
         var hit = page.Locator("#hits .hit");
-        await Expect(hit).ToHaveCountAsync(1, Count);
-        await Expect(hit.Locator(".title")).ToHaveTextAsync("All about SQLite");
-        await Expect(hit.Locator(".title mark")).ToHaveTextAsync("SQLite");
-    }
 
-    [Fact]
-    public async Task Every_word_must_match_and_the_last_one_matches_as_a_prefix()
-    {
-        var page = await OpenAsync();
+        await journey.StepAsync("the fixture boots and is ready", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("ready", Boot);
+        });
 
-        await page.ClickAsync("#search-prefix");
+        await journey.StepAsync("a search finds its row and marks every matched term", async () =>
+        {
+            await page.ClickAsync("#search-sqlite");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'sqlite': 1", Text);
+            await Expect(hit).ToHaveCountAsync(1, Count);
+            await Expect(hit.Locator(".title")).ToHaveTextAsync("All about SQLite");
+            await Expect(hit.Locator(".title mark")).ToHaveTextAsync("SQLite");
+        });
 
-        await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'offline stor': 1", Text);
-        var hit = page.Locator("#hits .hit");
-        await Expect(hit.Locator(".title")).ToHaveTextAsync("Offline first");
-        // The snippet marks the prefix match inside the body.
-        await Expect(hit.Locator(".excerpt mark")).ToHaveTextAsync("storage");
-    }
+        await journey.StepAsync("every word must match and the last one matches as a prefix, marked in the snippet", async () =>
+        {
+            await page.ClickAsync("#search-prefix");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'offline stor': 1", Text);
+            await Expect(hit.Locator(".title")).ToHaveTextAsync("Offline first");
+            await Expect(hit.Locator(".excerpt mark")).ToHaveTextAsync("storage");
+        });
 
-    [Fact]
-    public async Task A_word_in_no_row_finds_nothing()
-    {
-        var page = await OpenAsync();
-
-        await page.ClickAsync("#search-nothing");
-
-        await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'zebra': 0", Text);
-        await Expect(page.Locator("#hits .hit")).ToHaveCountAsync(0, Count);
-    }
-
-    // A fresh browser context per journey: its own IndexedDB, so each one migrates and seeds a new database.
-    private async Task<IPage> OpenAsync()
-    {
-        var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
-        await Expect(page.Locator("#status")).ToHaveTextAsync("ready", Boot);
-        return page;
+        await journey.StepAsync("a word in no row finds nothing", async () =>
+        {
+            await page.ClickAsync("#search-nothing");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("searched 'zebra': 0", Text);
+            await Expect(hit).ToHaveCountAsync(0, Count);
+        });
     }
 }
