@@ -113,9 +113,9 @@ public static class CatalogCache
 // save commits.
 public static class ForgetTheCatalog
 {
-    [Immediate] static Task On(CatalogChanged e) => CatalogCache.Forget();
+    [Immediate] private static Task On(CatalogChanged e) => CatalogCache.Forget();
 
-    [Immediate] static Task On(ProductDeleted e) => CatalogCache.Forget();
+    [Immediate] private static Task On(ProductDeleted e) => CatalogCache.Forget();
 }
 ```
 
