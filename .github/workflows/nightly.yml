@@ -136,6 +136,7 @@ jobs:
           name: nightly-packages
           path: ./artifacts/*.nupkg
           if-no-files-found: error
+          retention-days: 7   # the packages are on GitHub Packages and nuget.org; this copy is for a failed push's re-run
 
       - id: wait
         if: needs.pick.outputs.wait == 'true'
