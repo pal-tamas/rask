@@ -13,7 +13,8 @@ namespace Rask.Data;
 ///     <para>
 ///         In the migration it is a <see cref="SqlOperation" /> whose SQL is a comment naming the column — what
 ///         <c>dotnet ef migrations add</c> writes as <c>migrationBuilder.Sql("-- Rask: …")</c>. The ZONE the column's
-///         wall clock was kept in is fixed into it as the migration is ADDED — <c>Clock.Zone</c> then,
+///         wall clock was kept in is fixed into it as the migration is ADDED — the zone the app NAMES
+///         (<c>AddRask(timeZone: …)</c>, <c>c.TimeZone</c>), never the adding machine's, which is refused instead,
 ///         <c>[dbo].[fuelings].[at].[Europe/Budapest]</c> — so applying it never depends on the zone of the process that
 ///         applies it: <c>TZ=UTC dotnet ef migrations script</c> writes the same <c>UPDATE</c>s as a Budapest laptop. The
 ///         provider's Rask migration SQL generator turns it into the <c>UPDATE</c> as the migration applies, so the rows are
@@ -141,7 +142,19 @@ internal static class MomentsInUtc
     ///     <c>Fuelings</c>) is found under its old name in <paramref name="source" />, and rewritten under its new one —
     ///     after the renames, since the step goes last.
     /// </param>
+    /// <param name="zone">
+    ///     The zone the app NAMES (<c>AmbientClock.NamedZone</c>), fixed into each step; null where it names none, which
+    ///     refuses a step rather than fixing in the zone of the machine that happens to add the migration.
+    /// </param>
+    /// <exception cref="InvalidOperationException">A column is to be rewritten and <paramref name="zone" /> is null.</exception>
     internal static IEnumerable<SqlOperation> Between(
+        IRelationalModel? source, IRelationalModel target, IReadOnlyList<MigrationOperation> operations, TimeZoneInfo? zone) =>
+        Columns(source, target, operations).Select(c => Rewriting(c.Table, c.Schema, c.Column, zone ?? throw NoZoneNamed(c.Table, c.Column)));
+
+    /// <summary>Whether a migration from <paramref name="source" /> to <paramref name="target" /> owes a rewrite — whatever the zone.</summary>
+    internal static bool Owed(IRelationalModel? source, IRelationalModel target) => Columns(source, target, []).Any();
+
+    private static IEnumerable<(string Table, string? Schema, string Column)> Columns(
         IRelationalModel? source, IRelationalModel target, IReadOnlyList<MigrationOperation> operations)
     {
         if (source is null)
@@ -158,10 +171,21 @@ internal static class MomentsInUtc
 
             foreach (var column in table.Columns.Where(c => Marked(c) && SourceSchema.Column(before, table, c, operations) is { } was && !Marked(was)).Select(static c => c.Name))
             {
-                yield return Rewriting(table.Name, table.Schema, column, Clock.Zone);
+                yield return (table.Name, table.Schema, column);
             }
         }
     }
+
+    // Under `dotnet ef` a machine's zone is whatever its TZ says — UTC on a server, in a container, under `TZ=UTC` — so it
+    // is never guessed: a step fixed in it would rewrite every row an hour or two off, silently, forever.
+    private static InvalidOperationException NoZoneNamed(string table, string column) =>
+        new($"The migration rewrites {table}.{column} from the app's wall clock to UTC, and fixes the zone that wall clock "
+            + "was kept in into itself — but the app names no time zone, and this machine's own "
+            + $"('{TimeZoneInfo.Local.Id}') is not the app's to guess. Name it where the app does: "
+            + "builder.Services.AddRask(timeZone: \"Europe/Budapest\") in Program.cs, or c.TimeZone = \"Europe/Budapest\" "
+            + "on a RaskApp — as a string constant, which the design-time factory Rask generates for dotnet ef reads from "
+            + "the code — then add the migration again. An IDesignTimeDbContextFactory of the app's own names it by "
+            + "calling services.AddRask(timeZone: …) itself.");
 
     // [name], a ] in it doubled: a name of any characters, read back as written.
     private static string Quoted(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";

@@ -142,7 +142,7 @@ public sealed class ReceiptTests
             anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
         }
 
-        return await Order.Place(
+        return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
     }

@@ -121,6 +121,31 @@ public class DefaultWritesGeneratorTests
     }
 
 
+    [Fact]
+    public void An_internal_aggregate_keyed_by_a_typed_id_gets_entries_and_a_form_no_more_public_than_itself()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            namespace Fleet
+            {
+                public readonly partial record struct BinId(Guid Value);
+
+                internal sealed class Bin : Aggregate<BinId>
+                {
+                    public string Label { get; private set; } = "";
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Fleet.Bin.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("internal static class BinOperationForms", forms, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class BinCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("new global::Fleet.BinId(global::Rask.Uuid.Create())", run.GeneratedSource("Fleet.Bin.Operations"), StringComparison.Ordinal);
+    }
+
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,

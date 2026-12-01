@@ -350,7 +350,7 @@ public sealed partial class OperationGenerator
         var forms = aggregate.Name + "OperationForms";
         s.Append("/// <summary>The forms over the operations of <c>").Append(aggregate.Name).AppendLine("</c>: <c>Form.For(…)</c>.</summary>");
         s.AppendLine(HiddenFqn);
-        s.Append("public static class ").AppendLine(forms);
+        s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(forms);
         s.AppendLine("{");
         if (formed.Count > 0)
         {
@@ -608,7 +608,7 @@ public sealed partial class OperationGenerator
         s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .AppendLine("(…)</c>: one per parameter.</summary>");
         s.AppendLine(HiddenFqn);
-        s.Append("public sealed class ").AppendLine(input);
+        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
         s.AppendLine("{");
         if (!operation.Factory)
         {

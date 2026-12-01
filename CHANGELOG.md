@@ -1169,6 +1169,17 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask db add` fixes the app's zone into a moments rewrite, never the machine's.** Under `TZ=UTC` (a server, a
+  container, a shell) `rask db add`/`dotnet ef migrations add` wrote `[UTC]` into every `MomentsInUtc` step of an app
+  named `Europe/Budapest`: Rask's generated design-time factory does not run Program.cs, so the zone fell back to the
+  machine's. The factory now reads the zone from the code — the string constant `AddRask(timeZone: …)` or a RaskApp's
+  `c.TimeZone` names — and names it as the host does; an app that names no zone the code says has the migration refused
+  with the setting to name, rather than fixed in the machine's zone. ([data.md](docs/data.md#dates-and-moments-what-each-database-keeps))
+- **An internal aggregate's generated forms are internal.** The forms class and the input type `Form.For` over an
+  entry makes take the aggregate's own accessibility, so an internal aggregate with a generated `Create` no longer
+  fails to build (CS0051).
+- **RASK198 reads a tuple assignment.** A factory or a step that sets members as `(Name, Size) = (name, size);` (or
+  `(chip.Code, chip.Valid) = (…)` on the new one) sets them; it was reported as leaving them unset.
 - **Every bound value control says "required" when a field that must be filled is left empty — a date picker
   included.** A day never picked, a select never opened, a checkbox group with nothing ticked or a file never chosen
   said nothing unless an attribute's validator happened to catch it, so apps collected "required" days by hand in the

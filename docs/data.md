@@ -1404,8 +1404,13 @@ instant: filter and order by a moment column, not a moment in a document.
 SQL Server and SQLite kept a moment as the wall clock. Each of their moment columns is now marked in the model, the
 marking is in the migration snapshot, and a model whose snapshot lacks it has changes pending — so the app refuses to
 start over rows it would read an hour or two off, saying to add a migration. `rask db add MomentsInUtc` then writes one
-step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added (`Clock.Zone` then —
-add it where the app's zone is set, or on a machine in that zone):
+step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added — the zone the app
+NAMES, `AddRask(timeZone: "Europe/Budapest")` or a RaskApp's `c.TimeZone = "Europe/Budapest"`, never the zone of the
+machine that adds it: `TZ=UTC rask db add` writes `[Europe/Budapest]` just as a Budapest laptop does. Under `dotnet ef`
+Program.cs does not run — Rask's generated design-time factory builds the context — so the factory reads the zone from
+the code: the zone has to be a **string constant** there (an `IDesignTimeDbContextFactory` of the app's own names it
+by calling `services.AddRask(timeZone: …)` itself). An app that names no zone, or one only the running app can work
+out, has the migration **refused**, naming where to set it, rather than fixed in the machine's zone an hour or two off:
 
 ```csharp
 migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: [dbo].[Fueling].[At].[Europe/Budapest]");

@@ -230,6 +230,57 @@ public sealed class MomentUtcTests
     }
 
     [Fact]
+    public void A_migration_added_under_TZ_UTC_for_an_app_named_Budapest_fixes_Budapest_in()
+    {
+        var previous = AmbientClock.ConfiguredZone;
+        AmbientClock.ConfiguredZone = Budapest; // what AddRask(timeZone: "Europe/Budapest") does, in the app or its design-time factory
+        using var machine = AmbientClock.Use(new MachineOnUtc());
+
+        try
+        {
+            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
+            using var adding = new RefuellingContext(On<RefuellingContext>());
+
+            var operations = adding.GetService<IMigrationsModelDiffer>().GetDifferences(
+                wall.GetService<IDesignTimeModel>().Model.GetRelationalModel(), adding.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+
+            Assert.EndsWith("[refuellings].[at].[Europe/Budapest]", operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredZone = previous;
+        }
+    }
+
+    [Fact]
+    public void A_migration_added_for_an_app_that_names_no_zone_is_refused_rather_than_fixed_in_the_machine_s()
+    {
+        var previous = AmbientClock.ConfiguredZone;
+        AmbientClock.ConfiguredZone = null;
+        using var machine = AmbientClock.Use(new MachineOnUtc());
+
+        try
+        {
+            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
+            using var adding = new RefuellingContext(On<RefuellingContext>());
+            var before = wall.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+            var after = adding.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+            var differ = adding.GetService<IMigrationsModelDiffer>();
+
+            var refused = Assert.Throws<InvalidOperationException>(() => differ.GetDifferences(before, after));
+
+            Assert.True(differ.HasDifferences(before, after));
+            Assert.Contains("the app names no time zone", refused.Message, StringComparison.Ordinal);
+            Assert.Contains("AddRask(timeZone: \"Europe/Budapest\")", refused.Message, StringComparison.Ordinal);
+            Assert.Contains("c.TimeZone = \"Europe/Budapest\"", refused.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredZone = previous;
+        }
+    }
+
+    [Fact]
     public void In_an_app_whose_zone_is_utc_nothing_is_rewritten()
     {
         using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc);
@@ -280,5 +331,11 @@ public sealed class MomentUtcTests
     private sealed class ConfigurationServices(IConfiguration configuration) : IServiceProvider
     {
         public object? GetService(Type serviceType) => serviceType == typeof(IConfiguration) ? configuration : null;
+    }
+
+    /// <summary>A machine whose own zone is UTC — a server, a container, <c>TZ=UTC dotnet ef</c>.</summary>
+    private sealed class MachineOnUtc : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }
