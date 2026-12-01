@@ -43,6 +43,7 @@
   <ItemGroup>
     <!-- One browser install and launch story for every browser suite. -->
     <Compile Include="..\Shared.Playwright\PlaywrightFixture.cs" Link="PlaywrightFixture.cs"/>
+    <Compile Include="..\Shared.Playwright\Journey.cs" Link="Journey.cs"/>
     <Using Include="Rask.Tests.Playwright"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\Repository.cs" Link="Infrastructure\Repository.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
