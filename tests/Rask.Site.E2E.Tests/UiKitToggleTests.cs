@@ -64,6 +64,10 @@ public sealed class UiKitToggleTests(WasmExampleAppFixture app, PlaywrightFixtur
         await StepAsync("its tooltip shows under the pointer, over a toggle forty pixels wide", async () =>
         {
             var tip = scope.Locator("[data-testid='ui-toggle-basic'] [data-ui-tooltip-content]");
+            // The pointer still rests where step 1 pressed, and a press keeps a tooltip away until the pointer comes
+            // back: leave the toggle, with the pointer and the focus, then come back to it.
+            await basic.BlurAsync();
+            await Page.Mouse.MoveAsync(0, 0);
             await basic.HoverAsync();
             await Expect(tip).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
             await Expect(tip).ToHaveTextAsync("Fast mode");
