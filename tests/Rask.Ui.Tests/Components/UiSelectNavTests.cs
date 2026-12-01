@@ -40,10 +40,11 @@ public sealed class UiSelectNavTests
         Assert.Equal(0, UiSelectNav.Step(0, 1, 3, i => i > 0));
 
     [Fact]
-    public void FirstEnabled_and_LastEnabled_skip_the_disabled_ends()
+    public void FirstEnabled_skips_the_disabled_start()
     {
-        Assert.Equal(1, UiSelectNav.FirstEnabled(3, i => i == 0));
-        Assert.Equal(1, UiSelectNav.LastEnabled(3, i => i == 2));
+        var first = UiSelectNav.FirstEnabled(3, i => i == 0);
+
+        Assert.Equal(1, first);
     }
 
     [Fact]
@@ -52,14 +53,12 @@ public sealed class UiSelectNavTests
         // -1, not 0: a cursor at 0 over a disabled option would put aria-activedescendant on something
         // that cannot be chosen.
         Assert.Equal(-1, UiSelectNav.FirstEnabled(3, _ => true));
-        Assert.Equal(-1, UiSelectNav.LastEnabled(3, _ => true));
     }
 
     [Fact]
     public void An_empty_list_has_no_landing_place()
     {
         Assert.Equal(-1, UiSelectNav.FirstEnabled(0, None));
-        Assert.Equal(-1, UiSelectNav.LastEnabled(0, None));
     }
 
     [Fact]

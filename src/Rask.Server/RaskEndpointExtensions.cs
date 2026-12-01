@@ -458,9 +458,8 @@ public static partial class RaskEndpointExtensions
         // Rask.Web (Navigator.WakeLock, PushManager through the service worker AddRaskPwa serves).
         // The remaining browser APIs are intentionally NOT registered on Server: they need transient user
         // activation, a live document/handle, or the installed-PWA instance the WebSocket round-trip loses,
-        // so they are provided only by the WASM host (IShare and the rest of the WASM-only set — see
-        // RaskWasmBrowserApis). Server can still reach the
-        // activation-gated APIs declaratively via Trigger.Gesture — see docs/browser-apis-reference.md.
+        // so they are provided only by the WASM host (IShare and the rest of the WASM-only set). Server can
+        // still reach the activation-gated APIs declaratively via Trigger.Gesture — see docs/browser-apis-reference.md.
         services.AddCoreBrowserApis(ServiceLifetime.Scoped);
         AddSignInRelay(services);
         services.AddSingleton<IRaskRuntimeScript, ServerRuntimeScript>();
@@ -4339,10 +4338,6 @@ public static partial class RaskEndpointExtensions
 
         return CookieAuthenticationDefaults.AuthenticationScheme;
     }
-
-    // Local-redirect only — shared with the client route-guard and WASM login flows via
-    // Rask.Core's LocalUrl.Sanitize (single source of truth for the IsLocalUrl rule).
-    internal static string SanitizeReturnUrl(string? returnUrl) => LocalUrl.Sanitize(returnUrl);
 
     // Reduce a client-supplied upload filename to a safe display leaf: drop any directory
     // components (both '/' and '\' separators, whatever the host OS), strip control characters

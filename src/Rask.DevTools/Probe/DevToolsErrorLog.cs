@@ -94,18 +94,6 @@ internal sealed class DevToolsErrorLog
         }
     }
 
-    /// <summary>The sequence number the next new error will take; everything below it has been recorded.</summary>
-    internal long NextSequence
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _sequence + 1;
-            }
-        }
-    }
-
     internal void Clear()
     {
         lock (_gate)

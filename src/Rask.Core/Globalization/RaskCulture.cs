@@ -153,26 +153,6 @@ public static class RaskCulture
             : null;
 
     /// <summary>
-    ///     The current culture <em>without</em> marking the caller as culture-dependent, for framework
-    ///     internals that must not latch the render cache.
-    /// </summary>
-    internal static CultureInfo CurrentUnmarked
-    {
-        get
-        {
-            if (!IsEnabled)
-            {
-                return CultureInfo.CurrentCulture;
-            }
-
-            return LiveRenderContext.CurrentSync?.Culture
-                   ?? RaskCultureScope.Current?.Culture
-                   ?? LiveRenderContext.Current?.Culture
-                   ?? CultureInfo.CurrentCulture;
-        }
-    }
-
-    /// <summary>
     ///     Makes the language <paramref name="options" /> name the app's (<see cref="App" />): its default, else its first
     ///     language, else English.
     /// </summary>

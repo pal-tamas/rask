@@ -20,7 +20,9 @@ public class LocalUrlTests
     [InlineData("//evil.com")] // protocol-relative
     [InlineData("/\\evil.com")] // backslash → browser normalises to "//"
     [InlineData("\\evil.com")] // leading backslash
+    [InlineData("\\\\evil.com")]
     [InlineData("https://evil.com")] // absolute URL
+    [InlineData("http://evil.com")]
     [InlineData("javascript:alert(1)")] // not rooted
     [InlineData("evil.com")] // relative, not rooted
     [InlineData("/foo\r\nSet-Cookie: x")] // control chars

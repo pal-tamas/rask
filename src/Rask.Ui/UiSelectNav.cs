@@ -22,23 +22,10 @@ internal static class UiSelectNav
     internal static string OptId(string prefix, int idx) =>
         prefix + "-opt-" + idx.ToString(CultureInfo.InvariantCulture);
 
-    // First/last option index the keyboard cursor may land on, skipping disabled options; -1 if all disabled.
+    // The first option index the keyboard cursor may land on, skipping disabled options; -1 if all disabled.
     internal static int FirstEnabled(int count, Func<int, bool> disabled)
     {
         for (var i = 0; i < count; i++)
-        {
-            if (!disabled(i))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    internal static int LastEnabled(int count, Func<int, bool> disabled)
-    {
-        for (var i = count - 1; i >= 0; i--)
         {
             if (!disabled(i))
             {
