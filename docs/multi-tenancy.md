@@ -856,23 +856,71 @@ product recorded the use.
 shared row some tenant uses **cannot be deleted**: the sharing table's foreign key refuses it, with the aggregate's
 [`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence.
 
-### Coming next
+### A shared row naming a shared row
 
-These parts are designed and land next:
+A product can name a provider that is shared too. Recording a tenant's use of the product also records its use of the
+provider, in the same statement batch, and so on down the chain, up to eight references deep. So a tenant's
+`Product.Include(p => p.Provider)` never loses a row to the provider's filter. The uses are written by the database
+(`INSERT … SELECT DISTINCT @tenant, ProviderId FROM Product WHERE Id IN (…)`), so nothing is read back into the
+process.
 
-- **`await product.ShareWith(tenant)` / `await product.StopSharingWith(tenant)`**: an administrator gives a tenant a
-  row before any of its rows names one, or takes one back. `StopSharingWith` is refused while a row of that tenant still
-  names the row. Both ask the role `admin`, which `b.Operation("Share", roles: …)` changes.
-- **A shared aggregate's writes ask `admin` by default.** Its `Create`, its operations and its `Delete` ask the role
-  `admin` unless its `Configure` names others with `b.Operation(…, roles: …)`.
-- **`Product.FindOrCreate(match, create)`** for loaders. It finds a row by one unique index across every tenant's
-  uses, or creates it, and it is race-safe on that index on SQLite, SQL Server and PostgreSQL. Its create asks no role;
-  its rules, unique indexes and events are asked as for any create.
-- **A shared row naming a shared row.** Recording a use of a product also records a use of the provider it names, so a
-  tenant's `Product.Include(p => p.Provider)` never loses a row to the provider's filter.
-- **`BulkInsert`** records the uses of the rows it writes, as it stamps their tenant.
-- **Existing rows.** The migration that adds the trait to an aggregate whose rows tenants already name fills the
-  sharing table from every referencing table.
+### Writing the shared rows
+
+A shared row changes every tenant's row, so its writes ask the role **`admin`** unless its `Configure` names other
+roles. This covers its `Create` (and a `Save()` that inserts one), every operation, `Update` and `Delete`, and
+`Product.May…` answers the same. Name other roles per operation, as for [any operation](domain.md#an-operation-run-as-one-write):
+
+```csharp
+public static void Configure(EntityTypeBuilder<Product> b)
+{
+    b.Operation(nameof(Create), roles: Roles.Buyer);   // a buyer may add a product
+    b.Operation("Share", roles: Roles.Buyer);          // and share one with a tenant (below)
+}
+```
+
+### Sharing by hand: `ShareWith` and `StopSharingWith`
+
+An administrator can give a tenant a row before any of its rows names it, so the picker offers it on the first form.
+The administrator can also take a row back:
+
+```csharp
+await product.ShareWith(tenant);         // writes nothing when the tenant uses it already
+await product.StopSharingWith(tenant);   // refused while a row of the tenant still names the product
+```
+
+Both ask the roles of `b.Operation("Share", roles: …)`, else `admin`, and refuse anybody else with a
+`ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
+filter, and refuses with a `RaskValidationException` while any row still names it.
+
+### Loading: `FindOrCreate`
+
+A loader reads a provider's file and meets a product by its natural key, which another tenant's file may have brought
+in first. [`Product.FindOrCreate`](data-writes.md) searches **every** row for a shared aggregate, not only the ones the
+tenant uses (the soft delete still stands), and hands back the one it finds, or creates one:
+
+```csharp
+public static void Configure(EntityTypeBuilder<Product> b) =>
+    b.HasIndex(p => new { p.Provider, p.Code }).IsUnique("A provider has one product of a code.");
+
+var product = await Product.FindOrCreate(
+    p => p.Provider == provider && p.Code == code,
+    () => Product.New(provider, code, name));
+```
+
+Its create asks **no role**, because a loader runs as the tenant's own user or job; its rules, unique indexes and events
+are asked as for any create. Two loaders creating the same product at once both get the one row: the unique index
+refuses the second insert, and that caller is handed the row that won. A found row is not used by the tenant until a
+row of the tenant names it. A created one is used at once by the tenant in flight.
+
+### `BulkInsert` and existing rows
+
+`BulkInsert` with `SkipChangeTracking` runs no interceptor, so the writer records the uses itself, in each batch's
+transaction, for the tenant it stamps. Without `SkipChangeTracking`, the save records them.
+
+**An aggregate turned shared.** Its sharing table starts empty, which would hide every row the tenants already name. So
+the migration that creates the table also fills it, after its other operations, with one `INSERT … SELECT DISTINCT` per
+table that refers to the aggregate. A tenant's root gives its own `TenantId`, and a child gives its parent's. A tenant
+kept as text is left out; fill its sharing table by hand.
 
 ### What the build refuses
 

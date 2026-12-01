@@ -61,8 +61,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string DeleteName = "Delete";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
+
+    // The name an ISharedBy aggregate's ShareWith and StopSharingWith are given roles by: b.Operation("Share", roles: …).
+    private const string ShareName = "Share";
     private const string EditorDialogType = "Rask.UiEditorDialog";
     private const string RolesParameter = "roles";
+
+    // What a write to a row every tenant shares asks when its Configure names no roles: it changes every tenant's row.
+    private const string SharedRowRole = "admin";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -177,7 +183,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorDialogType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
-            defaults?.Rows ?? new EquatableArray<RowType>([]));
+            defaults?.Rows ?? new EquatableArray<RowType>([]),
+            AggregateShape.SharedByTypeOf(symbol) is null ? null : roles.TryGetValue(ShareName, out var share) ? share.Roles ?? "" : SharedRowRole);
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
@@ -365,6 +372,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
         var named = new Dictionary<string, NamedRoles>(StringComparer.Ordinal);
+        var given = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var reference in symbol.GetMembers("Configure").OfType<IMethodSymbol>()
                      .Where(static m => m.IsStatic)
@@ -394,6 +402,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     continue;
                 }
 
+                if (roles is not null)
+                {
+                    given.Add(operation);
+                }
+
                 var role = roles is null ? default : model.GetConstantValue(roles.Expression, cancellationToken);
                 var reason = many is null ? default : model.GetConstantValue(many.Expression, cancellationToken);
                 named[operation] = new NamedRoles(
@@ -405,7 +418,29 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             }
         }
 
+        if (AggregateShape.SharedByTypeOf(symbol) is not null)
+        {
+            AskSharedRowRole(symbol, named, given);
+        }
+
         return named;
+    }
+
+    // An ISharedBy aggregate's writes change every tenant's row: each operation, factory, Create, Update and Delete whose
+    // Configure names no roles asks SharedRowRole.
+    private static void AskSharedRowRole(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> named, HashSet<string> given)
+    {
+        var writes = symbol.GetMembers().OfType<IMethodSymbol>()
+            .Where(m => IsOperation(m, symbol) || IsFactory(m, symbol))
+            .Select(static m => m.Name)
+            .Concat([CreateName, UpdateName, DeleteName, ShareName]);
+
+        foreach (var write in writes.Where(w => !given.Contains(w)))
+        {
+            named[write] = named.TryGetValue(write, out var stated)
+                ? stated with { Roles = SharedRowRole }
+                : new NamedRoles(Constant: true, SharedRowRole);
+        }
     }
 
     // The roles argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x => x.Parts`.
@@ -503,6 +538,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         AppendFactoryAccessors(s, aggregate);
         AppendCreateRoles(s, aggregate);
+        AppendShareRoles(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -588,6 +624,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         s.Append("    internal static void __CreatedBy() => global::Rask.Data.GeneratedOperations.CreatedBy<").Append(aggregate.FullyQualifiedName)
+            .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
+    }
+
+    // The roles an ISharedBy aggregate's ShareWith and StopSharingWith ask: b.Operation("Share", roles: …), else admin.
+    private static void AppendShareRoles(StringBuilder s, OperatedAggregate aggregate)
+    {
+        if (aggregate.ShareRoles is not { } roles)
+        {
+            return;
+        }
+
+        s.AppendLine();
+        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        s.Append("    internal static void __SharedBy() => global::Rask.Data.GeneratedOperations.SharedBy<").Append(aggregate.FullyQualifiedName)
             .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
     }
 
@@ -968,7 +1018,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool Dialog,
         string Accessibility,
         string? Defaults,
-        EquatableArray<RowType> Rows);
+        EquatableArray<RowType> Rows,
+        string? ShareRoles);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
     private sealed record DeleteEntry(string? Roles);

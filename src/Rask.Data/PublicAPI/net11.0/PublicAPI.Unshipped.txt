@@ -730,3 +730,7 @@ Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Fun
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
 static Rask.Data.ConventionRegistry.DeclareSharedBy(System.Type! entity, System.Type! tenant) -> void
 Rask.Data.ISharedBy<TTenant>
+Rask.Data.SharedRows
+static Rask.Data.SharedRows.ShareWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.SharedRows.StopSharingWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedOperations.SharedBy<TAggregate>(string! roles) -> void

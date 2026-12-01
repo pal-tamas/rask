@@ -1,6 +1,18 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
+
+/// <summary>A supplier every shop may buy from: shared, and named by the fuels it supplies.</summary>
+public sealed class SharedSupplier : Aggregate<Guid>, ISharedBy<GuidShop>
+{
+    private SharedSupplier() { }
+
+    public string Name { get; private set; } = "";
+
+    public static SharedSupplier Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+}
 
 /// <summary>A fuel every shop may sell: one row, shared by the shops that use it.</summary>
 public sealed class SharedFuel : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletable
@@ -9,13 +21,18 @@ public sealed class SharedFuel : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletabl
 
     public string Name { get; private set; } = "";
 
-    public static SharedFuel Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public BelongsTo<SharedSupplier>? Supplier { get; private set; }
+
+    public static SharedFuel Named(string name, SharedSupplier? supplier = null) =>
+        new() { Id = Guid.NewGuid(), Name = name, Supplier = supplier };
 }
 
 /// <summary>A shop's sale of a shared fuel.</summary>
 public sealed class FuelSale : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private FuelSale() { }
+
+    public Guid? TenantId { get; private set; }
 
     public BelongsTo<SharedFuel> Fuel { get; private set; }
 
@@ -24,7 +41,8 @@ public sealed class FuelSale : Aggregate<Guid>, IBelongsTo<GuidShop>
 
 /// <summary>
 /// <see cref="ISharedBy{TTenant}" />: one row for every tenant, each reading the rows it uses — recorded by the save that
-/// first names one — and every row read with no tenant or across them.
+/// first names one, by <c>BulkInsert</c>, by an administrator's <c>ShareWith</c> — and every row read with no tenant or
+/// across them; written by an administrator, or by a loader's <c>FindOrCreate</c>.
 /// </summary>
 public sealed class TenantSharingTests : IDisposable
 {
@@ -111,6 +129,7 @@ public sealed class TenantSharingTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
+        using (AsAdmin())
         using (Tenant.Use(Acme))
         {
             await SharedFuel.Named("hydrogen").Save(cancellationToken: Token);
@@ -123,6 +142,16 @@ public sealed class TenantSharingTests : IDisposable
     }
 
     [Fact]
+    public async Task A_shared_row_is_made_by_an_administrator_and_nobody_else()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var refused = await Record.ExceptionAsync(async () => await SharedFuel.Named("kerosene").Save(cancellationToken: Token));
+
+        Assert.IsType<ForbiddenException>(refused);
+    }
+
+    [Fact]
     public async Task A_shared_row_a_tenant_uses_is_not_deleted()
     {
         await using var database = await StartDatabaseAsync();
@@ -132,18 +161,157 @@ public sealed class TenantSharingTests : IDisposable
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
         }
 
-        var refused = await Record.ExceptionAsync(async () => await SharedFuel.Delete(diesel.Id, cancellationToken: Token));
+        Exception? refused;
+        using (AsAdmin())
+        {
+            refused = await Record.ExceptionAsync(async () => await SharedFuel.Delete(diesel.Id, cancellationToken: Token));
+        }
 
         Assert.NotNull(refused);
+        Assert.IsNotType<ForbiddenException>(refused);
         Assert.Equal(2, await SharedFuel.Count(cancellationToken: Token));
     }
+
+    [Fact]
+    public async Task An_administrator_shares_a_row_with_a_tenant_and_takes_it_back()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (_, petrol) = await SeedFuelsAsync();
+        var acme = GuidShop.Open(Acme, "acme");
+
+        using (AsAdmin())
+        {
+            await petrol.ShareWith(acme, Token);
+            await petrol.ShareWith(acme, Token);
+        }
+
+        List<string> shared;
+        using (Tenant.Use(Acme))
+        {
+            shared = await SharedFuel.Select(static f => f.Name);
+        }
+
+        using (AsAdmin())
+        {
+            await petrol.StopSharingWith(acme, Token);
+        }
+
+        using (Tenant.Use(Acme))
+        {
+            Assert.Equal(["petrol"], shared);
+            Assert.Empty(await SharedFuel.Select(static f => f.Name));
+        }
+    }
+
+    [Fact]
+    public async Task Sharing_by_hand_is_refused_to_anybody_but_an_administrator()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (_, petrol) = await SeedFuelsAsync();
+
+        var refused = await Record.ExceptionAsync(() => petrol.ShareWith(GuidShop.Open(Acme, "acme"), Token));
+
+        Assert.IsType<ForbiddenException>(refused);
+    }
+
+    [Fact]
+    public async Task A_tenant_goes_on_using_a_row_its_rows_still_name()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (diesel, _) = await SeedFuelsAsync();
+        using (Tenant.Use(Acme))
+        {
+            await FuelSale.Of(diesel).Save(cancellationToken: Token);
+        }
+
+        Exception? refused;
+        using (AsAdmin())
+        {
+            refused = await Record.ExceptionAsync(() => diesel.StopSharingWith(GuidShop.Open(Acme, "acme"), Token));
+        }
+
+        Assert.IsType<RaskValidationException>(refused);
+        Assert.Equal(1, await SharingRowsAsync(database));
+    }
+
+    [Fact]
+    public async Task A_loader_finds_a_row_another_tenant_uses_and_makes_a_new_one_with_no_role()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (diesel, _) = await SeedFuelsAsync();
+        using (Tenant.Use(Acme))
+        {
+            await FuelSale.Of(diesel).Save(cancellationToken: Token);
+        }
+
+        SharedFuel found;
+        using (Tenant.Use(Globex))
+        {
+            found = await SharedFuel.FindOrCreate(f => f.Name == "diesel", () => SharedFuel.Named("diesel"), Token);
+            await SharedFuel.FindOrCreate(f => f.Name == "lpg", () => SharedFuel.Named("lpg"), Token);
+        }
+
+        Assert.Equal(diesel.Id, found.Id);
+        Assert.Equal(3, await SharedFuel.Count(cancellationToken: Token));
+        using (Tenant.Use(Globex))
+        {
+            Assert.Equal(["lpg"], await SharedFuel.Select(static f => f.Name));
+        }
+    }
+
+    [Fact]
+    public async Task Using_a_shared_row_uses_the_shared_rows_it_names()
+    {
+        await using var database = await StartDatabaseAsync();
+        var supplier = SharedSupplier.Named("mol");
+        var fuel = SharedFuel.Named("biodiesel", supplier);
+        using (AsAdmin())
+        {
+            await supplier.Save(cancellationToken: Token);
+            await fuel.Save(cancellationToken: Token);
+        }
+
+        using (Tenant.Use(Acme))
+        {
+            await FuelSale.Of(fuel).Save(cancellationToken: Token);
+        }
+
+        using (Tenant.Use(Acme))
+        {
+            Assert.Equal(["mol"], await SharedSupplier.Select(static s => s.Name));
+        }
+    }
+
+    [Fact]
+    public async Task A_bulk_insert_of_a_tenants_rows_records_the_shared_rows_they_name()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (_, petrol) = await SeedFuelsAsync();
+
+        using (Tenant.Use(Acme))
+        {
+            await database.Context.BulkInsert([FuelSale.Of(petrol)], static o => o.SkipChangeTracking = true, Token);
+        }
+
+        using (Tenant.Use(Acme))
+        {
+            Assert.Equal(["petrol"], await SharedFuel.Select(static f => f.Name));
+        }
+    }
+
+    private static IDisposable AsAdmin() =>
+        Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "admin")], "test")));
 
     private static async Task<(SharedFuel Diesel, SharedFuel Petrol)> SeedFuelsAsync()
     {
         var diesel = SharedFuel.Named("diesel");
         var petrol = SharedFuel.Named("petrol");
-        await diesel.Save(cancellationToken: Token);
-        await petrol.Save(cancellationToken: Token);
+        using (AsAdmin())
+        {
+            await diesel.Save(cancellationToken: Token);
+            await petrol.Save(cancellationToken: Token);
+        }
+
         return (diesel, petrol);
     }
 

@@ -437,10 +437,52 @@ public static class GeneratedOperations
         CreateRoles[typeof(TAggregate)] = roles;
     }
 
+    // The roles each shared aggregate's ShareWith and StopSharingWith ask (b.Operation("Share", roles: …)), told by its
+    // generated entries; one that told none asks SharedRowRole.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, string> ShareRoles = new();
+
+    // What a shared aggregate's writes ask when its Configure names no roles, as the generator says too.
+    private const string SharedRowRole = "admin";
+
+    /// <summary>
+    ///     Tells Rask the roles <typeparamref name="TAggregate" />'s <c>ShareWith</c> and <c>StopSharingWith</c> ask —
+    ///     <c>b.Operation("Share", roles: …)</c>, else <c>admin</c>; empty admits anyone. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate that says <see cref="ISharedBy{TTenant}" />.</typeparam>
+    /// <param name="roles">The roles that admit, comma-separated.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void SharedBy<TAggregate>(string roles)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        ShareRoles[typeof(TAggregate)] = roles;
+    }
+
+    // ShareWith and StopSharingWith: refused unless the principal holds one of the roles sharing the aggregate asks.
+    internal static void DemandShare(Type aggregate, string operation)
+    {
+        var roles = ShareRoles.GetValueOrDefault(aggregate, SharedRowRole);
+        if (!Admits(roles))
+        {
+            throw Forbidden(aggregate, operation, roles);
+        }
+    }
+
+    // Set while a loader's FindOrCreate saves a shared row it met: that create asks no roles.
+    private static readonly AsyncLocal<bool> CreatingUnasked = new();
+
+    /// <summary>Lets the saves inside the returned scope insert an aggregate without asking its <c>Create</c> roles.</summary>
+    internal static IDisposable CreateUnasked()
+    {
+        var previous = CreatingUnasked.Value;
+        CreatingUnasked.Value = true;
+        return new UnaskedScope(previous);
+    }
+
     // A save that inserts the aggregate: refused, as its Create entry would be, unless the principal holds one of its roles.
     internal static void DemandCreate(Type aggregate)
     {
-        if (CreateRoles.TryGetValue(aggregate, out var roles) && !Admits(roles))
+        if (!CreatingUnasked.Value && CreateRoles.TryGetValue(aggregate, out var roles) && !Admits(roles))
         {
             throw Forbidden(aggregate, "Create", roles);
         }
@@ -465,4 +507,9 @@ public static class GeneratedOperations
 
     private static string[]? RolesOf(string? roles) =>
         roles?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private sealed class UnaskedScope(bool previous) : IDisposable
+    {
+        public void Dispose() => CreatingUnasked.Value = previous;
+    }
 }

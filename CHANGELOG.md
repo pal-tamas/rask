@@ -14,8 +14,14 @@ them until tagged releases begin.
   that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
   (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
   refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
-  some tenant uses cannot be deleted. `ISharedBy` beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is
-  RASK146 ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin` unless its `Configure` names others.
+  `await product.ShareWith(tenant)` / `StopSharingWith(tenant)` give and take a row by hand: they ask
+  `b.Operation("Share", roles: …)`, else `admin`, and `StopSharingWith` is refused while a row of the tenant still names
+  the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
+  reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses
+  too. The migration that creates a sharing table fills it from the rows that already name the aggregate. `ISharedBy`
+  beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is RASK146
+  ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
   rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
   comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.

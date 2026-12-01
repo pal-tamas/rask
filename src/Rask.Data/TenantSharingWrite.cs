@@ -1,46 +1,34 @@
 using System.Data.Common;
-using System.Globalization;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Data;
 
 /// <summary>
-///     Writes the uses a save recorded into each sharing table: one "insert unless there" per table, in the save's
-///     transaction — <c>INSERT … ON CONFLICT DO NOTHING</c> on SQLite and PostgreSQL, <c>MERGE … WITH (HOLDLOCK)</c> on SQL
-///     Server — so a use recorded already writes nothing and two saves racing to record one both commit.
+///     Writes the uses a save recorded into each sharing table — one "insert unless there" per table, in the save's
+///     transaction, so a use recorded already writes nothing and two saves racing to record one both commit — and the
+///     uses they reach: a shared row a used one names (<see cref="TenantSharingReach" />).
 /// </summary>
 /// <remarks>
 ///     A command of ADO.NET's on the save's own connection and transaction, not EF Core's <c>ExecuteSql</c>: it runs while
-///     the save is still in progress, which EF Core would refuse as a second operation on the context. Each value is bound
-///     through the column's own type mapping, so a key is written exactly as EF Core writes it (a SQLite <c>Guid</c> as
-///     its text, a typed id as the value it holds).
+///     the save is still in progress, which EF Core would refuse as a second operation on the context.
 /// </remarks>
 internal static class TenantSharingWrite
 {
     // Two parameters a row: well under SQL Server's 2100 per command.
-    private const int RowsPerCommand = 500;
-
-    private const string SqlServer = "Microsoft.EntityFrameworkCore.SqlServer";
+    internal const int RowsPerCommand = 500;
 
     /// <summary>Records <paramref name="uses" /> inside <paramref name="transaction" />.</summary>
-    internal static async Task RunAsync(
-        DbContext context, DbTransaction transaction, List<TenantUse> uses, CancellationToken cancellationToken)
-    {
-        var sql = context.GetService<ISqlGenerationHelper>();
-        var merge = string.Equals(context.Database.ProviderName, SqlServer, StringComparison.Ordinal);
+    internal static Task RunAsync(
+        DbContext context, DbTransaction transaction, List<TenantUse> uses, CancellationToken cancellationToken) =>
+        RunAsync(context, transaction.Connection!, transaction, uses, cancellationToken);
 
+    /// <summary>Records <paramref name="uses" /> on <paramref name="connection" />, open, inside <paramref name="transaction" /> when there is one.</summary>
+    internal static async Task RunAsync(
+        DbContext context, DbConnection connection, DbTransaction? transaction, List<TenantUse> uses, CancellationToken cancellationToken)
+    {
         foreach (var ofTable in uses.GroupBy(static u => u.Aggregate))
         {
-            var sharing = context.Model.FindEntityType(TenantSharing.NameOf(ofTable.Key))
-                          ?? throw new InvalidOperationException(
-                              $"'{ofTable.Key.Name}' is shared by the tenants, but this context's model has no " +
-                              $"'{TenantSharing.NameOf(ofTable.Key)}' table: map it with modelBuilder.ApplyRaskConventions(this).");
-
-            var table = new Table(sharing, sql);
+            var table = SharingTable.Of(context, ofTable.Key);
             var rows = ofTable
                 .Select(u => (Tenant: TenantSharing.ValueFor(u.Tenant, ofTable.Key), u.Id))
                 .Distinct()
@@ -48,62 +36,37 @@ internal static class TenantSharingWrite
 
             foreach (var chunk in rows.Chunk(RowsPerCommand))
             {
-                var command = transaction.Connection!.CreateCommand();
+                var command = Command(context, connection, transaction);
                 await using var commandScope = command.ConfigureAwait(false);
-                command.Transaction = transaction;
-                if (context.Database.GetCommandTimeout() is { } timeout)
-                {
-                    command.CommandTimeout = timeout;
-                }
-
-                command.CommandText = merge ? table.Merge(command, chunk) : table.InsertUnlessThere(command, chunk);
+                command.CommandText = table.InsertUnlessThere(command, chunk);
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
         }
+
+        await TenantSharingReach.RunAsync(context, connection, transaction, uses, cancellationToken).ConfigureAwait(false);
     }
 
-    // One sharing table: its name and columns as the SQL names them, and how each column's value is bound.
-    private sealed class Table(IEntityType sharing, ISqlGenerationHelper sql)
+    /// <summary>Removes <paramref name="use" /> on <paramref name="connection" />, open, inside <paramref name="transaction" /> when there is one.</summary>
+    internal static async Task RemoveAsync(
+        DbContext context, DbConnection connection, DbTransaction? transaction, TenantUse use, CancellationToken cancellationToken)
     {
-        private readonly IProperty _tenant = sharing.FindProperty(Columns.TenantId)!;
-        private readonly IProperty _key = sharing.GetProperties().Single(p => !string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal));
-        private readonly StoreObjectIdentifier _store = StoreObjectIdentifier.Table(sharing.GetTableName()!, sharing.GetSchema());
+        var table = SharingTable.Of(context, use.Aggregate);
+        var command = Command(context, connection, transaction);
+        await using var commandScope = command.ConfigureAwait(false);
+        command.CommandText = table.Delete(command, (TenantSharing.ValueFor(use.Tenant, use.Aggregate), use.Id));
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
 
-        private string Name => sql.DelimitIdentifier(_store.Name, _store.Schema);
-
-        private string TenantColumn => sql.DelimitIdentifier(_tenant.GetColumnName(_store)!);
-
-        private string KeyColumn => sql.DelimitIdentifier(_key.GetColumnName(_store)!);
-
-        // INSERT INTO "ProductSharing" ("TenantId", "ProductId") VALUES (@t0, @k0), … ON CONFLICT DO NOTHING
-        internal string InsertUnlessThere(DbCommand command, (object Tenant, object Id)[] rows) =>
-            $"INSERT INTO {Name} ({TenantColumn}, {KeyColumn}) VALUES {Values(command, rows)} ON CONFLICT DO NOTHING";
-
-        // MERGE … USING (VALUES …) WHEN NOT MATCHED THEN INSERT: HOLDLOCK keeps a racing save from inserting between the
-        // match and the insert, and makes it wait for this one instead.
-        internal string Merge(DbCommand command, (object Tenant, object Id)[] rows) =>
-            $"MERGE {Name} WITH (HOLDLOCK) AS t USING (VALUES {Values(command, rows)}) AS s (t_id, k_id) " +
-            $"ON t.{TenantColumn} = s.t_id AND t.{KeyColumn} = s.k_id " +
-            $"WHEN NOT MATCHED THEN INSERT ({TenantColumn}, {KeyColumn}) VALUES (s.t_id, s.k_id);";
-
-        private string Values(DbCommand command, (object Tenant, object Id)[] rows)
+    /// <summary>A command on <paramref name="connection" />, in <paramref name="transaction" />, with the context's timeout.</summary>
+    internal static DbCommand Command(DbContext context, DbConnection connection, DbTransaction? transaction)
+    {
+        var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        if (context.Database.GetCommandTimeout() is { } timeout)
         {
-            var values = new StringBuilder();
-            for (var i = 0; i < rows.Length; i++)
-            {
-                var tenant = Bind(command, _tenant, "t" + i.ToString(CultureInfo.InvariantCulture), rows[i].Tenant);
-                var key = Bind(command, _key, "k" + i.ToString(CultureInfo.InvariantCulture), rows[i].Id);
-                values.Append(i == 0 ? "" : ", ").Append('(').Append(tenant).Append(", ").Append(key).Append(')');
-            }
-
-            return values.ToString();
+            command.CommandTimeout = timeout;
         }
 
-        private string Bind(DbCommand command, IProperty property, string name, object value)
-        {
-            var parameter = property.GetRelationalTypeMapping().CreateParameter(command, sql.GenerateParameterName(name), value, nullable: false);
-            command.Parameters.Add(parameter);
-            return sql.GenerateParameterNamePlaceholder(name);
-        }
+        return command;
     }
 }

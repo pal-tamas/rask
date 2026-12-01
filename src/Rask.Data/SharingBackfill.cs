@@ -1,0 +1,86 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace Rask.Data;
+
+/// <summary>
+///     The migration that makes a sharing table fills it from the rows that already name the shared aggregate: an aggregate
+///     turned <see cref="ISharedBy{TTenant}" /> keeps every row its tenants already use visible to them.
+/// </summary>
+/// <remarks>
+///     One <c>INSERT … SELECT DISTINCT</c> per referencing table, after every other operation of the migration: a tenant's
+///     root that keeps its <c>TenantId</c> gives it directly, and a child gives its parent's. A tenant kept as text — a
+///     <c>Guid</c> to the sharing table and text to its own — is left out; such a table is filled by hand.
+/// </remarks>
+internal static class SharingBackfill
+{
+    /// <summary>The statements filling each sharing table <paramref name="operations" /> create.</summary>
+    internal static IEnumerable<MigrationOperation> For(
+        IReadOnlyList<MigrationOperation> operations, IRelationalModel target, ISqlGenerationHelper sql)
+    {
+        foreach (var created in operations.OfType<CreateTableOperation>())
+        {
+            if (target.FindTable(created.Name, created.Schema)?.EntityTypeMappings
+                    .Select(static m => m.TypeBase).OfType<IEntityType>()
+                    .Select(static e => (Sharing: e, Aggregate: TenantSharing.AggregateOf(e)))
+                    .FirstOrDefault(static p => p.Aggregate is not null) is not { Aggregate: { } aggregate } found ||
+                target.Model.FindEntityType(aggregate) is not { } shared)
+            {
+                continue;
+            }
+
+            var into = Into(found.Sharing, sql);
+            foreach (var reference in shared.GetReferencingForeignKeys().Where(k => k.DeclaringEntityType != found.Sharing && k.Properties.Count == 1))
+            {
+                if (Select(reference, sql) is { } select)
+                {
+                    yield return new SqlOperation { Sql = $"INSERT INTO {into} {select} AND NOT EXISTS (SELECT 1 FROM {Table(found.Sharing, sql)} AS x WHERE x.{Column(found.Sharing, Columns.TenantId, sql)} = r.t AND x.{Column(found.Sharing, TenantSharing.KeyOf(aggregate), sql)} = r.k)" };
+                }
+            }
+        }
+    }
+
+    // "ProductSharing" ("TenantId", "ProductId")
+    private static string Into(IEntityType sharing, ISqlGenerationHelper sql) =>
+        $"{Table(sharing, sql)} ({Column(sharing, Columns.TenantId, sql)}, {Column(sharing, sharing.GetProperties().Single(static p => !string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal)).Name, sql)})";
+
+    // SELECT DISTINCT r.t, r.k FROM (…the tenant and the key each referencing row gives…) AS r WHERE r.t IS NOT NULL
+    private static string? Select(IForeignKey reference, ISqlGenerationHelper sql)
+    {
+        var dependent = reference.DeclaringEntityType;
+        var named = Column(dependent, reference.Properties[0].Name, sql);
+
+        if (dependent.FindProperty(Columns.TenantId) is { } tenant)
+        {
+            return KeptAsText(tenant)
+                ? null
+                : $"SELECT DISTINCT r.t, r.k FROM (SELECT d.{Column(dependent, tenant.Name, sql)} AS t, d.{named} AS k " +
+                  $"FROM {Table(dependent, sql)} AS d WHERE d.{named} IS NOT NULL) AS r WHERE r.t IS NOT NULL";
+        }
+
+        // A child keeps no tenant: its parent's, through the key that holds it.
+        if (TenantParents.KeysOf(dependent).FirstOrDefault() is not { Properties: [var up] } held ||
+            held.PrincipalEntityType.FindProperty(Columns.TenantId) is not { } parentTenant ||
+            KeptAsText(parentTenant) ||
+            held.PrincipalKey.Properties is not [var parentKey])
+        {
+            return null;
+        }
+
+        var parent = held.PrincipalEntityType;
+        return $"SELECT DISTINCT r.t, r.k FROM (SELECT p.{Column(parent, parentTenant.Name, sql)} AS t, d.{named} AS k " +
+               $"FROM {Table(dependent, sql)} AS d JOIN {Table(parent, sql)} AS p ON p.{Column(parent, parentKey.Name, sql)} = d.{Column(dependent, up.Name, sql)} " +
+               $"WHERE d.{named} IS NOT NULL) AS r WHERE r.t IS NOT NULL";
+    }
+
+    private static bool KeptAsText(IProperty tenant) =>
+        (tenant.GetValueConverter() ?? tenant.FindTypeMapping()?.Converter)?.ProviderClrType == typeof(string);
+
+    private static string Table(IEntityType entity, ISqlGenerationHelper sql) =>
+        sql.DelimitIdentifier(entity.GetTableName()!, entity.GetSchema());
+
+    private static string Column(IEntityType entity, string property, ISqlGenerationHelper sql) =>
+        sql.DelimitIdentifier(entity.FindProperty(property)!.GetColumnName(StoreObjectIdentifier.Table(entity.GetTableName()!, entity.GetSchema()))!);
+}
