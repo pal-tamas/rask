@@ -8,6 +8,10 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`rask deploy rollback` refuses to go back past a migration that rewrote the rows.** A deploy that runs an exclusive
+  migration labels its container with it (`rask.rewrote`); a rollback reads the label first and stops before anything
+  moves, naming the migration and the safe way back (restore the backup taken before that deploy, then roll back).
+  `--accept-rewritten-data` rolls back anyway ([rollback](docs/cli.md)).
 - **Line and branch coverage per package, measured in CI, with a floor that only rises** (maintainers). The `unit K/N`
   jobs collect coverlet coverage on the test run they already make; a `coverage` job merges the shards into one figure
   per shipped package (job summary, a week's artifact) and fails when a package falls under

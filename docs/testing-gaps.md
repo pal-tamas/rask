@@ -106,10 +106,10 @@ that closed it.
    **Done** (`TenancyTests.A_set_write_cannot_move_rows_to_another_tenant`). Still open: a set write
    that points a foreign key at another tenant's row (`ReferencedTenantCheck` is not asked), and a test
    that the tenant filter scopes `ExecuteUpdate`/`ExecuteDelete` at all.
-4. **`rask deploy rollback` after an exclusive (data-rewriting) migration.** Rollback runs with
-   `PendingMigrations.None`, so the old image starts on rows a `MomentsInUtc` or key-rebuild step has
-   rewritten. `DeployCommand.Swap.cs`, `Rollout.cs`. Needs a decision first (refuse, or warn and ask),
-   then a unit test on the fake runner.
+4. **`rask deploy rollback` after an exclusive (data-rewriting) migration** started the old image on rewritten
+   rows. **Done**: the deploy labels its container `rask.rewrote`, and a rollback refuses past it unless
+   `--accept-rewritten-data` (`DeployCommandTests.A_rollback_past_a_deploy_that_rewrote_the_rows_is_refused_before_anything_moves`).
+   Still open: a redeploy of the same image after a failed start finds nothing pending and carries no label.
 5. **Data steps run outside a transaction and outside the migration lock.** `DataSteps.RunPendingAsync`
    records a step after it ran, so a crash re-runs the earlier ones, and two instances can run one
    twice. Integration: a step that throws half-way; two concurrent `RunPendingAsync`. Needs a decision
