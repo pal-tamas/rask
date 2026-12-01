@@ -65,6 +65,7 @@
     <Compile Include="..\Rask.Data\NoOverlapSql.cs" Link="Shared\NoOverlapSql.cs"/>
     <!-- The rewrite of a column of moments from the wall clock to UTC, which the differ adds and the generator writes. -->
     <Compile Include="..\Rask.Data\MomentsInUtc.cs" Link="Shared\MomentsInUtc.cs"/>
+    <Compile Include="..\Rask.Data\SqlServerZone.cs" Link="Shared\SqlServerZone.cs"/>
     <Compile Include="..\Rask.Data\SourceSchema.cs" Link="Shared\SourceSchema.cs"/>
     <!-- SQLite's one-time lowering of its Guid columns, which the differ adds there and never on SQL Server. -->
     <Compile Include="..\Rask.Data\GuidsInLowerCase.cs" Link="Shared\GuidsInLowerCase.cs"/>

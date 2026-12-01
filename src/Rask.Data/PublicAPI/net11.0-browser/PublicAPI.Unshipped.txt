@@ -754,3 +754,5 @@ Rask.Data.GivenIds.Rows<TRow>(string! field, System.Collections.Generic.IEnumera
 Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
 Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
+Rask.Data.StoredInUtcBuilderExtensions
+static Rask.Data.StoredInUtcBuilderExtensions.StoredInUtc<TEntity, TMoment>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TMoment?>!>! member) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!

@@ -161,19 +161,30 @@ public static partial class RaskEndpointExtensions
     ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
     ///     show a UTC moment on it. Unset, the wall clock is the machine's. A zone the machine does not know fails here.
     /// </param>
+    /// <param name="storedTimes">
+    ///     How the database keeps moments: the UTC instant (<see cref="StoredTimes.Utc" />, the default), or the wall
+    ///     clock of <paramref name="timeZone" /> (<see cref="StoredTimes.Local" />) — for a database other programs write,
+    ///     or one that kept its times so before:
+    ///     <code>
+    ///     services.AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);
+    ///     </code>
+    ///     Only the columns change: in code a moment is the UTC instant either way. <see cref="StoredTimes.Local" />
+    ///     needs <paramref name="timeZone" />.
+    /// </param>
     /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
-    /// <exception cref="ArgumentException"><paramref name="timeZone" /> names no zone this machine knows.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="timeZone" /> names no zone this machine knows, or <paramref name="storedTimes" /> is
+    ///     <see cref="StoredTimes.Local" /> and no zone is named.
+    /// </exception>
     public static IServiceCollection AddRask(this IServiceCollection services,
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
         Action<RaskCultureOptions>? configureCulture = null,
         string? culture = null,
-        string? timeZone = null)
+        string? timeZone = null,
+        StoredTimes storedTimes = StoredTimes.Utc)
     {
-        if (timeZone is not null)
-        {
-            AmbientClock.Configure(timeZone, $"AddRask(timeZone: \"{timeZone}\")");
-        }
+        ConfigureClock(timeZone, storedTimes);
 
         if (culture is not null)
         {
@@ -229,6 +240,17 @@ public static partial class RaskEndpointExtensions
         }
 
         return services;
+    }
+
+    // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs.
+    private static void ConfigureClock(string? timeZone, StoredTimes storedTimes)
+    {
+        if (timeZone is not null)
+        {
+            AmbientClock.Configure(timeZone, $"AddRask(timeZone: \"{timeZone}\")");
+        }
+
+        AmbientClock.Configure(storedTimes, $"AddRask(storedTimes: StoredTimes.{storedTimes})");
     }
 
     private static void AddOptionsAndKeyRing(

@@ -11,12 +11,22 @@ internal static class AmbientClock
 {
     private static readonly AsyncLocal<TimeProvider?> Override = new();
     private static readonly AsyncLocal<TimeZoneInfo?> ZoneOverride = new();
+    private static readonly AsyncLocal<StoredTimes?> StoredTimesOverride = new();
 
     /// <summary>The app-wide clock, which a host sets from its registered <see cref="TimeProvider" />.</summary>
     internal static TimeProvider Default { get; set; } = TimeProvider.System;
 
     /// <summary>The app's wall-clock zone, as its host was told it (<c>AddRask(timeZone: …)</c>); null when it was not.</summary>
     internal static TimeZoneInfo? ConfiguredZone { get; set; }
+
+    /// <summary>
+    ///     How the app's database keeps its moments, as its host was told it (<c>AddRask(storedTimes: …)</c>): what a
+    ///     context's model reads as it is built.
+    /// </summary>
+    internal static StoredTimes ConfiguredStoredTimes { get; set; }
+
+    /// <summary>How the database keeps moments in this async flow: a test's choice, else the app's.</summary>
+    internal static StoredTimes StoredTimes => StoredTimesOverride.Value ?? ConfiguredStoredTimes;
 
     internal static TimeProvider Current => Override.Value ?? Default;
 
@@ -50,6 +60,39 @@ internal static class AmbientClock
         var previous = ZoneOverride.Value;
         ZoneOverride.Value = zone;
         return new Scope(() => ZoneOverride.Value = previous);
+    }
+
+    /// <summary>
+    ///     Keeps moments as <paramref name="stored" /> says in this async flow until the returned scope is disposed: a
+    ///     test's, for a model it builds there (EF Core keeps one model per context type, so a test of each choice has a
+    ///     context type of its own).
+    /// </summary>
+    internal static IDisposable UseStoredTimes(StoredTimes stored)
+    {
+        var previous = StoredTimesOverride.Value;
+        StoredTimesOverride.Value = stored;
+        return new Scope(() => StoredTimesOverride.Value = previous);
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="stored" /> how the app's database keeps moments — what a host does with
+    ///     <c>AddRask(storedTimes: …)</c>. <see cref="StoredTimes.Local" /> keeps the wall clock of a zone, so it needs one
+    ///     named; the machine's own is never guessed.
+    /// </summary>
+    /// <param name="stored">How the database keeps moments.</param>
+    /// <param name="call">The call that chose it, as the app wrote it, for the error.</param>
+    /// <exception cref="ArgumentException"><see cref="StoredTimes.Local" /> with no zone named.</exception>
+    internal static void Configure(StoredTimes stored, string call)
+    {
+        if (stored == StoredTimes.Local && ConfiguredZone is null)
+        {
+            throw new ArgumentException(
+                $"{call} keeps moments as the wall clock of the app's zone, and the app names no zone: this machine's own "
+                + "is not the app's to guess. Name it beside it — AddRask(timeZone: \"Europe/Budapest\", storedTimes: "
+                + "StoredTimes.Local), or c.TimeZone on a RaskApp.", nameof(stored));
+        }
+
+        ConfiguredStoredTimes = stored;
     }
 
     /// <summary>

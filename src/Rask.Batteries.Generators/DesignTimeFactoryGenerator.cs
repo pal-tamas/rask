@@ -34,6 +34,11 @@ namespace Rask.Batteries.Generators;
 /// machine that adds it. A zone that is no constant, or two different ones, are not guessed between: the factory
 /// names none, and such a migration is refused with the way to name it.
 /// </para>
+/// <para>
+/// How the app keeps its moments is read the same way — <c>AddRask(storedTimes: StoredTimes.Local)</c> or
+/// <c>c.StoredTimes = StoredTimes.Local</c> — so a migration of an app that keeps the wall clock never rewrites it to
+/// UTC. One the code chooses with an expression only the running app can evaluate stops the tool instead.
+/// </para>
 /// </remarks>
 [Generator]
 public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
@@ -83,19 +88,28 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             .Select(static (z, _) => z!)
             .Collect();
 
+        var stored = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => ChoosesStoredTimes(node),
+                static (ctx, _) => StoredTimesChosen(ctx))
+            .Where(static z => z is not null)
+            .Select(static (z, _) => z!)
+            .Collect();
+
         context.RegisterSourceOutput(
-            classes.Combine(handWired).Combine(zones).Combine(enabled),
+            classes.Combine(handWired).Combine(zones).Combine(stored).Combine(enabled),
             static (spc, input) =>
             {
                 if (input.Right)
                 {
-                    Emit(spc, input.Left.Left.Left, input.Left.Left.Right, AppZone(input.Left.Right));
+                    var ((((found, wired), zones), stored), _) = input;
+                    Emit(spc, found, wired, new DesignTimeClock(AppZone(zones), AppStoredTimes(stored)));
                 }
             });
     }
 
     private static void Emit(
-        SourceProductionContext context, ImmutableArray<ClassFact> classes, ImmutableArray<string> providerRequired, string? zone)
+        SourceProductionContext context, ImmutableArray<ClassFact> classes, ImmutableArray<string> providerRequired, DesignTimeClock clock)
     {
         // A factory the app wrote is the one EF uses; a second one beside it would make EF pick.
         var factored = new HashSet<string>(
@@ -112,7 +126,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             var target = fact.Context!;
             context.AddSource(
                 $"__RaskDesignTimeFactory.{HintOf(target.FullyQualifiedName)}.g.cs",
-                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName), zone), Encoding.UTF8));
+                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName), clock), Encoding.UTF8));
         }
     }
 
@@ -307,6 +321,56 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         return ids.Count == 1 ? ids[0] : null;
     }
 
+    // Cheap, syntax-only: an AddRask(…) call, or an assignment to a StoredTimes. StoredTimesChosen confirms whose they are.
+    private static bool ChoosesStoredTimes(SyntaxNode node) => node switch
+    {
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddRask" } or IdentifierNameSyntax { Identifier.ValueText: "AddRask" } } => true,
+        AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "StoredTimes" } or IdentifierNameSyntax { Identifier.ValueText: "StoredTimes" } } => true,
+        _ => false,
+    };
+
+    /// <summary>
+    /// What <c>AddRask(storedTimes: …)</c> or <c>RaskAppOptions.StoredTimes = …</c> chooses — the member's value when a
+    /// constant says it, a fact with none when only the running app can evaluate it — or null where the node chooses
+    /// nothing of Rask's.
+    /// </summary>
+    private static StoredTimesFact? StoredTimesChosen(GeneratorSyntaxContext ctx)
+    {
+        IOperation? value = ctx.SemanticModel.GetOperation(ctx.Node) switch
+        {
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+                call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "storedTimes", StringComparison.Ordinal))?.Value,
+            ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { Name: "StoredTimes", ContainingType: { } options } } } assignment
+                when Is(options, RaskAppOptionsName) => assignment.Value,
+            _ => null,
+        };
+
+        return value switch
+        {
+            null => null,
+            { ConstantValue: { HasValue: true, Value: int chosen } } => new StoredTimesFact(chosen),
+            _ => new StoredTimesFact(null),
+        };
+    }
+
+    // The one choice the app makes: UTC where it makes none, unknown where it makes one only the running app can work
+    // out, or two different ones.
+    private static DesignTimeStoredTimes AppStoredTimes(ImmutableArray<StoredTimesFact> choices)
+    {
+        if (choices.Any(static c => c.Value is null))
+        {
+            return DesignTimeStoredTimes.Unknown;
+        }
+
+        var values = choices.Select(static c => c.Value!.Value).Distinct().ToList();
+        return values.Count switch
+        {
+            0 => DesignTimeStoredTimes.Utc,
+            1 => values[0] == (int)DesignTimeStoredTimes.Local ? DesignTimeStoredTimes.Local : DesignTimeStoredTimes.Utc,
+            _ => DesignTimeStoredTimes.Unknown,
+        };
+    }
+
     private enum ClassKind
     {
         Context,
@@ -315,6 +379,9 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
 
     /// <summary>A zone the app's code names: its id, or null where only the running app can evaluate it.</summary>
     private sealed record ZoneFact(string? Id);
+
+    /// <summary>A choice of how moments are stored the app's code makes: its value, or null where only the running app can evaluate it.</summary>
+    private sealed record StoredTimesFact(int? Value);
 
     /// <summary>What one class declaration is to this generator: a context to build, or a factory the app wrote for one.</summary>
     private sealed record ClassFact(ClassKind Kind, string FullyQualifiedName, DesignTimeContext? Context);

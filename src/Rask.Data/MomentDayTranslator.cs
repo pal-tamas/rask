@@ -20,14 +20,21 @@ namespace Rask.Data;
 ///         (<see cref="ZonedQueryCacheKeys{TProvider}" />): a query run again under another zone is compiled for that zone.
 ///     </para>
 ///     <para>
+///         A column that keeps the moment as the wall clock (<see cref="StoredTimes.Local" />) has its day read off its
+///         date part, as it stands. Its <c>.Utc</c> would be a conversion of every row, so it is refused for a comparison
+///         of moments, which compares the column itself; a part of its time is refused as a UTC column's is.
+///     </para>
+///     <para>
 ///         A part of the time read off such a column — <c>.Date</c>, <c>.Year</c>, <c>.Hour</c> — would be the UTC
 ///         instant's, an hour or two off the day of <see cref="Clock.Zone" /> near midnight, so it is refused with the way
 ///         to say it: <c>.Day</c> for the day, a comparison of moments for a range of time, <c>.Utc</c> in memory.
 ///     </para>
 /// </remarks>
 /// <param name="typeMappings">The provider's type mappings.</param>
+/// <param name="sql">The provider's SQL expression factory.</param>
 /// <param name="days">The provider's way to write a moment's day; none where the provider has no Rask package.</param>
-internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappings, IEnumerable<IMomentDays> days)
+internal sealed class MomentDayTranslator(
+    IRelationalTypeMappingSource typeMappings, ISqlExpressionFactory sql, IEnumerable<IMomentDays> days)
     : IMemberTranslatorPlugin, IMemberTranslator
 {
     private static readonly HashSet<string> TimeParts = new(StringComparer.Ordinal)
@@ -53,6 +60,11 @@ internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappi
         if (instance is not ColumnExpression { TypeMapping: { } stored } column)
         {
             return null;
+        }
+
+        if (OneValueConverters.KeepsWallClock(stored.Converter))
+        {
+            return OnTheWall(column, stored, member);
         }
 
         if ((member.DeclaringType == typeof(DateTime) || member.DeclaringType == typeof(DateTimeOffset)) &&
@@ -81,6 +93,35 @@ internal sealed class MomentDayTranslator(IRelationalTypeMappingSource typeMappi
             ? null
             : _days.WallDay(
                 new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTime), mapping, column.IsNullable), Clock.Zone);
+    }
+
+    // A column that keeps the moment as the wall clock: `.Day` is its date part; `.Utc` and a part of the time are refused.
+    private SqlExpression? OnTheWall(ColumnExpression column, RelationalTypeMapping stored, MemberInfo member)
+    {
+        if (member.DeclaringType == typeof(Moment) && string.Equals(member.Name, nameof(Moment.Utc), StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"'{column.Name}.Utc' would convert every row's wall-clock time to UTC: the app keeps moments as the wall "
+                + "clock (StoredTimes.Local). Compare the moments themselves — 'f.At > since', 'f.At >= from && f.At < to', "
+                + "'Min(f => f.At)' — which compares the column, and read '.Utc' in memory once the rows are read.");
+        }
+
+        if ((member.DeclaringType == typeof(DateTime) || member.DeclaringType == typeof(DateTimeOffset)) && TimeParts.Contains(member.Name))
+        {
+            throw new InvalidOperationException(
+                $"'{column.Name}.{member.Name}' is a part of the UTC instant the moment holds, which the column, keeping the "
+                + "wall clock (StoredTimes.Local), does not. Read the day as '.Day' (a DateOnly in Clock.Zone), a stretch of "
+                + "time by comparing moments ('f.At >= from && f.At < to'), and compute with '.Utc' once the rows are read.");
+        }
+
+        if (member.DeclaringType != typeof(Moment) || !string.Equals(member.Name, nameof(Moment.Day), StringComparison.Ordinal) ||
+            (typeMappings.FindMapping(typeof(DateTime), stored.StoreType) ?? typeMappings.FindMapping(typeof(DateTime))) is not { } mapping)
+        {
+            return null;
+        }
+
+        var wall = new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTime), mapping, column.IsNullable);
+        return _days?.DayOfWall(wall) ?? sql.Convert(wall, typeof(DateOnly), typeMappings.FindMapping(typeof(DateOnly)));
     }
 
     // `f.At.Utc`: the column itself, read as the DateTimeOffset (offset zero) it holds, so a query compares it with an
