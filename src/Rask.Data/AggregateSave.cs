@@ -126,6 +126,15 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
+            if (entry.State == EntityState.Added)
+            {
+                WriteRoles.DemandCreate(typeof(TEntity), aggregate);
+            }
+            else
+            {
+                WriteRoles.DemandSave(typeof(TEntity), aggregate);
+            }
+
             return;
         }
 
@@ -134,11 +143,13 @@ internal static class AggregateSave
         if (!entry.IsKeySet || StoredAggregates.IsNew(context, aggregate))
         {
             // A new aggregate is a Create, whoever built it: Supply.New(…) then Save() asks Create's roles too.
-            GeneratedOperations.DemandCreate(typeof(TEntity));
+            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
             context.Add(aggregate);
             return;
         }
 
+        // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
+        WriteRoles.DemandSave(typeof(TEntity), aggregate);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -162,7 +173,7 @@ internal static class AggregateSave
             }
 
             // No row after all — one whose first save was refused after it was marked, say: still a Create.
-            GeneratedOperations.DemandCreate(typeof(TEntity));
+            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
             context.Add(aggregate);
             return;
         }

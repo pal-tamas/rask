@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK208, RASK210–RASK213, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -228,6 +228,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
+| [RASK213](#rask213) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3657,6 +3658,9 @@ public static void Configure(EntityTypeBuilder<Supply> b)
 }
 ```
 
+`b.Writes(roles: …)` — the roles every write of the aggregate asks — is read the same way: roles that are no constant
+are RASK172, and the aggregate gets no entry at all.
+
 **Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the roles as
 a `const string` or a literal.
 
@@ -4773,3 +4777,32 @@ public sealed record OrderPlaced(OrderId Order, Money Total) : IEvent;   // ✓ 
 
 **Fix:** carry the id and the small facts the handler needs that the row will not hold any more; the handler loads the
 rest. A deletion's event carries the row's read face (`XDeleted(XId Id, XRead Was)`), since the row is gone.
+
+## RASK213
+
+**Roles are named for a write the aggregate does not have, so nothing asks them** · Error
+
+`b.Operation(name, roles: …)` is asked by the write of that name: a step's entry, a factory's, `Create` (its entry and
+every insert — `X.New(…)` then `Save()`, `X.Create(x)`), `Update` (`X.Update(id, version, …)` and `X.Update(id, x =>
+…)`) or `Delete` (an `IDeletable` or `ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`,
+`x.Delete()` then `Save()`). Named for anything else the roles are asked by nothing, and the write they were meant to
+close stays open to everyone — so the build stops:
+
+```csharp
+public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
+{
+    public bool IsActive() => …;
+
+    public static void Configure(EntityTypeBuilder<Supplier> b)
+    {
+        b.Operation("Save", roles: Roles.Admin);       // ⛔ RASK213 — a name Rask's own writes take
+        b.Operation("Delete", roles: Roles.Admin);     // ⛔ RASK213 — neither IDeletable nor ISoftDeletes
+        b.Operation("IsActive", roles: Roles.Admin);   // ⛔ RASK213 — a question gets no entry
+        b.Operation("Archive", roles: Roles.Admin);    // ⛔ RASK213 — no method of that name
+        b.Writes(roles: Roles.Admin);                  // ✓ every write of it
+    }
+}
+```
+
+**Fix:** name the write that is meant — a step, `Create`, `Update` or `Delete` — or close every write at once with
+`b.Writes(roles: …)` ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or `ISoftDeletes`.

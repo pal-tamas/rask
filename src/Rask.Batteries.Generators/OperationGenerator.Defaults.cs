@@ -49,7 +49,7 @@ public sealed partial class OperationGenerator
     ///     declares none), or null when it needs neither or stores what no default write can set.
     /// </summary>
     private static DefaultWrites? DefaultsOf(
-        INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, Compilation compilation, CancellationToken cancellationToken)
+        INamedTypeSymbol symbol, DeclaredRoles roles, Compilation compilation, CancellationToken cancellationToken)
     {
         var create = !DeclaresFactory(symbol);
         var update = AggregateShape.IsUpdatable(symbol) && !DeclaresUpdate(symbol);

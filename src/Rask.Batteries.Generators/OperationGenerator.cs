@@ -142,7 +142,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        var roles = RolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
+        if (DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken) is not { } roles)
+        {
+            return null;
+        }
+
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
@@ -159,6 +163,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         var delete = DeleteOf(symbol, roles, operations);
+        problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         if (operations.Count == 0 && problems.Count == 0 && delete is null)
         {
             return null;
@@ -177,12 +182,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorDialogType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
-            defaults?.Rows ?? new EquatableArray<RowType>([]));
+            defaults?.Rows ?? new EquatableArray<RowType>([]),
+            roles.Told());
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
-        INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, List<OperationProblem> problems, Compilation compilation)
+        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation)
     {
         var operations = new List<Operation>();
 
@@ -208,7 +214,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static Operation? OperationOf(
         IMethodSymbol method,
         INamedTypeSymbol symbol,
-        Dictionary<string, NamedRoles> roles,
+        DeclaredRoles roles,
         List<OperationProblem> problems,
         Compilation compilation)
     {
@@ -255,7 +261,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // An aggregate that can be deleted is deleted through an entry of its own, its roles named by nameof(Delete) —
     // roles that are no constant leave none rather than an open one (RASK172).
-    private static DeleteEntry? DeleteOf(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, List<Operation> operations)
+    private static DeleteEntry? DeleteOf(INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations)
     {
         if (!AggregateShape.IsDeletable(symbol) || operations.Exists(static o => string.Equals(o.Name, DeleteName, StringComparison.Ordinal)))
         {
@@ -401,7 +407,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     (many is null || reason is { HasValue: true, Value: string or null }),
                     role.HasValue ? role.Value as string : null,
                     reason.HasValue ? reason.Value as string : null,
-                    forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken));
+                    forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken),
+                    SymbolLocation.From(call.GetLocation()));
             }
         }
 
@@ -457,7 +464,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                context.ReportDiagnostic(Diagnostic.Create(Rask171, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
+                var descriptor = string.Equals(problem.Id, Rask213.Id, StringComparison.Ordinal) ? Rask213 : Rask171;
+                context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
             if (aggregate.Operations.Count == 0 && aggregate.Delete is null)
@@ -502,7 +510,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine(Indented(EntryMembers(aggregate)));
         s.AppendLine("    }");
         AppendFactoryAccessors(s, aggregate);
-        AppendCreateRoles(s, aggregate);
+        AppendWrittenBy(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -575,20 +583,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         return s.ToString().TrimEnd();
-    }
-
-    // The roles Create names, told to the save as well: `Supply.New(…)` then `Save()` is a Create, and asks them too.
-    private static void AppendCreateRoles(StringBuilder s, OperatedAggregate aggregate)
-    {
-        if (aggregate.Operations.FirstOrDefault(static o => o.Factory && string.Equals(o.Name, CreateName, StringComparison.Ordinal))?.Roles is not { } roles)
-        {
-            return;
-        }
-
-        s.AppendLine();
-        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.Append("    internal static void __CreatedBy() => global::Rask.Data.GeneratedOperations.CreatedBy<").Append(aggregate.FullyQualifiedName)
-            .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
     }
 
     // `__Create0`: what reaches the private factory, one per factory, so overloads stay apart.
@@ -968,7 +962,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool Dialog,
         string Accessibility,
         string? Defaults,
-        EquatableArray<RowType> Rows);
+        EquatableArray<RowType> Rows,
+        WrittenBy? WrittenBy);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
     private sealed record DeleteEntry(string? Roles);
@@ -994,5 +989,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 
-    private sealed record NamedRoles(bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null);
+    /// <summary>What <c>b.Operation(…)</c> says of one write, and where it says it (RASK213 points there).</summary>
+    private sealed record NamedRoles(
+        bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null, SymbolLocation? Location = null);
 }
