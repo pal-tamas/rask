@@ -57,6 +57,8 @@ jobs:
     with:
       set: push
       scope: full
-      # Fourteen of the account's twenty concurrent jobs: the scoped run of the next push is the verdict
-      # somebody is waiting for. Nobody waits for this one.
-      parallel: 14
+      # Six of the account's twenty concurrent jobs: the scoped runs of the ci/** branches and main are the
+      # verdicts somebody is waiting for, and nobody waits for this one. At fourteen, a run dispatched by day
+      # left six runners for every branch at once, and their gates queued for ten minutes and more
+      # (2026-12-01). At night the schedule has the runners to itself and is only slower.
+      parallel: 6

@@ -190,6 +190,16 @@ public sealed class RaskAppOptions
     /// </remarks>
     public string? TimeZone { get; set; }
 
+    /// <summary>
+    /// How the database keeps moments: the UTC instant — the default — or the wall clock of <see cref="TimeZone" />,
+    /// <c>c.StoredTimes = StoredTimes.Local</c>, for a database other programs write or one that kept its times so before.
+    /// </summary>
+    /// <remarks>
+    /// Only the columns change: in code a moment is the UTC instant either way. <see cref="StoredTimes.Local" /> needs
+    /// <see cref="TimeZone" /> — the same as <c>AddRask(storedTimes: …)</c> on a host wired by hand.
+    /// </remarks>
+    public StoredTimes StoredTimes { get; set; }
+
     /// <summary>The live-runtime options — diff mode, session cap, path base: <c>c.Live.Configure(o =&gt; …)</c>.</summary>
     public Configurable<RaskLiveOptions> Live { get; } = new();
 

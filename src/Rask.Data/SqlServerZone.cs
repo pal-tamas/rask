@@ -1,4 +1,4 @@
-namespace Rask.SqlServer;
+namespace Rask.Data;
 
 /// <summary>
 ///     A zone under the name SQL Server's <c>AT TIME ZONE</c> reads — Windows's (<c>sys.time_zone_info</c>), on Linux

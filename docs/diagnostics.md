@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK213, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK213, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -190,6 +190,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
+| [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | The roles of an operation are written where its generated entry cannot read them |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
@@ -3621,6 +3622,38 @@ with a nested type is left alone, since the nested type could reach the setter t
 **Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
 project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in
 a factory's object initializer is **CS0200** — give it `private set`, since a step of the type now changes it.
+
+## RASK167
+
+**A moment of the app's own clock is written into a column kept as UTC** · Warning (Error under `<RaskStrict>`)
+
+In an app that keeps its moments as the wall clock (`AddRask(timeZone: …, storedTimes: StoredTimes.Local)`,
+[the two modes](data.md#how-moments-are-stored-utc-or-the-wall-clock)), `b.Property(x => x.At).StoredInUtc()` marks a
+column whose values really ARRIVE as UTC from an external source — a tachograph's card download, whose activity times
+are UTC by regulation. Everything the app makes itself — `Clock.Now`, a time a person typed, a wall time read off a file
+— is stored as its other moments are, on the wall clock. A write into a marked member whose value reads the app's own
+clock (`Clock.Now`, or the machine's `DateTime.UtcNow`/`Now`) is flagged:
+
+```csharp
+public sealed class CardActivity : Aggregate<CardActivityId>
+{
+    public ActivityAt StartedAt { get; private set; }     // from the card: UTC
+    public ActivityAt LoadedAt { get; private set; }      // when this app loaded it: the app's own clock
+
+    public static void Configure(EntityTypeBuilder<CardActivity> b) => b.Property(a => a.StartedAt).StoredInUtc();
+
+    public void Load(DateTime utcOnTheCard)
+    {
+        StartedAt = ActivityAt.Create(utcOnTheCard);           // ✓ an external UTC time
+        LoadedAt = ActivityAt.Create(Clock.Now.UtcDateTime);   // ✓ an unmarked column, stored on the wall clock
+        StartedAt = ActivityAt.Create(Clock.Now.UtcDateTime);  // ⚠ RASK167
+    }
+}
+```
+
+The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
+analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
+column the app fills itself.
 
 ## RASK170
 

@@ -5,7 +5,7 @@ name: gates
 # runs by hand, which keeps a red job reproducible with one command.
 #
 #   push     what a push to main is held to
-#   deps     the part of push a version bump can break before it lands: build, unit, format, CLI build, templates
+#   deps     the part of push a version bump can break before it lands: analyzers (the build), unit, format, CLI build, templates
 #   release  what needs containers or a real host; run before a release, and on a ci/release/** branch
 #   all      push and release
 #
@@ -48,7 +48,7 @@ on:
         default: false
 
 # A gate job asks for actions: write for one thing only, cancelling its own run when fail_fast is set
-# (the last step of every gate), so every caller grants it.
+# (the fail-fast step of every gate), so every caller grants it.
 permissions:
   contents: read
 
@@ -66,6 +66,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # the diff from the base commit
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
       - id: pick
         env:
@@ -77,13 +78,15 @@ jobs:
           # "when" is the key from scripts/lib/affected_gates.py that selects the gate in a scoped run.
           #
           # The unit gate, in jobs that build the same projects — in a scoped run the ones the change
-          # reaches, otherwise all of them. "build" is the warnings-as-errors build with the analyzers OFF,
-          # and nothing else. The unit tests are cut by test project into "unit K/N" (part unit-K, dealt
-          # by scripts/lib/unit-shards.txt): each builds only its own test projects and what they
-          # reference, analyzers off, and runs them; until 2026-11-25 they ran in "build", 44 assemblies
-          # on one runner after the whole build, 16 minutes of a run's critical path. The nightly is pushed
-          # the moment "build" and every unit shard are green (nightly.yml, scripts/lib/nightly_wait.sh —
-          # keep the names). "analyzers" is the gate script
+          # reaches, otherwise all of them. The unit tests are cut by test project into "unit K/N" (part
+          # unit-K, dealt by scripts/lib/unit-shards.txt): each builds only its own test projects and what
+          # they reference, analyzers off, and runs them; until 2026-11-25 they ran in "build", 44 assemblies
+          # on one runner after the whole build, 16 minutes of a run's critical path. There is no "build"
+          # job any more (2026-12-01): the analyzer shards between them compile every project the run
+          # reaches, warnings as errors, so a job compiling the same set again with the analyzers off proved
+          # nothing they do not, and held a runner for 7 minutes of every run. The nightly is pushed the
+          # moment every analyzer and unit shard is green (nightly.yml, scripts/lib/nightly_wait.sh — keep
+          # the names). "analyzers" is the gate script
           # tests, the same build with the analyzers on, and the formatter over the .cs files the change
           # touched (every file when it touched the rules), each shard over its own projects' files
           # (scripts/lib/format-scope.sh). The tests and the
@@ -100,15 +103,21 @@ jobs:
           # tests, and the formatting of the files in no project's directory.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
-          # three ways by class over the ONE site the `site` job publishes. Shards 1-2 NAME their
-          # classes and shard 3 takes everything they do not: a new or renamed class lands in 3 by
-          # itself and cannot fall between two. The three classes that read the clipboard back
-          # (WasmExample, UiKitFormControls, UiKitColorPicker) are one per shard: a browser has one
-          # clipboard. The Rask.Server journeys need no site and are two jobs of their own: the Kit*,
-          # Runtime* and Ui* classes (1098 of 2388 test-seconds, run 46520207053) and the rest.
-          # Dealt by measured seconds of journeys, one at a time (505, 446, 415 of 1366 on 2026-11-03);
-          # the slowest shard is the WHOLE run's time, and so how long a fix waits for its package, so
-          # re-deal when one drifts.
+          # four ways by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
+          # by measured seconds of journeys ("shard": K; the plan writes each one's filter from the list).
+          # Shards 1-3 run the classes dealt them and shard 4 everything they are not: a new or renamed class
+          # lands in 4 by itself and cannot fall between two. The three classes that read the clipboard back
+          # are one per shard: a browser has one clipboard. The Rask.Server journeys need no site and are two
+          # jobs of their own: the Kit*, Runtime* and Ui* classes (1098 of 2388 test-seconds, run 46520207053)
+          # and the rest. Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
+          # slowest shard is the WHOLE run's time on a change that reaches the site, so re-deal when one
+          # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
+          # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
+          #
+          # The four small browser suites are two jobs, each running in turn the "parts" the change reaches (a
+          # part's "when" is its key; the job is not started when it reaches none). Each was a job of its own
+          # until 2026-12-01: 3-5 minutes, a third of it checkout and SDK setup, on one of the account's twenty
+          # runners while the run's long gates (analyzers, unit, the site's shards) take longer anyway.
           #
           # The benchmark gate is the byte and allocation budgets only — exact counts, the same on a
           # shared runner as anywhere. No time is measured here: a runner's clock proves nothing.
@@ -118,7 +127,7 @@ jobs:
           # gate until 2026-11-25; selected by the data-stack FILES a change touches ("providers").
           GATES: >-
             [
-              {"set": "push", "deps": true, "when": "code",                    "name": "build",              "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "build"},
+              {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3"},
@@ -127,15 +136,14 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
-              {"set": "push", "when": "site",      "name": "browser E2E 1/3",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "filter": "FullyQualifiedName~.WasmExampleTests|FullyQualifiedName~.UiKitCursorTests|FullyQualifiedName~.UiKitPickersTests|FullyQualifiedName~.UiKitSelectTests|FullyQualifiedName~.UiKitLayoutTests"},
-              {"set": "push", "when": "site",      "name": "browser E2E 2/3",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "filter": "FullyQualifiedName~.UiKitActionsTests|FullyQualifiedName~.UiKitDataDisplayTests|FullyQualifiedName~.UiKitFormControlsTests|FullyQualifiedName~.UiKitRichInputsTests|FullyQualifiedName~.UiKitNativeFeelTests"},
-              {"set": "push", "when": "site",      "name": "browser E2E 3/3",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "filter": "FullyQualifiedName!~.WasmExampleTests&FullyQualifiedName!~.UiKitCursorTests&FullyQualifiedName!~.UiKitPickersTests&FullyQualifiedName!~.UiKitSelectTests&FullyQualifiedName!~.UiKitLayoutTests&FullyQualifiedName!~.UiKitActionsTests&FullyQualifiedName!~.UiKitDataDisplayTests&FullyQualifiedName!~.UiKitFormControlsTests&FullyQualifiedName!~.UiKitRichInputsTests&FullyQualifiedName!~.UiKitNativeFeelTests"},
+              {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1},
+              {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2},
+              {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3},
+              {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4},
               {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui"},
               {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui"},
-              {"set": "push", "when": "devtools",  "name": "devtools E2E",       "run": "scripts/run-devtools-e2e-local.sh", "browser": true},
-              {"set": "push", "when": "sqlite",    "name": "browser SQLite E2E", "run": "scripts/run-browser-sqlite-e2e-local.sh", "browser": true},
-              {"set": "push", "when": "datademo",  "name": "data demo E2E",      "run": "scripts/run-data-demo-e2e-local.sh", "browser": true},
-              {"set": "push", "when": "wasm",      "name": "WASM E2E",           "run": "scripts/run-wasm-e2e-local.sh", "browser": true},
+              {"set": "push", "name": "devtools + SQLite E2E", "browser": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh"}, {"when": "sqlite", "run": "scripts/run-browser-sqlite-e2e-local.sh"}]},
+              {"set": "push", "name": "data demo + WASM E2E",  "browser": true, "parts": [{"when": "datademo", "run": "scripts/run-data-demo-e2e-local.sh"}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh"}]},
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh"},
@@ -173,14 +181,51 @@ jobs:
             range="$PR_BASE..$(git rev-parse HEAD)"
           fi
 
+          # Each browser shard's VSTest filter, from the deal in scripts/lib/e2e-shards.txt: shards 1..N-1 the
+          # classes dealt them, shard N (the highest any gate names, selected or not) every class the others
+          # are not dealt.
+          e2e_deal="scripts/lib/e2e-shards.txt"
+          [ -f "$e2e_deal" ] || e2e_deal=/dev/null
+          all_gates="$(jq -c --rawfile deal "$e2e_deal" '
+            ([$deal | split("\n")[] | select(test("^[[:space:]]*(#|$)") | not) | [splits("[[:space:]]+")] | map(select(. != ""))
+              | {class: .[0], shard: (.[1] | tonumber)}]) as $dealt
+            | ([.[] | .shard // empty] | max) as $last
+            | map(if .shard == null then . else .shard as $k | . + {filter:
+                (if $k < $last then [$dealt[] | select(.shard == $k) | "FullyQualifiedName~.\(.class)."] | join("|")
+                 else [$dealt[] | select(.shard != $k) | "FullyQualifiedName!~.\(.class)."] | join("&") end)} end)' <<<"$GATES")"
+
           gates="$(jq -c --arg set "$SET" --arg only "$ONLY" --arg mode "$mode" --arg keys "$keys" '
             ($keys | split(" ")) as $reached
             | [ .[]
                 | select($set == "all" or .set == $set or ($set == "deps" and .deps == true))
                 | select($only == "" or (.name | test($only)))
-                | select($mode == "full"
-                         or ((.when // "") as $when | $reached | index($when)) != null) ]' <<<"$GATES")"
+                | if .parts then .parts |= map(select(.when as $w | $mode == "full" or ($reached | index($w)) != null))
+                    | select(.parts != []) | .run = ([.parts[].run] | join(" && ")) | .when = ([.parts[].when] | join(" "))
+                  else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
+
+          # A scoped run starts no unit or analyzer shard the change reaches none of the projects of: each asks
+          # scripts/run-unit-local.sh itself (RASK_UNIT_PLAN, seconds of git and python), the same decision the
+          # shard would make on its runner after a checkout and a minute of SDK setup, only to end at once.
+          if [ "$mode" = "scoped" ]; then
+            kept="[]"
+            while IFS= read -r gate; do
+              part="$(jq -r '.part // ""' <<<"$gate")"
+              case "$part" in
+                unit-*|analyzers-*)
+                  said="$(RASK_UNIT_PLAN=1 RASK_UNIT_PART="$part" RASK_TEST_SCOPE=affected RASK_SCOPE_RANGE="$range" \
+                    RASK_FORMAT_SCOPE=range scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+                  if ! grep -qx 'plan: this part has work' <<<"$said"; then
+                    echo "gates: $(jq -r .name <<<"$gate") not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
+                    continue
+                  fi
+                  ;;
+              esac
+              kept="$(jq -c --argjson gate "$gate" '. + [$gate]' <<<"$kept")"
+            done < <(jq -c '.[]' <<<"$gates")
+            gates="$kept"
+            [ "$gates" != "[]" ] || echo "gates: the change reaches no gate's projects — nothing to run"
+          fi
 
           echo "gates: $(jq -r '[.[].name] | join(", ")' <<<"$gates")"
           # The gates that drive the published site wait for the one job that publishes it; no other
@@ -208,6 +253,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # the guides' history and the sitemap's lastmod are read from the log
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
       - uses: ./.github/actions/setup
         with:
@@ -226,11 +272,22 @@ jobs:
           retention-days: 1   # read by this run's shards, minutes from now, and by nothing else
           if-no-files-found: error
 
+      # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and ci's
+      # publish. A matrix does not stop its own running siblings (a red CLI build left templates running ten
+      # more minutes, 2026-12-01), so the red gate cancels the run itself — and with it its own job, which then
+      # reads `cancelled` like every other: the annotation and the summary line below are what name it on the
+      # run's page (`gh run view` prints both); its failed step keeps `failure`. A gate that passed before the
+      # cancel keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for the
+      # analyzer and unit shards); one it cancels publishes nothing. docs/development-workflow.md, "Fail fast".
       - name: Fail fast — cancel the run
         if: failure() && inputs.fail_fast
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+          GATE: site publish
+        run: |
+          echo "::error title=$GATE failed::fail fast cancels the rest of this run; this job ends cancelled, its '$GATE' step failed — read that step's log"
+          echo "**$GATE failed** — fail fast cancelled the rest of this run; read that job's '$GATE' step." >> "$GITHUB_STEP_SUMMARY"
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
     permissions:
       actions: write   # the fail-fast step cancels this run
       contents: read
@@ -249,8 +306,8 @@ jobs:
       actions: write   # the fail-fast step cancels this run
       contents: read
     strategy:
-      # With fail_fast (ci.yml) the matrix stops at its first red gate, and the last step cancels the
-      # whole run (every matrix, the browser shards too). Without it (full.yml, release.yml) each red gate
+      # With fail_fast (ci.yml) the first red gate's last step cancels the whole run (every matrix, the
+      # browser shards too). Without it (full.yml, release.yml) each red gate
       # is reported on its own: the daily run is the complete picture.
       fail-fast: ${{ inputs.fail_fast }}
       max-parallel: ${{ inputs.parallel }}
@@ -261,6 +318,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # MinVer packs in the CLI gates, GuideHistoryTests reads the log, a scoped run diffs
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
       - uses: ./.github/actions/setup
         with:
@@ -308,15 +366,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and
-      # ci's publish. A gate that already passed keeps its success, which is all nightly.yml reads
-      # (scripts/lib/nightly_wait.sh waits for `gates / build` and the unit shards); one it cancels publishes
-      # nothing. docs/development-workflow.md, "Fail fast".
+      # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and ci's
+      # publish. A matrix does not stop its own running siblings (a red CLI build left templates running ten
+      # more minutes, 2026-12-01), so the red gate cancels the run itself — and with it its own job, which then
+      # reads `cancelled` like every other: the annotation and the summary line below are what name it on the
+      # run's page (`gh run view` prints both); its failed step keeps `failure`. A gate that passed before the
+      # cancel keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for the
+      # analyzer and unit shards); one it cancels publishes nothing. docs/development-workflow.md, "Fail fast".
       - name: Fail fast — cancel the run
         if: failure() && inputs.fail_fast
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+          GATE: ${{ matrix.gate.name }}
+        run: |
+          echo "::error title=$GATE failed::fail fast cancels the rest of this run; this job ends cancelled, its '$GATE' step failed — read that step's log"
+          echo "**$GATE failed** — fail fast cancelled the rest of this run; read that job's '$GATE' step." >> "$GITHUB_STEP_SUMMARY"
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
 
       # What the gate left running — the compiler server, a test host, a server a test started — is ended
       # here, bounded, rather than left to the runner's orphan cleanup, which no timeout but the job's bounds.

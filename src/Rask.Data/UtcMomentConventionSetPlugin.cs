@@ -18,7 +18,8 @@ internal sealed class UtcMomentConventionSetPlugin(IDatabaseProvider provider) :
     public ConventionSet ModifyConventions(ConventionSet conventionSet)
     {
         var rewrites = !string.Equals(provider.Name, Npgsql, StringComparison.Ordinal);
-        conventionSet.ModelFinalizingConventions.Insert(0, new UtcMomentConvention(rewritesWallClock: rewrites));
+        conventionSet.ModelFinalizingConventions.Insert(
+            0, new UtcMomentConvention(rewritesWallClock: rewrites, wallColumnType: rewrites ? null : UtcMomentConvention.PostgresWallColumn));
 
         // Last of the entity-added conventions: after [NotMapped] set the stamps aside and discovery took a Timestamp for a
         // navigation, both of which it overrides (TimestampConvention).
