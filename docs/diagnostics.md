@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK208, RASK210–RASK212, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK166, RASK171–RASK213, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -225,9 +225,11 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
 | [RASK207](#rask207) | Error | A form trait that makes nothing any more |
 | [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
+| [RASK209](#rask209) | Info (Error under `<RaskStrict>`) | Raw SQL in app code |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
+| [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3927,9 +3929,9 @@ public sealed record FindLogin(Guid Id) : IQuery<Login>;                        
 
 App code that only one database understands: an API of the SQL Server, PostgreSQL or SQLite provider or of its
 driver (`IncludeProperties`, `IsClustered`, `SqlException`, `PostgresException`, `SqliteConnection`, …),
-`EF.Functions.*`, raw SQL (`FromSql`/`FromSqlRaw`/`FromSqlInterpolated`, `ExecuteSql*`, `SqlQuery`/`SqlQueryRaw`,
-`MigrationBuilder.Sql` outside a migration) and SQL in the model (`HasColumnType`, `SetContainerColumnType`, `UseCollation`,
-`HasDefaultValueSql`, `HasComputedColumnSql` and `HasFilter` given SQL, `ToSqlQuery`). An app's tests run on SQLite
+`EF.Functions.*` and SQL in the model (`HasColumnType`, `SetContainerColumnType`, `UseCollation`,
+`HasDefaultValueSql`, `HasComputedColumnSql` and `HasFilter` given SQL, `ToSqlQuery`). Raw SQL is [RASK209](#rask209), its own id so
+`<RaskStrict>` can refuse it outright. An app's tests run on SQLite
 in memory ([testing](testing.md)), and Rask proves what it translates behaves the same on SQLite, SQL Server and
 PostgreSQL; code written for one of them is outside that proof — green on the database the tests run on, different
 on the one production runs on.
@@ -3941,8 +3943,6 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Scale: 9);
 db.Drivers.OrderBy(d => EF.Functions.Collate(d.Name, "Hungarian_100_CI_AS"));  // ℹ RASK177
 db.Drivers.OrderBy(d => d.Name);                                               // ✓ in the app's language, on every database
 
-await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = 'pump'"); // ℹ RASK177
-await using var turn = await Db.Lock("pump").For(30.Seconds);                  // ✓ held on every database
 ```
 
 **Fix:** the message names the neutral form. `EF.Functions.Like` → `Contains`/`StartsWith`/`EndsWith`;
@@ -3951,8 +3951,7 @@ await using var turn = await Db.Lock("pump").For(30.Seconds);                  /
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
-`.Covering(…)`; raw SQL → a LINQ query, a change through the aggregate, `Db.Lock(name)` for `sp_getapplock` and
-`X.Where(…).ForUpdate()` inside `Db.Transaction` for `UPDLOCK`/`HOLDLOCK`/`FOR UPDATE`; a driver's exception → `IsUnique("…")` on the index and the
+`.Covering(…)`; a driver's exception → `IsUnique("…")` on the index and the
 message on `OnDelete(…)`, which every database turns into the same `RaskValidationException`.
 
 **Not reported:** a migration — a type derived from `Migration` or `ModelSnapshot`, or any file under a `Migrations`
@@ -4715,6 +4714,38 @@ A save announces itself to every page whose live query reads the aggregate it wr
 
 **Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 
+## RASK209
+
+**Raw SQL in app code** · Info (Error under `<RaskStrict>`)
+
+App code that hands the database SQL of its own: `FromSql`/`FromSqlRaw`/`FromSqlInterpolated`, `ExecuteSql*`,
+`SqlQuery`/`SqlQueryRaw`, and `MigrationBuilder.Sql` outside a migration. SQL is written for one database and is outside
+what Rask translates and proves on SQLite, SQL Server and PostgreSQL alike — the app's tests on SQLite in memory pass
+it, and production may not. Under `<RaskStrict>` it is an error: a strict app sends no SQL of its own.
+
+```csharp
+var open = await db.Notes.FromSqlRaw("SELECT * FROM Notes WHERE Gone IS NULL").ToListAsync(); // ℹ RASK209
+var open = await Note.Where(n => n.Gone == null);                                            // ✓ LINQ, every database
+
+await db.Database.ExecuteSqlRawAsync("UPDATE Tanks SET Closed = 1 WHERE Id = {0}", id);       // ℹ RASK209
+await Tank.Close(id, version);                                                               // ✓ through the aggregate
+
+await db.Database.ExecuteSqlRawAsync("EXEC sp_getapplock @Resource = 'pump'");               // ℹ RASK209
+await using var turn = await Db.Lock("pump").For(30.Seconds);                                // ✓ held on every database
+```
+
+**Fix:** the message names the Rask way for the call. A read → a LINQ query over the model (the read face,
+`X.Where(…)`); a write → a change through the aggregate (its operation or `Save()`), or
+[`X.UpdateWhere`/`X.DeleteWhere`](data-writes.md#writes-over-many-rows) for a set; `sp_getapplock` →
+[`Db.Lock(name)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction); `UPDLOCK`/`HOLDLOCK`/`FOR UPDATE` →
+`X.Where(…).ForUpdate()` inside `Db.Transaction`; a data move that belongs to a schema change → a migration's
+[data step](data-writes.md#moving-data-in-c-with-bdata), `b.Data(…)`, in C#.
+
+**Not reported:** what [RASK177](#rask177) leaves out — a migration, a file under a `Migrations` folder, generated code,
+and the call that selects the provider. A migration's own SQL is [RASK213](#rask213). A suggestion by default (raw SQL
+was RASK177 until it got its own id; a `#pragma warning disable RASK177` around one is now dead); an error under
+`<RaskStrict>`. No quick-fix: each replacement is a different shape.
+
 ## RASK210
 
 **An event in `events.manifest` is gone, and its rows may still wait** · Warning
@@ -4773,3 +4804,41 @@ public sealed record OrderPlaced(OrderId Order, Money Total) : IEvent;   // ✓ 
 
 **Fix:** carry the id and the small facts the handler needs that the row will not hold any more; the handler loads the
 rest. A deletion's event carries the row's read face (`XDeleted(XId Id, XRead Was)`), since the row is gone.
+
+## RASK213
+
+**A migration sends hand-written SQL** · Info (Error under `<RaskStrict>`)
+
+`migrationBuilder.Sql(…)` in a migration: SQL that runs on the one database it was written for, which the app's tests
+on SQLite in memory never run. Rask moves data in C# — a [data step](data-writes.md#moving-data-in-c-with-bdata),
+`b.Data(…)`, through the aggregates and their rules — and changes the schema with `MigrationBuilder`'s own operations,
+which EF Core writes for every provider. Under `<RaskStrict>` it is an error.
+
+```csharp
+protected override void Up(MigrationBuilder b)
+{
+    b.CreateTable(/* …what `rask db add TankPistols` wrote… */);
+    b.Sql("INSERT INTO TankPistols (TankId, PistolId) SELECT TankId, Id FROM Pistols");    // ℹ RASK213
+    b.Data(async () =>                                                                     // ✓ in C#, every database
+        await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+}
+```
+
+**Migrations written before the rule.** An app that already has migrations with SQL names its newest one ONCE, in the
+project that holds them, at the time it turns the rule on:
+
+```xml
+<PropertyGroup>
+  <RaskLegacyMigrationsThrough>20261201093000_Initial</RaskLegacyMigrationsThrough>
+</PropertyGroup>
+```
+
+That migration and every older one are history, and keep their SQL — they already ran on production, and editing a
+migration that ran changes nothing there. Every migration added after it is reported. Migrations are compared by the
+timestamp their id starts with (the `[Migration("…")]` EF Core wrote), so the full id and the bare timestamp
+(`20261201093000`) mean the same; a migration without the attribute is compared by its class name, which sorts after
+every timestamp, so it is reported. Unset, every migration is reported — a new app has none to exempt. The value is set
+once and never moved: moving it forward would exempt the migrations the rule is there to refuse.
+
+**Not reported:** `Sql` in a helper outside a `Migration` type; `Sql` outside a migration is [RASK209](#rask209). A
+suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step is written against today's model.

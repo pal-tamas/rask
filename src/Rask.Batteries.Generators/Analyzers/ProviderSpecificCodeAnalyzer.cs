@@ -12,9 +12,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK177 — app code written for one database: an API of the SQL Server, PostgreSQL or SQLite provider (or of
-///     their ADO.NET drivers), <c>EF.Functions.*</c>, raw SQL (<c>FromSql*</c>, <c>ExecuteSql*</c>, <c>SqlQuery*</c>),
-///     or SQL in the model (<c>HasColumnType</c>, <c>UseCollation</c>, <c>HasDefaultValueSql</c>,
-///     <c>HasComputedColumnSql</c>, <c>HasFilter</c>, <c>ToSqlQuery</c>).
+///     their ADO.NET drivers), <c>EF.Functions.*</c>, or SQL in the model (<c>HasColumnType</c>, <c>UseCollation</c>,
+///     <c>HasDefaultValueSql</c>, <c>HasComputedColumnSql</c>, <c>HasFilter</c>, <c>ToSqlQuery</c>). RASK209 — raw SQL
+///     in app code (<c>FromSql*</c>, <c>ExecuteSql*</c>, <c>SqlQuery*</c>, <c>MigrationBuilder.Sql</c> outside a
+///     migration), its own id so <c>&lt;RaskStrict&gt;</c> can make it an error while RASK177 stays a warning.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -28,8 +29,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         that selects the provider (<c>UseSqlServer</c>, <c>UseAzureSql</c>, <c>UseAzureSynapse</c>,
 ///         <c>UseNpgsql</c>, <c>UseSqlite</c> on a <c>DbContextOptionsBuilder</c>), with everything in its arguments —
 ///         the one place an app may name its database. Rask's own packages are compiled apart from the app, so their
-///         provider code is never seen. A suggestion by default; a warning under <c>&lt;RaskStrict&gt;</c>, an error at
-///         errors. Reported only when the compilation has Rask.Data, which holds every replacement named.
+///         provider code is never seen. RASK177 is a suggestion by default, a warning under <c>&lt;RaskStrict&gt;</c>
+///         and an error at errors; RASK209 is a suggestion by default and an error under <c>&lt;RaskStrict&gt;</c>. A
+///         migration's own SQL is <see cref="MigrationSqlAnalyzer" />'s (RASK213). Reported only when the compilation
+///         has Rask.Data, which holds every replacement named.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -46,17 +49,32 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
                      + "locks, durations, covering and filtered indexes, computed columns, defaults and constraint "
                      + "violations for SQLite, SQL Server and PostgreSQL alike, and proves each on all three — which is "
                      + "what makes a test on SQLite in memory hold on the database production runs. A provider's API, "
-                     + "EF.Functions, raw SQL and SQL in the model are outside that proof. Migrations, generated code "
-                     + "and the call that selects the provider are not reported. A suggestion by default; a warning "
+                     + "EF.Functions and SQL in the model are outside that proof (raw SQL is RASK209). Migrations, "
+                     + "generated code and the call that selects the provider are not reported. A suggestion by default; a warning "
                      + "under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK177"));
+
+    private static readonly DiagnosticDescriptor Rask209 = new(
+        "RASK209",
+        "Raw SQL in app code",
+        "'{0}' sends {1}, which the app's SQLite tests do not prove — {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "An app sends the database no SQL of its own: a read is a LINQ query over the model, a write is a "
+                     + "change through the aggregate (or UpdateWhere/DeleteWhere), an app lock is Db.Lock(name) and a "
+                     + "row lock is X.Where(…).ForUpdate() inside Db.Transaction — each of which Rask translates and "
+                     + "proves on SQLite, SQL Server and PostgreSQL alike. FromSql*, ExecuteSql*, SqlQuery* and "
+                     + "MigrationBuilder.Sql outside a migration are outside that proof. A suggestion by default; an "
+                     + "error under <RaskStrict>.",
+        helpLinkUri: DiagnosticHelp.Link("RASK209"));
 
     private const string Neutral = "write it once for every database through Rask.Data, and let UseRaskDatabase(sp) pick the provider";
 
     private static readonly ImmutableHashSet<string> ProviderSelection = ImmutableHashSet.Create(
         StringComparer.Ordinal, "UseSqlServer", "UseAzureSql", "UseAzureSynapse", "UseNpgsql", "UseSqlite");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask177);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask177, Rask209);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -109,13 +127,13 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
         var finding = (context.Operation as IInvocationOperation) is { } invocation ? Replacement(invocation, known) : null;
         if (finding is null && ProviderOf(member.ContainingAssembly) is { } provider)
         {
-            finding = (Shown(member), provider, ProviderReplacement(member.Name));
+            finding = (Shown(member), provider, ProviderReplacement(member.Name), Rask177);
         }
 
-        if (finding is var (name, database, replacement)
+        if (finding is var (name, database, replacement, rule)
             && !IsExempt(context.Operation.Syntax, context.Operation.SemanticModel, context.ContainingSymbol, known, context.CancellationToken))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask177, at.GetLocation(), name, database, replacement));
+            context.ReportDiagnostic(Diagnostic.Create(rule, at.GetLocation(), name, database, replacement));
         }
     }
 
@@ -141,20 +159,21 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rask177, name.GetLocation(), type.Name, provider, ProviderReplacement(type.Name)));
     }
 
-    // What a call Rask.Data has a neutral form of is reported as, or null for any other call.
-    private static (string Name, string Database, string Replacement)? Replacement(IInvocationOperation call, KnownTypes known)
+    // What a call Rask.Data has a neutral form of is reported as — and under which rule — or null for any other call.
+    private static (string Name, string Database, string Replacement, DiagnosticDescriptor Rule)? Replacement(IInvocationOperation call, KnownTypes known)
     {
         var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
         if (IsFunctions(method, known))
         {
-            return ("EF.Functions." + method.Name, ProviderOf(method.ContainingAssembly) ?? "one database's SQL", FunctionReplacement(method.Name));
+            return ("EF.Functions." + method.Name, ProviderOf(method.ContainingAssembly) ?? "one database's SQL", FunctionReplacement(method.Name), Rask177);
         }
 
         if (known.MigrationBuilder is not null
             && SymbolEqualityComparer.Default.Equals(method.ContainingType, known.MigrationBuilder)
             && string.Equals(method.Name, "Sql", StringComparison.Ordinal))
         {
-            return ("Sql", "one database's SQL", "keep SQL in a migration, where it is not reported");
+            return ("Sql", "one database's SQL",
+                "move data in C# with a migration's b.Data(…) through the aggregates, or change the schema with MigrationBuilder's operations", Rask209);
         }
 
         if (!IsEntityFrameworkCore(method.ContainingAssembly))
@@ -165,21 +184,21 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
         return method.Name switch
         {
             "FromSql" or "FromSqlRaw" or "FromSqlInterpolated" or "SqlQuery" or "SqlQueryRaw"
-                => (method.Name, "one database's SQL", SqlReplacement(call, "a LINQ query over the model, which Rask translates for every database")),
+                => (method.Name, "one database's SQL", SqlReplacement(call, "a LINQ query over the model, which Rask translates for every database"), Rask209),
             "ExecuteSql" or "ExecuteSqlAsync" or "ExecuteSqlRaw" or "ExecuteSqlRawAsync" or "ExecuteSqlInterpolated" or "ExecuteSqlInterpolatedAsync"
-                => (method.Name, "one database's SQL", SqlReplacement(call, "a change through the aggregate, or ExecuteUpdate/ExecuteDelete over a LINQ query")),
-            "ToSqlQuery" => (method.Name, "one database's SQL", "map the entity to a table or a view, and query it with LINQ"),
+                => (method.Name, "one database's SQL", SqlReplacement(call, "a change through the aggregate, or X.UpdateWhere/X.DeleteWhere (ExecuteUpdate/ExecuteDelete off an aggregate) over a LINQ query"), Rask209),
+            "ToSqlQuery" => (method.Name, "one database's SQL", "map the entity to a table or a view, and query it with LINQ", Rask177),
             "HasColumnType" => (method.Name, "one database's column types",
                 "declare the value object's facets (Number(Value, Scale: 2), Text(Value, MaxLength: 200)) or HasPrecision / HasMaxLength; "
-                + "for \"date\" on a DateTime, take a DateOnly or a Day value object (record X(DateOnly Value) : Day(Value)), date on SQL Server and PostgreSQL"),
+                + "for \"date\" on a DateTime, take a DateOnly or a Day value object (record X(DateOnly Value) : Day(Value)), date on SQL Server and PostgreSQL", Rask177),
             "SetContainerColumnType" => (method.Name, "one database's column types",
-                "leave the JSON column's type to Rask, which keeps it the same at every compatibility level"),
+                "leave the JSON column's type to Rask, which keeps it the same at every compatibility level", Rask177),
             "UseCollation" => (method.Name, "one database's collations",
-                "leave the collation to the app's language, which orders and compares every text column on every database"),
+                "leave the collation to the app's language, which orders and compares every text column on every database", Rask177),
             "HasDefaultValueSql" when HasSql(call) => (method.Name, "one database's SQL",
-                "b.Default(x => x.Property, value), b.StoredDefault(x => x.Property, stored), or b.Default(x => x.At, () => Clock.Now)"),
-            "HasComputedColumnSql" when HasSql(call) => (method.Name, "one database's SQL", "b.Computed(x => x.Property, x => …) in C#"),
-            "HasFilter" when HasSql(call) => (method.Name, "one database's SQL", "HasIndex(…).Where(x => …) in C#"),
+                "b.Default(x => x.Property, value), b.StoredDefault(x => x.Property, stored), or b.Default(x => x.At, () => Clock.Now)", Rask177),
+            "HasComputedColumnSql" when HasSql(call) => (method.Name, "one database's SQL", "b.Computed(x => x.Property, x => …) in C#", Rask177),
+            "HasFilter" when HasSql(call) => (method.Name, "one database's SQL", "HasIndex(…).Where(x => …) in C#", Rask177),
             _ => null,
         };
     }

@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A `<RaskStrict>` app sends the database no SQL of its own: raw SQL is an error.** Raw SQL in app code (`FromSql*`,
+  `ExecuteSql*`, `SqlQuery*`, `MigrationBuilder.Sql` outside a migration) moves out of RASK177 into its own
+  [RASK209](docs/diagnostics.md#rask209) — a suggestion by default, an ERROR under `<RaskStrict>` — whose message names
+  the Rask way: a LINQ query, a change through the aggregate (`X.UpdateWhere`/`X.DeleteWhere` for a set), `Db.Lock(name)`,
+  `X.Where(…).ForUpdate()`, a data step. RASK177 (a provider's API, `EF.Functions`, SQL in the model) stays a warning
+  under strict. **New [RASK213](docs/diagnostics.md#rask213)**: `migrationBuilder.Sql(…)` in a migration — a suggestion,
+  an ERROR under `<RaskStrict>`; a data move is a data step in C# (`b.Data(…)`). An app with migrations that already
+  send SQL names its newest one once, `<RaskLegacyMigrationsThrough>20261201093000_Initial</RaskLegacyMigrationsThrough>`:
+  it and every older migration are history and are not reported, every later one is. **Upgrading a strict app:** a
+  `#pragma warning disable RASK177` around raw SQL no longer covers it (the id is RASK209 now), and a project with
+  migrations that call `Sql(…)` sets `<RaskLegacyMigrationsThrough>` to its newest migration's id.
 - **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
   rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
   comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.

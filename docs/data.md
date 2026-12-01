@@ -39,7 +39,8 @@ and no provider API — the same model, the same queries and the same tests run 
 | a LINQ query, a change through the aggregate | `FromSql`, `ExecuteSql*`, `SqlQuery` | [the read face](#reading-the-read-face), [operations](domain.md#operations-what-the-aggregate-does) |
 
 Code only one database understands is [RASK177](diagnostics.md#rask177) — a suggestion, a warning under
-`<RaskStrict>` — and what Rask writes instead is proven the same on all three by [the conformance
+`<RaskStrict>`; raw SQL is [RASK209](diagnostics.md#rask209), and a new migration's `Sql(…)`
+[RASK213](diagnostics.md#rask213), both errors under `<RaskStrict>` — and what Rask writes instead is proven the same on all three by [the conformance
 suite](#the-conformance-suite). So an app's tests run on SQLite in memory and mean what they say on the server
 production runs on ([testing a model](domain.md#testing-a-model)). The one place an app names its database is the
 call that selects the provider — `UseRaskDatabase(sp)` reads it from `Rask:Database:Provider` — and a migration,

@@ -28,7 +28,8 @@ layer; every property is a one-line value object carrying its rule
 (`public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`) or a typed id
 (`public readonly partial record struct VehicleId(int Value);`); a refusal is `Refuse.When(…)` under its field; a
 form is `Form.For(Aggregate.Operation, id)`; another aggregate changes from a domain event; no SQL and no
-provider API (a bare `OrderBy` in the app's language, `Db.Lock`, `.Covering(…)` instead, RASK177); tests run on SQLite in memory
+provider API (a bare `OrderBy` in the app's language, `Db.Lock`, `.Covering(…)` instead, RASK177; raw SQL is RASK209
+and a migration's `Sql(…)` RASK213 — errors under `<RaskStrict>`, a data step `b.Data(…)` in C# instead); tests run on SQLite in memory
 (`TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`, `Test.Concurrently`), and pass no
 `CancellationToken` — Rask.Testing makes the test's own (`TestContext.Current.CancellationToken`) the ambient one every
 Rask call given none uses, and a `<RaskStrict>` app's test project has xUnit1051 off.
