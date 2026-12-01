@@ -239,7 +239,7 @@ namespace Shop.Features.Orders;
 
 public static class OrderShippedHandler
 {
-    static async Task On(OrderShipped e)
+    private static async Task On(OrderShipped e)
     {
         var order = await Order.Where(o => o.Id == e.Order).FirstOrDefault();
         if (order?.Account is not { } account)
