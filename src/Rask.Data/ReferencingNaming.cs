@@ -92,6 +92,7 @@ internal static class ReferencingNaming
 
         try
         {
+            using var ended = AmbientTransaction.LeaveIfEnded();
             using var read = ReadDb.CreateContext();
             if (Where(read, key, deleted) is not var (face, where))
             {
@@ -121,6 +122,7 @@ internal static class ReferencingNaming
 
         try
         {
+            using var ended = AmbientTransaction.LeaveIfEnded();
             var read = ReadDb.CreateContext();
             await using (read.ConfigureAwait(false))
             {

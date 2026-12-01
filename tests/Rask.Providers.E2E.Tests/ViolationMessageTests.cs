@@ -282,15 +282,19 @@ public sealed class PostgresReferencedDeleteTests
     }
 
     [Fact]
-    public async Task A_row_inserted_with_a_key_that_points_nowhere_keeps_the_providers_own_error()
+    public async Task A_row_inserted_with_a_key_that_points_nowhere_is_refused_under_its_reference()
     {
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await using var app = App();
         await using var db = await ResetAsync(app);
 
         db.Add(new Haul { TruckId = 404 });
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        var (member, sentences) = Assert.Single(refused.Errors);
+        Assert.Equal(nameof(Haul.TruckId), member);
+        Assert.StartsWith("No such ", Assert.Single(sentences), StringComparison.Ordinal);
+        Assert.IsType<DbUpdateException>(refused.InnerException);
     }
 
     private static async Task<Truck> TruckAsync(FleetDbContext db)
@@ -422,15 +426,19 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_row_inserted_with_a_key_that_points_nowhere_keeps_the_providers_own_error()
+    public async Task A_row_inserted_with_a_key_that_points_nowhere_is_refused_under_its_reference()
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
         await using var app = App();
         await using var db = await OpenAsync(app);
 
         db.Add(new Haul { TruckId = 404 });
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        var (member, sentences) = Assert.Single(refused.Errors);
+        Assert.Equal(nameof(Haul.TruckId), member);
+        Assert.StartsWith("No such ", Assert.Single(sentences), StringComparison.Ordinal);
+        Assert.IsType<DbUpdateException>(refused.InnerException);
     }
 
     private static async Task<Truck> TruckAsync(FleetDbContext db)

@@ -94,6 +94,37 @@ public partial class UiSourceChoicesTests
     }
 
     [Fact]
+    public async Task A_source_asking_after_ids_read_once_the_select_drew_is_asked_again_without_typing()
+    {
+        var companies = new Companies(20);
+        var order = new Order();
+        List<int> read = [];
+        var page = Acting.Render(() => Ui.Select.Bind(() => order.CompanyId).Live().Choices(companies.Among(read)));
+
+        read.AddRange([3, 5]);
+        await Acting.Act(page);
+        page.Shows(html => html.Contains(NameOf(5), StringComparison.Ordinal));
+
+        Assert.Equal([NameOf(3), NameOf(5)], Rows(page));
+        Assert.Equal([("", 0, 50, ""), ("", 0, 50, "")], companies.Asked);
+    }
+
+    [Fact]
+    public async Task A_source_asking_the_same_question_in_a_later_render_is_not_asked_again()
+    {
+        var companies = new Companies(20);
+        var order = new Order();
+        List<int> read = [3, 5];
+        var page = Acting.Render(() => Ui.Select.Bind(() => order.CompanyId).Live().Choices(companies.Among(read)));
+
+        await Acting.Act(page);
+        page.Render();
+
+        Assert.Single(companies.Asked);
+        Assert.Equal([NameOf(3), NameOf(5)], Rows(page));
+    }
+
+    [Fact]
     public void A_select_of_a_plain_id_takes_the_source_as_a_nullable_one_does()
     {
         var companies = new Companies(20);
@@ -147,24 +178,30 @@ public partial class UiSourceChoicesTests
         public List<(string Typed, int Skip, int Take, string Picked)> Asked { get; } = [];
 
         // A new source every render, as a page's `Company.Choices(c => c.Name)` is.
-        public IChoiceSource<int> Source() => new Source(this);
+        public IChoiceSource<int> Source() => new Source(this, among: null);
 
-        public ChoiceRow<int>[] Matching(string typed) =>
+        // The rows of the ids a page read, as `Company.Where(c => ids.Contains(c.Id)).Choices(…)` is: its question is the
+        // ids as they are when it is built.
+        public IChoiceSource<int> Among(IEnumerable<int> ids) => new Source(this, [.. ids]);
+
+        public ChoiceRow<int>[] Matching(string typed, int[]? among) =>
         [
-            .. Enumerable.Range(1, count).Select(id => new ChoiceRow<int>(id, NameOf(id)))
+            .. Enumerable.Range(1, count).Where(id => among is null || among.Contains(id)).Select(id => new ChoiceRow<int>(id, NameOf(id)))
                 .Where(row => row.Text.Contains(typed, StringComparison.OrdinalIgnoreCase)),
         ];
 
         public ChoiceRow<int>? Row(int id) => id >= 1 && id <= count ? new ChoiceRow<int>(id, NameOf(id)) : null;
     }
 
-    private sealed class Source(Companies companies) : IChoiceSource<int>
+    private sealed class Source(Companies companies, int[]? among) : IChoiceSource<int>
     {
+        public object? Question { get; } = among is null ? null : string.Join(',', among);
+
         public Task<ChoiceRowPage<int>> Page(
             string typed, int skip, int take, IReadOnlyCollection<int>? picked = null, CancellationToken cancellationToken = default)
         {
             companies.Asked.Add((typed, skip, take, string.Join(',', picked ?? [])));
-            var found = companies.Matching(typed);
+            var found = companies.Matching(typed, among);
             ChoiceRow<int>[] held = [.. (picked ?? []).Select(companies.Row).OfType<ChoiceRow<int>>()];
             return Task.FromResult(new ChoiceRowPage<int>([.. found.Skip(skip).Take(take)], found.Length, held));
         }

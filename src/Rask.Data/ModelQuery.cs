@@ -32,7 +32,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being queried.</typeparam>
 // Not sealed for ModelQuery<TEntity, TIncluded> alone, the query an Include returns: no constructor is reachable outside Rask.Data.
-public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>
+public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity> : IAskedQuery
     where TEntity : class
 {
     private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>>? _compose;
@@ -475,6 +475,10 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
 
         return _compose is null ? head : _compose(head);
     }
+
+    /// <inheritdoc />
+    // The operators composed so far, over the stand-in for the table: what a picker's source says it asks.
+    Expression IAskedQuery.Asked => (_compose is null ? QuestionRows<TEntity>.Table : _compose(QuestionRows<TEntity>.Table)).Expression;
 
     // What the read face is called where the app writes it: Product, for the ProductRead the query reads.
     private static string Subject =>

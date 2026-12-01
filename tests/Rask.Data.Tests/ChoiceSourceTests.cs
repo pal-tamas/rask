@@ -133,6 +133,36 @@ public sealed class ChoiceSourceTests : IDisposable
         }
     }
 
+    [Fact]
+    public void A_source_over_a_list_asks_another_question_once_the_list_holds_other_ids()
+    {
+        List<Guid> ids = [];
+        var before = RefCompany.Where(c => ids.Contains(c.Id)).Choices(c => c.Id, c => c.Name);
+
+        ids.Add(Acme);
+        var after = RefCompany.Where(c => ids.Contains(c.Id)).Choices(c => c.Id, c => c.Name);
+        var again = RefCompany.Where(c => ids.Contains(c.Id)).Choices(c => c.Id, c => c.Name);
+
+        Assert.NotEqual(before.Question, after.Question);
+        Assert.Equal(after.Question, again.Question);
+    }
+
+    [Fact]
+    public void Sources_of_another_filter_value_or_another_text_ask_other_questions()
+    {
+        var name = "Alfa";
+        var alfa = RefCompany.Where(c => c.Name != name).Choices(c => c.Id, c => c.Name);
+
+        var alfaAgain = RefCompany.Where(c => c.Name != name).Choices(c => c.Id, c => c.Name);
+        name = "Béta";
+        var beta = RefCompany.Where(c => c.Name != name).Choices(c => c.Id, c => c.Name);
+        var detailed = RefCompany.Where(c => c.Name != name).Choices(c => c.Id, c => c.Name, c => c.Name);
+
+        Assert.Equal(alfa.Question, alfaAgain.Question);
+        Assert.NotEqual(alfa.Question, beta.Question);
+        Assert.NotEqual(beta.Question, detailed.Question);
+    }
+
     private static async Task<Guid> Company(Guid tenant, string name)
     {
         using (Tenant.Use(tenant))
