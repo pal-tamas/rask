@@ -790,19 +790,17 @@ public void Change(int? companyId, …) => CompanyId = companyId;
 - `Tenant.Across()` is the deliberate way round. `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do not
   pass through the save, so they are not checked.
 
-## A shared catalog each tenant sees its part of: `Catalog<TId>`
+## Rows every tenant shares: `ISharedBy<Tenant>`
 
-> **Status: design.** This section describes the API being built; nothing in it ships yet. The open questions are
-> listed at its end.
-
-Some rows are nobody's and everybody's: the products a fuel card can be used for, the providers that sell them, the
-countries a toll is paid in. One row per product is right — two customers who buy diesel at the same provider buy the
-same diesel — but a customer's picker should offer the products **it** buys, not the thousands every customer ever
-has. A plain table (no trait) shows every row to every tenant; an `IBelongsTo<Tenant>` table copies the row into
-each one. A **catalog** is the third answer: one row, shared, and each tenant reads the rows it uses.
+Some rows belong to nobody and everybody: the products a fuel card can buy, the providers that sell them, the
+countries a toll is paid in. One row per product is right, because two customers who buy diesel at the same provider
+buy the same diesel. A customer's picker, though, should offer the products **it** buys, not the thousands every
+customer ever has. A plain table (no trait) shows every row to every tenant, and an `IBelongsTo<Tenant>` table copies
+the row into each one. `ISharedBy<Tenant>` is the third answer: one row, shared, and each tenant reads the rows it
+uses.
 
 ```csharp
-public sealed class Product : Catalog<ProductId>
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
     public BelongsTo<Provider> Provider { get; private set; }
@@ -815,107 +813,72 @@ public sealed class Transaction : Aggregate<TransactionId>, IBelongsTo<Tenant>
 }
 ```
 
-`Catalog<TId>` is an `Aggregate<TId>` — every trait, operation, entry, read face and rule an aggregate has, it has —
-with **no tenant column**. What makes it a catalog is a table Rask keeps beside it, its **usage**: one row per tenant
-and catalog row it uses — `ProductUsage (TenantId, ProductId)`, the key both columns, a foreign key to the tenant and
-one to the product, neither cascading. The table is the framework's: the app never maps, reads or writes it, and a
-migration makes it with the catalog.
+The trait is the counterpart of `IBelongsTo<Tenant>`. It goes on an aggregate root beside any other trait
+(`IUpdatable`, `IDeletable`, `IVersioned`, …), and the table gets **no tenant column**. Rask keeps a second table beside it,
+the **sharing**, with one row per tenant and shared row the tenant uses:
+`ProductSharing (TenantId, ProductId)`. Its key is both columns. It has a foreign key to the product and one to the
+tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)), and neither cascades. The table belongs to
+the framework, so the app never maps, reads or writes it; the migration that adds the trait creates it. Its `TenantId`
+holds the tenant key's value: a `Guid`, an `int`, a `long`, or the number a typed id holds. A tenant keyed by text keeps
+a `Guid` there, with no foreign key to the text.
 
 ### A row is used by being named
 
-A save that writes a tenant's row naming a catalog row — a `BelongsTo<Product>` on an `IBelongsTo<Tenant>` aggregate,
-on one of its children, or on an `IBelongsToTenantThrough<T>` aggregate — records that the tenant uses that product,
-**in the same transaction**, when it did not already. Nothing is written for a product the tenant uses already, and two
-saves racing to record the same use both commit: the insert is the provider's own "insert unless there" (`INSERT …
-ON CONFLICT DO NOTHING` on SQLite and PostgreSQL, `MERGE … WITH (HOLDLOCK)` on SQL Server), one statement per catalog
-per save, whatever the number of rows. A save that rolls back takes its uses with it.
+A save that writes a tenant's row naming a shared row records that the tenant uses that row, **in the same
+transaction**. The tenant's row can be an `IBelongsTo<Tenant>` aggregate, one of its children, or an
+`IBelongsToTenantThrough<T>` aggregate, and the reference a `BelongsTo<Product>` or any foreign key to the product.
+Nothing is recorded for a reference the save leaves as it was. The uses go in after the save's own commands and before
+its commit, as one statement per sharing table: `INSERT … ON CONFLICT DO NOTHING` on SQLite and PostgreSQL,
+`MERGE … WITH (HOLDLOCK)` on SQL Server. A use recorded already writes nothing. Two saves racing to record the same use
+both commit. A save that rolls back takes its uses with it, and inside a retrying execution strategy a retried save
+records them again. A shared row created while a tenant is in flight (an administrator
+[acting in a tenant](#acting-in-a-tenant) adding a product) is that tenant's at once.
 
-A reference to a catalog row crosses no tenant boundary, so [the reference check](#a-reference-names-a-row-of-the-same-tenant)
-asks only that the row is there (its soft delete still standing) — never that the tenant used it before. That is how a
-tenant comes to use a product at all.
+A reference to a shared row crosses no tenant boundary. So [the reference check](#a-reference-names-a-row-of-the-same-tenant),
+a form's dry run and an operation's typed ids ask only that the row exists (with the soft delete still standing), never
+that the tenant used it before. That is how a tenant comes to use a row at all.
 
 ### What a tenant reads
 
-| The work | `Product.Where(…)`, `Find`, `Count`, `Choices(…)`, an `Include` or navigation to it |
+| The work | `Product.Where(…)`, `Find`, `Count`, `Choices(…)`, an `Include` or navigation to it, `db.Set<Product>()` |
 |---|---|
-| in a tenant — its own user, or an administrator [acting in it](#acting-in-a-tenant) | the products the tenant uses |
-| inside `Tenant.Across()`, or with no tenant at all | every product |
-| `Product.Across("why")` in a tenant | every product, for that one read |
+| in a tenant: its own user, or an administrator acting in it | the rows the tenant uses |
+| inside `Tenant.Across()`, or with no tenant at all | every row |
+| with a [resolver](#from-the-request-a-resolver) that named no tenant | none, as for a tenant's table |
 
-The filter is an `EXISTS` on the usage's key — `(TenantId, ProductId)`, one index seek per row — lifted exactly as
-the tenant filter is lifted, and `IgnoreQueryFilters()` leaves it standing, as it does the tenant's. A transaction the
-tenant reads always finds its product: the save that named it recorded the use.
+The filter is an `EXISTS` on the sharing table's key `(TenantId, ProductId)`, one index seek per row. It is the tenant
+filter by name, so whatever lifts that filter lifts this one too (`Tenant.Across()`, `X.Across(reason)`), and
+`IgnoreQueryFilters()` leaves it in place. Unlike a tenant's table, a shared one read with no tenant is not refused: its
+rows are nobody's to keep apart. A transaction a tenant reads always finds its product, because the save that named the
+product recorded the use.
 
-### Using one by hand: `UseBy` and `StopUsing`
+**A use is never removed by itself.** A transaction deleted leaves its product used, so history stays readable. A
+shared row some tenant uses **cannot be deleted**: the sharing table's foreign key refuses it, with the aggregate's
+[`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence.
 
-A tenant can be given a product before any of its rows names one — so the picker offers it on the first form — and
-let go of one it no longer wants offered:
+### Coming next
 
-```csharp
-await product.UseBy(tenant);      // idempotent: a second call writes nothing
-await product.StopUsing(tenant);  // refused while a row of that tenant still names the product
-```
+These parts are designed and land next:
 
-Both are the catalog's administration, so both ask the role a catalog's writes ask (below), and refuse anybody else
-with a `ForbiddenException`. A use is **never removed by itself** — a transaction deleted leaves the product used, so
-the history stays readable — and `StopUsing` refuses, with a `RaskValidationException`, while any row of the tenant
-names the product, asked once per referencing table.
-
-### Writing the catalog itself
-
-A catalog row is shared, so changing it changes every tenant's. Its `Create`, its operations and its `Delete` ask the
-role `admin` unless the aggregate's `Configure` names others (`b.Operation(nameof(Create), roles: …)`, as for [any
-operation](domain.md#an-operation-run-as-one-write)), and `Product.May…` answers the same. `Delete` is refused while
-any row names the product **or** any tenant uses it: the usage's foreign key refuses it in the database, with the
-catalog's `WhenReferenced("…")` sentence.
-
-### Loading: `FindOrCreate`
-
-A loader reads a provider's file and meets a product by its natural key — the provider's own code — which another
-tenant's file may have brought in first. `FindOrCreate` finds it by a unique index, across every tenant's uses, or
-creates it:
-
-```csharp
-public static void Configure(EntityTypeBuilder<Product> b) =>
-    b.HasIndex(p => new { p.Provider, p.Code }).IsUnique("A provider has one product of a code.");
-
-var product = await Product.FindOrCreate(
-    p => p.Provider == provider && p.Code == code,         // the unique index's columns, each compared with a value
-    () => Product.Of(provider, code, name));               // the factory, run only when no row matched
-```
-
-Two loaders creating the same product at once both get the one row: the loser's insert hits the unique index, its
-transaction's savepoint is rolled back, and the row the winner committed is read and handed back — on SQLite,
-SQL Server and PostgreSQL alike. The match must name exactly one unique index's columns, or it is refused when it
-is first run. The row is not used by the tenant until a row of the tenant names it, or `UseBy` says so.
+- **`await product.ShareWith(tenant)` / `await product.StopSharingWith(tenant)`**: an administrator gives a tenant a
+  row before any of its rows names one, or takes one back. `StopSharingWith` is refused while a row of that tenant still
+  names the row. Both ask the role `admin`, which `b.Operation("Share", roles: …)` changes.
+- **A shared aggregate's writes ask `admin` by default.** Its `Create`, its operations and its `Delete` ask the role
+  `admin` unless its `Configure` names others with `b.Operation(…, roles: …)`.
+- **`Product.FindOrCreate(match, create)`** for loaders. It finds a row by one unique index across every tenant's
+  uses, or creates it, and it is race-safe on that index on SQLite, SQL Server and PostgreSQL. Its create asks no role;
+  its rules, unique indexes and events are asked as for any create.
+- **A shared row naming a shared row.** Recording a use of a product also records a use of the provider it names, so a
+  tenant's `Product.Include(p => p.Provider)` never loses a row to the provider's filter.
+- **`BulkInsert`** records the uses of the rows it writes, as it stamps their tenant.
+- **Existing rows.** The migration that adds the trait to an aggregate whose rows tenants already name fills the
+  sharing table from every referencing table.
 
 ### What the build refuses
 
-A catalog has no tenant: `Catalog<TId>` beside `IBelongsTo<T>` or `IBelongsToTenantThrough<T>` is RASK146, an
-error, as for any trait the class cannot carry.
-
-### Open questions
-
-1. **Who may `FindOrCreate`.** A loader usually runs as the tenant's own user, or a job of theirs, who does not hold
-   `admin`. Recommended: `FindOrCreate`'s create asks no role — it creates only what a loader met in a file — while its
-   rules, unique indexes and events are asked as for any create.
-2. **A catalog naming a catalog.** `Product.Provider` may itself be a catalog. Recommended: recording a use of a
-   product also records a use of the catalog rows the product names (transitively, in the same statement batch), so a
-   tenant's `Product.Include(p => p.Provider)` never loses a row to the provider's filter.
-3. **No tenant under a resolver.** With a [resolver](#from-the-request-a-resolver) that names no tenant, a tenant's
-   table reads empty. Recommended: a catalog reads empty there too, and every row only with no resolver or inside
-   `Tenant.Across()`.
-4. **A catalog row created in a tenant.** Recommended: a row an administrator creates while acting in a tenant is
-   used by that tenant at once, so it is in that tenant's picker after the save.
-5. **Rows that exist before the catalog does.** An aggregate turned into a catalog has rows that tenants already
-   name, and an empty usage table hides all of them. Recommended: the migration that makes the usage table fills it
-   from every referencing table (`INSERT … SELECT DISTINCT TenantId, ProductId`), generated with it.
-6. **`BulkInsert` with `SkipChangeTracking`** bypasses the save. Recommended: it records the uses of the rows it
-   writes, as it stamps their tenant.
-7. **The role.** `Rask.Data` knows no roles; `admin` is `RaskRoles.Admin` in Rask.Auth. Recommended: the literal
-   `admin`, overridable per operation, and `UseBy`/`StopUsing` overridable by `b.Operation("Use", roles: …)`.
-8. **The diagnostic.** The guard is "a trait the class cannot carry", which RASK146 already is. Recommended: extend
-   RASK146 rather than claim a new id (the free ones outside a reserved block are down to RASK209).
+A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>` or
+`IBelongsToTenantThrough<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
+class cannot carry.
 
 ## The batteries
 

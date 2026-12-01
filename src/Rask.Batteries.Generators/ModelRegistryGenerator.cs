@@ -146,6 +146,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.TenantKeyOf(symbol),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             AggregateShape.TenantParentOf(symbol),
+            AggregateShape.SharedByOf(symbol),
             ValueCollections(symbol),
             ChildTypeNamesOf(symbol),
             ChildFieldsOf(symbol),
@@ -707,6 +708,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenantParent).AppendLine("));");
         }
 
+        if (entity.SharedBy is { } sharedBy)
+        {
+            source.Append("        global::Rask.Data.ConventionRegistry.DeclareSharedBy(typeof(")
+                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(sharedBy).AppendLine("));");
+        }
+
         foreach (var collection in entity.Collections)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareCollection(typeof(")
@@ -1038,6 +1045,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         string? TenantKey,
         string? Tenant,
         string? TenantParent,
+        string? SharedBy,
         EquatableArray<ValueCollectionSpec> Collections,
         EquatableArray<string> ChildTypeNames,
         EquatableArray<ChildFieldSpec> ChildFields,

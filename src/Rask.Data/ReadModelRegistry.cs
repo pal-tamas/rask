@@ -112,6 +112,9 @@ public static class ReadModelRegistry
         // And a child partitioned through its parent asks the parent's FACE, so its filter needs the relationships.
         FilterThroughParents(modelBuilder, all, context);
 
+        // A shared aggregate's face reads the rows its tenant uses, through the sharing table the write model made.
+        TenantSharing.MapFaces(modelBuilder, all, writeModel, context);
+
         return modelBuilder;
     }
 

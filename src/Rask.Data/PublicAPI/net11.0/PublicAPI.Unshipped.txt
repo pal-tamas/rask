@@ -728,3 +728,5 @@ Rask.Data.GivenIds.Rows<TRow>(string! field, System.Collections.Generic.IEnumera
 Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
 Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
+static Rask.Data.ConventionRegistry.DeclareSharedBy(System.Type! entity, System.Type! tenant) -> void
+Rask.Data.ISharedBy<TTenant>

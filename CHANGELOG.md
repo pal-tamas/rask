@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
+  every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
+  table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
+  that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
+  (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
+  refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
+  some tenant uses cannot be deleted. `ISharedBy` beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is
+  RASK146 ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
   rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
   comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
