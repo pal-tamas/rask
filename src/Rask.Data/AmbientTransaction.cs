@@ -105,6 +105,15 @@ internal sealed class AmbientTransaction
     /// </summary>
     internal static IDisposable? Leave() => Current is null ? null : new Left(Open.Value);
 
+    /// <summary>
+    ///     Clears the transaction in progress from this flow until disposed when the database has already ended it — SQL
+    ///     Server under <c>XACT_ABORT ON</c> rolls the whole transaction back on a refused statement, and its
+    ///     <see cref="DbTransaction.Connection" /> is gone — so a read Rask makes about the refusal (the row a store
+    ///     sentence names) runs on a connection of its own instead of failing to enlist. <see langword="null" /> while the
+    ///     transaction is alive, or when there is none.
+    /// </summary>
+    internal static IDisposable? LeaveIfEnded() => Current is { _transaction.Connection: null } ? new Left(Open.Value) : null;
+
     private static bool DeferUntilCommit(Action work)
     {
         if (Current is not { } open)

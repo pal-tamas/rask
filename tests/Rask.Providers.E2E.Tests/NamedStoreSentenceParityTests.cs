@@ -83,14 +83,18 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
     }
 
     [Fact]
-    public async Task Inside_a_transaction_the_row_is_named_and_the_transaction_goes_on()
+    public async Task Inside_a_transaction_the_row_is_named_and_the_transaction_goes_on_where_the_database_keeps_it()
     {
         RequireServer();
         await SavedAsync(LicensedPilot.Of("Ada", "L-2", 2026));
+        await using var probe = Open();
+        var dooms = probe.Database.IsSqlServer(); // XACT_ABORT ON: a refused insert rolls the whole transaction back
+        RaskValidationException? refused = null;
+        var after = -1;
 
-        var (refused, after) = await Configured(() => Db.Transaction(async () =>
+        var outcome = await Record.ExceptionAsync(() => Configured(() => Db.Transaction(async () =>
         {
-            var failure = await Assert.ThrowsAsync<RaskValidationException>(async () =>
+            refused = await Assert.ThrowsAsync<RaskValidationException>(async () =>
             {
                 var joined = Db.CreateContext();
                 await using (joined)
@@ -99,11 +103,13 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
                     await joined.SaveChangesAsync(Ct);
                 }
             });
-            return (failure, await LicensedPilot.Count(cancellationToken: Ct));
-        }, cancellationToken: Ct));
+            after = await LicensedPilot.Count(cancellationToken: Ct);
+            return after;
+        }, cancellationToken: Ct)));
 
-        Assert.Equal(["L-2/2026 is Ada's."], refused.Errors["Licence"]);
-        Assert.Equal(1, after);
+        Assert.Equal(["L-2/2026 is Ada's."], refused!.Errors["Licence"]);
+        Assert.Equal(dooms, outcome is not null);
+        Assert.Equal(dooms ? -1 : 1, after);
     }
 
     [Fact]
