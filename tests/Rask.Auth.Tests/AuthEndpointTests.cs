@@ -1,7 +1,10 @@
 using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -9,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Rask.Data;
 using Rask.Values;
 using Rask.Wire;
@@ -80,6 +84,30 @@ public sealed class AuthEndpointTests
         var response = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_cookie_signed_with_the_apps_key_that_names_no_session_is_not_honoured()
+    {
+        using var app = new EndpointApp();
+        using var client = app.Client();
+        var registered = await Post(client, "/api/auth/register", new { email = "owner@example.com", password = Password, firstRunToken = Token });
+        var userId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("id").GetString()!;
+        var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Name, "owner@example.com"), new Claim(ClaimTypes.Role, RaskRoles.Admin)],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        var forged = cookie.TicketDataFormat.Protect(new AuthenticationTicket(new ClaimsPrincipal(identity), CookieAuthenticationDefaults.AuthenticationScheme));
+        using var bare = app.Client();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        request.Headers.Add("Cookie", $"{cookie.Cookie.Name}={forged}");
+
+        var response = await bare.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Contains(
+            response.Headers.GetValues("Set-Cookie"),
+            header => header.StartsWith($"{cookie.Cookie.Name}=;", StringComparison.Ordinal));
     }
 
     [Fact]
