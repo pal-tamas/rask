@@ -327,12 +327,12 @@ internal static class ReferencedTenantCheck
 
     /// <summary>
     ///     What an id of <paramref name="principal" /> that names no row says: its <c>WhenMissing(id =&gt; …)</c>, its
-    ///     <c>WhenMissing("…")</c>, else "No such …".
+    ///     <c>WhenMissing("…")</c>, else "No such …", called <paramref name="name" /> where the parameter has one.
     /// </summary>
-    internal static string SentenceOf(IReadOnlyEntityType principal, object id) =>
+    internal static string SentenceOf(IReadOnlyEntityType principal, object id, string? name) =>
         MissingNaming.OfEntity(principal, [id])
         ?? principal.FindAnnotation(EntityAnnotation)?.Value as string
-        ?? MissingSentence.Of(principal.ClrType);
+        ?? MissingSentence.Of(principal.ClrType, name);
 
     internal static string Joined(object?[] values) => string.Join('\u001f', values);
 }

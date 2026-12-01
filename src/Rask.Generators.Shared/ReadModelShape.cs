@@ -224,7 +224,8 @@ internal static class ReadModelShape
     }
 
     // The key each BelongsTo generates, which no symbol here shows: a column of the target's key type, nullable as the
-    // reference is. Its navigation is the declaration's, as a relationship (ConfiguredRelationships), never a guess.
+    // reference is, named and shown as the reference says (its [Display] the column's header). Its navigation is the
+    // declaration's, as a relationship (ConfiguredRelationships), never a guess.
     private static void AddBelongsToKeys(INamedTypeSymbol entity, List<ReadMember> members)
     {
         foreach (var reference in BelongsToShape.Of(entity))
@@ -235,7 +236,10 @@ internal static class ReadModelShape
                 continue;
             }
 
-            members.Add(new ReadMember(name, name, name, TypeOf(key), BelongsToShape.IsOptional(reference), IsReferenceType(key)));
+            members.Add(new ReadMember(name, name, name, TypeOf(key), BelongsToShape.IsOptional(reference), IsReferenceType(key))
+            {
+                Shown = FieldShapeHints.ShownAttributes(reference) is { Length: > 0 } shown ? shown : null,
+            });
         }
     }
 

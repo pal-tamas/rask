@@ -17,7 +17,8 @@ public sealed class CssSnapshotTests
 
         var keywords = Strings(position, "keywords");
 
-        Assert.Equal(["static", "relative", "absolute", "sticky", "fixed"], keywords);
+        // A subset, not the list: CSS keeps adding values (`spatial-absolute`, 2026-11), and MDN's moving data must not fail the test.
+        Assert.Superset(new HashSet<string>(["static", "relative", "absolute", "sticky", "fixed"], StringComparer.Ordinal), keywords.ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]

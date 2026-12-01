@@ -61,11 +61,11 @@ runs() {
   done
   reply "repos/o/r/actions/workflows/ci.yml/runs?branch=main" "$out]}"
 }
-# build <run id> <status> [conclusion] -> that run's jobs, with its build gate
+# build <run id> <status> [conclusion] -> that run's jobs, with an analyzer shard (the build)
 build() {
   local conclusion=null
   [ -z "${3:-}" ] || conclusion="\"$3\""
-  reply "repos/o/r/actions/runs/$1/jobs" "{\"jobs\":[{\"name\":\"gates / plan\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / build\",\"status\":\"$2\",\"conclusion\":$conclusion}]}"
+  reply "repos/o/r/actions/runs/$1/jobs" "{\"jobs\":[{\"name\":\"gates / plan\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / analyzers 1/4\",\"status\":\"$2\",\"conclusion\":$conclusion}]}"
 }
 others() { reply "repos/o/r/actions/workflows/nightly.yml/runs?status=$1" "{\"workflow_runs\":[{\"id\":$2}]}"; }
 
@@ -152,7 +152,7 @@ build 22 completed cancelled
 check "nor a cancelled one" "false" "$(wait_for 22)"
 build 23 in_progress
 check "a build that never finishes is not, when the wait runs out" "false" "$(wait_for 23)"
-shards() { reply "repos/o/r/actions/runs/$1/jobs" "{\"jobs\":[{\"name\":\"gates / build\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / unit 1/2\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / unit 2/2\",\"status\":\"$2\",\"conclusion\":${3:-null}},{\"name\":\"gates / analyzers 1/4\",\"status\":\"completed\",\"conclusion\":\"${4:-success}\"}]}"; }
+shards() { reply "repos/o/r/actions/runs/$1/jobs" "{\"jobs\":[{\"name\":\"gates / analyzers 2/4\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / unit 1/2\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"name\":\"gates / unit 2/2\",\"status\":\"$2\",\"conclusion\":${3:-null}},{\"name\":\"gates / browser E2E 1/3\",\"status\":\"completed\",\"conclusion\":\"${4:-success}\"}]}"; }
 shards 26 completed '"success"' cancelled
 check "a green build and green unit shards are pushed, whatever a sibling did" "true" "$(wait_for 26)"
 shards 27 in_progress

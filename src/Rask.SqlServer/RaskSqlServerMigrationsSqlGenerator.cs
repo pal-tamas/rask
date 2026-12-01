@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Update;
 using Rask.Data;
 
@@ -40,6 +41,78 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
         operation.Collation ??= textOrder.Collation;
         base.Generate(operation, model, builder);
     }
+
+    /// <summary>
+    ///     A key Rask's conventions own (<see cref="IfMissing" />) is added only when the table has none of its name, and a
+    ///     <c>PRINT</c> says so when it has.
+    /// </summary>
+    protected override void Generate(AddForeignKeyOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!IfMissing.IsMarked(operation))
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        builder.Append("IF OBJECT_ID(").Append(Text(sql.DelimitIdentifier(operation.Name, operation.Schema))).AppendLine(", N'F') IS NULL");
+        builder.AppendLine("BEGIN");
+        using (builder.Indent())
+        {
+            base.Generate(operation, model, builder, terminate: false);
+            builder.AppendLine(sql.StatementTerminator);
+        }
+
+        Kept(builder, IfMissing.Kept("foreign key", operation.Name, operation.Table, operation.Schema), terminate);
+    }
+
+    /// <summary>
+    ///     An index Rask's conventions own (<see cref="IfMissing" />) is created only when its table has none of its name,
+    ///     and a <c>PRINT</c> says so when it has.
+    /// </summary>
+    protected override void Generate(CreateIndexOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!IfMissing.IsMarked(operation))
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        builder
+            .Append("IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = ").Append(Text(operation.Name))
+            .Append(" AND object_id = OBJECT_ID(").Append(Text(sql.DelimitIdentifier(operation.Table, operation.Schema))).AppendLine("))");
+        builder.AppendLine("BEGIN");
+        using (builder.Indent())
+        {
+            base.Generate(operation, model, builder, terminate: false);
+            builder.AppendLine(sql.StatementTerminator);
+        }
+
+        Kept(builder, IfMissing.Kept("index", operation.Name, operation.Table, operation.Schema), terminate);
+    }
+
+    // The end of the guarded add, and the ELSE: the note that the database had the object already.
+    private void Kept(MigrationCommandListBuilder builder, string kept, bool terminate)
+    {
+        builder.AppendLine("END").AppendLine("ELSE");
+        using (builder.Indent())
+        {
+            builder.Append("PRINT ").Append(Text(kept));
+        }
+
+        if (terminate)
+        {
+            builder.AppendLine(Dependencies.SqlGenerationHelper.StatementTerminator);
+            EndStatement(builder);
+        }
+    }
+
+    private string Text(string value) => Dependencies.TypeMappingSource.GetMapping(typeof(string)).GenerateSqlLiteral(value);
 
     private string? Rewrite(string table, string? schema, string column, TimeZoneInfo zone)
     {

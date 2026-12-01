@@ -178,7 +178,7 @@ namespace Shop.Features.Orders;
 
 public static partial class OrderPlacedHandler
 {
-    static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
+    private static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
     {
         Placed(logger, e.Order);
         await Jobs.Enqueue(new SendOrderReceipt(e.Order));
@@ -262,7 +262,7 @@ public sealed class OrderPlacedTests
 
         var stored = await Product.Where(p => p.Id == anvil).First();
         Assert.Equal(3, stored.Stock.Value);
-        Assert.Equal(order, batteries.Jobs.Enqueued<SendOrderReceipt>().Only().Job.Order);
+        Assert.Equal(order.Id, batteries.Jobs.Enqueued<SendOrderReceipt>().Only().Job.Order);
     }
 }
 ```
