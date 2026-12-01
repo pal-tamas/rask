@@ -102,6 +102,59 @@ public sealed class ModelIsTheTruthTests : IDisposable
         Assert.Null((await database.Load<Harbor>(id, TestContext.Current.CancellationToken))!.Spare);
     }
 
+    [Fact]
+    public async Task The_generated_update_refuses_an_attribute_on_a_value_objects_own_member_under_its_path()
+    {
+        await using var database = await StartDatabaseAsync();
+        var id = await SaveAsync(Harbor.Full("Szeged"));
+        var outOfRange = HarborAddress.Of("1 Quay", "2", 500, "P-1", new HarborBerth("D1", "deep"));
+
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Harbor.Update(
+            id, name: "Szeged", address: outOfRange, gate: new HarborGate("G", 1), cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(("Address.Door", HarborAddress.OutOfRange), FailureOf(refused));
+        Assert.Equal("'1 Quay'|'2'|7|'P-1'|'D1'|'deep'|'S9'|'shallow'", await RowAsync(database, id));
+    }
+
+    [Fact]
+    public async Task A_save_through_the_aggregates_method_refuses_a_value_objects_member_and_the_dry_run_names_it()
+    {
+        await using var database = await StartDatabaseAsync();
+        var id = await SaveAsync(Harbor.Full("Szeged"));
+        var outOfRange = HarborAddress.Of("1 Quay", null, 0, null, new HarborBerth("D1", null));
+        var harbor = (await Harbor.Find(id, TestContext.Current.CancellationToken))!;
+        harbor.MoveTo(outOfRange);
+
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            () => harbor.Save(cancellationToken: TestContext.Current.CancellationToken));
+        var tried = await Harbor.DryRunUpdate(
+            id, name: "Szeged", address: outOfRange, gate: new HarborGate("G", 1), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(("Address.Door", HarborAddress.OutOfRange), FailureOf(refused));
+        Assert.Equal(("Address.Door", HarborAddress.OutOfRange), (tried.Single().Fields.Single(), tried.Single().Message));
+        Assert.Equal("'1 Quay'|'2'|7|'P-1'|'D1'|'deep'|'S9'|'shallow'", await RowAsync(database, id));
+    }
+
+    [Fact]
+    public async Task An_absent_optional_value_object_asks_none_of_its_members_and_a_present_one_asks_them_all()
+    {
+        await using var database = await StartDatabaseAsync();
+        var id = await SaveAsync(Harbor.Full("Szeged"));
+        var address = HarborAddress.Of("1 Quay", "2", 7, "P-1", new HarborBerth("D1", "deep"));
+
+        var withoutAnnex = await Harbor.DryRunUpdate(
+            id, name: "Szeged", address: address, gate: new HarborGate("G", 1), cancellationToken: TestContext.Current.CancellationToken);
+        var withAnnex = await Harbor.DryRunUpdate(
+            id, name: "Szeged", address: address, annex: HarborAddress.Of("2 Mole", null, 100, null, new HarborBerth("D2", null)),
+            gate: new HarborGate("G", 1), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Empty(withoutAnnex);
+        Assert.Equal(["Annex.Door"], withAnnex.Single().Fields);
+    }
+
+    private static (string Field, string Message) FailureOf(RaskValidationException refused) =>
+        (refused.Failures.Single().Fields.Single(), refused.Failures.Single().Message);
+
     // Every value-object column as SQLite spells it, so NULL and '' cannot be mistaken for each other.
     private static async Task<string> RowAsync(TestDatabase database, int id) =>
         (await database.Context.Database

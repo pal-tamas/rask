@@ -1203,6 +1203,13 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An attribute on a value object's own member is checked by every write again.** `[Range(1, 99)]` on
+  `HarborAddress.Door` was asked only by the retired generated form model, so no save asked it after the model went: the
+  save (and with it every generated or written entry and every dry run) now asks the DataAnnotations attributes of the
+  members of each value object a row holds — nested ones included — under the member's path (`Address.Door`,
+  `Address.Berth.Dock`, `Lines[2].Address.Door`); an optional value object that is not there asks none of them, and a
+  stored row asks them only when the save changes the property that holds it
+  ([the rules a save asks](docs/domain.md)).
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change

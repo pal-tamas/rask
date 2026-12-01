@@ -23,14 +23,20 @@ namespace Rask.Batteries.Generators;
 /// written and nothing is found by reflection. One left alone is not registered at all.
 /// </para>
 /// <para>
-/// The attributes are built exactly as the generated form model's write builds them
-/// (<see cref="ValidationAttributeSource" />), so a save and a <c>Create(model)</c> ask the same thing.
+/// The attributes are built as a form's field builds them (<see cref="ValidationAttributeSource" />), so a save asks what
+/// the form asked. A value object's own members are asked too, under their path in the row (<c>Address.Door</c>), so an
+/// attribute on a value object is checked by every write that stores it — a save, a generated entry, a dry run.
 /// </para>
 /// </remarks>
 [Generator]
 public sealed class DomainRulesGenerator : IIncrementalGenerator
 {
     private const string WordsType = "Rask.Core.Forms.DataAnnotationsFieldValidator";
+
+    private const string AbsentFqn = "global::Rask.Data.CheckedProperty.Absent";
+
+    // How deep value objects held inside value objects are followed: far past any real one, short of a cycle's end.
+    private const int MaxValueObjectDepth = 8;
 
     private static readonly string[] SelfValidating =
     [
@@ -102,7 +108,8 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         }
     }
 
-    // Every property, the derived declaration first, that carries an attribute the server can run.
+    // Every property, the derived declaration first, that carries an attribute the server can run — and every member of a
+    // value object it holds that does: `[Range]` on HarborAddress.Door is asked of a Harbor's Address as `Address.Door`.
     private static IEnumerable<RuledProperty> CheckedProperties(INamedTypeSymbol symbol)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -114,32 +121,109 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             }
 
             var checks = property.GetAttributes().Where(ValidationAttributeSource.IsValidation).ToList();
-            if (checks.Count == 0)
+            if (checks.Count > 0)
+            {
+                yield return new RuledProperty(
+                    property.Name,
+                    "",
+                    ValidationAttributeSource.NameOf(property),
+                    HeldValue(property.Type),
+                    new EquatableArray<string>(checks.Select(ValidationAttributeSource.Construction)));
+            }
+
+            if (AggregateShape.ValueObjectTypeOf(property.Type) is { } valueObject)
+            {
+                foreach (var member in ValueObjectMembers(property.Name, property, valueObject, "", [], depth: 0))
+                {
+                    yield return member;
+                }
+            }
+        }
+    }
+
+    // The members of a value object that carry an attribute, and of the value objects it holds in turn, each reached from
+    // what the holding property holds. A one-value value object's member is its holder's field: a form shows `Code`, not
+    // `Code.Value`. A value object on the way that is not there hands back CheckedProperty.Absent, which asks nothing.
+    private static IEnumerable<RuledProperty> ValueObjectMembers(
+        string holder, ISymbol heldBy, INamedTypeSymbol valueObject, string path, List<Step> steps, int depth)
+    {
+        if (depth > MaxValueObjectDepth || !AggregateShape.IsNameableFromGeneratedCode(valueObject) || IsFrameworkOwned(valueObject))
+        {
+            yield break;
+        }
+
+        var oneValue = AggregateShape.HoldsOneValue(valueObject);
+        foreach (var member in AggregateShape.StoredProperties(valueObject))
+        {
+            if (IsFrameworkOwned(member.ContainingType))
             {
                 continue;
             }
 
-            yield return new RuledProperty(
-                property.Name,
-                ValidationAttributeSource.NameOf(property),
-                HeldValue(property.Type),
-                new EquatableArray<string>(checks.Select(ValidationAttributeSource.Construction)));
+            var memberPath = oneValue ? path : Joined(path, member.Name);
+            List<Step> reach = [.. steps, new Step(valueObject.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), member.Name)];
+
+            var checks = member.GetAttributes().Where(ValidationAttributeSource.IsValidation).ToList();
+            if (checks.Count > 0)
+            {
+                yield return new RuledProperty(
+                    holder,
+                    memberPath,
+                    ValidationAttributeSource.NameOf(oneValue ? heldBy : member),
+                    Reach(reach, HeldMember(member.Type) is { } heldValue ? (CanBeNull(member.Type) ? "?." : ".") + heldValue.Name : null),
+                    new EquatableArray<string>(checks.Select(ValidationAttributeSource.Construction)));
+            }
+
+            if (AggregateShape.ValueObjectTypeOf(member.Type) is { } inner)
+            {
+                foreach (var nested in ValueObjectMembers(holder, member, inner, memberPath, reach, depth + 1))
+                {
+                    yield return nested;
+                }
+            }
         }
     }
 
-    // A value object of one value is checked by that value, as its form model carries it: [MaxLength(5)] on a Code asks
-    // the text inside, not the record.
-    private static string? HeldValue(ITypeSymbol type)
+    // A reference or a Nullable<T> is read on with `?.`; a plain struct with `.`, which `?.` would not compile against.
+    private static bool CanBeNull(ITypeSymbol type) =>
+        !type.IsValueType || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+
+    private static string Joined(string path, string member) => path.Length == 0 ? member : path + "." + member;
+
+    // `static held => held is global::HarborAddress __v0 && __v0.Berth is global::HarborBerth __v1 ? (object?)__v1.Dock
+    // : global::Rask.Data.CheckedProperty.Absent` — a value object on the way that is not there asks nothing; the member
+    // itself may be empty, which its own attributes judge. A one-value value object at the end is asked by its value.
+    private static string Reach(List<Step> steps, string? heldValue)
     {
-        if (AggregateShape.ValueObjectTypeOf(type) is not { } valueObject || !AggregateShape.HoldsOneValue(valueObject))
+        var s = new StringBuilder("static held => held is ").Append(steps[0].Type).Append(" __v0");
+        for (var i = 1; i < steps.Count; i++)
         {
-            return null;
+            s.Append(" && __v").Append((i - 1).ToString(CultureInfo.InvariantCulture)).Append('.').Append(steps[i - 1].Member)
+                .Append(" is ").Append(steps[i].Type).Append(" __v").Append(i.ToString(CultureInfo.InvariantCulture));
         }
 
-        var held = AggregateShape.StoredProperties(valueObject).First();
-        return "static held => held is " + valueObject.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) +
-               " value ? (object?)value." + held.Name + " : null";
+        var last = "__v" + (steps.Count - 1).ToString(CultureInfo.InvariantCulture) + "." + steps[steps.Count - 1].Member;
+        var value = "(object?)" + last + heldValue;
+        return s.Append(" ? ").Append(value).Append(" : ").Append(AbsentFqn).ToString();
     }
+
+    // Rask's own value bases (Text, Number, …) keep their rules in their constructors, not in attributes.
+    private static bool IsFrameworkOwned(INamedTypeSymbol type) =>
+        type.ContainingNamespace?.ToDisplayString() is "Rask.Values" or "Rask.Data";
+
+    // A value object of one value is checked by that value, as a form shows it: [MaxLength(5)] on a Code asks the text
+    // inside, not the record.
+    private static string? HeldValue(ITypeSymbol type) =>
+        HeldMember(type) is { } held
+            ? "static held => held is " + AggregateShape.ValueObjectTypeOf(type)!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) +
+              " value ? (object?)value." + held.Name + " : null"
+            : null;
+
+    // The one member a one-value value object of this type stores, or null for any other type.
+    private static IPropertySymbol? HeldMember(ITypeSymbol type) =>
+        AggregateShape.ValueObjectTypeOf(type) is { } valueObject && AggregateShape.HoldsOneValue(valueObject)
+            ? AggregateShape.StoredProperties(valueObject).First()
+            : null;
 
     // `protected override … Rules()` / `DeletionRules()` on the entity or an app base of it: what the base asks. One the
     // app leaves alone asks nothing, so nothing is registered for it.
@@ -187,7 +271,13 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         s.AppendLine("            [");
         foreach (var property in entity.Properties)
         {
-            s.Append("                new global::Rask.Data.CheckedProperty(\"").Append(property.Name).Append("\", static () => ")
+            s.Append("                new global::Rask.Data.CheckedProperty(\"").Append(property.Name).Append("\", ");
+            if (property.Member.Length > 0)
+            {
+                s.Append('"').Append(property.Member).Append("\", ");
+            }
+
+            s.Append("static () => ")
                 .Append(property.Named).Append(", ").Append(property.Unwrap ?? "null");
             foreach (var check in property.Checks)
             {
@@ -215,6 +305,9 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         bool Validation,
         bool DeleteValidation);
 
-    private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
+    private sealed record RuledProperty(string Name, string Member, string Named, string? Unwrap, EquatableArray<string> Checks);
+
+    /// <summary>One step from a value object to the member it holds.</summary>
+    private sealed record Step(string Type, string Member);
 
 }

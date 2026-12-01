@@ -91,6 +91,38 @@ public class DomainRulesGeneratorTests
         Assert.Contains("static held => held is global::Shop.Code value ? (object?)value.Value : null", generated, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_value_objects_own_member_attributes_are_registered_under_their_path_and_compile()
+    {
+        var run = Run("""
+            using System.ComponentModel.DataAnnotations;
+            using Rask.Data;
+
+            namespace Shop
+            {
+                public sealed record Pin([property: MaxLength(4)] string Value);
+
+                public sealed record Berth([property: Required] string Dock, Pin? Pin);
+
+                public sealed record Address([property: Range(1, 99)] int? Door, Berth Berth);
+
+                public sealed class Harbor : Aggregate<System.Guid>
+                {
+                    public Address? Address { get; private set; }
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("__RaskDomainRules");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            "new global::Rask.Data.CheckedProperty(\"Address\", \"Door\", static () => \"Door\", static held => held is global::Shop.Address __v0 ? (object?)__v0.Door : global::Rask.Data.CheckedProperty.Absent, new global::System.ComponentModel.DataAnnotations.RangeAttribute(1, 99))",
+            generated, StringComparison.Ordinal);
+        Assert.Contains("\"Address\", \"Berth.Dock\"", generated, StringComparison.Ordinal);
+        Assert.Contains("\"Address\", \"Berth.Pin\", static () => \"Pin\", static held => held is global::Shop.Address __v0 && __v0.Berth is global::Shop.Berth __v1 && __v1.Pin is global::Shop.Pin __v2 ? (object?)__v2.Value", generated, StringComparison.Ordinal);
+    }
+
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,

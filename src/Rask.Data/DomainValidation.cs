@@ -14,8 +14,9 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         For each row the save adds or changes, in this order: the validation attributes of its properties — of
-///         every property on a new row, but of an existing row only the properties this save changes, so an old row
+///         For each row the save adds or changes, in this order: the validation attributes of its properties and of
+///         the members of the value objects they hold (<c>Address.Door</c>) — of every property on a new row, but of an
+///         existing row only the properties this save changes, so an old row
 ///         that a rule tightened since can still be opened and saved for another field — then its type's attributes
 ///         and its <see cref="IValidatableObject" /> (or <see cref="IAsyncValidatableObject" />), then its
 ///         <c>Validate()</c>. The root of an aggregate is asked whenever anything in it changes, a child removed
@@ -232,13 +233,20 @@ internal static class DomainValidation
                     continue;
                 }
 
+                // A member of a value object that is not there is not asked: the holder's own rules say whether it may be absent.
                 var value = property.ValueOf is { } unwrap ? unwrap(member.CurrentValue) : member.CurrentValue;
-                var validation = new ValidationContext(entry.Entity, property.DisplayName(), services, null) { MemberName = property.Name };
+                if (ReferenceEquals(value, CheckedProperty.Absent))
+                {
+                    continue;
+                }
+
+                var field = path + property.Field;
+                var validation = new ValidationContext(entry.Entity, property.DisplayName(), services, null) { MemberName = property.Field };
                 var failed = false;
 
                 foreach (var check in property.Checks.Where(static c => c is not AsyncValidationAttribute))
                 {
-                    failed |= Add(rules, check, check.GetValidationResult(value, validation), value, path + property.Name);
+                    failed |= Add(rules, check, check.GetValidationResult(value, validation), value, field);
                 }
 
                 // As .NET's asynchronous Validator: an awaited rule is asked only of a value the others let through.
@@ -250,7 +258,7 @@ internal static class DomainValidation
                 foreach (var check in property.Checks.OfType<AsyncValidationAttribute>())
                 {
                     var result = await check.GetValidationResultAsync(value, validation, cancellationToken).ConfigureAwait(false);
-                    if (Add(rules, check, result, value, path + property.Name))
+                    if (Add(rules, check, result, value, field))
                     {
                         break;
                     }

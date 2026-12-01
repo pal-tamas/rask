@@ -1910,7 +1910,10 @@ For every row the save adds or changes, in this order:
 1. **The validation attributes of its properties** — every one on a new row, but on a stored row only the properties
    this save changes. A row stored before a rule was tightened still opens, and still saves for another field; the
    rule is asked again once that field is touched. A one-value value object is checked by the value it holds, as its
-   form field is.
+   form field is. **A value object's own members are asked too**: `[Range(1, 99)]` on `HarborAddress.Door` refuses a
+   `Harbor` whose `Address` holds door 500 under `Address.Door` (a member of a value object held inside it under
+   `Address.Berth.Dock`) — by a save, every generated or written entry and a dry run alike, wherever the value object is
+   held: an aggregate, a child, a row of a list. An optional value object that is not there asks none of its members.
    The rules it states in code — a FluentValidation `RuleFor` in its own `static void Rules(InlineValidator<T> rules)`
    or in an `AbstractValidator<T>` class ([forms validation](forms-validation.md#rules-inside-the-type)) — are asked the
    same way, `MustAsync` included: every rule of a new row, only the changed members' of a stored one.
