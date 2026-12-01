@@ -1512,7 +1512,7 @@ RaskApp.Create(args).Configure(c => { c.TimeZone = "Europe/Budapest"; c.StoredTi
 | The code | `Clock.Now` is UTC, a `Moment` is the UTC instant, `Format`/`FromWall` go through `Clock.Zone` | the same — nothing in the code changes |
 | `f.At > since`, `==`, `OrderBy`, `Min`/`Max` | by instant | by the wall clock: the query's moment is converted the same way as the column |
 | `f.At.Day` in a query | the day in `Clock.Zone` (`AT TIME ZONE`, `timezone(…)`, `rask_moment_wall_day`) | the column's own date (`CAST(… AS date)`, `::date`, `date(…)`) |
-| `f.At.Utc` in a query | the column itself, an index seek | refused: compare moments instead (`f.At > since`) |
+| `f.At.Utc` in a query | the column itself, an index seek | the column too, read through the zone: a compared instant is sent as its wall time (still an index seek), a projected one reads back as UTC — the same code under both |
 | The hour the clock shows twice in October | both instants kept apart | read back as its FIRST occurrence (the column cannot tell the two apart) |
 | A migration from a wall-clock `DateTime` column | rewrites it to UTC (`MomentsInUtc`, below) | none: the rows already hold the wall clock |
 

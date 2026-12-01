@@ -99,6 +99,28 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
     }
 
     [Fact]
+    public async Task The_instant_read_in_a_query_compares_orders_and_projects_as_under_UTC()
+    {
+        RequireServer();
+        using var zone = AmbientClock.UseZone(Budapest);
+        await Seed();
+        await using var db = Open();
+        var since = new DateTimeOffset(2026, 10, 24, 23, 0, 0, TimeSpan.Zero); // 01:00 in Budapest
+
+        var after = await db.Readings.Where(r => r.At!.Utc > since).OrderBy(r => r.Code).Select(r => r.Code).ToListAsync(Ct);
+        var ordered = await db.Readings.OrderByDescending(r => r.At!.Utc).ThenBy(r => r.Code).Select(r => r.Code).ToListAsync(Ct);
+        var earliest = await db.Readings.MinAsync(r => r.At!.Utc, Ct);
+        var latest = await db.Readings.MaxAsync(r => r.At!.Utc, Ct);
+        var projected = await db.Readings.Where(r => r.Code == "summer-noon").Select(r => r.At!.Utc.UtcDateTime).SingleAsync(Ct);
+
+        Assert.Equal(["first-0230", "second-0230"], after);
+        Assert.Equal(["first-0230", "second-0230", "late-evening", "summer-noon"], ordered);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), earliest);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), latest);
+        Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0, DateTimeKind.Utc), projected);
+    }
+
+    [Fact]
     public async Task Moments_group_by_the_wall_clock_s_own_day()
     {
         RequireServer();

@@ -107,15 +107,18 @@ public sealed class MomentLocalTests
     }
 
     [Fact]
-    public void The_instant_read_in_a_query_is_refused_for_a_comparison_of_moments()
+    public void The_instant_read_in_a_query_sends_the_compared_instant_as_its_wall_time_and_compares_the_column()
     {
         using var zone = AmbientClock.UseZone(Budapest);
         using var context = Local<LocalRefuellingContext>(static o => new LocalRefuellingContext(o));
         var since = new DateTimeOffset(2026, 10, 24, 23, 0, 0, TimeSpan.Zero);
 
-        var refused = Assert.Throws<InvalidOperationException>(() => context.Refuellings.Where(r => r.At.Utc > since).ToQueryString());
+        var sql = context.Refuellings.Where(r => r.At.Utc > since).OrderBy(r => r.At.Utc).ToQueryString();
 
-        Assert.Contains("StoredTimes.Local", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("'2026-10-25T01:00:00.0000000'", sql, StringComparison.Ordinal);
+        Assert.Contains("WHERE [r].[at] > @since", sql, StringComparison.Ordinal);
+        Assert.Contains("ORDER BY [r].[at]", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("AT TIME ZONE", sql, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -154,17 +154,26 @@ public sealed class SqliteMomentLocalTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_instant_read_in_a_query_is_refused_for_a_comparison_of_moments()
+    public async Task The_instant_read_in_a_query_compares_orders_and_projects_as_under_UTC()
     {
         using var zone = AmbientClock.UseZone(Budapest);
         await using var context = Duties();
-        var since = new DateTimeOffset(2026, 10, 24, 23, 0, 0, TimeSpan.Zero);
+        var since = new DateTimeOffset(2026, 10, 24, 23, 0, 0, TimeSpan.Zero); // 01:00 in Budapest
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => context.Duties.Where(s => s.Start.Utc > since).ToListAsync(Cancellation));
+        var after = await context.Duties.Where(s => s.Start.Utc > since).Select(s => s.Code).ToListAsync(Cancellation);
+        var ordered = await context.Duties.OrderByDescending(s => s.Start.Utc).Select(s => s.Code).ToListAsync(Cancellation);
+        var earliest = await context.Duties.MinAsync(s => s.Start.Utc, Cancellation);
+        var latest = await context.Duties.MaxAsync(s => s.Start.Utc, Cancellation);
+        var projected = await context.Duties.Where(s => s.Code == "first-0230").Select(s => s.Start.Utc.UtcDateTime).SingleAsync(Cancellation);
+        var sql = context.Duties.Where(s => s.Start.Utc > since).ToQueryString();
 
-        Assert.Contains("StoredTimes.Local", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'f.At > since'", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(["first-0230"], after);
+        Assert.Equal(["first-0230", "late-evening", "summer-noon"], ordered);
+        Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), earliest);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), latest);
+        Assert.Equal(Utc(2026, 10, 25, 0, 30), projected);
+        Assert.Equal(DateTimeKind.Utc, projected.Kind);
+        Assert.Contains("'2026-10-25 01:00:00'", sql, StringComparison.Ordinal);
     }
 
     [Fact]

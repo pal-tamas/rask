@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -21,8 +22,8 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         A column that keeps the moment as the wall clock (<see cref="StoredTimes.Local" />) has its day read off its
-///         date part, as it stands. Its <c>.Utc</c> would be a conversion of every row, so it is refused for a comparison
-///         of moments, which compares the column itself; a part of its time is refused as a UTC column's is.
+///         date part, as it stands, and its <c>.Utc</c> is the column read through the wall clock — a compared instant is
+///         sent as its wall time, so the comparison stays on the column; a part of its time is refused as a UTC column's is.
 ///     </para>
 ///     <para>
 ///         A part of the time read off such a column — <c>.Date</c>, <c>.Year</c>, <c>.Hour</c> — would be the UTC
@@ -79,7 +80,7 @@ internal sealed class MomentDayTranslator(
         if (member.DeclaringType == typeof(Moment) && string.Equals(member.Name, nameof(Moment.Utc), StringComparison.Ordinal) &&
             IsUtcMoment(stored))
         {
-            return Utc(column, stored);
+            return Utc(column, stored, UtcOffsetConverter.Instance);
         }
 
         if (_days is null || member.DeclaringType != typeof(Moment) ||
@@ -95,15 +96,13 @@ internal sealed class MomentDayTranslator(
                 new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTime), mapping, column.IsNullable), Clock.Zone);
     }
 
-    // A column that keeps the moment as the wall clock: `.Day` is its date part; `.Utc` and a part of the time are refused.
+    // A column that keeps the moment as the wall clock: `.Day` is its date part, `.Utc` the column read through the wall
+    // clock (a compared instant is sent as its wall time), and a part of the time is refused.
     private SqlExpression? OnTheWall(ColumnExpression column, RelationalTypeMapping stored, MemberInfo member)
     {
         if (member.DeclaringType == typeof(Moment) && string.Equals(member.Name, nameof(Moment.Utc), StringComparison.Ordinal))
         {
-            throw new InvalidOperationException(
-                $"'{column.Name}.Utc' would convert every row's wall-clock time to UTC: the app keeps moments as the wall "
-                + "clock (StoredTimes.Local). Compare the moments themselves — 'f.At > since', 'f.At >= from && f.At < to', "
-                + "'Min(f => f.At)' — which compares the column, and read '.Utc' in memory once the rows are read.");
+            return Utc(column, stored, UtcOffsetConverter.OnTheWall);
         }
 
         if ((member.DeclaringType == typeof(DateTime) || member.DeclaringType == typeof(DateTimeOffset)) && TimeParts.Contains(member.Name))
@@ -124,16 +123,16 @@ internal sealed class MomentDayTranslator(
         return _days?.DayOfWall(wall) ?? sql.Convert(wall, typeof(DateOnly), typeMappings.FindMapping(typeof(DateOnly)));
     }
 
-    // `f.At.Utc`: the column itself, read as the DateTimeOffset (offset zero) it holds, so a query compares it with an
-    // instant — `Where(f => f.At.Utc >= cutoff)` — and stays an index seek.
-    private ColumnExpression? Utc(ColumnExpression column, RelationalTypeMapping stored)
+    // `f.At.Utc`: the column itself, read as the DateTimeOffset (offset zero) it holds — through the wall clock where the
+    // column keeps it — so a query compares it with an instant, `Where(f => f.At.Utc >= cutoff)`, and stays an index seek.
+    private ColumnExpression? Utc(ColumnExpression column, RelationalTypeMapping stored, ValueConverter asInstant)
     {
         if ((typeMappings.FindMapping(typeof(DateTime), stored.StoreType) ?? typeMappings.FindMapping(typeof(DateTime))) is not { } mapping)
         {
             return null;
         }
 
-        var utc = (RelationalTypeMapping)mapping.WithComposedConverter(UtcOffsetConverter.Instance, null, null, null, null);
+        var utc = (RelationalTypeMapping)mapping.WithComposedConverter(asInstant, null, null, null, null);
         ReadAsUtc.AddOrUpdate(utc, utc);
         return new ColumnExpression(column.Name, column.TableAlias, column.Column, typeof(DateTimeOffset), utc, column.IsNullable);
     }

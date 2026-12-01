@@ -72,6 +72,20 @@ public sealed class MomentLocalColumnTests
         Assert.DoesNotContain("timezone(", sql, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_instant_read_in_a_query_compares_the_column_itself()
+    {
+        using var zone = AmbientClock.UseZone(Budapest);
+        using var context = Local();
+        var since = new DateTimeOffset(2026, 10, 24, 23, 0, 0, TimeSpan.Zero);
+
+        var sql = context.Deliveries.Where(d => d.At.Utc > since).OrderBy(d => d.At.Utc).ToQueryString();
+
+        Assert.Contains("2026-10-25T01:00:00", sql, StringComparison.Ordinal);
+        Assert.Contains("WHERE r.at > @since", sql, StringComparison.Ordinal);
+        Assert.Contains("ORDER BY r.at", sql, StringComparison.Ordinal);
+    }
+
     // EF Core keeps one model per context type, built as it is first asked for: built here, while the app keeps the wall clock.
     private static LocalDeliveryContext Local()
     {
