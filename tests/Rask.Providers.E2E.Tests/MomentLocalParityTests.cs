@@ -12,7 +12,7 @@ public sealed class WallReading
 
     public string Code { get; set; } = "";
 
-    public ReadingAt At { get; set; }
+    public ReadingAt? At { get; set; }
 
     public ReadingAt? FiledAt { get; set; }
 }
@@ -20,23 +20,25 @@ public sealed class WallReading
 /// <summary>The readings of an app that keeps moments as the wall clock (<see cref="StoredTimes.Local" />).</summary>
 public sealed class WallMomentDbContext(DbContextOptions<WallMomentDbContext> options) : DbContext(options)
 {
+    public const string Schema = "rask_wall_moments";
+
     public DbSet<WallReading> Readings => Set<WallReading>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => ValueObjectQueryOptionsExtension.Add(optionsBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
         var reading = modelBuilder.Entity<WallReading>();
         ValueObjectColumn.Map<ReadingAt, DateTime>(reading.Property(r => r.At), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<ReadingAt, DateTime>(reading.Property(r => r.FiledAt), v => v.Utc.UtcDateTime);
-        reading.StoredInUtc(r => r.FiledAt);
+        reading.Property(r => r.FiledAt).StoredInUtc();
     }
 }
 
 /// <summary>
-///     An app that keeps moments as the wall clock (<see cref="StoredTimes.Local" />) on SQL Server and SQLite — the two
-///     whose column holds a <see cref="DateTime" /> as it is given (PostgreSQL's <c>timestamptz</c> holds the instant
-///     whatever the app chooses): the column holds Budapest's clock, a query's moment is compared with it on that clock,
+///     An app that keeps moments as the wall clock (<see cref="StoredTimes.Local" />) on every provider — SQL Server's
+///     <c>datetime2</c>, SQLite's text, PostgreSQL's <c>timestamp without time zone</c>: the column holds Budapest's clock, a query's moment is compared with it on that clock,
 ///     the day is the column's own date, the hour shown twice reads back as its first occurrence, and a column marked
 ///     StoredInUtc keeps the instant beside it.
 /// </summary>
@@ -155,3 +157,6 @@ public sealed class SqliteMomentLocalParityTests() : MomentLocalParityTests(Prov
 
 [Collection(SqlServerCollection.Name)]
 public sealed class SqlServerMomentLocalParityTests() : MomentLocalParityTests(ProviderLeg.SqlServer("rask_e2e_wall_moments"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresMomentLocalParityTests() : MomentLocalParityTests(ProviderLeg.Postgres(WallMomentDbContext.Schema));

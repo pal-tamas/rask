@@ -1,9 +1,9 @@
-using SQLitePCL;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Rask.Data;
+using SQLitePCL;
 
 namespace Rask.SQLite;
 

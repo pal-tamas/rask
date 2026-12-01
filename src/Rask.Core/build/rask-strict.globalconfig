@@ -92,3 +92,7 @@ dotnet_diagnostic.RASK138.severity = error
 # An event that carries an aggregate or an entity (RASK212): stored as JSON and handed over later, a frozen copy of the
 # row. A warning everywhere else; under <RaskStrict> an error — carry the id and the small facts.
 dotnet_diagnostic.RASK212.severity = error
+
+# A moment of the app's own clock written into a column marked StoredInUtc() (RASK167), which is for times that arrive
+# as UTC from outside the app (a tachograph's card download). A warning everywhere else; under <RaskStrict> an error.
+dotnet_diagnostic.RASK167.severity = error

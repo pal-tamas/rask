@@ -8,6 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An app chooses how its moments are stored: the UTC instant (the default) or the wall clock of its zone.**
+  `AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)`, or `c.StoredTimes = StoredTimes.Local` on a
+  RaskApp, keeps every `Moment` column as the app-zone wall clock — SQL Server `datetime2`, SQLite text, PostgreSQL
+  `timestamp without time zone` — while the code is unchanged: a moment is the UTC instant in memory, `Clock.Now` is UTC,
+  display and input go through the zone. A query's moment is converted the same way as the column, so `f.At > since`,
+  `==`, `OrderBy` and `Min`/`Max` compare on the wall clock; `f.At.Day` reads the column's own date; `f.At.Utc` in SQL is
+  refused with the way to compare moments; the hour the clock shows twice in October reads back as its first occurrence.
+  No `MomentsInUtc` rewrite is ever written for such an app (the design-time factory reads `storedTimes` from the code
+  too), so turning wall-clock `DateTime` columns into moments needs no data migration. `Timestamp`s (`CreatedAt`,
+  `UpdatedAt`, `DeletedAt`, Rask's own tables) stay UTC under both; a database default of the clock is written on the
+  wall in the app's zone. `b.Property(a => a.StartedAt).StoredInUtc()` keeps a column whose values arrive as UTC from
+  outside the app (a tachograph's card times) as the instant, never rewritten; **RASK167** (a warning, an error under
+  `<RaskStrict>`) flags a moment of the app's own clock written into one
+  ([how moments are stored](docs/data.md#how-moments-are-stored-utc-or-the-wall-clock)).
 - **A reference to a row that is not there is told by default, under its member: "No such vehicle."** Every reference —
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,

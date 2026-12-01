@@ -41,7 +41,7 @@ public sealed class FiledRefuellingContext(DbContextOptions<FiledRefuellingConte
         var refuelling = modelBuilder.Entity<FiledRefuelling>();
         ValueObjectColumn.Map<RefuelledAt, DateTime>(refuelling.Property(r => r.At), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<RefuelledAt, DateTime>(refuelling.Property(r => r.FiledAt), v => v.Utc.UtcDateTime);
-        refuelling.StoredInUtc(r => r.FiledAt);
+        refuelling.Property(r => r.FiledAt).StoredInUtc();
         refuelling.Default(r => r.At, () => Clock.Now.UtcDateTime);
     }
 }

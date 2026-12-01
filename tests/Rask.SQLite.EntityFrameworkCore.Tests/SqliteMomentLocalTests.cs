@@ -16,7 +16,7 @@ public sealed class FiledDuty
 
     public string Code { get; set; } = "";
 
-    public DutyStart Start { get; set; }
+    public DutyStart? Start { get; set; }
 
     public DutyStart? Filed { get; set; }
 
@@ -49,7 +49,7 @@ public sealed class FiledDutyContext(DbContextOptions<FiledDutyContext> options)
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Start), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Filed), v => v.Utc.UtcDateTime);
         ValueObjectColumn.MapTimestamp(duty.Property(s => s.Stamped));
-        duty.StoredInUtc(s => s.Filed);
+        duty.Property(s => s.Filed).StoredInUtc();
         duty.Default(s => s.Start, () => Clock.Now.UtcDateTime);
     }
 }
@@ -63,7 +63,7 @@ public sealed class UtcAlreadyDutyContext(DbContextOptions<UtcAlreadyDutyContext
     {
         var duty = modelBuilder.Entity<Duty>();
         ValueObjectColumn.Map<DutyStart, DateTime>(duty.Property(s => s.Start), v => v.Utc.UtcDateTime);
-        duty.StoredInUtc(s => s.Start);
+        duty.Property(s => s.Start).StoredInUtc();
     }
 }
 
