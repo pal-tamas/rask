@@ -295,6 +295,17 @@ jobs:
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
         run: ${{ matrix.gate.run }}
 
+      # A failing browser journey keeps its trace, screenshot, HTML and console under TestResults/E2E
+      # (tests/Shared.Playwright/Journey.cs); a green one writes nothing, so this uploads only from a red gate.
+      - name: The failed journeys' traces
+        if: failure() && matrix.gate.browser
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: TestResults/E2E
+          if-no-files-found: ignore
+          retention-days: 7
+
       # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and
       # ci's publish. A gate that already passed keeps its success, which is all nightly.yml reads
       # (scripts/lib/nightly_wait.sh waits for `gates / build` and the unit shards); one it cancels publishes
