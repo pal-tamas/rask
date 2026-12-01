@@ -85,12 +85,14 @@ expect_lacks "an ordinary core change does not pack the CLI feed"  packaging src
 expect_has   "the feed's own fixture reaches the CLI gates"        packaging tests/Rask.Cli.Tests/CliBuildE2E.cs
 expect_has   "the CLI reaches the CLI gates"                       packaging src/Rask.Cli/Program.cs
 expect_has   "a template reaches the CLI gates"                    packaging src/Rask.Templates/server/Program.cs
-expect_has   "a shipped project file reaches the CLI gates"        packaging src/Rask.Mail/Rask.Mail.csproj
-expect_has   "a kit component reaches the CLI gates (#1214)"       packaging src/Rask.Ui/UiSelectSearch.cs
-expect_has   "the kit's Tailwind input reaches the CLI gates"      packaging src/Rask.Ui/Styles/ui.css
-expect_has   "the Tailwind build task reaches the CLI gates"       packaging src/Rask.Tailwind.Tasks/CssClassNames.cs
+expect_has   "the tutorial reaches the CLI gates"                  packaging docs/tutorial/03-orders-and-auth.md
+expect_has   "a package's public surface reaches the CLI gates"    packaging src/Rask.Core/PublicAPI/net11.0/PublicAPI.Unshipped.txt
+# Narrowed on 2026-12-01 (owner): what a scaffold or a chapter does NOT compile against runs them daily
+# (full.yml) and before a release, not on every push.
+expect_lacks "a shipped project file does not pack the CLI feed"   packaging src/Rask.Mail/Rask.Mail.csproj
+expect_lacks "a kit component does not pack the CLI feed"          packaging src/Rask.Ui/UiSelectSearch.cs
+expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src/Rask.Ui/Styles/ui.css
 
-# The real servers follow the data stack's files, not the graph (which reaches them from the core).
 expect_has   "the data layer reaches the provider servers"          providers src/Rask.Data/Db.cs
 expect_has   "a provider package reaches them"                      providers src/Rask.Postgres/PostgresOptions.cs
 expect_has   "the provider suite reaches itself"                    providers tests/Rask.Providers.E2E.Tests/ProviderLeg.cs
@@ -98,7 +100,24 @@ expect_lacks "an ordinary core change does not start them"          providers sr
 expect_lacks "a site page does not start them"                      providers src/Rask.Site/Program.cs
 
 # Whatever the project scoper refuses to narrow is not narrowed here either.
-expect_full  "a workflow"                                          .github/workflows/gates.yml
+expect_full  "the gates' own workflow"                             .github/workflows/gates.yml
+expect_full  "the workflow that calls them"                        .github/workflows/ci.yml
+expect_full  "the setup every gate runs"                           .github/actions/setup/action.yml
+expect_full  "a build helper the gates source"                     scripts/lib/machine-lane.sh
+# A file only the CI itself runs gets the gate script tests and nothing built (affected_gates.py, CI_ONLY_FILES).
+expect_only() {   # <name> <exact answer> <changed file...>
+  name="$1"; want="$2"; shift 2
+  checked=$((checked + 1))
+  out="$(gates "$@")"
+  if [ "$out" = "$want" ]; then printf '  ok   %-58s -> %s\n' "$name" "$out"
+  else printf '  FAIL %-58s -> %s (expected %s)\n' "$name" "$out" "$want" >&2; failures=$((failures + 1)); fi
+}
+expect_only  "another workflow runs the gate script tests alone"   scripts   .github/workflows/nightly.yml
+expect_only  "...and so does a script only the CI runs"            scripts   scripts/lib/nightly_pick.sh
+expect_only  "...or a gate script test"                            scripts   scripts/tests/proven-by.test.sh
+expect_only  "the browser deal reaches the site's shards alone"    site      scripts/lib/e2e-shards.txt
+expect_has   "a CI-only file beside code adds the gate scripts"    scripts   scripts/lib/proven_by.sh src/Rask.Xlsx/CellText.cs
+expect_has   "...and keeps the code's own gates"                   code      scripts/lib/proven_by.sh src/Rask.Xlsx/CellText.cs
 expect_full  "a gate script"                                       scripts/run-unit-local.sh
 expect_full  "the package pins"                                    Directory.Packages.props
 expect_full  "nothing at all"                                      ""
@@ -129,7 +148,7 @@ wired "nightly follows main's ci"                    nightly.yml '^    workflows
 wired "nightly starts when main's ci starts"         nightly.yml '^    types: \[requested, completed\]$'
 wired "nightly asks nightly_pick.sh what to publish" nightly.yml 'run: scripts/lib/nightly_pick\.sh$'
 wired "nightly pushes only after the build passed"   nightly.yml "if: needs\.prepare\.outputs\.go == 'true'"
-wired "the build job keeps the name nightly waits on" gates.yml  '"name": "build", +"run": "scripts/run-unit-local\.sh --lane-slots \$\(nproc\)", "part": "build"'
+wired "nightly waits on the analyzer shards by name"  scripts/lib/nightly_wait.sh 'startswith\("gates / analyzers "\)'
 wired "the build reads the shards from the list"    Directory.Build.targets 'scripts/lib/analyzer-shards\.txt'
 wired "...and refuses a shard the list does not name" Directory.Build.targets '<Error Text="RaskAnalyzerShard must be a shard'
 wired "every shard formats"                          scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \]; then'
@@ -225,8 +244,9 @@ plans() {
 }
 
 named='[.[].name]'
+plans "the gate script tests are a job of their own, building nothing" 'any(.[]; .name == "gate scripts" and .part == "checks" and .when == "scripts")' push "" ""
 plans "only= names one job"                                "$named == [\"templates\"]" push 'templates$' ""
-plans "a NuGet bump takes the deps set"                    "$named | index(\"templates\") != null and index(\"build\") != null" deps "" "$nuget_bump~1" "$nuget_bump"
+plans "a NuGet bump takes the deps set"                    "($named | index(\"templates\") != null) and any(.[]; .part == \"analyzers-1\")" deps "" "$nuget_bump~1" "$nuget_bump"
 plans "...and no release-only gate"                        "$named | index(\"deploy\") == null" deps "" "$nuget_bump~1" "$nuget_bump"
 
 # The unit tests run in the unit shards scripts/lib/unit-shards.txt deals, one "unit K/N" job per shard
@@ -236,7 +256,7 @@ unit_n="$(awk '!/^#/ && NF >= 2 && $2 > n { n = $2 } END { print n + 0 }' "$unit
 [ "$unit_n" -ge 1 ] || unit_n=1
 unit_parts="$(seq 1 "$unit_n" | jq -R '"unit-" + .' | jq -sc 'sort')"
 unit_names="$(seq 1 "$unit_n" | jq -R --arg n "$unit_n" '"unit " + . + "/" + $n' | jq -sc 'sort')"
-plans "a build job, and the tests in no job of the old shape" 'any(.[]; .name == "build" and .part == "build") and all(.[]; (.part // "") | startswith("tests") | not)' push "" ""
+plans "no build job (the analyzer shards are the build), and the tests in no job of the old shape" 'all(.[]; .name != "build" and (.part // "") != "build") and all(.[]; (.part // "") | startswith("tests") | not)' push "" ""
 plans "one unit job per shard the list deals"              '[.[] | select((.part // "") | startswith("unit-")) | .part] | sort == '"$unit_parts" push "" ""
 plans "...each named for its shard"                         '[.[] | select((.part // "") | startswith("unit-")) | .name] | sort == '"$unit_names" push "" ""
 plans "...in a Dependabot bump's set too"                   '[.[] | select((.part // "") | startswith("unit-")) | .part] | sort == '"$unit_parts" deps "" "$nuget_bump~1" "$nuget_bump"
@@ -260,8 +280,7 @@ shard_n="$(awk '!/^#/ && NF >= 2 && $2 > n { n = $2 } END { print n + 0 }' "$sha
 [ "$shard_n" -ge 1 ] || shard_n=1
 shard_parts="$(seq 1 "$shard_n" | jq -R '"analyzers-" + .' | jq -sc 'sort')"
 shard_names="$(seq 1 "$shard_n" | jq -R --arg n "$shard_n" '"analyzers " + . + "/" + $n' | jq -sc 'sort')"
-# The analyzers have jobs of their own beside it, so the nightly (which waits for build) does not wait for them.
-plans "the analyzers run beside the build, not ahead of it" 'any(.[]; .name == "analyzers 1/'"$shard_n"'" and .part == "analyzers-1") and any(.[]; .name == "build" and .part == "build")' push "" ""
+plans "the analyzer shards run beside the unit shards, not ahead of them" 'any(.[]; .name == "analyzers 1/'"$shard_n"'" and .part == "analyzers-1") and any(.[]; .part == "unit-1")' push "" ""
 plans "...in a Dependabot bump's set too, every shard"     '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" deps "" "$nuget_bump~1" "$nuget_bump"
 plans "a Dependabot bump formats what it changed, in the shards" '([.[] | select((.part // "") | startswith("analyzers-")) | .part] | sort == '"$shard_parts"') and all(.[]; .name | startswith("format") | not)' deps "" "$nuget_bump~1" "$nuget_bump"
 plans "one analyzer job per shard the list deals"          '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" push "" ""
@@ -293,9 +312,35 @@ else
 fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
-plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .name == "build")' push "" ""
+plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
+plans "the small browser suites are two jobs, each running its parts in turn" \
+  '[.[] | select(.parts)] | length == 2 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
+
+# The browser shards are dealt by class in scripts/lib/e2e-shards.txt, and the plan writes their filters. A
+# shard below the last with no class would run with an empty filter — every journey, a whole suite again —
+# and a class the list names that the suite does not have would sit in no shard's filter while the last
+# shard's negation still excludes nothing: both are typos to catch here. The clipboard classes share no shard.
+e2e_list="$root/scripts/lib/e2e-shards.txt"
+e2e_gates="$(grep -cE '"name": "browser E2E [0-9]+/[0-9]+",.*"shard": [0-9]+' "$root/.github/workflows/gates.yml")"
+checked=$((checked + 1))
+e2e_problems="$(awk -v n="$e2e_gates" '!/^#/ && NF >= 2 { if ($2 > n || $2 < 1) print "shard " $2 " of " $1 " has no job"; seen[$2] = 1 }
+  END { for (k = 1; k < n; k++) if (!seen[k]) print "shard " k " is dealt no class" }' "$e2e_list")
+$(awk '!/^#/ && NF >= 2 { print $1 }' "$e2e_list" | while read -r e2e_class; do
+  grep -rqE "class $e2e_class\b" "$root/tests/Rask.Site.E2E.Tests" || echo "$e2e_class is no class of the site suite"
+done)
+$(awk '!/^#/ && ($1 == "WasmExampleTests" || $1 == "UiKitFormControlsTests" || $1 == "UiKitColorPickerTests") { print $2 }' "$e2e_list" \
+  | sort | uniq -d | sed 's/^/two clipboard classes in shard /')"
+if [ -z "$(printf '%s' "$e2e_problems" | tr -d '[:space:]')" ]; then
+  printf '  ok   %s\n' "every browser shard is dealt a class that exists, and the clipboard classes apart"
+else
+  printf '  FAIL %s -> %s\n' "every browser shard is dealt a class that exists, and the clipboard classes apart" "$(echo $e2e_problems)" >&2
+  failures=$((failures + 1))
+fi
+mkdir -p "$repo/scripts/lib" && cp "$e2e_list" "$repo/scripts/lib/e2e-shards.txt"
+PLAN_OUTPUT=site_gates plans "the plan writes each browser shard's filter from the deal" \
+  'length > 1 and (.[:-1] | all(.[]; .filter | test("^FullyQualifiedName~\\."))) and (.[-1].filter | test("^FullyQualifiedName!~\\."))' push "" ""
 
 echo
 if [ "$failures" -gt 0 ]; then

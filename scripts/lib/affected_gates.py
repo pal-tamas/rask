@@ -20,9 +20,9 @@ gates, for the gates whose subject is not a test project's references:
     sqlite     the browser SQLite journeys or their fixture
     datademo   the data demo app or its journeys
     wasm       the browser host's own journeys or their fixture
+    scripts    a file only the CI itself runs (CI_ONLY_FILES, below) -> the gate script tests, nothing built
     bench      what the byte and allocation budgets measure
-    packaging  the CLI, the templates, the kit and its Tailwind build, or how a project is built and
-               packed (by FILE, see below)
+    packaging  the CLI, the templates, the tutorial or a package's public surface (by FILE, see below)
                                                  -> the CLI build and the templates
     providers  the data stack the provider suites hold to real servers (by FILE, see below)
                                                  -> SQL Server and PostgreSQL on Testcontainers
@@ -58,19 +58,22 @@ PROJECT_GATES = {
 # The CLI build and template gates are selected by the FILES that changed, not by the projects reached,
 # and that is a deliberate narrowing — the only one here that is narrower than the graph. Their test
 # projects reference Rask.Server and Rask.Core, so the graph says every source change reaches them, and
-# they are the longest gates there are: honoured, a scoped run would be no shorter than a whole one for
-# any framework change. What they prove is that the packages pack and a scaffold builds against them,
-# which is broken by the CLI, the templates, or how a project is built and packed — the paths below.
-# A package broken by an ordinary .cs change is found by the next whole run (full.yml, daily), not this push;
-# TemplatesCompileTests, in the unit gate, compiles the templates against the assemblies on every one.
-# The kit and the Tailwind build are on the list because a scaffold COMPILES them: an app's one sheet
-# is Tailwind over the kit's class list, which is Tailwind's scan of src/Rask.Ui. A word in a kit
-# comment once shipped a `.glass` rule that way, and only the CLI build's Tailwind test saw it (#1214).
+# they are the longest gates there are (8-12 and 7-11 minutes): honoured, a scoped run would be no shorter
+# than a whole one for any framework change. What they prove is that a scaffold and the tutorial's
+# chapters, typed in as written, build and pass against this commit's packages — and what they compile
+# against is the CLI and its templates, the tutorial itself, and the PUBLIC SURFACE of the packages
+# (src/*/PublicAPI/, which every public addition, removal or rename moves: RS0016/RS0017 make it). The
+# owner's rule (2026-12-01): no round of them a change cannot reach, so only those paths select them.
+# Everything else that can break a scaffold — a kit class Tailwind keeps (#1214), a project file, an
+# internal behaviour a chapter's test reads — is found by the daily whole run (full.yml) and before every
+# release (release.yml), both of which run them unscoped; TemplatesCompileTests, in the unit gate,
+# compiles the templates against the assemblies on every push. A packaged MSBuild import or a package pin
+# is no narrowing at all: affected_projects.py answers FULL for it, and FULL runs these too.
 PACKAGING_FILES = re.compile(
     r"^(src/Rask\.Cli/|src/Rask\.Templates/|tests/Rask\.Cli\.E2E\.Tests/|tests/Rask\.Templates\.E2E\.Tests/"
-    r"|src/Rask\.Ui/|src/Rask\.Tailwind/|src/Rask\.Tailwind\.Tasks/"
+    r"|docs/tutorial/|src/[^/]+/PublicAPI/"
     r"|tests/Rask\.Cli\.Tests/(CliBuildE2E|RepoPins|DeployE2E|DeployHostFixture|TestDoubles)\.cs$"
-    r"|src/.*\.(csproj|props|targets)$)"
+    r"|scripts/run-(cli-build|template)-e2e\.sh$)"
 )
 
 # The provider gate is narrowed by FILE for the same reason: its suite references Rask.Server and Rask.Core, so the
@@ -81,6 +84,24 @@ PROVIDER_FILES = re.compile(
     r"|tests/Rask\.Providers\.E2E\.Tests/|tests/Rask\.Data\.Tests/(ValueObjectMappingShapes|ValueCollectionNullabilityShapes)\.cs$"
     r"|tests/Rask\.Jobs\.Tests/FakeTimeProvider\.cs$|scripts/run-providers-local\.sh$)"
 )
+
+# The files only the CI itself runs: workflows other than the two that define the gates, and the scripts they
+# call to decide, publish, cancel and prune. None of them builds, tests or packs anything a gate checks, and each
+# is covered by its gate script test (scripts/tests/), which the "scripts" job runs without building the solution.
+# Until 2026-12-01 every one of them, as every file under .github/ and scripts/, ran the whole set: twenty jobs of
+# the account's twenty runners for a change to nightly.yml. ci.yml, gates.yml and the setup action stay FULL —
+# they decide what every gate runs — and so does every other script (scripts/lib's build helpers, scripts/run-*).
+CI_ONLY_FILES = re.compile(
+    r"^(\.github/(?!workflows/(ci|gates)\.yml$|actions/)"
+    r"|scripts/tests/[^/]+\.test\.sh$|scripts/upstream/|scripts/unlist-[^/]+\.sh$"
+    r"|scripts/lib/(affected_gates\.py|attribution\.sh|cancel_[a-z_]+\.sh|ci_runs\.sh|green_base\.sh"
+    r"|listed_versions\.py|nightly_[a-z_]+\.(sh|py)|no_node\.py|proven_by\.sh|prune_ci_branches\.sh"
+    r"|publish_packages\.py|push_verdict\.sh|unlist_select\.py)$)"
+)
+
+# The browser shards' deal: which classes a site shard runs, nothing else.
+SITE_FILES = re.compile(r"^scripts/lib/e2e-shards\.txt$")
+
 
 def reached_projects(root: Path, changed: list[str]) -> tuple[str | None, list[str]]:
     """(reason, []) when the scoper answers FULL, otherwise (None, projects)."""
@@ -119,16 +140,24 @@ def main() -> None:
     # reads, which would scope a change to it down to that one test project — the one change that must
     # never be judged by a narrowed run of itself.
     for path in changed:
-        if path.startswith(".github/"):
+        if path.startswith(".github/") and not CI_ONLY_FILES.match(path):
             sys.stdout.write(f"FULL\t{path} is part of the CI definition\n")
             return
 
-    reason, projects = reached_projects(root, changed)
-    if reason is not None:
-        sys.stdout.write(f"FULL\t{reason}\n")
-        return
+    keys: list[str] = []
+    if any(CI_ONLY_FILES.match(path) for path in changed):
+        keys.append("scripts")
+    if any(SITE_FILES.match(path) for path in changed):
+        keys.append("site")
+    rest = [path for path in changed if not CI_ONLY_FILES.match(path) and not SITE_FILES.match(path)]
+    if rest:
+        reason, projects = reached_projects(root, rest)
+        if reason is not None:
+            sys.stdout.write(f"FULL\t{reason}\n")
+            return
+        keys = gates_for(rest, projects) + [key for key in keys if key not in gates_for(rest, projects)]
 
-    sys.stdout.write(" ".join(gates_for(changed, projects)) + "\n")
+    sys.stdout.write(" ".join(keys) + "\n")
 
 
 if __name__ == "__main__":

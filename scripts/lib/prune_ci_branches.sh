@@ -27,6 +27,8 @@ while read -r sha ref; do
   [ -n "$why" ] || continue
   if gh api -X DELETE "repos/$repo/git/refs/heads/$branch" >/dev/null 2>&1; then
     echo "deleted branch $branch ($why)"; removed=$((removed + 1))
+    # Its run, if one is still queued or going, has nothing left to prove (cancel_branch_runs.sh).
+    "$(dirname "${BASH_SOURCE[0]}")/cancel_branch_runs.sh" "$branch" || true
   fi
 done < <(git for-each-ref --format='%(objectname) %(refname)' 'refs/remotes/origin/ci/')
 
