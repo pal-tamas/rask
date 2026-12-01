@@ -68,6 +68,7 @@ internal static class UniqueNaming
 
         try
         {
+            using var ended = AmbientTransaction.LeaveIfEnded();
             using var read = ReadDb.CreateContext();
             return Where(read, namer, index, valueOf, self) is { } where && namer.Say(read, where) is { Length: > 0 } said
                 ? said
@@ -93,6 +94,7 @@ internal static class UniqueNaming
 
         try
         {
+            using var ended = AmbientTransaction.LeaveIfEnded();
             var read = ReadDb.CreateContext();
             await using (read.ConfigureAwait(false))
             {

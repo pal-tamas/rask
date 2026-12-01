@@ -1222,6 +1222,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A store sentence names its row on SQL Server inside `Db.Transaction` too.** Under `XACT_ABORT ON` a refused insert
+  rolls the whole transaction back; the read that names the colliding or referencing row now runs on a connection of
+  its own instead of failing to enlist in the ended transaction and falling back to the neutral sentence.
 - **A select over a read face's rows asks again when a later render hands it a source that asks something else**
   (Rask.Ui, Rask.Data). `Ui.Select…Choices(Tank.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name))` was
   asked once, as the select first drew, and kept that answer render after render — so a page that drew it before its
