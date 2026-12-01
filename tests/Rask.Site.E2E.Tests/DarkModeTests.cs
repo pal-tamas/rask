@@ -11,7 +11,8 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     None of this is reachable from a unit test: whether the page IS dark is a question about the
-///     cascade, a media query and <c>localStorage</c>, three things only a browser has.
+///     cascade, a media query and <c>localStorage</c>, three things only a browser has. Two journeys, one per
+///     operating-system preference: the preference a page first loads under is its context's.
 /// </remarks>
 public sealed partial class DarkModeTests
 {
@@ -26,195 +27,124 @@ public sealed partial class DarkModeTests
         _pw = pw;
     }
 
-    [Theory]
-    [InlineData(ColorScheme.Light)]
-    [InlineData(ColorScheme.Dark)]
-    public async Task With_nothing_stored_the_operating_system_decides(ColorScheme scheme)
-    {
-        var context = await NewContextAsync(scheme);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-
-        await page.GotoAsync("/index.html");
-        await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
-
-        try
-        {
-            var dark = scheme == ColorScheme.Dark;
-            Assert.Equal(dark, await IsDarkAsync(page));
-            Assert.Null(await StoredAsync(page));
-            // Flux's class alone: no theme attribute, and the browser's own parts turn with it.
-            Assert.Null(await page.Locator("html").GetAttributeAsync("data-theme"));
-            Assert.Equal(dark ? "dark" : "normal", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
-            await AssertGroundAsync(page, dark);
-
-            // Body text and the accent as text clear AA against whichever ground won.
-            foreach (var colour in new[] { "inherit", "var(--color-accent-content)" })
-            {
-                var ratio = await Contrast(page, colour);
-                Assert.True(ratio >= 4.5, $"{colour} measures {ratio:0.00}:1 on the {scheme} ground.");
-            }
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
-    }
-
     [Fact]
-    public async Task The_moon_flips_the_page_and_the_choice_survives_a_reload_and_a_navigation()
+    public async Task On_a_light_machine_the_page_starts_light_and_the_moon_the_d_key_and_system_turn_it()
     {
-        var context = await NewContextAsync(ColorScheme.Light);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
+        await using var journey = await StartAsync(nameof(On_a_light_machine_the_page_starts_light_and_the_moon_the_d_key_and_system_turn_it), ColorScheme.Light);
+        var page = journey.Page;
         await page.GotoAsync("/index.html");
         await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
 
-        await page.Locator(Moon).ClickAsync();
+        await journey.StepAsync("with nothing stored the light operating system decides, and the text clears AA on its ground", () =>
+            AssertTheMachineDecidesAsync(page, dark: false));
 
-        try
+        await journey.StepAsync("the landing page's bar carries one moon of forty pixels named by its tooltip", () =>
+            AssertTheMoonAsync(page));
+
+        await journey.StepAsync("the moon flips the page dark and the choice is stored", async () =>
         {
+            await page.Locator(Moon).ClickAsync();
+
             await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
             Assert.Equal("dark", await StoredAsync(page));
             await AssertGroundAsync(page, dark: true);
+        });
 
+        await journey.StepAsync("the choice survives a reload, dark before the runtime is back and after it hydrates", async () =>
+        {
             // Remembered, and already dark BEFORE the runtime is back: the script runs in <head>.
             await page.ReloadAsync();
             Assert.True(await IsDarkAsync(page), "the reloaded page did not start dark.");
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             Assert.True(await IsDarkAsync(page), "hydration dropped the dark class.");
+        });
 
+        await journey.StepAsync("the choice survives a navigation, and the docs' bar carries the same moon", async () =>
+        {
             // A navigation morphs <html>, which strips what the app did not render.
             await page.Locator("header a[data-rask-nav]", new PageLocatorOptions { HasTextString = "Docs" })
                 .First.ClickAsync();
             await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
             Assert.True(await IsDarkAsync(page), "the navigation dropped the dark class.");
+            await AssertTheMoonAsync(page);
+        });
 
-            // A choice beats the machine, and the moon flips back.
+        await journey.StepAsync("a choice beats the machine, and the moon flips back to light", async () =>
+        {
             await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
+
             await page.Locator(Moon).ClickAsync();
+
             await Expect(page.Locator("html")).Not.ToHaveClassAsync(DarkClass());
             Assert.Equal("light", await StoredAsync(page));
             await AssertGroundAsync(page, dark: false);
-        }
-        finally
+        });
+
+        await journey.StepAsync("system is stored as no key and follows the operating system while the page is open", async () =>
         {
-            await context.CloseAsync();
-        }
-    }
+            // The machine back to light first: the step before left it dark.
+            await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
 
-    [Fact]
-    public async Task System_follows_the_operating_system_while_the_page_is_open()
-    {
-        var context = await NewContextAsync(ColorScheme.Light);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-        await page.GotoAsync("/index.html");
-        await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
+            await page.EvaluateAsync("() => { Rask.appearance = 'dark'; Rask.appearance = 'system'; }");
 
-        await page.EvaluateAsync("() => { Rask.appearance = 'dark'; Rask.appearance = 'system'; }");
-
-        try
-        {
             // System is the absence of a key, as Flux stores it.
             Assert.Null(await StoredAsync(page));
             Assert.False(await IsDarkAsync(page));
-
             await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
             await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
             await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
             await Expect(page.Locator("html")).Not.ToHaveClassAsync(DarkClass());
+        });
 
+        await journey.StepAsync("an unknown stored value is no choice, and the page stays on system", async () =>
+        {
             // Only the exact strings are a choice: localStorage is reader-writable.
             await page.EvaluateAsync("() => localStorage.setItem('rask.appearance', 'dracula')");
+
             await page.ReloadAsync();
+
             Assert.False(await IsDarkAsync(page), "an unknown stored value was applied.");
             Assert.Equal("system", await page.EvaluateAsync<string>("() => Rask.appearance"));
-        }
-        finally
+        });
+
+        await journey.StepAsync("the d key flips it too, and Control+d leaves it", async () =>
         {
-            await context.CloseAsync();
-        }
+            await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+
+            await page.Keyboard.PressAsync("d");
+            await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
+            await page.Keyboard.PressAsync("Control+d");
+
+            await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
+        });
     }
 
     [Fact]
-    public async Task The_d_key_flips_it_too()
+    public async Task On_a_dark_machine_the_page_starts_dark_and_a_kit_card_is_painted_by_its_dark_variant()
     {
-        var context = await NewContextAsync(ColorScheme.Light);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
+        await using var journey = await StartAsync(nameof(On_a_dark_machine_the_page_starts_dark_and_a_kit_card_is_painted_by_its_dark_variant), ColorScheme.Dark);
+        var page = journey.Page;
         await page.GotoAsync("/index.html");
         await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
 
-        await page.Keyboard.PressAsync("d");
+        await journey.StepAsync("with nothing stored the dark operating system decides, and the text clears AA on its ground", () =>
+            AssertTheMachineDecidesAsync(page, dark: true));
 
-        try
+        await journey.StepAsync("a kit card in the UI tab is painted by its dark variant, not by the site's own utility", async () =>
         {
-            await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
-            await page.Keyboard.PressAsync("Control+d");
-            await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
-    }
-
-    [Theory]
-    [InlineData("/index.html")]
-    [InlineData("/docs/")]
-    public async Task The_bar_carries_one_moon_and_no_theme_picker(string path)
-    {
-        var context = await NewContextAsync(ColorScheme.Light);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-
-        await page.GotoAsync(path);
-
-        try
-        {
-            // In the prerendered document: a reader on a dark machine who wants light should not have to
-            // wait for a WASM runtime before they can say so.
-            var moon = page.Locator(Moon);
-            await Expect(moon).ToHaveCountAsync(1);
-            // Its tooltip is its name, shortcut and all, as on Flux's own header.
-            await Expect(moon).ToHaveAccessibleNameAsync("Toggle dark mode D");
-            Assert.Null(await moon.GetAttributeAsync("data-rask-on-click"));
-            var box = await moon.BoundingBoxAsync();
-            Assert.Equal((40, 40), ((int)box!.Width, (int)box.Height));
-
-            await Expect(page.Locator("input.theme-controller")).ToHaveCountAsync(0);
-            await Expect(page.Locator("header button", new PageLocatorOptions { HasTextString = "Theme" }))
-                .ToHaveCountAsync(0);
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
-    }
-
-    [Fact]
-    public async Task In_dark_mode_a_kit_card_is_painted_by_its_dark_variant_not_by_the_sites_own_utility()
-    {
-        // The bug one stylesheet ends. The kit's card writes `bg-white dark:bg-white/10`; the site writes
-        // `bg-white` on elements of its own. With the kit's precompiled sheet linked ahead of the site's,
-        // both rules sat in an `@layer utilities` of their own with equal specificity, link order decided,
-        // and every card on this page computed rgb(255, 255, 255) in dark mode.
-        var context = await NewContextAsync(ColorScheme.Dark);
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-
-        // Reached the way a reader reaches it: the guides index, the bar's UI tab, then the card in its sidebar.
-        await page.GotoAsync("/docs/");
-        await Expect(page.Locator("body[data-rask-root='wasm']"))
-            .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-        await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
-        await Expect(page.Locator("main h1")).ToContainTextAsync("Introduction");
-        await page.Locator("nav[data-ui-navlist] a[href*='/ui/card']").ClickAsync();
-
-        try
-        {
+            // The bug one stylesheet ends. The kit's card writes `bg-white dark:bg-white/10`; the site writes
+            // `bg-white` on elements of its own. With the kit's precompiled sheet linked ahead of the site's,
+            // both rules sat in an `@layer utilities` of their own with equal specificity, link order decided,
+            // and every card on this page computed rgb(255, 255, 255) in dark mode.
+            //
+            // Reached the way a reader reaches it: the guides index, the bar's UI tab, then the card in its sidebar.
+            await page.GotoAsync("/docs/");
+            await Expect(page.Locator("body[data-rask-root='wasm']"))
+                .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
+            await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
+            await Expect(page.Locator("main h1")).ToContainTextAsync("Introduction");
+            await page.Locator("nav[data-ui-navlist] a[href*='/ui/card']").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Card");
             Assert.True(await IsDarkAsync(page));
 
@@ -227,15 +157,48 @@ public sealed partial class DarkModeTests
             var painted = await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
             Assert.NotEqual("rgb(255, 255, 255)", painted);
             Assert.Contains("0.1", painted, StringComparison.Ordinal);
-        }
-        finally
+        });
+    }
+
+    // A journey over a context of its own whose operating system prefers `scheme`, slowed as the rest of the suite is.
+    private async Task<Journey> StartAsync(string name, ColorScheme scheme)
+    {
+        var journey = await Journey.StartAsync(
+            _pw.Browser,
+            "site",
+            $"{nameof(DarkModeTests)}.{name}",
+            new BrowserNewContextOptions { BaseURL = _app.BaseUrl, ColorScheme = scheme });
+        await SlowMachine.ApplyAsync(journey.Page);
+        return journey;
+    }
+
+    private static async Task AssertTheMachineDecidesAsync(IPage page, bool dark)
+    {
+        Assert.Equal(dark, await IsDarkAsync(page));
+        Assert.Null(await StoredAsync(page));
+        // Flux's class alone: no theme attribute, and the browser's own parts turn with it.
+        Assert.Null(await page.Locator("html").GetAttributeAsync("data-theme"));
+        Assert.Equal(dark ? "dark" : "normal", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
+        await AssertGroundAsync(page, dark);
+
+        // Body text and the accent as text clear AA against whichever ground won.
+        foreach (var colour in new[] { "inherit", "var(--color-accent-content)" })
         {
-            await context.CloseAsync();
+            var ratio = await Contrast(page, colour);
+            Assert.True(ratio >= 4.5, $"{colour} measures {ratio:0.00}:1 on the {(dark ? "dark" : "light")} ground.");
         }
     }
 
-    private Task<IBrowserContext> NewContextAsync(ColorScheme scheme) =>
-        _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl, ColorScheme = scheme });
+    // One moon in the bar, named by its tooltip, shortcut and all, as on Flux's own header, and Flux's 40 pixels square.
+    // That it is in the prerendered document with no handler and no theme picker beside it is SiteHeaderTests'.
+    private static async Task AssertTheMoonAsync(IPage page)
+    {
+        var moon = page.Locator(Moon);
+        await Expect(moon).ToHaveCountAsync(1);
+        await Expect(moon).ToHaveAccessibleNameAsync("Toggle dark mode D");
+        var box = await moon.BoundingBoxAsync();
+        Assert.Equal((40, 40), ((int)box!.Width, (int)box.Height));
+    }
 
     private static Task<bool> IsDarkAsync(IPage page) =>
         page.EvaluateAsync<bool>("() => document.documentElement.classList.contains('dark')");
