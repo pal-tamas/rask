@@ -93,6 +93,9 @@ public sealed class UiKitActionsTests(WasmExampleAppFixture app, PlaywrightFixtu
         {
             var scope = Page.Locator("[data-testid='ui-dropdown-intro']");
             var trigger = scope.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Options" });
+            // The pointer still rests where the last step clicked, and a row the menu opens under it would be lit:
+            // put it out of the way, as on a fresh page.
+            await Page.Mouse.MoveAsync(0, 0);
 
             await trigger.FocusAsync();
             await Page.Keyboard.PressAsync("Enter");
