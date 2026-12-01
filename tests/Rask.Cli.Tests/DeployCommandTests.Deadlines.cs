@@ -62,7 +62,7 @@ public sealed partial class DeployCommandTests
         Assert.Contains("`docker inspect` did not finish within", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains("the previous version keeps serving", console.ErrorText, StringComparison.Ordinal);
         Assert.Equal("demo-blue:8080", box.Routes["demo.example.com"]);
-        Assert.Equal(["demo-blue", "rask-caddy"], box.ContainerNames.Order(StringComparer.Ordinal));
+        Assert.Equal(["demo-blue", "demo-failed", "rask-caddy"], box.ContainerNames.Order(StringComparer.Ordinal)); // kept, stopped, with its log
     }
 
     [Fact]

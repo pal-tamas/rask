@@ -1169,6 +1169,31 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask deploy` never removes what served before the new version is healthy, and runs migrations as their own step**
+  (Rask.Cli). A deploy whose new image had an exclusive migration stopped AND removed the old colour, started the new one —
+  which ran the migration inside its own start, before it listened — and gave it the health check's one minute: the
+  rewrite of a real SQL Server table took longer, the check ran out, and the deploy `rm -f`'d the new container in the
+  middle of its migration (which rolled back) with its log, leaving nothing at all on the box (TA, 2026-12-01). Now:
+  **(1)** pending migrations run first as a one-off `<app>-migrate` container of the new image (`rask db migrate`, the
+  app's env, volume and network), detached, its output streamed into the deploy's with a line a minute, held to the new
+  `"migrateTimeout"` (default `1h`); the app starts — and its health window begins — only once it has succeeded.
+  **(2)** For an exclusive migration the running version is stopped and KEPT as `<app>-held`; a step that fails is
+  followed by a second `rask db pending`: still pending → nothing committed → the held version is renamed back and
+  started (the app serves as before); committed or unknown → both containers stay, stopped, and the deploy prints the
+  recovery commands (forward: fix and deploy again; back: only with the database restored). A `--port` deploy holds
+  its old container the same way and restarts IT on a failed gate, instead of re-running `:previous`.
+  **(3)** A new version that fails is never removed without its log: the whole log (both streams, in order, deploy
+  values masked) is saved in the app's data volume at `/data/deploy-logs/<container>-<time>.log`, its last 60 lines
+  are printed, and the container is kept, stopped, as `<app>-failed`. **(4)** `--ready-path <path>` (remembered as
+  `"readyPath"`): a deeper readiness probe after the health path, before traffic moves. **(5)** An image whose Rask
+  predates `rask db pending` (it answers `Unknown command 'rask db pending'`, or starts its server instead) deploys as
+  before, and `rask deploy rollback` never asks the image it goes back to — neither deadlocks any more.
+- **The workflow `rask deploy --github-actions` writes can roll back, and installs its own CLI whatever the runner holds**
+  (Rask.Cli). A manual run takes `action: deploy | rollback` (`rask deploy $RASK_ACTION --no-setup-host …`, one line
+  for both, so the `--env` flags never drift), and the CLI is installed with `dotnet tool update --global Rask.Cli
+  --allow-downgrade --version <pin>`: a self-hosted runner that already held a newer CLI failed a rollback with "the
+  requested version is lower than the existing version". A deploy moves an older generated workflow's install line to
+  the new form when it repins it.
 - **`rask db add` fixes the app's zone into a moments rewrite, never the machine's.** Under `TZ=UTC` (a server, a
   container, a shell) `rask db add`/`dotnet ef migrations add` wrote `[UTC]` into every `MomentsInUtc` step of an app
   named `Europe/Budapest`: Rask's generated design-time factory does not run Program.cs, so the zone fell back to the

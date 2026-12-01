@@ -291,20 +291,16 @@ public sealed class DeployOpsTests
         // was left serving nothing.
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"shop","port":9000}""");
-        string? started = null;
+        var restarted = false;
         var runner = new FakeProcessRunner
         {
             CaptureHandler = Captures("shop\tshop\t\t\t9000\n"),
 
-            // The health probe runs after the start it checks, so it fails whenever :previous started last.
+            // :previous never answers; the held :current does once it is started again.
             RunHandler = args =>
             {
-                if (args.Contains("run") && args.Contains("-p"))
-                {
-                    started = args.First(a => a.StartsWith("shop:", StringComparison.Ordinal));
-                }
-
-                return args.Contains("curlimages/curl:8.23.0") && started == "shop:previous" ? 1 : 0;
+                restarted |= args.Contains("start");
+                return args.Contains("curlimages/curl:8.23.0") && !restarted ? 1 : 0;
             },
         };
         var console = new StringConsole();
@@ -314,9 +310,10 @@ public sealed class DeployOpsTests
 
         Assert.Equal(1, exit);
         var runs = runner.Invocations.Where(i => !i.Captured && i.Arguments.Contains("run") && i.Arguments.Contains("-p")).ToList();
-        Assert.Equal(["shop:previous", "shop:current"], runs.Select(r => r.Arguments.First(a => a.StartsWith("shop:", StringComparison.Ordinal))));
-        Assert.Contains("Restoring shop:current", console.OutText, StringComparison.Ordinal);
-        Assert.Contains("The version that was serving is back on port 9000", console.OutText, StringComparison.Ordinal);
+        Assert.Equal(["shop:previous"], runs.Select(r => r.Arguments.First(a => a.StartsWith("shop:", StringComparison.Ordinal))));
+        Assert.Contains(runner.Invocations, static i => i.Arguments is [.., "rename", "shop-held", "shop"]);
+        Assert.Contains(runner.Invocations, static i => i.Arguments is [.., "start", "shop"]);
+        Assert.Contains("serving again on port 9000", console.OutText, StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, i => i.Arguments.Contains("tag"));
     }
 

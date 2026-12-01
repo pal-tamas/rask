@@ -136,13 +136,13 @@ public sealed partial class DeployCommandTests
         var runs = runner.Invocations.Where(i => !i.Captured).ToList();
         Assert.DoesNotContain(runs, i => i.Arguments.Contains("mv"));
         Assert.DoesNotContain(runs, i => i.Arguments.Contains("reload"));
-        Assert.DoesNotContain(runs, i => i.Arguments.Contains("stop"));
-        Assert.Contains(runs, i => i.Arguments is ["-H", "ssh://deploy@box", "rm", "-f", "demo-green"]);
+        Assert.DoesNotContain(runs, i => i.Arguments.Contains("stop") && i.Arguments.Contains("demo-blue"));
+        Assert.Contains(runs, i => i.Arguments is ["-H", "ssh://deploy@box", "rename", "demo-green", "demo-failed"]);
         Assert.DoesNotContain(runs, i => i.Arguments is ["-H", "ssh://deploy@box", "rm", "-f", "demo-blue"]);
     }
 
     [Fact]
-    public async Task A_route_the_proxy_does_not_serve_is_put_back_and_the_new_colour_removed()
+    public async Task A_route_the_proxy_does_not_serve_is_put_back_and_the_new_colour_taken_out()
     {
         const string previous = "demo.example.com {\n\tencode zstd gzip\n\treverse_proxy demo-blue:8080\n}\n";
         var fs = new FakeFileSystem();
@@ -162,8 +162,8 @@ public sealed partial class DeployCommandTests
         var runs = runner.Invocations.Where(i => !i.Captured).ToList();
         Assert.Equal(2, runs.Count(i => i.Arguments.Contains("reload"))); // the switch, then the switch back
         Assert.Equal(previous, FakeProxy.WrittenFiles(fs).Last());
-        Assert.Contains(runs, i => i.Arguments is ["-H", "ssh://deploy@box", "rm", "-f", "demo-green"]);
-        Assert.DoesNotContain(runs, i => i.Arguments.Contains("stop"));
+        Assert.Contains(runs, i => i.Arguments is ["-H", "ssh://deploy@box", "rename", "demo-green", "demo-failed"]);
+        Assert.DoesNotContain(runs, i => i.Arguments.Contains("stop") && i.Arguments.Contains("demo-blue"));
         Assert.Contains("The proxy is not serving demo.example.com from demo-green: its running config sends demo.example.com to demo-blue:8080", console.ErrorText, StringComparison.Ordinal);
         Assert.DoesNotContain("Deployed.", console.OutText, StringComparison.Ordinal);
     }

@@ -927,6 +927,7 @@ writable `/data`; a custom Dockerfile needs `RUN mkdir -p /data && chown $APP_UI
 | `--project <path>` · `--dockerfile <path>` | The build context / Dockerfile, if not the current project. |
 | `--env KEY=VALUE` · `--env-file <path>` | Runtime environment for the app container (repeat `--env`). |
 | `--health-path <path>` | The path the readiness probe hits before switching traffic (default `/health`). Remembered in `.rask/deploy.json`. |
+| `--ready-path <path>` | A deeper readiness path probed after the health path before traffic moves — e.g. `/health/ready` opening the database. A new version that fails it is rolled back. Remembered in `.rask/deploy.json`. |
 | `--no-health-check` | Gate only on the container running (skip the HTTP probe) — for apps without a health endpoint. Remembered. |
 | `--wait-for-work <minutes>` | How long to wait for the running version's [uninterruptible jobs](jobs.md#work-a-deploy-must-not-cut-uninterruptible) to end before stopping or switching it (default 30; `1h`, `90s` work too; `0` asks once). Past it the deploy changes nothing and exits 1. Remembered as `"waitForWork"`. |
 | `--force` | Deploy even while uninterruptible jobs run — they are cut, and named. Not remembered. |

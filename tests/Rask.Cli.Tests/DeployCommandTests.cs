@@ -341,48 +341,59 @@ public sealed partial class DeployCommandTests
 
     /// <summary>
     ///     Port mode stops the old container before starting the new one, so a bad image used to leave the
-    ///     box serving nothing at all — the health gate reported the failure and stopped there. The
-    ///     downtime is inherent to a single published port and is documented; staying down is not.
+    ///     box serving nothing at all. The old container is now held — stopped and kept as shop-held — and
+    ///     started again, as it was, when the new one does not pass its gate; the new one is kept as shop-failed.
     /// </summary>
     [Fact]
-    public async Task Port_mode_restores_the_previous_image_when_the_health_gate_fails()
+    public async Task Port_mode_starts_the_held_container_again_when_the_health_gate_fails()
     {
         var fs = new FakeFileSystem();
+        var restarted = false;
         var runner = new FakeProcessRunner
         {
             CaptureHandler = Captures(),
-            // The probe fails for the image being deployed, and would fail for any probe — so the restore
-            // is asserted on the run that happens, not on a second probe passing.
-            RunHandler = args => args.Contains("curlimages/curl:8.23.0") ? 1 : 0,
+            // The probe fails for the new container, and answers once the held one is started again.
+            RunHandler = args =>
+            {
+                restarted |= args.Contains("start");
+                return args.Contains("curlimages/curl:8.23.0") && !restarted ? 1 : 0;
+            },
         };
         var console = new StringConsole();
         var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "shop", "--port", "9000"], CancellationToken.None);
 
-        // The deploy still failed — that is not in question.
         Assert.Equal(1, exit);
-
-        // But :previous was started again, so the box is serving the last image that passed this gate.
-        var runs = runner.Invocations.Where(i => !i.Captured && i.Arguments.Contains("run")).ToList();
-        Assert.Contains(runs, i => i.Arguments.Contains("shop:previous"));
-        Assert.Contains("Restoring shop:previous", console.OutText, StringComparison.Ordinal);
+        var all = runner.Invocations.ToList();
+        var held = all.FindIndex(static i => i.Arguments is [.., "rename", "shop", "shop-held"]);
+        var parked = all.FindIndex(static i => i.Arguments is [.., "rename", "shop", "shop-failed"]);
+        var back = all.FindIndex(static i => i.Arguments is [.., "rename", "shop-held", "shop"]);
+        var started = all.FindIndex(static i => i.Arguments is [.., "start", "shop"]);
+        Assert.True(held >= 0 && held < parked && parked < back && back < started, "held, the new one parked, the held one back under its name");
+        Assert.DoesNotContain(all, static i => i.Arguments.Contains("shop:previous") && i.Arguments.Contains("-p"));
+        Assert.Contains("serving again on port 9000", console.OutText, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Port_mode_says_so_when_there_is_no_previous_image_to_restore()
+    public async Task Port_mode_says_so_when_there_is_no_previous_version_to_fall_back_to()
     {
         var fs = new FakeFileSystem();
+        var created = false;
         var runner = new FakeProcessRunner
         {
-            // A first deploy: :current exists, :previous does not.
+            // A first deploy: nothing named shop runs until this deploy starts it.
             CaptureHandler = args =>
                 IsHostProbe(args) ? new ProcessResult(0, ReadyHostProbe, string.Empty)
-                : args.Contains("inspect") && args.Contains("image") ? NoSuchImage
                 : args.Contains("ps") ? new ProcessResult(0, string.Empty, string.Empty)
+                : args.Contains("inspect") && !created ? new ProcessResult(1, string.Empty, "Error: No such object: shop")
                 : args.Contains("inspect") ? new ProcessResult(0, "true\n", string.Empty)
                 : new ProcessResult(0, string.Empty, string.Empty),
-            RunHandler = args => args.Contains("curlimages/curl:8.23.0") ? 1 : 0,
+            RunHandler = args =>
+            {
+                created |= args.Contains("-p");
+                return args.Contains("curlimages/curl:8.23.0") || (args.Contains("stop") && !created) ? 1 : 0;
+            },
         };
         var console = new StringConsole();
         var command = Create(fs, runner, console);
@@ -390,10 +401,9 @@ public sealed partial class DeployCommandTests
         var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "shop", "--port", "9000"], CancellationToken.None);
 
         Assert.Equal(1, exit);
-        Assert.Contains("no previous image", console.ErrorText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(
-            runner.Invocations.Where(i => !i.Captured && i.Arguments.Contains("run")),
-            i => i.Arguments.Contains("shop:previous"));
+        Assert.Contains("no previous version to fall back to", console.ErrorText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("rename") && i.Arguments.Contains("shop-held"));
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("shop:previous") && i.Arguments.Contains("-p"));
     }
 
     [Fact]
@@ -1245,7 +1255,7 @@ public sealed partial class DeployCommandTests
         // A named runner image and the CLI that wrote the file: neither moves under the job unreviewed.
         Assert.DoesNotContain("runs-on: ubuntu-latest", workflow, StringComparison.Ordinal);
         Assert.Contains("runs-on: ubuntu-26.04", workflow, StringComparison.Ordinal);
-        Assert.Contains($"dotnet tool install --global Rask.Cli --version {CliMetadata.Version}", workflow, StringComparison.Ordinal);
+        Assert.Contains($"dotnet tool update --global Rask.Cli --allow-downgrade --version {CliMetadata.Version}", workflow, StringComparison.Ordinal);
         Assert.Contains("ssh-keyscan box.example.com", console.OutText, StringComparison.Ordinal);
     }
 
@@ -1413,7 +1423,39 @@ public sealed partial class DeployCommandTests
 
         Assert.NotNull(repinned);
         Assert.Equal(pinned, repinned.Value.Pinned);
-        Assert.Equal(workflow.Replace($"Rask.Cli --version {pinned}", $"Rask.Cli --version {expected}", StringComparison.Ordinal), repinned.Value.Updated);
+        Assert.Equal(workflow.Replace($"--allow-downgrade --version {pinned}", $"--allow-downgrade --version {expected}", StringComparison.Ordinal), repinned.Value.Updated);
+    }
+
+    [Fact]
+    public void A_workflow_installs_its_pinned_cli_whatever_the_runner_already_holds()
+    {
+        var workflow = GitHubActionsWorkflow.Render(ciWorkflow: "CI", "0.25.1");
+
+        Assert.Contains("run: dotnet tool update --global Rask.Cli --allow-downgrade --version 0.25.1", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("dotnet tool install", workflow, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_older_generated_workflow_s_install_line_moves_to_the_downgrading_update()
+    {
+        var older = GitHubActionsWorkflow.Render(ciWorkflow: null, "0.24.0")
+            .Replace("dotnet tool update --global Rask.Cli --allow-downgrade --version", "dotnet tool install --global Rask.Cli --version", StringComparison.Ordinal);
+
+        var repinned = GitHubActionsWorkflow.Repin(older, "0.25.1");
+
+        Assert.NotNull(repinned);
+        Assert.Contains("run: dotnet tool update --global Rask.Cli --allow-downgrade --version 0.25.1\n", repinned.Value.Updated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_manual_run_of_the_workflow_can_roll_back_with_the_deploy_s_own_flags()
+    {
+        var workflow = GitHubActionsWorkflow.Render(ciWorkflow: "CI", "0.25.1");
+
+        Assert.Contains("  workflow_dispatch:\n    inputs:\n      action:\n", workflow, StringComparison.Ordinal);
+        Assert.Contains("options: [deploy, rollback]", workflow, StringComparison.Ordinal);
+        Assert.Contains("RASK_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'rollback' && 'rollback' || '' }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("run: rask deploy $RASK_ACTION --no-setup-host", workflow, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1432,7 +1474,7 @@ public sealed partial class DeployCommandTests
         await command.ExecuteAsync(["--host", "deploy@box", "--app", "shop", "--port", "9000"], CancellationToken.None);
 
         var workflow = fs.ReadAllText("/proj/.github/workflows/deploy.yml");
-        Assert.Contains("dotnet tool install --global Rask.Cli --version 0.25.1", workflow, StringComparison.Ordinal);
+        Assert.Contains("dotnet tool update --global Rask.Cli --allow-downgrade --version 0.25.1", workflow, StringComparison.Ordinal);
         Assert.Contains("from 0.24.0 to 0.25.1", console.OutText, StringComparison.Ordinal);
     }
 

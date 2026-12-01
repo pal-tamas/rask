@@ -64,20 +64,21 @@ internal sealed partial class DeployCommand
 
     /// <summary>
     /// Move the proxy to the new colour, or leave what served before serving. Not routed: the new colour never took
-    /// traffic (or was taken off it again), so it is removed. Stuck: the proxy may still send traffic to it, so it
-    /// stays — that was said, with what to check.
+    /// traffic (or was taken off it again), so it is parked — its log saved, kept stopped. Stuck: the proxy may still
+    /// send traffic to it, so it stays — that was said, with what to check. With <paramref name="keepOnFailure"/> (the old
+    /// version is held after an exclusive migration, so nothing else can serve) the new colour stays running either way.
     /// </summary>
-    private async Task<bool> RouteNewColorAsync(ProxySwitch change, CancellationToken cancellationToken)
+    private async Task<bool> RouteNewColorAsync(ProxySwitch change, IReadOnlyList<string> env, bool keepOnFailure, CancellationToken cancellationToken)
     {
         // The DNS image builds for minutes, so before the lock; the proxy is replaced with it under the lock.
         var switched = change.Proxy.CreateWithCredentials is not null
             && !await EnsureDnsImageAsync(change.Host, change.Proxy.Provider!, cancellationToken).ConfigureAwait(false)
             ? SwitchOutcome.NotRouted
             : await SwitchProxyAsync(change, cancellationToken).ConfigureAwait(false);
-        if (switched == SwitchOutcome.NotRouted)
+        if (switched == SwitchOutcome.NotRouted && !keepOnFailure)
         {
-            await Run(BuildRemoveArguments(change.Host, change.Target.Container), cancellationToken).ConfigureAwait(false);
-            Console.WriteErrorLine($"Removed {change.Target.Container}. The deploy failed; nothing that served before was changed.", ConsoleStyle.Error);
+            await ParkFailedAsync(change.Host, change.Slug, change.Target.Container, env, cancellationToken).ConfigureAwait(false);
+            Console.WriteErrorLine($"Took {change.Target.Container} out. The deploy failed; nothing that served before was changed.", ConsoleStyle.Error);
         }
 
         return switched == SwitchOutcome.Routed;

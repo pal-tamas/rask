@@ -220,6 +220,7 @@ internal sealed partial class DeployCommand
         plan.HealthEnabled = !parsed.HasFlag("no-health-check")
             && (parsed.Option("health-path") is not null || !(plan.Config.HealthCheckDisabled ?? false));
         plan.HealthPath = NormalizeHealthPath(parsed.Option("health-path") ?? plan.Config.HealthPath ?? DefaultHealthPath);
+        ReadyPath = (parsed.Option("ready-path") ?? plan.Config.ReadyPath) is { Length: > 0 } ready ? NormalizeHealthPath(ready) : null;
 
         if (!TryResolveSetup(parsed, out var setupMode, out var bootstrapOptions, out var setupError))
         {
@@ -253,19 +254,21 @@ internal sealed partial class DeployCommand
         return null;
     }
 
-    /// <summary>The build's two deadlines, from <c>"buildTimeout"</c> and <c>"buildIdleTimeout"</c> when the app sets them.</summary>
+    /// <summary>The build's two deadlines and the migration step's, from <c>"buildTimeout"</c>, <c>"buildIdleTimeout"</c> and <c>"migrateTimeout"</c> when the app sets them.</summary>
     private int? ResolveBuildDeadlines(DeployPlan plan)
     {
         var build = Deadlines.Build;
         var idle = Deadlines.BuildIdle;
         string? error = null;
+        var migrate = Deadlines.Migrate;
         if ((plan.Config.BuildTimeout is { } total && !Cli.StopTimeout.TryParse(DeployDeadlines.BuildKey, total, DeployDeadlines.MinimumBuild, DeployDeadlines.MaximumBuild, out build, out error))
-            || (plan.Config.BuildIdleTimeout is { } quiet && !Cli.StopTimeout.TryParse(DeployDeadlines.BuildIdleKey, quiet, DeployDeadlines.MinimumBuild, DeployDeadlines.MaximumBuild, out idle, out error)))
+            || (plan.Config.BuildIdleTimeout is { } quiet && !Cli.StopTimeout.TryParse(DeployDeadlines.BuildIdleKey, quiet, DeployDeadlines.MinimumBuild, DeployDeadlines.MaximumBuild, out idle, out error))
+            || (plan.Config.MigrateTimeout is { } migrating && !Cli.StopTimeout.TryParse(DeployDeadlines.MigrateKey, migrating, DeployDeadlines.MinimumBuild, DeployDeadlines.MaximumMigrate, out migrate, out error)))
         {
             return Fail($"{Path.Combine(".rask", "deploy.json")}: {error}");
         }
 
-        Deadlines = Deadlines with { Build = build, BuildIdle = idle };
+        Deadlines = Deadlines with { Build = build, BuildIdle = idle, Migrate = migrate };
         return null;
     }
 

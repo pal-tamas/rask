@@ -130,14 +130,56 @@ internal sealed class FakeDockerHost
                 "network" => Network(args),
                 "exec" => Exec(args),
                 "cp" => Copy(args, fs),
-                _ => Ok(), // build, tag, image, stop, logs
+                "stop" => Stop(args[^1]),
+                "start" => Start(args[^1]),
+                "rename" => Rename(args[^2], args[^1]),
+                _ => Ok(), // build, tag, image, logs
             };
         }
     }
 
+    // A stopped container keeps its name, labels and log, and leaves `docker ps` — as a held or parked one does.
+    private ProcessResult Stop(string name)
+    {
+        var container = _containers.FirstOrDefault(c => c.Name == name);
+        if (container is null)
+        {
+            return Fail($"Error response from daemon: No such container: {name}");
+        }
+
+        _stopped.Add(container.Id);
+        return Ok(name + "\n");
+    }
+
+    private ProcessResult Start(string name)
+    {
+        var container = _containers.FirstOrDefault(c => c.Name == name);
+        if (container is null)
+        {
+            return Fail($"Error response from daemon: No such container: {name}");
+        }
+
+        _stopped.Remove(container.Id);
+        return Ok(name + "\n");
+    }
+
+    private ProcessResult Rename(string name, string to)
+    {
+        var at = _containers.FindIndex(c => c.Name == name);
+        if (at < 0 || _containers.Any(c => c.Name == to))
+        {
+            return Fail($"Error response from daemon: cannot rename {name} to {to}");
+        }
+
+        _containers[at] = _containers[at] with { Name = to };
+        return Ok();
+    }
+
+    private readonly HashSet<string> _stopped = new(StringComparer.Ordinal);
+
     private string Listing() =>
         string.Concat(Enumerable.Reverse(_containers)
-            .Where(c => c.Labels.GetValueOrDefault("rask.managed") == "true")
+            .Where(c => c.Labels.GetValueOrDefault("rask.managed") == "true" && !_stopped.Contains(c.Id))
             .Select(c => $"{c.Name}\t{Label(c, "rask.app")}\t{Label(c, "rask.domain")}\t{Label(c, "rask.color")}\t{Label(c, "rask.port")}\t{Label(c, "rask.redirect")}\n"));
 
     private ProcessResult RunContainer(string[] args)
@@ -228,7 +270,7 @@ internal sealed class FakeDockerHost
         }
 
         var format = args[2];
-        return format.Contains("State.Running", StringComparison.Ordinal) ? Ok("true\n")
+        return format.Contains("State.Running", StringComparison.Ordinal) ? Ok(_stopped.Contains(container.Id) ? "false\n" : "true\n")
             : format.Contains("{{.Image}}", StringComparison.Ordinal) ? Ok($"sha256:{container.Id}\n")
             : format.Contains(ProxyCommands.LockOwnerLabel, StringComparison.Ordinal) ? Ok(Label(container, ProxyCommands.LockOwnerLabel) + "\n")
             : Ok(Label(container, "rask.dns") + "\n");

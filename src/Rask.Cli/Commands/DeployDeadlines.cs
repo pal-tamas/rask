@@ -16,7 +16,20 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
     /// <summary>The <c>.rask/deploy.json</c> key for <see cref="BuildIdle"/>.</summary>
     internal const string BuildIdleKey = "buildIdleTimeout";
 
+    /// <summary>The <c>.rask/deploy.json</c> key for <see cref="Migrate"/>.</summary>
+    internal const string MigrateKey = "migrateTimeout";
+
     internal static readonly TimeSpan DefaultBuild = TimeSpan.FromMinutes(45);
+
+    /// <summary>
+    /// How long the migration step may run by default: an hour. A migration that rewrites every row of a large table takes
+    /// minutes, and it runs while the app is down only when it is exclusive — cutting it short there leaves the app down
+    /// for nothing, so the default is generous and <c>"migrateTimeout"</c> raises it.
+    /// </summary>
+    internal static readonly TimeSpan DefaultMigrate = TimeSpan.FromHours(1);
+
+    /// <summary>The longest <c>"migrateTimeout"</c> takes.</summary>
+    internal static readonly TimeSpan MaximumMigrate = TimeSpan.FromHours(24);
 
     internal static readonly TimeSpan DefaultBuildIdle = TimeSpan.FromMinutes(15);
 
@@ -37,6 +50,13 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
     /// command — and every second more is a second copy of the app at work beside the one serving, so it is cut short.
     /// </summary>
     internal static readonly TimeSpan AppCommand = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// How long the new image's <c>rask db migrate</c> — its own step, before the app starts — may run before the deploy
+    /// stops it. It is followed, not held to one call's deadline: its output streams into the deploy's, with a line every
+    /// <see cref="Progress"/> while it runs.
+    /// </summary>
+    public TimeSpan Migrate { get; init; } = DefaultMigrate;
 
     /// <summary>Every other docker call — a tag, a run, an inspect, a probe, a proxy reload — answers in seconds.</summary>
     internal static DeployDeadlines Default { get; } = new(TimeSpan.FromMinutes(5), DefaultBuild, DefaultBuildIdle, TimeSpan.FromMinutes(1));

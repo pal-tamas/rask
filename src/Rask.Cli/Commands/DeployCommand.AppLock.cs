@@ -9,12 +9,13 @@ internal sealed partial class DeployCommand
 {
     /// <summary>
     /// How many attempts at an app lock another deploy of the app holds, or <c>null</c> for enough to wait out a long
-    /// build (<see cref="DeployDeadlines.Build"/>) plus the old colour's drain (<see cref="StopBudget"/>), which that deploy holds the lock across.
+    /// build (<see cref="DeployDeadlines.Build"/>), its migration step (<see cref="DeployDeadlines.Migrate"/>) and the old
+    /// colour's drain (<see cref="StopBudget"/>), which that deploy holds the lock across.
     /// </summary>
     internal int? AppLockAttempts { get; set; }
 
     private int AppLockAttemptsOrDefault =>
-        AppLockAttempts ?? (int)((Deadlines.Build + StopBudget).TotalSeconds / ProxyCommands.LockPollSeconds);
+        AppLockAttempts ?? (int)((Deadlines.Build + Deadlines.Migrate + StopBudget).TotalSeconds / ProxyCommands.LockPollSeconds);
 
     /// <summary>How often a held app lock's lease is renewed. Zero turns the renewal off (tests).</summary>
     internal TimeSpan AppLockHeartbeat { get; set; } = TimeSpan.FromSeconds(ProxyCommands.AppLockHeartbeatSeconds);
