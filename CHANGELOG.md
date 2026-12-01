@@ -8,6 +8,9 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
+  rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
+  comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
 - **A reference to a row that is not there is told by default, under its member: "No such vehicle."** Every reference —
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
