@@ -168,7 +168,9 @@ origin and frame limits (`Rask.Server.Tests/Security`), passkey replay and forge
 ### 4. Hosts
 
 1. **`PublishedAssetRepair`** (Rask.Wasm, re-syncs `.br`/`.gz` siblings and the endpoint manifest
-   after prerender) has no test: a regression serves stale compressed pages. Unit over a temp publish folder.
+   after prerender) had no test: a regression serves stale compressed pages. Unit over a temp publish
+   folder. **Done** (`Rask.Wasm.Tests/Hosting/PublishedAssetRepairTests`), and it found a bug: a compressed
+   variant listed before its page kept the shell's integrity.
 2. **Wasm file streams** (`WasmFileBackend`, `WasmFileStream`, `WasmDownloadSink`): only cancellation
    is tested. Unit.
 3. **Off-thread hosting** is proven only by E2E (`OffThreadTests`); its message routing is unit-testable.

@@ -1215,6 +1215,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
+  (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
+  `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.
 - **`UpdateWhere` cannot move rows to another tenant** (Rask.Data). The tenant filter scoped the statement to the tenant
   in flight, but a setter of the tenant-scoped aggregate's own `TenantId` (`s.SetProperty(v => v.TenantId, other)`) went
   straight to SQL; it is now refused before the statement, as a save refuses it of a single row.
