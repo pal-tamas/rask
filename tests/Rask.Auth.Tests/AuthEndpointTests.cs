@@ -322,6 +322,31 @@ public sealed class AuthEndpointTests
         Assert.Equal("owner@example.com", described.GetProperty("email").GetString());
     }
 
+    [Fact]
+    public async Task A_bearer_token_signed_with_the_apps_key_that_names_no_session_is_refused()
+    {
+        const string Key = "a-signing-key-long-enough-for-hmac-sha256!";
+        using var app = new EndpointApp(auth: o =>
+        {
+            o.Bearer = true;
+            o.BearerSigningKey = Key;
+        });
+        using var browser = app.Client();
+        var registered = await Post(browser, "/api/auth/register", new { email = "owner@example.com", password = Password, firstRunToken = Token });
+        var userId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("id").GetString()!;
+        var options = new AuthOptions { Bearer = true, BearerSigningKey = Key };
+        var forged = BearerTokens.Issue(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, RaskRoles.Admin)], "test")),
+            options,
+            TimeProvider.System);
+        using var native = app.Client();
+        native.DefaultRequestHeaders.Authorization = new("Bearer", forged);
+
+        var me = await native.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, me.StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> Post(HttpClient client, string path, object? body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);

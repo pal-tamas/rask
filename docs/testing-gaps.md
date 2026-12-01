@@ -78,7 +78,8 @@ that closed it.
 
 1. **A cookie signed with the app's key but naming no session.** `AuthCookieEvents.ValidatePrincipal`.
    Integration. **Done** (`AuthEndpointTests.A_cookie_signed_with_the_apps_key_that_names_no_session_is_not_honoured`).
-   Still open: the bearer twin (`AuthBearerEvents.OnTokenValidated` with no session claim).
+   And its bearer twin, `AuthBearerEvents.OnTokenValidated`
+   (`AuthEndpointTests.A_bearer_token_signed_with_the_apps_key_that_names_no_session_is_refused`).
 2. **The policy evaluator fails closed** when `IAuthorizationService` is not registered
    (`AuthorizationPolicyEvaluator.Permits`). Unit. **Done**
    (`EndpointSecurityTests.A_policy_with_no_authorization_services_to_ask_is_an_error_never_a_pass`).
