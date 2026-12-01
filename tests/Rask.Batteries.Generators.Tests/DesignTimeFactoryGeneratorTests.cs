@@ -75,7 +75,7 @@ public class DesignTimeFactoryGeneratorTests
                     this Microsoft.Extensions.DependencyInjection.IServiceCollection services,
                     string? culture = null,
                     string? timeZone = null,
-                    Rask.StoredTimes storedTimes = Rask.StoredTimes.Utc) => services;
+                    Rask.StoredTimes? storedTimes = null) => services;
             }
         }
 

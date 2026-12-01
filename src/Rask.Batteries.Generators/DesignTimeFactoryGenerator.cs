@@ -345,9 +345,16 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             _ => null,
         };
 
+        // AddRask's StoredTimes? takes the constant through a conversion to the nullable, which has no value of its own.
+        while (value is IConversionOperation { Operand: var operand, ConstantValue.HasValue: false })
+        {
+            value = operand;
+        }
+
         return value switch
         {
             null => null,
+            { ConstantValue: { HasValue: true, Value: null } } => null,
             { ConstantValue: { HasValue: true, Value: int chosen } } => new StoredTimesFact(chosen),
             _ => new StoredTimesFact(null),
         };
