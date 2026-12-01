@@ -7,8 +7,8 @@ using Rask.Data.Tests.Fuel;
 namespace Rask.Data.Tests;
 
 /// <summary>
-/// Rows keyed by several columns on an aggregate's form: a link table as the list of the other part's ids, saved as a
-/// set, and a row with fields of its own as a list of rows matched by key — both in the aggregate's one save.
+/// A link table on an aggregate's generated Create and Update: the list of the other part's ids, saved as a set in the
+/// aggregate's one save.
 /// </summary>
 public sealed class CompositeFormTests : IAsyncLifetime
 {
@@ -48,7 +48,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var teaors = new List<int>();
         foreach (var code in new[] { "0111", "0112", "0113", "0114" })
         {
-            teaors.Add((await Teaor.Create(new TeaorModel { Code = code }, cancellationToken: TestContext.Current.CancellationToken)).Id);
+            teaors.Add((await Teaor.Create(code, TestContext.Current.CancellationToken)).Id);
         }
 
         _teaors = [.. teaors];
@@ -64,20 +64,28 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task A_company_created_with_activity_ids_links_each_one()
     {
-        var model = new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0], _teaors[1]] };
-
-        var company = await CreateAsync(Acme, model);
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
 
         Assert.Equal([_teaors[0], _teaors[1]], await ActivitiesAsync(Acme, company.Id));
     }
 
     [Fact]
+    public async Task An_id_given_twice_is_one_link_on_a_create_and_on_an_update()
+    {
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[0], _teaors[1]]);
+
+        await UpdateAsync(Acme, company.Id, [_teaors[1], _teaors[2], _teaors[2]]);
+
+        Assert.Equal([_teaors[1], _teaors[2]], await ActivitiesAsync(Acme, company.Id));
+    }
+
+    [Fact]
     public async Task An_id_added_to_the_list_inserts_one_link_and_nothing_else()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
         _log.Clear();
 
-        await UpdateAsync(Acme, company.Id, m => m.ActivityIds = [_teaors[0], _teaors[2]]);
+        await UpdateAsync(Acme, company.Id, [_teaors[0], _teaors[2]]);
 
         var write = Assert.Single(Writes());
         Assert.StartsWith("INSERT INTO \"CompanyTeaors\"", write, StringComparison.Ordinal);
@@ -87,10 +95,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task An_id_taken_off_the_list_deletes_its_link_and_nothing_else()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0], _teaors[1]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
         _log.Clear();
 
-        await UpdateAsync(Acme, company.Id, m => m.ActivityIds = [_teaors[1]]);
+        await UpdateAsync(Acme, company.Id, [_teaors[1]]);
 
         var write = Assert.Single(Writes());
         Assert.StartsWith("DELETE FROM \"CompanyTeaors\"", write, StringComparison.Ordinal);
@@ -100,10 +108,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task Ids_added_and_taken_off_in_one_save_insert_and_delete_by_key_and_never_update()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0], _teaors[1]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
         _log.Clear();
 
-        await UpdateAsync(Acme, company.Id, m => m.ActivityIds = [_teaors[1], _teaors[2], _teaors[3]]);
+        await UpdateAsync(Acme, company.Id, [_teaors[1], _teaors[2], _teaors[3]]);
 
         var writes = Writes();
         Assert.Equal(3, writes.Count);
@@ -115,32 +123,22 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task The_same_set_in_another_order_writes_nothing()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0], _teaors[1]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
         _log.Clear();
 
-        await UpdateAsync(Acme, company.Id, m => m.ActivityIds = [_teaors[1], _teaors[0]]);
+        await UpdateAsync(Acme, company.Id, [_teaors[1], _teaors[0]]);
 
         Assert.Empty(Writes());
         Assert.Equal([_teaors[0], _teaors[1]], await ActivitiesAsync(Acme, company.Id));
     }
 
     [Fact]
-    public async Task An_id_given_twice_is_one_link()
-    {
-        var model = new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0], _teaors[0], _teaors[1]] };
-
-        var company = await CreateAsync(Acme, model);
-
-        Assert.Equal([_teaors[0], _teaors[1]], await ActivitiesAsync(Acme, company.Id));
-    }
-
-    [Fact]
     public async Task An_id_that_names_no_activity_is_refused_under_the_list_of_ids()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
 
         var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => UpdateAsync(Acme, company.Id, m => m.ActivityIds = [_teaors[0], 99_999]));
+            () => UpdateAsync(Acme, company.Id, [_teaors[0], 99_999]));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["ActivityIds"], failure.Fields);
@@ -151,14 +149,14 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task A_refused_id_is_told_in_the_sentence_the_host_handed_over()
     {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", ActivityIds = [_teaors[0]] });
+        var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
         HeldRowReference.SayInFlow(static () => "Az itt kiválasztott elem nem létezik.");
 
         RaskValidationException refused;
         try
         {
             refused = await Assert.ThrowsAsync<RaskValidationException>(
-                () => UpdateAsync(Acme, company.Id, m => m.ActivityIds = [99_999]));
+                () => UpdateAsync(Acme, company.Id, [99_999]));
         }
         finally
         {
@@ -171,10 +169,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
     [Fact]
     public async Task Another_tenants_company_cannot_be_given_links_and_its_own_are_kept()
     {
-        var theirs = await CreateAsync(Globex, new CompanyModel { Name = "Globex", ActivityIds = [_teaors[0]] });
+        var theirs = await CreateAsync(Globex, "Globex", [_teaors[0]]);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => UpdateAsync(Acme, theirs.Id, m => m.ActivityIds = [_teaors[1]]));
+            () => UpdateAsync(Acme, theirs.Id, [_teaors[1]]));
 
         await using var context = await OpenAsync();
         Assert.Null(context.Model.FindEntityType(typeof(CompanyActivity))!.FindProperty(Columns.TenantId));
@@ -183,112 +181,18 @@ public sealed class CompositeFormTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Rows_posted_on_the_form_are_inserted_updated_and_deleted_by_their_key()
-    {
-        var company = await CreateAsync(Acme, new CompanyModel
-        {
-            Name = "Acme",
-            Columns = [Column(1, 0, true), Column(2, 1, false), Column(3, 2, false)],
-        });
-        _log.Clear();
-
-        await UpdateAsync(Acme, company.Id, m => m.Columns = [Column(1, 0, true), Column(2, 5, false), Column(4, 3, true)]);
-
-        var writes = Writes();
-        Assert.Equal(3, writes.Count);
-        Assert.Single(writes, static w => w.StartsWith("UPDATE \"company_columns\" SET \"order\"", StringComparison.Ordinal));
-        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"company_columns\"", StringComparison.Ordinal));
-        Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"company_columns\"", StringComparison.Ordinal));
-        Assert.Equal(["1:0:True", "2:5:False", "4:3:True"], await ColumnsAsync(Acme, company.Id));
-    }
-
-    [Fact]
-    public async Task Two_rows_of_one_key_are_refused_under_the_list_before_anything_is_written()
-    {
-        var company = await CreateAsync(Acme, new CompanyModel { Name = "Acme", Columns = [Column(1, 0, true)] });
-        _log.Clear();
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => UpdateAsync(Acme, company.Id, m => m.Columns = [Column(1, 0, true), Column(1, 4, false)]));
-
-        var failure = Assert.Single(refused.Failures);
-        Assert.Equal(["Columns"], failure.Fields);
-        Assert.Empty(Writes());
-    }
-
-    [Fact]
-    public async Task A_row_whose_key_is_not_filled_in_is_refused_under_its_own_field()
-    {
-        var model = new CompanyModel { Name = "Acme", Columns = [new CompanyColumnModel { Order = 1, Sum = true }] };
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => CreateAsync(Acme, model));
-
-        Assert.Contains(refused.Failures, static f => f.Fields.SequenceEqual(["Columns[0].ColumnId"]));
-    }
-
-    [Fact]
-    public async Task The_edit_form_is_filled_with_the_ids_and_rows_held_and_saves_back_unchanged()
-    {
-        var company = await CreateAsync(Acme, new CompanyModel
-        {
-            Name = "Acme",
-            ActivityIds = [_teaors[2], _teaors[0]],
-            Columns = [Column(1, 0, true), Column(2, 1, false)],
-        });
-        _log.Clear();
-
-        CompanyModel? model;
-        using (Tenant.Use(Acme))
-        {
-            model = await Company.Model(company.Id, cancellationToken: TestContext.Current.CancellationToken);
-            await Company.Update(company.Id, model!, cancellationToken: TestContext.Current.CancellationToken);
-        }
-
-        Assert.Equal([_teaors[0], _teaors[2]], model!.ActivityIds.Order());
-        Assert.Equal(["1:0:True", "2:1:False"], model.Columns.OrderBy(static c => c.ColumnId).Select(static c => $"{c.ColumnId}:{c.Order}:{c.Sum}"));
-        Assert.Empty(Writes());
-    }
-
-    [Fact]
-    public async Task Two_companies_saved_from_their_forms_on_one_shared_context_are_one_save()
-    {
-        var first = await CreateAsync(Acme, new CompanyModel { Name = "First", ActivityIds = [_teaors[0]] });
-        _log.Clear();
-
-        int added;
-        using (Tenant.Use(Acme))
-        {
-            await using var db = await OpenAsync();
-            await Company.Update(first.Id, new CompanyModel { Name = "First", ActivityIds = [_teaors[1]] }, db: db,
-                cancellationToken: TestContext.Current.CancellationToken);
-            var second = await Company.Create(new CompanyModel { Name = "Second", ActivityIds = [_teaors[2]], Columns = [Column(1, 0, true)] }, db: db,
-                cancellationToken: TestContext.Current.CancellationToken);
-
-            Assert.Empty(Writes());
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-            added = second.Id;
-        }
-
-        Assert.Equal([_teaors[1]], await ActivitiesAsync(Acme, first.Id));
-        Assert.Equal([_teaors[2]], await ActivitiesAsync(Acme, added));
-        Assert.Equal(["1:0:True"], await ColumnsAsync(Acme, added));
-    }
-
-    [Fact]
     public async Task A_refused_id_in_one_transaction_keeps_every_company_saved_in_it_as_it_was()
     {
-        var first = await CreateAsync(Acme, new CompanyModel { Name = "First", ActivityIds = [_teaors[0]] });
-        var second = await CreateAsync(Acme, new CompanyModel { Name = "Second", ActivityIds = [_teaors[1]] });
+        var first = await CreateAsync(Acme, "First", [_teaors[0]]);
+        var second = await CreateAsync(Acme, "Second", [_teaors[1]]);
 
         RaskValidationException refused;
         using (Tenant.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
             {
-                await Company.Update(first.Id, new CompanyModel { Name = "First", ActivityIds = [_teaors[3]] },
-                    cancellationToken: TestContext.Current.CancellationToken);
-                await Company.Update(second.Id, new CompanyModel { Name = "Second", ActivityIds = [99_999] },
-                    cancellationToken: TestContext.Current.CancellationToken);
+                await Company.Update(first.Id, "First", activityIds: [_teaors[3]], cancellationToken: TestContext.Current.CancellationToken);
+                await Company.Update(second.Id, "Second", activityIds: [99_999], cancellationToken: TestContext.Current.CancellationToken);
             }, cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -297,26 +201,20 @@ public sealed class CompositeFormTests : IAsyncLifetime
         Assert.Equal([_teaors[1]], await ActivitiesAsync(Acme, second.Id));
     }
 
-    private static CompanyColumnModel Column(int columnId, int order, bool sum) =>
-        new() { ColumnId = columnId, Order = order, Sum = sum };
-
-    private static async Task<Company> CreateAsync(int tenant, CompanyModel model)
+    private static async Task<Company> CreateAsync(int tenant, string name, int[] activityIds)
     {
         using (Tenant.Use(tenant))
         {
-            return await Company.Create(model, cancellationToken: TestContext.Current.CancellationToken);
+            return await Company.Create(name, activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
     }
 
-    // The stored company's edit form, changed by `edit`, saved back.
-    private static async Task UpdateAsync(int tenant, int id, Action<CompanyModel> edit)
+    // The stored company saved back with these activities, as its edit form posts it.
+    private static async Task UpdateAsync(int tenant, int id, int[] activityIds)
     {
         using (Tenant.Use(tenant))
         {
-            var model = await Company.Model(id, cancellationToken: TestContext.Current.CancellationToken)
-                        ?? throw new KeyNotFoundException();
-            edit(model);
-            await Company.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
+            await Company.Update(id, "Acme", activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
     }
 
@@ -329,18 +227,6 @@ public sealed class CompositeFormTests : IAsyncLifetime
                 .Where(a => a.CompanyId == companyId)
                 .ToListAsync(TestContext.Current.CancellationToken);
             return [.. rows.Select(static a => a.TeaorId).Order()];
-        }
-    }
-
-    private async Task<List<string>> ColumnsAsync(int tenant, int companyId)
-    {
-        await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
-        {
-            var columns = await context.Set<CompanyColumn>().AsNoTracking()
-                .Where(c => c.CompanyId == companyId)
-                .ToListAsync(TestContext.Current.CancellationToken);
-            return [.. columns.OrderBy(static c => c.ColumnId).Select(static c => $"{c.ColumnId}:{c.Order}:{c.Sum}")];
         }
     }
 

@@ -1,3 +1,4 @@
+using Rask.Core.Forms;
 using Rask.Core.Routing;
 using Rask.Data;
 using Rask.Querying;
@@ -38,10 +39,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         .notes-foot{opacity:.65;font-size:.75rem}
         """;
 
-    private NoteModel _draft = new();
-    private int _form;
     private string _search = "";
-    private string? _saveError;
     private bool? _owner;
 
     /// <inheritdoc />
@@ -168,13 +166,13 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             ]]
         ];
 
-    private Component AddForm() =>
-        Form.Model(_draft).Key(_form).OnSubmit(AddAsync).Class("notes-form")[f => [
-            Ui.Input.Bind(() => _draft.Title).Id("note-title").Label("Title").MaxLength(120),
-            Ui.Textarea.Bind(() => _draft.Body).Id("note-body").Label("Note").Rows(3),
-            Ui.Button.Primary.Id("add-note").Type(Ui.ButtonType.Submit)
-                .Disabled(f.Submitting).Loading(f.Submitting)["Add note"],
-            _saveError is null ? null : Ui.Callout.Danger.Role("alert").Text(_saveError)
+    // A form over Note's factory: saved through Note.Create(title, body), which refreshes the two queries above (the
+    // save reports that it wrote a Note), and read afresh after the save, so its fields start over empty.
+    private static OperationForm<NoteCreateInput> AddForm() =>
+        Form.For(Note.Create).Class("notes-form")[f => [
+            Ui.Input.Bind(() => f.Title).Id("note-title").Label("Title").MaxLength(120),
+            Ui.Textarea.Bind(() => f.Body).Id("note-body").Label("Note").Rows(3),
+            Ui.Button.Primary.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
         ]];
 
     // A note's editor over the list, opened by ?edit=<id>: a form over Note.Rename, and Note's Delete.
@@ -209,23 +207,6 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         { Count: 1 } => $"1 match for “{term}”",
         _ => $"{found.Count} matches for “{term}”",
     };
-
-    private async Task AddAsync(NoteModel note)
-    {
-        try
-        {
-            // Refreshes the two queries above: the save reports that it wrote a Note.
-            await Note.Create(note, cancellationToken: CancellationToken).ConfigureAwait(false);
-
-            _saveError = null;
-            _draft = new();
-            _form++;   // a fresh form: the fields and their touched state start over
-        }
-        catch (Exception error)
-        {
-            _saveError = "The note was not saved: " + error.Message;
-        }
-    }
 
     /// <summary>One search match: the title with its matched words marked, and the best passage of the body.</summary>
     public sealed record Hit(Guid Id, string? Title, string? Excerpt);

@@ -69,7 +69,7 @@ internal static class DataHostSeams
         services.TryAddTransient<IPolicyEvaluator, AuthorizationPolicyEvaluator>();
 
         // A write refreshes the queries about what it wrote, on the screen of the session that made it:
-        // Person.Create(model) refetches QueryKey.For<Person> queries with no invalidation to write.
+        // Person.Create(…) refetches QueryKey.For<Person> queries with no invalidation to write.
         // Rask.Query is always here with data — both need the mediator — and the scope is the same one
         // SessionDataScope makes ambient.
         services.AddScoped<IDataChanges, QueryDataChanges>();

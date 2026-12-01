@@ -11,7 +11,7 @@ public class ChildOfTwoRootsGeneratorTests
         using Rask.Data;
         namespace Fleet;
 
-        public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
         {
             private readonly List<Chip> _chips = [];
             private Driver() { }
@@ -20,7 +20,7 @@ public class ChildOfTwoRootsGeneratorTests
             public IReadOnlyList<Chip> Chips => _chips;
         }
 
-        public sealed class Vehicle : Aggregate<string>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+        public sealed class Vehicle : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
         {
             private readonly List<Chip> _chips = [];
             private Vehicle() { }
@@ -60,7 +60,7 @@ public class ChildOfTwoRootsGeneratorTests
     }
 
     [Fact]
-    public void A_grandchild_is_partitioned_with_its_root_and_gets_the_model_its_parents_form_holds()
+    public void A_grandchild_is_partitioned_with_its_root()
     {
         var run = GeneratorHarness.Run(
             """
@@ -69,7 +69,7 @@ public class ChildOfTwoRootsGeneratorTests
             using Rask.Data;
             namespace Rounds;
 
-            public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IBelongsTo<GuidTenant>
+            public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
             {
                 private readonly List<Drop> _drops = [];
                 private Tour() { }
@@ -98,7 +98,6 @@ public class ChildOfTwoRootsGeneratorTests
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("class PacketModel", run.GeneratedSource("Rounds.PacketModel"), StringComparison.Ordinal);
         Assert.Contains(
             "global::Rask.Data.ConventionRegistry.Declare(typeof(global::Rounds.Packet), (global::Rask.Data.TraitSet)128);",
             conventions,

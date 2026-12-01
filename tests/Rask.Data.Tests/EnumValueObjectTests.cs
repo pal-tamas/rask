@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using Rask.Core.Forms;
 
 namespace Rask.Data.Tests;
 
@@ -29,8 +28,8 @@ public sealed partial record PumpFuelKind(PumpFuel Value) : Value
     }
 }
 
-/// <summary>A pump that pours one fuel, written through its generated model.</summary>
-public sealed class Pump : Aggregate<int>, IHasForm
+/// <summary>A pump that pours one fuel, written through its factory and its generated Update.</summary>
+public sealed class Pump : Aggregate<int>, IUpdatable
 {
     private Pump() { }
 
@@ -44,7 +43,7 @@ public sealed class Pump : Aggregate<int>, IHasForm
 
 /// <summary>
 /// An enum as a value object is one member over <see cref="Value" />: one column of the enum's own type, queried by
-/// its value, carried on the generated model as the enum itself and offered to a control as a choice of its members.
+/// its value, and refusing a value that is none of its members.
 /// </summary>
 public sealed class EnumValueObjectTests : IDisposable
 {
@@ -71,50 +70,30 @@ public sealed class EnumValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void The_generated_model_carries_the_enum_and_its_rule()
+    public void An_enum_value_object_refuses_a_value_that_is_not_one_of_its_members()
     {
-        var fuel = typeof(PumpModel).GetProperty(nameof(PumpModel.Fuel))!.PropertyType;
         var refused = PumpFuelKind.TryCreate((PumpFuel)42, out _, out var problems);
 
-        Assert.Equal(typeof(PumpFuel?), fuel);
+        var urea = PumpFuelKind.Create(PumpFuel.Urea).ToString();
+
         Assert.False(refused);
         Assert.Equal([PumpFuelKind.Unknown], problems.Select(p => p.Message));
-        Assert.Equal("Urea", PumpFuelKind.Create(PumpFuel.Urea).ToString());
+        Assert.Equal("Urea", urea);
     }
 
     [Fact]
-    public void A_control_bound_to_an_enum_value_object_is_offered_its_members()
-    {
-        var shapeOf = Generated<Func<string, FieldShape?>>("Root_ShapeOf");
-
-        var fuel = shapeOf(nameof(PumpModel.Fuel));
-        var spare = shapeOf(nameof(PumpModel.Spare));
-
-        Assert.Equal(FieldKind.Choice, fuel!.Kind);
-        Assert.Equal([(PumpFuel.Diesel, "Diesel"), (PumpFuel.Urea, "AdBlue"), (PumpFuel.Petrol, "Petrol")],
-            fuel.Options!.Select(o => ((PumpFuel)o.Value, o.Label)));
-        Assert.Equal(FieldKind.Choice, spare!.Kind);
-    }
-
-    [Fact]
-    public async Task A_pump_is_written_from_its_generated_model()
+    public async Task A_pump_is_written_through_its_generated_update()
     {
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
+        var pump = Pump.Pouring(PumpFuel.Diesel, spare: PumpFuel.Urea);
+        await pump.Save(cancellationToken: token);
 
-        var id = (await Pump.Create(new PumpModel { Fuel = PumpFuel.Petrol }, cancellationToken: token)).Id;
+        await Pump.Update(pump.Id, PumpFuelKind.Create(PumpFuel.Petrol), cancellationToken: token);
 
-        var stored = await database.Load<Pump>(id, token);
+        var stored = await database.Load<Pump>(pump.Id, token);
         Assert.Equal(PumpFuel.Petrol, stored!.Fuel.Value);
         Assert.Null(stored.Spare);
-    }
-
-    private static T Generated<T>(string name)
-        where T : Delegate
-    {
-        var rules = typeof(PumpModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__PumpModelRules", StringComparison.Ordinal));
-        var method = rules.GetMethod(name, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        return method.CreateDelegate<T>();
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

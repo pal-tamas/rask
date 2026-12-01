@@ -5,8 +5,8 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 /// DataAnnotations on a property that holds a value object: [MaxLength], [StringLength] and [Precision] give its
-/// column their own facet over the value object's, [Required] makes it NOT NULL, and the generated model carries each
-/// attribute, so a form and a write ask it beside the value object's rule.
+/// column their own facet over the value object's, [Required] makes it NOT NULL, and the generated Create asks each
+/// attribute beside the value object's rule.
 /// </summary>
 public sealed class AttributedValueObjectTests : IDisposable
 {
@@ -29,41 +29,25 @@ public sealed class AttributedValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void The_generated_model_carries_each_attribute_of_the_value_object_property()
-    {
-        var model = typeof(GranaryModel);
-
-        var keeper = model.GetProperty(nameof(GranaryModel.Keeper))!;
-        var deputy = model.GetProperty(nameof(GranaryModel.Deputy))!;
-        var badge = model.GetProperty(nameof(GranaryModel.Badge))!;
-
-        Assert.Equal(50, Assert.Single(keeper.GetCustomAttributes(typeof(MaxLengthAttribute), false).Cast<MaxLengthAttribute>()).Length);
-        Assert.Equal(10, Assert.Single(deputy.GetCustomAttributes(typeof(StringLengthAttribute), false).Cast<StringLengthAttribute>()).MaximumLength);
-        Assert.Single(badge.GetCustomAttributes(typeof(RequiredAttribute), false));
-    }
-
-    [Fact]
-    public async Task The_generated_write_asks_the_attribute_and_the_value_objects_rule_alike()
+    public async Task The_generated_create_asks_the_attribute_on_the_value_object_property()
     {
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
 
         var tighterAttribute = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Granary.Create(Model(deputy: new string('x', 11)), cancellationToken: token));
-        var tighterRule = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Granary.Create(Model(keeper: new string('x', 21)), cancellationToken: token));
-        var missing = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Granary.Create(Model(badge: null), cancellationToken: token));
-        var created = await Granary.Create(Model(), cancellationToken: token);
+            () => Create(deputy: new string('x', 11), token: token));
+        var missing = await Assert.ThrowsAsync<RaskValidationException>(() => Create(badge: null, token: token));
+        var created = await Create(token: token);
 
         Assert.Contains("10", Assert.Single(Failures(tighterAttribute), f => f.Field == "Deputy").Message, StringComparison.Ordinal);
-        Assert.Equal([("Keeper", "Enter at most 20 characters.")], Failures(tighterRule));
         Assert.Equal(["Badge"], Failures(missing).Select(f => f.Field));
         Assert.Equal("B1", (await database.Load<Granary>(created.Id, token))!.Badge!.Value);
     }
 
-    private static GranaryModel Model(string keeper = "Ada", string deputy = "Bea", string? badge = "B1") =>
-        new() { Keeper = keeper, Deputy = deputy, Stock = 5, Badge = badge };
+    private static Task<Granary> Create(string deputy = "Bea", string? badge = "B1", CancellationToken token = default) =>
+        Granary.Create(
+            keeper: RigDriver.Create("Ada"), deputy: RigDriver.Create(deputy), stock: RigLitres.Create(5m),
+            badge: badge is null ? null : RigChip.Create(badge), cancellationToken: token);
 
     private static IEnumerable<(string Field, string Message)> Failures(RaskValidationException refused) =>
         refused.Failures.Select(f => (f.Fields.Single(), f.Message));

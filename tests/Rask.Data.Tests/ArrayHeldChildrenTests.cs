@@ -175,24 +175,6 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         Assert.Equal(["1:2:10,11"], Describe(loaded));
     }
 
-    [Fact]
-    public async Task A_squad_created_and_updated_from_its_form_holds_what_the_form_posted()
-    {
-        var created = await Squad.Create(
-            new SquadModel { Name = "A", Skills = ["drive"], Posts = [new() { Shift = "early" }, new() { Shift = "late" }] },
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        var model = (await Squad.Find(created.Id, cancellationToken: TestContext.Current.CancellationToken))!.ToModel();
-        model.Skills = ["drive", "lift"];
-        model.Posts.RemoveAll(static p => p.Shift == "late");
-        model.Posts.Add(new() { Shift = "night" });
-        await Squad.Update(created.Id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        var stored = await Squad.Find(created.Id, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Equal(["drive", "lift"], stored!.Skills);
-        Assert.Equal(["early", "night"], stored.Posts.Select(static p => p.Shift).Order(StringComparer.Ordinal));
-    }
-
     private static async Task<Tanker> IssueAsync(params (int, decimal, int[])[] rows)
     {
         using (Tenant.Use(Acme))

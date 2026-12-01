@@ -20,7 +20,7 @@ public sealed class FilingLine : Entity<int>
 /// values behind private fields.
 /// </summary>
 /// <typeparam name="TSelf">The aggregate deriving from it.</typeparam>
-public abstract class Filing<TSelf> : Aggregate<int>, IHasForm, IDeletable
+public abstract class Filing<TSelf> : Aggregate<int>, IDeletable
     where TSelf : Filing<TSelf>
 {
     private readonly List<FilingLine> _lines = [];
@@ -129,22 +129,15 @@ public sealed class GenericBaseCollectionTests : IDisposable
     }
 
     [Fact]
-    public async Task The_form_model_of_a_closed_derived_aggregate_writes_the_generic_bases_collections_back()
+    public async Task An_update_of_a_closed_derived_aggregate_writes_the_generic_bases_collections_back()
     {
         await using var database = await StartDatabaseAsync();
         var vat = VatReturn.For("Q3", "2026-Q3").Add("sales", 270m).Note("filed");
         await vat.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var form = (await VatReturn.Model(vat.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        var readNotes = form.Notes.ToList();
-        var readLines = form.Lines.Select(l => l.Text).ToList();
-        form.Notes = ["filed", "paid"];
-        form.Lines.Add(new FilingLineModel { Text = "late fee", Amount = 5m });
-        await VatReturn.Update(vat.Id, form, cancellationToken: TestContext.Current.CancellationToken);
+        await VatReturn.Update(vat.Id, v => v.Note("paid").Add("late fee", 5m), cancellationToken: TestContext.Current.CancellationToken);
         var stored = (await VatReturn.Find(vat.Id, cancellationToken: TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(["filed"], readNotes);
-        Assert.Equal(["sales"], readLines);
         Assert.Equal(["filed", "paid"], stored.Notes);
         Assert.Equal(["late fee", "sales"], stored.Lines.Select(l => l.Text).Order(StringComparer.Ordinal));
     }

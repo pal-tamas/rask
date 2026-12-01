@@ -78,8 +78,8 @@ public sealed class ToteItemTag : Entity<int>
     internal static ToteItemTag Named(string text) => new() { Text = text };
 }
 
-/// <summary>A squad with a form: its posts and its skills are auto-properties set to an empty collection expression.</summary>
-public sealed class Squad : Aggregate<Guid>, IHasForm
+/// <summary>A squad: its posts and its skills are auto-properties set to an empty collection expression.</summary>
+public sealed class Squad : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 

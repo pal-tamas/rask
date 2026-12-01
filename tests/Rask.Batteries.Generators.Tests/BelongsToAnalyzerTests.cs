@@ -154,7 +154,7 @@ public class BelongsToAnalyzerTests
     public async Task An_entity_with_a_form_is_RASK196_as_its_form_carries_a_BelongsTo_as_its_id()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
-            public sealed class Shift : Aggregate<Guid>, IHasForm
+            public sealed class Shift : Aggregate<Guid>
             {
                 public int DriverId { get; private set; }
             }

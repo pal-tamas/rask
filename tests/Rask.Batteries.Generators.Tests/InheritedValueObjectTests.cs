@@ -20,7 +20,7 @@ public class InheritedValueObjectTests
             private Line() { }
             public string Text { get; private set; } = "";
         }
-        public abstract class Filing : Aggregate<int>, IHasForm, IDeletable
+        public abstract class Filing : Aggregate<int>, IDeletable
         {
             private readonly List<string> _tags = [];
             private readonly List<Line> _lines = [];
@@ -91,27 +91,6 @@ public class InheritedValueObjectTests
         Assert.Contains(
             "DeclareCollection(typeof(global::Tax.ForeignFiling), \"Stamps\", null, typeof(global::Tax.Stamp));",
             conventions,
-            StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_form_model_of_a_derived_aggregate_carries_every_value_its_bases_hold()
-    {
-        var run = Run();
-
-        var model = run.GeneratedSource("Tax.GasFilingModel").ReplaceLineEndings("\n");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("    public string? Barcode { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Office { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains("    public string? Receipt { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Litres { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Tags { get; set; }", model, StringComparison.Ordinal);
-        Assert.Contains(" Lines { get; set; }", model, StringComparison.Ordinal);
-        // The field is the base's, so its accessor is declared against the base: UnsafeAccessor does not look up.
-        Assert.Contains(
-            "private static extern ref global::System.Collections.Generic.List<string> __Values_Tags(global::Tax.Filing entity);",
-            model,
             StringComparison.Ordinal);
     }
 

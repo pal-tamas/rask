@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate written the DataAnnotations way, with a rule of its own over its rows and one about its delete: what
 // every save of it is asked (DomainValidationTests).
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IHasForm, IDeletable
+public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
 {
     private readonly List<VoyageLeg> _legs = [];
 
@@ -113,8 +113,8 @@ public sealed class NotForbiddenAttribute : ValidationAttribute
             : ValidationResult.Success;
 }
 
-// An aggregate whose form model the app completes: an awaited attribute on a property, and the model's own rule.
-public sealed class Charter : Aggregate<Guid>, IHasForm
+// An aggregate written through its generated Create: an awaited attribute on a property.
+public sealed class Charter : Aggregate<Guid>, IUpdatable
 {
     private Charter() { } // EF materialization
 
@@ -124,17 +124,6 @@ public sealed class Charter : Aggregate<Guid>, IHasForm
     public int Guests { get; private set; }
 
     public void Rename(string name) => Name = name;
-}
-
-public sealed partial class CharterModel : IValidatableObject
-{
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (Guests > 12)
-        {
-            yield return new ValidationResult("At most twelve guests.", [nameof(Guests)]);
-        }
-    }
 }
 
 [AttributeUsage(AttributeTargets.Property)]
@@ -154,7 +143,7 @@ public sealed class NameNotTakenAttribute() : AsyncValidationAttribute("{0} is t
 }
 
 // A form-written aggregate whose attribute asks the work's services.
-public sealed class Mooring : Aggregate<Guid>, IHasForm
+public sealed class Mooring : Aggregate<Guid>, IUpdatable
 {
     private Mooring() { } // EF materialization
 

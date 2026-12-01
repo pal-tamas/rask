@@ -132,71 +132,6 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task A_range_the_generated_write_refuses_is_refused_under_the_member_that_holds_it()
-    {
-        await using var database = await StartDatabaseAsync();
-        var backwards = new LegModel { Km = new() { Start = 20, End = 10 } };
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Leg.Create(backwards, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal(["Km.End"], refused.Failures.Select(f => f.Fields.Single()));
-    }
-
-    [Fact]
-    public async Task The_generated_writes_refuse_a_value_its_rules_refuse_under_its_field()
-    {
-        await using var database = await StartDatabaseAsync();
-        var token = TestContext.Current.CancellationToken;
-        var valid = new RigModel { Driver = "Ada", Plate = "ABC-123", Tank = 50, Axles = 3, Chip = "" };
-
-        var created = await Rig.Create(valid, cancellationToken: token);
-        var create = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Rig.Create(new RigModel { Driver = new string('x', 21), Plate = "ABC-123", Tank = 50, Axles = 3 }, cancellationToken: token));
-        var update = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Rig.Update(created.Id, new RigModel { Driver = "Ada", Plate = "nope", Tank = 50, Axles = 3 }, cancellationToken: token));
-
-        Assert.Null(created.Chip);
-        Assert.Equal([("Driver", "Enter at most 20 characters.")], create.Failures.Select(f => (f.Fields.Single(), f.Message)));
-        Assert.Equal([("Plate", RigPlate.Form)], update.Failures.Select(f => (f.Fields.Single(), f.Message)));
-    }
-
-    [Fact]
-    public void A_form_bound_to_the_generated_model_asks_the_value_objects_rule_under_its_field()
-    {
-        var ruleOf = RuleOfRigModel();
-
-        var driver = (Rask.Core.Forms.Validate<string?>)ruleOf("Driver")!;
-        var chip = (Rask.Core.Forms.Validate<string?>)ruleOf("Chip")!;
-        var axles = (Rask.Core.Forms.Validate<long?>)ruleOf("Axles")!;
-
-        Assert.Equal(["Enter at most 20 characters."], driver(new string('x', 21)));
-        Assert.Equal([GeneratedModelRules.RequiredMessage], driver(null));
-        Assert.Empty(driver("Ada"));
-        Assert.Empty(chip(""));
-        Assert.Equal(["Enter at most 12 characters."], chip(new string('x', 13)));
-        Assert.Equal(["Enter 2 or more."], axles(1));
-    }
-
-    [Fact]
-    public void A_value_of_several_members_is_asked_live_under_the_member_its_problem_names_beside_the_others()
-    {
-        var model = new BunkerModel();
-        var ruleOf = Generated<Func<string, Delegate?>>("RigOpeningModel_RuleOf", typeof(BunkerModel));
-        var quantity = (Func<object, decimal?, IEnumerable<string>>)ruleOf("Quantity")!;
-        var date = (Func<object, DateOnly?, IEnumerable<string>>)ruleOf("Date")!;
-
-        var alone = quantity(model.Opening!, 5m);
-        var dateAlone = date(model.Opening!, null);
-        model.Opening!.Date = new DateOnly(2026, 3, 1);
-        var both = quantity(model.Opening, 5m);
-
-        Assert.Equal([RigOpening.BothOrNeither], alone);
-        Assert.Empty(dateAlone);
-        Assert.Empty(both);
-    }
-
-    [Fact]
     public void Check_answers_a_hand_written_form_what_Create_would_refuse_with()
     {
         Rask.Core.Forms.Validate<string> driver = RigDriver.Check;
@@ -206,27 +141,10 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var tooLong = driver(new string('x', 21));
         var tooFew = axles(1);
 
-        Assert.Equal([GeneratedModelRules.RequiredMessage], empty);
+        Assert.Equal(["This field is required."], empty);
         Assert.Equal(["Enter at most 20 characters."], tooLong);
         Assert.Equal(["Enter 2 or more."], tooFew);
         Assert.Empty(driver("Ada"));
-    }
-
-    [Fact]
-    public void A_record_of_one_member_declared_from_Value_is_asked_on_its_field_like_a_base_record()
-    {
-        var ruleOf = Generated<Func<string, Delegate?>>("Root_RuleOf", typeof(LadderModel));
-        var rank = (Rask.Core.Forms.Validate<int?>)ruleOf("Rank")!;
-        var seats = (Rask.Core.Forms.Validate<int?>)ruleOf("Seats")!;
-
-        var zero = rank(0);
-        var nothing = rank(null);
-        var tooMany = seats(10);
-
-        Assert.Equal([RigRank.AtLeastOne], zero);
-        Assert.Equal([GeneratedModelRules.RequiredMessage], nothing);
-        Assert.Empty(rank(3));
-        Assert.Equal(["Enter 9 or less."], tooMany);
     }
 
     [Fact]
@@ -236,15 +154,12 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var token = TestContext.Current.CancellationToken;
         var entity = database.Context.Model.FindEntityType(typeof(Ladder))!;
 
-        var created = await Ladder.Create(new LadderModel { Rank = 2, Seats = 4 }, cancellationToken: token);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Ladder.Create(new LadderModel { Rank = 0, Seats = 4 }, cancellationToken: token));
+        var created = await Ladder.Create(RigRank.Create(2), RigSeats.Create(4), token);
         var made = Assert.Throws<RaskValidationException>(() => RigRank.Create(0, "Rank"));
 
         Assert.Equal(typeof(int), entity.FindProperty(nameof(Ladder.Rank))!.GetValueConverter()!.ProviderClrType);
         Assert.Equal(typeof(int), entity.FindProperty(nameof(Ladder.Seats))!.GetValueConverter()!.ProviderClrType);
         Assert.Equal((2, 4), (created.Rank.Value, created.Seats.Value));
-        Assert.Equal([("Rank", RigRank.AtLeastOne)], refused.Failures.Select(f => (f.Fields.Single(), f.Message)));
         Assert.Equal([("Rank", RigRank.AtLeastOne)], made.Failures.Select(f => (f.Fields.Single(), f.Message)));
     }
 
@@ -262,20 +177,13 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task A_field_holding_a_text_that_is_not_required_is_neither_refused_nor_announced_and_saves_empty()
+    public async Task A_text_that_is_not_required_is_created_empty_and_saved_empty()
     {
         await using var database = await StartDatabaseAsync();
-        var rule = (Rask.Core.Forms.Validate<string?>)Generated<Func<string, Delegate?>>("Root_RuleOf", typeof(NotebookModel))("Note")!;
 
-        var empty = rule(null);
-        var tooLong = rule("123456");
-        var created = await Notebook.Create(new NotebookModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await Notebook.Create(RigNote.Create("   "), TestContext.Current.CancellationToken);
 
-        Assert.Empty(empty);
-        Assert.Equal(["Enter at most 5 characters."], tooLong);
-        Assert.Null(typeof(RigModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__NotebookModelRules", StringComparison.Ordinal))
-            .GetMethod("Root_IsRequired", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-        Assert.Equal("", created.Note.Value);
+        Assert.Equal("", (await database.Load<Notebook>(created.Id, TestContext.Current.CancellationToken))!.Note.Value);
     }
 
     [Fact]
@@ -300,27 +208,6 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void A_form_bound_to_the_generated_model_is_told_each_fields_shape()
-    {
-        var shapeOf = Generated<Func<string, Rask.Core.Forms.FieldShape?>>("Root_ShapeOf");
-
-        var driver = shapeOf("Driver");
-        var chip = shapeOf("Chip");
-        var plate = shapeOf("Plate");
-        var tank = shapeOf("Tank");
-        var axles = shapeOf("Axles");
-        var inspected = shapeOf("Inspected");
-
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Text, MaxLength: 20), driver);
-        Assert.Equal(12, chip!.MaxLength);
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Text) { Pattern = @"\s*[A-Z]{3}-\d{3}\s*" }, plate);
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Number, Min: 1, Scale: 2), tank);
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Integer, Min: 2, Max: 9), axles);
-        Assert.True(inspected!.NotAfterToday);
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Moment, NotAfterNow: true), shapeOf("Fueled"));
-    }
-
-    [Fact]
     public async Task A_moment_is_stored_as_one_date_and_time_column()
     {
         await using var database = await StartDatabaseAsync();
@@ -329,39 +216,6 @@ public sealed class BaseRecordValueObjectTests : IDisposable
 
         Assert.Equal(typeof(DateTime), fueled.GetValueConverter()!.ProviderClrType);
         Assert.Equal("TEXT", fueled.GetColumnType());
-    }
-
-    [Fact]
-    public void A_range_on_a_generated_model_is_there_from_the_start_and_its_end_is_checked_beside_its_start()
-    {
-        var model = new LegModel();
-        var ruleOf = Generated<Func<string, Delegate?>>("RigKmModel_RuleOf", typeof(LegModel));
-        var end = (Func<object, int?, IEnumerable<string>>)ruleOf("End")!;
-        model.Km!.Start = 10;
-
-        var notAfter = end(model.Km, 10);
-        var after = end(model.Km, 11);
-        var empty = end(model.Km, null);
-
-        Assert.Equal(["It must be after the start, 10."], notAfter);
-        Assert.Empty(after);
-        Assert.Equal([GeneratedModelRules.RequiredMessage], empty);
-    }
-
-    [Fact]
-    public void A_ranges_ends_are_shaped_as_whole_numbers_and_the_range_names_them()
-    {
-        var model = new LegModel();
-        var shapeOf = Generated<Func<string, Rask.Core.Forms.FieldShape?>>("RigKmModel_ShapeOf", typeof(LegModel));
-
-        var start = shapeOf("Start");
-        var km = Generated<Func<string, Rask.Core.Forms.FieldShape?>>("Root_ShapeOf", typeof(LegModel))("Km");
-
-        Assert.NotNull(model.Km);
-        Assert.Equal(new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Integer), start);
-        Assert.Equal(
-            new Rask.Core.Forms.FieldShape(Rask.Core.Forms.FieldKind.Range, Strict: true, Start: "Start", End: "End", Ends: Rask.Core.Forms.FieldKind.Integer),
-            km);
     }
 
     [Fact]
@@ -393,15 +247,18 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
 
-        var created = await Tankyard.Create(new TankyardModel { Name = "Yard" }, cancellationToken: token);
-        var opened = await Tankyard.Update(
-            created.Id, new TankyardModel { Name = "Yard", Start = new() { Date = new DateTime(2026, 3, 1), Quantity = 50m } }, cancellationToken: token);
-        var closed = await Tankyard.Update(created.Id, new TankyardModel { Name = "Yard" }, cancellationToken: token);
+        var created = Tankyard.Of("Yard");
+        await created.Save(cancellationToken: token);
+
+        await Tankyard.Update(created.Id, "Yard", RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), token);
+        var opened = await database.Load<Tankyard>(created.Id, token);
+        await Tankyard.Update(created.Id, "Yard", cancellationToken: token);
+        var closed = await database.Load<Tankyard>(created.Id, token);
         var row = await Tankyard.Where(t => t.Id == created.Id).First(token);
 
         Assert.Null(created.Start);
-        Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), opened.Start);
-        Assert.Null(closed.Start);
+        Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), opened!.Start);
+        Assert.Null(closed!.Start);
         Assert.Null(row.Start);
     }
 
@@ -425,18 +282,6 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         await database.Context.Database.ExecuteSqlRawAsync(
             $"UPDATE \"{table}\" SET {set}", values, TestContext.Current.CancellationToken);
 #pragma warning restore EF1002
-    }
-
-    // The generated switch a form asks, reached the only way a file-local class can be: by its name.
-    private static Func<string, Delegate?> RuleOfRigModel() => Generated<Func<string, Delegate?>>("Root_RuleOf");
-
-    private static T Generated<T>(string name, Type? model = null)
-        where T : Delegate
-    {
-        var holder = "__" + (model ?? typeof(RigModel)).Name + "Rules";
-        var rules = typeof(RigModel).Assembly.GetTypes().Single(t => t.Name.EndsWith(holder, StringComparison.Ordinal));
-        var method = rules.GetMethod(name, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        return method.CreateDelegate<T>();
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

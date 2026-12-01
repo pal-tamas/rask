@@ -18,7 +18,7 @@ public sealed class CaseNote : Entity<int>
 /// as a read-only view.
 /// </summary>
 /// <typeparam name="TSelf">The aggregate deriving from it.</typeparam>
-public abstract class Casebook<TSelf> : Aggregate<int>, IHasForm, IDeletable
+public abstract class Casebook<TSelf> : Aggregate<int>, IDeletable
     where TSelf : Casebook<TSelf>
 {
     private readonly List<CaseNote> _items = [];
@@ -61,7 +61,7 @@ public sealed class LogbookEntry : Entity<int>
 }
 
 /// <summary>An aggregate holding its own children in a field EF Core cannot match to the property by name.</summary>
-public sealed class Logbook : Aggregate<int>, IHasForm, IDeletable
+public sealed class Logbook : Aggregate<int>, IDeletable
 {
     private readonly List<LogbookEntry> _records = [];
 
@@ -120,7 +120,7 @@ public sealed class ChildFieldByNameTests : IDisposable
     }
 
     [Fact]
-    public async Task Children_added_through_the_form_are_saved()
+    public async Task Children_added_to_a_loaded_aggregate_are_saved()
     {
         await using var database = await StartDatabaseAsync();
         var casebook = CivilCasebook.For("Smith v Jones").Add("filed");
@@ -128,12 +128,8 @@ public sealed class ChildFieldByNameTests : IDisposable
         await casebook.Save(cancellationToken: TestContext.Current.CancellationToken);
         await logbook.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var casebookForm = (await CivilCasebook.Model(casebook.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        casebookForm.Notes.Add(new CaseNoteModel { Text = "settled" });
-        await CivilCasebook.Update(casebook.Id, casebookForm, cancellationToken: TestContext.Current.CancellationToken);
-        var logbookForm = (await Logbook.Model(logbook.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        logbookForm.Entries.Add(new LogbookEntryModel { Text = "docked" });
-        await Logbook.Update(logbook.Id, logbookForm, cancellationToken: TestContext.Current.CancellationToken);
+        await CivilCasebook.Update(casebook.Id, c => c.Add("settled"), cancellationToken: TestContext.Current.CancellationToken);
+        await Logbook.Update(logbook.Id, l => l.Add("docked"), cancellationToken: TestContext.Current.CancellationToken);
         var storedCasebook = (await CivilCasebook.Find(casebook.Id, cancellationToken: TestContext.Current.CancellationToken))!;
         var storedLogbook = (await Logbook.Find(logbook.Id, cancellationToken: TestContext.Current.CancellationToken))!;
 

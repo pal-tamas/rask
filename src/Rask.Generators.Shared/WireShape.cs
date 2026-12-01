@@ -48,14 +48,6 @@ internal static class WireShape
     {
         stack ??= new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
-        // An unresolved `ProductModel?` binds as Nullable<ProductModel>, because the compiler cannot tell an
-        // unknown type is a class. A generated model is one: this is the model itself, null-checked like any
-        // reference. Taken first, or the branch below would wrap a class in Nullable<T>.
-        if (compilation is not null && GeneratedModelShape.NullableUnresolvedModel(type, compilation) is { } model)
-        {
-            return Classify(model, allowFile, stack, compilation, unwrapValues);
-        }
-
         // A nullable value type is a wrapper first and its underlying shape second, so unwrap before
         // anything else looks at it.
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
@@ -86,17 +78,10 @@ internal static class WireShape
             return Unsupported(type, "it is not a type a codec can be generated for — use a class, record, primitive, enum or collection of them", compilation);
         }
 
-        // Before anything reads the type's own members: to this compilation a generated model is either
-        // an error type with none, or the author's partial half with none of the generated ones.
-        if (compilation is not null && GeneratedModelShape.EntitiesFor(named2, compilation) is { Count: > 0 } entities)
-        {
-            return ClassifyGeneratedModel(named2, entities, stack, compilation, unwrapValues);
-        }
-
         return ClassifyNamed(named2, allowFile, stack, compilation, unwrapValues);
     }
 
-    // A named type that is no generated model: a map, a sequence, one value, or an object of properties.
+    // A named type: a map, a sequence, one value, or an object of properties.
     private static WireType ClassifyNamed(
         INamedTypeSymbol type,
         bool allowFile,
@@ -251,29 +236,6 @@ internal static class WireShape
                 Fqn = Fqn(array, compilation),
                 Inner = element,
             };
-    }
-
-    private static WireType ClassifyGeneratedModel(
-        INamedTypeSymbol type,
-        IReadOnlyList<INamedTypeSymbol> entities,
-        HashSet<ITypeSymbol> stack,
-        Compilation compilation,
-        bool unwrapValues)
-    {
-        if (entities.Count == 1)
-        {
-            return ClassifyModel(type, entities[0], stack, compilation, unwrapValues);
-        }
-
-        // Otherwise the generic "no way to build it" below would be true, and no help at all: the type
-        // exists in the real build, and the fix is one namespace away.
-        return Unsupported(
-            type,
-            "it is the generated model of more than one entity ("
-            + string.Join(", ", entities.Select(e => "'" + e.ToDisplayString() + "'"))
-            + "), and a source generator cannot see which one the name binds to — write it with its "
-            + "namespace, as '" + GeneratedModelShape.ModelFqn(entities[0]).Substring("global::".Length) + "'",
-            compilation);
     }
 
     private static WireType? TryClassifyDictionary(INamedTypeSymbol type, HashSet<ITypeSymbol> stack, Compilation? compilation, bool unwrapValues)
@@ -435,8 +397,8 @@ internal static class WireShape
                 property.Name,
                 WireName(property),
                 member,
-                IsNullable(property.Type, compilation),
-                IsRequired(property.Type, compilation)));
+                IsNullable(property.Type),
+                IsRequired(property.Type)));
         }
 
         return result;
@@ -462,195 +424,6 @@ internal static class WireShape
         constructor.Parameters.Length > 0
             ? constructor.Parameters.Any(p => string.Equals(p.Name, property.Name, StringComparison.OrdinalIgnoreCase))
             : property.SetMethod is { DeclaredAccessibility: Accessibility.Public };
-
-    /// <summary>
-    ///     A <c>Rask.Data</c> entity's generated model, rebuilt from the entity because this compilation
-    ///     cannot see it.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         The model is a mutable class with a public parameterless constructor and a settable property
-    ///         per member, so it is always built with an object initializer. Value objects become the
-    ///         nested models <c>{Model}.{ValueObject}Model</c>, which is the same shape again.
-    ///     </para>
-    ///     <para>
-    ///         Wire names are the camelCase of the property name, and deliberately NOT read from the
-    ///         entity's <c>[JsonPropertyName]</c>: the generated model copies only DataAnnotations onto its
-    ///         properties, so the model a JSON serializer — or an ASP.NET endpoint — actually sees carries no
-    ///         such attribute. Honouring the entity's pin here would make this codec disagree with every
-    ///         other reader of the same model.
-    ///     </para>
-    ///     <para>
-    ///         Classified with the ENTITY on the cycle stack, so an entity whose model reaches itself —
-    ///         through a property typed as its own model — is reported rather than walked forever. An error
-    ///         type cannot stand in for that: two unresolved references to the same name need not be one
-    ///         symbol.
-    ///     </para>
-    /// </remarks>
-    private static WireType ClassifyModel(
-        INamedTypeSymbol modelType,
-        INamedTypeSymbol entity,
-        HashSet<ITypeSymbol> stack,
-        Compilation compilation,
-        bool unwrapValues)
-    {
-        var modelFqn = GeneratedModelShape.ModelFqn(entity);
-
-        if (!stack.Add(entity))
-        {
-            return new WireType
-            {
-                Kind = WireKind.Unsupported,
-                Fqn = modelFqn,
-                Reason = "it refers back to itself, and a value that contains itself has no finite encoding",
-            };
-        }
-
-        try
-        {
-            var shape = GeneratedModelShape.Describe(entity);
-            var result = new WireType
-            {
-                Kind = WireKind.Object,
-                Fqn = modelFqn,
-                Name = GeneratedModelShape.ModelName(entity),
-                IsReference = true,
-            };
-
-            foreach (var member in shape.Members)
-            {
-                // A BelongsTo travels as the id it holds, which is what the model declares it as.
-                var wire = ClassifyModelMember(member.Type, member.ValueObject, modelFqn, stack, compilation, unwrapValues);
-
-                if (wire.Kind == WireKind.Unsupported)
-                {
-                    return MemberUnsupported(member.Property, wire, compilation);
-                }
-
-                // Every property of a generated model is nullable — a null is a value the model does not give.
-                result.Members.Add(new WireMember(
-                    member.Property.Name, Identifiers.CamelCase(member.Property.Name), wire, true));
-            }
-
-            // The author's own partial half, when there is one, is part of the same object.
-            return modelType.TypeKind != TypeKind.Error
-                ? AddAuthorsHalf(modelType, result, stack, compilation, unwrapValues)
-                : result;
-        }
-        finally
-        {
-            stack.Remove(entity);
-        }
-    }
-
-    // The settable properties of the author's partial half travel too, named the ordinary way since they can
-    // carry their own pins. Hands back the model, or the first member that cannot travel.
-    private static WireType AddAuthorsHalf(
-        INamedTypeSymbol modelType,
-        WireType result,
-        HashSet<ITypeSymbol> stack,
-        Compilation compilation,
-        bool unwrapValues)
-    {
-        var settable = modelType.GetMembers().OfType<IPropertySymbol>()
-            .Where(property => property is
-            {
-                IsStatic: false,
-                IsIndexer: false,
-                DeclaredAccessibility: Accessibility.Public,
-                GetMethod: not null,
-                SetMethod.DeclaredAccessibility: Accessibility.Public,
-            });
-
-        foreach (var property in settable)
-        {
-            if (result.Members.Any(m => string.Equals(m.ClrName, property.Name, StringComparison.Ordinal)))
-            {
-                continue;
-            }
-
-            var wire = Classify(property.Type, false, stack, compilation, unwrapValues);
-            if (wire.Kind == WireKind.Unsupported)
-            {
-                return MemberUnsupported(property, wire, compilation);
-            }
-
-            result.Members.Add(new WireMember(
-                property.Name,
-                WireName(property),
-                wire,
-                IsNullable(property.Type, compilation),
-                IsRequired(property.Type, compilation)));
-        }
-
-        return result;
-    }
-
-    // A value object's nested model. Every nested model is a direct member class of the entity's model,
-    // however deep it sits, so its name is always the model's FQN plus its own name.
-    private static WireType ClassifyValueObjectModel(
-        ModelValueObject valueObject,
-        string modelFqn,
-        HashSet<ITypeSymbol> stack,
-        Compilation compilation,
-        bool unwrapValues)
-    {
-        var result = new WireType
-        {
-            Kind = WireKind.Object,
-            Fqn = modelFqn + "." + valueObject.ModelName,
-            Name = valueObject.ModelName,
-            IsReference = true,
-        };
-
-        foreach (var member in valueObject.Members)
-        {
-            var wire = ClassifyModelMember(member.Property.Type, member.ValueObject, modelFqn, stack, compilation, unwrapValues);
-
-            if (wire.Kind == WireKind.Unsupported)
-            {
-                return MemberUnsupported(member.Property, wire, compilation);
-            }
-
-            result.Members.Add(new WireMember(
-                member.Property.Name, Identifiers.CamelCase(member.Property.Name), wire, true));
-        }
-
-        return result;
-    }
-
-    // A member of a generated model, as the model declares it: nullable, a one-value value object as its value, any
-    // other value object as its nested model.
-    private static WireType ClassifyModelMember(
-        ITypeSymbol entityType,
-        ModelValueObject? valueObject,
-        string modelFqn,
-        HashSet<ITypeSymbol> stack,
-        Compilation compilation,
-        bool unwrapValues)
-    {
-        if (valueObject is { SingleValue: true } single)
-        {
-            return Classify(AsNullable(single.Members[0].Property.Type, compilation), false, stack, compilation, unwrapValues);
-        }
-
-        return valueObject is { } nested
-            ? ClassifyValueObjectModel(nested, modelFqn, stack, compilation, unwrapValues)
-            : Classify(AsNullable(entityType, compilation), false, stack, compilation, unwrapValues);
-    }
-
-    // T? for a value type (Nullable<T>), an annotated reference otherwise — the type the model property is declared with.
-    private static ITypeSymbol AsNullable(ITypeSymbol type, Compilation compilation)
-    {
-        if (!type.IsValueType)
-        {
-            return type.WithNullableAnnotation(NullableAnnotation.Annotated);
-        }
-
-        return type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-            ? type
-            : compilation.GetSpecialType(SpecialType.System_Nullable_T).Construct(type);
-    }
 
     private static WireType MemberUnsupported(IPropertySymbol property, WireType member, Compilation? compilation) =>
         new()
@@ -707,21 +480,15 @@ internal static class WireShape
         return Identifiers.CamelCase(property.Name);
     }
 
-    /// <summary>
-    ///     Whether a property of <paramref name="type" /> is declared nullable (<c>?</c>) — including an
-    ///     unresolved generated model written <c>ProductModel?</c>, which carries no annotation because it
-    ///     bound as <c>Nullable&lt;T&gt;</c> (see <see cref="GeneratedModelShape.NullableUnresolvedModel" />).
-    /// </summary>
-    public static bool IsNullable(ITypeSymbol type, Compilation? compilation) =>
-        type.NullableAnnotation == NullableAnnotation.Annotated ||
-        (compilation is not null && GeneratedModelShape.NullableUnresolvedModel(type, compilation) is not null);
+    /// <summary>Whether a property of <paramref name="type" /> is declared nullable (<c>?</c>).</summary>
+    public static bool IsNullable(ITypeSymbol type) => type.NullableAnnotation == NullableAnnotation.Annotated;
 
     /// <summary>
     ///     Whether a property of <paramref name="type" /> must be given: a reference declared without <c>?</c> in a
     ///     nullable context (<see cref="WireMember.Required" />).
     /// </summary>
-    public static bool IsRequired(ITypeSymbol type, Compilation? compilation) =>
-        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated && !IsNullable(type, compilation);
+    public static bool IsRequired(ITypeSymbol type) =>
+        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated;
 
     // The file type a MESSAGE declares is Rask.Core's IRaskFile - the same one a file input hands a
     // component, on every host. Matched by name because a generator reads symbols: recognising it here
@@ -748,7 +515,7 @@ internal static class WireShape
         Reason = reason,
     };
 
-    // Through GeneratedModelShape so a generated model inside the type — List<ProductModel> — is named in
+    // Through GeneratedModelShape so a generated read face inside the type — List<ProductRead> — is named in
     // full. Its bare name would not bind from the generated codec's namespace.
     private static string Fqn(ITypeSymbol type, Compilation? compilation) =>
         GeneratedModelShape.DisplayName(type, FqnFormat, compilation);

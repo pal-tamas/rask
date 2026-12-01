@@ -5,18 +5,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 // Rask.Data's key convention leaves an integer key to the store's identity and marks every other key never
-// generated, so the entity's own factory is what assigns it. Saved the way every write is — through a context.
-public sealed class Coupon : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+// generated, so the generated Create (or New) is what assigns it. Saved the way every write is — through a context.
+public sealed class Coupon : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Coupon() { }
 
     public string Code { get; private set; } = "";
-
-    public static Coupon Issue(string code) => new() { Code = code };
 }
 
 // An integer key the application assigns — a table numbered by something other than the store's identity.
-public sealed class Chit : Aggregate<int>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Chit : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Chit() { }
 
@@ -31,20 +29,18 @@ public readonly record struct ParcelId(Guid Value);
 
 public readonly record struct LockerCode(string Value);
 
-public sealed class Locker : Aggregate<LockerCode>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Locker : Aggregate<LockerCode>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Locker() { }
 
     public string Site { get; private set; } = "";
-
-    public static Locker At(LockerCode code, string site) => new() { Id = code, Site = site };
 
     public void MoveTo(string site) => Site = site;
 }
 
 // Value objects the way RASK084 wants them — no public setters — so EF Core has to materialise them through
 // private members; only a round trip shows it can.
-public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Parcel() { }
 
@@ -53,14 +49,6 @@ public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IH
     public DeliveryAddress Destination { get; private set; }
 
     public ParcelWeight Weight { get; private set; }
-
-    public static Parcel Send(string label, DeliveryAddress destination, ParcelWeight weight) => new()
-    {
-        Id = new ParcelId(Guid.CreateVersion7()),
-        Label = label,
-        Destination = destination,
-        Weight = weight,
-    };
 }
 
 // A private parameterless constructor and private setters.
@@ -105,8 +93,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = Coupon.Issue("SPRING");
-        var second = Coupon.Issue("SUMMER");
+        var first = Coupon.New(code: "SPRING");
+        var second = Coupon.New(code: "SUMMER");
         database.Context.AddRange(first, second);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -120,7 +108,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        database.Context.Add(Locker.At(new LockerCode("A-12"), "Szeged"));
+        database.Context.Add(Locker.New(new LockerCode("A-12"), site: "Szeged"));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Szeged", (await database.Load<Locker>(new LockerCode("A-12"), TestContext.Current.CancellationToken))!.Site);
@@ -144,7 +132,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var parcel = Parcel.Send("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
+        var parcel = Parcel.New("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
         database.Context.Add(parcel);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -157,25 +145,17 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     }
 
     // ---- the generated writes ------------------------------------------------------------------------
-    // The model carries no key, so the key comes from the caller — Create(id, model), for every entity — or,
-    // where Create(model) exists, from something that can produce one: the store's identity for an integer,
-    // the generated create itself for a Guid or a strongly-typed id over one. A key nothing can produce — a
-    // strongly-typed id over a string — gets only the id overload.
-
-    private static ParcelModel NewParcel(string label) => new()
-    {
-        Label = label,
-        Destination = new ParcelModel.DeliveryAddressModel { Street = "1 Main St", City = "Szeged" },
-        Weight = new ParcelModel.ParcelWeightModel { Amount = 2.5m, Unit = "kg" },
-    };
+    // The key comes from what can produce one: the store's identity for an integer, the generated create itself for
+    // a Guid or a strongly-typed id over one — and, for a key only the caller has (an integer Configure says is never
+    // generated, a strongly-typed id over a string), from the caller, as the create's first parameter.
 
     [Fact]
     public async Task The_generated_create_leaves_an_integer_key_to_the_store()
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Coupon.Create(new CouponModel { Code = "SPRING" }, cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Coupon.Create(new CouponModel { Code = "SUMMER" }, cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Coupon.Create(code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
+        var second = await Coupon.Create(code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(first.Id > 0);
         Assert.NotEqual(first.Id, second.Id);
@@ -183,21 +163,12 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void A_key_the_store_generates_gets_no_create_that_takes_one()
-    {
-        // An explicit value in an identity column is refused on SQL Server and leaves PostgreSQL's sequence behind.
-        Assert.DoesNotContain(
-            typeof(CouponModelExtensions).GetMethods(),
-            m => m.Name == "Create" && m.GetParameters()[0].ParameterType == typeof(int));
-    }
-
-    [Fact]
     public async Task An_integer_key_the_application_assigns_is_inserted_under_the_id_the_caller_gives()
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Chit.Create(1000, new ChitModel { Code = "SPRING" }, cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Chit.Create(1001, new ChitModel { Code = "SUMMER" }, cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Chit.Create(1000, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
+        var second = await Chit.Create(1001, code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal((1000, 1001), (first.Id, second.Id));
         Assert.Equal("SPRING", (await database.Load<Chit>(1000, TestContext.Current.CancellationToken))!.Code);
@@ -208,23 +179,13 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void An_integer_key_the_application_assigns_gets_no_create_without_one()
-    {
-        // It would insert the row under 0: the first lands and the second collides.
-        var creates = typeof(ChitModelExtensions).GetMethods().Where(m => m.Name == "Create").ToList();
-
-        Assert.Single(creates);
-        Assert.All(creates, create => Assert.Equal(typeof(int), create.GetParameters()[0].ParameterType));
-    }
-
-    [Fact]
     public async Task A_second_row_under_a_key_that_is_taken_is_refused_by_the_store_and_the_first_stays()
     {
         await using var database = await StartDatabaseAsync();
-        await Chit.Create(1000, new ChitModel { Code = "SPRING" }, cancellationToken: TestContext.Current.CancellationToken);
+        await Chit.Create(1000, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
 
         var refused = await Assert.ThrowsAsync<DbUpdateException>(
-            () => Chit.Create(1000, new ChitModel { Code = "SUMMER" }, cancellationToken: TestContext.Current.CancellationToken));
+            () => Chit.Create(1000, code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("UNIQUE constraint failed: chits", refused.InnerException!.Message, StringComparison.Ordinal);
         Assert.Equal("SPRING", (await database.Load<Chit>(1000, TestContext.Current.CancellationToken))!.Code);
@@ -236,7 +197,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Chit.Create(0, new ChitModel { Code = "SPRING" }, cancellationToken: TestContext.Current.CancellationToken));
+            () => Chit.Create(0, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("'Chit' was added with its Id still at the default", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Create(id, …)", refused.Message, StringComparison.Ordinal);
@@ -248,15 +209,10 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var created = await Locker.Create(new LockerCode("A-12"), new LockerModel { Site = "Szeged" }, cancellationToken: TestContext.Current.CancellationToken);
+        var created = await Locker.Create(new LockerCode("A-12"), site: "Szeged", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(new LockerCode("A-12"), created.Id);
         Assert.Equal("Szeged", (await database.Load<Locker>(new LockerCode("A-12"), TestContext.Current.CancellationToken))!.Site);
-        Assert.DoesNotContain(
-            typeof(LockerModelExtensions).GetMethods(),
-            m => m.Name == "Create" &&
-                 (m.GetParameters()[0].ParameterType == typeof(LockerModel) ||
-                  m.GetParameters()[0].ParameterType == typeof(Action<Locker>)));
     }
 
     [Fact]
@@ -264,8 +220,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Parcel.Create(NewParcel("first"), cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Parcel.Create(NewParcel("second"), cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Parcel.Create("first", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
+        var second = await Parcel.Create("second", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEqual(Guid.Empty, first.Id.Value);
         Assert.Equal(7, first.Id.Value.Version);
@@ -277,25 +233,19 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     public async Task Value_objects_without_public_setters_round_trip_through_the_generated_create_and_update()
     {
         await using var database = await StartDatabaseAsync();
-
-        var created = await Parcel.Create(NewParcel("fragile"), cancellationToken: TestContext.Current.CancellationToken);
-
+        var created = await Parcel.Create("fragile", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
         var stored = (await database.Load<Parcel>(created.Id, TestContext.Current.CancellationToken))!;
-        Assert.Equal("1 Main St", stored.Destination.Street);
-        Assert.Equal("Szeged", stored.Destination.City);
-        Assert.Equal(2.5m, stored.Weight.Amount);
-        Assert.Equal("kg", stored.Weight.Unit);
 
-        var edit = NewParcel("fragile");
-        edit.Destination!.City = "Debrecen";
-        edit.Weight!.Amount = 3m;
-        edit.Weight.Unit = "lb";
-        await Parcel.Update(created.Id, edit, cancellationToken: TestContext.Current.CancellationToken);
+        await Parcel.Update(
+            created.Id, created.Version, "fragile", DeliveryAddress.Of("1 Main St", "Debrecen"), ParcelWeight.Of(3m, "lb"),
+            cancellationToken: TestContext.Current.CancellationToken);
 
+        Assert.Equal(("1 Main St", "Szeged", 2.5m, "kg"), (stored.Destination.Street, stored.Destination.City, stored.Weight.Amount, stored.Weight.Unit));
         var updated = (await database.Load<Parcel>(created.Id, TestContext.Current.CancellationToken))!;
-        Assert.Equal("1 Main St", updated.Destination.Street);
-        Assert.Equal("Debrecen", updated.Destination.City);
-        Assert.Equal(3m, updated.Weight.Amount);
-        Assert.Equal("lb", updated.Weight.Unit);
+        Assert.Equal(("1 Main St", "Debrecen", 3m, "lb"), (updated.Destination.Street, updated.Destination.City, updated.Weight.Amount, updated.Weight.Unit));
     }
+
+    private static DeliveryAddress Szeged() => DeliveryAddress.Of("1 Main St", "Szeged");
+
+    private static ParcelWeight Kilos() => ParcelWeight.Of(2.5m, "kg");
 }

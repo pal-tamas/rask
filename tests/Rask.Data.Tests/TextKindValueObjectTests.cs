@@ -107,12 +107,11 @@ public sealed class TextKindValueObjectTests : IDisposable
     [Fact]
     public void Each_kind_tells_its_field_what_the_matching_attribute_would()
     {
-        var shapeOf = ShapeOfAddresseeModel();
+        var email = ContactEmail.__Field;
 
-        var email = shapeOf("Email")!;
-        var phone = shapeOf("Phone")!;
-        var site = shapeOf("Site")!;
-        var remark = shapeOf("Remark")!;
+        var phone = ContactPhone.__Field;
+        var site = ContactSite.__Field;
+        var remark = ContactRemark.__Field;
 
         Assert.Equal((FieldKind.Text, 200, (InputType?)InputType.Email, "email"), (email.Kind, email.MaxLength, email.Input, email.AutoComplete));
         Assert.Equal((32, (InputType?)InputType.Tel, "tel", (InputMode?)InputMode.Tel), (phone.MaxLength, phone.Input, phone.AutoComplete, phone.InputMode));
@@ -145,23 +144,14 @@ public sealed class TextKindValueObjectTests : IDisposable
     }
 
     [Fact]
-    public void A_form_bound_to_the_generated_model_asks_the_kinds_format_under_its_field()
+    public void A_hand_written_form_is_told_the_kinds_format_by_its_Check()
     {
-        var holder = typeof(AddresseeModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__AddresseeModelRules", StringComparison.Ordinal));
-        var ruleOf = holder.GetMethod("Root_RuleOf", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, Delegate?>>();
+        Validate<string> email = ContactEmail.Check;
 
-        var email = (Validate<string?>)ruleOf("Email")!;
+        var wrong = email("ada.example.com");
 
-        Assert.Equal(["Enter a valid email address."], email("ada.example.com"));
+        Assert.Equal(["Enter a valid email address."], wrong);
         Assert.Empty(email("ada@example.com"));
-    }
-
-    private static Func<string, FieldShape?> ShapeOfAddresseeModel()
-    {
-        var holder = typeof(AddresseeModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__AddresseeModelRules", StringComparison.Ordinal));
-        return holder.GetMethod("Root_ShapeOf", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, FieldShape?>>();
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

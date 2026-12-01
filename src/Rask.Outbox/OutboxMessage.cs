@@ -17,7 +17,8 @@ namespace Rask.Outbox;
 /// <c>ExecuteUpdate</c>, which never maintains one.
 /// </para>
 /// <para>
-/// Nothing creates one of these from a form, so no form model is generated: it says no <c>IHasForm</c>.
+/// Nothing writes one of these from a form: it is made by <see cref="For(string, string, string, Timestamp)"/>, so no Create
+/// is generated, and it says no <c>IUpdatable</c>, so no Update is either.
 /// </para>
 /// </remarks>
 public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastructure

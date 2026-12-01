@@ -38,7 +38,7 @@ public sealed record ContactCode
 public readonly record struct ContactRank(int Value);
 
 /// <summary>An adopted table whose name is a value object — and is what the unique rule is over.</summary>
-public sealed class Contact : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
 {
     public const string NameTaken = "Ilyen néven már van névjegy.";
     public const string CodeTaken = "This code is already in use.";
@@ -234,149 +234,20 @@ public sealed class ValueObjectColumnTests : IDisposable
     }
 
     [Fact]
-    public async Task The_edit_form_carries_the_value_and_a_rename_writes_it_back()
+    public async Task The_generated_update_writes_the_value_and_so_does_a_rename()
     {
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Acme, Contact.Named("Ada"));
 
         using (Tenant.Use(Acme))
         {
-            var model = (await Contact.Model(id, cancellationToken: TestContext.Current.CancellationToken))!;
-            model.Name = "Adele";
-            await Contact.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
+            await Contact.Update(id, name: ContactName.Create("Adele"), rank: new ContactRank(0), cancellationToken: TestContext.Current.CancellationToken);
+            var updated = await Contact.Select(c => c.Name);
             await Contact.Update(id, c => c.Rename("Adeline"), cancellationToken: TestContext.Current.CancellationToken);
 
+            Assert.Equal([ContactName.Create("Adele")], updated);
             Assert.Equal([ContactName.Create("Adeline")], await Contact.Select(c => c.Name));
         }
-    }
-
-    [Fact]
-    public async Task A_model_filled_from_a_row_remembers_which_row_and_a_new_model_remembers_none()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await SaveAsync(Acme, Contact.Named("Ada"));
-
-        ContactModel filled;
-        using (Tenant.Use(Acme))
-        {
-            filled = (await Contact.Model(id, cancellationToken: TestContext.Current.CancellationToken))!;
-        }
-
-        Assert.Equal(id, filled.__Key);
-        Assert.Null(new ContactModel().__Key);
-    }
-
-    [Fact]
-    public void The_row_a_model_was_filled_from_is_not_a_field_a_form_could_bind_or_a_client_could_post()
-    {
-        var key = typeof(ContactModel).GetProperty("__Key", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-
-        var publicNames = typeof(ContactModel).GetProperties().Select(p => p.Name);
-
-        Assert.NotNull(key);
-        Assert.DoesNotContain("__Key", publicNames);
-    }
-
-    [Theory]
-    [InlineData("Name", typeof(Rask.Core.Forms.Validate<string>))]
-    [InlineData("Rank", typeof(Rask.Core.Forms.Validate<int?>))]
-    public void A_value_objects_rule_is_one_kept_delegate_of_the_fields_own_type_handed_back_every_time(string property, Type shape)
-    {
-        var ruleOf = RuleOfContactModel();
-
-        var first = ruleOf(property);
-        var second = ruleOf(property);
-
-        Assert.IsType(shape, first);
-        Assert.Same(first, second);
-    }
-
-    [Fact]
-    public void A_property_whose_type_states_no_rule_has_none()
-    {
-        var ruleOf = RuleOfContactModel();
-
-        var code = ruleOf("Code");
-        var unknown = ruleOf("Nothing");
-
-        Assert.Null(code);
-        Assert.Null(unknown);
-    }
-
-    [Fact]
-    public void A_name_that_cannot_be_null_is_asked_its_own_rule_and_is_required_in_the_bases_words()
-    {
-        var rule = (Rask.Core.Forms.Validate<string>)RuleOfContactModel()("Name")!;
-
-        var tooShort = rule("a").ToList();
-        var fine = rule("Ada").ToList();
-        var nothing = rule(null!).ToList();
-
-        Assert.Equal([ContactName.TooShort], tooShort);
-        Assert.Empty(fine);
-        Assert.Equal([GeneratedModelRules.RequiredMessage], nothing);
-    }
-
-    [Fact]
-    public void A_number_that_cannot_be_null_and_holds_nothing_says_the_one_sentence_since_there_is_no_empty_number_to_ask_about()
-    {
-        var rule = (Rask.Core.Forms.Validate<int?>)RuleOfContactModel()("Rank")!;
-
-        var nothing = rule(null).ToList();
-        var negative = rule(-1).ToList();
-
-        Assert.Equal([GeneratedModelRules.RequiredMessage], nothing);
-        Assert.Empty(negative);
-    }
-
-    [Fact]
-    public async Task Create_and_update_ask_the_same_rules_with_no_form_and_refuse_before_any_query()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await SaveAsync(Acme, Contact.Named("Ada", rank: 1));
-        var commands = new CommandCount(_sqlite.ConnectionString);
-        using var listening = commands.Listen();
-        var model = new ContactModel { Name = "", Rank = null };
-
-        RaskValidationException create;
-        RaskValidationException update;
-        using (Tenant.Use(Acme))
-        {
-            create = await Assert.ThrowsAsync<RaskValidationException>(
-                () => Contact.Create(model, cancellationToken: TestContext.Current.CancellationToken));
-            update = await Assert.ThrowsAsync<RaskValidationException>(
-                () => Contact.Update(id, new ContactModel { Name = "x", Rank = -5 }, cancellationToken: TestContext.Current.CancellationToken));
-        }
-
-        Assert.Equal(
-            [("Name", GeneratedModelRules.RequiredMessage), ("Rank", GeneratedModelRules.RequiredMessage)],
-            create.Failures.Select(f => (f.Fields.Single(), f.Message)));
-        Assert.Equal([("Name", ContactName.TooShort)], update.Failures.Select(f => (f.Fields.Single(), f.Message)));
-        Assert.Equal(0, commands.Count);
-    }
-
-    [Fact]
-    public async Task A_model_the_rules_accept_is_written_as_before()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        Contact? stored;
-        using (Tenant.Use(Acme))
-        {
-            var created = await Contact.Create(new ContactModel { Name = "Ada", Rank = 2 }, cancellationToken: TestContext.Current.CancellationToken);
-            stored = await database.Load<Contact>(created.Id, TestContext.Current.CancellationToken);
-        }
-
-        Assert.Equal(ContactName.Create("Ada"), stored!.Name);
-        Assert.Equal(new ContactRank(2), stored.Rank);
-    }
-
-    // The generated switch itself, reached the only way a file-local class can be: by its name.
-    private static Func<string, Delegate?> RuleOfContactModel()
-    {
-        var rules = typeof(ContactModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__ContactModelRules", StringComparison.Ordinal));
-        var method = rules.GetMethod("Root_RuleOf", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        return method.CreateDelegate<Func<string, Delegate?>>();
     }
 
     private static List<string> ColumnsOf(DbContext context) =>
@@ -384,41 +255,6 @@ public sealed class ValueObjectColumnTests : IDisposable
             .Single(t => t.Name == "Contacts").Columns
             .OrderBy(c => c.Name, StringComparer.Ordinal)
             .Select(c => $"{c.Name} {c.StoreType} {(c.IsNullable ? "NULL" : "NOT NULL")}")];
-
-    /// <summary>Counts every command EF Core sends while it listens.</summary>
-    // EF Core's listener is the process's: it hears every test running beside this one, so it counts only the commands
-    // sent to this test's own database.
-    private sealed class CommandCount(string connectionString)
-        : IObserver<System.Diagnostics.DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
-    {
-        private int _count;
-
-        public int Count => Volatile.Read(ref _count);
-
-        public IDisposable Listen() => System.Diagnostics.DiagnosticListener.AllListeners.Subscribe(this);
-
-        public void OnNext(System.Diagnostics.DiagnosticListener value)
-        {
-            if (value.Name == DbLoggerCategory.Name)
-            {
-                value.Subscribe(this);
-            }
-        }
-
-        public void OnNext(KeyValuePair<string, object?> value)
-        {
-            if (value.Key == RelationalEventId.CommandExecuting.Name
-                && value.Value is CommandEventData { Command.Connection.ConnectionString: var sent }
-                && sent == connectionString)
-            {
-                Interlocked.Increment(ref _count);
-            }
-        }
-
-        public void OnCompleted() { }
-
-        public void OnError(Exception error) { }
-    }
 
     private static async Task<int> SaveAsync(int tenant, Contact contact)
     {

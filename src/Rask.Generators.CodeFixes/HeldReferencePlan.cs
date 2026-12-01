@@ -67,8 +67,7 @@ internal sealed class HeldReferencePlan
         var plan = new HeldReferencePlan(document.Project.Solution);
         plan.Edit(document.Id, node, Declaration(node, move));
         return await plan.PlanNavigationAsync(document, move, cancellationToken).ConfigureAwait(false) &&
-               await plan.PlanUsesAsync(property, move, cancellationToken).ConfigureAwait(false) &&
-               await plan.PlanFormModelAsync(document, move, cancellationToken).ConfigureAwait(false)
+               await plan.PlanUsesAsync(property, move, cancellationToken).ConfigureAwait(false)
             ? plan
             : null;
     }
@@ -135,25 +134,6 @@ internal sealed class HeldReferencePlan
     {
         var uses = await UsesAsync(property, cancellationToken).ConfigureAwait(false);
         return uses.TrueForAll(use => Plan(use, move));
-    }
-
-    // The generated form model carries the reference under its own name now: what the app wrote against `model.VehicleId`.
-    private async Task<bool> PlanFormModelAsync(Document document, Move move, CancellationToken cancellationToken)
-    {
-        var compilation = await document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
-        var entity = move.Property.ContainingType;
-        var name = (entity.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() + "." : "") + entity.MetadataName + "Model";
-        if (compilation?.GetTypeByMetadataName(name)?.GetMembers(move.Property.Name).OfType<IPropertySymbol>().FirstOrDefault() is not { } field)
-        {
-            return true;
-        }
-
-        foreach (var use in await UsesAsync(field, cancellationToken).ConfigureAwait(false))
-        {
-            Edit(use.Document, use.Node, Renamed(use.Node, move.Navigation));
-        }
-
-        return true;
     }
 
     private bool Plan(Use use, Move move)

@@ -36,8 +36,8 @@ public sealed partial class FieldKindsExample : Component
 
     public sealed partial record Remark(string Value) : Multiline(Value, MaxLength: 500, Required: false);
 
-    // The form's model. An aggregate's generated model (Rask.Data) is one of these with each field's value object
-    // registered for it; this site has no data layer, so FieldKindsExample.Model.cs registers the same.
+    // The form's model. The input a Form.For over an aggregate's operation fills (Rask.Data) is one of these with each
+    // field's value object registered for it; this site has no data layer, so FieldKindsExample.Model.cs registers the same.
     public sealed class Signup
     {
         public string? Email { get; set; }

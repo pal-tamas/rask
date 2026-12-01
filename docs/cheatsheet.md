@@ -47,13 +47,13 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 
 | File | What it is |
 |---|---|
-| `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable`, `private set` properties, validation attributes, no constructor |
-| `NewProductPage.cs` | `[Route("/products/new")]` — a form over the generated `ProductModel`, saved through a `QueryClient.Command()` that runs `Product.Create(model)` |
-| `EditProductPage.cs` | `[Route("/products/{id:guid}/edit")]` — loads `Product.Model(id)` through `QueryClient.Query`, saves with `Product.Update(id, model)` |
+| `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
+| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
+| `EditProductPage.cs` | `[Route("/products/{id:guid}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
-Nothing else is written: the build generates `ProductModel`, the queries off the type (`Product.Where(…)`,
+Nothing else is written: the build generates `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
 rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a write refreshes every query keyed
 `QueryKey.For<Product>(…)` by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
@@ -124,13 +124,13 @@ Routes.EditProductPage(Id: id).Go();                   // EditProductPage; a ver
 Authorize[ NewProductButton ]                        // shown only to signed-in users
 Authorize.Role("admin")[ DeleteProductButton.Id(id) ]
 
-// Declare an aggregate: private setters, no constructor, a static factory; value objects need no marker (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { public string Name { get; private set; } = ""; }
+// Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); value objects need no marker (Rask.Data):
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }
 
 // What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes { }   // keep the row as DeletedAt
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IHasForm, no IDeletable: methods only, never deleted
+public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
 

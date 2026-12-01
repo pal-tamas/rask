@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests.ChildTenants;
 
 /// <summary>A numbered tenant's supply: the root carries the tenant.</summary>
-public sealed class Supply : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<NumberShop>
+public sealed class Supply : Aggregate<int>, IDeletable, IBelongsTo<NumberShop>
 {
     private readonly List<SupplyLine> _lines = [];
 
@@ -42,7 +42,7 @@ public sealed class SupplyLine : Entity<int>
 }
 
 /// <summary>A Guid tenant's hopper: the root carries the tenant.</summary>
-public sealed class Hopper : Aggregate<Guid>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Hopper : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
 {
     private readonly List<HopperBin> _bins = [];
 

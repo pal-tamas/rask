@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's silo, and the gauges fitted to it.</summary>
-public sealed class Silo : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Silo : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
 {
     private readonly List<Gauge> _gauges = [];
 
@@ -35,7 +35,7 @@ public sealed class Gauge : Entity<string>
 }
 
 /// <summary>Grain moved between two silos, read off one gauge — another aggregate, holding nothing but ids.</summary>
-public sealed class Transfer : Aggregate<string>, IHasForm, ISoftDeletes
+public sealed class Transfer : Aggregate<string>, IUpdatable, ISoftDeletes
 {
     private Transfer() { }
 
@@ -54,7 +54,7 @@ public sealed class Transfer : Aggregate<string>, IHasForm, ISoftDeletes
 }
 
 /// <summary>A grade every tenant shares.</summary>
-public sealed class Grade : Aggregate<string>, IHasForm, IDeletable
+public sealed class Grade : Aggregate<string>, IUpdatable, IDeletable
 {
     private Grade() { }
 
@@ -62,7 +62,7 @@ public sealed class Grade : Aggregate<string>, IHasForm, IDeletable
 }
 
 /// <summary>A tenant's reading of a shared grade.</summary>
-public sealed class Reading : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Reading : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
 {
     private Reading() { }
 

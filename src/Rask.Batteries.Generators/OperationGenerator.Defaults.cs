@@ -460,8 +460,8 @@ public sealed partial class OperationGenerator
             };
             return new DefaultInput(
                 value,
-                "if (" + parameter + " is not null) { foreach (var __id in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }",
-                "if (" + parameter + " is not null) { " + Fresh + "." + child.Name + ".Sync(" + parameter + ", static __c => __c." + part.Name + ", " + link + "); }");
+                "if (" + parameter + " is not null) { foreach (var __id in global::System.Linq.Enumerable.Distinct(" + parameter + ")) { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }",
+                "if (" + parameter + " is not null) { " + Fresh + "." + child.Name + ".Sync(global::System.Linq.Enumerable.Distinct(" + parameter + "), static __c => __c." + part.Name + ", " + link + "); }");
         }
 
         // `public sealed record SupplyPartRow(string Name, decimal Quantity, string? Note = null, SupplyPartId? Id = null)`:

@@ -122,6 +122,22 @@ them until tagged releases begin.
   collection, a grandchild or a caller-keyed child gets none (RASK136 says so for an `IUpdatable` one). The form
   generator now reads an entry's parameters through one abstraction fed by symbols or synthesized properties, and two
   file fields on one form no longer clash.
+- **BREAKING: forms are made from entries; the generated form model is retired.** `IHasForm`, `IHasCreateForm` and
+  `IHasUpdateForm` make nothing any more — no `XModel`, no `X.Create(model)` / `X.Create(id, model)` /
+  `X.Update(id, model)`, no `X.Model(id)`, no `x.ToModel()` — and saying one is
+  [RASK207](docs/diagnostics.md#rask207), an error whose quick-fix takes it off (`IHasForm`/`IHasUpdateForm` → `IUpdatable`,
+  Fix all). There is ONE way to a form: `Form.For(X.Create)` / `Form.For(X.Update, id)`, its fields the entry's
+  parameters (an internal type), its layout the page's markup, the edit form filled from the aggregate by name; different
+  forms are different `Create` overloads or steps. **Migration:** take the trait off (the quick-fix) and the aggregate
+  gets a generated `Create`/`Update`; `Form.Model(_x).OnSubmit(x => X.Create(x))` → `Form.For(X.Create)`;
+  `_x = await X.Model(id); Form.Model(_x)…X.Update(id, x)` → `Form.For(X.Update, id)`; `X.Create(model, x => x.AssignTo(u))`
+  → a parameter of a written `Create(…, UserId owner)` or a step before `Save()`; a hand-written `partial XModel` half →
+  parameters of a written `Create`/`Update`; code that wrote through a model → `X.Create(…)` / `X.Update(id, version, …)` /
+  `X.New(…)` + `Save()` ([moving off IHasForm](docs/domain.md#moving-off-ihasform)). `Form.Model(…)` over a model you
+  write yourself is unchanged. The generator's model emission (~7,700 lines) and the runtime it called
+  (`GeneratedModelRules`, `GeneratedStoreRules`, `GeneratedEmptyTexts`, `GeneratedModelWrites.ModelSource`) are gone;
+  RASK082, RASK083, RASK086 and RASK088 guarded only the model and are retired. A generated `Create`/`Update` takes a
+  link list's repeated id as one link.
 - **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
   `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,
   every delete asks `DeletionRules()` (`X.Delete(id, version)`, `x.Delete(); await x.Save();`, an editor's Delete before it

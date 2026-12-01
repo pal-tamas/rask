@@ -71,7 +71,7 @@ command declares, so it keeps the verb — and `Command<T>`, the renderable form
 
 ```csharp
 await Cache.Forget("products");
-await Product.Create(model);
+await Product.Create(name, price);
 ```
 
 `await` already says the call is asynchronous; `ForgetAsync` says it twice. A Rask method drops the suffix.

@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 /// A table that already exists, whose tenant is a <see cref="Guid" /> kept as TEXT: a string key and a text
 /// <c>TenantId</c> column, as a database another tool made often has it.
 /// </summary>
-public sealed class Branch : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Branch : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
 {
     private Branch() { }
 
@@ -29,7 +29,7 @@ public sealed class Branch : Aggregate<string>, IHasForm, IDeletable, IBelongsTo
 }
 
 /// <summary>A market stand of a tenant's, its code unique among every tenant's stands and the ones of none.</summary>
-public sealed class Stand : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Stand : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
 {
     public const string CodeTaken = "A stand with this code already exists.";
 
@@ -263,28 +263,25 @@ public sealed class TextTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task The_edit_model_of_another_tenant_s_row_is_null_as_its_find_is()
+    public async Task Another_tenant_s_row_is_not_found_by_its_key()
     {
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "b-1", "Budapest");
 
-        BranchModel? own;
-        BranchModel? other;
-        Branch? found;
+        Branch? own;
+        Branch? other;
         using (Tenant.Use(Acme))
         {
-            own = await Branch.Model("b-1", cancellationToken: TestContext.Current.CancellationToken);
+            own = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
         }
 
         using (Tenant.Use(Globex))
         {
-            other = await Branch.Model("b-1", cancellationToken: TestContext.Current.CancellationToken);
-            found = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
+            other = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
         }
 
         Assert.Equal("Budapest", own?.Name);
         Assert.Null(other);
-        Assert.Null(found);
     }
 
     private static async Task SaveAsync(Guid tenant, string key, string name)
