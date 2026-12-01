@@ -34,7 +34,9 @@
       - RASK133 a warning (rask-strict.globalconfig): an aggregate added, updated or removed on a DbContext and
         saved there, around its generated entries
       - RASK177 a warning (rask-strict.globalconfig): code written for one database — a provider's API, EF.Functions,
-        raw SQL, SQL in the model — outside migrations and the call that selects the provider
+        SQL in the model — outside migrations and the call that selects the provider
+      - RASK209 and RASK213 errors (rask-strict.globalconfig): raw SQL in app code, and migrationBuilder.Sql(…) in a
+        migration newer than <RaskLegacyMigrationsThrough>
       - in a test project, RASK116: a test named as a sentence, and CA1707 off, which forbids the underscores a
         sentence is joined with, and xUnit1051 off, since Rask.Testing supplies the test's token ambiently
         (rask-strict-tests.globalconfig)

@@ -204,6 +204,9 @@ jobs:
                   else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
 
+          # Analyzer shard 1 runs the gate script tests itself: beside it, the `gate scripts` job would run them twice.
+          gates="$(jq -c 'if any(.[]; .part == "analyzers-1") then map(select(.part != "checks")) else . end' <<<"$gates")"
+
           # A scoped run starts no unit or analyzer shard the change reaches none of the projects of: each asks
           # scripts/run-unit-local.sh itself (RASK_UNIT_PLAN, seconds of git and python), the same decision the
           # shard would make on its runner after a checkout and a minute of SDK setup, only to end at once.

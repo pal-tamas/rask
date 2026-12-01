@@ -151,7 +151,7 @@ internal static class GeneratorHarness
     }
 
     /// <summary>The smallest provider that answers <c>GlobalOptions</c> and nothing else.</summary>
-    private sealed class FixedAnalyzerConfigOptionsProvider(IReadOnlyDictionary<string, string> options)
+    internal sealed class FixedAnalyzerConfigOptionsProvider(IReadOnlyDictionary<string, string> options)
         : AnalyzerConfigOptionsProvider
     {
         public override AnalyzerConfigOptions GlobalOptions { get; } = new FixedAnalyzerConfigOptions(options);
