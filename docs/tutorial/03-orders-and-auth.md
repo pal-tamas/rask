@@ -39,7 +39,7 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public CustomerEmail Customer { get; private set; }
 
@@ -53,14 +53,14 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Place(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
         var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
     }
 
-    public void Change(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
         Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
@@ -207,8 +207,8 @@ public sealed partial class OrdersPage(RouteState route) : Component
             : null
         ].Delete(Order.Delete);
 
-    private static OperationForm<OrderPlaceInput> NewOrder(List<Ui.Choice<ProductId>> products) =>
-        Form.For(Order.Place)[f => [
+    private static OperationForm<OrderCreateInput> NewOrder(List<Ui.Choice<ProductId>> products) =>
+        Form.For(Order.Create)[f => [
             Ui.Field.Bind(() => f.Customer).Label("Customer's email"),
             Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
             Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
@@ -223,7 +223,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
     // Two operations, a form each: what the order holds, and shipping it.
     private static Component EditOrder(OrderId id, List<Ui.Choice<ProductId>> products) =>
     [
-        Form.For(Order.Change, id)[f => [
+        Form.For(Order.Update, id)[f => [
             Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
             Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
             Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
@@ -240,7 +240,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
     ];
 
     // The lines of an order, a row each: the same table for the new order's form and the edit's, whose rows are
-    // their own types (OrderPlaceInput.LinesRow, OrderChangeInput.LinesRow), so each form says how a row's two
+    // their own types (OrderCreateInput.LinesRow, OrderUpdateInput.LinesRow), so each form says how a row's two
     // controls bind.
     private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
         where TRow : new() =>
@@ -263,11 +263,11 @@ public sealed partial class OrdersPage(RouteState route) : Component
   field is left.
 - **Rows.** `f.Lines` is an editable list, a row per line the order holds. `rows.Add(new())` adds one and
   `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The two forms' rows are
-  types of their own (`OrderPlaceInput.LinesRow`, `OrderChangeInput.LinesRow`), so the shared `Lines` table is handed
+  types of their own (`OrderCreateInput.LinesRow`, `OrderUpdateInput.LinesRow`), so the shared `Lines` table is handed
   how each row's controls bind.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
-- **Two operations, two forms.** The edit holds `Form.For(Order.Change, id)` and `Form.For(Order.Ship, id)`. Either
+- **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
   one saves, says so and closes the dialog.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
@@ -499,7 +499,7 @@ public sealed class OrderTests
         await using var database = await TestDatabase.Start();
 
         var refusal = await Test.Refuses(
-            () => Order.Place(
+            () => Order.Create(
                 CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
 
         refusal.Only("Lines");
@@ -519,11 +519,11 @@ public sealed class OrderTests
 
     [Fact]
     public Task A_line_of_no_items_is_refused_on_the_form() =>
-        Test.FormShows<OrderPlaceInput>(m => m.Lines[0].Quantity, 0, "Enter 1 or more.");
+        Test.FormShows<OrderCreateInput>(m => m.Lines[0].Quantity, 0, "Enter 1 or more.");
 
     [Fact]
     public Task A_short_post_code_is_refused_on_the_form() =>
-        Test.FormShows<OrderPlaceInput>(m => m.ShipTo.PostCode, "1", "A post code is 3 to 10 characters.");
+        Test.FormShows<OrderCreateInput>(m => m.ShipTo.PostCode, "1", "A post code is 3 to 10 characters.");
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
@@ -534,7 +534,7 @@ public sealed class OrderTests
             anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
         }
 
-        return await Order.Place(
+        return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
     }
@@ -542,7 +542,7 @@ public sealed class OrderTests
 ```
 
 `Placed()` makes what an order needs the way the app does — the product first, through `Product.Create` as an admin,
-then the order through `Order.Place` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
+then the order through `Order.Create` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
 does not have yet ([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)).
 
 ## Verify

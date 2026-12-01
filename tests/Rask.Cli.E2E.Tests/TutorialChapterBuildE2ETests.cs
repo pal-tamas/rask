@@ -150,7 +150,7 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 6");
 
-            // --- Chapter 7: OrderPlaced, raised by Order.Place; Product's handler on it; the durable receipt handler ---
+            // --- Chapter 7: OrderPlaced, raised by Order.Create; Product's handler on it; the durable receipt handler ---
             Write(fs, orders, "OrderEvents.cs", Pick(ch7, "record OrderPlaced", "7"));
             Write(fs, orders, "Order.cs", Pick(ch7, "class Order : Aggregate<OrderId", "7"));
             Write(fs, products, "Product.Sales.cs", Pick(ch7, "Task On(OrderPlaced e)", "7"));

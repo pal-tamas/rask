@@ -249,7 +249,7 @@ public sealed partial class OperationGenerator
         // The aggregate's key: a new one this code makes, the store's, or the caller's — given as the create's first value.
         private bool Keyed(ModelShape shape)
         {
-            var (source, factory) = PropertyWrites.KeySourceOf(shape.IdType, KeyConfiguration.ConfiguresNeverGenerated(aggregate, cancellationToken));
+            var (source, factory) = KeySourceOf(shape, aggregate);
             switch (source)
             {
                 case KeySource.Store:
@@ -373,7 +373,7 @@ public sealed partial class OperationGenerator
             }
 
             var shape = GeneratedModelShape.Describe(type, cancellationToken);
-            var (source, factory) = PropertyWrites.KeySourceOf(shape.IdType, KeyConfiguration.ConfiguresNeverGenerated(type, cancellationToken));
+            var (source, factory) = KeySourceOf(shape, type);
             var prefix = "__" + aggregate.Name + "_" + child.Name + "_";
             if (shape.Children.Count > 0 || shape.CompositeChildren.Count > 0 || source is KeySource.Caller or KeySource.None ||
                 ValuesOf(shape, "__child", prefix, static name => "__row." + Capitalised(name)) is not { } values ||
@@ -513,6 +513,20 @@ public sealed partial class OperationGenerator
             existing is not null && !existing.GetAttributes().Any(static a =>
                 a.AttributeClass is { Name: "GeneratedCodeAttribute" } && a.ConstructorArguments.Length > 0 &&
                 string.Equals(a.ConstructorArguments[0].Value as string, Tool, StringComparison.Ordinal));
+
+        // Who keys a new row, and how: a typed id over a Guid is made through its constructor, which it always has —
+        // its generated Create() comes from a generator a project may not run.
+        private (KeySource Source, string? Factory) KeySourceOf(ModelShape shape, INamedTypeSymbol entity)
+        {
+            var (source, factory) = PropertyWrites.KeySourceOf(shape.IdType, KeyConfiguration.ConfiguresNeverGenerated(entity, cancellationToken));
+            if (source != KeySource.Guid || shape.IdType is not { } id || id.SpecialType != SpecialType.None ||
+                id.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is "global::System.Guid")
+            {
+                return (source, factory);
+            }
+
+            return (source, "new " + id.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "(global::Rask.Uuid.Create())");
+        }
 
         // `T?`: a value type as its Nullable, a reference type annotated.
         private ITypeSymbol Nullable(ITypeSymbol type) =>
