@@ -165,13 +165,25 @@ site_wwwroot="src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot"
 # analyzers, warnings-as-errors, over this same source. Here they bought a second verdict for about a
 # minute of every shard (Rask.Core for the browser: 67 s with them, 22 s without, on a CI runner).
 # Source generators are not analyzers and still run; so does the trimmer, whose IL warnings are its own.
-if [ "$suite" != "server" ] && [ "$site_step" = "prebuilt" ]; then
+# RASK_E2E_SITE_FETCH (prebuilt only): a command that puts the published site in place, run just before the
+# journeys need it. CI's browser shards start beside the `site` job instead of after it, build this project and
+# install the browser meanwhile, and only then wait for the site (scripts/lib/fetch_site.sh).
+rask_e2e_require_site() {
+  if [ ! -f "$site_wwwroot/index.html" ] && [ -n "${RASK_E2E_SITE_FETCH:-}" ]; then
+    echo "==> Fetch the published site ($RASK_E2E_SITE_FETCH)"
+    $RASK_E2E_SITE_FETCH "$site_wwwroot" || return 1
+  fi
   if [ ! -f "$site_wwwroot/index.html" ]; then
     echo "run-e2e-local: RASK_E2E_SITE=prebuilt, but there is no published site at $site_wwwroot." >&2
     echo "             Publish it first: RASK_E2E_SITE=publish scripts/run-e2e-local.sh" >&2
-    exit 1
+    return 1
   fi
   echo "    (RASK_E2E_SITE=prebuilt: driving the site already published at $site_wwwroot)"
+}
+if [ "$suite" != "server" ] && [ "$site_step" = "prebuilt" ]; then
+  if [ -z "${RASK_E2E_SITE_FETCH:-}" ]; then
+    rask_e2e_require_site || exit 1
+  fi
 elif [ "$suite" != "server" ]; then
   dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
     | tee "$build_log" || build_status=$?
@@ -237,6 +249,10 @@ else
   echo "   (skipped auto-install: no bundled Playwright driver under"
   echo "    tests/Rask.Site.E2E.Tests/bin/Release — build the E2E project once, then:"
   echo "      scripts/playwright.sh install chromium)"
+fi
+
+if [ "$suite" != "server" ] && [ "$site_step" = "prebuilt" ] && [ -n "${RASK_E2E_SITE_FETCH:-}" ]; then
+  rask_e2e_require_site || exit 1
 fi
 
 # RASK_E2E_FILTER narrows the run while you are iterating on ONE journey. The publishes above still
