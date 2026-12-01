@@ -38,7 +38,7 @@ job cancels the whole run (a cancelled run is not green); `full.yml` does not, i
 runs the gates the change can REACH, each its own job (`scripts/lib/affected_gates.py` decides, and runs
 everything for whatever it cannot narrow); `full.yml` runs the whole set — build, unit, format, every
 browser E2E, CLI build, templates — once a day, and `nightly.yml`/`pages.yml`
-publish only from main's VERDICT run of `ci` (a push, or a landing workflow's `main verdict` dispatch) — `pages` once it passed, `nightly` once its `build` job and `unit K/N` shards are green (until 1.0). A red `main`
+publish only from main's VERDICT run of `ci` (a push, or a landing workflow's `main verdict` dispatch) — `pages` once it passed, `nightly` once its `analyzers K/N` (the build) and `unit K/N` shards are green (until 1.0); a push to `main` of a commit its `ci/**` run already passed runs no gate again (`scripts/lib/proven_by.sh`). A red `main`
 (`gh run list --branch main --workflow ci`, and `--workflow full` for what a scoped run cannot see) is
 fixed forward, first; a job is reproduced with the script
 it names (in CI: `gh workflow run ci.yml --ref ci/<topic> -f only='<gate>'`). Finished work lands on `main` only after

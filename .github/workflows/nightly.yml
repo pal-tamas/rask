@@ -7,7 +7,7 @@ name: nightly
 # still come only from tagging via release.yml.
 #
 # EARLY: it starts when main's push run of ci STARTS, packs the commit while that run builds it, and pushes
-# as soon as the run's `build` job (the build and the unit tests) is green — GitHub Packages first, usable
+# as soon as the run's analyzer and unit shards (the build and the unit tests) are green — GitHub Packages first, usable
 # within seconds, then nuget.org, which validates for five to twenty-five minutes. Browser E2E, templates and
 # the CLI build may still be running, and a red one there is fixed forward by the next push. Until
 # 2026-11-03 it waited for the whole run, and before that for full.yml. Restore at 1.0: follow the whole run
@@ -91,7 +91,7 @@ jobs:
       group: nightly-prepare
       cancel-in-progress: false   # a green build being packed is published; a newer one queues (above)
     permissions:
-      actions: read    # the ci run's build job
+      actions: read    # the ci run's analyzer and unit shards
       contents: read
     env:
       SHA: ${{ needs.pick.outputs.sha }}

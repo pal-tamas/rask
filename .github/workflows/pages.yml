@@ -94,7 +94,7 @@ jobs:
       # renders its route to real HTML and splices it into the boot shell — no flag needed here. Look
       # for the "[Rask.Prerender] result written=N" line in this step's log: it is the only thing that
       # says whether the pass produced anything, since the file it writes is the one the shell occupies.
-      # No analyzers, here or on the demo below: this publishes a commit the gates' `build` job already
+      # No analyzers, here or on the demo below: this publishes a commit the gates' analyzer shards already
       # held to them, warnings-as-errors, and they change no byte of what is published.
       - name: Publish the site (src/Rask.Site → /)
         run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false

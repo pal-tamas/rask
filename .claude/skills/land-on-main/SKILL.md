@@ -62,7 +62,9 @@ gh run watch "$run" --exit-status                   # in the background; prepare
   git push origin --delete ci/<topic>    # always: a landed ci/ branch is deleted at once
   ```
 - `main`'s own `ci` run then gives the verdict that publishes: `pages.yml` once it passed, `nightly.yml`
-  once its `build` job and `unit K/N` shards are green. A cancelled (fail-fast) run is not green and
+  once its `analyzers K/N` (the build) and `unit K/N` shards are green. Pushed as the very commit the
+  `ci/<topic>` run passed, main's run takes that verdict and runs no gate again (`scripts/lib/proven_by.sh`);
+  a merge of a moved `main` is a new commit, and runs. A cancelled (fail-fast) run is not green and
   publishes nothing. A red `main` is fixed forward, first.
 
 If the push is rejected as non-fast-forward, someone landed first: `git fetch origin main` and redo

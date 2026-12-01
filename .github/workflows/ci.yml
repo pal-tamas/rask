@@ -82,10 +82,12 @@ jobs:
     outputs:
       scope: ${{ steps.find.outputs.scope }}
       sha: ${{ steps.find.outputs.sha }}
+      proven: ${{ steps.proven.outputs.run }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the base must be an ancestor of this commit, and a branch's merge-base with main
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
       - id: find
         env:
@@ -110,14 +112,37 @@ jobs:
             sha="$(scripts/lib/green_base.sh branch)"
           fi
 
+          # The `scope` annotation is what a later push of this same commit to main reads to take this run's
+          # verdict instead of running it again (scripts/lib/proven_by.sh): keep its title and wording.
           if [ -n "$sha" ]; then
             echo "base: scoped, measured from $sha"
+            echo "::notice title=scope::from $sha"
             echo "scope=affected" >> "$GITHUB_OUTPUT"
           else
             echo "base: the whole set"
+            echo "::notice title=scope::whole set"
             echo "scope=full" >> "$GITHUB_OUTPUT"
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # PROVEN: this commit already passed its gates on its ci/<topic> branch (land-on-main), over a change at
+      # least as wide as main's own — the gates are skipped and that run is the verdict; nightly.yml and
+      # pages.yml publish from this run once it passes, as from any other. scripts/lib/proven_by.sh says when.
+      # A commit main moved under (a merge after the branch run) is a new commit, proven by nothing, and runs.
+      - id: proven
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true   # best effort: no answer runs the gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.find.outputs.sha }}
+        run: |
+          run="$(scripts/lib/proven_by.sh "$GITHUB_SHA" "$BASE")"
+          if [ -n "$run" ]; then
+            say="Proven: ci run $run passed this very commit on its ci/ branch, over at least this push's change — no gate runs again."
+            echo "::notice title=proven::$say"
+            echo "$say" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
       # The older main runs still waiting for their first gate: this push's run holds their change.
       - name: Cancel what this push supersedes
@@ -129,6 +154,7 @@ jobs:
 
   gates:
     needs: base
+    if: needs.base.outputs.proven == ''
     uses: ./.github/workflows/gates.yml
     permissions:
       actions: write   # gates.yml's fail-fast step cancels this run when one gate fails
@@ -159,6 +185,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # is-ancestor of each ci/** head against main
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
       - env:
           GH_TOKEN: ${{ github.token }}
         continue-on-error: true   # housekeeping: never what makes main red
