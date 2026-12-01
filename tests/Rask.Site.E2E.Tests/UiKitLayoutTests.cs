@@ -186,38 +186,41 @@ public sealed class UiKitLayoutTests(WasmExampleAppFixture app, PlaywrightFixtur
                 await Page.UnrouteAsync(hooks);
             }
         });
+    });
 
-        await StepAsync("a press on the collapse control before the hooks have loaded is remembered", async () =>
+    // Its own [Fact], not a step of the sidebar journey: it needs a COLD load of the page, which a context that has
+    // already loaded it cannot give (the runtime came from the cache and was never asked for again).
+    [Fact]
+    public Task A_press_on_the_collapse_control_before_the_hooks_have_loaded_is_remembered() => RunAsync(async () =>
+    {
+        // A cold load of the page itself, with the runtime held back — and the hook bundle with it, which the
+        // runtime is what asks for: the gap in which the prerendered page can be pressed and nothing but the
+        // head script is there to hear it.
+        var release = new TaskCompletionSource();
+        var asked = new TaskCompletionSource();
+        await Page.RouteAsync("**/main.js*", async route =>
         {
-            // The choice stored by the steps above is taken back: this press must collapse the rail, not widen it.
-            await Page.EvaluateAsync("() => localStorage.removeItem('flux-sidebar-collapsed-desktop')");
-            // A cold load of the page itself, with the runtime held back — and the hook bundle with it, which the
-            // runtime is what asks for: the gap in which the prerendered page can be pressed and nothing but the
-            // head script is there to hear it. A route turns the browser's cache off, so the runtime is fetched again.
-            var release = new TaskCompletionSource();
-            var asked = new TaskCompletionSource();
-            await Page.RouteAsync("**/main.js*", async route =>
-            {
-                asked.TrySetResult();
-                await release.Task;
-                await route.ContinueAsync();
-            });
-            // The held script holds the load event too, so the navigation is over once the document is.
-            await Page.GotoAsync($"{BaseUrl}/demo/sidebar-collapsible/", new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
-            await Expect(collapse).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-
-            await collapse.ClickAsync();
-            await Expect(rail).ToBeCheckedAsync();
-            var stored = await Page.EvaluateAsync<string?>("() => localStorage.getItem('flux-sidebar-collapsed-desktop')");
-            release.SetResult();
-            // The runtime was asked for and held, or this proved nothing.
-            await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
-            await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-            Assert.Equal("true", stored);
-            await Expect(rail).ToBeCheckedAsync();
-            await Expect(sidebar).ToHaveCSSAsync("width", "56px");
+            asked.TrySetResult();
+            await release.Task;
+            await route.ContinueAsync();
         });
+        // The held script holds the load event too, so the navigation is over once the document is.
+        await Page.GotoAsync($"{BaseUrl}/demo/sidebar-collapsible/", new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
+        var rail = Page.Locator("#sidebar-rail");
+        var control = Page.Locator("[data-ui-sidebar-collapse] label:visible").First;
+        await Expect(control).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
+
+        await control.ClickAsync();
+        await Expect(rail).ToBeCheckedAsync();
+        var stored = await Page.EvaluateAsync<string?>("() => localStorage.getItem('flux-sidebar-collapsed-desktop')");
+        release.SetResult();
+        // The runtime was asked for and held, or this proved nothing.
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        Assert.Equal("true", stored);
+        await Expect(rail).ToBeCheckedAsync();
+        await Expect(Page.Locator("[data-ui-sidebar]")).ToHaveCSSAsync("width", "56px");
     });
 
     [Fact]
