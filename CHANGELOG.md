@@ -1210,6 +1210,12 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **Security: no generated entry creates or updates an account.** Since the form model went, a `User : Authenticatable`
+  with no factory got a PUBLIC generated `User.Create(…)` of its own properties (and, said `IUpdatable`, an `Update`) —
+  an account minted or changed beside `IAuth`'s registering, confirming and resetting. A type deriving from any Rask.Auth
+  type now gets no default `Create` or `Update` at all; a factory or an `Update(…)` the app writes itself is still an
+  entry, and an `IUpdatable` account that writes none is [RASK136](docs/diagnostics.md#rask136)
+  ([a generated Create and Update](docs/domain.md#a-generated-create-and-update)).
 - **An attribute on a value object's own member is checked by every write again.** `[Range(1, 99)]` on
   `HarborAddress.Door` was asked only by the retired generated form model, so no save asked it after the model went: the
   save (and with it every generated or written entry and every dry run) now asks the DataAnnotations attributes of the

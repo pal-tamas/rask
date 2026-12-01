@@ -1650,6 +1650,12 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
 - **What a default cannot set, it does not guess at**: an aggregate holding a secret, a child collection that is no
   `HasMany`, a child that holds children, or a child keyed by the caller gets neither — write its `Create` (and
   `Update`; [RASK136](diagnostics.md#rask136) says so for an `IUpdatable` one).
+- **An account gets none, ever.** A `User : Authenticatable` — or any type of Rask.Auth's — is made and changed only
+  through the auth battery (`IAuth`: registering hashes the password, confirming checks a token), so no generated
+  `Create` or `Update` exists for it, whatever it stores: a public `User.Create(email, …)` would mint an account beside
+  the flow that exists to prevent exactly that. Roles and the app's own columns change through a step it writes
+  (`User.Update(id, u => u.GrantRole("editor"))`, or a written `Update(…)`); a factory the app writes itself is an entry
+  like any other.
 - **Written wins.** A `private static … Create(…)` of any name, or a `public void Update(…)`, replaces the generated one —
   and a second `Create` overload or a narrower edit is written the same way, each its own form.
 

@@ -146,6 +146,67 @@ public class DefaultWritesGeneratorTests
         Assert.Contains("new global::Fleet.BinId(global::Rask.Uuid.Create())", run.GeneratedSource("Fleet.Bin.Operations"), StringComparison.Ordinal);
     }
 
+    // Rask.Auth's base, stubbed by name as AuthUserGeneratorTests does: the generators match it by name and namespace.
+    private const string Accounts = """
+        namespace Rask.Auth
+        {
+            public abstract class Authenticatable<TKey> : Rask.Data.Aggregate<TKey>, Rask.Data.IVersioned, Rask.Data.IDeletable
+                where TKey : notnull
+            {
+                public string Email { get; private set; } = "";
+            }
+
+            public abstract class Authenticatable : Authenticatable<System.Guid> { }
+        }
+        """;
+
+    [Fact]
+    public void An_account_gets_no_generated_Create_or_Update_whatever_it_stores()
+    {
+        var run = Run(Accounts + """
+
+            namespace Shop
+            {
+                public sealed class User : Rask.Auth.Authenticatable, Rask.Data.IUpdatable
+                {
+                    private User() { }
+                    public string DisplayName { get; private set; } = "";
+                }
+            }
+            """);
+
+        var all = string.Concat(run.RunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("Task<global::Shop.User> Create(", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("__Create0", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("__DefaultUpdate", all, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_account_whose_app_writes_its_own_factory_has_that_entry()
+    {
+        var run = Run(Accounts + """
+
+            namespace Shop
+            {
+                public sealed class User : Rask.Auth.Authenticatable
+                {
+                    private User() { }
+                    public string DisplayName { get; private set; } = "";
+
+                    private static User Invite(string displayName) => new() { DisplayName = displayName };
+                }
+            }
+            """);
+
+        var generated = run.GeneratedSource("Shop.User.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Invite(string displayName", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("__Create0", generated, StringComparison.Ordinal);
+    }
+
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
             source,

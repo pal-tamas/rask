@@ -38,7 +38,8 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
         "RASK136",
         "An aggregate says IUpdatable but has no Update, and none can be generated",
         "'{0}' says IUpdatable, declares no public 'Update(…)', and stores something a generated Update cannot set (a "
-        + "secret, a child collection that is no HasMany, a grandchild, a key only the caller has) — write the edit as "
+        + "secret, an account only Rask.Auth writes, a child collection that is no HasMany, a grandchild, a key only the "
+        + "caller has) — write the edit as "
         + "'public void Update(…)', or drop IUpdatable",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,

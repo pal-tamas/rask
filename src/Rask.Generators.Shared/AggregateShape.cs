@@ -122,6 +122,25 @@ internal static class AggregateShape
         return false;
     }
 
+    /// <summary>
+    ///     Whether <paramref name="symbol" /> is Rask.Auth's or derives from one of its types — the app's
+    ///     <c>User : Authenticatable</c> above all: an account whose credentials only the auth battery's own flows write.
+    /// </summary>
+    public static bool IsAuthOwned(INamedTypeSymbol symbol)
+    {
+        for (INamedTypeSymbol? current = symbol; current is not null; current = current.BaseType)
+        {
+            var space = current.ContainingNamespace?.ToDisplayString();
+            if (string.Equals(space, "Rask.Auth", StringComparison.Ordinal) ||
+                space?.StartsWith("Rask.Auth.", StringComparison.Ordinal) == true)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Whether <paramref name="symbol" /> says <paramref name="trait" />.</summary>
     public static bool Has(INamedTypeSymbol symbol, int trait) => (TraitsOf(symbol) & trait) == trait;
 

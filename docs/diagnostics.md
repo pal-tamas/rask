@@ -3779,7 +3779,8 @@ Outside a query two references compare as their ids do, and nothing is reported.
 ([CRUD names](domain.md#crud-names-create-update-delete)): its own public `Update(…)` run as one write, or, when it writes
 none, one [generated from what it stores](domain.md#a-generated-create-and-update). This says neither can be: the
 aggregate holds something a generated Update does not guess at — a secret or a hashed value, a child collection that is
-no `HasMany`, a child that holds children of its own, a child keyed by the caller.
+no `HasMany`, a child that holds children of its own, a child keyed by the caller — or it is an account (a
+`User : Authenticatable`), which only Rask.Auth's flows write.
 
 ```csharp
 public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)

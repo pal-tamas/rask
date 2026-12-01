@@ -14,7 +14,8 @@ namespace Rask.Batteries.Generators;
 // cannot be null, an optional one for what can; a BelongsTo as the id it holds; children with fields of their own as a
 // list of rows of a generated `{Child}Row`, synced by id on Update; links as the list of ids they name. They are
 // entries like any other — New, the dry run, the roles, Form.For — and a Create or Update the aggregate writes itself
-// takes their place.
+// takes their place. An account (a `User : Authenticatable`, or any type of Rask.Auth's) gets neither: only the auth
+// battery's flows make or change one.
 public sealed partial class OperationGenerator
 {
     private const string DefaultPrefix = "__Default";
@@ -42,6 +43,7 @@ public sealed partial class OperationGenerator
 
     /// <summary>Whether an Update can be generated from what <paramref name="symbol" /> stores (RASK136 says when not).</summary>
     internal static bool CanGenerateUpdate(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken) =>
+        !AggregateShape.IsAuthOwned(symbol) &&
         CanDefault(symbol, compilation, cancellationToken) is { } builder && !Clashes(builder.Inputs, EntryParameters);
 
     /// <summary>
@@ -51,6 +53,13 @@ public sealed partial class OperationGenerator
     private static DefaultWrites? DefaultsOf(
         INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, Compilation compilation, CancellationToken cancellationToken)
     {
+        // An account is made and changed through the auth battery — registering hashes, confirming checks a token — so no
+        // generated entry may create or update one: only a factory or an Update the app writes itself is an entry.
+        if (AggregateShape.IsAuthOwned(symbol))
+        {
+            return null;
+        }
+
         var create = !DeclaresFactory(symbol);
         var update = AggregateShape.IsUpdatable(symbol) && !DeclaresUpdate(symbol);
         if ((!create && !update) || CanDefault(symbol, compilation, cancellationToken) is not { } builder)
