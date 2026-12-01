@@ -84,7 +84,8 @@ that closed it.
 3. **RASK109 for an `[Authorize]` handler called through `base.`** — a call the interceptor cannot reach
    skips authorization; only the generic-method case is tested. Generator unit test.
 4. **File signatures beyond PDF** (`FileSignatures.Matches`): the two-part WebP check, GIF 87a/89a,
-   the zip family (`.docx`, `.xlsx`), OLE (`.doc`), content shorter than the signature. Unit theory.
+   the zip family (`.docx`, `.xlsx`), OLE (`.doc`), content shorter than the signature. Unit.
+   **Done** (`Rask.Core.Tests/Values/FileSignaturesTests`).
 5. **`/_rask/leave` from another site.** Mapped with antiforgery off; one explicit cross-site case in
    `HttpTransportSecurityTests`. Integration.
 
