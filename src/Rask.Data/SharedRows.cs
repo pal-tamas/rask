@@ -34,6 +34,8 @@ public static class SharedRows
     public static async Task ShareWith<TTenant>(this ISharedBy<TTenant> row, TTenant tenant, CancellationToken cancellationToken = default)
         where TTenant : class, IAggregate
     {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(tenant);
         var use = UseOf(row, tenant, "ShareWith");
 
         var context = Db.CreateContext();
@@ -64,6 +66,8 @@ public static class SharedRows
     public static async Task StopSharingWith<TTenant>(this ISharedBy<TTenant> row, TTenant tenant, CancellationToken cancellationToken = default)
         where TTenant : class, IAggregate
     {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(tenant);
         var use = UseOf(row, tenant, "StopSharingWith");
 
         var context = Db.CreateContext();
@@ -73,7 +77,8 @@ public static class SharedRows
         {
             foreach (var reference in ReferencesTo(context.Model, use.Aggregate))
             {
-                if (await NamesAsync(context, reference, use.Id, cancellationToken).ConfigureAwait(false))
+                var named = await NamesAsync(context, reference, use.Id, cancellationToken).ConfigureAwait(false);
+                if (named)
                 {
                     throw new RaskValidationException([new FieldFailure(
                         $"The tenant still has {reference.DeclaringEntityType.ClrType.Name} rows that name this " +
@@ -99,9 +104,6 @@ public static class SharedRows
     private static TenantUse UseOf<TTenant>(ISharedBy<TTenant> row, TTenant tenant, string operation)
         where TTenant : class, IAggregate
     {
-        ArgumentNullException.ThrowIfNull(row);
-        ArgumentNullException.ThrowIfNull(tenant);
-
         var aggregate = row.GetType();
         GeneratedOperations.DemandShare(aggregate, operation);
 

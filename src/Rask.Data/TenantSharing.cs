@@ -215,12 +215,14 @@ internal static class TenantSharing
         sharing.ToTable(written.GetTableName(), written.GetSchema());
         var store = StoreObjectIdentifier.Create(written, StoreObjectType.Table);
 
-        foreach (var property in written.GetProperties())
+        if (store is not { } table)
         {
-            if (store is { } table && property.GetColumnName(table) is { Length: > 0 } column)
-            {
-                sharing.Property(property.Name).HasColumnName(column);
-            }
+            return;
+        }
+
+        foreach (var (property, column) in written.GetProperties().Select(p => (p.Name, p.GetColumnName(table))))
+        {
+            sharing.Property(property).HasColumnName(column);
         }
     }
 

@@ -32,12 +32,16 @@ internal static class SharingBackfill
             }
 
             var into = Into(found.Sharing, sql);
-            foreach (var reference in shared.GetReferencingForeignKeys().Where(k => k.DeclaringEntityType != found.Sharing && k.Properties.Count == 1))
+            var unless = $"AND NOT EXISTS (SELECT 1 FROM {Table(found.Sharing, sql)} AS x WHERE x.{Column(found.Sharing, Columns.TenantId, sql)} = r.t " +
+                         $"AND x.{Column(found.Sharing, TenantSharing.KeyOf(aggregate), sql)} = r.k)";
+            var selects = shared.GetReferencingForeignKeys()
+                .Where(k => k.DeclaringEntityType != found.Sharing && k.Properties.Count == 1)
+                .Select(k => Select(k, sql))
+                .OfType<string>();
+
+            foreach (var select in selects)
             {
-                if (Select(reference, sql) is { } select)
-                {
-                    yield return new SqlOperation { Sql = $"INSERT INTO {into} {select} AND NOT EXISTS (SELECT 1 FROM {Table(found.Sharing, sql)} AS x WHERE x.{Column(found.Sharing, Columns.TenantId, sql)} = r.t AND x.{Column(found.Sharing, TenantSharing.KeyOf(aggregate), sql)} = r.k)" };
-                }
+                yield return new SqlOperation { Sql = $"INSERT INTO {into} {select} {unless}" };
             }
         }
     }

@@ -184,7 +184,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
             defaults?.Rows ?? new EquatableArray<RowType>([]),
-            AggregateShape.SharedByTypeOf(symbol) is null ? null : roles.TryGetValue(ShareName, out var share) ? share.Roles ?? "" : SharedRowRole);
+            ShareRolesOf(symbol, roles));
+    }
+
+    // The roles an ISharedBy aggregate's ShareWith and StopSharingWith ask — "" for anyone — or null for any other.
+    private static string? ShareRolesOf(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles)
+    {
+        if (AggregateShape.SharedByTypeOf(symbol) is null)
+        {
+            return null;
+        }
+
+        return roles.TryGetValue(ShareName, out var share) ? share.Roles ?? "" : SharedRowRole;
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.

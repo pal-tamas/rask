@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
@@ -104,12 +103,9 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         InFlight.Remove(context);
         var uses = new List<TenantUse>();
 
-        foreach (var entry in context.ChangeTracker.Entries())
+        foreach (var entry in context.ChangeTracker.Entries().Where(static e => e.State is EntityState.Added or EntityState.Modified))
         {
-            if (entry.State is EntityState.Added or EntityState.Modified)
-            {
-                Collect(entry, uses);
-            }
+            Collect(entry, uses);
         }
 
         if (uses.Count == 0)

@@ -38,13 +38,10 @@ internal static class BulkSharingUses
                 continue;
             }
 
-            foreach (var reference in references)
-            {
-                if (reference.Properties[0].GetGetter().GetClrValue(row) is { } named)
-                {
-                    uses.Add(new TenantUse(reference.PrincipalEntityType.ClrType, tenant, named));
-                }
-            }
+            uses.AddRange(references
+                .Select(reference => (Aggregate: reference.PrincipalEntityType.ClrType, Named: reference.Properties[0].GetGetter().GetClrValue(row)))
+                .Where(static named => named.Named is not null)
+                .Select(named => new TenantUse(named.Aggregate, tenant, named.Named!)));
         }
 
         return uses;

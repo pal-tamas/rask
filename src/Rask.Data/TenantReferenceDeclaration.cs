@@ -60,11 +60,17 @@ internal static class TenantReferenceDeclaration
     // A shared aggregate's sharing table refers to the tenant too, unless the tenant is keyed by text, which its Guid
     // column cannot refer to.
     private static Type? TheTenantOf(IConventionEntityType entityType) =>
-        (TenantSharing.AggregateOf(entityType) is { } shared
-            ? TenantSharing.TenantKeyedByText(shared) ? null : ConventionRegistry.SharerOf(shared)
-            : ConventionRegistry.TenantOf(entityType.ClrType)) is { } tenant && tenant == CurrentRows.TenantAggregate
-            ? tenant
-            : null;
+        DeclaredTenantOf(entityType) is { } tenant && tenant == CurrentRows.TenantAggregate ? tenant : null;
+
+    private static Type? DeclaredTenantOf(IConventionEntityType entityType)
+    {
+        if (TenantSharing.AggregateOf(entityType) is not { } shared)
+        {
+            return ConventionRegistry.TenantOf(entityType.ClrType);
+        }
+
+        return TenantSharing.TenantKeyedByText(shared) ? null : ConventionRegistry.SharerOf(shared);
+    }
 
     // The tenant's table and key column, or null when this model does not map the tenant — a context of its own.
     private static TenantReference? Principal(IConventionModel model, Type tenantType)
