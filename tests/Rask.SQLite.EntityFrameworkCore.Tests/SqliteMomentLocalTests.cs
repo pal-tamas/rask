@@ -204,7 +204,7 @@ public sealed class SqliteMomentLocalTests : IAsyncLifetime
         var read = await context.Duties.SingleAsync(Cancellation);
 
         Assert.Equal(("2026-07-08 12:00:00", "2026-07-08 10:00:00", "2026-07-08 10:00:00"), (start, filed, stamped));
-        Assert.Equal(read.Start.Utc, read.Filed!.Utc);
+        Assert.Equal(read.Start!.Utc, read.Filed!.Utc);
         Assert.Equal(read.Start.Utc, read.Stamped!.Utc);
     }
 
@@ -225,7 +225,7 @@ public sealed class SqliteMomentLocalTests : IAsyncLifetime
         var sql = entity.FindProperty(nameof(FiledDuty.Start))!.GetDefaultValueSql();
 
         Assert.Equal("rask_moment_wall(strftime('%Y-%m-%d %H:%M:%f', 'now'), 'Europe/Budapest')", sql);
-        Assert.InRange(read.Start.Utc, before.AddSeconds(-5), Clock.Now.AddSeconds(5));
+        Assert.InRange(read.Start!.Utc, before.AddSeconds(-5), Clock.Now.AddSeconds(5));
     }
 
     [Fact]
