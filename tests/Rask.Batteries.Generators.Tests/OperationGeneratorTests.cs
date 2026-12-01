@@ -625,12 +625,15 @@ public class OperationGeneratorTests
             }
             """);
 
-        var forms = run.GeneratedSource("Shop.Driver.OperationForms");
+        var forms = run.GeneratedSource("Shop.Driver.OperationForms").ReplaceLineEndings("\n");
+        var change = forms[forms.IndexOf("class DriverChangeInput", StringComparison.Ordinal)..];
+        change = change[..change.IndexOf("\n}\n", StringComparison.Ordinal)];
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Név\", Description = \"Ahogy a papírjain áll.\")]\n    public string? Name { get; set; }", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Ülések\")]\n    public int? Seats { get; set; }", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.DoesNotContain("Férőhely", forms, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Név\", Description = \"Ahogy a papírjain áll.\")]\n    public string? Name { get; set; }", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Ülések\")]\n    public int? Seats { get; set; }", change, StringComparison.Ordinal);
+        Assert.DoesNotContain("Férőhely", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Férőhely\")]", forms, StringComparison.Ordinal);
     }
 
     [Fact]
