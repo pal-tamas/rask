@@ -639,6 +639,8 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **A form's submit-state children hand the form back** (Rask). `Form.Model(m)[f => […]]` is the
+  `HTMLFormElement<TModel>` rather than a bare `Component`, as every children indexer now is, so a step can follow it.
 - **BREAKING: a component's children indexer hands back the component it was called on** (Rask). The three
   `Component.this[…]` indexers (a literal list, a sequence, a mixed list) are now C# 15 extension indexers over the
   receiver (`ComponentChildren`), so `Div["hi"]` is an `HTMLDivElement`, `Ui.EditorDialog[form]` a `UiEditorDialog`,

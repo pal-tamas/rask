@@ -10399,7 +10399,7 @@ Rask.Core.HTMLFormElement<TModel>.OnSubmit.get -> Rask.Core.Callback<TModel>
 Rask.Core.HTMLFormElement<TModel>.OnSubmit.set -> void
 Rask.Core.HTMLFormElement<TModel>.Validate.get -> Rask.Core.Validator<TModel>?
 Rask.Core.HTMLFormElement<TModel>.Validate.set -> void
-Rask.Core.HTMLFormElement<TModel>.this[System.Func<Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
+Rask.Core.HTMLFormElement<TModel>.this[System.Func<Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.HTMLFormElement<TModel>!
 Rask.Core.HTMLHRElement
 Rask.Core.HTMLHRElement.HTMLHRElement() -> void
 Rask.Core.HTMLHeadElement

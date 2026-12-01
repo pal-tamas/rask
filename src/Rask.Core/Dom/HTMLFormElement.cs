@@ -176,8 +176,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     }
 
     /// <summary>
-    ///     Gives the form children that depend on how its submit is going, ending the chain:
-    ///     <c>Form.Model(m)[f =&gt; [ Button.Disabled(f.Submitting)[ … ] ]]</c>.
+    ///     Gives the form children that depend on how its submit is going, handing the form back as every
+    ///     children indexer does: <c>Form.Model(m)[f =&gt; [ Button.Disabled(f.Submitting)[ … ] ]]</c>.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -195,14 +195,14 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     ///         every render.
     ///     </para>
     ///     <para>
-    ///         It binds without ambiguity beside the three inherited fixed-list indexers because a lambda
-    ///         whose parameter is untyped and whose body is a collection expression has NO natural type,
-    ///         so it is not a candidate for the <c>params object?[]</c> overload that would otherwise take
-    ///         anything.
+    ///         It is an instance indexer, so it wins over the children extension indexers
+    ///         (<see cref="ComponentChildren" />) wherever it applies — and it applies only to a lambda: a
+    ///         component, a string or a list is not a <c>Func</c>, so those fall through to the extension
+    ///         indexers as on any other element.
     ///     </para>
     /// </remarks>
     /// <param name="children">Builds the children, given what the submit is doing — see <see cref="FormSubmit" />.</param>
-    public Component this[Func<FormSubmit, IEnumerable<Component?>> children]
+    public HTMLFormElement<TModel> this[Func<FormSubmit, IEnumerable<Component?>> children]
     {
         get
         {

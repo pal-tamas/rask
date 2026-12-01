@@ -90,6 +90,16 @@ public partial class FormTests
             "<form>idle</form>",
             Form.Model(Empty)[f => [f.Submitting ? "busy" : "idle"]].ToHtml());
 
+    [Fact]
+    public void Submit_state_children_hand_the_form_back_so_a_step_can_follow()
+    {
+        var name = "signup";
+
+        var form = Form.Model(Empty)[f => [f.Submitting ? "busy" : "idle"]].Name(name);
+
+        Assert.Equal("<form name=\"signup\">idle</form>", form.ToHtml());
+    }
+
     // The old syntax is the point of the overload, not a side effect of it: a fixed list still binds to
     // the typed indexer, and a bare string still reaches the loose one as ONE text child rather than one
     // child per character. A lambda whose parameter is untyped and whose body is a collection expression
