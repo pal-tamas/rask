@@ -57,6 +57,26 @@ same "a line is covered when any test project hit it; branches are the best one 
   "$(figure "$work/merged.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Ui.Tests"
 same "an assembly not built from src/ is no package" "$(figure "$work/merged.json" Lib.Elsewhere)" "absent"
 
+echo "==> coverage: a file named under two source roots is one file"
+mkdir -p "$work/repo/src/Rask.Core"
+: >"$work/repo/src/Rask.Core/B.cs"
+rooted() {
+  mkdir -p "$(dirname "$1")"
+  cat >"$1" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<coverage><sources><source>/nowhere/</source><source>$2</source></sources><packages>
+ <package name="Rask.Core"><classes><class name="Rask.B" filename="$3"><lines>
+  <line number="1" hits="$4"/><line number="2" hits="0"/>
+ </lines></class></classes></package>
+</packages></coverage>
+XML
+}
+rooted "$work/r5/Rask.Core.Tests/g/coverage.cobertura.xml" "$work/repo/src/Rask.Core/" "B.cs" 1
+rooted "$work/r5/Rask.Ui.Tests/g/coverage.cobertura.xml" "$work/repo/" "src/Rask.Core/B.cs" 0
+python3 -I "$cov" shard "$work/r5" "$work/roots/unit-1.json" >/dev/null
+python3 -I "$cov" merge "$work/roots" "$work/roots.json" --baseline "$work/none.json" >/dev/null
+same "the two reports fold into one file's two lines" "$(figure "$work/roots.json" Rask.Core | cut -d' ' -f1)" "50.0"
+
 echo "==> coverage: raise only ever raises"
 python3 -I "$cov" raise "$work/merged.json" --baseline "$work/base.json" >/dev/null
 same "the first raise records the figure and the tests behind it" "$(figure "$work/base.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Ui.Tests"

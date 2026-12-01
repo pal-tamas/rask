@@ -62,9 +62,21 @@ def shipped_packages() -> set[str]:
     return names
 
 
-def norm_path(path: str) -> str:
-    """A source path relative to the repository, whichever checkout or source root the PDB recorded it under."""
+def norm_path(path: str, sources: list[str] | None = None) -> str:
+    """A source path relative to the repository, whichever checkout or source root the PDB recorded it under.
+
+    coverlet writes a class's file relative to one of the report's <source> roots when it names several (one per
+    drive or common prefix it found), so the same file can read "WireJson.cs" in one report and
+    "src/Rask.Wire/WireJson.cs" in another; the root it is under is the one where the file exists (the shard folds its
+    reports on the machine that ran them).
+    """
     path = path.replace("\\", "/")
+    if sources and not path.startswith("/"):
+        for root in sources:
+            candidate = os.path.join(root, path)
+            if os.path.exists(candidate):
+                path = candidate.replace("\\", "/")
+                break
     for marker in ("/src/", "/tests/"):
         at = path.find(marker)
         if at >= 0:
@@ -79,14 +91,22 @@ def read_cobertura(path: Path, wanted: set[str]) -> dict[str, dict[str, dict[int
     filename = None
     in_class_lines = False
     depth_method = 0
+    sources: list[str] = []
     for event, elem in ET.iterparse(path, events=("start", "end")):
         tag = elem.tag
+        if event == "end" and tag == "source" and elem.text:
+            sources.append(elem.text.strip())
+            continue
         if event == "start":
             if tag == "package":
                 name = elem.get("name", "")
                 package = out.setdefault(name, {}) if name in wanted else None
             elif tag == "class" and package is not None:
-                filename = norm_path(elem.get("filename", ""))
+                filename = norm_path(elem.get("filename", ""), sources)
+                # What a generator or an MSBuild task wrote is its own tests' subject, not the package's; the
+                # runsettings' ExcludeByFile misses a source generator's virtual paths, so they are left out here too.
+                if "/obj/" in filename or filename.endswith(".g.cs"):
+                    filename = None
             elif tag == "method":
                 depth_method += 1
             elif tag == "lines" and depth_method == 0:

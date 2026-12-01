@@ -16,7 +16,60 @@ proven; a test is never added to move a percentage.
 Measured by the `coverage` job of every CI run on the unit shards (line % / branch %, generated code
 excluded). The floor in `scripts/coverage-baseline.json` is the latest whole run's figure.
 
-<!-- coverage-table: filled from the first whole run's coverage-merged artifact -->
+First measured on 2026-12-01 (CI runs 46610086899, shards 1–3, and 46595820324, shard 4), before
+the gaps below were filled; the thinnest first:
+
+| Package | Line % | Branch % | Lines |
+|---|---:|---:|---:|
+| Rask.Auth | 28.9 | 3.0 | 197 |
+| Rask.Api.Generators | 47.2 | 28.5 | 2385 |
+| Rask.Testing.Playwright | 50.4 | 46.6 | 508 |
+| Rask.SqlServer | 59.1 | 44.2 | 1334 |
+| Rask.TypeScript.Tasks | 62.4 | 60.3 | 457 |
+| Rask.Validation.FluentValidation | 64.8 | 57.9 | 475 |
+| Rask.Postgres | 67.5 | 54.2 | 536 |
+| Rask.Auth.Client | 69.3 | 65.5 | 231 |
+| Rask.Api | 72.2 | 46.9 | 90 |
+| Rask.Wasm.Tasks | 74.5 | 70.6 | 141 |
+| Rask.Wasm | 75.2 | 70.6 | 1761 |
+| Rask.Api.Client | 76.9 | 68.7 | 225 |
+| Rask.Spa.Hosting | 77.1 | 61.3 | 646 |
+| Rask.Cache | 80.5 | 68.2 | 447 |
+| Rask.SQLite.Snapshots | 80.9 | 70.3 | 209 |
+| Rask.Dashboard | 82.1 | 72.8 | 1813 |
+| Rask.Signaling | 82.7 | 67.8 | 388 |
+| Rask.Outbox | 83.5 | 68.1 | 708 |
+| Rask.Mail | 83.5 | 67.1 | 625 |
+| Rask.Cqrs.Server | 83.8 | 73.3 | 735 |
+| Rask.Tailwind.Tasks | 84.9 | 81.7 | 557 |
+| Rask.Generators | 85.0 | 67.4 | 11561 |
+| Rask.Cli | 86.2 | 81.4 | 7346 |
+| Rask.Auth.Api | 87.4 | 74.1 | 2515 |
+| Rask.Dom.Tasks | 87.8 | 79.5 | 2711 |
+| Rask.Storage | 87.8 | 79.0 | 2148 |
+| Rask.DevTools | 88.0 | 76.4 | 2367 |
+| Rask.WebPush | 88.4 | 78.9 | 696 |
+| Rask.Cqrs.Client | 88.6 | 76.3 | 431 |
+| Rask.Data | 88.9 | 76.3 | 11320 |
+| Rask.Pdf | 89.0 | 71.5 | 797 |
+| Rask.Web | 89.1 | 73.4 | 422 |
+| Rask.Cqrs | 89.2 | 75.4 | 1487 |
+| Rask.SQLite.Browser | 89.4 | 88.9 | 236 |
+| Rask.Generators.CodeFixes | 89.9 | 69.2 | 2634 |
+| Rask.Query | 90.0 | 80.1 | 1287 |
+| Rask.Testing | 90.3 | 71.9 | 1362 |
+| Rask.SQLite | 90.6 | 82.6 | 470 |
+| Rask.SQLite.Litestream | 90.9 | 81.5 | 440 |
+| Rask.Wire | 91.0 | 83.3 | 486 |
+| Rask.Server | 91.5 | 81.6 | 6271 |
+| Rask.Jobs | 92.0 | 85.2 | 2315 |
+| Rask.Xlsx | 92.2 | 82.5 | 678 |
+| Rask.Batteries.Generators | 92.4 | 75.7 | 11958 |
+| Rask.Core | 93.1 | 85.4 | 15886 |
+| Rask.Logging | 93.7 | 84.8 | 1075 |
+| Rask.SQLite.EntityFrameworkCore | 95.0 | 81.2 | 1000 |
+| Rask.Ui | 95.5 | 87.0 | 14080 |
+| Rask.Testing.Data | 100.0 | 91.7 | 29 |
 
 ## What each layer covers
 
@@ -92,6 +145,11 @@ that closed it.
    **Done** (`Rask.Core.Tests/Values/FileSignaturesTests`).
 5. **`/_rask/leave` from another site.** Mapped with antiforgery off; one explicit cross-site case in
    `HttpTransportSecurityTests`. Integration.
+
+6. **`ServerAuth`, the Server host's `IAuth`** (`src/Rask.Auth/ServerAuth.cs`, 117 of 125 lines unrun —
+   the reason Rask.Auth measured 28.9%): proven only through browser journeys. Integration over the auth
+   harness. **Done** (`Rask.Auth.Tests/ServerAuthTests`: a refused sign-in hands the host no principal,
+   a passkey is never started for nobody, sign-out lets every battery let go first).
 
 Checked and already proven, so not gaps: printing a guarded page (`Rask.Pdf.Tests/Host/PdfFromTests`:
 anonymous, missing role, admin), CQRS endpoint authorization (`EndpointSecurityTests`), WebSocket
