@@ -1868,8 +1868,10 @@ case and accents aside, in the app's text order, through the tenant in flight, p
 many rows there are, so the scrollbar is the whole list's. The picked row is named on the button and stands first in the
 list whatever page it is on — the source names it on the first page of every answer, with no `held:` for the page to
 read — and an id of another tenant's row, or of none, names nothing. A source built again every render (as
-`Company.Choices(…)` is) is the same search to the select, not asked again for nothing; one that narrows by a filter the
-reader changes is keyed by it (`.Key(filter)`), so a change starts the list over.
+`Company.Choices(…)` is) is the same search to the select, not asked again for nothing; one that asks something else —
+`Tank.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name)` once the page has read `ids` after the select first
+drew — is asked again for its first page, without anything typed. The source says which it is by its `Question`: the
+query and every value its lambdas close over, as they are when it is built.
 
 ```csharp
 // Before: each app's ChoicePages / PagedChoices, and the held row read by the page.

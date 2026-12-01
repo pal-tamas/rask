@@ -25,9 +25,8 @@ internal sealed class DevToolsPage(IPage page)
     /// <summary>The panel: a Rask page of its own, in the drawer's frame.</summary>
     internal IFrameLocator Panel => Page.FrameLocator("rask-devtools iframe");
 
-    internal static async Task<DevToolsPage> OpenAsync(IBrowserContext context, string url)
+    internal static async Task<DevToolsPage> OpenAsync(IPage page, string url)
     {
-        var page = await context.NewPageAsync();
         await page.GotoAsync(url);
         var devTools = new DevToolsPage(page);
         await Expect(devTools.Pill).ToBeVisibleAsync(Visible);
