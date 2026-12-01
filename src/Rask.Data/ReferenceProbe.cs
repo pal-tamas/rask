@@ -38,7 +38,7 @@ internal static class ReferenceProbe
             .Distinct()
             .Where(static key => key.DeleteBehavior is not (DeleteBehavior.Cascade or DeleteBehavior.SetNull) &&
                                  StoreOf(key.DeclaringEntityType) is not null)
-            .OrderBy(static key => ReferencedDelete.SentenceOf(key) is null)];
+            .OrderBy(static key => !ReferencedDelete.HasSentence(key))];
 
     /// <summary>The first of <paramref name="keys" /> that still holds a row onto one of <paramref name="deleted" />.</summary>
     /// <returns>The relationship; <see langword="null" /> when none does, or the rows cannot be named.</returns>

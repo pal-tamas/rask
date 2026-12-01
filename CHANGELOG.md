@@ -26,6 +26,24 @@ them until tagged releases begin.
   child's own id is not asked, and the save does not ask again for an id found there. The generated
   `DryRun…` entries say the same. `GeneratedOperations.Run`/`Build`/`Try`/`TryBuild` (generated code's) take the ids as
   a `GivenIds` before the token.
+- **A store rule's sentence can name the row it is about** (Rask.Data). `b.HasIndex(d => new { d.TenantId, d.Card })
+  .IsUnique(taken => $"The card is already {taken.Name}'s.")` names the conflicting row (`taken` is its read face,
+  `DriverRead`); `b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).")`
+  counts the rows that still point at a deleted one and names the first (`FuelingRead`); `b.Reference(t => t.Company)
+  .WhenMissing(id => $"No such company: {id}.")` (and `b.WhenMissing(id => …)` on the referenced entity) names the typed
+  id a reference holds. The database still decides — nothing is read before the save; only after a refusal does Rask make
+  ONE read, on a fresh read context once EF Core rolled the failed save back, through the tenant in flight, so a row of
+  another tenant is never named: the neutral `RaskString.ValidationTaken` / `ValidationInUse` (new, Hungarian in the kit)
+  or the static `WhenReferenced("…")` is said instead. Filtered and composite indexes, the save, a form's dry run, the
+  generated form's field checks and `DryRunDelete` all name the row the same way; the field the failure lands under is
+  unchanged. The read face generates the typed overloads (`IsUnique(Func<DriverRead, string>)`, `ReferencingRows<Fueling>
+  .First`, `WhenMissing(Func<CompanyId, string>)`); the string overloads stay. NoOverlap rules keep their constant message.
+- **BREAKING: a save no longer asks a unique rule as a query first** (Rask.Data). A host wired with
+  `AddRaskData<TContext>(o => …)` used to seek every `IsUnique("…")` rule a save touched — one query per saved row,
+  inside the transaction, for a refusal the index makes anyway. The database's index now decides on every host and its
+  violation is translated as before; a batch of 1000 rows sends exactly the commands it sends with plain `IsUnique()`.
+  A form's dry run and field checks still ask the rule as a query. **Migration:** on a database Rask did not create, make
+  sure the unique index the model declares exists. `NoOverlap(…)` rules are still asked before the save there.
 - **A stale save says why, when the step itself would refuse.** A versioned entry refused because the version moved on
   (`X.Step(id, version, …)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, the aggregate-taking overloads, a
   `Form.For` saving through them, and the model writes that save on a context of their own) now runs the same step as
@@ -1169,6 +1187,17 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask db add` fixes the app's zone into a moments rewrite, never the machine's.** Under `TZ=UTC` (a server, a
+  container, a shell) `rask db add`/`dotnet ef migrations add` wrote `[UTC]` into every `MomentsInUtc` step of an app
+  named `Europe/Budapest`: Rask's generated design-time factory does not run Program.cs, so the zone fell back to the
+  machine's. The factory now reads the zone from the code — the string constant `AddRask(timeZone: …)` or a RaskApp's
+  `c.TimeZone` names — and names it as the host does; an app that names no zone the code says has the migration refused
+  with the setting to name, rather than fixed in the machine's zone. ([data.md](docs/data.md#dates-and-moments-what-each-database-keeps))
+- **An internal aggregate's generated forms are internal.** The forms class and the input type `Form.For` over an
+  entry makes take the aggregate's own accessibility, so an internal aggregate with a generated `Create` no longer
+  fails to build (CS0051).
+- **RASK198 reads a tuple assignment.** A factory or a step that sets members as `(Name, Size) = (name, size);` (or
+  `(chip.Code, chip.Valid) = (…)` on the new one) sets them; it was reported as leaving them unset.
 - **Every bound value control says "required" when a field that must be filled is left empty — a date picker
   included.** A day never picked, a select never opened, a checkbox group with nothing ticked or a file never chosen
   said nothing unless an attribute's validator happened to catch it, so apps collected "required" days by hand in the

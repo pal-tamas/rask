@@ -22,16 +22,20 @@ internal static class FileValueConfiguration
     /// <exception cref="InvalidOperationException">A configured size cannot be a size.</exception>
     internal static void Bind(IServiceProvider services)
     {
-        if (services.GetService(typeof(IConfiguration)) is not IConfiguration configuration)
+        if (services.GetService(typeof(IConfiguration)) is IConfiguration configuration)
         {
-            return;
+            UploadLimits.Set(Read(configuration));
         }
-
-        UploadLimits.Set(configuration.GetSection(Section).GetChildren()
-            .Where(static named => named.Value is null && named.GetChildren().Any())
-            .Select(static named => KeyValuePair.Create(named.Key, Limit(named)))
-            .ToList());
     }
+
+    /// <summary>What <paramref name="configuration" /> says of each file value object, by its name.</summary>
+    /// <param name="configuration">The app's configuration.</param>
+    /// <returns>Each value object's name and its limits; none for a section that names none.</returns>
+    /// <exception cref="InvalidOperationException">A configured size cannot be a size.</exception>
+    internal static List<KeyValuePair<string, UploadLimits.Limit>> Read(IConfiguration configuration) =>
+        [.. configuration.GetSection(Section).GetChildren()
+            .Where(static named => named.Value is null && named.GetChildren().Any())
+            .Select(static named => KeyValuePair.Create(named.Key, Limit(named)))];
 
     private static UploadLimits.Limit Limit(IConfigurationSection named) => new(MaxSize(named), Types(named.GetSection("Types")));
 

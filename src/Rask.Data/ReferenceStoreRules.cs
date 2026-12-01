@@ -56,7 +56,7 @@ internal sealed class ReferenceStoreRules<[DynamicallyAccessedMembers(DataTrimmi
 
             if (answer.Taken)
             {
-                (failures ??= []).Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(key), [BelongsToRelationships.FieldOf(property)], Source: key.GetConstraintName()));
+                (failures ??= []).Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(key, [value]), [BelongsToRelationships.FieldOf(property)], Source: key.GetConstraintName()));
             }
         }
 

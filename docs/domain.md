@@ -1662,7 +1662,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
 | Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
-| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — never a query in `Rules()`, which a second save could slip past | by the save, and as queries by a dry run | under that field |
+| What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
 | That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
@@ -2886,12 +2886,12 @@ The message shows under the field, or under each field of an index over several:
 - **an unfilled field is not asked** — `null`, or a text field still `""` — so an index over two fields is
   asked once both hold a value, and once for the pair, not once per field. A genuine empty-string duplicate is
   caught by the save
-- the same indexes are asked as [by the save on an adopted table](data.md#when-the-index-may-not-be-there): an index
+- the same indexes are asked as [by a dry run](data.md#the-database-decides-a-save-asks-nothing-first): an index
   filter other than its own columns being `NOT NULL` is skipped
 - on every host that has Rask.Data, whoever created the schema
 
-It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself,
-or the declared rule asked again in the save's transaction — still refuses the second, shown the same way.
+It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself, which
+a save never pre-queries — still refuses the second, shown the same way.
 
 Both belong to the **generated** model. A model you write by hand gets neither — write the rule on the field
 (`.Validate(…)`) and let the save report the index. An index declared somewhere other

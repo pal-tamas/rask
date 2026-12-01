@@ -58,21 +58,6 @@ public sealed class IndexAsWrittenAdoptedSchemaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_username_another_tenant_holds_is_refused_by_the_check_before_the_save()
-    {
-        await SaveAsync(Acme, Clerk.Named("ada"));
-
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Globex, Clerk.Named("ada")));
-
-        var failure = Assert.Single(refused.Failures);
-        Assert.Equal(Clerk.UsernameTaken, failure.Message);
-        Assert.Equal(["Username"], failure.Fields);
-        Assert.Equal(Clerk.UsernameKey, failure.Source);
-        Assert.Null(refused.InnerException);
-        Assert.Equal(1, await RowsAsync());
-    }
-
-    [Fact]
     public async Task A_badge_another_tenant_holds_passes_the_check_because_that_rule_is_within_a_tenant()
     {
         await SaveAsync(Acme, Clerk.Named("ada", badge: "B-1"));

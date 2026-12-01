@@ -20612,7 +20612,9 @@ Rask.Core.Globalization.RaskString.ValidationFileEmpty = 320 -> Rask.Core.Global
 Rask.Core.Globalization.RaskString.ValidationFileTooLarge = 321 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationFileContent = 322 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationDeletedSince = 323 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationNoSuch = 324 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUse = 325 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTaken = 324 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationNoSuch = 326 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal

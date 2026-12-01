@@ -11,9 +11,8 @@ namespace Rask.Data;
 ///     touches.
 /// </summary>
 /// <remarks>
-///     What the save over a schema Rask does not own asks before it writes (<see cref="DeclaredRuleCheckInterceptor" />),
-///     and what a dry run asks of a save it never makes (<see cref="DryRun" />), so a form says "already taken" as the
-///     field is left. A rule is touched by a new row, and by a changed row whose change is to a column the rule names —
+///     What a dry run asks of a save it never makes (<see cref="DryRun" />), so a form says "already taken" as the field
+///     is left. A save never asks it: the database's index decides, and its violation is translated after the fact. A rule is touched by a new row, and by a changed row whose change is to a column the rule names —
 ///     or to any column, for a rule filtered with <c>Where(…)</c>, whose rows a change can move in or out of.
 /// </remarks>
 internal static class UniqueRulesOfSave
@@ -68,10 +67,16 @@ internal static class UniqueRulesOfSave
                 var twice = !values.Contains(null) && DeclaredUniqueRules.Kept(rule, value) &&
                             !inThisSave.Add(rule.GetDatabaseName() + "\u001f" + string.Join('\u001f', values));
 
-                if (twice || await DeclaredUniqueRules.TakenAsync(context, row.Metadata, rule, value, key, cancellationToken, rowValueOf: value)
-                        .ConfigureAwait(false))
+                if (twice)
                 {
+                    // Neither row is stored to be named.
                     failures.Add(UniqueViolation.FailureOf(rule, [placeOf(row)]));
+                }
+                else if (await DeclaredUniqueRules.TakenAsync(context, row.Metadata, rule, value, key, cancellationToken, rowValueOf: value)
+                             .ConfigureAwait(false))
+                {
+                    var said = await DeclaredUniqueRules.NamedAsync(row.Metadata, rule, value, key, cancellationToken).ConfigureAwait(false);
+                    failures.Add(UniqueViolation.FailureOf(rule, [placeOf(row)], said));
                 }
             }
         }

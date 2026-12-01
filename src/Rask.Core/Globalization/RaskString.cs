@@ -1042,6 +1042,18 @@ public enum RaskString
     ValidationDeletedSince,
 
     /// <summary>
+    ///     What a unique rule declared with <c>IsUnique(taken =&gt; …)</c> says when the row the value collided with is not
+    ///     the reader's to name — another tenant's — or cannot be read (Rask.Data).
+    /// </summary>
+    ValidationTaken,
+
+    /// <summary>
+    ///     What a delete refused by a <c>WhenReferenced&lt;T&gt;(refs =&gt; …)</c> says when no row that still points at it
+    ///     is the reader's to name, and the relationship and the entity say no sentence of their own (Rask.Data).
+    /// </summary>
+    ValidationInUse,
+
+    /// <summary>
     ///     What a reference says when the row it names is not there — "No such vehicle." — its <c>{0}</c> the referenced
     ///     aggregate's name (Rask.Data).
     /// </summary>

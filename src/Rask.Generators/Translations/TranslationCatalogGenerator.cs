@@ -369,6 +369,8 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ValidationFileTooLarge", 1),
         ("ValidationFileContent", 1),
         ("ValidationDeletedSince", 0),
+        ("ValidationTaken", 0),
+        ("ValidationInUse", 0),
         ("ValidationNoSuch", 1),
     ];
 

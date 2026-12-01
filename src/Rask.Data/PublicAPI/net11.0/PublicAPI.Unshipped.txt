@@ -727,6 +727,13 @@ static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> Syst
 static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
 static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
+Rask.Data.ReferencingRows<TReferencing>
+Rask.Data.ReferencingRows<TReferencing>.Count.get -> int
+Rask.Data.ReferencingRows<TReferencing>.FirstRow.get -> object!
+static Rask.Data.ViolationMessageBuilderExtensions.IsUnique<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Func<TRead!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TPrincipal, TDependent, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
+static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced<TReferencing>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, System.Func<Rask.Data.ReferencingRows<TReferencing!>!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.GivenIds
 Rask.Data.GivenIds.GivenIds() -> void
 Rask.Data.GivenIds.One<TId>(string! field, TId id) -> Rask.Data.GivenIds!

@@ -37,7 +37,10 @@ internal sealed class UniqueStoreRules<[DynamicallyAccessedMembers(DataTrimming.
                 await TakenAsync(context, entityType, rule, typed, key, fresh: field is null, cancellationToken)
                     .ConfigureAwait(false))
             {
-                (failures ??= []).Add(UniqueViolation.FailureOf(rule));
+                var said = await DeclaredUniqueRules.NamedAsync(
+                    entityType, rule, name => ValueOf(entityType.FindProperty(name), typed), key is null ? null : [key], cancellationToken)
+                    .ConfigureAwait(false);
+                (failures ??= []).Add(UniqueViolation.FailureOf(rule, [""], said));
             }
         }
 
@@ -123,8 +126,13 @@ internal sealed class UniqueStoreRules<[DynamicallyAccessedMembers(DataTrimming.
 
     // In the property's own type. The tenant is never the model's to say: it is the one in flight, and with
     // none — or across all of them — the rule is left to the save rather than asked about everybody's rows.
-    private object? ValueOf(IProperty property, TModel model)
+    private object? ValueOf(IProperty? property, TModel model)
     {
+        if (property is null)
+        {
+            return null;
+        }
+
         if (string.Equals(property.Name, Columns.TenantId, StringComparison.Ordinal) &&
             ConventionRegistry.IsPerTenant(typeof(TEntity)))
         {

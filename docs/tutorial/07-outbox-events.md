@@ -27,11 +27,11 @@ public sealed record OrderedItem(ProductId Product, long Quantity);
 ```
 
 `[LocalOnly]` keeps it on the server: without it, a signed-in browser could publish an `OrderPlaced` for an order
-nobody placed. Only `Order.Place` should ever say a sale happened. The event carries what its handlers need — the
+nobody placed. Only `Order.Create` should ever say a sale happened. The event carries what its handlers need — the
 products and how many — so none of them has to read the order back.
 
 **Raising it.** The factory raises it on the order it builds, so an order can never be placed without saying so. Here
-is `Features/Orders/Order.cs` with the one new line in `Place`:
+is `Features/Orders/Order.cs` with the one new line in `Create`:
 
 ```csharp
 namespace Shop.Features.Orders;
@@ -61,7 +61,7 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public CustomerEmail Customer { get; private set; }
 
@@ -75,7 +75,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Place(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
         var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
@@ -83,7 +83,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Change(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
         Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
@@ -124,7 +124,7 @@ The event sits on the aggregate until it is saved — and that is what makes the
 
 There is nothing to register. The outbox is on whenever the database is, its table is mapped by `RaskAppDbContext`,
 and the first migration created it. Every save runs the outbox's interceptor beside the timestamps and the version
-bump, which is why `Order.Place` — through its form, a test or anything else — stores the order **and** its event's
+bump, which is why `Order.Create` — through its form, a test or anything else — stores the order **and** its event's
 deliveries in one transaction.
 
 ## 3. The stock: a handler on the aggregate it changes
@@ -256,7 +256,7 @@ public sealed class OrderPlacedTests
             anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
         }
 
-        var order = await Order.Place(
+        var order = await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(2))]);
 

@@ -65,7 +65,7 @@ internal static class MissingReference
     {
         if (suspects is [var only])
         {
-            return [FailureOf(context, only.Entry, only.Key)];
+            return [FailureOf(context, only)];
         }
 
         if (suspects.Count == 0)
@@ -76,9 +76,9 @@ internal static class MissingReference
         var missing = Asking(() => MissingReferenceProbe.Missing(context, [.. suspects.Select(static s => (s.Key, s.Values))]));
         if (missing is null)
         {
-            // Not asked: one reference among the suspects is still the answer, though not which row of it.
-            return suspects.Select(static s => s.Key).Distinct().ToList() is [var key]
-                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(key), [], Source: key.GetConstraintName())]
+            // Not asked: one reference among the suspects is still the answer, though not which row of it — nor which id.
+            return suspects.DistinctBy(static s => s.Key).ToList() is [var only]
+                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(only.Key, []), [], Source: only.Key.GetConstraintName())]
                 : [];
         }
 
@@ -86,7 +86,7 @@ internal static class MissingReference
         var failures = new List<FieldFailure>();
         for (var i = 0; i < suspects.Count; i++)
         {
-            if (missing.Contains(i) && FailureOf(context, suspects[i].Entry, suspects[i].Key) is var found &&
+            if (missing.Contains(i) && FailureOf(context, suspects[i]) is var found &&
                 said.Add(string.Join('\u001f', found.Fields)))
             {
                 failures.Add(found);
@@ -96,8 +96,9 @@ internal static class MissingReference
         return failures;
     }
 
-    private static FieldFailure FailureOf(DbContext context, EntityEntry entry, IForeignKey key) =>
-        new(ReferencedTenantCheck.SentenceOf(key), ReferencedTenantCheck.FieldsOf(context, entry, key), Source: key.GetConstraintName());
+    private static FieldFailure FailureOf(DbContext context, (EntityEntry Entry, IForeignKey Key, object?[] Values) suspect) =>
+        new(ReferencedTenantCheck.SentenceOf(suspect.Key, suspect.Values), ReferencedTenantCheck.FieldsOf(context, suspect.Entry, suspect.Key),
+            Source: suspect.Key.GetConstraintName());
 
     // Every key an inserted or changed row of the failed command sets to a row the context does not track.
     private static List<(EntityEntry Entry, IForeignKey Key, object?[] Values)> Suspects(DbContext context, DbUpdateException update)

@@ -28,6 +28,12 @@ internal static class AmbientClock
     /// </summary>
     internal static TimeZoneInfo Zone => ZoneOverride.Value ?? ConfiguredZone ?? Current.LocalTimeZone;
 
+    /// <summary>
+    ///     The zone someone NAMED — a test's, else the app's configured one — or null where only the machine's is left:
+    ///     what a migration fixes into itself, which must never be the zone of the machine that happens to add it.
+    /// </summary>
+    internal static TimeZoneInfo? NamedZone => ZoneOverride.Value ?? ConfiguredZone;
+
     /// <summary>Uses <paramref name="clock" /> in this async flow until the returned scope is disposed.</summary>
     internal static IDisposable Use(TimeProvider clock)
     {

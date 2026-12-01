@@ -1002,10 +1002,10 @@ index names in index order — `TenantId` aside, which is never a field — and 
   ```
 
   It replaces the index's properties as the field — a child row still carries its row — and the checks
-  [before a save](#when-the-index-may-not-be-there) name the same field.
+  [a form asks](#the-database-decides-a-save-asks-nothing-first) name the same field.
 
-- **The message is a constant, and stays one.** It is shown to whoever sent the value, and nothing is appended
-  to it — not the value, and not which row it collided with.
+- **The message is written as you wrote it.** Nothing is appended to it — not the value, and not which row it
+  collided with. To name that row, say so with a function: [naming the row it collided with](#naming-the-row-it-collided-with).
 - **An index with no message keeps the provider's error**, exactly as before. `IsUnique()` and `IsUnique(false)`
   are still EF Core's own; only a string is Rask's.
 - **The index is recognised by the provider's own error**, not by the text of a message a server may
@@ -1025,12 +1025,46 @@ and the client's exception names its fields too, rebuilt from that dictionary: o
 message, over every field that carries it. Thrown from a handler that is no form's submit — a list's delete — its
 message is an error toast: [a handler that refuses](composition-lists.md#a-handler-that-refuses).
 
-#### When the index may not be there
+#### Naming the row it collided with
 
-On a database Rask did not create — [a table that already exists](#mapping-tables-that-already-exist) — an
-index the model declares is a claim about somebody else's schema, and the table may not have it. A host wired
-with `AddRaskData<TContext>(o => …)` therefore asks every rule declared with `IsUnique("…")` as a **query**
-before each save, and refuses the save with the same failure:
+"Already taken" leaves the person asking *by whom*. Give `IsUnique` a function of the row instead of a string, and the
+message names it:
+
+```csharp
+b.HasIndex(d => new { d.TenantId, d.Card }).IsUnique(taken => $"The card is already {taken.Name}'s.");
+b.HasIndex(p => new { p.TenantId, p.Year, p.Number }).IsUnique(taken => $"{taken.Year}/{taken.Number} is \"{taken.Title}\".");
+```
+
+`taken` is the conflicting row as its [read face](#what-the-read-face-is) — `DriverRead` for `Driver`, columns,
+value objects and navigations alike — typed by the overload the read face generates beside `Driver.Where(…)`.
+
+- **The database still decides.** Nothing is read before the save, so there is no pre-query to race: the index refuses,
+  and only THEN does Rask make ONE read — the row holding the index's values (a [filtered index](#computed-columns-defaults-and-filtered-indexes-in-c)'s
+  `Where(…)` too), never the row that collided with itself — and words the message. The read runs on a fresh read
+  context once EF Core has rolled the failed save back (to its savepoint, inside a caller's `Db.Transaction`), so it
+  never runs in an aborted transaction on PostgreSQL or SQL Server.
+- **It never names another tenant's row.** The read goes through the tenant in flight. On an index that holds across
+  tenants ([`.AcrossTenants("…")`](multi-tenancy.md#an-index-is-what-you-write)) the row may be somebody else's — then
+  the failure says the strings catalog's neutral `ValidationTaken` ("This is already taken.", Hungarian in the kit),
+  as it does when the read finds nothing, fails, or your function throws. A soft-deleted row still holds its value in
+  the index, and is named.
+- **The field is the same** as a string's: under the index's properties, `Field("…")`, a child row's place.
+- **A form's checks name it too** — a form's dry run as a field is left ([F-47](domain.md#where-each-rule-lives)),
+  and a generated form's field check ([what a form asks](#the-database-decides-a-save-asks-nothing-first)) — with the one
+  read made only for a rule that is taken.
+- A save that writes several colliding rows at once, which the error does not tell apart, and an `ExecuteUpdate` say the
+  neutral sentence.
+
+#### The database decides: a save asks nothing first
+
+A save never asks a unique rule as a query before it writes — not on a schema Rask created, not on
+[a table that already exists](#mapping-tables-that-already-exist). The index refuses the duplicate and the violation
+is translated after the fact, so a message costs a write nothing: a batch of a thousand rows sends exactly the commands
+it would with plain `IsUnique()`. On a database somebody else made, the index the model declares has to be there for
+the rule to hold — create it ([taking over an existing schema](#taking-over-an-existing-schema)).
+
+What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
+([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
 
 - over exactly the index's columns: the row's tenant for an index that names `TenantId`, every tenant's rows for
   one that does not ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
@@ -1039,15 +1073,11 @@ before each save, and refuses the save with the same failure:
   [`Where(…)`](#computed-columns-defaults-and-filtered-indexes-in-c) is asked over exactly the rows its C# keeps, and
   a row it leaves out (a revoked grant) is not checked at all; an index with any other filter is skipped, because its
   condition is SQL that Rask will not guess at
-- two rows of one save that break a rule between them are refused too
-- the row being saved does not collide with itself
+- two rows of one dry-run save that break a rule between them are refused too
+- the row being edited does not collide with itself
 
-The check and the save share one transaction — the caller's when there is one, otherwise one opened for the
-save (not on a context whose execution strategy retries, which refuses a transaction it did not start; there
-the check runs just before the save). **It is a check, not a lock:** two saves at the same instant can both
-pass it, and only a real unique index closes that. Where the index does exist the database still has the last
-word, reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not
-checked.
+**It is a courtesy, not a lock:** two people can pass it at the same instant, and the index refuses the second save,
+reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not asked.
 
 ### An index that answers the query by itself
 
@@ -1249,7 +1279,8 @@ Which sentence, in this order:
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
   and on a one-to-one.
-- **The message is a constant**, shown as written; the original exception is the `InnerException`, for the log.
+- **The message is shown as written**; the original exception is the `InnerException`, for the log. To say how many
+  rows still point at it and name one, see below.
 - **Recognised by the provider's own error**, with no provider package of Rask's: SQLSTATE `23503` on
   PostgreSQL, error `547` on SQL Server, and SQLite's `FOREIGN KEY constraint failed`. On a table that already
   exists the constraint's name in the database has to be the one in the model
@@ -1277,7 +1308,8 @@ await fueling.Save();                           // RaskValidationException: Vehi
   `[DisplayName("Jármű")]`, else the reference's own `[Display(Name = "…")]` — the label the reader picked the row
   under — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read mid-sentence.
 - **Words of your own** override it: `b.Reference(f => f.Vehicle).WhenMissing("That vehicle was retired.")` for one
-  reference, `b.WhenMissing("…")` in the referenced aggregate's `Configure` for every reference to it.
+  reference — or `WhenMissing(id => $"No such vehicle: {id}.")`, which names the id — and `b.WhenMissing("…")` in the
+  referenced aggregate's `Configure` for every reference to it.
 - **Under the member**: `Vehicle` for a reference, `CompanyId` for a hand-written id, `Axles[1].DepotId` for a child's.
   Every reference that misses is told at once. PostgreSQL and SQL Server name the constraint that refused; SQLite names
   none, and a save that set several keys is answered by asking the database which of them point nowhere — one
@@ -1291,6 +1323,28 @@ await fueling.Save();                           // RaskValidationException: Vehi
   aggregate, a failure under the parameter (`Products[2]`). The save does not ask again for an id found there.
 - **A dry run asks the same** — a form over the aggregate or the operation — as queries, since it never writes: one per
   referenced table, through its filters, so a soft-deleted row is not there to pick either.
+
+#### Naming the rows that still point at it
+
+Say it per referencing entity with a function, and the refusal counts them and names the first:
+
+```csharp
+b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).");
+b.WhenReferenced("The vehicle is still in use.");   // every other reference, and the neutral fallback
+```
+
+`refs.Count` is how many rows of `Fueling` point at the deleted one; `refs.First` is the first of them by key, as its
+read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
+
+- **The database still decides; only a refused delete pays** for the read — a count and the first row over the foreign
+  key's columns — on a fresh read context after the rollback, through the tenant in flight with the soft delete's
+  filter lifted (a row only marked deleted still points). It answers for a delete refused by a reference FROM
+  `Fueling`; any other reference says what it said before.
+- **A row of another tenant is neither counted nor named.** When none is left to name — or the read fails, or the
+  function throws — the relationship's own `OnDelete(behavior, "…")` answers, else the entity's `WhenReferenced("…")`,
+  else the catalog's neutral `ValidationInUse` ("This is still in use, so it cannot be deleted.").
+- **`DryRunDelete` (an editor's Delete) counts and names the same way.** An `ExecuteDelete`, whose rows the error does
+  not name, says the neutral sentence.
 
 ### How long between two dates, in a query
 
@@ -1380,8 +1434,13 @@ instant: filter and order by a moment column, not a moment in a document.
 SQL Server and SQLite kept a moment as the wall clock. Each of their moment columns is now marked in the model, the
 marking is in the migration snapshot, and a model whose snapshot lacks it has changes pending — so the app refuses to
 start over rows it would read an hour or two off, saying to add a migration. `rask db add MomentsInUtc` then writes one
-step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added (`Clock.Zone` then —
-add it where the app's zone is set, or on a machine in that zone):
+step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added — the zone the app
+NAMES, `AddRask(timeZone: "Europe/Budapest")` or a RaskApp's `c.TimeZone = "Europe/Budapest"`, never the zone of the
+machine that adds it: `TZ=UTC rask db add` writes `[Europe/Budapest]` just as a Budapest laptop does. Under `dotnet ef`
+Program.cs does not run — Rask's generated design-time factory builds the context — so the factory reads the zone from
+the code: the zone has to be a **string constant** there (an `IDesignTimeDbContextFactory` of the app's own names it
+by calling `services.AddRask(timeZone: …)` itself). An app that names no zone, or one only the running app can work
+out, has the migration **refused**, naming where to set it, rather than fixed in the machine's zone an hour or two off:
 
 ```csharp
 migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: [dbo].[Fueling].[At].[Europe/Budapest]");

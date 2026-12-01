@@ -179,7 +179,7 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
                 return false;   // handed on, captured or reassigned: what it is set to cannot be told
             }
 
-            if (access.Parent is AssignmentExpressionSyntax assignment && assignment.Left == access)
+            if ((access.Parent is AssignmentExpressionSyntax assignment && assignment.Left == access) || IsTupleTarget(access))
             {
                 Names.Add(access.Name.Identifier.ValueText);
                 return true;
@@ -231,6 +231,9 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
                     case AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access }:
                         Names.Add(access.Name.Identifier.ValueText);
                         break;
+                    case AssignmentExpressionSyntax { Left: TupleExpressionSyntax tuple }:
+                        AddTupleTargets(tuple);
+                        break;
                     case InvocationExpressionSyntax call when calledModel.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol { IsStatic: false } inner &&
                                                               SymbolEqualityComparer.Default.Equals(inner.ContainingType, type) &&
                                                               !ReadsCall(inner, depth + 1):
@@ -239,6 +242,43 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
             }
 
             return true;
+        }
+
+        // `(Name, Size) = (name, size);` and `(this.Name, …) = …`: each member the tuple writes, nested tuples too.
+        private void AddTupleTargets(TupleExpressionSyntax tuple)
+        {
+            foreach (var target in tuple.Arguments.Select(static a => a.Expression))
+            {
+                switch (target)
+                {
+                    case IdentifierNameSyntax name:
+                        Names.Add(name.Identifier.ValueText);
+                        break;
+                    case MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access:
+                        Names.Add(access.Name.Identifier.ValueText);
+                        break;
+                    case TupleExpressionSyntax nested:
+                        AddTupleTargets(nested);
+                        break;
+                }
+            }
+        }
+
+        // `(chip.Valid, chip.Size) = (…)`: the member is one target of a tuple assignment.
+        private static bool IsTupleTarget(ExpressionSyntax access)
+        {
+            SyntaxNode node = access;
+            while (node.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple })
+            {
+                if (tuple.Parent is AssignmentExpressionSyntax assignment && assignment.Left == tuple)
+                {
+                    return true;
+                }
+
+                node = tuple;
+            }
+
+            return false;
         }
 
         private bool Is(IdentifierNameSyntax name, ILocalSymbol local) =>

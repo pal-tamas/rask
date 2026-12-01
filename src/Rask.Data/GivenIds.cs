@@ -168,7 +168,7 @@ public sealed class GivenIds
             {
                 if (missing.Contains(ReferencedTenantCheck.Joined([value])))
                 {
-                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate), [field]));
+                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate, value), [field]));
                 }
                 else
                 {

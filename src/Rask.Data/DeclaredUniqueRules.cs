@@ -68,7 +68,8 @@ internal static class DeclaredUniqueRules
         {
             if (await TakenAsync(context, entityType, index, valueOf, selfKey, cancellationToken, rowValueOf: valueOf).ConfigureAwait(false))
             {
-                (failures ??= []).Add(UniqueViolation.FailureOf(index));
+                (failures ??= []).Add(UniqueViolation.FailureOf(
+                    index, [""], await NamedAsync(entityType, index, valueOf, selfKey, cancellationToken).ConfigureAwait(false)));
             }
         }
 
@@ -96,6 +97,23 @@ internal static class DeclaredUniqueRules
         Predicate(entityType, rule, valueOf, selfKey) is { } taken &&
         await ExistsAsync(context, entityType.ClrType, taken, cancellationToken)
             .ConfigureAwait(false);
+
+    /// <summary>
+    ///     What a rule another row already satisfies says about a row holding <paramref name="valueOf" />: the row it
+    ///     collides with named, for a rule declared <c>IsUnique(taken =&gt; …)</c> (<see cref="UniqueNaming" />).
+    /// </summary>
+    internal static Task<string> NamedAsync(
+        IReadOnlyEntityType entityType,
+        IIndex rule,
+        Func<string, object?> valueOf,
+        IReadOnlyList<object?>? selfKey,
+        CancellationToken cancellationToken) =>
+        UniqueNaming.NamedAsync(rule, property => valueOf(property.Name), SelfOf(entityType, selfKey), cancellationToken);
+
+    private static List<(IReadOnlyProperty, object?)>? SelfOf(IReadOnlyEntityType entityType, IReadOnlyList<object?>? selfKey) =>
+        selfKey is not null && entityType.FindPrimaryKey() is { } key && key.Properties.Count == selfKey.Count
+            ? [.. key.Properties.Select((p, i) => (p, selfKey[i]))]
+            : null;
 
     /// <summary>The unique rules of <paramref name="entityType" /> that can be asked as a query.</summary>
     internal static IEnumerable<IIndex> Rules(IEntityType entityType) =>

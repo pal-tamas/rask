@@ -722,9 +722,9 @@ Put `TenantId` first in an index that holds per tenant: the filtered query reads
 its `HasDatabaseName("…")` and its filter, so a violation is recognised by the name the database reports.
 
 Its unique rule is asked the same way — by [a form bound to the generated model](domain.md#what-a-form-over-the-model-asks-by-itself)
-and by [the check before the save](data.md#when-the-index-may-not-be-there) — over exactly the index's columns:
+and by its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
 one that names `TenantId` about the row's tenant, one that does not about every tenant's rows, so a name another
-tenant holds is refused at the field and at the save with the index's message, and never tells the caller whose
+tenant holds is refused at the field, and by the index at the save, with the index's message, and never tells the caller whose
 it is. Only the tenant filter is lifted for that question; a soft-deleted row counts the way it does for any
 other rule.
 
@@ -768,6 +768,11 @@ public void Change(int? companyId, …) => CompanyId = companyId;
   the referenced aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)). A row of another
   tenant's and no row at all are told the same — here and by the foreign key of a reference to a table no tenant
   partitions — so the answer never says that somebody else has it.
+- **A function names the id**: `b.Reference(t => t.Company).WhenMissing(id => $"No such company: {id}.")`, or
+  `b.WhenMissing(id => …)` on the referenced entity. `id` is the referenced aggregate's own key type (`CompanyId`),
+  typed by the overload its read face generates. Nothing is read for it — the id is the one the person chose — so it
+  is told alike for a row that is not there and another tenant's. A function answers before a string at the same
+  level: the relationship's function, its string, the entity's function, its string, "No such company.".
 - **Only what the save sets is asked**: every reference of an added row, a changed row's only when its value
   changed, never a NULL. A row added in the same save — the company and the vehicle saved together — is the
   tenant's by construction and asks nothing. A row written inside `Tenant.Across()` keeps a reference across
