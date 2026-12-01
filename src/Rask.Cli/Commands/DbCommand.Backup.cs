@@ -147,6 +147,11 @@ internal sealed partial class DbCommand
         "-H", $"ssh://{host}", "run", "--rm", "-v", $"{slug}-data:/data", SqliteImage,
         "sh", "-c",
         $"{RemoteOwner} && " +
+        // The upload is proved a whole SQLite database before anything of the app's is touched: the WAL removed below
+        // holds every write not yet checkpointed.
+        $"apk add --no-cache sqlite >/dev/null && " +
+        $"{{ [ \"$(sqlite3 {RemoteBackupPath} 'PRAGMA quick_check;' 2>&1)\" = ok ] || " +
+        $"{{ echo 'The backup is not a readable SQLite database; nothing was restored.' >&2; exit 1; }}; }} && " +
         (withFiles
             ? $"rm -rf {RemoteFilesStagingPath} && mkdir {RemoteFilesStagingPath} && " +
               $"tar -C {RemoteFilesStagingPath} -xzf {RemoteFilesArchivePath} && " +

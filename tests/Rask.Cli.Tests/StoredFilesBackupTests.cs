@@ -93,6 +93,23 @@ public sealed class StoredFilesBackupTests : IDisposable
     }
 
     [Fact]
+    public void An_upload_that_is_no_database_restores_nothing_on_the_host_and_keeps_its_wal()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the host's script is a POSIX shell");
+        var data = HostVolume(("files/private/ab/avatar", "live bytes"));
+        File.WriteAllText(Path.Combine(data, "app.db-wal"), "the writes not yet checkpointed");
+        File.WriteAllText(Path.Combine(data, ".rask-backup.db"), "SQLite format 3 and then nothing");
+        WriteArchive(Path.Combine(data, ".rask-backup-files.tgz"), ("files/private/ab/avatar", "backup bytes"));
+
+        var (exit, error) = RunOnHostExit(DbCommand.BuildRemoteReplaceArguments("h", "shop", withFiles: true).Last(), data);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains("not a readable SQLite database; nothing was restored", error, StringComparison.Ordinal);
+        Assert.Equal("the writes not yet checkpointed", File.ReadAllText(Path.Combine(data, "app.db-wal")));
+        Assert.Equal("live bytes", File.ReadAllText(Path.Combine(data, "files/private/ab/avatar")));
+    }
+
+    [Fact]
     public void An_archive_an_older_cli_took_locally_is_re_rooted_and_restores_on_the_host()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "the host's script is a POSIX shell");
@@ -402,17 +419,26 @@ public sealed class StoredFilesBackupTests : IDisposable
         return data;
     }
 
-    // The host's script run here, its /data the stand-in volume. The tools it uses (tar, ls, awk, chown) are POSIX.
+    // The host's script run here, its /data the stand-in volume. The tools it uses (tar, ls, awk, chown, sqlite3) are
+    // this machine's; the alpine image's package install is the one step left out.
     private static void RunOnHost(string script, string data)
+    {
+        var (exit, error) = RunOnHostExit(script, data);
+        Assert.True(exit == 0, error);
+    }
+
+    private static (int Exit, string Error) RunOnHostExit(string script, string data)
     {
         var start = new System.Diagnostics.ProcessStartInfo("sh") { RedirectStandardError = true };
         start.Environment["COPYFILE_DISABLE"] = "1"; // macOS's tar would add AppleDouble entries the host's never writes
         start.ArgumentList.Add("-c");
-        start.ArgumentList.Add(script.Replace("/data", data, StringComparison.Ordinal));
+        start.ArgumentList.Add(script
+            .Replace("apk add --no-cache sqlite >/dev/null && ", "", StringComparison.Ordinal)
+            .Replace("/data", data, StringComparison.Ordinal));
         using var process = System.Diagnostics.Process.Start(start)!;
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit();
-        Assert.True(process.ExitCode == 0, error);
+        return (process.ExitCode, error);
     }
 
     private static void WriteArchive(string path, params (string Name, string Content)[] entries)

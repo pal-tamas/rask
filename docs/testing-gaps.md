@@ -45,9 +45,10 @@ that closed it.
    write not yet checkpointed. `src/Rask.Cli/Commands/DbCommand.Backup.cs`. Integration. **Done**:
    the backup passes `quick_check` before anything is touched
    (`StoredFilesBackupTests.A_backup_that_is_no_database_restores_nothing_and_keeps_the_live_wal`).
-2. **The remote restore moves the upload over `/data/app.db` with no integrity check and keeps no
-   previous copy.** `BuildRemoteReplaceArguments`. Unit, on the script it builds: run `sqlite3 …
-   'PRAGMA quick_check'` in the helper before the `mv`, and keep `app.db.before-restore`.
+2. **The remote restore moved the upload over `/data/app.db` with no integrity check**, deleting the
+   live WAL first. `BuildRemoteReplaceArguments`. **Done**: the host's script runs `PRAGMA quick_check`
+   on the upload before it touches anything (`StoredFilesBackupTests.An_upload_that_is_no_database_restores_nothing_on_the_host_and_keeps_its_wal`,
+   the host's script run on this machine). Still open: no previous copy of the database is kept.
 3. **`UpdateWhere` could move rows to another tenant.** `src/Rask.Data/BulkSetWrite.cs`. Integration.
    **Done** (`TenancyTests.A_set_write_cannot_move_rows_to_another_tenant`). Still open: a set write
    that points a foreign key at another tenant's row (`ReferencedTenantCheck` is not asked), and a test

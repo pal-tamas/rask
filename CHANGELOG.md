@@ -1221,7 +1221,8 @@ them until tagged releases begin.
 - **`rask db restore` proves the backup a whole SQLite database before it touches anything.** A truncated or non-SQLite
   file used to be found only after the live database's `-wal` sidecar had been deleted — losing every write not yet
   checkpointed — and after the stored files had already been restored beside the old database. The backup now passes
-  SQLite's `quick_check` first; a bad one restores nothing and says so.
+  SQLite's `quick_check` first; a bad one restores nothing and says so. `--remote` too: the host checks the upload
+  before it removes the live WAL (it moved any file over `/data/app.db` before).
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
