@@ -17,7 +17,10 @@
 # Batteries.Generators 269, Wasm 266, Generators 265, Auth 250, Jobs 248, SQLite.EntityFrameworkCore 232,
 # Pdf 203; re-deal when one shard drifts well past the others.
 
-Rask.Data.Tests 2
+# Shard 0: tested by the analyzer shard that builds it, from that build (scripts/run-unit-local.sh,
+# analyzer_tests) — for a test project whose compile is the cost: Rask.Data.Tests compiled for 9.5 minutes in
+# unit 2 and again in analyzers 2 (ci run 46632121276).
+Rask.Data.Tests 0
 Rask.Jobs.Tests 2
 Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
