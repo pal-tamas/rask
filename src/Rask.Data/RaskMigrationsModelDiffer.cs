@@ -114,7 +114,7 @@ internal sealed class RaskMigrationsModelDiffer(
         operations = WithGuidOrder(operations, source, target);
         operations = WithLowerCaseGuids(operations, source, target);
         operations = WithNoOverlapRules(operations, source, target);
-        operations = [.. operations, .. MomentsInUtc.Between(source, target, operations)];
+        operations = [.. operations, .. MomentsInUtc.Between(source, target, operations, AmbientClock.NamedZone)];
 
         // A constraint only renamed — Rask's pk_/fk_/uq_ names over an existing database — is renamed, not dropped and added.
         if (source is not null)
@@ -153,7 +153,7 @@ internal sealed class RaskMigrationsModelDiffer(
         base.HasDifferences(source, target) ||
         (source is not null && target is not null && IsOrderedByTime(source) != IsOrderedByTime(target) &&
          string.Equals(databaseProvider.Name, ProviderNames.SqlServer, StringComparison.Ordinal)) ||
-        (target is not null && MomentsInUtc.Between(source, target, []).Any()) ||
+        (target is not null && MomentsInUtc.Owed(source, target)) ||
         (target is not null && IsSqlite && GuidsInLowerCase.Between(source, target, [], sqlGenerationHelper) is not null);
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Rask.Batteries.Generators;
@@ -26,6 +27,13 @@ namespace Rask.Batteries.Generators;
 /// switches on and off, which only running Program.cs can tell, so <c>dotnet ef</c> keeps building it from the host.
 /// And nothing for a context the app wrote a factory for, or EF would find two.
 /// </para>
+/// <para>
+/// The app's wall-clock zone is read from the code, since Program.cs does not run: the string constant its
+/// <c>AddRask(timeZone: …)</c> or a RaskApp's <c>c.TimeZone = …</c> names, which the factory hands to <c>AddRask</c>
+/// as the host would — so a migration that rewrites moments to UTC fixes in the app's zone, never the zone of the
+/// machine that adds it. A zone that is no constant, or two different ones, are not guessed between: the factory
+/// names none, and such a migration is refused with the way to name it.
+/// </para>
 /// </remarks>
 [Generator]
 public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
@@ -37,6 +45,8 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     private const string UseRaskDatabaseHost = "Rask.RaskDatabaseDbContextOptionsExtensions";
     private const string AddRaskDataHost = "Rask.Server.RaskDataHostExtensions";
     private const string WebApplicationName = "Microsoft.AspNetCore.Builder.WebApplication";
+    private const string AddRaskHost = "Rask.Server.RaskEndpointExtensions";
+    private const string RaskAppOptionsName = "Rask.RaskAppOptions";
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -65,19 +75,27 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             .Select(static (c, _) => c!)
             .Collect();
 
+        var zones = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => NamesAZone(node),
+                static (ctx, _) => ZoneNamed(ctx))
+            .Where(static z => z is not null)
+            .Select(static (z, _) => z!)
+            .Collect();
+
         context.RegisterSourceOutput(
-            classes.Combine(handWired).Combine(enabled),
+            classes.Combine(handWired).Combine(zones).Combine(enabled),
             static (spc, input) =>
             {
                 if (input.Right)
                 {
-                    Emit(spc, input.Left.Left, input.Left.Right);
+                    Emit(spc, input.Left.Left.Left, input.Left.Left.Right, AppZone(input.Left.Right));
                 }
             });
     }
 
     private static void Emit(
-        SourceProductionContext context, ImmutableArray<ClassFact> classes, ImmutableArray<string> providerRequired)
+        SourceProductionContext context, ImmutableArray<ClassFact> classes, ImmutableArray<string> providerRequired, string? zone)
     {
         // A factory the app wrote is the one EF uses; a second one beside it would make EF pick.
         var factored = new HashSet<string>(
@@ -94,7 +112,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             var target = fact.Context!;
             context.AddSource(
                 $"__RaskDesignTimeFactory.{HintOf(target.FullyQualifiedName)}.g.cs",
-                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName)), Encoding.UTF8));
+                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName), zone), Encoding.UTF8));
         }
     }
 
@@ -244,11 +262,59 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         return configuresFromSettings ? null : method.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
+    // Cheap, syntax-only: an AddRask(…) call, or an assignment to a TimeZone. ZoneNamed confirms whose they are.
+    private static bool NamesAZone(SyntaxNode node) => node switch
+    {
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddRask" } or IdentifierNameSyntax { Identifier.ValueText: "AddRask" } } => true,
+        AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "TimeZone" } or IdentifierNameSyntax { Identifier.ValueText: "TimeZone" } } => true,
+        _ => false,
+    };
+
+    /// <summary>
+    /// The zone <c>AddRask(timeZone: …)</c> or <c>RaskAppOptions.TimeZone = …</c> names — its id when a string constant
+    /// says it, a fact with no id when an expression only the running app can evaluate does — or null where the node
+    /// names no zone of Rask's.
+    /// </summary>
+    private static ZoneFact? ZoneNamed(GeneratorSyntaxContext ctx)
+    {
+        IOperation? value = ctx.SemanticModel.GetOperation(ctx.Node) switch
+        {
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+                call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "timeZone", StringComparison.Ordinal))?.Value,
+            ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { Name: "TimeZone", ContainingType: { } options } } } assignment
+                when Is(options, RaskAppOptionsName) => assignment.Value,
+            _ => null,
+        };
+
+        return value switch
+        {
+            null => null,
+            { ConstantValue: { HasValue: true, Value: null } } => null,
+            { ConstantValue: { HasValue: true, Value: string id } } => new ZoneFact(id),
+            _ => new ZoneFact(null),
+        };
+    }
+
+    // The one zone the app names; none where it names none, names one only the running app can work out, or names two.
+    private static string? AppZone(ImmutableArray<ZoneFact> zones)
+    {
+        if (zones.Any(static z => z.Id is null))
+        {
+            return null;
+        }
+
+        var ids = zones.Select(static z => z.Id!).Distinct(StringComparer.Ordinal).ToList();
+        return ids.Count == 1 ? ids[0] : null;
+    }
+
     private enum ClassKind
     {
         Context,
         Factory,
     }
+
+    /// <summary>A zone the app's code names: its id, or null where only the running app can evaluate it.</summary>
+    private sealed record ZoneFact(string? Id);
 
     /// <summary>What one class declaration is to this generator: a context to build, or a factory the app wrote for one.</summary>
     private sealed record ClassFact(ClassKind Kind, string FullyQualifiedName, DesignTimeContext? Context);

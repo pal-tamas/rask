@@ -42,6 +42,11 @@ public class DesignTimeFactoryGeneratorTests
                     optionsBuilder;
             }
 
+            public sealed class RaskAppOptions
+            {
+                public string? TimeZone { get; set; }
+            }
+
             public class RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<RaskAppDbContext> options)
                 : Microsoft.EntityFrameworkCore.DbContext(options);
         }
@@ -54,6 +59,14 @@ public class DesignTimeFactoryGeneratorTests
                     this Microsoft.Extensions.DependencyInjection.IServiceCollection services,
                     System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder> configure)
                     where TContext : Microsoft.EntityFrameworkCore.DbContext => services;
+            }
+
+            public static class RaskEndpointExtensions
+            {
+                public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddRask(
+                    this Microsoft.Extensions.DependencyInjection.IServiceCollection services,
+                    string? culture = null,
+                    string? timeZone = null) => services;
             }
         }
 
@@ -236,5 +249,83 @@ public class DesignTimeFactoryGeneratorTests
         var run = GeneratorHarness.Run(source, new DesignTimeFactoryGenerator(), "Rask.Data", "Microsoft.EntityFrameworkCore");
 
         Assert.Empty(run.RunResult.Results.SelectMany(static r => r.GeneratedSources));
+    }
+
+    private const string ShopDb = """
+        namespace Shop
+        {
+            public sealed class ShopDb(Microsoft.EntityFrameworkCore.DbContextOptions<ShopDb> options)
+                : Microsoft.EntityFrameworkCore.DbContext(options);
+        }
+
+        """;
+
+    private const string NamesTheZone =
+        "global::Rask.Server.RaskEndpointExtensions.AddRask(new global::Microsoft.Extensions.DependencyInjection.ServiceCollection(), timeZone: ";
+
+    [Fact]
+    public void A_hand_wired_app_s_zone_reaches_dotnet_ef_from_its_AddRask_call_not_from_the_machine()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_RaskApp_s_zone_reaches_dotnet_ef_from_its_TimeZone_setting()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                public static class Wiring
+                {
+                    public static System.Action<Rask.RaskAppOptions> Configure => c => c.TimeZone = "Europe/Budapest";
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("services.AddRask(culture: \"hu\")")]
+    [InlineData("services.AddRask(timeZone: System.Environment.GetEnvironmentVariable(\"ZONE\"))")]
+    [InlineData("services.AddRask(timeZone: \"Europe/Budapest\").AddRask(timeZone: \"Europe/London\")")]
+    public void An_app_naming_no_one_zone_the_code_says_gets_none_guessed_for_it(string call)
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        CALL;
+                }
+            }
+            """.Replace("CALL", call, StringComparison.Ordinal);
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("AddRask(", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 }
