@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading;
-using Microsoft.CodeAnalysis;
 
 namespace Rask.Batteries.Generators;
 
@@ -17,8 +12,6 @@ public sealed partial class ModelInputGenerator
 
     private const string DbParameter = "global::Microsoft.EntityFrameworkCore.DbContext? db = null, ";
 
-    private const string ApplyDoc = "        /// <param name=\"apply\">Sets values that do not come from the form, after the model's; <c>null</c> for none.</param>";
-
     private const string DbDoc = "        /// <param name=\"db\">The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it — and is not disposed.</param>";
 
     private const string NotFoundDoc = "        /// <exception cref=\"global::System.Collections.Generic.KeyNotFoundException\">No row has the id, or it is soft-deleted.</exception>";
@@ -28,60 +21,26 @@ public sealed partial class ModelInputGenerator
     private const string VersionDoc = "        /// <param name=\"version\">The version last read, to refuse a write to a row saved since; <c>null</c> skips the check.</param>";
 
     // ---- the members on the entity ----
-    // Every write ends in the same two optional parameters: `apply`, for values that do not come from the form
-    // (a timestamp, the signed-in user), run after the model so it has the last word; and `db`, a context to
-    // join instead of opening one.
-    private static void AppendWrites(
-        StringBuilder s, Entity entity, bool idLessCreate, bool createWithId, bool formCreate, bool formUpdate, bool formModel)
+    // Every write ends in an optional `db`, a context to join instead of opening one.
+    private static void AppendWrites(StringBuilder s, Entity entity, bool loadsById)
     {
         var entityType = entity.FullyQualifiedName;
-        var modelType = FormModelType(entity);
-        var modelName = entity.Name + ModelSuffix;
-        // The model is named only when it is written: an entity with no form writes gets no model, and a cref to one
-        // is CS1574 in an app that builds its documentation (a strict app does).
-        s.Append("/// <summary>The writes Rask generates for <see cref=\"").Append(entityType).Append("\" />");
-        if (formModel)
-        {
-            s.Append(", taking its <see cref=\"").Append(modelType).Append("\" />");
-        }
-
-        s.AppendLine(".</summary>");
-        s.Append(entity.Accessibility).Append(" static class ").Append(modelName).AppendLine("Extensions");
+        var idType = entity.IdTypeName!;
+        s.Append("/// <summary>The writes Rask generates for <see cref=\"").Append(entityType).AppendLine("\" />.</summary>");
+        s.Append(entity.Accessibility).Append(" static class ").Append(entity.Name).AppendLine(ExtensionsSuffix);
         s.AppendLine("{");
 
         s.Append("    extension(").Append(entityType).AppendLine(")");
         s.AppendLine("    {");
-
-        // A create takes a form: `Create(model, apply?)` beside `Update(id, model, apply?)`. A row with no form behind
-        // it is born by the aggregate's own factory and saved with `Save()`, so its invariants hold from the start.
-        if (idLessCreate)
-        {
-            AppendIdLessCreates(s, entity, formCreate);
-        }
-
-        if (createWithId)
-        {
-            AppendKeyedCreates(s, entity, formCreate);
-        }
-
-        if (!entity.IsChild && entity.IdTypeName is { } idType)
-        {
-            AppendModelUpdate(s, entity, idType, formUpdate);
-            AppendApplyUpdate(s, entity, idType);
-            AppendDelete(s, entity, idType);
-            AppendFind(s, entity, idType);
-            AppendModelFill(s, entity, idType, formModel);
-        }
-
+        AppendApplyUpdate(s, entity, idType);
+        AppendDelete(s, entity, idType);
+        AppendFind(s, entity, idType);
         s.AppendLine("    }");
         s.AppendLine();
 
-        if (!entity.IsChild && entity.IdTypeName is not null)
-        {
-            AppendSave(s, entity);
-        }
+        AppendSave(s, entity);
 
-        if (entity.LoadsById)
+        if (loadsById)
         {
             AppendLoad(s, entity);
         }
@@ -117,104 +76,6 @@ public sealed partial class ModelInputGenerator
         s.Append("            ").Append(WritesFqn).Append(".Load<").Append(entityType).Append(">(id!, ")
             .Append(entity.Versioned ? "version" : "null").AppendLine(", forUpdate, cancellationToken);");
         s.AppendLine("    }");
-    }
-
-    private static void AppendIdLessCreates(StringBuilder s, Entity entity, bool formCreate)
-    {
-        var entityType = entity.FullyQualifiedName;
-        var modelType = FormModelType(entity);
-        var applyParameter = "global::System.Action<" + entityType + ">? apply = null, ";
-        var createMark = s.Length;
-        s.Append("        /// <summary>Inserts a new <see cref=\"").Append(entityType)
-            .AppendLine("\" /> built from <paramref name=\"model\" />.</summary>");
-        s.AppendLine("        /// <param name=\"model\">The values to create it with.</param>");
-        s.AppendLine(ApplyDoc);
-        s.AppendLine(DbDoc);
-        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the save.</param>");
-        s.AppendLine("        /// <returns>The inserted entity, with its key.</returns>");
-        AppendKeyRemarks(s, entity);
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Create(")
-            .Append(modelType).Append(" model, ").Append(applyParameter).Append(DbParameter).Append(TokenFqn)
-            .AppendLine(" cancellationToken = default)");
-        s.AppendLine("        {");
-        s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(model);");
-        AppendValidateCall(s);
-        AppendNewEntity(s, entity, withId: false);
-        s.AppendLine("            __Apply(entity, model);");
-        s.AppendLine("            apply?.Invoke(entity);");
-        AppendReturn(s, WritesFqn + ".Create(entity, db, cancellationToken)");
-        s.AppendLine("        }");
-        s.AppendLine();
-
-        Keep(s, formCreate, createMark);
-    }
-
-    private static void AppendKeyedCreates(StringBuilder s, Entity entity, bool formCreate)
-    {
-        var entityType = entity.FullyQualifiedName;
-        var modelType = FormModelType(entity);
-        var applyParameter = "global::System.Action<" + entityType + ">? apply = null, ";
-        var keyedMark = s.Length;
-        s.Append("        /// <summary>Inserts a new <see cref=\"").Append(entityType)
-            .AppendLine("\" /> under <paramref name=\"id\" />, built from <paramref name=\"model\" />.</summary>");
-        s.AppendLine("        /// <param name=\"id\">The key of the new row.</param>");
-        s.AppendLine("        /// <param name=\"model\">The values to create it with.</param>");
-        s.AppendLine(ApplyDoc);
-        s.AppendLine(DbDoc);
-        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the save.</param>");
-        s.AppendLine("        /// <returns>The inserted entity.</returns>");
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Create(")
-            .Append(entity.IdTypeName).Append(" id, ").Append(modelType).Append(" model, ").Append(applyParameter)
-            .Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default)");
-        s.AppendLine("        {");
-        s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(model);");
-        AppendValidateCall(s);
-        AppendNewEntity(s, entity, withId: true);
-        s.AppendLine("            __Apply(entity, model);");
-        s.AppendLine("            apply?.Invoke(entity);");
-        AppendReturn(s, WritesFqn + ".Create(entity, db, cancellationToken)");
-        s.AppendLine("        }");
-        s.AppendLine();
-
-        Keep(s, formCreate, keyedMark);
-    }
-
-    private static void AppendModelUpdate(StringBuilder s, Entity entity, string idType, bool formUpdate)
-    {
-        var entityType = entity.FullyQualifiedName;
-        var modelType = FormModelType(entity);
-        var applyParameter = "global::System.Action<" + entityType + ">? apply = null, ";
-        var version = entity.Versioned ? "model.Version" : "null";
-        var updateMark = s.Length;
-        s.Append("        /// <summary>Writes <paramref name=\"model\" /> onto the stored <see cref=\"").Append(entityType)
-            .AppendLine("\" /> with <paramref name=\"id\" /> — only the values that changed.</summary>");
-        s.AppendLine("        /// <param name=\"id\">The id of the row to update.</param>");
-        s.AppendLine("        /// <param name=\"model\">The edited values" +
-                     (entity.Versioned ? ", carrying the version they were read at" : "") + ".</param>");
-        s.AppendLine(ApplyDoc);
-        s.AppendLine(DbDoc);
-        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load and the save.</param>");
-        s.AppendLine("        /// <returns>The updated entity.</returns>");
-        s.AppendLine(NotFoundDoc);
-        if (entity.Versioned)
-        {
-            s.AppendLine(ConflictDoc);
-        }
-
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Update(")
-            .Append(idType).Append(" id, ").Append(modelType).Append(" model, ").Append(applyParameter)
-            .Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default)");
-        s.AppendLine("        {");
-        s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(model);");
-        AppendValidateCall(s);
-        AppendReturn(
-            s,
-            WritesFqn + ".Update<" + entityType + ">(id!, " + version
-            + ", entity => { __Apply(entity, model); apply?.Invoke(entity); }, db, cancellationToken)");
-        s.AppendLine("        }");
-        s.AppendLine();
-
-        Keep(s, formUpdate, updateMark);
     }
 
     // The write with no form behind it: `Product.Update(id, p => p.ShippedAt = now)`, and its awaited twin for a change
@@ -361,8 +222,12 @@ public sealed partial class ModelInputGenerator
         Keep(s, entity.Deletable, deleteMark);
     }
 
-    private static string JoinWrites(List<string> writes) =>
-        writes.Count == 1
-            ? writes[0]
-            : string.Join(", ", writes.Take(writes.Count - 1)) + " or " + writes[writes.Count - 1];
+    // A section is written and then dropped rather than guarded line by line.
+    private static void Keep(StringBuilder s, bool wanted, int from)
+    {
+        if (!wanted)
+        {
+            s.Length = from;
+        }
+    }
 }

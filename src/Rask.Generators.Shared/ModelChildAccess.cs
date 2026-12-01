@@ -15,6 +15,6 @@ internal enum ModelChildAccess
     /// </summary>
     Replace,
 
-    /// <summary>None of these — Rask cannot sync this collection, and says so with RASK088.</summary>
+    /// <summary>None of these — Rask cannot sync this collection.</summary>
     None,
 }

@@ -305,7 +305,7 @@ the work on every send, so the lambda captures what this click is about:
 var save = QueryClient.Command(invalidates: typeof(Person));
 
 Button.Disabled(save.IsPending)
-      .OnClick(async () => await save.Send(ct => Person.Create(model, cancellationToken: ct)))
+      .OnClick(async () => await save.Send(ct => Person.Create(_name, _email, cancellationToken: ct)))
       ["Add"]
 ```
 
@@ -327,7 +327,7 @@ types it wrote refetches on the screen of the session that made it:
 ```csharp
 var people = QueryClient.Query(QueryKey.For<Person>("active"), Person.Where(p => p.Active));
 
-.OnClick(() => Person.Create(model))        // the list above refetches — nothing else to write
+.OnClick(() => Person.Create(_name, _email))   // the list above refetches — nothing else to write
 ```
 
 The same holds in a WebAssembly app with no Rask server behind it: `AddRaskData<AppDbContext>()` beside
@@ -359,7 +359,7 @@ Three things it deliberately does not do:
 
 ## Staying fresh
 
-A save already refreshes the screen of the session that made it. `Person.Create(model)` refetches every query
+A save already refreshes the screen of the session that made it. `Person.Create(…)` refetches every query
 about people beside the form, and that costs nothing and needs no call — it is the list of exceptions just above.
 
 It reaches **everyone else's** screen too: a save of an aggregate a live page's query reads is announced to the

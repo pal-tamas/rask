@@ -51,10 +51,8 @@ Rask.Data.FullTextTokenizer
 Rask.Data.FullTextTokenizer.English = 1 -> Rask.Data.FullTextTokenizer
 Rask.Data.FullTextTokenizer.Unicode = 0 -> Rask.Data.FullTextTokenizer
 Rask.Data.GeneratedLocks
-Rask.Data.GeneratedModelRules
 Rask.Data.GeneratedModelWrites
 Rask.Data.GeneratedReadQuery
-Rask.Data.GeneratedStoreRules
 Rask.Data.IAggregate
 Rask.Data.IDataChanges
 Rask.Data.IDataChanges.Saved(System.Collections.Generic.IReadOnlyCollection<System.Type!>! entityTypes) -> void
@@ -184,7 +182,6 @@ Rask.Data.TestDatabase.Load<TEntity>(object?[]! keyValues, System.Threading.Canc
 Rask.Data.TestDatabase.Bind() -> System.IDisposable!
 Rask.Data.TestDatabase.OpenRead() -> Rask.Data.RaskReadDbContext!
 Rask.Data.TestDatabase.Options<TOther>() -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TOther!>!
-const Rask.Data.GeneratedModelRules.RequiredMessage = "This field is required." -> string!
 const Rask.Data.Columns.CreatedAt = "CreatedAt" -> string!
 const Rask.Data.Columns.DeletedAt = "DeletedAt" -> string!
 const Rask.Data.Columns.Position = "Position" -> string!
@@ -247,23 +244,13 @@ static Rask.Data.FullTextQueryableExtensions.Search<TEntity>(this System.Linq.IQ
 static Rask.Data.FullTextSearchBuilderExtensions.HasFullTextSearch<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! properties, Rask.Data.FullTextTokenizer tokenizer = Rask.Data.FullTextTokenizer.Unicode) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.GeneratedLocks.Children<TAggregate, TChild>(object! key, string! navigation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedLocks.Row<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Data.GeneratedModelRules.OrRequired(System.Collections.Generic.IEnumerable<string!>? said) -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Data.GeneratedModelRules.OrRequired(System.Collections.Generic.IEnumerable<string!>? said, string! sentence) -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Data.GeneratedModelRules.Refused(System.Collections.Generic.IList<Rask.Wire.FieldFailure!>! failures) -> Rask.Cqrs.RaskValidationException!
-static Rask.Data.GeneratedModelRules.Required() -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Data.GeneratedModelRules.Required(string! sentence) -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Data.GeneratedModelRules.Told(System.Collections.Generic.IList<Rask.Wire.FieldFailure!>? failures, string! path, string! field, string! message) -> System.Collections.Generic.IList<Rask.Wire.FieldFailure!>!
-static Rask.Data.GeneratedModelRules.Told(System.Collections.Generic.IList<Rask.Wire.FieldFailure!>? failures, string! path, string! field, System.Collections.Generic.IEnumerable<string!>? messages) -> System.Collections.Generic.IList<Rask.Wire.FieldFailure!>?
 static Rask.Data.GeneratedModelWrites.Create<TEntity>(TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
 static Rask.Data.GeneratedModelWrites.Delete<TEntity>(object! key, int? version, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedModelWrites.Delete<TEntity>(TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedModelWrites.Load<TEntity>(object! key, int? version = null, bool forUpdate = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
-static Rask.Data.GeneratedModelWrites.ModelSource<TEntity>(object! key, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity?>!
 static Rask.Data.GeneratedModelWrites.Update<TEntity>(object! key, int? version, System.Action<TEntity!>! apply, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
 static Rask.Data.GeneratedOperations.Run<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, int? version, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedReadQuery.Of<TRead>() -> Rask.Data.ModelQuery<TRead!>!
-static Rask.Data.GeneratedStoreRules.CanAsk(System.IServiceProvider? services) -> bool
-static Rask.Data.GeneratedStoreRules.Check<TEntity, TModel>(System.IServiceProvider? services, TModel! model, string? field, System.Func<TModel!, string!, object?>! valueOf, System.Func<TModel!, object?>! keyOf, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 static Rask.Data.JsonIndexBuilderExtensions.HasJsonIndex<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! path) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.ModelBuilderExtensions.ApplyRaskConventions(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rask.Data.ModelBuilderExtensions.ApplyRaskConventions(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, Microsoft.EntityFrameworkCore.DbContext! context) -> Microsoft.EntityFrameworkCore.ModelBuilder!
@@ -424,7 +411,6 @@ Rask.Data.CheckedProperty.Name.get -> string!
 Rask.Data.CheckedProperty.ValueOf.get -> System.Func<object?, object?>?
 Rask.Data.GeneratedDomainRules
 static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? validate, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? validateDelete, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void
-static Rask.Data.GeneratedModelRules.Said(System.Collections.Generic.IList<Rask.Wire.FieldFailure!>? failures, string! path, System.ComponentModel.DataAnnotations.ValidationResult? result) -> System.Collections.Generic.IList<Rask.Wire.FieldFailure!>?
 Rask.Data.CoveringIndexBuilderExtensions
 static Rask.Data.CoveringIndexBuilderExtensions.Covering(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, params string![]! propertyNames) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
 static Rask.Data.CoveringIndexBuilderExtensions.Covering<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Linq.Expressions.Expression<System.Func<TEntity, object?>!>! columns) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
@@ -442,8 +428,6 @@ static Rask.Data.Refuse.Unless<T>(bool condition, System.Linq.Expressions.Expres
 static Rask.Data.Refuse.When(bool condition, string! message) -> void
 static Rask.Data.Refuse.When<T>(bool condition, System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
 Rask.Data.KeepEmptyBuilderExtensions
-Rask.Data.GeneratedEmptyTexts
-static Rask.Data.GeneratedEmptyTexts.Of<TValue>(System.Func<TValue>! make) -> TValue
 static Rask.Data.KeepEmptyBuilderExtensions.KeepEmpty<TEntity, TValue>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 Rask.Data.ColumnName
 Rask.Data.ColumnName.AsDeclared.get -> string!

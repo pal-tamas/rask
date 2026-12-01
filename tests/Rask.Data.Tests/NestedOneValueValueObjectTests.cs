@@ -71,7 +71,7 @@ public sealed record GondolaRoute
 }
 
 /// <summary>An aggregate holding one-value value objects one and two levels inside other value objects.</summary>
-public sealed class Gondola : Aggregate<int>, IHasForm, IDeletable
+public sealed class Gondola : Aggregate<int>, IUpdatable, IDeletable
 {
     private Gondola() { }
 
@@ -259,40 +259,22 @@ public sealed class NestedOneValueValueObjectTests : IDisposable
     }
 
     [Fact]
-    public async Task The_rule_of_a_nested_one_is_asked_by_the_write_and_refused_under_its_path()
+    public async Task An_update_writes_each_nested_value_it_gives_and_clears_what_it_leaves_empty()
     {
         await using var database = await StartDatabaseAsync();
-        var model = Gondola.Packed("AB-1").ToModel();
-        model.Label!.Code = "x";
-        model.Route!.Label!.Alias = "y";
+        var packed = Gondola.Packed("AB-1", alias: "ALT", weight: 12, tare: 3);
+        var id = await SaveAsync(packed);
+        var label = new GondolaLabel(GondolaCode.Create("ZZ-9"), GondolaCode.Create("NEW"), new(12), null, 2);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
-            () => Gondola.Create(model, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal(
-            [("Label.Code", GondolaCode.TooShort), ("Route.Label.Alias", GondolaCode.TooShort)],
-            refused.Failures.Select(f => (f.Fields.Single(), f.Message)).Order());
-    }
-
-    [Fact]
-    public async Task The_edit_form_carries_each_nested_value_and_an_update_writes_what_it_gives_and_clears_what_it_leaves_empty()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await SaveAsync(Gondola.Packed("AB-1", alias: "ALT", weight: 12, tare: 3));
-
-        var model = (await Gondola.Model(id, cancellationToken: TestContext.Current.CancellationToken))!;
-        var carried = (model.Label!.Code, model.Label.Alias, model.Label.Weight, model.Label.Tare, model.Route!.Label!.Code, model.Spot!.Code);
-        model.Label.Code = "ZZ-9";
-        model.Label.Alias = "NEW";
-        model.Label.Tare = null;
-        model.Crate!.Tare = 8;
-        await Gondola.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
+        await Gondola.Update(
+            id, label: label, crate: GondolaCrate.Of("AB-1", "ALT", 12, 8), spot: packed.Spot, route: packed.Route,
+            cancellationToken: TestContext.Current.CancellationToken);
         var stored = (await database.Load<Gondola>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(("AB-1", "ALT", 12, 3, "AB-1", "AB-1"), carried);
-        // The nested model is the whole value object: the member it leaves empty is stored empty, not kept.
-        Assert.Equal(new GondolaLabel(GondolaCode.Create("ZZ-9"), GondolaCode.Create("NEW"), new(12), null, 2), stored.Label);
+        // The value object is given whole: the member it leaves empty is stored empty, not kept.
+        Assert.Equal(label, stored.Label);
         Assert.Equal(new GondolaWeight(8), stored.Crate.Tare);
+        Assert.Equal(("AB-1", "AB-1"), (stored.Route.Label.Code.Value, stored.Spot.Code.Value));
     }
 
     private static List<string> ColumnsOf(DbContext context, string table) =>

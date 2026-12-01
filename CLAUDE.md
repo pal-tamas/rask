@@ -149,15 +149,15 @@ dotnet run --project src/Rask.Site
 Routing/lifecycle (`docs/routing.md`, `docs/lifecycle.md`), scoped CSS/TypeScript + typed browser APIs
 (`docs/js-interop.md`, `docs/browser-apis.md` — the wrapper map), forms +
 validation (`docs/forms.md`), auth (`docs/authentication.md`), context/callbacks (`docs/composition.md`),
-diagnostics RASK001–133 + RASK140–150 + RASK165–166 + RASK184–188, RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–081/091/100/102 retired (`docs/diagnostics.md` — analyzer descriptors are the source of truth), getting
+diagnostics RASK001–133 + RASK140–150 + RASK165–166 + RASK184–188, RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/091/100/102 retired (`docs/diagnostics.md` — analyzer descriptors are the source of truth), getting
 started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site` must
 `dotnet publish -c Release` with zero IL warnings — new reflection needs a DAM annotation or justified suppression.
 
 ## Conventions
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
-- **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–166, RASK184–188 and RASK202–206/208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–081/091/100/102 are retired and never recycled; the next free id is RASK207 (then RASK209, RASK213; RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK167 its next). **Grep `src/`
+- **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–166, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/091/100/102 are retired and never recycled; the next free id is RASK209 (then RASK213; RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK167 its next). **Grep `src/`
   for the id before you claim it, AND again before you merge** — FOUR assemblies allocate in this space
   (`Rask.Generators`, `Rask.Batteries.Generators`, `Rask.Api.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and

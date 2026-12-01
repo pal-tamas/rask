@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>The shape of a table Rask did not create: an identity key, a name of its own, and no framework columns.</summary>
-public sealed class Depot : Aggregate<int>, IHasForm, IDeletable
+public sealed class Depot : Aggregate<int>, IDeletable
 {
     private readonly List<DepotBay> _bays = [];
 
@@ -85,20 +85,6 @@ public sealed class UnversionedAggregateTests : IDisposable
         await Depot.Update(depot.Id, d => d.Rename("south"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("south", (await database.Load<Depot>(depot.Id, TestContext.Current.CancellationToken))!.Name);
-    }
-
-    [Fact]
-    public async Task The_edit_form_loads_a_model_and_saves_it_with_no_version_to_carry()
-    {
-        await using var database = await StartDatabaseAsync();
-        var depot = await SavedAsync("north");
-        var model = (await Depot.Model(depot.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-
-        model.Name = "south";
-        await Depot.Update(depot.Id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal("south", (await database.Load<Depot>(depot.Id, TestContext.Current.CancellationToken))!.Name);
-        Assert.Null(typeof(DepotModel).GetProperty("Version"));
     }
 
     [Theory]

@@ -1,10 +1,6 @@
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Rask.Core.Forms;
-using Rask.Cqrs;
-using Rask.Wire;
 
 namespace Rask.Data.Tests;
 
@@ -12,7 +8,7 @@ namespace Rask.Data.Tests;
 /// A tenant's users, the way an existing app has them: a text key, a <see cref="Guid" /> tenant kept as text, a
 /// sign-in name that is one user's among EVERY tenant, and a badge number that is unique within one.
 /// </summary>
-public sealed class Clerk : Aggregate<string>, IHasForm, IDeletable, IBelongsTo<GuidShop>
+public sealed class Clerk : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
 {
     public const string UsernameTaken = "Ez a felhasználónév foglalt.";
     public const string BadgeTaken = "This badge is already handed out.";
@@ -109,56 +105,8 @@ public sealed class IndexAsWrittenTests : IDisposable
         Assert.Equal(Clerk.BadgeKey, failure.Source);
     }
 
-    [Fact]
-    public async Task The_form_is_told_a_username_another_tenant_holds_is_taken()
-    {
-        await using var database = await StartDatabaseAsync();
-        await SaveAsync(Globex, Clerk.Named("ada", badge: "B-1"));
-
-        var taken = await CheckAsync(Acme, new ClerkModel { Username = "ada", Badge = "B-1" }, "Username");
-        var badge = await CheckAsync(Acme, new ClerkModel { Username = "ada", Badge = "B-1" }, "Badge");
-        var free = await CheckAsync(Acme, new ClerkModel { Username = "bob" }, null);
-
-        var failure = Assert.Single(taken);
-        Assert.Equal(Clerk.UsernameTaken, failure.Message);
-        Assert.Equal(Clerk.UsernameKey, failure.Source);
-        Assert.Empty(badge);
-        Assert.Empty(free);
-    }
-
-    [Fact]
-    public async Task The_form_of_somebody_with_no_tenant_is_told_too()
-    {
-        await using var database = await StartDatabaseAsync();
-        await SaveAsync(Globex, Clerk.Named("ada"));
-
-        IReadOnlyList<FieldFailure> across;
-        using (Tenant.Across())
-        {
-            across = await Rules()!.Check(new ClerkModel { Username = "ada" }, null, TestContext.Current.CancellationToken);
-        }
-
-        Assert.Equal(Clerk.UsernameTaken, Assert.Single(across).Message);
-    }
-
     private static IIndex IndexNamed(TestDatabase database, string name) =>
         database.Context.Model.FindEntityType(typeof(Clerk))!.GetIndexes().Single(i => i.GetDatabaseName() == name);
-
-    private static async Task<IReadOnlyList<FieldFailure>> CheckAsync(Guid tenant, ClerkModel model, string? field)
-    {
-        using (Tenant.Use(tenant))
-        {
-            return await Rules()!.Check(model, field, TestContext.Current.CancellationToken);
-        }
-    }
-
-    // What the generator registered for ClerkModel, reached the only way a file-local class can be: by name.
-    private static IStoreRules? Rules()
-    {
-        var rules = typeof(ClerkModel).Assembly.GetTypes().Single(t => t.Name.EndsWith("__ClerkModelRules", StringComparison.Ordinal));
-        var method = rules.GetMethod("StoreRules", BindingFlags.Static | BindingFlags.NonPublic)!;
-        return method.CreateDelegate<Func<IServiceProvider?, IStoreRules?>>()(null);
-    }
 
     private static async Task SaveAsync(Guid tenant, Clerk clerk)
     {

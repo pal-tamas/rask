@@ -10,17 +10,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     The one definition of what <c>ModelInputGenerator</c> generates for a <c>Rask.Data.Aggregate&lt;TId&gt;</c>:
-///     which classes get a model, what the model is called, and which properties — and value-object
-///     models — it carries.
+///     The one description of a <c>Rask.Data.Aggregate&lt;TId&gt;</c>'s writable shape the generators share: its
+///     key, the properties it holds, its children and the value objects it carries — and the names of the types
+///     another Rask generator makes for it (a read face) that the rest see unresolved.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Shared as source because source generators cannot see each other's output. In the compilation
-///         that declares <c>Product</c>, every OTHER generator sees <c>ProductModel</c> as an unresolved
-///         error type with no members. A validator registry, a wire codec or an API client that has to
-///         name or encode the model reconstructs it from here instead — and a second copy of these rules
-///         would drift from the generator, with the drift landing as a codec that silently drops a field.
+///         that declares <c>Product</c>, every OTHER generator sees <c>ProductRead</c> as an unresolved
+///         error type with no members, and names it from here instead.
 ///     </para>
 ///     <para>
 ///         Symbol-based and stateless: nothing here is cached across calls, so it is safe to call from an
@@ -52,116 +50,23 @@ internal static class GeneratedModelShape
         AggregateShape.TryGetIdType(symbol, out idType);
 
     /// <summary>
-    ///     Whether <paramref name="symbol" /> is a type the model generator considers at all: a concrete, non-static,
-    ///     non-generic AGGREGATE. Only an aggregate is edited through a form. A candidate may still be refused a
-    ///     model: a nested type, a name <see cref="ClashingType" /> finds taken, or a composite key its holder's
-    ///     form cannot carry as rows (<c>ModelInputGenerator</c> names each refusal).
+    ///     Whether <paramref name="symbol" /> is a type the write generators consider at all: a concrete, non-static,
+    ///     non-generic mapped entity.
     /// </summary>
     public static bool IsCandidate(INamedTypeSymbol symbol) => AggregateShape.IsMappedEntity(symbol);
 
     /// <summary>Whether <paramref name="symbol" /> is a child: an entity that is not a root of its own.</summary>
     /// <remarks>
-    /// A child gets a model so its parent's form can carry it, but no write surface of its own: it is created,
-    /// changed and removed as part of the aggregate that holds it, never off its own type.
+    /// A child gets no write surface of its own: it is created, changed and removed as part of the aggregate that
+    /// holds it, never off its own type.
     /// </remarks>
     public static bool IsChildEntity(INamedTypeSymbol symbol) =>
         AggregateShape.IsMappedEntity(symbol) && !AggregateShape.IsAggregate(symbol);
 
     /// <summary>
-    ///     A hand-written type already occupying the model's name beside <paramref name="entity" /> that the
-    ///     generator cannot extend (it is not a <c>partial</c> class), or null when the name is free.
-    /// </summary>
-    public static INamedTypeSymbol? ClashingType(INamedTypeSymbol entity) =>
-        entity.ContainingNamespace.GetTypeMembers(ModelName(entity)) is { Length: > 0 } existing &&
-        !existing.All(IsPartialSourceClass)
-            ? existing[0]
-            : null;
-
-    /// <summary>The model's simple name: <c>ProductModel</c>.</summary>
-    public static string ModelName(INamedTypeSymbol entity) => entity.Name + ModelSuffix;
-
-    /// <summary>The model's fully qualified name, ready to emit: <c>global::Shop.ProductModel</c>.</summary>
-    public static string ModelFqn(INamedTypeSymbol entity) =>
-        (entity.ContainingNamespace is null || entity.ContainingNamespace.IsGlobalNamespace
-            ? "global::"
-            : "global::" + entity.ContainingNamespace.ToDisplayString() + ".") + ModelName(entity);
-
-    /// <summary>
-    ///     The entity whose generated model <paramref name="type" /> is, as another generator sees it — or
-    ///     null when it is not one.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         Two shapes answer. An <b>error type</b> named <c>XModel</c> is the usual one: the model is
-    ///         generated beside the entity, so in that same compilation no other generator can resolve it.
-    ///         The entity must then be the ONLY model-bearing entity named <c>X</c> declared in the
-    ///         compilation — within the error type's namespace when it was written qualified — because an
-    ///         unresolved simple name carries nothing else to choose by.
-    ///     </para>
-    ///     <para>
-    ///         A <b>hand-written <c>partial</c> class</b> named <c>XModel</c> in the entity's own namespace
-    ///         is the other. It resolves, but only to the author's half: every generated property is
-    ///         missing from it, and encoding what is visible would send a model with none of its values.
-    ///     </para>
-    /// </remarks>
-    public static INamedTypeSymbol? EntityFor(ITypeSymbol type, Compilation compilation) =>
-        EntitiesFor(type, compilation) is { Count: 1 } one ? one[0] : null;
-
-    /// <summary>
-    ///     Every entity whose generated model <paramref name="type" /> could be, by the rules of
-    ///     <see cref="EntityFor" />. More than one means an unqualified name that nothing a generator can see
-    ///     chooses between — the using directives that settle it for the compiler are not on the symbol.
-    /// </summary>
-    public static IReadOnlyList<INamedTypeSymbol> EntitiesFor(ITypeSymbol type, Compilation compilation)
-    {
-        if (type is not INamedTypeSymbol { Arity: 0, ContainingType: null } named ||
-            named.Name.Length <= ModelSuffix.Length ||
-            !named.Name.EndsWith(ModelSuffix, StringComparison.Ordinal))
-        {
-            return [];
-        }
-
-        var unresolved = named.TypeKind == TypeKind.Error;
-        if (!unresolved && !(named.TypeKind == TypeKind.Class && IsPartialSourceClass(named)))
-        {
-            return [];
-        }
-
-        var qualifier = named.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null;
-        var entityName = named.Name.Substring(0, named.Name.Length - ModelSuffix.Length);
-
-        var found = new List<INamedTypeSymbol>();
-        foreach (var symbol in compilation.GetSymbolsWithName(entityName, SymbolFilter.Type))
-        {
-            if (symbol is not INamedTypeSymbol candidate || candidate.ContainingType is not null ||
-                !IsCandidate(candidate))
-            {
-                continue;
-            }
-
-            var candidateNamespace = candidate.ContainingNamespace is { IsGlobalNamespace: false } cns
-                ? cns.ToDisplayString()
-                : null;
-
-            // A resolved partial is in a real namespace, so the entity must share it exactly; an unresolved
-            // name only constrains the namespace when the author qualified it.
-            if ((!unresolved || qualifier is not null) && !string.Equals(candidateNamespace, qualifier, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            if (!found.Contains(candidate, SymbolEqualityComparer.Default))
-            {
-                found.Add(candidate);
-            }
-        }
-
-        return found;
-    }
-
-    /// <summary>
     ///     The entity whose generated read face <paramref name="type" /> is — an unresolved <c>ProductRead</c> —
-    ///     by the rules <see cref="EntityFor" /> holds a model to; null when it is not one.
+    ///     the only mapped entity of that name in the compilation (in the namespace it was qualified with); null when it
+    ///     is not one.
     /// </summary>
     public static INamedTypeSymbol? ReadEntityFor(ITypeSymbol type, Compilation compilation)
     {
@@ -193,7 +98,7 @@ internal static class GeneratedModelShape
 
     /// <summary>
     ///     The full name of the type another Rask generator makes that the unresolved <paramref name="type" /> names —
-    ///     a model or a read face — or null when it names neither.
+    ///     a read face — or null when it names none.
     /// </summary>
     public static string? GeneratedFqn(ITypeSymbol type, Compilation compilation)
     {
@@ -202,22 +107,17 @@ internal static class GeneratedModelShape
             return null;
         }
 
-        if (EntityFor(type, compilation) is { } entity)
-        {
-            return ModelFqn(entity);
-        }
-
         return ReadEntityFor(type, compilation) is { } read ? ReadFaceName.Fqn(read) : null;
     }
 
     /// <summary>
     ///     <paramref name="type" /> displayed in <paramref name="format" />, with every unresolved type another Rask
-    ///     generator makes inside it — <c>ProductModel</c>, <c>List&lt;ProductRead&gt;</c> — written as its fully
+    ///     generator makes inside it — <c>ProductRead</c>, <c>List&lt;ProductRead&gt;</c> — written as its fully
     ///     qualified name.
     /// </summary>
     /// <remarks>
     ///     An error type displays as the bare name its author wrote, and a bare name emitted into generated
-    ///     code in another namespace does not bind. A type that mentions no generated model is displayed
+    ///     code in another namespace does not bind. A type that mentions no generated type is displayed
     ///     exactly as before, so no existing generated output changes.
     /// </remarks>
     public static string DisplayName(ITypeSymbol type, SymbolDisplayFormat format, Compilation? compilation) =>
@@ -225,25 +125,8 @@ internal static class GeneratedModelShape
             ? type.ToDisplayString(format)
             : Rebuild(type, format, compilation);
 
-    /// <summary>
-    ///     The unresolved generated model inside <paramref name="type" /> when it is <c>ProductModel?</c> — or
-    ///     null when it is anything else.
-    /// </summary>
-    /// <remarks>
-    ///     The compiler cannot tell that a type it cannot find is a class, so an unresolved <c>ProductModel?</c>
-    ///     binds as <c>Nullable&lt;ProductModel&gt;</c>, a nullable VALUE type. A generated model is a class, so
-    ///     what the author wrote is a nullable reference: the model itself, which may be null.
-    /// </remarks>
-    public static ITypeSymbol? NullableUnresolvedModel(ITypeSymbol type, Compilation compilation) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullable &&
-        nullable.TypeArguments[0].TypeKind == TypeKind.Error &&
-        EntitiesFor(nullable.TypeArguments[0], compilation).Count > 0
-            ? nullable.TypeArguments[0]
-            : null;
-
-    // A read face is a class too, so an unresolved `ProductRead?` is displayed as the nullable reference it is.
+    // A read face is a class, so an unresolved `ProductRead?` is displayed as the nullable reference it is.
     private static ITypeSymbol? NullableUnresolvedGenerated(ITypeSymbol type, Compilation compilation) =>
-        NullableUnresolvedModel(type, compilation) ??
         (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullable &&
          ReadEntityFor(nullable.TypeArguments[0], compilation) is not null
             ? nullable.TypeArguments[0]
@@ -299,7 +182,7 @@ internal static class GeneratedModelShape
     {
         TryGetIdType(entity, out var idType);
 
-        var valueObjects = new ValueObjectCollector(ModelName(entity));
+        var valueObjects = new ValueObjectCollector(entity.Name + ModelSuffix);
         var members = MembersOf(entity, valueObjects, cancellationToken);
         var key = AggregateShape.KeyProperty(entity);
 
@@ -407,7 +290,7 @@ internal static class GeneratedModelShape
     // _lines`, `SortedTags => _tags.Order().ToList()` beside `Tags => _tags` — is not a collection of its own: no
     // setter, no backing field, a getter that makes something of a field rather than handing it out, and a sibling
     // of the same element that IS stored. Without that sibling the property is the only way the children are reached,
-    // and keeps the older answer (the one field behind it, or RASK088), so no column of an existing app moves.
+    // and keeps the older answer (the one field behind it, or none), so no column of an existing app moves.
     private static bool IsComputed(INamedTypeSymbol entity, IPropertySymbol property, ITypeSymbol element) =>
         property.SetMethod is null &&
         !HasBackingField(property) &&
@@ -909,12 +792,6 @@ internal static class GeneratedModelShape
     }
 
     // ---- symbol helpers -------------------------------------------------------------------------
-
-    /// <summary>Whether every declaration of <paramref name="type" /> is a <c>partial class</c> in source.</summary>
-    public static bool IsPartialSourceClass(INamedTypeSymbol type) =>
-        type.DeclaringSyntaxReferences.Length > 0 &&
-        type.DeclaringSyntaxReferences.All(static r =>
-            r.GetSyntax() is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword));
 
     /// <summary>Whether <paramref name="symbol" /> carries the attribute with that full name.</summary>
     public static bool HasAttribute(ISymbol symbol, string fullyQualifiedAttribute) =>

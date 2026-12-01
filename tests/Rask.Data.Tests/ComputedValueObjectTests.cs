@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 public readonly record struct PermitKind(string Name, int Rank);
 
 /// <summary>An aggregate with a computed get-only property of a record struct type: no column behind it.</summary>
-public sealed class Permit : Aggregate<int>, IHasTimestamps, IHasForm, IDeletable
+public sealed class Permit : Aggregate<int>, IHasTimestamps, IUpdatable, IDeletable
 {
     private Permit() { } // EF materialization
 
@@ -18,7 +18,7 @@ public sealed class Permit : Aggregate<int>, IHasTimestamps, IHasForm, IDeletabl
 }
 
 /// <summary>An aggregate whose field-backed lists sit beside members computed from them.</summary>
-public sealed class Hamper : Aggregate<Guid>, IHasForm, IDeletable
+public sealed class Hamper : Aggregate<Guid>, IDeletable
 {
     private readonly List<HamperItem> _items = [];
     private readonly List<string> _labels = [];
@@ -64,22 +64,20 @@ public sealed class ComputedValueObjectTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task A_member_computed_from_a_field_backed_list_is_neither_mapped_nor_on_the_form_model()
+    public async Task A_member_computed_from_a_field_backed_list_is_not_mapped_and_the_lists_load_back()
     {
         await using var database = await StartAsync();
         var hamper = Hamper.Pack("ada", ("cheese", 700), ("jam", 300));
         await hamper.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var model = await Hamper.Model(hamper.Id, cancellationToken: TestContext.Current.CancellationToken);
+        var found = await Hamper.Find(hamper.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         var mapped = database.Context.Model.FindEntityType(typeof(Hamper))!;
         Assert.Null(mapped.FindNavigation(nameof(Hamper.HeavyItems)));
         Assert.Null(mapped.FindProperty(nameof(Hamper.SortedLabels)));
-        Assert.Null(typeof(HamperModel).GetProperty(nameof(Hamper.HeavyItems)));
-        Assert.Null(typeof(HamperModel).GetProperty(nameof(Hamper.SortedLabels)));
-        Assert.Null(typeof(HamperModel).GetProperty(nameof(Hamper.TotalGrams)));
-        Assert.Equal(["cheese", "jam"], model!.Items.Select(i => i.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(["fragile", "chilled"], model.Labels);
+        Assert.Null(mapped.FindProperty(nameof(Hamper.TotalGrams)));
+        Assert.Equal(["cheese", "jam"], found!.Items.Select(i => i.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["fragile", "chilled"], found.Labels);
     }
 
     [Fact]

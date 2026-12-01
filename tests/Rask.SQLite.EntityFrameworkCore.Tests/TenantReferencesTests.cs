@@ -38,7 +38,7 @@ public sealed class Lorry : Aggregate<string>, IBelongsTo<Firm>
 }
 
 /// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> says why it is refused.</summary>
-public sealed class Guild : Aggregate<string>, IHasForm, IDeletable
+public sealed class Guild : Aggregate<string>, IDeletable
 {
     public const string InUse = "The guild still has wagons and cannot be deleted.";
 

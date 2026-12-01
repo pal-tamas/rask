@@ -496,7 +496,7 @@ that transaction: the processor cannot see it before the commit, and a rollback 
 ```csharp
 await Db.Transaction(async () =>
 {
-    var order = await Order.Create(model);
+    var order = await Order.Create(customer, lines);
     await Jobs.Enqueue(new ChargeCard(order.Id));   // runs only if the order commits
 });
 ```

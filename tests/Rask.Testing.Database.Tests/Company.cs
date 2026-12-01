@@ -4,7 +4,7 @@ using Rask.Cqrs;
 namespace Rask.Testing.Database.Tests;
 
 /// <summary>A company, which refuses to go while it still has contacts — and only the database knows whether it does.</summary>
-public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     public const string StillHasContacts = "A company that still has contacts is not removed.";
 
@@ -31,7 +31,7 @@ public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasF
 }
 
 /// <summary>Someone at a company.</summary>
-public sealed class Contact : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+public sealed class Contact : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
 {
     private Contact() { } // EF materialization
 

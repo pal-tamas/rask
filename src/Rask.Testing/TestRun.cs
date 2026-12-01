@@ -52,7 +52,7 @@ public static class TestRun
 
     /// <summary>
     ///     Opens this test's app as <see cref="Begin(IEnumerable{object})" /> does, and makes <paramref name="cancellation" />
-    ///     the test's ambient one — so every Rask call the test makes without a token, <c>await Product.Create(model)</c>,
+    ///     the test's ambient one — so every Rask call the test makes without a token, <c>await Product.Create("Anvil")</c>,
     ///     <c>Order.Where(…)</c>, <c>TestDatabase.Start()</c>, is cancelled with the test.
     /// </summary>
     /// <remarks>

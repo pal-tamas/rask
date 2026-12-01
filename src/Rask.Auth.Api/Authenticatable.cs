@@ -36,11 +36,11 @@ namespace Rask.Auth;
 /// </para>
 /// <para>
 /// The credentials change only through Rask.Auth: registering, resetting and confirming go through <c>IAuth</c>, which
-/// hashes, checks tokens and ends sessions. They have private setters and are never on the generated form model. Roles
+/// hashes, checks tokens and ends sessions. They have private setters, and no generated Create or Update takes them. Roles
 /// are the app's to change: <c>User.Update(id, u =&gt; u.GrantRole("editor"))</c>.
 /// </para>
 /// </remarks>
-public abstract class Authenticatable<TKey> : Aggregate<TKey>, IHasTimestamps, IVersioned, IHasForm, IDeletable, IUser
+public abstract class Authenticatable<TKey> : Aggregate<TKey>, IHasTimestamps, IVersioned, IDeletable, IUser
     where TKey : notnull
 {
     /// <summary>

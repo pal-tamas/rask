@@ -127,14 +127,15 @@ internal static partial class ProjectGenerator
             steps.Append("configuration class, no registration. Key it by a typed id over a Guid, which\n");
             steps.Append("ProductId.Create() makes (time-ordered, version 7) before the row is ever saved:\n");
             steps.Append("\n  public readonly partial record struct ProductId(Guid Value);\n");
-            steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IHasForm, IDeletable\n");
+            steps.Append("\n  public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable\n");
             steps.Append("  {\n");
             steps.Append("      public string Name { get; private set; } = \"\";\n");
             steps.Append("  }\n");
             steps.Append("\nThen `rask db add <Name>`; the app applies the migration to app.db when it starts. Read it off\n");
-            steps.Append("its generated read face — Product.Where(...) — fill a form with Product.Model(id),\n");
-            steps.Append("and write it off the type — Product.Create(model),\n");
-            steps.Append("Product.Update(id, model), Product.Delete(id).\n");
+            steps.Append("its generated read face — Product.Where(...) — and write it through the entries generated\n");
+            steps.Append("from what it stores — Product.Create(name), Product.Update(id, version, name),\n");
+            steps.Append("Product.Delete(id, version) — or a form over one: Form.For(Product.Create),\n");
+            steps.Append("Form.For(Product.Update, id).\n");
         }
 
         if (push)

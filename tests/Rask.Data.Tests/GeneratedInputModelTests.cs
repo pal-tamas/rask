@@ -1,13 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// An aggregate shaped the way the guide shows one — no constructor, private setters, a validation attribute, a value
-// object, an optional note, a counter the application owns — so these drive the form model and the writes the source
-// generator really emitted for it in this compilation, not the hook underneath them.
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, ISoftDeletes
+// An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a validation
+// attribute, a value object, an optional note, a counter the application owns — so these drive the Create and Update
+// the source generator really emitted for it in this compilation, not the hook underneath them.
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
 {
     [Required]
     [MaxLength(40)]
@@ -21,13 +20,7 @@ public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasF
 
     public string? Note { get; private set; }
 
-    public static Invoice Draft(string title) => new() { Id = Guid.CreateVersion7(), Title = title };
-
     public void Viewed() => Views++;
-
-    public void Retitle(string title) => Title = title;
-
-    public void Annotate(string? note) => Note = note;
 }
 
 public sealed record InvoiceTotal(decimal Amount, string Currency);
@@ -41,109 +34,13 @@ public sealed class GeneratedInputModelTests : IDisposable
 
     public void Dispose() => _sqlite.Dispose();
 
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), _clock);
 
-    private static InvoiceModel NewModel() => new()
-    {
-        Title = "March",
-        Balance = 120.5m,
-        Total = new InvoiceModel.InvoiceTotalModel { Amount = 99m, Currency = "HUF" },
-    };
-
-    // What an edit page does: fill the form from the row it read.
-    private static InvoiceModel EditOf(Invoice invoice) => invoice.ToModel();
-
-    private static bool IsValid(object model, out List<ValidationResult> results)
-    {
-        results = [];
-        return Validator.TryValidateObject(model, new ValidationContext(model), results, validateAllProperties: true);
-    }
-
-    // ---- the model ---------------------------------------------------------------------------------
-
-    [Fact]
-    public void The_model_carries_the_mapped_values_and_the_version_but_no_id_and_no_framework_columns()
-    {
-        var names = typeof(InvoiceModel)
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Select(p => p.Name)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-
-        Assert.Equal(["Balance", "Note", "Title", "Total", "Version", "Views"], names);
-        Assert.All(typeof(InvoiceModel).GetProperties(), p => Assert.True(p.CanWrite, p.Name));
-    }
-
-    [Fact]
-    public void Every_property_of_the_model_is_nullable()
-    {
-        var nullability = new NullabilityInfoContext();
-
-        Assert.All(typeof(InvoiceModel).GetProperties(), p =>
-            Assert.True(
-                Nullable.GetUnderlyingType(p.PropertyType) is not null ||
-                nullability.Create(p).WriteState == NullabilityState.Nullable,
-                p.Name));
-    }
-
-    [Fact]
-    public void A_value_object_becomes_a_nested_settable_model()
-    {
-        var total = typeof(InvoiceModel).GetProperty(nameof(InvoiceModel.Total))!;
-
-        Assert.Equal(typeof(InvoiceModel.InvoiceTotalModel), total.PropertyType);
-        Assert.NotNull(new InvoiceModel().Total);
-
-        var model = NewModel();
-        model.Total!.Amount = 12m;
-        Assert.Equal(12m, model.Total.Amount);
-    }
-
-    [Fact]
-    public void The_entity_validation_attributes_are_checked_on_the_model()
-    {
-        Assert.True(IsValid(NewModel(), out _));
-
-        var blank = NewModel();
-        blank.Title = "";
-        Assert.False(IsValid(blank, out var missing));
-        Assert.Contains(missing, r => r.MemberNames.Contains(nameof(InvoiceModel.Title)));
-
-        var tooLong = NewModel();
-        tooLong.Title = new string('x', 41);
-        Assert.False(IsValid(tooLong, out var overflow));
-        Assert.Contains(overflow, r => r.MemberNames.Contains(nameof(InvoiceModel.Title)));
-    }
-
-    [Fact]
-    public void A_new_model_holds_the_aggregates_own_defaults()
-    {
-        var model = new InvoiceModel();
-
-        Assert.Equal("", model.Title);
-        Assert.Equal(0m, model.Balance);
-        Assert.Equal(0m, model.Total!.Amount);
-        Assert.Equal("EUR", model.Total.Currency);
-        Assert.Null(model.Note);
-        Assert.Equal(0, model.Version);
-    }
-
-    [Fact]
-    public void ToModel_copies_every_value_including_the_version_and_the_value_object()
-    {
-        var invoice = Invoice.Draft("March");
-        invoice.Annotate("net 30");
-        invoice.Viewed();
-
-        var model = invoice.ToModel();
-
-        Assert.Equal("March", model.Title);
-        Assert.Equal("net 30", model.Note);
-        Assert.Equal(1, model.Views);
-        Assert.Equal("EUR", model.Total!.Currency);
-        Assert.Equal(0, model.Version);
-    }
+    private static Task<Invoice> CreateMarch(string? note = null) =>
+        Invoice.Create(title: "March", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, note: note, cancellationToken: Ct);
 
     // ---- create -------------------------------------------------------------------------------------
 
@@ -152,11 +49,10 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await CreateMarch();
 
         Assert.NotEqual(Guid.Empty, created.Id);
-
-        var stored = await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken);
+        var stored = await database.Load<Invoice>(created.Id, Ct);
         Assert.NotNull(stored);
         Assert.Equal("March", stored.Title);
         Assert.Equal(120.5m, stored.Balance);
@@ -170,8 +66,8 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var first = await CreateMarch();
+        var second = await CreateMarch();
 
         Assert.NotEqual(Guid.Empty, second.Id);
         Assert.NotEqual(first.Id, second.Id);
@@ -180,42 +76,27 @@ public sealed class GeneratedInputModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_with_an_id_inserts_the_row_under_that_id()
+    public async Task The_entity_validation_attributes_are_checked_by_the_create_under_the_parameters_field()
     {
         await using var database = await StartDatabaseAsync();
-        var id = Guid.NewGuid(); // version 4: nothing generated here could have produced it
 
-        var created = await Invoice.Create(id, NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Create(
+            title: new string('x', 41), balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
 
-        Assert.Equal(id, created.Id);
-        Assert.Equal("March", (await database.Load<Invoice>(id, TestContext.Current.CancellationToken))!.Title);
+        Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(0, await Invoice.Count(Ct));
     }
 
     [Fact]
-    public async Task Create_applies_values_that_do_not_come_from_the_form_after_the_model()
+    public async Task A_new_aggregate_saved_is_inserted_as_it_was_made()
     {
         await using var database = await StartDatabaseAsync();
+        var draft = Invoice.New(title: "Built", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
 
-        var created = await Invoice.Create(NewModel(), invoice =>
-        {
-            Assert.Equal("March", invoice.Title); // the model is already on it
-            invoice.Viewed();                     // a value the form never carries
-        }, cancellationToken: TestContext.Current.CancellationToken);
+        await draft.Save(cancellationToken: Ct);
 
-        Assert.Equal(1, (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Views);
-    }
-
-    [Fact]
-    public async Task Create_of_a_built_entity_inserts_it_as_it_was_built()
-    {
-        await using var database = await StartDatabaseAsync();
-        var draft = Invoice.Draft("Built");
-
-        var created = await Invoice.Create(draft, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Same(draft, created);
-        Assert.Equal("Built", (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Title);
-        Assert.Equal(Start.UtcDateTime, created.CreatedAt.Utc.UtcDateTime);
+        Assert.Equal("Built", (await database.Load<Invoice>(draft.Id, Ct))!.Title);
+        Assert.Equal(Start.UtcDateTime, draft.CreatedAt.Utc.UtcDateTime);
     }
 
     // ---- update -------------------------------------------------------------------------------------
@@ -224,116 +105,67 @@ public sealed class GeneratedInputModelTests : IDisposable
     public async Task Update_writes_the_edit_and_bumps_the_version()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        var edit = EditOf((await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!);
+        var created = await CreateMarch();
 
-        edit.Title = "April";
-        edit.Total!.Amount = 150m;
-        var updated = await Invoice.Update(created.Id, edit, cancellationToken: TestContext.Current.CancellationToken);
+        await Invoice.Update(
+            created.Id, created.Version, title: "April", balance: 120.5m, total: new InvoiceTotal(150m, "HUF"), views: 0, cancellationToken: Ct);
 
-        var stored = await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken);
+        var stored = await database.Load<Invoice>(created.Id, Ct);
         Assert.Equal("April", stored!.Title);
         Assert.Equal(new InvoiceTotal(150m, "HUF"), stored.Total);
         Assert.Equal(1, stored.Version);
-        Assert.Equal(stored.Version, updated.Version);
     }
 
     [Fact]
     public async Task A_null_clears_a_nullable_property()
     {
         await using var database = await StartDatabaseAsync();
-        var model = NewModel();
-        model.Note = "net 30";
-        var created = await Invoice.Create(model, cancellationToken: TestContext.Current.CancellationToken);
-        var edit = EditOf(created);
-        edit.Note = null;
+        var created = await CreateMarch(note: "net 30");
 
-        await Invoice.Update(created.Id, edit, cancellationToken: TestContext.Current.CancellationToken);
+        await Invoice.Update(
+            created.Id, created.Version, title: "March", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, note: null, cancellationToken: Ct);
 
-        var stored = (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!;
+        var stored = (await database.Load<Invoice>(created.Id, Ct))!;
         Assert.Null(stored.Note);
         Assert.Equal(120.5m, stored.Balance);
-    }
-
-    [Fact]
-    public async Task A_cleared_field_the_row_cannot_hold_empty_is_refused_and_nothing_is_written()
-    {
-        await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        var edit = EditOf(created);
-        edit.Title = "April";
-        edit.Balance = null;
-        var fresh = NewModel();
-        fresh.Balance = null;
-
-        var update = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(() => Invoice.Update(created.Id, edit, cancellationToken: TestContext.Current.CancellationToken));
-        var create = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(() => Invoice.Create(fresh, cancellationToken: TestContext.Current.CancellationToken));
-
-        // Named by the field, the way a form reads it, in the framework's one sentence — said by the type, so
-        // the model carries no attribute for a validator to find.
-        Assert.Equal(["Balance"], Assert.Single(update.Failures).Fields);
-        Assert.Equal(GeneratedModelRules.RequiredMessage, Assert.Single(update.Failures).Message);
-        Assert.Equal(["Balance"], Assert.Single(create.Failures).Fields);
-        Assert.True(IsValid(edit, out _));
-        Assert.Equal("March", (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Title);
-        Assert.Equal(1, await Invoice.Count(TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Update_with_a_stale_version_throws_and_leaves_the_row_alone()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await CreateMarch();
+        await Invoice.Update(created.Id, 0, title: "First", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
-        var first = EditOf((await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!);
-        var second = EditOf((await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!);
+        var stale = Invoice.Update(created.Id, 0, title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
-        first.Title = "First";
-        await Invoice.Update(created.Id, first, cancellationToken: TestContext.Current.CancellationToken);
-
-        second.Title = "Second";
-        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Update(created.Id, second, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("First", (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Title);
-    }
-
-    [Fact]
-    public async Task Update_applies_values_that_do_not_come_from_the_form_after_the_model()
-    {
-        await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        var edit = EditOf(created);
-        edit.Title = "April";
-
-        await Invoice.Update(created.Id, edit, invoice => invoice.Viewed(), cancellationToken: TestContext.Current.CancellationToken);
-
-        var stored = (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!;
-        Assert.Equal("April", stored.Title);
-        Assert.Equal(1, stored.Views);
+        await Assert.ThrowsAsync<RaskValidationException>(() => stale);
+        Assert.Equal("First", (await database.Load<Invoice>(created.Id, Ct))!.Title);
     }
 
     [Fact]
     public async Task Update_without_a_form_applies_the_change_and_checks_a_version_only_when_given_one()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await CreateMarch();
 
-        var updated = await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: TestContext.Current.CancellationToken);        // version 0 -> 1
+        var updated = await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);        // version 0 -> 1
         Assert.Equal(1, updated.Views);
         Assert.Equal(1, updated.Version);
 
         await Assert.ThrowsAsync<RaskValidationException>(() =>
-            Invoice.Update(created.Id, invoice => invoice.Viewed(), version: 0, cancellationToken: TestContext.Current.CancellationToken));
-        Assert.Equal(1, (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Views);
+            Invoice.Update(created.Id, invoice => invoice.Viewed(), version: 0, cancellationToken: Ct));
+        Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
     }
 
     [Fact]
-    public async Task Update_for_a_missing_row_is_KeyNotFound()
+    public async Task Update_for_a_missing_row_is_refused_by_the_entry_and_KeyNotFound_by_the_lambda()
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Invoice.Update(Guid.NewGuid(), NewModel(), cancellationToken: TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Update(
+            Guid.NewGuid(), 0, title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }
 
     // ---- delete -------------------------------------------------------------------------------------
@@ -342,48 +174,15 @@ public sealed class GeneratedInputModelTests : IDisposable
     public async Task Delete_checks_the_version_when_given_one_and_deletes_by_id_when_not()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await CreateMarch();
         // A real edit: an update that changes nothing writes nothing, and would leave the version at 0.
-        var edit = EditOf(created);
-        edit.Title = "Bumped";
-        await Invoice.Update(created.Id, edit, cancellationToken: TestContext.Current.CancellationToken);         // version 0 -> 1
+        await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);         // version 0 -> 1
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken));
-        Assert.NotNull(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
+        Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 
-        await Invoice.Delete(created.Id, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Null(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
-    }
-
-    // ---- the form loop's fill -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Model_fills_the_edit_shape_by_id()
-    {
-        await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-
-        var model = await Invoice.Model(created.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.NotNull(model);
-        Assert.Equal("March", model!.Title);
-
-        // Nested, not flattened: this is the FORM's shape, which is why it is not a read-face query.
-        Assert.Equal(99m, model.Total!.Amount);
-        Assert.Equal("HUF", model.Total.Currency);
-
-        Assert.Null(await Invoice.Model(Guid.NewGuid(), cancellationToken: TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task Model_does_not_open_a_form_on_a_deleted_row()
-    {
-        await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        await Invoice.Delete(created.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        // EF Core's Find would hand this back — it skips query filters. Model is a query, so it does not.
-        Assert.Null(await Invoice.Model(created.Id, cancellationToken: TestContext.Current.CancellationToken));
+        await Invoice.Delete(created.Id, cancellationToken: Ct);
+        Assert.Null(await database.Load<Invoice>(created.Id, Ct));
     }
 
     // ---- named sets ---------------------------------------------------------------------------------
@@ -392,13 +191,13 @@ public sealed class GeneratedInputModelTests : IDisposable
     public async Task An_entity_is_reachable_by_name_on_the_context()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await CreateMarch();
 
         // db.Invoices is an extension member on DbContext itself — so a context Rask never declared has it,
         // and it is the very set Set<T>() returns rather than a second one built beside it.
         var db = database.Context;
         Assert.Same(db.Set<Invoice>(), db.Invoices);
-        Assert.Equal(created.Id, (await db.Invoices.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Id);
+        Assert.Equal(created.Id, (await db.Invoices.SingleAsync(cancellationToken: Ct)).Id);
     }
 
     // ---- a caller's context -------------------------------------------------------------------------
@@ -408,31 +207,24 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var db = database.Context;
+        var created = Invoice.New(title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
+        db.Add(created);
+        await db.SaveChangesAsync(Ct);
 
-        var created = await Invoice.Create(NewModel(), db: db, cancellationToken: TestContext.Current.CancellationToken);
-
-        // Staged, not saved: `db:` hands the unit of work to the caller, so nothing is in the table yet.
-        Assert.Equal(EntityState.Added, db.Entry(created).State);
-        Assert.Null(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
-
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(EntityState.Unchanged, db.Entry(created).State);
-        Assert.NotNull(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
-
-        // A row that context already tracks is the one updated, not a second copy — and it is staged too.
-        var updated = await Invoice.Update(created.Id, invoice => invoice.Viewed(), db: db, cancellationToken: TestContext.Current.CancellationToken);
+        // A row that context already tracks is the one updated, not a second copy — and it is staged, not saved.
+        var updated = await Invoice.Update(created.Id, invoice => invoice.Viewed(), db: db, cancellationToken: Ct);
         Assert.Same(created, updated);
-        Assert.Equal(0, (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Views);
+        Assert.Equal(0, (await database.Load<Invoice>(created.Id, Ct))!.Views);
 
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, (await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken))!.Views);
+        await db.SaveChangesAsync(Ct);
+        Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
 
         // And the delete, which is a soft delete, is no different: stamped in the tracker, written on save.
-        await Invoice.Delete(created.Id, db: db, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.NotNull(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
+        await Invoice.Delete(created.Id, db: db, cancellationToken: Ct);
+        Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        Assert.Null(await database.Load<Invoice>(created.Id, TestContext.Current.CancellationToken));
+        await db.SaveChangesAsync(Ct);
+        Assert.Null(await database.Load<Invoice>(created.Id, Ct));
     }
 
     [Fact]
@@ -440,20 +232,21 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var db = database.Context;
-        var kept = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var kept = await CreateMarch();
 
         // Two aggregates changed together, with no BeginTransactionAsync anywhere: one SaveChangesAsync
-        // already IS one transaction, which is the whole point of `db:` no longer saving on its own.
-        var placed = await Invoice.Create(NewModel(), db: db, cancellationToken: TestContext.Current.CancellationToken);
-        await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: TestContext.Current.CancellationToken);
+        // already IS one transaction, which is the whole point of `db:` not saving on its own.
+        var placed = Invoice.New(title: "Placed", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
+        db.Add(placed);
+        await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: Ct);
 
-        Assert.Null(await database.Load<Invoice>(placed.Id, TestContext.Current.CancellationToken));
-        Assert.Equal(0, (await database.Load<Invoice>(kept.Id, TestContext.Current.CancellationToken))!.Views);
+        Assert.Null(await database.Load<Invoice>(placed.Id, Ct));
+        Assert.Equal(0, (await database.Load<Invoice>(kept.Id, Ct))!.Views);
 
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync(Ct);
 
-        Assert.NotNull(await database.Load<Invoice>(placed.Id, TestContext.Current.CancellationToken));
-        Assert.Equal(1, (await database.Load<Invoice>(kept.Id, TestContext.Current.CancellationToken))!.Views);
+        Assert.NotNull(await database.Load<Invoice>(placed.Id, Ct));
+        Assert.Equal(1, (await database.Load<Invoice>(kept.Id, Ct))!.Views);
     }
 
     [Fact]
@@ -461,18 +254,18 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var db = database.Context;
-        var taken = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
-        var kept = await Invoice.Create(NewModel(), cancellationToken: TestContext.Current.CancellationToken);
+        var taken = await CreateMarch();
+        var kept = await CreateMarch();
 
         // An insert the database will refuse — that key is already a row — staged beside an update that
         // would have succeeded on its own.
-        await Invoice.Create(taken.Id, NewModel(), db: db, cancellationToken: TestContext.Current.CancellationToken);
-        await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: TestContext.Current.CancellationToken);
+        db.Add((await database.Load<Invoice>(taken.Id, Ct))!);
+        await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: Ct);
 
-        await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
 
-        // Neither landed. Before `db:` staged, the update was its own transaction and would have survived.
+        // Neither landed: the update was staged on the same unit of work as the refused insert.
         db.ChangeTracker.Clear();
-        Assert.Equal(0, (await database.Load<Invoice>(kept.Id, TestContext.Current.CancellationToken))!.Views);
+        Assert.Equal(0, (await database.Load<Invoice>(kept.Id, Ct))!.Views);
     }
 }

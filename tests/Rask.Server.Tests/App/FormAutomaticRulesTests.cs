@@ -21,7 +21,7 @@ public sealed partial record BerthName(string Value) : Text(Value)
 {
     public const int MaxLength = 255;
     // A blank name is its base's to refuse, in the framework's sentence: the reader's language, here English.
-    public const string Required = GeneratedModelRules.RequiredMessage;
+    public const string Required = "This field is required.";
     public const string TooShort = "A berth's name has at least two characters.";
     public const string TooLong = "A berth's name is at most 255 characters.";
 
@@ -46,7 +46,7 @@ public sealed partial record BerthName(string Value) : Text(Value)
 }
 
 /// <summary>An existing table whose unique rule is over a value object's column.</summary>
-public sealed class Berth : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<Mooring>
+public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<Mooring>
 {
     public const string NameTaken = "Ilyen néven már létezik kikötőhely.";
 
@@ -68,7 +68,7 @@ public sealed class Berth : Aggregate<int>, IHasForm, IDeletable, IBelongsTo<Moo
 }
 
 /// <summary>An aggregate of plain properties: nothing but their types says what must be filled.</summary>
-public sealed class Trailer : Aggregate<int>, IHasForm, IDeletable
+public sealed class Trailer : Aggregate<int>, IDeletable
 {
     private Trailer() { }
 
@@ -146,46 +146,42 @@ public sealed class QuayDomainContext(DbContextOptions<QuayDomainContext> option
 /// </summary>
 public sealed partial class BerthEveryKeyFormApp : Component
 {
-    private readonly BerthModel _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(Save)[f =>
+        Form.For(Berth.Create).OnSaved(Saved)[f =>
         [
-            Markup.P[$"fault={f.Error?.GetType().Name ?? "none"}"],
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => _model.Name).Debounce(TimeSpan.Zero).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Input.Bind(() => f.Name).Debounce(TimeSpan.Zero).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
             Button["save"],
         ]];
 
-    private async Task Save(BerthModel berth)
+    private Task Saved()
     {
         _saves++;
-        await Berth.Create(berth);
+        return Task.CompletedTask;
     }
 }
 
-/// <summary>A form over the aggregate's GENERATED model: a bound field, no rule written, a save that just saves.</summary>
+/// <summary>A form over the aggregate's GENERATED Create: a bound field, no rule written, nothing but the save.</summary>
 public sealed partial class BerthFormApp : Component
 {
-    private readonly BerthModel _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(Save)[f =>
+        Form.For(Berth.Create).OnSaved(Saved)[f =>
         [
-            Markup.P[$"fault={f.Error?.GetType().Name ?? "none"}"],
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => _model.Name).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Input.Bind(() => f.Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
             Button["save"],
         ]];
 
-    private async Task Save(BerthModel berth)
+    private Task Saved()
     {
         _saves++;
-        await Berth.Create(berth);
+        return Task.CompletedTask;
     }
 }
 
@@ -210,23 +206,23 @@ public sealed partial class BerthDraftFormApp : Component
 /// <summary>A create form that starts blank: a weight nobody has typed yet, and nothing validating it.</summary>
 public sealed partial class TrailerFormApp : Component
 {
-    private readonly TrailerModel _model = new() { Weight = null, Plate = "ABC-123" };
     private int _saves;
 
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(Save)[
+        Form.For(Trailer.Create).Starting(m => m.Plate = "ABC-123").OnSaved(Saved)[f =>
+        [
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => _model.Weight).Id("weight"),
-            Validation.Message.Template(messages => Markup.P.Class("weight-error")[string.Join(" + ", messages)]).For(() => _model.Weight),
-            Input.Bind(() => _model.Axles).Id("axles"),
-            Validation.Message.Template(messages => Markup.P.Class("axles-error")[string.Join(" + ", messages)]).For(() => _model.Axles),
-            Button["save"]
-        ];
+            Input.Bind(() => f.Weight).Id("weight"),
+            Validation.Message.Template(messages => Markup.P.Class("weight-error")[string.Join(" + ", messages)]).For(() => f.Weight),
+            Input.Bind(() => f.Axles).Id("axles"),
+            Validation.Message.Template(messages => Markup.P.Class("axles-error")[string.Join(" + ", messages)]).For(() => f.Axles),
+            Button["save"],
+        ]];
 
-    private async Task Save(TrailerModel trailer)
+    private Task Saved()
     {
         _saves++;
-        await Trailer.Create(trailer);
+        return Task.CompletedTask;
     }
 }
 
@@ -235,52 +231,31 @@ public sealed partial class BerthWrittenRuleFormApp : Component
 {
     public const string NoDigits = "A berth's name has no digits.";
 
-    private readonly BerthModel _model = new();
-
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(_ => Task.CompletedTask)[
-            Input.Bind(() => _model.Name).Validate(name => name is not null && name.Any(char.IsDigit) ? [NoDigits] : []).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
-            Button["save"]
-        ];
+        Form.For(Berth.Create)[f =>
+        [
+            Input.Bind(() => f.Name).Validate(name => name is not null && name.Any(char.IsDigit) ? [NoDigits] : []).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
+            Button["save"],
+        ]];
 }
 
-/// <summary>An edit form: the model is filled from the row it will save over.</summary>
+/// <summary>An edit form: the generated Update's form, filled from the row it will save over.</summary>
 public sealed partial class BerthEditFormApp : Component
 {
     public const int Edited = 1;
 
-    private BerthModel? _model;
-
-    protected override async Task OnMount() => _model = await Berth.Model(Edited);
-
     protected override Component? Render() =>
-        _model is null
-            ? Markup.P["no such berth"]
-            : Form.Model(_model).OnSubmit(berth => Berth.Update(Edited, berth))[
-                Input.Bind(() => _model.Name).Id("name"),
-                Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
-                Button["save"]
-            ];
-}
-
-/// <summary>A generated model whose aggregate has a unique rule over two fields the form binds.</summary>
-public sealed partial class CraneGeneratedFormApp : Component
-{
-    private readonly CraneModel _model = new();
-
-    protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(crane => Crane.Create(crane))[
-            Input.Bind(() => _model.Pier).Id("pier"),
-            Validation.Message.Template(messages => Markup.P.Class("pier-error")[messages[0]]).For(() => _model.Pier),
-            Input.Bind(() => _model.Slot).Id("slot"),
-            Validation.Message.Template(messages => Markup.P.Class("slot-error")[messages[0]]).For(() => _model.Slot),
-            Button["save"]
-        ];
+        Form.For(Berth.Update, Edited).Missing(Markup.P["no such berth"])[f =>
+        [
+            Input.Bind(() => f.Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
+            Button["save"],
+        ]];
 }
 
 /// <summary>
-///     The rules a form bound to an aggregate's generated model asks BY ITSELF, with no step written on the
+///     The rules a form over an aggregate's generated Create or Update asks BY ITSELF, with no step written on the
 ///     field: the value object's own rule, and the aggregate's unique rules asked of the store before the save.
 ///     Driven as a browser drives it — over the socket, on a hand-wired host, with the tenant from the request.
 /// </summary>
@@ -311,19 +286,19 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
     }
 
     [Fact]
-    public async Task A_written_validate_step_is_asked_after_the_value_objects_rule_has_let_the_value_through()
+    public async Task A_written_validate_step_speaks_first_and_the_value_objects_rule_once_it_lets_the_value_through()
     {
         using var host = await StartAsync<BerthWrittenRuleFormApp>();
         var page = await OpenAsync(host, tenant: 7);
         using var ws = await AttachAsync(host, page);
 
         var breaksBoth = await CommitAsync(ws, page, "name", "7");
-        var breaksTheWrittenOne = await CommitAsync(ws, breaksBoth, "name", "Pier 7");
-        var fine = await CommitAsync(ws, breaksTheWrittenOne, "name", "Pier seven");
+        var breaksTheValueObjects = await CommitAsync(ws, breaksBoth, "name", "A");
+        var fine = await CommitAsync(ws, breaksTheValueObjects, "name", "Pier seven");
 
-        // The value object speaks first, and what it rejects is not put to the rule written on the field.
-        Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.TooShort)}</p>", breaksBoth, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"name-error\">{Shown(BerthWrittenRuleFormApp.NoDigits)}</p>", breaksTheWrittenOne, StringComparison.Ordinal);
+        // Over an operation the step written on the field is the form's own, asked before the operation is tried.
+        Assert.Equal(Shown(BerthWrittenRuleFormApp.NoDigits), NameError().Match(breaksBoth).Groups[1].Value);
+        Assert.Equal(Shown(BerthName.TooShort), NameError().Match(breaksTheValueObjects).Groups[1].Value);
         Assert.DoesNotContain("name-error", fine, StringComparison.Ordinal);
     }
 
@@ -356,7 +331,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
 
         Assert.Contains($"<p class=\"name-error\">{Shown(Berth.NameTaken)}</p>", refused, StringComparison.Ordinal);
         Assert.Contains("saves=0<", refused, StringComparison.Ordinal);
-        Assert.Contains("fault=none", refused, StringComparison.Ordinal);
         Assert.Equal(TypedThenSubmittedQuestions, _questions.Count);
     }
 
@@ -407,7 +381,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
 
         Assert.Contains($"<p class=\"name-error\">{Shown(Berth.NameTaken)}</p>", refused, StringComparison.Ordinal);
         Assert.Contains("saves=0<", refused, StringComparison.Ordinal);
-        Assert.Contains("fault=none", refused, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -424,7 +397,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         Assert.DoesNotContain("name-error", committed, StringComparison.Ordinal);
         Assert.True(_questions.Count > 0);
         Assert.Contains("saves=1<", saved, StringComparison.Ordinal);
-        Assert.Contains("fault=none", saved, StringComparison.Ordinal);
         Assert.Equal(["Budapest|7", "Gyor|7", "Szeged|7", "Szeged|8"], await BerthsAsync(host));
     }
 
@@ -441,27 +413,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         Assert.Contains("value=\"Budapest\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("name-error", itsOwnName, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"name-error\">{Shown(Berth.NameTaken)}</p>", anotherRows, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_rule_over_two_bound_fields_is_told_under_both_from_one_question_and_correcting_one_clears_both()
-    {
-        using var host = await StartAsync<CraneGeneratedFormApp>();
-        var page = await OpenAsync(host, tenant: 7);
-        using var ws = await AttachAsync(host, page);
-
-        var half = await CommitAsync(ws, page, "pier", "North");
-        var askedWithOneMemberFilled = _questions.Count;
-        var both = await CommitAsync(ws, half, "slot", "3");
-        var asked = _questions.Count;
-        var corrected = await CommitAsync(ws, both, "slot", "4");
-
-        Assert.DoesNotContain("-error", half, StringComparison.Ordinal);
-        Assert.Equal(0, askedWithOneMemberFilled);
-        Assert.Contains($"<p class=\"pier-error\">{Shown(Crane.PlaceTaken)}</p>", both, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"slot-error\">{Shown(Crane.PlaceTaken)}</p>", both, StringComparison.Ordinal);
-        Assert.Equal(1, asked);
-        Assert.DoesNotContain("-error", corrected, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -498,7 +449,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
             Assert.Contains("saves=0<", untouched, StringComparison.Ordinal);
             Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.TooLong)}</p>", tooLong, StringComparison.Ordinal);
             Assert.Contains("saves=0<", submittedTooLong, StringComparison.Ordinal);
-            Assert.Contains("fault=none", submittedTooLong, StringComparison.Ordinal);
         }
         finally
         {
@@ -508,7 +458,7 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
 
     [Theory]
     [InlineData("hu", "Kötelező kitölteni.")]
-    [InlineData("en", GeneratedModelRules.RequiredMessage)]
+    [InlineData("en", "This field is required.")]
     public async Task An_unfilled_number_that_cannot_be_null_says_the_catalogs_sentence_in_the_readers_language_with_the_automatic_validators_off(
         string language, string sentence)
     {
@@ -550,45 +500,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         Assert.Contains("aria-required=\"true\"", Field(berth, "name"), StringComparison.Ordinal);
         Assert.DoesNotContain("aria-required", Field(trailer, "axles"), StringComparison.Ordinal);
         Assert.DoesNotContain(" required", Field(trailer, "weight"), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_create_with_no_form_names_the_unfilled_plain_properties_and_asks_the_database_nothing()
-    {
-        using var host = await StartAsync<TrailerFormApp>();
-        var commandsBefore = _questions.Commands;
-
-        var refused = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(
-            () => Trailer.Create(new TrailerModel { Weight = null, Plate = " " }, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal(
-            [("Weight", GeneratedModelRules.RequiredMessage), ("Plate", GeneratedModelRules.RequiredMessage)],
-            refused.Failures.Select(f => (f.Fields.Single(), f.Message)));
-        Assert.Equal(commandsBefore, _questions.Commands);
-    }
-
-    [Theory]
-    [InlineData(null, BerthName.Required)]
-    [InlineData("", BerthName.Required)]
-    [InlineData("A", BerthName.TooShort)]
-    public async Task A_create_with_no_form_behind_it_is_refused_by_the_same_rule_under_the_fields_name_before_the_database_is_asked_anything(
-        string? name, string message)
-    {
-        using var host = await StartAsync<BerthFormApp>();
-        var commandsBefore = _questions.Commands;
-
-        Rask.Cqrs.RaskValidationException refused;
-        using (Tenant.Use(7))
-        {
-            refused = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(
-                () => Berth.Create(new BerthModel { Name = name }, cancellationToken: TestContext.Current.CancellationToken));
-        }
-
-        var failure = Assert.Single(refused.Failures);
-        Assert.Equal(["Name"], failure.Fields);
-        Assert.Equal(message, failure.Message);
-        Assert.Equal(commandsBefore, _questions.Commands);
-        Assert.Equal(["Budapest|7", "Gyor|7", "Szeged|8"], await BerthsAsync(host));
     }
 
     // The message as the page carries it: text is encoded on its way into markup, accents included.
@@ -794,6 +705,9 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
             return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
+
+    [GeneratedRegex("<p class=\"name-error\">(.*?)</p>")]
+    private static partial Regex NameError();
 
     [GeneratedRegex("data-rask-on-input=\"([^\"]+)\"")]
     private static partial Regex InputHandler();

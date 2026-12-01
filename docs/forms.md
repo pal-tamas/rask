@@ -359,7 +359,7 @@ that fits — see [what a number field says when it cannot read what was typed](
 **Controls over a value type bind its nullable too.** `Ui.Checkbox` and `Ui.Switch` are over `bool`,
 `Ui.Slider` over a number and `Ui.Calendar` over `DateOnly`, and each also binds the nullable
 form: `Ui.Checkbox.Bind(() => model.InStock)` compiles whether `InStock` is a `bool` or a `bool?`, which is what a
-[generated form model](domain.md#a-create-and-an-edit-form) holds. A `null` draws as the control's empty state
+[form over an aggregate's entry](domain.md#forms-over-an-aggregates-entries) holds for a value it starts empty. A `null` draws as the control's empty state
 (unchecked, no day picked, a slider at its lowest value), and a change writes a value. `Value` and `OnChange` stay over the plain type. The
 date controls go one further: `Ui.Calendar` binds a `DateOnly`, and behind Flux's mode steps a collection of days
 (`Ui.Calendar.Multiple.Bind(…)`) or a `UiDateRange` (`Ui.Calendar.Range.Bind(…)`); `Ui.DatePicker` a `DateOnly` or,
@@ -780,30 +780,35 @@ Form.Model(_model).OnSubmit(m => _submission = "Saved").Context(_ctx)[
 
 ### Binding a data model
 
-The form that changes an aggregate is the [form over its operation](#a-form-over-an-operation). An aggregate with no
-steps of its own — a category, a setting — may say the `IHasForm` trait instead, and gets a form model generated beside
-it: `CategoryModel` beside `Category`, every mapped property settable, its value objects' rules and unique indexes
-asked by the form with nothing declared here:
+The form that changes an aggregate is the [form over its entry](#a-form-over-an-operation). An aggregate with no
+steps of its own — a category, a setting — writes no `Create` and no `Update` either: it gets both
+[generated from what it stores](domain.md#a-generated-create-and-update), and its forms are those entries':
 
 ```csharp
-private readonly CategoryModel _category = new();
+Form.For(Category.Create)[f => [
+    Ui.Field.Bind(() => f.Name),
+    Ui.Button.Primary.Submit["Create"],
+]]
 
-Form.Model(_category).OnSubmit(c => Category.Create(c))[
-    Ui.Field.Bind(() => _category.Name),
-    Ui.Button.Primary.Submit["Create"]
-]
+Form.For(Category.Update, id)[f => [
+    Ui.Field.Bind(() => f.Name),
+    Ui.Button.Primary.Submit["Save"],
+]]
 ```
 
-The model is what the generated writes take — `Category.Create(model)`, `Category.Update(id, model)` — and each asks
-the aggregate's rules again on the server before anything is written. It carries no id, so the row an edit saves is
-the one the page's own route names, and it carries the row's `Version` back, so `Update` refuses a save that lost a
-race rather than overwriting the other one — a `RaskValidationException` about the whole form, shown at its top. See
-[a create and an edit form](domain.md#a-create-and-an-edit-form).
+The fields are the entry's parameters, its value objects' rules and unique indexes asked as each field is committed
+with nothing declared here, and the entry asks them again on the server before anything is written. The edit form is
+filled from the stored category and carries the `Version` it was read at, so `Update` refuses a save that lost a race
+rather than overwriting the other one — a `RaskValidationException` about the whole form, shown at its top. See
+[forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
+write yourself — a sign-up, a search, a command that is no aggregate's entry.
 
 ### An edit page that reads its record
 
-The **page** reads the record, in `OnUpdated` (it runs again when the route's id changes) or in `OnMount`, and
-draws the form only once the record is there:
+`Form.For(Trailer.Update, Id)` reads an aggregate's record itself, and draws `.Missing(…)` for an id no row has
+([a form over an operation](#a-form-over-an-operation)). A form over a model of your own leaves the read to the
+**page**: in `OnUpdated` (it runs again when the route's id changes) or in `OnMount`, drawing the form only once the
+record is there:
 
 ```csharp
 [Route("/trailers/{Id}")]
@@ -816,7 +821,7 @@ public sealed partial class TrailerEditPage : Component
 
     protected override async Task OnUpdated()
     {
-        _trailer = await Trailer.Model(Id);
+        _trailer = await Trailer.Where(t => t.Id == Id).Select(t => new TrailerModel { Name = t.Name }).FirstOrDefault();
         _read = true;
     }
 
@@ -950,7 +955,7 @@ midnight —
 `min`/`max` and a step of its scale, a day a `Ui.DatePicker` (ending today when it may not be after it), a moment
 a `Ui.DayAndTime`, a `bool` a `Ui.Checkbox`, an enum a `Ui.Select` over its members in their order (an empty
 choice first for a nullable one), and a range two controls under one label, each end with its own message.
-Another row's id — a generated model holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](domain.md#another-aggregate-belongsto) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
+Another row's id — a form over an entry holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](domain.md#another-aggregate-belongsto) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
 `.Choices(Vehicle.Find)`, or a read face's rows, `.Choices(Vehicle.Choices(v => v.Plate))` — searched and paged in the database, the picked row named whatever page it is on ([ui-kit.md](ui-kit.md)); without them rendering throws and says so. `[Editable(false)]` makes a text or
 number input read-only and any other control disabled. Each `Label`, `Description`, `Placeholder` or `Badge`
 step wins over the attribute; `Live` reaches every control, `Blur` and `Debounce` the text ones.
@@ -1127,7 +1132,7 @@ Form.For(Note.Rename, id)[f => [
   group of fields, one per member: `Ui.Field.Bind(() => f.Opening.Date)`. It is made through its `Create`, so its
   `Rules()` refuse under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
   name, and a nullable one (`Opening? opening`) left wholly empty is handed over as null, nothing in it required until
-  one is filled. A range is one field, as on a generated model: `Ui.Field.Bind(() => f.Km)` draws both ends under one
+  one is filled. A range is one field: `Ui.Field.Bind(() => f.Km)` draws both ends under one
   label, each told the range's kind and bounds.
 - **A field is named by its whole path.** A control bound to a member of a value object or a row posts under the
   path its refusals are told by — `Ui.Input.Bind(() => f.Opening.Quantity)` is `name="Opening.Quantity"`, a row's

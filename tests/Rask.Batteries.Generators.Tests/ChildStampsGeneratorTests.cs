@@ -23,7 +23,6 @@ public class ChildStampsGeneratorTests
         Assert.DoesNotContain("CreatedAt", seal, StringComparison.Ordinal);
         Assert.DoesNotContain(Declares + "Chip)", conventions, StringComparison.Ordinal);
         Assert.DoesNotContain(Declares + "Seal)", conventions, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreatedAt", run.GeneratedSource("Fleet.ChipModel"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -36,7 +35,7 @@ public class ChildStampsGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(" CreatedAt {", driver, StringComparison.Ordinal);
         Assert.Contains(" UpdatedAt {", driver, StringComparison.Ordinal);
-        Assert.Contains(Declares + "Driver), (global::Rask.Data.TraitSet)63);", run.GeneratedSource("__RaskConventions"), StringComparison.Ordinal);
+        Assert.Contains(Declares + "Driver), (global::Rask.Data.TraitSet)39);", run.GeneratedSource("__RaskConventions"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -62,7 +61,7 @@ public class ChildStampsGeneratorTests
             using Rask.Data;
             namespace Fleet;
 
-            public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
             {
                 private readonly List<Chip> _chips = [];
                 private Driver() { }

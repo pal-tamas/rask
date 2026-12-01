@@ -18,8 +18,8 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { } }
-            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { } }
+            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { } }
+            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { } }
             """);
 
         // RASK090 at each declaration: both would be db.Products. The mapping is unaffected — only the
@@ -65,7 +65,7 @@ public class ModelRegistryGeneratorTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private readonly List<OrderLine> _lines = [];
                 public IReadOnlyCollection<OrderLine> Lines => _lines;
@@ -89,7 +89,7 @@ public class ModelRegistryGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            internal sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { }
+            internal sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
             """);
 
         Assert.Empty(run.Diagnostics);
@@ -110,7 +110,7 @@ public class ModelRegistryGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class SaveChange : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { }
+            public sealed class SaveChange : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
             """);
 
         // db.SaveChanges would compile and silently mean DbContext.SaveChanges — a member on the type itself
@@ -126,8 +126,8 @@ public class ModelRegistryGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { } }
-            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable { } }
+            namespace Shop.Catalog { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { } }
+            namespace Shop.Archive { public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { } }
             """);
 
         // Reported at BOTH declarations: an author looking at either one has to see why db.Products is missing.
@@ -146,7 +146,7 @@ public class ModelRegistryGeneratorTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 public void Configure(EntityTypeBuilder<Product> builder) { }
             }
@@ -165,7 +165,7 @@ public class ModelRegistryGeneratorTests
             using Rask.Data;
             namespace Shop;
             public readonly record struct PairId(Guid Left, Guid Right);
-            public sealed class Pair : Aggregate<PairId>, IHasTimestamps, IVersioned, IHasForm, IDeletable { }
+            public sealed class Pair : Aggregate<PairId>, IHasTimestamps, IVersioned, IDeletable { }
             """);
 
         var diagnostic = Assert.Single(run.Diagnostics);
@@ -188,7 +188,7 @@ public class ModelRegistryGeneratorTests
                 public decimal Amount { get; private set; }
                 public Currency Currency { get; private set; } = null!;
             }
-            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IHasForm, global::Rask.Data.IDeletable
+            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable
             {
                 private Customer() { }
                 public Money Limit { get; private set; } = null!;
@@ -291,7 +291,7 @@ public class ModelRegistryGeneratorTests
                 public Label Label { get; private set; } = null!;
                 public string Carrier { get; private set; } = "";
             }
-            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IHasForm, IDeletable
+            public sealed class Parcel : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
             {
                 private Parcel() { }
                 public Sku Sku { get; private set; } = new("");
@@ -318,7 +318,7 @@ public class ModelRegistryGeneratorTests
             namespace Shop;
             public sealed record Email(string Value);
             public sealed record Money(decimal Amount, string Currency);
-            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IHasForm, global::Rask.Data.IDeletable
+            public sealed class Customer : global::Rask.Data.Aggregate<global::System.Guid>, global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable
             {
                 private Customer() { }
                 public Email Contact { get; private set; } = null!;

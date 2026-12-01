@@ -59,8 +59,8 @@ A field's simple rules — required, length, format — belong to the value, not
 value object from one of Rask's [base records](domain.md#declared-from-a-base-record) (`Rask.Values`, in the `Rask` package, so
 a browser app has them too) and its constructor
 checks them — `public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);`
-— and a form bound to the aggregate's generated model asks the same rules
-[by itself](#how-a-control-knows-a-field-is-required), with nothing written on the field.
+— and a form over the aggregate's entry (`Form.For(Destination.Create)`) asks the same rules
+[by itself](domain.md#what-a-form-over-an-entry-asks-by-itself), with nothing written on the field.
 
 **A form over a model of your own holds the value object itself.** Give the model's property the value object's
 type, and bind it as you would a `string` or an `int` — no primitive beside it, no `.Validate(…)` on the field:
@@ -214,26 +214,24 @@ Input.Bind(() => _model.Name)             // DestinationName's rules run, on thi
 This belongs to the form and the bound field, so a plain `Input`, `Select` or `Textarea` has it exactly
 as `Ui.Input` does.
 
-**A [Rask.Data](domain.md#what-a-form-over-the-model-asks-by-itself) aggregate's model is such a model.**
-A property the aggregate declares non-nullable is required by its type, with no `[Required]` and with the
-automatic validators on or off; a plain property that cannot be null (`int Weight`, `string Plate`) is required
-the same way, in the framework's one sentence — *This field is required.*, in the reader's language.
+**A [form over an aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself) asks them by itself.**
+`Form.For(Delivery.Create)` holds each parameter as a field, and a value object of one value is required when the
+parameter cannot be null, with no `[Required]` and with the automatic validators on or off; a number, a day, an enum
+or an id the parameter cannot be null for is held empty until one is typed and refused as required when left so,
+in the framework's one sentence — *This field is required.*, in the reader's language.
 
 A value object declared from one of Rask's [base records](domain.md#declared-from-a-base-record) —
-`public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000)` — is asked by every field
-bound to it on the aggregate's generated model (`DeliveryModel.Driver`), with nothing written on the field: its
-rules are the base's arguments and its own `Rules()`, checked by its constructor, and the field runs its generated `DriverName.__Problems`,
-which makes the value through that constructor and answers without an exception. The messages (*Enter at most 1000
-characters.*, *Enter 1 or more.*, *Choose a date on or before …*) come from the strings catalog in the reader's
-language. A nullable one left blank says nothing. A `Range` or `Value` record is a nested model, and a refusal its
-`Create(…, "Km")` throws on submit is shown under the member it names (`Km.End`). A range the aggregate always holds
-is on the model from the start (`= new()`), so `() => m.Km!.End` binds with no null in the path, and each end runs the
-range's own rule as it is committed — the end against the start beside it, strict or not, and both within `Min`/`Max`
-— by asking the generated `KmRange.TryCreate`, so the form says *It must be after the start, 10.* under `Km.End`
-before the save does.
+`public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000)` — is held as its value on the
+form (`f.Driver` a `string?`) and made through its `Create` as the field is committed, every refusal under the field:
+its rules are the base's arguments and its own `Rules()`. The messages (*Enter at most 1000 characters.*, *Enter 1 or
+more.*, *Choose a date on or before …*) come from the strings catalog in the reader's language. A nullable one left
+blank says nothing. A value object of several values — a `Range`, a `Value` record — is a group of fields, one per
+member (`f.Km.End`), made through its `Create` as a member is committed, so its rule — a range's end against the start
+beside it, strict or not, and both within `Min`/`Max` — says *It must be after the start, 10.* under `Km.End` before
+the save does.
 
-**Field shapes.** The generated model also tells every control bound to it what its field is — a
-`Rask.Core.Forms.FieldShape`, registered per model type through `RaskValidation.RegisterFieldShapes`: the kind
+**Field shapes.** A form over an entry also tells every control bound to it what its field is — a
+`Rask.Core.Forms.FieldShape`, registered per input type through `RaskValidation.RegisterFieldShapes`: the kind
 (`FieldKind.Text`, `Number`, `Integer`, `Day`, `Moment`, `Range`, `Id`, `Choice`) and the rules the value object's base call
 states as constants (`MaxLength`, `MinLength`, `Min`, `Max`, `Scale`, `NotAfterToday`, `NotAfterNow`; a range's `Strict`, the
 names of its two ends and their kind). Each value object answers its own generated `X.__Field`; a member holding
@@ -252,8 +250,9 @@ field bound to it holds the tidied text once the reader leaves it (on the change
 next render shows it — the record's C# runs where the handler does, never in the browser.
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
-attributes give, read at compile time for a generated model and off the property itself for a model written by
-hand (a model type that registered shapes answers for itself; a property it answers `null` for is read off its
+attributes give, read at compile time for a form over an entry — off the parameter, or for a
+[generated `Create`/`Update`](domain.md#a-generated-create-and-update) the property it was made from — and off the
+property itself for a model written by hand (a model type that registered shapes answers for itself; a property it answers `null` for is read off its
 attributes):
 
 | Attribute | `FieldShape` | A bound control |
@@ -293,8 +292,8 @@ A number's bounds and step, the autocomplete and the keyboard are said by the bo
 and so `Ui.Input.Bind` and `Ui.Field.Bind` alike.
 
 A model written by hand names its rule from the field, as above. The registration is
-`RaskValidation.RegisterFieldRules(typeof(DestinationModel), property => …)`, made once per model type
-by the layer that generates the model; it is keyed by the type that declares the property, so a nested
+`RaskValidation.RegisterFieldRules(typeof(DestinationForm), property => …)`, made once per model type
+by a layer that generates the model; it is keyed by the type that declares the property, so a nested
 object and a row of a collection bring their own.
 
 ### How a control knows a field is required
@@ -305,13 +304,10 @@ it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers
 
 - the member carries `[Required]`;
 - the type that declares the property registered it:
-  `RaskValidation.RegisterRequiredFields(typeof(DestinationModel), property => property is "Name")`, made once
-  per model type by the layer that generates the model. This is how a field that is required **by its type**,
-  with no attribute, still announces itself — a [`Form.For(…)`](forms.md) form's member for a parameter that
-  is not nullable (`DateOnly start`, held as `DateOnly?` so it can start empty) is registered this way;
-- the member cannot hold "nothing": a value object, or a value type other than `bool`, declared without `?`
-  (`DateOnly Due`, `int Floor`) on a model no registration speaks for. A `bool` is never empty — an unticked
-  box is `false`.
+  `RaskValidation.RegisterRequiredFields(typeof(DestinationCreateInput), property => property is "Name")`, made once
+  per model type by the layer that generates it — a form over an entry registers its input this way. This is how a field that is required **by its type**,
+  with no attribute, still announces itself. A registration says a field is required and enforces nothing, so
+  register only what a rule refuses when it is left empty.
 
 **A field that must be filled says so when it is left empty, whatever control draws it.** A day never picked,
 a select never opened, a group with nothing ticked, a file never chosen: the field says *This field is required.*
@@ -356,7 +352,7 @@ a type is registered again, so asking on every render costs a lookup.
 
 **A part of the model that may be left empty.** One nested type can be held where it must be there and where
 it may be absent — `Address Shipping`, `Address? Billing` — so "may be left wholly empty" is said of the
-property that holds it: `RaskValidation.RegisterOptionalFields(typeof(OrderModel), property => property is
+property that holds it: `RaskValidation.RegisterOptionalFields(typeof(OrderCreateInput), property => property is
 "Billing")`, made by the same layer. Nothing under such a property is required, however deep:
 `RaskValidation.IsRequired(() => order.Billing.Street)` is false while `() => order.Shipping.Street` is true:
 a bound control asks with its own bind expression, so it answers for the place it sits in. The rule a field's type carries is asked there only about a value that was
@@ -407,7 +403,7 @@ Form.Model(_model).OnSubmit(Save)[
     Ui.Button.Submit["Save"]
 ]
 
-Task Save(RouteModel route) => Route.Create(route);   // "A route with this name already exists." under Name
+Task Save(RouteModel route) => Route.Create(route.Name);   // "A route with this name already exists." under Name
 ```
 
 The message is drawn exactly as a rule's message is, and it goes away when the reader changes the field.
@@ -492,17 +488,17 @@ The save can still be refused — someone else took the name in between — and 
 If the store cannot be asked, the form says nothing and the save decides; the failed check is logged as a
 warning.
 
-**Rask.Data registers them for an aggregate's generated model**: every unique index its `Configure`
-declares with a message, `IsUnique("…")`, is asked this way by a form bound to `DestinationModel` — for
-the current tenant's rows only, and leaving out the row an edit form was filled from. A tenant's aggregate's
-model also asks, as an id's field is left, whether the id names a row of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence,
-one query per committed reference. A [`Form.For`](forms.md#a-form-over-an-operation) asks the same through the
-operation's dry run. A model written by
-hand is not asked about; its save still is. See
-[what a form over the model asks by itself](domain.md#what-a-form-over-the-model-asks-by-itself).
+**Rask.Data registers them for every [form over an aggregate's entry](forms.md#a-form-over-an-operation)**:
+`Form.For(Destination.Create)` asks the entry's dry run as each field is committed and on submit, so every unique
+index its `Configure` declares with a message, `IsUnique("…")`, is asked this way — for the rows the index covers
+(the current tenant's when it names `TenantId`), and an edit form's dry run runs over the row it was filled from, so
+it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
+of the tenant in flight — the save's
+[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.
+A model written by hand is not asked about; its save still is. See
+[what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 
-A store announces its rules for a model with `RaskValidation.RegisterStoreRules(typeof(DestinationModel),
+A store announces its rules for a model with `RaskValidation.RegisterStoreRules(typeof(DestinationCreateInput),
 services => rules)`, where `rules` is an `IStoreRules`: one method, given the model and the path of the
 committed field (`null` on submit), handing back `FieldFailure`s. A model no store registered is not
 asked about, and its form awaits nothing extra.
@@ -522,7 +518,7 @@ Form.Model(_model).OnSubmit(Save)[
     Ui.Button.Submit["Save"]
 ]
 
-Task Save(RouteModel route) => Route.Create(route);   // throws TimeoutException
+Task Save(RouteModel route) => Route.Create(route.Name);   // throws TimeoutException
 ```
 
 The reader sees an error toast, *The save failed. Please try again.* — `RaskString.FormSaveFailed`, with
@@ -543,7 +539,7 @@ To say something else, catch it where you save. What the handler catches never r
 ```csharp
 async Task Save(RouteModel route)
 {
-    try { await Route.Create(route); }
+    try { await Route.Create(route.Name); }
     catch (TimeoutException) { Toast.Warning("The server is busy. Your route is not saved yet."); }
 }
 ```
@@ -890,11 +886,11 @@ An async `MustAsync` rule rides the same wrapper:
 ### Rules inside the type
 
 The rules can live in the type they guard, the way its `Configure` does: a `static void Rules(InlineValidator<T> rules)`
-of any accessibility on an aggregate, an entity, a form model or a value object. It is found at compile time and
+of any accessibility on an aggregate, an entity, a model of your own or a value object. It is found at compile time and
 registered like an `AbstractValidator<T>` class — no class to write, no scan, trim-safe.
 
 ```csharp
-public sealed partial class Supplier : Aggregate<SupplierId>, IHasForm
+public sealed partial class Supplier : Aggregate<SupplierId>, IUpdatable
 {
     public string Name { get; private set; } = "";
     public string? Email { get; private set; }
@@ -914,14 +910,15 @@ Rask's analyzers suppress both on a method of exactly the convention's shape (`R
 
 On a primitive member a rule works **exactly like the DataAnnotations attribute with the same rule**:
 
-- **The form.** A `Form` over `SupplierModel`, the generated form model, asks `Supplier`'s rules of the members that
-  carry them, live, `MustAsync` included; a child row's rules run under its place (`Parts[1].Quantity`). A rule under
-  `When`/`Unless`, a `RuleForEach`, a comparison with another member, or a `Must((s, v) => …)` that reads the
-  aggregate needs the aggregate the form does not have: those run at the save.
+- **The form.** `Form.For(Supplier.Create)` and `Form.For(Supplier.Update, id)` ask `Supplier`'s rules through the
+  entry's dry run, which saves nothing and asks what every save asks — as each field is committed and on submit,
+  `MustAsync` and the rules under `When`/`Unless` included — each failure under the field of the member's name
+  (`Name`); a child row's under its place (`Parts[1].Quantity`), and a row's controls are told the hints its rules
+  state.
 - **The save.** Every save asks a new row every rule and a stored row only the rules of the members it changes
-  (`MustAsync` included), and refuses with one `RaskValidationException` — `Create(model)`, `Update(id, model)` and
-  `Test.Refuses(…)` see the same failures under the same fields.
-- **The wire.** A request that carries a generated model is checked by the rules it borrows (400 + field failures).
+  (`MustAsync` included), and refuses with one `RaskValidationException` — `Supplier.Create(…)`,
+  `Supplier.Update(…)` and `Test.Refuses(…)` see the same failures under the same fields.
+- **The wire.** A request a model of your own carries is checked by the rules stated for it (400 + field failures).
 - **Hints and columns.** Read off the validator's descriptor once per type: `NotEmpty()`/`NotNull()` is
   `[Required]` (the required badge, `aria-required`, NOT NULL), `MaximumLength`/`Length` is `[MaxLength]`/`[StringLength]`
   (`maxlength`/`minlength`, the column's length), `EmailAddress()` is `type="email"`, `Matches("^[A-Z]+$")` is

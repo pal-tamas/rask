@@ -3,12 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>
-/// The generated form model carries the aggregate's children, and a save makes the stored ones match it.
+/// The generated Update takes the aggregate's children as rows, and a save makes the stored ones match them.
 /// </summary>
 /// <remarks>
-/// The rule under test is the sharp one: <b>what the posted list holds is what the aggregate holds afterwards</b>.
-/// A row with no id is added, a row whose id matches a stored child updates it, and a stored child nobody posted
-/// is removed.
+/// The rule under test is the sharp one: <b>what the posted list holds is what the aggregate holds afterwards</b> —
+/// and only ITS children are reachable by id; a list left out leaves them as they are.
 /// </remarks>
 public sealed class ChildFormSyncTests : IDisposable
 {
@@ -16,142 +15,56 @@ public sealed class ChildFormSyncTests : IDisposable
 
     public void Dispose() => _sqlite.Dispose();
 
-    [Fact]
-    public async Task The_model_carries_the_children_with_their_ids()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
-
-        var model = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.ToModel();
-
-        Assert.Equal("ada", model.Customer);
-        Assert.Equal(
-            [("apple", 3), ("pear", 1)],
-            model.Lines.OrderBy(l => l.Product, StringComparer.Ordinal).Select(l => (l.Product!, l.Quantity!.Value)));
-
-        // Every stored row says which one it is, or a save could not tell an edit from an insert.
-        Assert.All(model.Lines, line => Assert.NotNull(line.Id));
-    }
-
-    [Fact]
-    public async Task An_edited_row_updates_the_child_it_names()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
-
-        var model = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.ToModel();
-        model.Lines.Single(l => l.Product == "apple").Quantity = 9;
-
-        await Basket.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
-        Assert.Equal(9, after.Lines.Single(l => l.Product == "apple").Quantity);
-        Assert.Equal(2, after.Lines.Count);
-    }
-
-    [Fact]
-    public async Task A_row_with_no_id_is_added()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
-
-        var model = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.ToModel();
-        model.Lines.Add(new BasketLineModel { Product = "plum", Quantity = 4 });
-
-        await Basket.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
-        Assert.Equal(["apple", "pear", "plum"], after.Lines.Select(l => l.Product).Order(StringComparer.Ordinal));
-        Assert.NotEqual(Guid.Empty, after.Lines.Single(l => l.Product == "plum").Id);
-    }
-
-    [Fact]
-    public async Task A_row_the_form_no_longer_holds_is_removed()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
-
-        var model = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.ToModel();
-        model.Lines.RemoveAll(l => l.Product == "pear");
-
-        await Basket.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(["apple"], (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Lines.Select(l => l.Product));
-    }
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The documented edge of the rule the owner chose: an empty list empties the aggregate.</summary>
     [Fact]
     public async Task An_empty_list_removes_every_child()
     {
         await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
+        var schooner = await StockedAsync("Swift");
 
-        var model = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.ToModel();
-        model.Lines.Clear();
+        await Schooner.Update(schooner.Id, schooner.Version, "Swift", 2, hogsheads: [], cancellationToken: Token);
 
-        await Basket.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Empty((await database.Load<Schooner>(schooner.Id, Token))!.Hogsheads);
+    }
 
-        Assert.Empty((await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Lines);
+    [Fact]
+    public async Task A_list_left_out_leaves_the_children_as_they_are()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await StockedAsync("Swift");
+
+        await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 2, cancellationToken: Token);
+
+        var after = (await database.Load<Schooner>(schooner.Id, Token))!;
+        Assert.Equal("Swifter", after.Name);
+        Assert.Equal(["Rum", "Water"], after.Hogsheads.Select(static h => h.Contents!).Order(StringComparer.Ordinal));
     }
 
     /// <summary>
     /// A posted id that matches nothing in THIS aggregate adds a row rather than reaching one — so a forged id
-    /// cannot move another basket's line, and cannot delete it either.
+    /// cannot move another aggregate's child, and cannot delete it either.
     /// </summary>
     [Fact]
     public async Task An_id_from_another_aggregate_is_treated_as_a_new_row()
     {
         await using var database = await StartDatabaseAsync();
-        var mine = await StockedBasketAsync(database);
-        var theirs = await StockedBasketAsync(database, "grace");
+        var mine = await StockedAsync("Swift");
+        var theirs = await StockedAsync("Grace");
+        var stolen = theirs.Hogsheads.First().Id;
 
-        var stolen = (await database.Load<Basket>(theirs, TestContext.Current.CancellationToken))!.Lines.First().Id;
+        await Schooner.Update(mine.Id, mine.Version, "Swift", 2, hogsheads: [new HogsheadRow(1, "forged", stolen)], cancellationToken: Token);
 
-        var model = (await database.Load<Basket>(mine, TestContext.Current.CancellationToken))!.ToModel();
-        model.Lines.Clear();
-        model.Lines.Add(new BasketLineModel { Id = stolen, Product = "forged", Quantity = 1 });
-
-        await Basket.Update(mine, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        var updated = (await database.Load<Basket>(mine, TestContext.Current.CancellationToken))!;
-        var untouched = (await database.Load<Basket>(theirs, TestContext.Current.CancellationToken))!;
-
-        // The forged row landed as a NEW line, with a new id of its own.
-        Assert.Equal(["forged"], updated.Lines.Select(l => l.Product));
-        Assert.NotEqual(stolen, updated.Lines.Single().Id);
-
-        // And the other basket still has both of its own lines.
-        Assert.Equal(2, untouched.Lines.Count);
+        var updated = (await database.Load<Schooner>(mine.Id, Token))!;
+        var untouched = (await database.Load<Schooner>(theirs.Id, Token))!;
+        Assert.Equal(["forged"], updated.Hogsheads.Select(static h => h.Contents));
+        Assert.NotEqual(stolen, updated.Hogsheads.Single().Id);
+        Assert.Equal(2, untouched.Hogsheads.Count);
     }
 
-    /// <summary>A model save is still a change to the aggregate, so its version moves.</summary>
-    [Fact]
-    public async Task Saving_children_through_the_model_bumps_the_root()
-    {
-        await using var database = await StartDatabaseAsync();
-        var id = await StockedBasketAsync(database);
-
-        var before = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
-        var model = before.ToModel();
-        model.Lines.Single(l => l.Product == "pear").Quantity = 7;
-
-        await Basket.Update(id, model, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(before.Version + 1, (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Version);
-    }
-
-    private async Task<Guid> StockedBasketAsync(TestDatabase database, string customer = "ada")
-    {
-        var basket = Basket.Open(customer);
-        basket.Add("apple", 3);
-        basket.Add("pear", 1);
-
-        database.Context.Add(basket);
-        await database.Context.SaveChangesAsync();
-        database.Context.ChangeTracker.Clear();
-
-        return basket.Id;
-    }
+    private static Task<Schooner> StockedAsync(string name) =>
+        Schooner.Create(name, 2, hogsheads: [new HogsheadRow(40, "Rum"), new HogsheadRow(10, "Water")], cancellationToken: Token);
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
