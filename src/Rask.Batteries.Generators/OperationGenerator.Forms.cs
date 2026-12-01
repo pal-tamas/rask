@@ -86,7 +86,7 @@ public sealed partial class OperationGenerator
         ///     The <c>[Display]</c> the field's property carries, written out — the parameter's, else the aggregate
         ///     property's it writes — so its label, its help and every message about it say what the domain named it.
         /// </summary>
-        public string? Display { get; init; }
+        public string? Naming { get; init; }
     }
 
     private static FormField? FieldOf(EntryValue value, INamedTypeSymbol aggregate)
@@ -108,7 +108,7 @@ public sealed partial class OperationGenerator
 
         if (field is not null && DisplayedBy(value, aggregate) is { } display)
         {
-            field = field with { Display = ValidationAttributeSource.Written(display) };
+            field = field with { Naming = ValidationAttributeSource.Written(display) };
         }
 
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
@@ -678,9 +678,9 @@ public sealed partial class OperationGenerator
     private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary)
     {
         s.Append(indent).Append("/// <summary>").Append(summary).AppendLine("</summary>");
-        if (field.Display is { } display)
+        if (field.Naming is { } naming)
         {
-            s.Append(indent).AppendLine(display);
+            s.Append(indent).AppendLine(naming);
         }
 
         s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property).Append(" { get; set; }");

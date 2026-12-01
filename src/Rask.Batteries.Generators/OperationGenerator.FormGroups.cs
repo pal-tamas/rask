@@ -62,7 +62,7 @@ public sealed partial class OperationGenerator
 
             var shape = range && field.ValueObject is null ? EndOf + "(" + stated + ".__Field)" : StatedShape(field, member.Type, stated, held);
             var display = ValidationAttributeSource.DisplayOf(held) ?? ValidationAttributeSource.DisplayOf(member);
-            members.Add(field with { Shape = shape, Display = display is null ? null : ValidationAttributeSource.Written(display) });
+            members.Add(field with { Shape = shape, Naming = display is null ? null : ValidationAttributeSource.Written(display) });
         }
 
         var fills = members.Where(static m => m.Fill is not null).Select(static m => m.Property + " = " + m.Fill).ToList();

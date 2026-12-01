@@ -59,7 +59,7 @@ public sealed partial class OperationGenerator
                 fields.Add(field with
                 {
                     Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
-                    Display = display is null ? null : ValidationAttributeSource.Written(display),
+                    Naming = display is null ? null : ValidationAttributeSource.Written(display),
                 });
                 continue;
             }
