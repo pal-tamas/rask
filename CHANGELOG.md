@@ -8,6 +8,10 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Line and branch coverage per package, measured in CI, with a floor that only rises** (maintainers). The `unit K/N`
+  jobs collect coverlet coverage on the test run they already make; a `coverage` job merges the shards into one figure
+  per shipped package (job summary, a week's artifact) and fails when a package falls under
+  `scripts/coverage-baseline.json` ([Coverage and its floor](docs/development-workflow.md#coverage-and-its-floor)).
 - **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
   rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
   comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
@@ -1211,6 +1215,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`rask db restore` proves the backup a whole SQLite database before it touches anything.** A truncated or non-SQLite
+  file used to be found only after the live database's `-wal` sidecar had been deleted — losing every write not yet
+  checkpointed — and after the stored files had already been restored beside the old database. The backup now passes
+  SQLite's `quick_check` first; a bad one restores nothing and says so.
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
