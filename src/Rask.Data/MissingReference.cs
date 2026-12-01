@@ -77,8 +77,8 @@ internal static class MissingReference
         if (missing is null)
         {
             // Not asked: one reference among the suspects is still the answer, though not which row of it — nor which id.
-            return suspects.DistinctBy(static s => s.Key).ToList() is [var only]
-                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(only.Key, []), [], Source: only.Key.GetConstraintName())]
+            return suspects.DistinctBy(static s => s.Key).ToList() is [var named]
+                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(named.Key, []), [], Source: named.Key.GetConstraintName())]
                 : [];
         }
 
