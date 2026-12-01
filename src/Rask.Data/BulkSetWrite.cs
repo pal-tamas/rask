@@ -180,7 +180,7 @@ internal static class BulkSetWrite
     // setting the column itself — what a save refuses of a single row (AuditingInterceptor.RefuseTenantChange).
     private static void RefuseTenantMove(IEntityType type, IReadOnlyCollection<string>? touched)
     {
-        if (touched is null || !touched.Contains(Columns.TenantId) || !ConventionRegistry.IsPerTenant(type.ClrType) ||
+        if (touched is null || !touched.Contains(Columns.TenantId, StringComparer.Ordinal) || !ConventionRegistry.IsPerTenant(type.ClrType) ||
             type.FindProperty(Columns.TenantId) is null)
         {
             return;
