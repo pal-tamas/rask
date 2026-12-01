@@ -14,8 +14,8 @@ name: ci
 # workflow passed on a push to main (until 2026-11-03 they followed full.yml, which ran behind every push
 # too). Restore at 1.0: see docs/development-workflow.md, "Loosened until 1.0".
 #
-# A ci/** branch runs the push set without landing anything, scoped by its own commits: push there to try
-# a change first. (It ran the whole set until 2026-11-02, and fifteen branches of 26 jobs each held the
+# A ci/** branch runs the push set without landing anything, scoped by its own commits, and fails fast like
+# main: it is where every change is proved before it lands (land-on-main; nothing is built on the Mac). (It ran the whole set until 2026-11-02, and fifteen branches of 26 jobs each held the
 # account's twenty runners for hours; then, measured from main's last green commit, every CI file main had
 # touched since sent it to the whole set anyway — 60% of the runner minutes, 2026-11-03.) A ci/release/** branch runs the whole set and the release-only
 # gates (see gates.yml), which have no key to be scoped by — how to find out before tagging rather than
@@ -145,6 +145,24 @@ jobs:
       scope: ${{ needs.base.outputs.scope }}
       base: ${{ needs.base.outputs.sha }}
       fail_fast: true   # the first red gate cancels the run (docs/development-workflow.md, "Fail fast")
+
+  # A ci/** branch is the proof a change was green before it landed (land-on-main); once main holds it, it
+  # is deleted here, with the caches of branches already gone. Beside the gates, whatever they conclude.
+  prune:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10   # a fetch and a few API calls
+    permissions:
+      contents: write   # delete the landed ci/** branches
+      actions: write    # delete their caches
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # is-ancestor of each ci/** head against main
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true   # housekeeping: never what makes main red
+        run: scripts/lib/prune_ci_branches.sh
 
   # nightly.yml and pages.yml follow main's verdict runs by workflow_run, and GitHub fires none for a run the
   # workflow token dispatched (ci 42813033870, 2026-11-10: no nightly, no pages): the run a Dependabot merge or

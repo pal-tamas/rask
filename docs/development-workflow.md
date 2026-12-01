@@ -32,8 +32,9 @@ runtime is covered by nothing**.
 ## The definition-of-done gate
 
 Every change passes this gate before it lands on `main` (the `rask-ship` skill). No hook enforces
-it: CI runs the format check, the build, the tests and the browser journeys after the push (see
-[CI](#ci)), so what you skip here you find out there, on `main`.
+it: CI runs the format check, the build, the tests and the browser journeys on the change's `ci/<topic>`
+branch, and it lands only when that run is green ([Proving a change](#proving-a-change)). The commands
+below are what those jobs run — none of them runs on the Mac.
 
 1. **Format + analyzers** — `dotnet format src/Rask.X/Rask.X.csproj --include <the files you changed>`:
    the project you touched, never the solution. CI's
@@ -226,7 +227,8 @@ A red run has named its push the moment one test fails, so nothing waits for the
   `dotnet test` is ended at 22 minutes (`RASK_TEST_RUN_TIMEOUT`, in minutes). The gate's step itself stops at
   36 minutes, inside the job's 40: GitHub keeps no log for a job its own timeout cancelled, and a failed
   step keeps it.
-- **Jobs.** `ci.yml` calls `gates.yml` with `fail_fast: true`: a gate's last step, when the gate failed,
+- **Jobs.** `ci.yml` calls `gates.yml` with `fail_fast: true` (a push to `main` or a `ci/**` branch): the gate
+  matrices stop at their first red job (`strategy.fail-fast`), and a gate's last step, when the gate failed,
   cancels the whole run — the other gates, the browser shards and `publish`. `full.yml`, `release.yml` and
   the followers leave it off and report every red gate. A gate that passed before the cancel keeps its
   `success`, which is all `nightly.yml` reads: `scripts/lib/nightly_wait.sh` publishes when `gates / build`
@@ -236,9 +238,14 @@ A red run has named its push the moment one test fails, so nothing waits for the
   pass, and `scripts/lib/green_base.sh` still counts it as main's last (red) run, because a gate of it
   failed (`gates_failed` in `scripts/lib/ci_runs.sh`).
 
-### Trying a change first
+### Proving a change
 
-Push to a `ci/**` branch to run the push set without landing anything; only the newest push to a
+**Nothing is built, tested or formatted on the Mac** (owner, 2026-12-01). Every change is pushed to a
+`ci/<topic>` branch first and lands on `main` only once that `ci` run is green (the `land-on-main` skill);
+`ci.yml` deletes the landed branch after the push to `main`, and `ci-sweep.yml` sweeps weekly what was
+forgotten (`scripts/lib/prune_ci_branches.sh`: landed or 14-day-stale `ci/**` branches, and the Actions caches
+of deleted branches). The steps of the definition-of-done gate below that name a local `dotnet` command
+describe what the CI job runs. A `ci/**` run fails fast, as `main`'s does; only the newest push to a
 branch is kept running. It is scoped by its OWN commits, measured from `git merge-base origin/main HEAD`
 (`scripts/lib/green_base.sh branch`) — what `main` did since is `main`'s runs' business, so a CI file
 changed on `main` does not send every branch to the whole set (60% of the runner minutes until
@@ -298,7 +305,6 @@ loosening is marked `restore at 1.0` where it is made, and listed here so the 1.
 | Flux UI is followed weekly, not daily: `flux` and `flux-parity` run Mondays (and by hand). | `upstream.yml` (the `'41 4 * * 1'` schedule) | both jobs on the daily schedule, with the followers |
 | No soak: the release set no longer runs against `main` every three hours (`soak.yml` deleted), so an image or a download that disappears is found on a `ci/release/**` branch or at the release. | — | `soak.yml` (`schedule: '23 */3 * * *'`, `gates.yml` with `set: release`), from the history |
 | A nightly is pushed in one wave: a package can be served ahead of a dependency while nuget.org validates. | `nightly.yml` (`--waves 1 --jobs 8`) | level by level: drop `--waves`/`--jobs`, as `release.yml` |
-| Finished work lands directly on `main` after its local targeted tests — no `ci/**` pre-run, however risky — except a change to CI itself, a Linux-only risk the Mac cannot check, and the release-only gates (`ci/release/**`). | `CLAUDE.md`, the `land-on-main` and `rask-ship` skills | risky changes go through a `ci/**` branch first |
 | The formatter checks only the `.cs` files a change touched (every file when it touches an `.editorconfig`, a `Directory.*.props`/`.targets` or `global.json`), inside the `analyzers K/N` jobs, each over its own projects' files; with no scope base — the daily whole run, a release — it checks nothing. | `scripts/run-unit-local.sh` (the `analyzers-K` parts), `scripts/lib/format-scope.sh` | the whole tree in the daily `full` run: a job there running `dotnet format Rask.slnx --verify-no-changes` |
 | A nightly is pushed the moment `main`'s `ci` run has a green `build` job and green `unit K/N` shards, not when the run has passed: browser E2E, templates and the CLI build may still be going, and a red one is fixed forward. It is packed while the run builds. | `nightly.yml` (`workflow_run` `requested`), `scripts/lib/nightly_pick.sh`, `scripts/lib/nightly_wait.sh` | `workflow_run` `completed` of `full`, and `pick` taking only a commit whose whole run passed |
 | The `build` job builds with the analyzers off (`-p:RunAnalyzers=false`) and the `unit K/N` shards run the unit tests beside it (`scripts/lib/unit-shards.txt`), each building only its own test projects; the analyzers, the formatter and the gate script tests are the `analyzers K/N` jobs beside it, which no publish waits for, cut by project (`scripts/lib/analyzer-shards.txt`, `-p:RaskAnalyzerShard=K` in `Directory.Build.targets`) so none is longer than `build`. The nightly pack skips the analyzers too. | `gates.yml` (`build`, `analyzers K/N`), `scripts/run-unit-local.sh` (`RASK_UNIT_PART`), `Directory.Build.targets` (`RaskAnalyzerShard`), `scripts/lib/analyzer-shards.txt`, `scripts/lib/nightly_pack.sh` | one `build` job, analyzers on, ahead of the tests; the pack with the analyzers |
@@ -396,8 +402,9 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   request; the whole set and the release set on a `ci/release/**` branch. By hand: `gh workflow run ci.yml --ref <branch> -f only='CLI build'`
   (`only` is a pattern over job names).
 - `full.yml` — the whole push set against `main`, once a day and by hand (fourteen jobs at once so a
-  push's own run finds runners). It gates nothing.
+  push's own run finds runners). It gates nothing, and does not fail fast: it reports every red gate.
 - `gates.yml` — the reusable list of gate jobs the others call.
+- `ci-sweep.yml` — weekly: deletes landed or 14-day-stale `ci/**` branches and the Actions caches of deleted branches, listing each in the run summary.
 - `commitlint.yml` — Conventional Commits and the attribution guard on PRs: the commits and the PR
   title, which is the squash subject and passes through no local hook.
 - `nightly.yml` — prerelease publish of a commit whose push run of `ci` on `main` has a green `build` job and green `unit K/N` shards: GitHub Packages, then nuget.org. A newer nightly queues behind one that is packing; it never cancels it.
