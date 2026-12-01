@@ -274,6 +274,37 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             Assert.Equal(1, await Page.Locator("script[data-rask-hooks]").CountAsync());
         });
 
+        await StepAsync("Escape dismisses a hovered tooltip and a press keeps it away until the pointer returns", async () =>
+        {
+            // Before the keyboard steps: a key pressed on the page makes a later focus the keyboard's, and a press would
+            // then focus the trigger into showing its tooltip. The one around a button with text: not an icon button,
+            // and under the pointer rather than focused.
+            await CentreAsync("ui-tooltip-kbd");
+            var kbd = Page.Locator("[data-testid='ui-tooltip-kbd'] [data-ui-tooltip]");
+            var kbdTrigger = kbd.Locator("button");
+            var kbdContent = kbd.Locator("[data-ui-tooltip-content]");
+            await kbdTrigger.HoverAsync();
+            await Expect(kbdContent).ToBeVisibleAsync();
+
+            // Flux's four: Escape under the pointer, back on the next visit, gone on a press and still gone once
+            // the press is released — until the pointer has left and come back.
+            await Page.Keyboard.PressAsync("Escape");
+            await Expect(kbdContent).ToBeHiddenAsync();
+            await Page.Mouse.MoveAsync(2, 2);
+            await kbdTrigger.HoverAsync();
+            await Expect(kbdContent).ToBeVisibleAsync();
+            await Page.Mouse.DownAsync();
+            await Expect(kbdContent).ToBeHiddenAsync();
+            await Page.Mouse.UpAsync();
+            await Page.Mouse.MoveAsync((await kbdTrigger.BoundingBoxAsync())!.X + 4, (await kbdTrigger.BoundingBoxAsync())!.Y + 4);
+            await Expect(kbdContent).ToBeHiddenAsync();
+            await Page.Mouse.MoveAsync(2, 2);
+            await kbdTrigger.HoverAsync();
+            await Expect(kbdContent).ToBeVisibleAsync();
+            await Page.Mouse.MoveAsync(2, 2);
+            await Expect(kbdContent).ToBeHiddenAsync();
+        });
+
         await StepAsync("a tooltip shown by keyboard focus stays when the pointer passes over and leaves, and blur takes it away", async () =>
         {
             // A key first, so the focus that follows is the keyboard's (:focus-visible).
@@ -301,35 +332,6 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             await Expect(content).ToBeHiddenAsync();
             // The focus off the trigger, so the steps after this one start with no tooltip of the keyboard's.
             await trigger.BlurAsync();
-        });
-
-        await StepAsync("Escape dismisses a hovered tooltip and a press keeps it away until the pointer returns", async () =>
-        {
-            // The one around a button with text: not an icon button, and under the pointer rather than focused.
-            await CentreAsync("ui-tooltip-kbd");
-            var kbd = Page.Locator("[data-testid='ui-tooltip-kbd'] [data-ui-tooltip]");
-            var kbdTrigger = kbd.Locator("button");
-            var kbdContent = kbd.Locator("[data-ui-tooltip-content]");
-            await kbdTrigger.HoverAsync();
-            await Expect(kbdContent).ToBeVisibleAsync();
-
-            // Flux's four: Escape under the pointer, back on the next visit, gone on a press and still gone once
-            // the press is released — until the pointer has left and come back.
-            await Page.Keyboard.PressAsync("Escape");
-            await Expect(kbdContent).ToBeHiddenAsync();
-            await Page.Mouse.MoveAsync(2, 2);
-            await kbdTrigger.HoverAsync();
-            await Expect(kbdContent).ToBeVisibleAsync();
-            await Page.Mouse.DownAsync();
-            await Expect(kbdContent).ToBeHiddenAsync();
-            await Page.Mouse.UpAsync();
-            await Page.Mouse.MoveAsync((await kbdTrigger.BoundingBoxAsync())!.X + 4, (await kbdTrigger.BoundingBoxAsync())!.Y + 4);
-            await Expect(kbdContent).ToBeHiddenAsync();
-            await Page.Mouse.MoveAsync(2, 2);
-            await kbdTrigger.HoverAsync();
-            await Expect(kbdContent).ToBeVisibleAsync();
-            await Page.Mouse.MoveAsync(2, 2);
-            await Expect(kbdContent).ToBeHiddenAsync();
         });
 
         await StepAsync("a tooltip opens on each side it is asked for", async () =>
