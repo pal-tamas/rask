@@ -84,7 +84,8 @@ that closed it.
    (`AuthorizationPolicyEvaluator.Permits`). Unit. **Done**
    (`EndpointSecurityTests.A_policy_with_no_authorization_services_to_ask_is_an_error_never_a_pass`).
 3. **RASK109 for an `[Authorize]` handler called through `base.`** — a call the interceptor cannot reach
-   skips authorization; only the generic-method case is tested. Generator unit test.
+   skips authorization; only the generic-method case was tested. Generator unit test. **Done**
+   (`HandlerAuthorizationGeneratorTests.A_call_through_base_to_a_method_with_authorize_is_reported_as_unchecked`).
 4. **File signatures beyond PDF** (`FileSignatures.Matches`): the two-part WebP check, GIF 87a/89a,
    the zip family (`.docx`, `.xlsx`), OLE (`.doc`), content shorter than the signature. Unit.
    **Done** (`Rask.Core.Tests/Values/FileSignaturesTests`).
