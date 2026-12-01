@@ -349,6 +349,34 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.Contains("private/ab/avatar", console.ErrorText, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_backup_that_is_no_database_restores_nothing_and_keeps_the_live_wal()
+    {
+        var project = CreateProject();
+        var root = Path.Combine(project, "storage");
+        Write(root, "private/ab/avatar", "live bytes");
+        var live = CreateDatabase("stored_files", Path.Combine(project, "app.db"), ("private/ab/avatar", "Disk"));
+        var backup = Path.Combine(_directory, "truncated.db");
+        File.WriteAllText(backup, "SQLite format 3 and then nothing");
+        WriteArchive(StoredFilesArchive.PathFor(backup), ("private/ab/avatar", "backup bytes"));
+        using var writer = new SqliteConnection($"Data Source={live};Pooling=False");
+        writer.Open();
+        Exec(writer, "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;");
+        Exec(writer, "INSERT INTO stored_files VALUES ('in-wal', 'private/ab/late', 'Disk', '');");
+        var console = new StringConsole();
+        var command = new DbCommand(console, new SystemFileSystem(), new FakeProcessRunner(), project);
+
+        var restored = await command.ExecuteAsync(["restore", backup, "--yes"], CancellationToken.None);
+
+        Assert.Equal(1, restored);
+        Assert.Contains("isn't a readable SQLite database, so nothing was restored", console.ErrorText, StringComparison.Ordinal);
+        Assert.True(File.Exists(live + "-wal"));
+        Assert.Equal("live bytes", File.ReadAllText(Path.Combine(root, "private/ab/avatar")));
+        using var count = writer.CreateCommand();
+        count.CommandText = "SELECT count(*) FROM stored_files WHERE id = 'in-wal';";
+        Assert.Equal(1L, count.ExecuteScalar());
+    }
+
     private async Task<(string Backup, string Archive)> BackUpLocally(string key, string bytes)
     {
         var project = CreateProject();

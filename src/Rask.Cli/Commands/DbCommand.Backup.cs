@@ -324,7 +324,15 @@ internal sealed partial class DbCommand
             return declined;
         }
 
-        // Files first: the swap only happens once the whole archive has come out, so a corrupt archive stops the
+        // The backup is proved a whole SQLite database before anything is touched: the swap below deletes the live
+        // database's WAL, which holds every write not yet checkpointed, so a bad file found only then would have
+        // cost those writes and left the stored files restored beside the old database.
+        if (!await IsWholeDatabaseAsync(input, cancellationToken).ConfigureAwait(false))
+        {
+            return 1;
+        }
+
+        // Files next: the swap only happens once the whole archive has come out, so a corrupt archive stops the
         // restore with the database untouched.
         if (withFiles && !await RestoreStoredFilesAsync(archive, root!, cancellationToken).ConfigureAwait(false))
         {
@@ -361,6 +369,39 @@ internal sealed partial class DbCommand
         return true;
     }
 
+    /// <summary>Says so, and answers false, unless <paramref name="input"/> opens as SQLite and passes its quick check.</summary>
+    private async Task<bool> IsWholeDatabaseAsync(string input, CancellationToken cancellationToken)
+    {
+        string? verdict;
+        try
+        {
+            verdict = await Task.Run(() => QuickCheck(input), cancellationToken).ConfigureAwait(false);
+        }
+        catch (SqliteException ex)
+        {
+            verdict = ex.Message;
+        }
+
+        if (string.Equals(verdict, "ok", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        Console.WriteErrorLine(
+            $"'{input}' isn't a readable SQLite database, so nothing was restored: {verdict}",
+            ConsoleStyle.Error);
+        return false;
+    }
+
+    private static string? QuickCheck(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA quick_check;";
+        return command.ExecuteScalar() as string;
+    }
+
     private async Task<bool> RestoreStoredFilesAsync(string archive, string root, CancellationToken cancellationToken)
     {
         try
@@ -382,9 +423,8 @@ internal sealed partial class DbCommand
     {
         try
         {
-            // Restore through SQLite too, so a truncated or non-SQLite file is rejected here rather than
-            // discovered by the app at its next read — and so the WAL sidecars can never outlive the file
-            // they belonged to.
+            // Restore through SQLite too (the backup already passed its quick check), so the WAL sidecars can never
+            // outlive the file they belonged to.
             await Task.Run(
                 () =>
                 {
