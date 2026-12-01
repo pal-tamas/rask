@@ -254,6 +254,27 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
         }
     }
 
+    private int _step;
+
+    /// <summary>
+    ///     One step of a journey (docs/development-workflow.md, "Browser journeys"): run inside <see cref="RunAsync" />, a
+    ///     step that throws ends the journey there, its failure names the step, and the steps after it do not run.
+    /// </summary>
+    protected async Task StepAsync(string name, Func<Task> body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        _step++;
+        try
+        {
+            await body();
+        }
+        catch (Exception error)
+        {
+            throw new JourneyStepFailedException(
+                $"{GetType().Name} failed at step {_step}, \"{name}\"; the steps after it did not run.", error);
+        }
+    }
+
     protected async Task RunAsync(Func<Task> body, [CallerMemberName] string testName = "")
     {
         var traced = false;
