@@ -121,10 +121,12 @@ Deleted, each behaviour still proven where named:
 
 - `Rask.Server.E2E.Tests/KindChosenAfterRefusedSaveTests` — `Rask.Server.Tests/WebSockets/KindChosenAfterRefusedSaveFramesTests`.
 
+Checked and kept: `AggregateSaveTests`' stale-copy and deleted-meanwhile tests against
+`StaleRefusalTests`' — the first prove the raw `Save()` (versioned and unversioned), the second the
+generated step entry with its rules and its sentence; the same refusal through two doors.
+
 Candidates, to check one by one before deleting:
 
-- `AggregateSaveTests.Save_of_a_stale_copy_is_refused…` vs `StaleRefusalTests.The_aggregate_taking_overload_answers_a_stale_copy_the_same_way`,
-  and the two "deleted meanwhile" tests in the same pair.
 - The three "cannot move to another tenant" variants in `TenancyTests` and
   `NumberedTenantTests.A_row_cannot_be_moved_to_another_tenant_by_an_update`: one theory.
 - `JobShutdownGraceTests` vs `JobShutdownDrainTests` (in-flight job finishes; nothing claimed after stop).
