@@ -70,6 +70,12 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
 
         foreach (var entity in entities)
         {
+            if (entity.NestedIn is { } outer)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rask083, entity.Location?.ToLocation(), entity.Name, outer));
+                continue;
+            }
+
             ReportShapeProblems(context, entity);
             ReportStaleRules(context, entity, reportedStale);
 
@@ -130,5 +136,23 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         bool IsChild,
         SymbolLocation? Location,
         EquatableArray<string> AggregateReferences,
-        EquatableArray<StaleRule> StaleRules);
+        EquatableArray<StaleRule> StaleRules,
+        string? NestedIn = null)
+    {
+        /// <summary>An aggregate declared inside <paramref name="outer" />: nothing but what RASK083 says of it.</summary>
+        public static Entity Nested(INamedTypeSymbol symbol, string outer) =>
+            new(
+                symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                symbol.Name,
+                "",
+                "",
+                null,
+                false,
+                false,
+                false,
+                SymbolLocation.From(symbol),
+                new EquatableArray<string>(Array.Empty<string>()),
+                new EquatableArray<StaleRule>(Array.Empty<StaleRule>()),
+                outer);
+    }
 }

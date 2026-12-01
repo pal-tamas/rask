@@ -19,12 +19,19 @@ public sealed partial class ModelInputGenerator
         }
 
         // The same entities the registry maps — see ModelRegistryGenerator.GetCandidate for why abstract, static and
-        // generic classes are not ones. A nested one has no namespace to put its writes beside it in, and a row keyed
-        // by several columns is written through the aggregate that holds it.
-        if (!GeneratedModelShape.IsCandidate(symbol) || symbol.ContainingType is not null ||
-            CompositeKeyShape.HasCompositeKey(symbol))
+        // generic classes are not ones. A row keyed by several columns is written through the aggregate that holds it.
+        if (!GeneratedModelShape.IsCandidate(symbol) || CompositeKeyShape.HasCompositeKey(symbol))
         {
             return null;
+        }
+
+        // A nested aggregate has no namespace to put its writes beside it in, so it gets none — RASK083 says so rather
+        // than leave it silently without Find, Save or an entry. A nested child is written through its root anyway.
+        if (symbol.ContainingType is { } outer)
+        {
+            return GeneratedModelShape.IsChildEntity(symbol)
+                ? null
+                : Entity.Nested(symbol, outer.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
         }
 
         var shape = GeneratedModelShape.Describe(symbol, cancellationToken);

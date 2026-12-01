@@ -122,7 +122,8 @@ them until tagged releases begin.
   `X.New(…)` + `Save()` ([moving off IHasForm](docs/domain.md#moving-off-ihasform)). `Form.Model(…)` over a model you
   write yourself is unchanged. The generator's model emission (~7,700 lines) and the runtime it called
   (`GeneratedModelRules`, `GeneratedStoreRules`, `GeneratedEmptyTexts`, `GeneratedModelWrites.ModelSource`) are gone;
-  RASK082, RASK083, RASK086 and RASK088 guarded only the model and are retired. A generated `Create`/`Update` takes a
+  RASK082, RASK086 and RASK088 guarded only the model and are retired. RASK083 stays, now about the writes: a nested
+  aggregate gets none — no `Find`, `Save`, `Update`, `Delete` or entry — and is told so instead of silently. A generated `Create`/`Update` takes a
   link list's repeated id as one link.
 - **BREAKING: an aggregate's rules are overrides — `protected override async IAsyncEnumerable<Problem> Rules()` and
   `DeletionRules()`.** Rask's `Entity`/`Aggregate` bases declare both (empty by default); every save asks `Rules()`,

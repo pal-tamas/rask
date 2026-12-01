@@ -433,6 +433,46 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
+    public void A_nested_aggregate_is_RASK083_and_gets_no_writes_while_a_nested_child_is_silent()
+    {
+        var run = Run("""
+            using System;
+            using System.Collections.Generic;
+            using Rask.Data;
+            namespace Shop;
+            public static class Catalog
+            {
+                public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+                {
+                    private Product() { }
+                    public string Name { get; private set; } = "";
+                }
+            }
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            {
+                private readonly List<Line> _lines = [];
+                private Order() { }
+                public IReadOnlyCollection<Line> Lines => _lines;
+
+                public sealed class Line : Entity<Guid>
+                {
+                    public string Sku { get; private set; } = "";
+                }
+            }
+            """);
+
+        var diagnostic = Assert.Single(run.Diagnostics);
+
+        Assert.Equal("RASK083", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.EndsWith("/docs/diagnostics.md#rask083", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
+        Assert.StartsWith("'Product' is declared inside 'Catalog', so Rask generates none of its writes", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("Shop.Catalog.ProductModel"));
+        Assert.False(run.HasGeneratedSource("Shop.ProductModel"));
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
     public void A_collection_of_aggregates_is_RASK087_and_is_not_a_child()
     {
         var run = Run("""

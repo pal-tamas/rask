@@ -126,6 +126,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
 | [RASK074](#rask074) | Warning | More than one user type |
+| [RASK083](#rask083) | Warning | Nested aggregate gets no generated writes |
 | [RASK084](#rask084) | Error | Model state can be changed from outside the type |
 | [RASK085](#rask085) | Warning | Entity exposes a mutable collection of entities |
 | [RASK087](#rask087) | Error | Aggregate reaches across a boundary instead of holding an id |
@@ -233,7 +234,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
 RASK190, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -1559,6 +1560,34 @@ Auth is left unwired when this fires, rather than half-wired against a guess.
 
 Declaring **no** user type is not reported: an app with no accounts is a legitimate app, and the auth
 battery simply does not wire.
+
+---
+
+## RASK083
+
+**Nested aggregate gets no generated writes** · Warning
+
+The generated writes — `X.Find`, `x.Save()`, `X.Update(id, apply)`, `X.Delete`, `id.Load(…)` — and the entries
+(`X.Create(…)`, `X.Update(id, version, …)`, their dry runs and `Form.For`) are members of classes Rask emits beside the
+aggregate, in its namespace. An aggregate declared inside another type has no such place: it is still mapped (its table,
+its reads) but nothing can create, change or delete it through Rask. Without this warning that would look exactly like
+an aggregate whose writes were never asked for. A child entity nested in its aggregate is not reported — it is written
+through its root anyway.
+
+```csharp
+public static class Catalog
+{
+    public sealed class Product : Aggregate<Guid> { }  // ⚠ RASK083: nested in Catalog
+}
+```
+
+**Fix:** declare the aggregate at namespace level:
+
+```csharp
+namespace Shop.Catalog;
+
+public sealed class Product : Aggregate<Guid> { }      // ✓ Product.Find, product.Save(), Product.Create(…)
+```
 
 ---
 

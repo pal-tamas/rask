@@ -24,6 +24,21 @@ public sealed partial class ModelInputGenerator
                      + "expression — it just cannot be reached from the side that saves.",
         helpLinkUri: DiagnosticHelp.Link("RASK087"));
 
+    // Retired with the form model and restored before any release saw it gone: a nested aggregate gets no writes at all.
+    internal static readonly DiagnosticDescriptor Rask083 = new(
+        "RASK083",
+        "Nested aggregate gets no generated writes",
+        "'{0}' is declared inside '{1}', so Rask generates none of its writes — no '{0}.Find', 'Save', 'Update', "
+        + "'Delete' or 'id.Load', and no Create/Update entry or form; declare '{0}' at namespace level to get them",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Warning,
+        true,
+        description: "The generated writes and entries are emitted beside the aggregate, as members of classes in its "
+                     + "namespace. An aggregate nested in another type has no such place, so it is mapped as usual — "
+                     + "its table, its reads — but nothing can create, change or delete it through Rask, which would "
+                     + "otherwise look exactly like an aggregate whose writes were never asked for.",
+        helpLinkUri: DiagnosticHelp.Link("RASK083"));
+
     // RASK102 said a value object's Validate was not the shape of a rule while that convention was read; it is
     // retired with the convention, and this rule says the convention itself is gone.
     internal static readonly DiagnosticDescriptor Rask132 = new(
