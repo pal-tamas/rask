@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Using Include="Xunit"/>
+    <Using Include="Rask.Core"/><!-- the children indexers (ComponentChildren) -->
     <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Forms"/>
     <Using Include="Rask.Testing"/>

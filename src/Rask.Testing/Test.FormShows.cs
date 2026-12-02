@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq.Expressions;
+using Rask.Core;
 using Rask.Core.Forms;
 
 namespace Rask.Testing;

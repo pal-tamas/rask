@@ -38,6 +38,7 @@
   <ItemGroup>
     <Using Include="Xunit"/>
     <Using Include="Rask"/>
+    <Using Include="Rask.Core"/><!-- the children indexers (ComponentChildren) -->
   </ItemGroup>
 
   <ItemGroup>
