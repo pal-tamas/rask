@@ -19,8 +19,6 @@ public static class OperationBuilderExtensions
     private const string RolesObsolete =
         "Who may write an aggregate is its [Authorize]: [Authorize(Roles = …)] on the aggregate for every write, on a step or a factory for that one (its quick-fix moves it).";
 
-    private const string RolesObsoleteUrl = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask215";
-
     /// <summary>
     ///     Says how one operation of the aggregate runs: why its generated entry — <c>await Supply.Distribute(id,
     ///     version, plan)</c> — writes more than one aggregate, and whether it locks the aggregate's row first.
@@ -121,7 +119,7 @@ public static class OperationBuilderExtensions
     /// <param name="forUpdate">Locks the aggregate's row before the entry loads it.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException"><paramref name="operation" /> names no method of the aggregate.</exception>
-    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = RolesObsoleteUrl)]
+    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask215")]
     [OverloadResolutionPriority(1)]
     public static EntityTypeBuilder<TAggregate> Operation<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         this EntityTypeBuilder<TAggregate> aggregate,
@@ -143,7 +141,7 @@ public static class OperationBuilderExtensions
     /// <exception cref="ArgumentException">
     ///     <paramref name="operation" /> names no method of the aggregate, or <paramref name="forUpdate" /> no member.
     /// </exception>
-    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = RolesObsoleteUrl)]
+    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask215")]
     [OverloadResolutionPriority(1)]
     public static EntityTypeBuilder<TAggregate> Operation<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         this EntityTypeBuilder<TAggregate> aggregate,
@@ -162,7 +160,7 @@ public static class OperationBuilderExtensions
     /// <param name="manyAggregates">Why the factory writes more than one aggregate, a constant.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException"><paramref name="operation" /> is empty.</exception>
-    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = RolesObsoleteUrl)]
+    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask215")]
     [OverloadResolutionPriority(1)]
     public static EntityTypeBuilder<TAggregate> Operation<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         this EntityTypeBuilder<TAggregate> aggregate, string operation, string? roles, string? manyAggregates = null)
@@ -175,7 +173,7 @@ public static class OperationBuilderExtensions
     /// <param name="roles">The roles that admit, comma-separated; any one is enough. Still asked until they are moved.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException"><paramref name="roles" /> is empty.</exception>
-    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = RolesObsoleteUrl)]
+    [Obsolete(RolesObsolete, DiagnosticId = RolesObsoleteId, UrlFormat = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md#rask215")]
     public static EntityTypeBuilder<TAggregate> Writes<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         this EntityTypeBuilder<TAggregate> aggregate, string roles)
         where TAggregate : class, IAggregate

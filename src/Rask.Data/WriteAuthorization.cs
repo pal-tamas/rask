@@ -55,10 +55,6 @@ internal static class WriteAuthorization
         }
     }
 
-    /// <summary>The whole rule of the write <paramref name="write" />, its policy asked of <paramref name="aggregate" />.</summary>
-    internal static ValueTask Demand(Type type, object aggregate, string write, CancellationToken cancellationToken) =>
-        Skips(aggregate) || RuleOf(type, write) is not { } rule ? default : Demand(type, rule, aggregate, write, cancellationToken);
-
     /// <summary>The roles and the sign-in <paramref name="rule" /> asks: an entry's, before it reads anything.</summary>
     internal static void DemandNow(Type type, IAuthorizeData[]? rule, string operation)
     {
@@ -67,6 +63,10 @@ internal static class WriteAuthorization
             throw Forbidden(type, operation, rule);
         }
     }
+
+    /// <summary>The whole rule of the write <paramref name="write" />, its policy asked of <paramref name="aggregate" />.</summary>
+    internal static ValueTask Demand(Type type, object aggregate, string write, CancellationToken cancellationToken) =>
+        Skips(aggregate) || RuleOf(type, write) is not { } rule ? default : Demand(type, rule, aggregate, write, cancellationToken);
 
     /// <summary>The whole of <paramref name="rule" />, its policy asked of the aggregate the entry loaded or built.</summary>
     internal static async ValueTask Demand(
