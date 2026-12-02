@@ -518,14 +518,16 @@ internal static class WireShape
     }
 
     /// <summary>Whether a property of <paramref name="type" /> is declared nullable (<c>?</c>).</summary>
-    public static bool IsNullable(ITypeSymbol type) => type.NullableAnnotation == NullableAnnotation.Annotated;
+    /// <remarks>An implied id is a struct the error type cannot say it is: its `?` is Nullable&lt;T&gt;'s, a shape of its own.</remarks>
+    public static bool IsNullable(ITypeSymbol type) =>
+        type.NullableAnnotation == NullableAnnotation.Annotated && !TypedIdShape.IsImplied(type);
 
     /// <summary>
     ///     Whether a property of <paramref name="type" /> must be given: a reference declared without <c>?</c> in a
     ///     nullable context (<see cref="WireMember.Required" />).
     /// </summary>
     public static bool IsRequired(ITypeSymbol type) =>
-        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated;
+        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated && !TypedIdShape.IsImplied(type);
 
     // The file type a MESSAGE declares is Rask.Core's IRaskFile - the same one a file input hands a
     // component, on every host. Matched by name because a generator reads symbols: recognising it here
