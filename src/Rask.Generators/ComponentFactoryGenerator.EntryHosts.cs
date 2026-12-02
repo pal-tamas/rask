@@ -523,8 +523,21 @@ public sealed partial class ComponentFactoryGenerator
         // in another assembly, and an <inheritdoc/> is resolved by the IDE — which has the whole solution
         // — where the generator only has metadata. Copying text here would either duplicate it or, when
         // the metadata carries no docs, emit an empty comment that suppresses the tooltip entirely.
-        sb.Append("    /// <inheritdoc cref=\"").Append(e.HostFqn).Append('.').Append(e.Name)
-            .AppendLine("\"/>");
+        //
+        // A METHOD entry is pointed at by its documentation id (`M:Host.Authorize``1(``0,System.String)`): its
+        // overloads share the name, so the bare `Host.Authorize` would be an ambiguous cref (CS0419), and the
+        // compiler copies a prefixed id through as written rather than binding it.
+        sb.Append("    /// <inheritdoc cref=\"");
+        if (e.DocumentationId.Length != 0)
+        {
+            sb.Append(e.DocumentationId);
+        }
+        else
+        {
+            sb.Append(e.HostFqn).Append('.').Append(e.Name);
+        }
+
+        sb.AppendLine("\"/>");
         // `new` when the name is already an INHERITED framework entry. Hiding is what the author asked
         // for by naming a component after a tag, and it is the precedence the chain has always had — the
         // nearer component wins. Without the modifier this is CS0108, an error under warnings-as-errors,
@@ -608,8 +621,34 @@ public sealed partial class ComponentFactoryGenerator
             }
         }
 
+        AddHandWrittenFrameworkEntries(framework, declaring, compilation);
         return new ExternalEntrySet(SortedEntries(libraries), SortedEntries(framework),
             EntryHostDependencies(libraryHosts, declaring));
+    }
+
+    // The framework's METHOD entries — `Authorize(roles)`, `Authorize(product, nameof(Product.Mark))` — which Rask.Core
+    // writes by hand rather than generates, since what they take is the gate's question, not a prop. Every component
+    // inherits them from RaskMarkup; `Rask.Markup` carries them for `using static`, and its public static methods are
+    // exactly those (everything generated onto it is a property), so they are read from there for the one host that
+    // cannot inherit: the project's own Markup class.
+    private const string FrameworkMarkupFullName = "Rask.Markup";
+
+    private static void AddHandWrittenFrameworkEntries(List<EntryRef> framework, IAssemblySymbol declaring, Compilation compilation)
+    {
+        if (SymbolEqualityComparer.Default.Equals(declaring, compilation.Assembly)
+            || declaring.GetTypeByMetadataName(FrameworkMarkupFullName) is not { } markup)
+        {
+            return;
+        }
+
+        var hostFqn = markup.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        foreach (var member in markup.GetMembers())
+        {
+            if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary, IsStatic: true, DeclaredAccessibility: Accessibility.Public } m)
+            {
+                framework.Add(ExternalMethodEntry(hostFqn, m, compilation));
+            }
+        }
     }
 
     // Public entries are visible everywhere; internal ones only across an `InternalsVisibleTo` grant. The
@@ -672,7 +711,8 @@ public sealed partial class ComponentFactoryGenerator
             typeParameters,
             TypeConstraints.Clauses(m.TypeParameters),
             parameters.Append(')').ToString(),
-            arguments.Append(')').ToString());
+            arguments.Append(')').ToString(),
+            m.GetDocumentationCommentId() ?? string.Empty);
     }
 
     // Nothing is "taken" inside a consumer's own partial: the CS0542 self-name case is filtered before
@@ -971,5 +1011,6 @@ public sealed partial class ComponentFactoryGenerator
         string TypeParameters,
         string Constraints,
         string Parameters,
-        string Arguments);
+        string Arguments,
+        string DocumentationId = "");
 }

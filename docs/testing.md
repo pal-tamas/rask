@@ -636,7 +636,7 @@ public void A_visitor_is_sent_to_sign_in()
   side by side. The test's own reads and writes — `Accounts.Create(…)`, `await Product.Count()` — reach the same
   database the page does.
 - **`.As(user)`** — visit signed in, as a row of your app's user table (or any `ClaimsPrincipal`), exactly
-  as that user would be after signing in: `[Authorize]`, `Authorize.Roles(…)` and `Current.UserId` all see them.
+  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `Current.UserId` all see them.
   Without it the visitor is signed out, and a guarded page sends them to `/login`; signed in without the role,
   they stay on the page and see *You do not have permission to view this page.* inside its layout, as the
   running app does.

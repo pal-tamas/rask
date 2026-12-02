@@ -353,8 +353,9 @@ Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
-operation's, the `Authorize` component does the same: `Authorize.Role("admin")[…]` renders its content for that
-role only ([authentication](../authentication.md)).
+operation's, the `Authorize(…)` gate does the same: `Authorize("admin")[…]` renders its content for that
+role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
+([authentication](../authentication.md#declarative-gating)).
 
 ## 4. Prove it
 

@@ -2,94 +2,154 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
+using Rask.Core.Authorization;
 using Rask.Core.Live;
 
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Declarative auth gating — the headless analogue of Blazor's <c>AuthorizeView</c>. Renders
-///     exactly one of three slots based on the current <see cref="IUserProvider" /> (and, optionally,
-///     a named authorization policy), with <b>no markup of its own</b> (transparent like
+///     Shows its content to the user an <c>[Authorize]</c> rule admits, and one of three other slots otherwise — the
+///     headless analogue of Blazor's <c>AuthorizeView</c>, with <b>no markup of its own</b> (transparent like
 ///     <see cref="Fragment" />):
 ///     <list type="bullet">
+///         <item><c>Authorize()[…]</c> — anyone signed in.</item>
+///         <item><c>Authorize(Roles.Admin)[…]</c> — a user in one of the comma-separated roles.</item>
 ///         <item>
-///             <see cref="Authorized" /> — the user passes the gate; the delegate receives the
-///             current <see cref="ClaimsPrincipal" /> (Blazor's <c>@context.User</c>), so a greeting
-///             can read <c>user.Identity!.Name</c> with no manual subscription. Falls back to the
-///             children indexer when null, so <c>Authorize.Role("admin")[adminPanel]</c> renders
-///             static content.
-///         </item>
-///         <item><see cref="NotAuthorized" /> — the user is denied (default: renders nothing).</item>
-///         <item>
-///             <see cref="Authorizing" /> — the provider is still loading, or a <see cref="Policy" />
-///             evaluation is in flight (default: renders nothing). Bridges the anonymous→authenticated
-///             flash on WASM, where the principal hydrates asynchronously.
+///             <c>Authorize(product, nameof(Product.Mark))[…]</c> — whoever the aggregate's own write admits, its
+///             <c>[Authorize]</c> asked of that product; <c>Authorize&lt;Supplier&gt;(nameof(Supplier.Create))[…]</c>
+///             asks it of no instance. Hiding and refusing read one rule, so the button shows exactly when the write runs.
 ///         </item>
 ///     </list>
 ///     <para>
-///         <see cref="Roles" /> and the authenticated check are evaluated synchronously in
-///         <see cref="Render" /> (no flicker). <see cref="Policy" /> is the only asynchronous vector:
-///         it is evaluated via <see cref="IAuthorizationService" /> in <see cref="OnUpdated" />
-///         (and re-evaluated when the user changes), cached, and surfaced through the
-///         <see cref="Authorizing" /> slot until it resolves. The component subscribes to
-///         <see cref="IUserProvider.Changed" /> so a sign-in/out anywhere re-renders it.
+///         The outcomes are steps: the content (or <see cref="Authorized" />, handed the user) when the rule admits;
+///         <see cref="NotSignedIn" /> for an anonymous visitor it refuses; <see cref="Forbidden" /> for a signed-in user it
+///         refuses; <see cref="Checking" /> while the user provider is loading or a policy is being asked. An omitted
+///         slot renders nothing; <see cref="NotAuthorized" /> answers both refusals where its own slot is not given.
+///     </para>
+///     <para>
+///         Roles and the sign-in are answered in <see cref="Render" />, with no flicker. A policy — the rule's, or one
+///         named with <see cref="Policy" /> — is asked through <c>IAuthorizationService</c> with the resource, in
+///         <see cref="OnUpdated" /> and again whenever the user changes (<see cref="IUserProvider.Changed" />).
 ///     </para>
 /// </summary>
 public sealed class Authorize : Component
 {
-    // null = "policy not yet evaluated" (or no policy). true/false once resolved. Read in Render to
-    // gate the Policy branch and to decide whether to show the Authorizing slot.
+    // What a bare Authorize() asks: anyone signed in, as a bare [Authorize] does.
+    private static readonly IAuthorizeData[] SignedIn = [new AuthorizeAttribute()];
+
+    private IAuthorizeData[] _asked = SignedIn;
+    private object? _resource;
+
+    // The roles string _asked was built from, so a gate that names the same roles each render keeps its rule.
+    private string? _roles;
+
+    // The rule with Policy added, built once per (_asked, Policy).
+    private IAuthorizeData[]? _withPolicy;
+    private IAuthorizeData[]? _withPolicyOf;
+    private string? _withPolicyName;
+
+    // null = not asked yet (or nothing to ask); true/false once a policy answered. Read in Render.
     private bool? _policyAllowed;
 
-    // Monotonic token: each policy evaluation captures the current value at entry; a slower in-flight
-    // evaluation whose token is no longer current must not overwrite a newer verdict (avoids a
-    // last-completer-wins race when the principal changes mid-flight).
+    // Monotonic token: each policy evaluation captures it at entry; a slower one whose token is no longer current
+    // must not overwrite a newer verdict (the principal changed mid-flight).
     private int _policyGen;
     private IUserProvider? _provider;
     private IServiceProvider? _services;
 
-    // The current principal from the resolved provider; never null. _provider is wired in Mount,
-    // which the lifecycle guarantees runs before Updated/Render, so this is safe at
-    // every read site.
+    // The current principal from the resolved provider; never null.
     private ClaimsPrincipal CurrentUser =>
         _provider?.Current ?? new ClaimsPrincipal(new ClaimsIdentity());
 
-    // Transparent — Authorize itself emits nothing, it only selects one slot. (Same as the base
-    // default; stated explicitly to document the headless contract.)
+    // Transparent — Authorize emits nothing itself, it only selects one slot.
     protected override string? TagName => null;
 
     /// <summary>
-    ///     Roles the gate accepts; it passes when the user is in <b>any</b> of them. Null/empty means
-    ///     "any authenticated user". Written <c>Authorize.Role("admin")</c> or <c>Authorize.Roles("admin", "editor")</c>.
-    /// </summary>
-    /// <remarks>
-    ///     The setter is internal, so the chain has no <c>Roles(string[])</c> step: <c>Role</c>/<c>Roles</c>
-    ///     (<see cref="Rask.AuthorizeSteps" />) are the two ways to say it, and both keep the reset and the
-    ///     <c>Key</c> copy a generated step has.
-    /// </remarks>
-    public string[]? Roles { get; internal set; }
-
-    /// <summary>
-    ///     A named ASP.NET authorization policy, evaluated via <see cref="IAuthorizationService" />.
-    ///     Composes with <see cref="Roles" /> (both must pass). Requires <c>AddAuthorization()</c>
-    ///     (server) / <c>AddAuthorizationCore()</c> (WASM) in DI.
+    ///     A named ASP.NET authorization policy asked on top of the rule (both must pass):
+    ///     <c>Authorize().Policy("over-18")</c>. Needs <c>AddAuthorization()</c> (server) /
+    ///     <c>AddAuthorizationCore()</c> (WASM).
     /// </summary>
     public string? Policy { get; set; }
 
     /// <summary>
-    ///     Rendered when the gate passes; the delegate receives the current <see cref="ClaimsPrincipal" />
-    ///     so authorized markup can read the signed-in user (e.g. a name) with no manual
-    ///     <see cref="IUserProvider.Changed" /> subscription — it re-runs whenever the gate re-renders.
-    ///     When null, the children indexer supplies static authorized content instead:
-    ///     <c>Authorize.Role("admin")[adminPanel]</c>.
+    ///     Rendered when the rule admits, handed the current <see cref="ClaimsPrincipal" /> so the content can read the
+    ///     user (a name) with no subscription of its own — it re-runs whenever the gate re-renders. When unset, the
+    ///     content in the indexer is shown instead: <c>Authorize(Roles.Admin)[adminPanel]</c>.
     /// </summary>
     public Fn<ClaimsPrincipal, Component>? Authorized { get; set; }
 
-    /// <summary>Rendered when the gate denies. Defaults to nothing.</summary>
+    /// <summary>Rendered for an anonymous visitor the rule refuses — a sign-in link, say. Defaults to nothing.</summary>
+    public Component? NotSignedIn { get; set; }
+
+    /// <summary>Rendered for a signed-in user the rule refuses. Defaults to nothing.</summary>
+    public Component? Forbidden { get; set; }
+
+    /// <summary>
+    ///     Rendered for either refusal whose own slot (<see cref="NotSignedIn" />, <see cref="Forbidden" />) is not given.
+    ///     Defaults to nothing.
+    /// </summary>
     public Component? NotAuthorized { get; set; }
 
-    /// <summary>Rendered while the provider is loading or a <see cref="Policy" /> is resolving. Defaults to nothing.</summary>
-    public Component? Authorizing { get; set; }
+    /// <summary>Rendered while the user provider is loading or a policy is being asked. Defaults to nothing.</summary>
+    public Component? Checking { get; set; }
+
+    /// <summary>What the roles entry asks: one of <paramref name="roles" />, or, for none, anyone signed in.</summary>
+    internal Authorize AskRoles(string? roles)
+    {
+        if (roles is null)
+        {
+            _roles = null;
+            return Ask(SignedIn, resource: null);
+        }
+
+        if (!string.Equals(roles, _roles, StringComparison.Ordinal))
+        {
+            _roles = roles;
+            return Ask([new AuthorizeAttribute { Roles = roles }], resource: null);
+        }
+
+        return Ask(_asked, resource: null);
+    }
+
+    /// <summary>What an operation entry asks: the write's own rule, of <paramref name="resource" />.</summary>
+    internal Authorize AskOperation(IAuthorizeData[] rule, object? resource)
+    {
+        _roles = null;
+        return Ask(rule, resource);
+    }
+
+    // The whole rule: what the entry asked, and Policy on top.
+    private IAuthorizeData[] RuleNow()
+    {
+        if (string.IsNullOrEmpty(Policy))
+        {
+            return _asked;
+        }
+
+        if (!ReferenceEquals(_withPolicyOf, _asked) || !string.Equals(_withPolicyName, Policy, StringComparison.Ordinal))
+        {
+            _withPolicy = [.. _asked, new AuthorizeAttribute(Policy)];
+            _withPolicyOf = _asked;
+            _withPolicyName = Policy;
+        }
+
+        return _withPolicy!;
+    }
+
+    private Authorize Ask(IAuthorizeData[] rule, object? resource)
+    {
+        // A rule or a resource that moved is a new question: the last verdict answered another, so it is dropped, and
+        // the gate counts as changed so OnUpdated asks again.
+        if (!ReferenceEquals(rule, _asked) || !object.Equals(resource, _resource))
+        {
+            _asked = rule;
+            _resource = resource;
+            _policyAllowed = null;
+            BuilderRuntime.MarkChanged(this);
+        }
+
+        return this;
+    }
 
     protected override Task OnMount()
     {
@@ -99,6 +159,7 @@ public sealed class Authorize : Component
         {
             _provider.Changed += OnUserChanged;
         }
+
         return Task.CompletedTask;
     }
 
@@ -108,127 +169,73 @@ public sealed class Authorize : Component
         {
             _provider.Changed -= OnUserChanged;
         }
+
         return Task.CompletedTask;
     }
 
     protected override async Task OnUpdated()
     {
-        if (string.IsNullOrEmpty(Policy))
+        if (!AccessRule.AsksPolicy(RuleNow()))
         {
             _policyAllowed = null;
             return;
         }
 
-        await EvaluatePolicyAsync(CurrentUser).ConfigureAwait(false);
+        await AskPolicy(CurrentUser).ConfigureAwait(false);
     }
 
     protected override Component? Render()
     {
-        if (IsAuthorizing())
+        var rule = RuleNow();
+        if ((_provider?.IsLoading ?? false) || (AccessRule.AsksPolicy(rule) && _policyAllowed is null))
         {
-            return Authorizing;
+            return Checking;
         }
 
-        if (IsAllowed())
+        var user = CurrentUser;
+        if (AccessRule.AdmitsNow(user, rule) && (!AccessRule.AsksPolicy(rule) || _policyAllowed == true))
         {
-            // The delegate runs fresh with the current principal on every re-render (the component
-            // re-renders on IUserProvider.Changed), so user-dependent markup stays in sync without a
-            // manual subscription. Null delegate → static authorized content via the children indexer.
+            // Runs fresh with the current principal on every re-render, so user-dependent markup stays in sync.
             return Authorized is { } authorized
-                ? authorized.Invoke(CurrentUser)
+                ? authorized.Invoke(user)
                 : new Fragment { Children = Children ?? [] };
         }
 
-        return NotAuthorized;
+        return user.Identity?.IsAuthenticated == true
+            ? Forbidden ?? NotAuthorized
+            : NotSignedIn ?? NotAuthorized;
     }
 
-    private bool IsAuthorizing() =>
-        (_provider?.IsLoading ?? false) || (!string.IsNullOrEmpty(Policy) && _policyAllowed is null);
-
-    private bool IsAllowed()
-    {
-        if (CurrentUser.Identity?.IsAuthenticated != true)
-        {
-            return false;
-        }
-
-        if (Roles is { Length: > 0 } && !InAnyRole())
-        {
-            return false;
-        }
-
-        if (!string.IsNullOrEmpty(Policy) && _policyAllowed != true)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool InAnyRole() =>
-        Roles!.Any(role => !string.IsNullOrEmpty(role) && CurrentUser.IsInRole(role));
-
-    // Re-render on sign-in/out. When a policy is in play the cached verdict is stale against the new
-    // principal, so clear it and re-evaluate — showing the Authorizing slot in between.
+    // Re-render on sign-in/out. A policy's verdict answered the old principal, so it is dropped and asked again —
+    // the Checking slot shows in between.
     private void OnUserChanged(object? sender, EventArgs e)
     {
-        if (!string.IsNullOrEmpty(Policy))
+        if (AccessRule.AsksPolicy(RuleNow()))
         {
             _policyAllowed = null;
-            _ = RefreshPolicyThenRenderAsync();
+            _ = AskPolicyThenRender();
             return;
         }
 
         StateHasChanged();
     }
 
-    private async Task RefreshPolicyThenRenderAsync()
+    private async Task AskPolicyThenRender()
     {
 #pragma warning disable S6966 // request the paint, never wait for the frame: nothing after this needs it sent
-        StateHasChanged(); // paint the Authorizing slot immediately
-        await EvaluatePolicyAsync(CurrentUser).ConfigureAwait(false);
-        StateHasChanged(); // paint the resolved verdict
+        StateHasChanged(); // paint the Checking slot now
+        await AskPolicy(CurrentUser).ConfigureAwait(false);
+        StateHasChanged(); // paint the verdict
 #pragma warning restore S6966
     }
 
-    private async Task EvaluatePolicyAsync(ClaimsPrincipal principal)
+    // AccessRule is the one evaluation a write's [Authorize] gets too; it refuses on a policy that throws or on no
+    // authorization services, so the gate never sticks on Checking.
+    private async Task AskPolicy(ClaimsPrincipal principal)
     {
-        // Capture the generation at entry (synchronously, before any await). A newer evaluation will
-        // bump it; this one then drops its result rather than clobbering the fresher verdict.
+        // Captured synchronously, before any await: a newer evaluation bumps it, and this one then drops its verdict.
         var gen = ++_policyGen;
-        bool allowed;
-        try
-        {
-            // Resolve the named policy through the provider, then authorize against its requirements —
-            // the same path RouteAuthorizationGuard uses for [Authorize(Policy = ...)].
-            var policyProvider = _services?.GetService<IAuthorizationPolicyProvider>();
-            var authz = _services?.GetService<IAuthorizationService>();
-            if (policyProvider is null || authz is null)
-            {
-                allowed = false;
-            }
-            else
-            {
-                var policy = await policyProvider.GetPolicyAsync(Policy!).ConfigureAwait(false);
-                if (policy is null)
-                {
-                    allowed = false;
-                }
-                else
-                {
-                    var result = await authz.AuthorizeAsync(principal, null, policy).ConfigureAwait(false);
-                    allowed = result.Succeeded;
-                }
-            }
-        }
-        catch
-        {
-            // Fail closed: a throw from policy resolution/evaluation denies rather than leaving the gate
-            // stuck on the Authorizing slot. (This path also runs from a fire-and-forget continuation in
-            // OnUserChanged, where an unobserved throw would otherwise be swallowed silently.)
-            allowed = false;
-        }
-
+        var allowed = await AccessRule.Allows(principal, RuleNow(), _resource, _services).ConfigureAwait(false);
         if (gen == _policyGen)
         {
             _policyAllowed = allowed;

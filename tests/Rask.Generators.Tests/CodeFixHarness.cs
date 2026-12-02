@@ -92,6 +92,30 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(generated.GetDiagnostics(), diagnosticId));
     }
 
+    // Applies the fix for the first of several COMPILER errors — for an old spelling whose error number depends on how its
+    // name binds where it is written (a method group inside a component, a type outside one).
+    public static async Task<string> ApplyCompilerFixForAnyAsync(
+        CodeFixProvider provider, IReadOnlyCollection<string> diagnosticIds, string source)
+    {
+        var document = CreateDocument(source);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        var diagnostics = compilation.GetDiagnostics();
+        var match = diagnostics.FirstOrDefault(d => diagnosticIds.Contains(d.Id));
+        Assert.True(match is not null,
+            $"Expected one of [{string.Join(", ", diagnosticIds)}]; got [{string.Join(", ", diagnostics.Select(d => d.Id))}]");
+        return await ApplyAsync(provider, document, match!);
+    }
+
+    // Whether the provider offers a fix for the first of several compiler errors — to pin where it deliberately does not.
+    public static async Task<bool> IsCompilerFixOfferedForAnyAsync(
+        CodeFixProvider provider, IReadOnlyCollection<string> diagnosticIds, string source)
+    {
+        var document = CreateDocument(source);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        var match = compilation.GetDiagnostics().FirstOrDefault(d => diagnosticIds.Contains(d.Id));
+        return match is not null && (await CollectActionsAsync(provider, document, match)).Count > 0;
+    }
+
     // Fix All over the document for every `diagnosticId` the compiler reports, through the provider's FixAllProvider.
     public static async Task<string> ApplyCompilerFixAllAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)

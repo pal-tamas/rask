@@ -22,8 +22,8 @@ public sealed class LoginForm(IAuth auth) : Component
 public sealed class Header(IUserProvider users) : Component
 {
     protected override Component Render() =>
-        Authorize
-            .NotAuthorized(NavLink.Href("/login")["Sign in"])
+        Authorize()
+            .NotSignedIn(NavLink.Href("/login")["Sign in"])
             .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
 }
 ```

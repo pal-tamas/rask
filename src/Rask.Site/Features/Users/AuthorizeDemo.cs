@@ -1,11 +1,11 @@
 namespace Rask.Site.Features;
 
-// Declarative auth gating with the headless Authorize component (Authorized / NotAuthorized /
-// Authorizing slots). Driven by the same toggleable DemoUserProvider as UserGateDemo — but unlike that
-// imperative demo this needs NO manual Changed subscription: the Authorize component subscribes to
-// IUserProvider.Changed itself, and its Authorized slot is a delegate handed the current principal, so
-// the greeting reads the name with zero plumbing. Nesting an inner Authorize() in the outer's
-// NotAuthorized slot yields three distinct states (admin / signed-in / anonymous).
+// Declarative auth gating with the headless Authorize gate: its content (or Authorized) for the user the rule admits,
+// Forbidden for a signed-in user it refuses, NotSignedIn for an anonymous visitor, Checking while it asks. Driven by the
+// same toggleable DemoUserProvider as UserGateDemo — but unlike that imperative demo this needs NO manual Changed
+// subscription: the gate subscribes to IUserProvider.Changed itself, and its Authorized slot is a delegate handed the
+// current principal, so the greeting reads the name with zero plumbing. An inner Authorize() in the Forbidden slot
+// greets the signed-in user who is not an admin.
 public sealed partial class AuthorizeDemo : Component
 {
     private readonly DemoUserProvider _auth;
@@ -19,13 +19,12 @@ public sealed partial class AuthorizeDemo : Component
                 Ui.Button.Filled.Amber.OnClick(() => _auth.SignIn("rootadmin", "admin"))["Sign in as admin"],
                 Ui.Button.OnClick(_auth.SignOut)["Sign out"]
             ],
-            // admin → admin slot; any other signed-in user → inner "authorized" slot; anonymous → inner fallback.
+            // admin → Authorized; any other signed-in user → Forbidden (an inner gate greeting them); anonymous → NotSignedIn.
             // The Authorized delegates greet the signed-in user by name straight off the principal.
-            Authorize
-                .Role("admin")
+            Authorize("admin")
                 .Authorized(user => Ui.Callout.Warning.Heading($"🔑 Admin-only content — welcome, {user.Identity!.Name}."))
-                .NotAuthorized(Authorize
-                    .Authorized(user => Ui.Callout.Success.Heading($"✅ Signed in as {user.Identity!.Name} — standard access."))
-                    .NotAuthorized(Ui.Callout.Secondary.Heading("🔒 Sign in to see member content.")))
+                .Forbidden(Authorize()
+                    .Authorized(user => Ui.Callout.Success.Heading($"✅ Signed in as {user.Identity!.Name} — standard access.")))
+                .NotSignedIn(Ui.Callout.Secondary.Heading("🔒 Sign in to see member content."))
         ];
 }
