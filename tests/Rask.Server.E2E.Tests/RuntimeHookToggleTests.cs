@@ -9,7 +9,9 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A popover toggled from an element that is not a button, and <c>aria-expanded</c> kept true to every
-///     popover, in a real browser.
+///     popover, in a real browser: one journey over one page, the toggle by pointer, the ways a manual popover
+///     closes, an auto popover's toggle, a field inside a toggle, the invokers' <c>aria-expanded</c>, the
+///     <c>data-open</c> marks through a render, and last the toggle's keys.
 /// </summary>
 /// <remarks>
 ///     Measured on Flux UI's live tooltip page on 2026-10-07, on its <c>toggleable</c> tooltip (a
@@ -21,174 +23,154 @@ namespace Rask.Server.E2E.Tests;
 public sealed class RuntimeHookToggleTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_click_on_a_toggle_opens_its_popover_and_the_next_closes_it_while_hovering_does_neither()
+    public async Task Toggles_open_and_close_their_popovers_by_pointer_and_key_and_mark_what_names_them()
     {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright, journey: nameof(RuntimeHookToggleTests));
         var page = session.Page;
 
-        await page.HoverAsync("#trigger");
-        await page.WaitForTimeoutAsync(700);
-        var hovered = await session.ShownAsync("#tip");
-        await page.ClickAsync("#trigger");
-        var clicked = await session.ShownAsync("#tip");
-        await page.Mouse.MoveAsync(900, 600);
-        var pointerAway = await session.ShownAsync("#tip");
-        await page.ClickAsync("#trigger");
+        await session.StepAsync("a click on a toggle opens its popover and the next closes it while hovering does neither", async () =>
+        {
+            await page.HoverAsync("#trigger");
+            await page.WaitForTimeoutAsync(700);
+            var hovered = await session.ShownAsync("#tip");
+            await page.ClickAsync("#trigger");
+            var clicked = await session.ShownAsync("#tip");
+            await page.Mouse.MoveAsync(900, 600);
+            var pointerAway = await session.ShownAsync("#tip");
+            await page.ClickAsync("#trigger");
 
-        Assert.False(hovered);
-        Assert.True(clicked);
-        Assert.True(pointerAway);
-        Assert.False(await session.ShownAsync("#tip"));
-    }
+            Assert.False(hovered);
+            Assert.True(clicked);
+            Assert.True(pointerAway);
+            Assert.False(await session.ShownAsync("#tip"));
+        });
 
-    [Fact]
-    public async Task Enter_and_Space_on_a_focused_toggle_do_what_a_click_does_and_Space_does_not_scroll_the_page()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
+        await session.StepAsync("Escape, a press outside and Tab away close a manual popover and a press inside it does not", async () =>
+        {
+            await page.ClickAsync("#trigger");
+            await page.ClickAsync("#inside");
+            var afterPressInside = await session.ShownAsync("#tip");
+            await page.Keyboard.PressAsync("Escape");
+            var afterEscape = await session.ShownAsync("#tip");
+            await page.ClickAsync("#trigger");
+            await page.Mouse.ClickAsync(900, 600);
+            var afterPressOutside = await session.ShownAsync("#tip");
+            await page.ClickAsync("#trigger");
+            await page.FocusAsync("#trigger");
+            await page.Keyboard.PressAsync("Shift+Tab");
 
-        await page.FocusAsync("#trigger");
-        await page.Keyboard.PressAsync("Enter");
-        var afterEnter = await session.ShownAsync("#tip");
-        await page.Keyboard.PressAsync("Enter");
-        var afterSecondEnter = await session.ShownAsync("#tip");
-        await page.Keyboard.PressAsync("Space");
+            Assert.True(afterPressInside);
+            Assert.False(afterEscape);
+            Assert.False(afterPressOutside);
+            Assert.False(await session.ShownAsync("#tip"));
+        });
 
-        Assert.True(afterEnter);
-        Assert.False(afterSecondEnter);
-        Assert.True(await session.ShownAsync("#tip"));
-        Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
-    }
+        await session.StepAsync("a click on the toggle of an open auto popover closes it rather than opening it again", async () =>
+        {
+            await page.ClickAsync("#auto-trigger");
+            var opened = await session.ShownAsync("#auto");
+            await page.ClickAsync("#auto-trigger");
 
-    [Fact]
-    public async Task Escape_a_press_outside_and_Tab_away_close_a_manual_popover_and_a_press_inside_it_does_not()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
+            Assert.True(opened);
+            Assert.False(await session.ShownAsync("#auto"));
+        });
 
-        await page.ClickAsync("#trigger");
-        await page.ClickAsync("#inside");
-        var afterPressInside = await session.ShownAsync("#tip");
-        await page.Keyboard.PressAsync("Escape");
-        var afterEscape = await session.ShownAsync("#tip");
-        await page.ClickAsync("#trigger");
-        await page.Mouse.ClickAsync(900, 600);
-        var afterPressOutside = await session.ShownAsync("#tip");
-        await page.ClickAsync("#trigger");
-        await page.FocusAsync("#trigger");
-        await page.Keyboard.PressAsync("Shift+Tab");
+        await session.StepAsync("a press in a field inside a toggle puts the caret there and one beside the field toggles", async () =>
+        {
+            await page.ClickAsync("#typed-part");
+            var afterField = await session.ShownAsync("#auto");
+            var focused = await page.EvaluateAsync<string>("() => document.activeElement.id");
+            await page.ClickAsync("#typed-room");
 
-        Assert.True(afterPressInside);
-        Assert.False(afterEscape);
-        Assert.False(afterPressOutside);
-        Assert.False(await session.ShownAsync("#tip"));
-    }
+            // Flux's typed date trigger: the fields are inside what opens the calendar, and do not open it.
+            Assert.False(afterField);
+            Assert.Equal("typed-part", focused);
+            Assert.True(await session.ShownAsync("#auto"));
+            await page.EvaluateAsync("() => document.getElementById('auto').hidePopover()");
+        });
 
-    [Fact]
-    public async Task A_click_on_the_toggle_of_an_open_auto_popover_closes_it_rather_than_opening_it_again()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
+        await session.StepAsync("every invoker that carries aria-expanded follows its popover and one that does not never gains it", async () =>
+        {
+            await page.ClickAsync("#native");
+            await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "true");
+            await Expect(page.Locator("#command")).ToHaveAttributeAsync("aria-expanded", "true");
+            var bareWhileOpen = await page.GetAttributeAsync("#bare", "aria-expanded");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "false");
+            await page.ClickAsync("#trigger");
 
-        await page.ClickAsync("#auto-trigger");
-        var opened = await session.ShownAsync("#auto");
-        await page.ClickAsync("#auto-trigger");
+            Assert.Null(bareWhileOpen);
+            await Expect(page.Locator("#trigger")).ToHaveAttributeAsync("aria-expanded", "true");
+            await Expect(page.Locator("#command")).ToHaveAttributeAsync("aria-expanded", "false");
+        });
 
-        Assert.True(opened);
-        Assert.False(await session.ShownAsync("#auto"));
-    }
+        await session.StepAsync("a popover that asks says data-open in the task that opens it and one that does not never gains it", async () =>
+        {
+            // One task: what is read between the two calls is what the first frame of the open panel is drawn with.
+            var marks = await page.EvaluateAsync<bool[]>(
+                """
+                () => {
+                    const panel = document.querySelector('#marked');
+                    panel.showPopover();
+                    const whileOpen = panel.hasAttribute('data-open');
+                    panel.hidePopover();
+                    return [whileOpen, panel.hasAttribute('data-open')];
+                }
+                """);
+            await page.ClickAsync("#marked-trigger");
+            await Expect(page.Locator("#marked")).ToHaveAttributeAsync("data-open", "");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#marked")).Not.ToHaveAttributeAsync("data-open", "");
+            await page.ClickAsync("#native");
+            await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "true");
 
-    [Fact]
-    public async Task A_press_in_a_field_inside_a_toggle_puts_the_caret_there_and_one_beside_the_field_toggles()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
+            Assert.Equal([true, false], marks);
+            Assert.Null(await page.GetAttributeAsync("#panel", "data-open"));
+        });
 
-        await page.ClickAsync("#typed-part");
-        var afterField = await session.ShownAsync("#auto");
-        var focused = await page.EvaluateAsync<string>("() => document.activeElement.id");
-        await page.ClickAsync("#typed-room");
+        await session.StepAsync("what names a popover says data-open while it shows and keeps it through a render", async () =>
+        {
+            // One task again: the wrapper and the trigger are marked before the open panel's first frame.
+            var marks = await page.EvaluateAsync<bool[]>(
+                """
+                () => {
+                    const [wrap, trigger, panel] = ['#named-wrap', '#named-trigger', '#named'].map(s => document.querySelector(s));
+                    panel.showPopover();
+                    const whileOpen = [wrap.hasAttribute('data-open'), trigger.hasAttribute('data-open'), panel.hasAttribute('data-open')];
+                    panel.hidePopover();
+                    return [...whileOpen, wrap.hasAttribute('data-open'), trigger.hasAttribute('data-open')];
+                }
+                """);
+            await page.ClickAsync("#named-trigger");
+            await Expect(page.Locator("#named-wrap")).ToHaveAttributeAsync("data-open", "");
+            // A render of the page around it: neither element carries the mark in what the server draws.
+            await page.EvaluateAsync("() => document.getElementById('again').click()");
+            await Expect(page.Locator("#again")).ToHaveTextAsync("drawn 1");
 
-        // Flux's typed date trigger: the fields are inside what opens the calendar, and do not open it.
-        Assert.False(afterField);
-        Assert.Equal("typed-part", focused);
-        Assert.True(await session.ShownAsync("#auto"));
-    }
+            Assert.Equal([true, true, false, false, false], marks);
+            Assert.Equal(string.Empty, await page.GetAttributeAsync("#named-wrap", "data-open"));
+            Assert.Equal(string.Empty, await page.GetAttributeAsync("#named-trigger", "data-open"));
+            Assert.Null(await page.GetAttributeAsync("#marked", "data-open"));
+            await page.EvaluateAsync("() => document.getElementById('named').hidePopover()");
+        });
 
-    [Fact]
-    public async Task Every_invoker_that_carries_aria_expanded_follows_its_popover_and_one_that_does_not_never_gains_it()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
+        await session.StepAsync("Enter and Space on a focused toggle do what a click does and Space does not scroll the page", async () =>
+        {
+            // The named pair sits under the tall spacer, and pressing its trigger scrolled down to it; the tip starts shut.
+            await page.EvaluateAsync("() => { scrollTo(0, 0); const tip = document.getElementById('tip'); if (tip.matches(':popover-open')) tip.hidePopover(); }");
 
-        await page.ClickAsync("#native");
-        await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "true");
-        await Expect(page.Locator("#command")).ToHaveAttributeAsync("aria-expanded", "true");
-        var bareWhileOpen = await page.GetAttributeAsync("#bare", "aria-expanded");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "false");
-        await page.ClickAsync("#trigger");
+            await page.FocusAsync("#trigger");
+            await page.Keyboard.PressAsync("Enter");
+            var afterEnter = await session.ShownAsync("#tip");
+            await page.Keyboard.PressAsync("Enter");
+            var afterSecondEnter = await session.ShownAsync("#tip");
+            await page.Keyboard.PressAsync("Space");
 
-        Assert.Null(bareWhileOpen);
-        await Expect(page.Locator("#trigger")).ToHaveAttributeAsync("aria-expanded", "true");
-        await Expect(page.Locator("#command")).ToHaveAttributeAsync("aria-expanded", "false");
-    }
-
-    [Fact]
-    public async Task A_popover_that_asks_says_data_open_in_the_task_that_opens_it_and_one_that_does_not_never_gains_it()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
-
-        // One task: what is read between the two calls is what the first frame of the open panel is drawn with.
-        var marks = await page.EvaluateAsync<bool[]>(
-            """
-            () => {
-                const panel = document.querySelector('#marked');
-                panel.showPopover();
-                const whileOpen = panel.hasAttribute('data-open');
-                panel.hidePopover();
-                return [whileOpen, panel.hasAttribute('data-open')];
-            }
-            """);
-        await page.ClickAsync("#marked-trigger");
-        await Expect(page.Locator("#marked")).ToHaveAttributeAsync("data-open", "");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#marked")).Not.ToHaveAttributeAsync("data-open", "");
-        await page.ClickAsync("#native");
-        await Expect(page.Locator("#native")).ToHaveAttributeAsync("aria-expanded", "true");
-
-        Assert.Equal([true, false], marks);
-        Assert.Null(await page.GetAttributeAsync("#panel", "data-open"));
-    }
-
-    [Fact]
-    public async Task What_names_a_popover_says_data_open_while_it_shows_and_keeps_it_through_a_render()
-    {
-        await using var session = await HookSession.OpenAsync<ToggleHookPage>(playwright);
-        var page = session.Page;
-
-        // One task again: the wrapper and the trigger are marked before the open panel's first frame.
-        var marks = await page.EvaluateAsync<bool[]>(
-            """
-            () => {
-                const [wrap, trigger, panel] = ['#named-wrap', '#named-trigger', '#named'].map(s => document.querySelector(s));
-                panel.showPopover();
-                const whileOpen = [wrap.hasAttribute('data-open'), trigger.hasAttribute('data-open'), panel.hasAttribute('data-open')];
-                panel.hidePopover();
-                return [...whileOpen, wrap.hasAttribute('data-open'), trigger.hasAttribute('data-open')];
-            }
-            """);
-        await page.ClickAsync("#named-trigger");
-        await Expect(page.Locator("#named-wrap")).ToHaveAttributeAsync("data-open", "");
-        // A render of the page around it: neither element carries the mark in what the server draws.
-        await page.EvaluateAsync("() => document.getElementById('again').click()");
-        await Expect(page.Locator("#again")).ToHaveTextAsync("drawn 1");
-
-        Assert.Equal([true, true, false, false, false], marks);
-        Assert.Equal(string.Empty, await page.GetAttributeAsync("#named-wrap", "data-open"));
-        Assert.Equal(string.Empty, await page.GetAttributeAsync("#named-trigger", "data-open"));
-        Assert.Null(await page.GetAttributeAsync("#marked", "data-open"));
+            Assert.True(afterEnter);
+            Assert.False(afterSecondEnter);
+            Assert.True(await session.ShownAsync("#tip"));
+            Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
+        });
     }
 }
 
