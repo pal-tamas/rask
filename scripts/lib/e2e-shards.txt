@@ -14,67 +14,68 @@
 # prints every case's time), the heaviest first onto the lightest shard. The slowest shard is the WHOLE
 # run's time on a change that reaches the site, so re-deal when one drifts.
 
-# Shard 1: 1194 s of journeys, about 412 s on the runner (2026-12-01, ci run 46586933480).
-UiKitFormControlsTests 1
-UiKitDataDisplayTests 1
+
+# Shard 1: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
+UiKitKeyboardRingDesktopLightTests 1
+UiKitPickersTests 1
 UiKitNativeFeelTests 1
+UiKitPillboxPagedTests 1
+UiKitFormControlsTests 1
 UiKitFeedbackTests 1
 ConfirmWasmTests 1
-UiKitLongMenuTests 1
-UiKitCarouselTests 1
-SiteExampleTests 1
+FragmentNavigationWasmTests 1
+FluentRulesInTypeWasmTests 1
+UiKitAppFrameTests 1
 UiKitToggleTests 1
-UiKitFormTabsTests 1
-UiKitDayAndTimeHungarianTests 1
-DevToolsGuideTests 1
-UiKitKeyboardRingPhoneLightTests 1
+UiKitFlagTests 1
+QueryNavigationHistoryWasmTests 1
 
-# Shard 2: 1195 s of journeys, about 412 s on the runner (2026-12-01, ci run 46586933480).
+# Shard 2: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
 WasmExampleTests 2
-UiKitRichInputsTests 2
-UiKitSelectTests 2
-UiKitLayoutTests 2
+UiKitKeyboardRingPhoneLightTests 2
+UiKitSelectWindowTests 2
+AsyncAttributeWasmTests 2
 UiKitAccessibilityTests 2
-UiRowActionsTooltipTests 2
-PageResourcesTests 2
-UiKitFiltersTests 2
+UiKitListActionsTests 2
+UiKitEditorTests 2
+SiteExampleTests 2
 UiKitDayAndTimeTests 2
 NavigationAnnouncedWasmTests 2
-UiKitPhoneTests 2
-QueryNavigationHistoryWasmTests 2
-UiKitKeyboardRingPhoneDarkTests 2
+WaitForRaskWasmTests 2
+UiKitNotFoundAndForbiddenTests 2
+UiKitDayAndTimeHungarianTests 2
+MorphSelectSelectionTests 2
 
-# Shard 3: 1194 s of journeys, about 424 s on the runner (2026-12-01, ci run 46586933480).
-UiKitKeyboardRingDesktopLightTests 3
+# Shard 3: 664 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
 UiKitKeyboardRingDesktopDarkTests 3
-UiKitModalTests 3
-UiKitPickersTests 3
-UiKitSelectWindowTests 3
+UiKitCursorTests 3
+UiKitSelectTests 3
+UiKitRichInputsTests 3
+PageResourcesTests 3
 UiKitNavigationTests 3
-UiKitEditorTests 3
-UiKitEmptyAndHeaderTests 3
-UiKitAppFrameTests 3
-FragmentNavigationWasmTests 3
 DarkModeTests 3
-UiKitFlagTests 3
-CachedFragmentsGuideTests 3
+UiKitPopoverTests 3
+UiKitCarouselTests 3
+UiKitLongMenuTests 3
+UiKitEditorDialogTests 3
+DevToolsGuideTests 3
 FieldBusyMarkWasmTests 3
+OfflineMarkWasmTests 3
 
-# Shard 4: 1194 s of journeys, about 443 s on the runner (2026-12-01, ci run 46586933480).
-UiKitActionsTests 4
-UiKitPaletteAndButtonTests 4
-UiKitCursorTests 4
-UiKitPillboxPagedTests 4
+# Shard 4: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
+UiKitKeyboardRingPhoneDarkTests 4
+UiKitModalTests 4
+UiKitLayoutTests 4
+UiKitDataDisplayTests 4
+UiRowActionsTooltipTests 4
+UiKitFiltersTests 4
 UiKitColorPickerTests 4
-UiKitPopoverTests 4
-AsyncAttributeWasmTests 4
-FluentRulesInTypeWasmTests 4
-UiKitListActionsTests 4
-UiKitEditorDialogTests 4
-UiKitNotFoundAndForbiddenTests 4
-WaitForRaskWasmTests 4
-OfflineMarkWasmTests 4
-MorphSelectSelectionTests 4
+UiKitActionsTests 4
+UiKitEmptyAndHeaderTests 4
+UiKitPaletteAndButtonTests 4
+UiKitFormTabsTests 4
+CachedFragmentsGuideTests 4
+UiKitPhoneTests 4
 WorktreeKeyTests 4
 PublishedSiteDebuggerTests 4
 LoopbackPortTests 4
