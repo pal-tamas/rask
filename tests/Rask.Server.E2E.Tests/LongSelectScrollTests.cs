@@ -17,118 +17,131 @@ namespace Rask.Server.E2E.Tests;
 ///     activity codes with long Hungarian names and no detail at all (Eszaf's TEÁOR picker); and a pillbox of 600 of
 ///     those — at a desktop's width and a phone's, where those names would wrap.
 /// </summary>
+/// <remarks>
+///     Three journeys. The first, in a browser that shows its scrollbars, takes each of the three lists to its end by the
+///     wheel, the scrollbar and the keys at each width, the three lists on one load for each way and width. The second
+///     does the keys on a page with no reset of its own, in the same browser. The third, in the suite's browser, is the
+///     list scrolled the moment it opens, a long name cut short on a phone, and an answer for a scroll the reader has
+///     already left; each on a load of its own. That a cut name is said whole in its row's title is the kit's markup,
+///     proven in <c>UiSelectWindowTests</c>.
+/// </remarks>
 public sealed class LongSelectScrollTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    public static TheoryData<string, string, int> Journeys()
+    [Fact]
+    public async Task Scrolling_alone_reaches_the_last_option_with_no_blank_room_under_it_and_picks_it()
     {
-        var data = new TheoryData<string, string, int>();
-        foreach (var list in LongSelectScrollPage.Lists)
+        await using var browser = await LongSelectScroll.ShowingScrollbarsAsync(playwright);
+        await using var session = await HookSession.OpenAsync<LongSelectScrollPage>(
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 844 } }, browser: browser,
+            journey: nameof(LongSelectScrollTests) + "-scrolled");
+        var page = session.Page;
+        var firstLoad = true;
+
+        foreach (var width in new[] { 1280, 390 })
         {
             foreach (var how in new[] { "wheel", "scrollbar", "end" })
             {
-                foreach (var width in new[] { 1280, 390 })
+                // Each way at each width from a load of its own: every list starts at its top with nothing picked.
+                await LongSelectScroll.LoadAsync(session, width, fresh: !firstLoad);
+                firstLoad = false;
+                foreach (var list in LongSelectScrollPage.Lists)
                 {
-                    data.Add(list, how, width);
+                    await session.StepAsync($"at {width} px, the {how} alone takes the {list} list to its last option, with no blank room under it, and picks it", () =>
+                        LongSelectScroll.ReachTheEndAsync(page, list, how));
                 }
             }
         }
-
-        return data;
     }
-
-    public static TheoryData<int> ScreenWidths => new() { 1280, 390 };
-
-    public static TheoryData<string, int> Widths()
-    {
-        var data = new TheoryData<string, int>();
-        foreach (var list in LongSelectScrollPage.Lists)
-        {
-            data.Add(list, 1280);
-            data.Add(list, 390);
-        }
-
-        return data;
-    }
-
-    [Theory]
-    [MemberData(nameof(Journeys))]
-    public Task Scrolling_alone_reaches_the_last_option_with_no_blank_room_under_it_and_picks_it(string list, string how, int width) =>
-        LongSelectScroll.ReachTheEndAsync<LongSelectScrollPage>(playwright, list, how, width);
 
     // A page with no reset of its own leaves every box content-box: a row's padding would add to the height it is given.
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public Task On_a_page_with_no_reset_of_its_own_the_keys_reach_the_last_option_all_the_same(string list, int width) =>
-        LongSelectScroll.ReachTheEndAsync<BareLongSelectScrollPage>(playwright, list, "end", width);
-
     [Fact]
-    public async Task A_long_name_is_cut_short_on_one_line_at_a_phones_width_and_said_whole_in_its_title()
+    public async Task On_a_page_with_no_reset_of_its_own_the_keys_reach_the_last_option_all_the_same()
     {
-        await using var session = await HookSession.OpenAsync<LongSelectScrollPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 390, Height = 844 } });
-        await session.HooksLoadedAsync();
-        await session.Page.Locator(LongSelectScroll.Opener("codes")).ClickAsync();
-        var row = session.Page.Locator(LongSelectScroll.Box("codes") + " [role=option][aria-posinset='1']");
+        await using var browser = await LongSelectScroll.ShowingScrollbarsAsync(playwright);
+        await using var session = await HookSession.OpenAsync<BareLongSelectScrollPage>(
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 844 } }, browser: browser,
+            journey: nameof(LongSelectScrollTests) + "-bare");
+        var page = session.Page;
 
-        var shape = await row.EvaluateAsync<string>(
-            "row => { const words = row.querySelector('.truncate'); return row.getBoundingClientRect().height + ' ' + (words.scrollWidth > words.clientWidth) + ' ' + getComputedStyle(words).textOverflow; }");
-
-        Assert.Equal("32 true ellipsis", shape);
-        Assert.Equal(LongSelectScrollPage.Code(1), await row.GetAttributeAsync("title"));
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await LongSelectScroll.LoadAsync(session, width, fresh: width != 1280);
+            foreach (var list in LongSelectScrollPage.Lists)
+            {
+                await session.StepAsync($"at {width} px on a page with no reset, the keys take the {list} list to its last option and pick it", () =>
+                    LongSelectScroll.ReachTheEndAsync(page, list, "end"));
+            }
+        }
     }
 
-    // A slow link (#1344): the box is scrolled back to the top and on to the end before the page answers either. The answer
-    // for the top comes first and draws the row the cursor was on, far from where the box is now; lit again, that row was
-    // named and scrolled to, and the box went back to the top for good.
     [Fact]
-    public async Task An_answer_for_where_the_box_was_scrolled_before_leaves_it_where_the_reader_scrolled_it_last()
+    public async Task A_list_stays_where_the_reader_scrolled_it_and_a_long_name_is_cut_short_on_a_phone()
     {
         var replies = new HeldReplies();
         await using var session = await HookSession.OpenAsync<LongSelectScrollPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 844 } }, beforeLoad: replies.RouteAsync);
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 844 } },
+            journey: nameof(LongSelectScrollTests) + "-held");
         var page = session.Page;
-        await session.HooksLoadedAsync();
-        await page.Locator(LongSelectScroll.Opener("codes")).ClickAsync();
-        var box = page.Locator(LongSelectScroll.Box("codes"));
-        var first = box.Locator("[aria-posinset='1']");
-        await Expect(first).ToHaveAttributeAsync("data-active", string.Empty);
-        await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight / 2");
-        await Expect(first).ToHaveCountAsync(0);
-
-        replies.Hold();
-        var asked = replies.Scrolls;
-        await box.EvaluateAsync("box => box.scrollTop = 0");
-        await replies.ScrolledAsync(asked + 1);
-        await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight");
-        await replies.ScrolledAsync(asked + 2);
-        replies.Release();
-        var settled = await LongSelectScroll.SettledAsync(box, LongSelectScrollPage.LastOf("codes"));
-
-        Assert.InRange(settled.Gap, 0, LongSelectScroll.Padding);
-        Assert.True(await LongSelectScroll.AtTheEndAsync(box), "the box left the end it was scrolled to");
-        await Expect(first).ToHaveCountAsync(0);
-    }
-
-    // A quick wheel, or a busy page (#1350): the box is scrolled before the list has said it shows (its `toggle` event,
-    // a task after it opened), and showing the lit row then took the box back to the top under the reader.
-    [Theory]
-    [MemberData(nameof(ScreenWidths))]
-    public async Task A_list_scrolled_the_moment_it_opens_stays_where_the_reader_scrolled_it(int width)
-    {
-        await using var session = await HookSession.OpenAsync<LongSelectScrollPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = 844 } });
-        var page = session.Page;
-        await session.HooksLoadedAsync();
         var box = page.Locator(LongSelectScroll.Box("codes"));
 
-        var top = await page.EvaluateAsync<double>(
-            "([opener, box]) => new Promise(done => { document.querySelector(opener).click(); queueMicrotask(() => { const b = document.querySelector(box); b.scrollTop = b.scrollHeight / 2; done(b.scrollTop); }); })",
-            new[] { LongSelectScroll.Opener("codes"), LongSelectScroll.Box("codes") });
+        // A quick wheel, or a busy page (#1350): the box is scrolled before the list has said it shows (its `toggle` event,
+        // a task after it opened), and showing the lit row then took the box back to the top under the reader.
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"at {width} px a list scrolled the moment it opens stays where the reader scrolled it", async () =>
+            {
+                await LongSelectScroll.LoadAsync(session, width, fresh: width != 1280);
 
-        Assert.True(top > 0, "the box did not scroll as it opened");
-        await Expect(box.Locator("[aria-posinset='240']")).ToHaveCountAsync(1);
-        Assert.InRange(await box.EvaluateAsync<double>("box => box.scrollTop"), top - 1, top + 1);
-        await Expect(box.Locator("[aria-posinset='1']")).ToHaveCountAsync(0);
+                var top = await page.EvaluateAsync<double>(
+                    "([opener, box]) => new Promise(done => { document.querySelector(opener).click(); queueMicrotask(() => { const b = document.querySelector(box); b.scrollTop = b.scrollHeight / 2; done(b.scrollTop); }); })",
+                    new[] { LongSelectScroll.Opener("codes"), LongSelectScroll.Box("codes") });
+
+                Assert.True(top > 0, "the box did not scroll as it opened");
+                await Expect(box.Locator("[aria-posinset='240']")).ToHaveCountAsync(1);
+                Assert.InRange(await box.EvaluateAsync<double>("box => box.scrollTop"), top - 1, top + 1);
+                await Expect(box.Locator("[aria-posinset='1']")).ToHaveCountAsync(0);
+            });
+        }
+
+        await session.StepAsync("a long name is cut short on one line at a phone's width", async () =>
+        {
+            await LongSelectScroll.LoadAsync(session, 390, fresh: true);
+            await page.Locator(LongSelectScroll.Opener("codes")).ClickAsync();
+            var row = page.Locator(LongSelectScroll.Box("codes") + " [role=option][aria-posinset='1']");
+
+            var shape = await row.EvaluateAsync<string>(
+                "row => { const words = row.querySelector('.truncate'); return row.getBoundingClientRect().height + ' ' + (words.scrollWidth > words.clientWidth) + ' ' + getComputedStyle(words).textOverflow; }");
+
+            Assert.Equal("32 true ellipsis", shape);
+        });
+
+        // A slow link (#1344): the box is scrolled back to the top and on to the end before the page answers either. The answer
+        // for the top comes first and draws the row the cursor was on, far from where the box is now; lit again, that row was
+        // named and scrolled to, and the box went back to the top for good.
+        await session.StepAsync("an answer for where the box was scrolled before leaves it where the reader scrolled it last", async () =>
+        {
+            // The socket the next load opens goes through the test, which passes everything on until it is told to hold.
+            await replies.RouteAsync(page);
+            await LongSelectScroll.LoadAsync(session, 1280, fresh: true);
+            await page.Locator(LongSelectScroll.Opener("codes")).ClickAsync();
+            var first = box.Locator("[aria-posinset='1']");
+            await Expect(first).ToHaveAttributeAsync("data-active", string.Empty);
+            await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight / 2");
+            await Expect(first).ToHaveCountAsync(0);
+
+            replies.Hold();
+            var asked = replies.Scrolls;
+            await box.EvaluateAsync("box => box.scrollTop = 0");
+            await replies.ScrolledAsync(asked + 1);
+            await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight");
+            await replies.ScrolledAsync(asked + 2);
+            replies.Release();
+            var settled = await LongSelectScroll.SettledAsync(box, LongSelectScrollPage.LastOf("codes"));
+
+            Assert.InRange(settled.Gap, 0, LongSelectScroll.Padding);
+            Assert.True(await LongSelectScroll.AtTheEndAsync(box), "the box left the end it was scrolled to");
+            await Expect(first).ToHaveCountAsync(0);
+        });
     }
 
     /// <summary>The page's socket, with what the server sends held back while asked and then let through in order.</summary>
@@ -219,16 +232,29 @@ internal static class LongSelectScroll
 
     internal static string Opener(string list) => list == "tags" ? "#tags-at [data-ui-pillbox-trigger]" : "#" + list;
 
-    internal static async Task ReachTheEndAsync<TPage>(PlaywrightFixture playwright, string list, string how, int width)
-        where TPage : LongSelectScrollPage, new()
-    {
-        // A browser that shows its scrollbars, so there is a thumb to drag where the platform draws one.
-        await using var browser = await playwright.Playwright.Chromium.LaunchAsync(
+    /// <summary>A browser that shows its scrollbars, so there is a thumb to drag where the platform draws one.</summary>
+    internal static Task<IBrowser> ShowingScrollbarsAsync(PlaywrightFixture playwright) =>
+        playwright.Playwright.Chromium.LaunchAsync(
             new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] });
-        await using var session = await HookSession.OpenAsync<TPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = 844 } }, browser: browser);
-        var page = session.Page;
+
+    /// <summary>The session's page at <paramref name="width" />, loaded afresh when <paramref name="fresh" />, its hooks in.</summary>
+    internal static async Task LoadAsync(HookSession session, int width, bool fresh)
+    {
+        await session.Page.SetViewportSizeAsync(width, 844);
+        if (fresh)
+        {
+            await session.Page.GotoAsync(session.BaseUrl + "/");
+        }
+
         await session.HooksLoadedAsync();
+    }
+
+    /// <summary>
+    ///     Opens <paramref name="list" />, takes it to its end the way <paramref name="how" /> says, picks its last option,
+    ///     and puts the list away if the pick left it open, so the next list on the page is opened from a page at rest.
+    /// </summary>
+    internal static async Task ReachTheEndAsync(IPage page, string list, string how)
+    {
         await page.Locator(Opener(list)).ClickAsync();
         var box = page.Locator(Box(list));
         await Expect(box).ToBeVisibleAsync();
@@ -241,6 +267,11 @@ internal static class LongSelectScroll
         Assert.True(settled.Under >= 0, "the last option is cut off at the top of the list");
         Assert.Equal(settled.Counted.ToString(CultureInfo.InvariantCulture), settled.Heights);
         await Expect(page.Locator("#picked")).ToHaveTextAsync(list + ":" + LongSelectScrollPage.CountOf(list).ToString(CultureInfo.InvariantCulture));
+        if (await box.IsVisibleAsync())
+        {
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(box).ToBeHiddenAsync();
+        }
     }
 
     private static async Task ToTheEndAsync(IPage page, ILocator box, string how)
