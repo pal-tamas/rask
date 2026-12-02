@@ -282,7 +282,7 @@ public abstract partial class UiSelectControl<T>
 
     // Held, the combobox's clear button is there whenever it is asked for, out of sight while there is nothing to
     // clear, for the browser to show; otherwise it comes and goes with the answer.
-    private Component? InputClear(View view)
+    private HTMLButtonElement? InputClear(View view)
     {
         if (Held)
         {

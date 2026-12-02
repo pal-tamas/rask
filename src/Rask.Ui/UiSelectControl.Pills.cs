@@ -72,7 +72,7 @@ public abstract partial class UiSelectControl<T>
     // One pill for each answer that has a face (Remember), in the order they were picked, as Flux shows them —
     // not the order the options are written in, and whether or not the option is among the rows now.
     // Held, its cross is the browser's (rask-list-held.ts).
-    private Component Pill(Answer answer, bool off)
+    private HTMLDivElement Pill(Answer answer, bool off)
     {
         var value = answer.Value;
 
