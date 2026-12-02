@@ -14,122 +14,89 @@ namespace Rask.Server.E2E.Tests;
 ///     .NET 11's async DataAnnotations in a real browser over the real socket: an <c>AsyncValidationAttribute</c> on the
 ///     model, nothing declared on the form. Leaving the field reads "checking" while the lookup is out and then shows
 ///     what it found; a lookup that throws is "could not be completed" and the form is not saved; a value changed while
-///     the lookup is out shows only the latest answer. Then the same form for a Hungarian reader, worded from the app's
-///     own resources — <c>AddLocalization()</c> and <c>AddValidation(o =&gt; o.LocalizerProvider = …)</c> — and for an
-///     English one, in .NET's own words.
+///     the lookup is out shows only the latest answer. One journey, walked at a desktop and then at a phone width.
 /// </summary>
 /// <remarks>
 ///     The lookup is held by the test (<see cref="EmailLookup" />), so "while it is out" is a state the test chose, not
-///     a race against a timer on a loaded machine. Every journey runs at a desktop and a phone width.
+///     a race against a timer on a loaded machine. The messages' words for a Hungarian and an English reader, from the
+///     app's own resources and from .NET's, are Rask.Core.Tests' <c>ValidationMessageLocalizationTests</c>.
 /// </remarks>
 public sealed class AsyncAttributeTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    public static TheoryData<int> Widths => new() { 1280, 390 };
-
-    public static TheoryData<string, int> Readers => new()
-    {
-        { "en-US", 1280 }, { "en-US", 390 }, { "hu-HU", 1280 }, { "hu-HU", 390 },
-    };
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_taken_email_reads_as_checking_then_is_told_under_the_field_and_a_free_one_is_saved(int width)
+    [Fact]
+    public async Task An_email_is_looked_up_when_the_reader_leaves_it_and_only_its_latest_answer_is_told()
     {
         var lookup = new EmailLookup();
-        await using var session = await OpenAsync(lookup, width);
+        await using var session = await HookSession.OpenAsync<SignUpPage>(
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } },
+            services: s => s.AddSingleton(lookup), journey: nameof(AsyncAttributeTests));
         var page = session.Page;
 
-        await page.FillAsync("#email", "ada@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
-        lookup.Answer("ada@rask.sh", taken: true);
-        await Expect(page.Locator("#email-error")).ToHaveTextAsync("ada@rask.sh is already registered.");
-        await Expect(page.Locator("#checking")).ToHaveCountAsync(0);
-        await page.FillAsync("#email", "new@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        lookup.Answer("new@rask.sh", taken: false);
-        await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
-        lookup.AnswerEveryOtherWith(taken: false);
-        await page.ClickAsync("#save");
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"at {width} a taken email reads as checking, then is told under the field, and a free one is saved", async () =>
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                await AfreshAsync(page, lookup);
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=new@rask.sh");
-        Assert.Equal(["ada@rask.sh", "new@rask.sh"], lookup.Asked.Distinct());
+                await page.FillAsync("#email", "ada@rask.sh");
+                await page.Locator("#email").BlurAsync();
+                await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
+                lookup.Answer("ada@rask.sh", taken: true);
+                await Expect(page.Locator("#email-error")).ToHaveTextAsync("ada@rask.sh is already registered.");
+                await Expect(page.Locator("#checking")).ToHaveCountAsync(0);
+                await page.FillAsync("#email", "new@rask.sh");
+                await page.Locator("#email").BlurAsync();
+                lookup.Answer("new@rask.sh", taken: false);
+                await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
+                lookup.AnswerEveryOtherWith(taken: false);
+                await page.ClickAsync("#save");
+
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=new@rask.sh");
+                Assert.Equal(["ada@rask.sh", "new@rask.sh"], lookup.Asked.Distinct());
+            });
+
+            await session.StepAsync($"at {width} a lookup that throws is told as not completed and the form is not saved", async () =>
+            {
+                await AfreshAsync(page, lookup);
+
+                await page.FillAsync("#email", "down@rask.sh");
+                await page.Locator("#email").BlurAsync();
+                lookup.Fail("down@rask.sh");
+                await Expect(page.Locator("#email-error")).ToHaveTextAsync("Validation could not be completed.");
+                lookup.FailEveryOther();
+                await page.ClickAsync("#save");
+
+                await Expect(page.Locator("#email-error")).ToHaveTextAsync("Validation could not be completed.");
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+            });
+
+            await session.StepAsync($"at {width} a value changed while the lookup is out ends on the latest value's answer", async () =>
+            {
+                await AfreshAsync(page, lookup);
+
+                await page.FillAsync("#email", "ada@rask.sh");
+                await page.Locator("#email").BlurAsync();
+                await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
+                await page.FillAsync("#email", "new@rask.sh");
+                await page.Locator("#email").BlurAsync();
+                lookup.Answer("new@rask.sh", taken: false);
+                lookup.Answer("ada@rask.sh", taken: true);
+                await Expect(page.Locator("#checking")).ToHaveCountAsync(0);
+
+                await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
+                await Expect(page.Locator("#model")).ToHaveTextAsync("email=new@rask.sh");
+            });
+        }
     }
 
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_lookup_that_throws_is_told_as_not_completed_and_the_form_is_not_saved(int width)
+    // An empty form on a page of its own, over a directory that has answered nothing yet.
+    private static async Task AfreshAsync(IPage page, EmailLookup lookup)
     {
-        var lookup = new EmailLookup();
-        await using var session = await OpenAsync(lookup, width);
-        var page = session.Page;
-
-        await page.FillAsync("#email", "down@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        lookup.Fail("down@rask.sh");
-        await Expect(page.Locator("#email-error")).ToHaveTextAsync("Validation could not be completed.");
-        lookup.FailEveryOther();
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#email-error")).ToHaveTextAsync("Validation could not be completed.");
+        lookup.Forget();
+        await page.ReloadAsync();
         await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
     }
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_value_changed_while_the_lookup_is_out_ends_on_the_latest_values_answer(int width)
-    {
-        var lookup = new EmailLookup();
-        await using var session = await OpenAsync(lookup, width);
-        var page = session.Page;
-
-        await page.FillAsync("#email", "ada@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
-        await page.FillAsync("#email", "new@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        lookup.Answer("new@rask.sh", taken: false);
-        lookup.Answer("ada@rask.sh", taken: true);
-        await Expect(page.Locator("#checking")).ToHaveCountAsync(0);
-
-        await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
-        await Expect(page.Locator("#model")).ToHaveTextAsync("email=new@rask.sh");
-    }
-
-    [Theory]
-    [MemberData(nameof(Readers))]
-    public async Task A_hungarian_reader_reads_the_apps_own_resources_and_an_english_one_reads_dotnets_words(string locale, int width)
-    {
-        var lookup = new EmailLookup();
-        lookup.AnswerEveryOtherWith(taken: true);
-        await using var session = await HookSession.OpenAsync<SignUpPage>(
-            playwright, new() { Locale = locale, ViewportSize = new() { Width = width, Height = 800 } },
-            cultures: o =>
-            {
-                o.SupportedCultures.Add("en");
-                o.SupportedCultures.Add("hu");
-            },
-            services: s => s.AddSingleton(lookup)
-                .AddLocalization(o => o.ResourcesPath = "Messages")
-                .AddValidation(o => o.LocalizerProvider = static (_, factory) => factory.Create(typeof(ValidationMessages))));
-        var page = session.Page;
-        var hungarian = locale.StartsWith("hu", StringComparison.Ordinal);
-
-        await page.ClickAsync("#save");
-        var empty = await page.Locator("#email-error").TextContentAsync();
-        await page.FillAsync("#email", "ada@rask.sh");
-        await page.Locator("#email").BlurAsync();
-        await Expect(page.Locator("#email-error")).Not.ToHaveTextAsync(empty!);
-        var taken = await page.Locator("#email-error").TextContentAsync();
-
-        Assert.Equal(hungarian ? "A(z) E-mail-cím megadása kötelező." : "The E-mail field is required.", empty);
-        Assert.Equal(hungarian ? "Ezzel az e-mail-címmel már regisztráltak." : "ada@rask.sh is already registered.", taken);
-    }
-
-    private Task<HookSession> OpenAsync(EmailLookup lookup, int width) =>
-        HookSession.OpenAsync<SignUpPage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = 800 } },
-            services: s => s.AddSingleton(lookup));
 }
 
 // The app's directory of users, held by the test: each address waits until the test answers for it.
@@ -179,6 +146,17 @@ public sealed class EmailLookup
         lock (_gate)
         {
             _everyOther = _ => Task.FromException<bool>(new TimeoutException("The user directory did not answer."));
+        }
+    }
+
+    /// <summary>Forgets every answer and every address asked: the next page starts over.</summary>
+    public void Forget()
+    {
+        lock (_gate)
+        {
+            _answers.Clear();
+            _everyOther = null;
+            Asked.Clear();
         }
     }
 
@@ -242,7 +220,3 @@ public sealed partial class SignUpPage : Component
         ]
     ];
 }
-
-// The app's shared validation resources: Messages/ValidationMessages.hu.resx. In the root namespace and outside
-// Messages/, so the resources keep the name the localizer looks for.
-public sealed class ValidationMessages;

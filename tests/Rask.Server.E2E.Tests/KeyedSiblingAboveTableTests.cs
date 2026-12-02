@@ -19,34 +19,50 @@ public sealed class KeyedSiblingAboveTableTests(PlaywrightFixture playwright) : 
     [Fact]
     public async Task Ticking_and_unticking_rows_changes_only_the_count_and_never_the_column_headings()
     {
-        SocketFrames? frames = null;
+        SocketFrames? watched = null;
         await using var session = await HookSession.OpenAsync<TransfersPage>(
-            playwright, beforeLoad: opened =>
+            playwright,
+            beforeLoad: opened =>
             {
-                frames = SocketFrames.Of(opened);
+                watched = SocketFrames.Of(opened);
                 return Task.CompletedTask;
-            });
+            },
+            journey: nameof(KeyedSiblingAboveTableTests));
         var page = session.Page;
+        var frames = watched!;
         await Expect(Headers(page)).ToHaveTextAsync(Headings);
-        frames!.Clear();
+        frames.Clear();
 
-        await Box(page, 1).ClickAsync();
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("1 sor kijelölve");
-        await Expect(Headers(page)).ToHaveTextAsync(Headings);
-        await Box(page, 2).ClickAsync();
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("2 sor kijelölve");
-        await Box(page, 1).ClickAsync();
-        await Box(page, 2).ClickAsync();
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveCountAsync(0);
-        await Expect(Headers(page)).ToHaveTextAsync(Headings);
-        await Box(page, 0).ClickAsync();
-        await page.Locator("[data-rask-key=none]").ClickAsync();
+        await session.StepAsync("ticking rows brings the count and leaves the headings on their columns", async () =>
+        {
+            await Box(page, 1).ClickAsync();
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("1 sor kijelölve");
+            await Expect(Headers(page)).ToHaveTextAsync(Headings);
+            await Box(page, 2).ClickAsync();
 
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveCountAsync(0);
-        await Expect(Headers(page)).ToHaveTextAsync(Headings);
-        await Expect(page.Locator("tbody input:checked")).ToHaveCountAsync(0);
-        Assert.True(frames.FullPages.Count == 0, "A tick was answered with the whole document:" + Environment.NewLine + frames.Trace());
-        Assert.Empty(session.PageErrors);
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("2 sor kijelölve");
+        });
+
+        await session.StepAsync("unticking the last row takes the count away and the headings stay put", async () =>
+        {
+            await Box(page, 1).ClickAsync();
+            await Box(page, 2).ClickAsync();
+
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveCountAsync(0);
+            await Expect(Headers(page)).ToHaveTextAsync(Headings);
+        });
+
+        await session.StepAsync("clearing the choice from the bar takes the count away, and no tick was answered with the whole page", async () =>
+        {
+            await Box(page, 0).ClickAsync();
+            await page.Locator("[data-rask-key=none]").ClickAsync();
+
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveCountAsync(0);
+            await Expect(Headers(page)).ToHaveTextAsync(Headings);
+            await Expect(page.Locator("tbody input:checked")).ToHaveCountAsync(0);
+            Assert.True(frames.FullPages.Count == 0, "A tick was answered with the whole document:" + Environment.NewLine + frames.Trace());
+            Assert.Empty(session.PageErrors);
+        });
     }
 
     private static ILocator Headers(IPage page) => page.Locator("thead th");

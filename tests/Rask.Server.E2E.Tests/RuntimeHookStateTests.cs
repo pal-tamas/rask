@@ -9,7 +9,9 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The hooks that keep state a render does not have — a group of toasts held by one pointer, the stack's
-///     measurements, a checkbox kept across visits and one dropped on navigation — in a real browser.
+///     measurements, a checkbox kept across visits and one dropped on navigation — in a real browser. Two journeys:
+///     on a desktop the measured cards, toasts held by the pointer and not by focus, the stack's measurements, the
+///     persisted checkbox across a reload and the drawer checkbox on navigation; on a phone, toasts held by a tap.
 /// </summary>
 /// <remarks>
 ///     Measured on Flux UI's live toast page on 2026-10-07: a toast shown for 1000 ms and hovered for 3000 ms
@@ -21,145 +23,135 @@ namespace Rask.Server.E2E.Tests;
 public sealed class RuntimeHookStateTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task The_pointer_anywhere_over_a_group_holds_every_toast_in_it_and_they_run_on_when_it_leaves()
+    public async Task On_a_desktop_toasts_are_held_by_the_pointer_stacks_are_measured_and_checkboxes_keep_or_drop_their_state()
     {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright, journey: nameof(RuntimeHookStateTests));
         var page = session.Page;
 
-        await page.ClickAsync("#show");
-        await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
-        // Over the group's own padding: on neither toast.
-        await page.Mouse.MoveAsync(30, 690);
-        await page.WaitForTimeoutAsync(2_000);
-        var whileHeld = await page.Locator("[role=status]").CountAsync();
-        await page.Mouse.MoveAsync(900, 20);
+        await session.StepAsync("cards cut to the front one's height are still measured at their own and all know the front one's", async () =>
+        {
+            const string read = "() => [...document.querySelectorAll('#deck > div')].map(t => ['height', 'offset', 'front'].map(n => t.style.getPropertyValue('--rask-stack-' + n)).join('/') + '=' + t.offsetHeight).join(' ')";
 
-        Assert.Equal(2, whileHeld);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=2", new() { Timeout = 3_000 });
+            var atRest = await page.EvaluateAsync<string>(read);
+            await page.EvaluateAsync("() => document.getElementById('deck').insertAdjacentHTML('beforeend', '<div><div><div style=\"height:20px\"></div></div></div>')");
+            await page.WaitForFunctionAsync("() => document.querySelectorAll('#deck > div')[2].style.getPropertyValue('--rask-stack-front') === '30px'");
+
+            // Tall (80 with its padding) behind short (50): each says its own height, and the card inside both is
+            // cut to the front one's, 50, so both are drawn 60 tall.
+            Assert.Equal("80px/50px/50px=60 50px/0px/50px=60", atRest);
+            Assert.Equal("80px/80px/30px 50px/30px/30px 30px/0px/30px", System.Text.RegularExpressions.Regex.Replace(await page.EvaluateAsync<string>(read), "=[0-9.]+", string.Empty));
+            Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('deck').hasAttribute('data-rask-measuring')"));
+        });
+
+        await session.StepAsync("the pointer anywhere over a group holds every toast in it and they run on when it leaves", async () =>
+        {
+            await page.ClickAsync("#show");
+            await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
+            // Over the group's own padding: on neither toast.
+            await page.Mouse.MoveAsync(30, 690);
+            await page.WaitForTimeoutAsync(2_000);
+            var whileHeld = await page.Locator("[role=status]").CountAsync();
+            await page.Mouse.MoveAsync(900, 20);
+
+            Assert.Equal(2, whileHeld);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=2", new() { Timeout = 3_000 });
+        });
+
+        await session.StepAsync("focus inside a toast that only the pointer holds does not stop its countdown", async () =>
+        {
+            await page.ClickAsync("#show");
+            await page.Locator("[role=status] button").First.FocusAsync();
+            await page.Mouse.MoveAsync(900, 20);
+
+            // Two more on the count the step before left at two.
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=4", new() { Timeout = 3_000 });
+        });
+
+        await session.StepAsync("each toast in a stack knows its place, its height, the height in front of it and the front one's", async () =>
+        {
+            const string read = "() => [...document.querySelectorAll('[role=status]')].map(t => ['index', 'height', 'offset', 'front'].map(n => t.style.getPropertyValue('--rask-stack-' + n)).join('/')).join(' ')";
+
+            await page.ClickAsync("#show");
+            await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
+            var two = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(30, 690);
+            await page.Locator("[role=status] button").Last.ClickAsync();
+            await Expect(page.Locator("[role=status]")).ToHaveCountAsync(1);
+
+            // The last child is the front of the stack: index 0, nothing in front of it.
+            Assert.Equal("1/40px/60px/60px 0/60px/0px/60px", two);
+            Assert.Equal("0/40px/0px/40px", await page.EvaluateAsync<string>(read));
+        });
+
+        await session.StepAsync("a persisted checkbox is stored when it changes and comes back as it was left", async () =>
+        {
+            await page.CheckAsync("#collapsed");
+            var stored = await page.EvaluateAsync<string?>("() => localStorage.getItem('test-sidebar-collapsed')");
+            await page.ReloadAsync();
+            var restored = await page.IsCheckedAsync("#collapsed");
+            // A render of the page around it: the server never rendered `checked`, and must not take it back.
+            await page.ClickAsync("#show");
+            await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
+
+            Assert.Equal("true", stored);
+            Assert.True(restored, "the box came back unchecked: its stored state was not restored");
+            Assert.True(await page.IsCheckedAsync("#collapsed"));
+        });
+
+        await session.StepAsync("a drawer checkbox is unchecked when the app navigates to another path and not for a query", async () =>
+        {
+            await page.CheckAsync("#drawer");
+            await page.EvaluateAsync("() => history.replaceState(null, '', '?tab=2')");
+            var afterQuery = await page.IsCheckedAsync("#drawer");
+            await page.EvaluateAsync("() => history.pushState(null, '', '/elsewhere')");
+
+            Assert.True(afterQuery);
+            Assert.False(await page.IsCheckedAsync("#drawer"));
+        });
+
+        await session.StepAsync("a drawer checkbox is unchecked by a press on a link to the page already open and not by a fragment", async () =>
+        {
+            // Back at the page's own address: the step before left the history at another path.
+            await page.GotoAsync(session.BaseUrl + "/");
+            // Two links the page keeps the click of, as a host that routes them does: one to this page, one within it.
+            await page.EvaluateAsync(
+                "() => { for (const [id, href] of [['here', location.pathname + location.search], ['within', '#']]) {"
+                + " const a = document.createElement('a'); a.id = id; a.href = href; a.textContent = id;"
+                + " a.addEventListener('click', e => e.preventDefault()); document.body.append(a); } }");
+
+            await page.CheckAsync("#drawer");
+            await page.ClickAsync("#within");
+            var afterFragment = await page.IsCheckedAsync("#drawer");
+            await page.ClickAsync("#here");
+
+            Assert.True(afterFragment);
+            Assert.False(await page.IsCheckedAsync("#drawer"));
+        });
     }
 
     [Fact]
     public async Task On_a_phone_a_tap_on_a_group_holds_every_toast_in_it_until_a_tap_elsewhere()
     {
         await using var session = await HookSession.OpenAsync<StateHookPage>(
-            playwright, new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true });
-        var page = session.Page;
-        await page.TapAsync("#show");
-        await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
-
-        // Over the group's own padding. A finger's pointerout comes a moment after the tap, and lets nothing go:
-        // the browser's mouse stays where the tap was, as on Flux UI's phone.
-        await page.Touchscreen.TapAsync(30, 834);
-        await page.WaitForTimeoutAsync(2_000);
-        var whileHeld = await page.Locator("[role=status]").CountAsync();
-        await page.Touchscreen.TapAsync(300, 400);
-
-        Assert.Equal(2, whileHeld);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=2", new() { Timeout = 3_000 });
-    }
-
-    [Fact]
-    public async Task Focus_inside_a_toast_that_only_the_pointer_holds_does_not_stop_its_countdown()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
+            playwright, new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true },
+            journey: nameof(RuntimeHookStateTests) + ".Phone");
         var page = session.Page;
 
-        await page.ClickAsync("#show");
-        await page.Locator("[role=status] button").First.FocusAsync();
-        await page.Mouse.MoveAsync(900, 20);
+        await session.StepAsync("a tap on a group holds every toast in it until a tap elsewhere", async () =>
+        {
+            await page.TapAsync("#show");
+            await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
 
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=2", new() { Timeout = 3_000 });
-    }
+            // Over the group's own padding. A finger's pointerout comes a moment after the tap, and lets nothing go:
+            // the browser's mouse stays where the tap was, as on Flux UI's phone.
+            await page.Touchscreen.TapAsync(30, 834);
+            await page.WaitForTimeoutAsync(2_000);
+            var whileHeld = await page.Locator("[role=status]").CountAsync();
+            await page.Touchscreen.TapAsync(300, 400);
 
-    [Fact]
-    public async Task Each_toast_in_a_stack_knows_its_place_its_height_the_height_in_front_of_it_and_the_front_ones()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
-        var page = session.Page;
-        const string read = "() => [...document.querySelectorAll('[role=status]')].map(t => ['index', 'height', 'offset', 'front'].map(n => t.style.getPropertyValue('--rask-stack-' + n)).join('/')).join(' ')";
-
-        await page.ClickAsync("#show");
-        await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
-        var two = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(30, 690);
-        await page.Locator("[role=status] button").Last.ClickAsync();
-        await Expect(page.Locator("[role=status]")).ToHaveCountAsync(1);
-
-        // The last child is the front of the stack: index 0, nothing in front of it.
-        Assert.Equal("1/40px/60px/60px 0/60px/0px/60px", two);
-        Assert.Equal("0/40px/0px/40px", await page.EvaluateAsync<string>(read));
-    }
-
-    [Fact]
-    public async Task Cards_cut_to_the_front_ones_height_are_still_measured_at_their_own_and_all_know_the_front_ones()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
-        var page = session.Page;
-        const string read = "() => [...document.querySelectorAll('#deck > div')].map(t => ['height', 'offset', 'front'].map(n => t.style.getPropertyValue('--rask-stack-' + n)).join('/') + '=' + t.offsetHeight).join(' ')";
-
-        var atRest = await page.EvaluateAsync<string>(read);
-        await page.EvaluateAsync("() => document.getElementById('deck').insertAdjacentHTML('beforeend', '<div><div><div style=\"height:20px\"></div></div></div>')");
-        await page.WaitForFunctionAsync("() => document.querySelectorAll('#deck > div')[2].style.getPropertyValue('--rask-stack-front') === '30px'");
-
-        // Tall (80 with its padding) behind short (50): each says its own height, and the card inside both is
-        // cut to the front one's, 50, so both are drawn 60 tall.
-        Assert.Equal("80px/50px/50px=60 50px/0px/50px=60", atRest);
-        Assert.Equal("80px/80px/30px 50px/30px/30px 30px/0px/30px", System.Text.RegularExpressions.Regex.Replace(await page.EvaluateAsync<string>(read), "=[0-9.]+", string.Empty));
-        Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('deck').hasAttribute('data-rask-measuring')"));
-    }
-
-    [Fact]
-    public async Task A_persisted_checkbox_is_stored_when_it_changes_and_comes_back_as_it_was_left()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
-        var page = session.Page;
-
-        await page.CheckAsync("#collapsed");
-        var stored = await page.EvaluateAsync<string?>("() => localStorage.getItem('test-sidebar-collapsed')");
-        await page.ReloadAsync();
-        var restored = await page.IsCheckedAsync("#collapsed");
-        // A render of the page around it: the server never rendered `checked`, and must not take it back.
-        await page.ClickAsync("#show");
-        await Expect(page.Locator("[role=status]")).ToHaveCountAsync(2);
-
-        Assert.Equal("true", stored);
-        Assert.True(restored, "the box came back unchecked: its stored state was not restored");
-        Assert.True(await page.IsCheckedAsync("#collapsed"));
-    }
-
-    [Fact]
-    public async Task A_drawer_checkbox_is_unchecked_when_the_app_navigates_to_another_path_and_not_for_a_query()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
-        var page = session.Page;
-
-        await page.CheckAsync("#drawer");
-        await page.EvaluateAsync("() => history.replaceState(null, '', '?tab=2')");
-        var afterQuery = await page.IsCheckedAsync("#drawer");
-        await page.EvaluateAsync("() => history.pushState(null, '', '/elsewhere')");
-
-        Assert.True(afterQuery);
-        Assert.False(await page.IsCheckedAsync("#drawer"));
-    }
-
-    [Fact]
-    public async Task A_drawer_checkbox_is_unchecked_by_a_press_on_a_link_to_the_page_already_open_and_not_by_a_fragment()
-    {
-        await using var session = await HookSession.OpenAsync<StateHookPage>(playwright);
-        var page = session.Page;
-        // Two links the page keeps the click of, as a host that routes them does: one to this page, one within it.
-        await page.EvaluateAsync(
-            "() => { for (const [id, href] of [['here', location.pathname + location.search], ['within', '#']]) {"
-            + " const a = document.createElement('a'); a.id = id; a.href = href; a.textContent = id;"
-            + " a.addEventListener('click', e => e.preventDefault()); document.body.append(a); } }");
-
-        await page.CheckAsync("#drawer");
-        await page.ClickAsync("#within");
-        var afterFragment = await page.IsCheckedAsync("#drawer");
-        await page.ClickAsync("#here");
-
-        Assert.True(afterFragment);
-        Assert.False(await page.IsCheckedAsync("#drawer"));
+            Assert.Equal(2, whileHeld);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=2", new() { Timeout = 3_000 });
+        });
     }
 }
 

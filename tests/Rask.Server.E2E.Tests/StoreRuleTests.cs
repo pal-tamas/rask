@@ -16,10 +16,11 @@ namespace Rask.Server.E2E.Tests;
 ///     field, the first key of a correction takes it away, and a free name is saved.
 /// </summary>
 /// <remarks>
-///     The store is a fake registered for the page's model, as a data layer registers its own. The session
-///     fails the journey on any error the page did not catch.
+///     One journey: the pause, the first key and a free name saved; then a taken name saved from the keyboard,
+///     over the name just saved. The store is a fake registered for the page's model, as a data layer registers its
+///     own. The session fails the journey on any error the page did not catch.
 ///     <para>
-///         The pause is the page's timer, so the first journey stops the page's clock and runs it by hand: the
+///         The pause is the page's timer, so the first step stops the page's clock and runs it by hand: the
 ///         keys can take a loaded machine as long as they like, "while typing" is the 350 ms of page time after
 ///         the last of them — every frame and timer short of the pause — and "at the first key" is read with
 ///         the clock stopped half a pause later, where the pause cannot be what answered.
@@ -32,51 +33,52 @@ public sealed partial class StoreRuleTests(PlaywrightFixture playwright) : IClas
     [Fact]
     public async Task A_taken_name_is_told_at_the_pause_cleared_at_the_first_key_and_a_free_one_is_saved()
     {
-        await using var session = await HookSession.OpenAsync<StoreRulePage>(playwright, beforeLoad: CountFramesOnATestClock);
+        await using var session = await HookSession.OpenAsync<StoreRulePage>(
+            playwright, beforeLoad: CountFramesOnATestClock, journey: nameof(StoreRuleTests));
         var page = session.Page;
-        await page.ClickAsync("#ready");
-        await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
-        await PageClock.StopAsync(page);
 
-        var before = await SentAsync(page);
-        await page.Locator("#name").PressSequentiallyAsync("Wien");
-        await page.Clock.RunForAsync(StoreRulePage.PauseMilliseconds - 50);
-        var whileTyping = await SentAsync(page) - before;
-        await page.Clock.RunForAsync(100);
-        await Expect(page.Locator("#name-error")).ToHaveTextAsync(Taken);
-        var atThePause = await SentAsync(page) - before;
-        var askedAtThePause = await page.Locator("#asked").TextContentAsync();
-        await page.Locator("#name").PressSequentiallyAsync("e");
-        await page.Clock.RunForAsync(StoreRulePage.PauseMilliseconds / 2);
-        await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
-        var atTheFirstKey = await SentAsync(page) - before;
-        await page.Locator("#name").PressSequentiallyAsync("rwald");
-        await page.Clock.ResumeAsync();
-        await Expect(page.Locator("#model")).ToHaveTextAsync("name=Wienerwald");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a taken name is told at the pause, cleared at the first key, and a free one is saved", async () =>
+        {
+            await page.ClickAsync("#ready");
+            await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
+            await PageClock.StopAsync(page);
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Wienerwald");
-        await Expect(page.Locator("#asked")).ToHaveTextAsync("asked=Name,Name,all");
-        await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
-        Assert.Equal(0, whileTyping);
-        Assert.Equal(1, atThePause);
-        Assert.Equal("asked=Name", askedAtThePause);
-        Assert.Equal(2, atTheFirstKey);
-    }
+            var before = await SentAsync(page);
+            await page.Locator("#name").PressSequentiallyAsync("Wien");
+            await page.Clock.RunForAsync(StoreRulePage.PauseMilliseconds - 50);
+            var whileTyping = await SentAsync(page) - before;
+            await page.Clock.RunForAsync(100);
+            await Expect(page.Locator("#name-error")).ToHaveTextAsync(Taken);
+            var atThePause = await SentAsync(page) - before;
+            var askedAtThePause = await page.Locator("#asked").TextContentAsync();
+            await page.Locator("#name").PressSequentiallyAsync("e");
+            await page.Clock.RunForAsync(StoreRulePage.PauseMilliseconds / 2);
+            await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
+            var atTheFirstKey = await SentAsync(page) - before;
+            await page.Locator("#name").PressSequentiallyAsync("rwald");
+            await page.Clock.ResumeAsync();
+            await Expect(page.Locator("#model")).ToHaveTextAsync("name=Wienerwald");
+            await page.ClickAsync("#save");
 
-    [Fact]
-    public async Task Saving_a_taken_name_from_the_keyboard_is_stopped_before_the_save_and_told_under_the_field()
-    {
-        await using var session = await HookSession.OpenAsync<StoreRulePage>(playwright);
-        var page = session.Page;
-        await page.ClickAsync("#ready");
-        await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Wienerwald");
+            await Expect(page.Locator("#asked")).ToHaveTextAsync("asked=Name,Name,all");
+            await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
+            Assert.Equal(0, whileTyping);
+            Assert.Equal(1, atThePause);
+            Assert.Equal("asked=Name", askedAtThePause);
+            Assert.Equal(2, atTheFirstKey);
+        });
+        // Over the name the step before saved, with the page's time running again: had the save run, the page
+        // would say the taken name was saved.
+        await session.StepAsync("saving a taken name from the keyboard is stopped before the save and told under the field", async () =>
+        {
+            await page.Locator("#name").FillAsync(string.Empty);
+            await page.Locator("#name").PressSequentiallyAsync("Wien");
+            await page.Locator("#name").PressAsync("Enter");
 
-        await page.Locator("#name").PressSequentiallyAsync("Wien");
-        await page.Locator("#name").PressAsync("Enter");
-
-        await Expect(page.Locator("#name-error")).ToHaveTextAsync(Taken);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|saves=0");
+            await Expect(page.Locator("#name-error")).ToHaveTextAsync(Taken);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Wienerwald");
+        });
     }
 
     private static async Task CountFramesOnATestClock(IPage page)

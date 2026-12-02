@@ -16,10 +16,13 @@ namespace Rask.Server.E2E.Tests;
 ///     greyed, <c>aria-disabled</c>, stepped over by the keys and refuses a click from anywhere; pressed, it spins and is
 ///     busy, refuses a second press and holds the list open until its option is made. The empty list says "Loading..."
 ///     meanwhile (the owner's departure from Flux's "No results found").
+///     Two journeys: at 1280 × 800 the select by pointer, then by keyboard alone, then the pillbox; and on a 390 × 844
+///     touch screen the select by pointer.
 /// </summary>
 /// <remarks>
 ///     The store and the create answer when the test says (<see cref="CreateWaitsGate" />), so every state is held as
-///     long as it is asserted: nothing here races a timer.
+///     long as it is asserted: nothing here races a timer. Each desktop step after the first loads the page again, so
+///     it starts from the store's own partners and tags.
 /// </remarks>
 public sealed class CreateRowWaitsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -27,14 +30,98 @@ public sealed class CreateRowWaitsTests(PlaywrightFixture playwright) : IClassFi
     private const string Create = "[data-ui-option-create]";
     private static readonly System.Text.RegularExpressions.Regex Anything = new(".*");
 
-    public static TheoryData<int, int> Screens => new() { { 1280, 800 }, { 390, 844 } };
-
-    [Theory]
-    [MemberData(nameof(Screens))]
-    public async Task A_create_row_waits_for_the_search_and_spins_until_its_option_is_made(int width, int height)
+    [Fact]
+    public async Task On_a_desktop_a_create_row_waits_for_its_search_and_spins_until_it_is_made_by_pointer_or_by_keyboard()
     {
         var gate = new CreateWaitsGate();
-        await using var session = await Open(gate, new() { ViewportSize = new() { Width = width, Height = height }, HasTouch = width < 640 });
+        await using var session = await Open(gate, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, "desktop");
+        var page = session.Page;
+
+        await session.StepAsync("a create row waits for the search and spins until its option is made", () => ByPointerAsync(session, gate));
+        await session.StepAsync("from the keyboard alone the create row is stepped over while the search is out and made once after", async () =>
+        {
+            await page.ReloadAsync();
+            var select = page.Locator("[data-ui-select]", new() { Has = page.Locator("#partner") });
+            var field = select.Locator(Field);
+            var create = select.Locator(Create);
+            await page.Locator("#partner").FocusAsync();
+            await page.Keyboard.PressAsync("ArrowDown");
+            await Expect(field).ToBeFocusedAsync();
+            await page.Keyboard.TypeAsync("Al");
+            await Expect(create).ToBeVisibleAsync();
+            await Expect(field).Not.ToHaveAttributeAsync("data-loading", Anything);
+            var createId = await create.GetAttributeAsync("id");
+
+            gate.HoldSearches();
+            await page.Keyboard.TypeAsync("p");
+            await Expect(create).ToHaveAttributeAsync("aria-disabled", "true");
+            for (var i = 0; i < 4; i++)
+            {
+                await page.Keyboard.PressAsync("ArrowDown");
+            }
+
+            // The arrows stop on the last row on offer: the create row after it is stepped over.
+            var last = await select.Locator("[data-ui-option]", new() { HasTextString = "Baltic Shipping" }).GetAttributeAsync("id");
+            Assert.Equal(last, await field.GetAttributeAsync("aria-activedescendant"));
+            Assert.NotEqual(createId, last);
+            gate.ReleaseSearches();
+            await Expect(create).Not.ToHaveAttributeAsync("aria-disabled", Anything);
+            // On offer again: the arrows reach it. Its id is its place among the rows, which the answer has moved.
+            var offered = await create.GetAttributeAsync("id");
+            for (var i = 0; i < 3 && await field.GetAttributeAsync("aria-activedescendant") != offered; i++)
+            {
+                await page.Keyboard.PressAsync("ArrowDown");
+            }
+
+            await Expect(field).ToHaveAttributeAsync("aria-activedescendant", offered!);
+
+            gate.HoldCreates();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(create).ToHaveAttributeAsync("aria-busy", "true");
+            await page.Keyboard.PressAsync("Enter");
+            gate.ReleaseCreates();
+
+            await Expect(page.Locator("#state")).ToHaveTextAsync("Partner: Alp. Made: 1.");
+            Assert.Empty(session.PageErrors);
+        });
+        await session.StepAsync("a pillbox create row waits for its search and spins until its tag is made", async () =>
+        {
+            await page.ReloadAsync();
+            var scope = page.Locator("[data-ui-pillbox]");
+            var field = scope.Locator("[data-ui-pillbox-search] input");
+            var create = scope.Locator(Create);
+            await scope.Locator("[data-ui-pillbox-trigger]").ClickAsync();
+            await field.PressSequentiallyAsync("Urgent");
+            await Expect(create).ToBeVisibleAsync();
+
+            gate.HoldSearches();
+            await field.PressSequentiallyAsync("!");
+            await Expect(field).ToHaveAttributeAsync("data-loading", "");
+            await Expect(create).ToHaveAttributeAsync("aria-disabled", "true");
+            gate.ReleaseSearches();
+            await Expect(create).Not.ToHaveAttributeAsync("aria-disabled", Anything);
+            gate.HoldCreates();
+            await create.ClickAsync();
+            await Expect(create).ToHaveAttributeAsync("aria-busy", "true");
+            gate.ReleaseCreates();
+
+            await Expect(page.Locator("#tags")).ToHaveTextAsync("Tags: Urgent!.");
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
+    [Fact]
+    public async Task On_a_touch_phone_a_create_row_waits_for_the_search_and_spins_until_its_option_is_made()
+    {
+        var gate = new CreateWaitsGate();
+        await using var session = await Open(gate, new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true }, "phone");
+
+        await session.StepAsync("a create row waits for the search and spins until its option is made", () => ByPointerAsync(session, gate));
+    }
+
+    // The select's create row pressed by pointer: held while its search is out, then spinning until it is made.
+    private static async Task ByPointerAsync(HookSession session, CreateWaitsGate gate)
+    {
         var page = session.Page;
         var select = page.Locator("[data-ui-select]", new() { Has = page.Locator("#partner") });
         var field = select.Locator(Field);
@@ -77,86 +164,9 @@ public sealed class CreateRowWaitsTests(PlaywrightFixture playwright) : IClassFi
         Assert.Empty(session.PageErrors);
     }
 
-    [Fact]
-    public async Task From_the_keyboard_alone_the_create_row_is_stepped_over_while_the_search_is_out_and_made_once_after()
-    {
-        var gate = new CreateWaitsGate();
-        await using var session = await Open(gate, null);
-        var page = session.Page;
-        var select = page.Locator("[data-ui-select]", new() { Has = page.Locator("#partner") });
-        var field = select.Locator(Field);
-        var create = select.Locator(Create);
-        await page.Locator("#partner").FocusAsync();
-        await page.Keyboard.PressAsync("ArrowDown");
-        await Expect(field).ToBeFocusedAsync();
-        await page.Keyboard.TypeAsync("Al");
-        await Expect(create).ToBeVisibleAsync();
-        await Expect(field).Not.ToHaveAttributeAsync("data-loading", Anything);
-        var createId = await create.GetAttributeAsync("id");
-
-        gate.HoldSearches();
-        await page.Keyboard.TypeAsync("p");
-        await Expect(create).ToHaveAttributeAsync("aria-disabled", "true");
-        for (var i = 0; i < 4; i++)
-        {
-            await page.Keyboard.PressAsync("ArrowDown");
-        }
-
-        // The arrows stop on the last row on offer: the create row after it is stepped over.
-        var last = await select.Locator("[data-ui-option]", new() { HasTextString = "Baltic Shipping" }).GetAttributeAsync("id");
-        Assert.Equal(last, await field.GetAttributeAsync("aria-activedescendant"));
-        Assert.NotEqual(createId, last);
-        gate.ReleaseSearches();
-        await Expect(create).Not.ToHaveAttributeAsync("aria-disabled", Anything);
-        // On offer again: the arrows reach it. Its id is its place among the rows, which the answer has moved.
-        var offered = await create.GetAttributeAsync("id");
-        for (var i = 0; i < 3 && await field.GetAttributeAsync("aria-activedescendant") != offered; i++)
-        {
-            await page.Keyboard.PressAsync("ArrowDown");
-        }
-
-        await Expect(field).ToHaveAttributeAsync("aria-activedescendant", offered!);
-
-        gate.HoldCreates();
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(create).ToHaveAttributeAsync("aria-busy", "true");
-        await page.Keyboard.PressAsync("Enter");
-        gate.ReleaseCreates();
-
-        await Expect(page.Locator("#state")).ToHaveTextAsync("Partner: Alp. Made: 1.");
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task A_pillbox_create_row_waits_for_its_search_and_spins_until_its_tag_is_made()
-    {
-        var gate = new CreateWaitsGate();
-        await using var session = await Open(gate, null);
-        var page = session.Page;
-        var scope = page.Locator("[data-ui-pillbox]");
-        var field = scope.Locator("[data-ui-pillbox-search] input");
-        var create = scope.Locator(Create);
-        await scope.Locator("[data-ui-pillbox-trigger]").ClickAsync();
-        await field.PressSequentiallyAsync("Urgent");
-        await Expect(create).ToBeVisibleAsync();
-
-        gate.HoldSearches();
-        await field.PressSequentiallyAsync("!");
-        await Expect(field).ToHaveAttributeAsync("data-loading", "");
-        await Expect(create).ToHaveAttributeAsync("aria-disabled", "true");
-        gate.ReleaseSearches();
-        await Expect(create).Not.ToHaveAttributeAsync("aria-disabled", Anything);
-        gate.HoldCreates();
-        await create.ClickAsync();
-        await Expect(create).ToHaveAttributeAsync("aria-busy", "true");
-        gate.ReleaseCreates();
-
-        await Expect(page.Locator("#tags")).ToHaveTextAsync("Tags: Urgent!.");
-        Assert.Empty(session.PageErrors);
-    }
-
-    private Task<HookSession> Open(CreateWaitsGate gate, BrowserNewContextOptions? options) =>
-        HookSession.OpenAsync<CreateWaitsApp>(playwright, options, path: "/create-waits", services: s => s.AddSingleton(gate));
+    private Task<HookSession> Open(CreateWaitsGate gate, BrowserNewContextOptions options, string screen) =>
+        HookSession.OpenAsync<CreateWaitsApp>(
+            playwright, options, path: "/create-waits", services: s => s.AddSingleton(gate), journey: nameof(CreateRowWaitsTests) + "-" + screen);
 }
 
 /// <summary>When the page's store and its create answer: at once, or once the test lets them go.</summary>

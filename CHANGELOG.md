@@ -672,6 +672,12 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **The generated CQRS dispatch table names library invokers instead of writing one per handler** (Rask.Cqrs,
+  Rask.Batteries.Generators). Each query, command, event and durable handler was a ~5–25-line generated method that differed
+  only in its type arguments; the table now registers a closed method group of the new `Rask.Cqrs.GeneratedDispatch`
+  (`Query<TQuery, TResult>`, `Command<TCommand>`, `Command<TCommand, TResult>`, `Publish<TEvent>`,
+  `Durable<TEvent, THandler>`), so an app's `__RaskCqrsRegistry` carries one line per handler. Dispatch, the pipeline
+  order and the trimmed publish are unchanged; nothing changes at a call site.
 - **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
   analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
   is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet

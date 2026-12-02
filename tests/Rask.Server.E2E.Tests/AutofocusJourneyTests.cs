@@ -15,245 +15,246 @@ namespace Rask.Server.E2E.Tests;
 ///     same address is loaded — and when it arrives on the page the reader is already on.
 /// </summary>
 /// <remarks>
-///     A browser acts on <c>autofocus</c> when it loads a document; a navigation in an open session is a morph
-///     of the document that is already there, so the runtime acts on it (<c>rask-autofocus.ts</c>). The route is
-///     announced either way, a page without the attribute is focused where it always was, and a reader who is
-///     typing is never interrupted.
+///     <para>
+///         A browser acts on <c>autofocus</c> when it loads a document; a navigation in an open session is a morph
+///         of the document that is already there, so the runtime acts on it (<c>rask-autofocus.ts</c>). The route is
+///         announced either way, a page without the attribute is focused where it always was, and a reader who is
+///         typing is never interrupted.
+///     </para>
+///     <para>
+///         Two journeys: the desk walked with diffs (every way of reaching the form, a page without the attribute,
+///         fields arriving in rows, a section and modals, and the platform's own Back between two plain documents),
+///         and the form arriving as a whole page on a host that sends every render whole.
+///     </para>
 /// </remarks>
 public sealed class AutofocusJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync(string path, string ready, Action<RaskLiveOptions>? live = null)
+    [Fact]
+    public async Task Every_way_of_reaching_a_form_or_a_field_arriving_on_the_page_focuses_its_autofocus_field()
     {
-        SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<AutofocusJourneyApp>(playwright, path: path, live: live, beforeLoad: page =>
+        SocketFrames? watched = null;
+        await using var session = await HookSession.OpenAsync<AutofocusJourneyApp>(
+            playwright,
+            path: "/desk/new",
+            beforeLoad: opened =>
+            {
+                watched = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            },
+            journey: nameof(AutofocusJourneyTests));
+        var page = session.Page;
+        var frames = watched!;
+        await ReadyAsync(page, frames, "New entry");
+
+        await session.StepAsync("the address of a form loaded whole focuses its autofocus field", async () =>
         {
-            frames = SocketFrames.Of(page);
-            return Task.CompletedTask;
+            var focus = await session.FocusAsync();
+
+            Assert.Equal("name", focus);
         });
-        await Expect(session.Page.Locator("#heading")).ToHaveTextAsync(ready);
-        await session.Page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer') !== null");
-        frames!.Clear();
 
-        return (session, frames);
-    }
+        await session.StepAsync("back to a form focuses its autofocus field as a browser going back to a document does", async () =>
+        {
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Entries");
 
-    [Fact]
-    public async Task The_address_of_a_form_loaded_whole_focuses_its_autofocus_field()
-    {
-        var (session, _) = await OpenAsync("/desk/new", "New entry");
-        await using var disposal = session;
+            await page.GoBackAsync();
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
 
-        var focus = await session.FocusAsync();
+            await Expect(page.Locator("#name")).ToBeFocusedAsync();
+        });
 
-        Assert.Equal("name", focus);
-    }
+        await session.StepAsync("a link to a form focuses its autofocus field, announces the page and typing goes into the field", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
 
-    [Fact]
-    public async Task A_link_to_a_form_focuses_its_autofocus_field_announces_the_page_and_typing_goes_into_the_field()
-    {
-        var (session, frames) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
+            await page.ClickAsync("#to-new");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
+            await page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer').textContent === 'New entry | Desk'");
+            var focus = await session.FocusAsync();
+            await page.Keyboard.TypeAsync("Ada");
 
-        await page.ClickAsync("#to-new");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
-        await page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer').textContent === 'New entry | Desk'");
-        var focus = await session.FocusAsync();
-        await page.Keyboard.TypeAsync("Ada");
+            Assert.Equal("name", focus);
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
+            Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('main').hasAttribute('tabindex')"), "the page's content was made focusable for a focus it never got");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Single(frames.Morphs);
+        });
 
-        Assert.Equal("name", focus);
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
-        Assert.False(await page.EvaluateAsync<bool>("() => document.getElementById('main').hasAttribute('tabindex')"), "the page's content was made focusable for a focus it never got");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Single(frames.Morphs);
-    }
+        await session.StepAsync("a handler that goes to a form focuses its autofocus field", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
 
-    [Fact]
-    public async Task A_handler_that_goes_to_a_form_focuses_its_autofocus_field()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
+            await page.ClickAsync("#go-new");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
 
-        await page.ClickAsync("#go-new");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
+            await Expect(page.Locator("#name")).ToBeFocusedAsync();
+        });
 
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
-    }
+        await session.StepAsync("a page that sends the reader on to a form focuses the form's autofocus field", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
 
-    [Fact]
-    public async Task A_page_that_sends_the_reader_on_to_a_form_focuses_the_forms_autofocus_field()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
+            await page.ClickAsync("#to-guarded");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
 
-        await page.ClickAsync("#to-guarded");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
+            await Expect(page.Locator("#name")).ToBeFocusedAsync();
+            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/desk/new$"));
+        });
 
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
-        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/desk/new$"));
+        await session.StepAsync("a field the navigation kept and only marked autofocus is focused too", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/twin-a", "Twin A");
+            await page.EvaluateAsync("() => { window.__twin = document.getElementById('twin'); }");
+
+            await page.ClickAsync("#to-twin-b");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Twin B");
+
+            await Expect(page.Locator("#twin")).ToBeFocusedAsync();
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__twin === document.getElementById('twin')"), "the field is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Empty(frames.Morphs);
+        });
+
+        await session.StepAsync("a page with no autofocus field is focused on its content and announced as before", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#to-plain");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Plain");
+            await page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer').textContent === 'Plain | Desk'");
+
+            Assert.Equal("main", await session.FocusAsync());
+        });
+
+        await session.StepAsync("a row that arrives with an autofocus field is focused once and not again by a later render", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#add-row");
+            await Expect(page.Locator("#row-1")).ToBeFocusedAsync();
+            await page.ClickAsync("#bump");
+            await Expect(page.Locator("#bumped")).ToHaveTextAsync("bumped=1");
+
+            Assert.Equal("bump", await session.FocusAsync());
+            await Expect(page.Locator("#row-1")).ToHaveAttributeAsync("autofocus", string.Empty);
+        });
+
+        await session.StepAsync("a row that arrives while the reader types in another field leaves the reader there", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#add-row-slowly");
+            await page.ClickAsync("#search");
+            await page.Keyboard.TypeAsync("glo");
+            await Expect(page.Locator("#row-1")).ToBeVisibleAsync();
+            await page.Keyboard.TypeAsync("ck");
+
+            Assert.Equal("search", await session.FocusAsync());
+            await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
+            await Expect(page.Locator("#row-1")).ToHaveValueAsync(string.Empty);
+        });
+
+        await session.StepAsync("a section that appears with an autofocus field is focused", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#show-section");
+
+            await Expect(page.Locator("#section-field")).ToBeFocusedAsync();
+        });
+
+        await session.StepAsync("a modal the page opens is focused by the browser alone, and a field arriving in it is focused", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#open-modal");
+            await Expect(page.Locator("#modal-first")).ToBeVisibleAsync();
+            var opened = await page.EvaluateAsync<string>("() => document.activeElement.hasAttribute('data-ui-focus-placeholder') ? 'placeholder' : document.activeElement.id || document.activeElement.tagName");
+            await page.ClickAsync("#modal-more");
+
+            Assert.Equal("placeholder", opened);
+            await Expect(page.Locator("#modal-extra")).ToBeFocusedAsync();
+        });
+
+        await session.StepAsync("a modal that opens in the frame that brings its form focuses the form's autofocus field", async () =>
+        {
+            await LoadAsync(session, frames, "/desk/list", "Entries");
+
+            await page.ClickAsync("#open-fresh-modal");
+
+            await Expect(page.Locator("#fresh-field")).ToBeFocusedAsync();
+        });
+
+        await session.StepAsync("a browser going back to a document focuses its autofocus field", async () =>
+        {
+            // The platform's own answer, which the runtime's Back follows: two documents no runtime is on, in a tab
+            // of the journey's own.
+            var probe = await page.Context.NewPageAsync();
+            await probe.RouteAsync("http://probe.test/**", route => route.FulfillAsync(new RouteFulfillOptions
+            {
+                ContentType = "text/html",
+                Body = route.Request.Url.EndsWith("/form", StringComparison.Ordinal)
+                    ? "<!doctype html><title>form</title><a id=away href=/away>away</a><input id=first><input id=name autofocus>"
+                    : "<!doctype html><title>away</title><p id=away-page>away</p>",
+            }));
+            await probe.GotoAsync("http://probe.test/form");
+            // The browser gives the focus after the load, in a task of its own: waited for, then read.
+            await Expect(probe.Locator("#name")).ToBeFocusedAsync();
+            var loaded = await probe.EvaluateAsync<string>("() => document.activeElement.id");
+            await probe.ClickAsync("#away");
+            await Expect(probe.Locator("#away-page")).ToBeVisibleAsync();
+
+            await probe.GoBackAsync();
+            await Expect(probe.Locator("#name")).ToBeVisibleAsync();
+
+            Assert.Equal("name", loaded);
+            await Expect(probe.Locator("#name")).ToBeFocusedAsync();
+            await probe.CloseAsync();
+        });
     }
 
     [Fact]
     public async Task A_form_that_arrives_as_a_whole_page_focuses_its_autofocus_field()
     {
-        var (session, frames) = await OpenAsync("/desk/list", "Entries", o => o.DiffMode = LiveDiffMode.DisabledFull);
-        await using var disposal = session;
+        SocketFrames? watched = null;
+        await using var session = await HookSession.OpenAsync<AutofocusJourneyApp>(
+            playwright,
+            path: "/desk/list",
+            live: o => o.DiffMode = LiveDiffMode.DisabledFull,
+            beforeLoad: opened =>
+            {
+                watched = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            },
+            journey: nameof(AutofocusJourneyTests) + "-whole-page");
         var page = session.Page;
+        var frames = watched!;
+        await ReadyAsync(page, frames, "Entries");
 
-        await page.ClickAsync("#to-new");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
-
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
-        Assert.True(frames.FullPages.Count > 0, frames.Trace());
-    }
-
-    [Fact]
-    public async Task A_field_the_navigation_kept_and_only_marked_autofocus_is_focused_too()
-    {
-        var (session, frames) = await OpenAsync("/desk/twin-a", "Twin A");
-        await using var disposal = session;
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.__twin = document.getElementById('twin'); }");
-
-        await page.ClickAsync("#to-twin-b");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Twin B");
-
-        await Expect(page.Locator("#twin")).ToBeFocusedAsync();
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__twin === document.getElementById('twin')"), "the field is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Empty(frames.Morphs);
-    }
-
-    [Fact]
-    public async Task A_page_with_no_autofocus_field_is_focused_on_its_content_and_announced_as_before()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#to-plain");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Plain");
-        await page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer').textContent === 'Plain | Desk'");
-
-        Assert.Equal("main", await session.FocusAsync());
-    }
-
-    [Fact]
-    public async Task Back_to_a_form_focuses_its_autofocus_field_as_a_browser_going_back_to_a_document_does()
-    {
-        var (session, _) = await OpenAsync("/desk/new", "New entry");
-        await using var disposal = session;
-        var page = session.Page;
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Entries");
-
-        await page.GoBackAsync();
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
-
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
-    }
-
-    [Fact]
-    public async Task A_browser_going_back_to_a_document_focuses_its_autofocus_field()
-    {
-        // The platform's own answer, which the runtime's Back follows: two documents no runtime is on.
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.RouteAsync("http://probe.test/**", route => route.FulfillAsync(new RouteFulfillOptions
+        await session.StepAsync("a link to the form, answered with the whole page, focuses its autofocus field", async () =>
         {
-            ContentType = "text/html",
-            Body = route.Request.Url.EndsWith("/form", StringComparison.Ordinal)
-                ? "<!doctype html><title>form</title><a id=away href=/away>away</a><input id=first><input id=name autofocus>"
-                : "<!doctype html><title>away</title><p id=away-page>away</p>",
-        }));
-        await page.GotoAsync("http://probe.test/form");
-        // The browser gives the focus after the load, in a task of its own: waited for, then read.
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
-        var loaded = await page.EvaluateAsync<string>("() => document.activeElement.id");
-        await page.ClickAsync("#away");
-        await Expect(page.Locator("#away-page")).ToBeVisibleAsync();
+            await page.ClickAsync("#to-new");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New entry");
 
-        await page.GoBackAsync();
-        await Expect(page.Locator("#name")).ToBeVisibleAsync();
-
-        Assert.Equal("name", loaded);
-        await Expect(page.Locator("#name")).ToBeFocusedAsync();
+            await Expect(page.Locator("#name")).ToBeFocusedAsync();
+            Assert.True(frames.FullPages.Count > 0, frames.Trace());
+        });
     }
 
-    [Fact]
-    public async Task A_row_that_arrives_with_an_autofocus_field_is_focused_once_and_not_again_by_a_later_render()
+    // A step that starts from a page as it loads: every row, section and modal of the one before is gone.
+    private static async Task LoadAsync(HookSession session, SocketFrames frames, string path, string heading)
     {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#add-row");
-        await Expect(page.Locator("#row-1")).ToBeFocusedAsync();
-        await page.ClickAsync("#bump");
-        await Expect(page.Locator("#bumped")).ToHaveTextAsync("bumped=1");
-
-        Assert.Equal("bump", await session.FocusAsync());
-        await Expect(page.Locator("#row-1")).ToHaveAttributeAsync("autofocus", string.Empty);
+        await session.Page.GotoAsync(session.BaseUrl + path);
+        await ReadyAsync(session.Page, frames, heading);
     }
 
-    [Fact]
-    public async Task A_row_that_arrives_while_the_reader_types_in_another_field_leaves_the_reader_there()
+    // The page's heading is there and the route announcer with it; what the load carried is forgotten.
+    private static async Task ReadyAsync(IPage page, SocketFrames frames, string heading)
     {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#add-row-slowly");
-        await page.ClickAsync("#search");
-        await page.Keyboard.TypeAsync("glo");
-        await Expect(page.Locator("#row-1")).ToBeVisibleAsync();
-        await page.Keyboard.TypeAsync("ck");
-
-        Assert.Equal("search", await session.FocusAsync());
-        await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
-        await Expect(page.Locator("#row-1")).ToHaveValueAsync(string.Empty);
-    }
-
-    [Fact]
-    public async Task A_section_that_appears_with_an_autofocus_field_is_focused()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#show-section");
-
-        await Expect(page.Locator("#section-field")).ToBeFocusedAsync();
-    }
-
-    [Fact]
-    public async Task A_modal_the_page_opens_is_focused_by_the_browser_alone_and_a_field_arriving_in_it_is_focused()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#open-modal");
-        await Expect(page.Locator("#modal-first")).ToBeVisibleAsync();
-        var opened = await page.EvaluateAsync<string>("() => document.activeElement.hasAttribute('data-ui-focus-placeholder') ? 'placeholder' : document.activeElement.id || document.activeElement.tagName");
-        await page.ClickAsync("#modal-more");
-
-        Assert.Equal("placeholder", opened);
-        await Expect(page.Locator("#modal-extra")).ToBeFocusedAsync();
-    }
-
-    [Fact]
-    public async Task A_modal_that_opens_in_the_frame_that_brings_its_form_focuses_the_forms_autofocus_field()
-    {
-        var (session, _) = await OpenAsync("/desk/list", "Entries");
-        await using var disposal = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#open-fresh-modal");
-
-        await Expect(page.Locator("#fresh-field")).ToBeFocusedAsync();
+        await Expect(page.Locator("#heading")).ToHaveTextAsync(heading);
+        await page.WaitForFunctionAsync("() => document.querySelector('.rask-route-announcer') !== null");
+        frames.Clear();
     }
 }
 

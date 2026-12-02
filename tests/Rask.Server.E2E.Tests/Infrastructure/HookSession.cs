@@ -13,6 +13,11 @@ namespace Rask.Server.E2E.Tests.Infrastructure;
 ///     attributes written out by hand: going through a kit component would prove the kit as well, which only
 ///     <c>UiModalHookTests</c> sets out to do.
 ///     <para>
+///         The session is a <see cref="Journey" /> (docs/development-workflow.md, "Browser journeys"): a host of its
+///         own, a browser context of its own, and named steps (<see cref="StepAsync" />) that stop at the first one
+///         that fails and keep its trace, screenshot, HTML and console under <c>TestResults/E2E/server/&lt;journey&gt;</c>.
+///     </para>
+///     <para>
 ///         An error the page did not catch fails the journey that raised it, whatever that journey was looking at:
 ///         closing the session throws with every one of them. A runtime that throws in a listener usually breaks
 ///         nothing a test would see, which is how one went unnoticed.
@@ -21,15 +26,16 @@ namespace Rask.Server.E2E.Tests.Infrastructure;
 internal sealed class HookSession : IAsyncDisposable
 {
     private readonly LiveServerHost _host;
-    private readonly IBrowserContext _context;
+    private readonly Journey _journey;
     private readonly ConcurrentQueue<string> _pageErrors;
+    private bool _failed;
 
-    private HookSession(LiveServerHost host, IBrowserContext context, IPage page, ConcurrentQueue<string> pageErrors)
+    private HookSession(LiveServerHost host, Journey journey, ConcurrentQueue<string> pageErrors)
     {
         _host = host;
-        _context = context;
+        _journey = journey;
         _pageErrors = pageErrors;
-        Page = page;
+        Page = journey.Page;
     }
 
     /// <summary>Every error the page has raised and not caught, oldest first.</summary>
@@ -38,6 +44,12 @@ internal sealed class HookSession : IAsyncDisposable
     public IPage Page { get; }
 
     public string BaseUrl => _host.BaseUrl;
+
+    /// <summary>The app's services, for a step that checks what the server holds.</summary>
+    public IServiceProvider Services => _host.Services;
+
+    /// <summary>How many WebSocket upgrades the browser has asked for.</summary>
+    public int WebSocketAttempts => _host.WebSocketAttempts;
 
     /// <param name="playwright">The browser.</param>
     /// <param name="options">The context's options; a 1000 × 700 viewport when null.</param>
@@ -54,6 +66,7 @@ internal sealed class HookSession : IAsyncDisposable
     /// <param name="server">The host's server options: a suite that needs its own navigation budget says so here.</param>
     /// <param name="services">What the app registers besides Rask: a query cache, a dispatcher.</param>
     /// <param name="blockWebSockets">True to refuse the socket, so the page runs over the HTTP stream.</param>
+    /// <param name="journey">The journey's name: what its failure says and the folder its trace is kept in. The page's type name when null.</param>
     public static async Task<HookSession> OpenAsync<TPage>(
         PlaywrightFixture playwright, BrowserNewContextOptions? options = null, Func<IPage, Task>? beforeLoad = null,
         string path = "/", IBrowser? browser = null, Action<Rask.Core.Live.RaskLiveOptions>? live = null,
@@ -61,14 +74,16 @@ internal sealed class HookSession : IAsyncDisposable
         string? environment = null, bool endpointRouting = false, Action<RaskServerOptions>? server = null,
         Action<Rask.Core.Globalization.RaskCultureOptions>? cultures = null,
         Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? services = null,
-        bool blockWebSockets = false)
+        bool blockWebSockets = false, string? journey = null)
         where TPage : Component
     {
         var host = await LiveServerHost.StartAsync<TPage>(
             blockWebSockets: blockWebSockets, live: live, cookieSignIn: cookieSignIn, pathBase: pathBase, beside: beside,
             environment: environment, endpointRouting: endpointRouting, server: server, cultures: cultures, services: services);
-        var context = await (browser ?? playwright.Browser).NewContextAsync(options ?? new() { ViewportSize = new() { Width = 1000, Height = 700 } });
-        var page = await context.NewPageAsync();
+        var walk = await Journey.StartAsync(
+            browser ?? playwright.Browser, "server", journey ?? typeof(TPage).Name,
+            options ?? new() { ViewportSize = new() { Width = 1000, Height = 700 } });
+        var page = walk.Page;
         var pageErrors = new ConcurrentQueue<string>();
         page.PageError += (_, error) => pageErrors.Enqueue(error);
         await SlowMachine.ApplyAsync(page);
@@ -78,7 +93,38 @@ internal sealed class HookSession : IAsyncDisposable
         }
 
         await page.GotoAsync(host.BaseUrl + path);
-        return new HookSession(host, context, page, pageErrors);
+        return new HookSession(host, walk, pageErrors);
+    }
+
+    /// <summary>
+    ///     Runs one named step. A step that throws ends the journey there: its failure names the step and where its
+    ///     trace was kept, and the steps after it do not run.
+    /// </summary>
+    public async Task StepAsync(string step, Func<Task> body)
+    {
+        try
+        {
+            await _journey.StepAsync(step, body);
+        }
+        catch (JourneyStepFailedException)
+        {
+            // The step's own failure is what the run reports: closing the session must not put the page errors it
+            // left behind in its place.
+            _failed = true;
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     Loads the page again from nothing, for a step that needs it as drawn: the pointer moved off it and the
+    ///     document left for a blank one first, so no hover, scroll position or typed value the browser would put
+    ///     back on a reload carries over from the step before.
+    /// </summary>
+    public async Task LoadAgainAsync()
+    {
+        await Page.Mouse.MoveAsync(0, 0);
+        await Page.GotoAsync("about:blank");
+        await Page.GotoAsync(BaseUrl + "/");
     }
 
     /// <summary>How many times this page has asked the network for the behaviour hooks' bundle.</summary>
@@ -107,10 +153,10 @@ internal sealed class HookSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await _context.DisposeAsync();
+        await _journey.DisposeAsync();
         await _host.DisposeAsync();
         Assert.True(
-            _pageErrors.IsEmpty,
+            _failed || _pageErrors.IsEmpty,
             "The page raised an error nothing caught:" + Environment.NewLine + string.Join(Environment.NewLine, _pageErrors));
     }
 }

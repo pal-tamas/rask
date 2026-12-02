@@ -179,16 +179,15 @@ origin and frame limits (`Rask.Server.Tests/Security`), passkey replay and forge
 
 ## Duplicates and tests to retire
 
-Deleted, each behaviour still proven where named:
-
-- `Rask.Server.E2E.Tests/KindChosenAfterRefusedSaveTests` — `Rask.Server.Tests/WebSockets/KindChosenAfterRefusedSaveFramesTests`.
-
 Checked and kept: `AggregateSaveTests`' stale-copy and deleted-meanwhile tests against
 `StaleRefusalTests`' — the first prove the raw `Save()` (versioned and unversioned), the second the
 generated step entry with its rules and its sentence; the same refusal through two doors.
 
 Candidates, to check one by one before deleting:
 
+- `Rask.Server.E2E.Tests/KindChosenAfterRefusedSaveTests` (now a journey): the diffs-not-a-page answer is
+  proven frame by frame in `Rask.Server.Tests/WebSockets/KindChosenAfterRefusedSaveFramesTests`; only the form's
+  own timer, which the frame test asks for by hand, is the browser's alone.
 - The three "cannot move to another tenant" variants in `TenancyTests` and
   `NumberedTenantTests.A_row_cannot_be_moved_to_another_tenant_by_an_update`: one theory.
 - `JobShutdownGraceTests` vs `JobShutdownDrainTests` (in-flight job finishes; nothing claimed after stop).

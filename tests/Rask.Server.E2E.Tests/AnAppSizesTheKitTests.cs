@@ -11,43 +11,54 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     What the TA migration asked of the kit's sizes (#1283): a time picker is as wide as the class an app gives it, and
 ///     a heading said to a screen reader only scrolls nothing — no second scrollbar, sideways or down, under a list that
-///     fits, nor under one a phone scrolls sideways with its actions held at the edge.
+///     fits, nor under one a phone scrolls sideways with its actions held at the edge. Two journeys, one a page, each
+///     over one load resized from a desktop's width to a phone's: the time pickers, and the list.
 /// </summary>
 public sealed class AnAppSizesTheKitTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task A_time_picker_is_as_wide_as_the_class_an_app_gives_it(int width)
+    [Fact]
+    public async Task A_time_picker_is_as_wide_as_the_class_an_app_gives_it()
     {
-        await using var session = await HookSession.OpenAsync<SizedTimePickersPage>(playwright);
+        await using var session = await HookSession.OpenAsync<SizedTimePickersPage>(playwright, journey: nameof(AnAppSizesTheKitTests) + "-pickers");
         var page = session.Page;
-        await page.SetViewportSizeAsync(width, 800);
-        await Expect(page.Locator("[data-ui-time-picker]")).ToHaveCountAsync(2);
 
-        var widths = await page.Locator("[data-ui-time-picker]").EvaluateAllAsync<double[]>("pickers => pickers.map(p => p.getBoundingClientRect().width)");
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"at {width} px both time pickers are as wide as their class", async () =>
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                await Expect(page.Locator("[data-ui-time-picker]")).ToHaveCountAsync(2);
 
-        Assert.Equal([112d, 112d], widths);
-        Assert.Empty(session.PageErrors);
+                var widths = await page.Locator("[data-ui-time-picker]").EvaluateAllAsync<double[]>("pickers => pickers.map(p => p.getBoundingClientRect().width)");
+
+                Assert.Equal([112d, 112d], widths);
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task A_heading_only_a_screen_reader_says_adds_no_scrollbar_to_a_list_its_actions_hold_at_the_edge(int width)
+    [Fact]
+    public async Task A_heading_only_a_screen_reader_says_adds_no_scrollbar_to_a_list_its_actions_hold_at_the_edge()
     {
-        await using var session = await HookSession.OpenAsync<StickyActionsPage>(playwright);
+        await using var session = await HookSession.OpenAsync<StickyActionsPage>(playwright, journey: nameof(AnAppSizesTheKitTests) + "-list");
         var page = session.Page;
-        await page.SetViewportSizeAsync(width, 800);
-        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-        var down = await page.Locator("[data-ui-table]").EvaluateAsync<double>("t => t.parentElement.scrollHeight - t.parentElement.clientHeight");
-        var scrolls = await page.EvaluateAsync<double[]>("() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]");
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"at {width} px neither the list nor the page scrolls for the heading", async () =>
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-        Assert.Equal(0d, down);
-        Assert.True(scrolls[0] <= 0, $"the page scrolls {scrolls[0]}px sideways");
-        Assert.True(scrolls[1] <= 0, $"the page scrolls {scrolls[1]}px down");
-        Assert.Empty(session.PageErrors);
+                var down = await page.Locator("[data-ui-table]").EvaluateAsync<double>("t => t.parentElement.scrollHeight - t.parentElement.clientHeight");
+                var scrolls = await page.EvaluateAsync<double[]>("() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]");
+
+                Assert.Equal(0d, down);
+                Assert.True(scrolls[0] <= 0, $"the page scrolls {scrolls[0]}px sideways");
+                Assert.True(scrolls[1] <= 0, $"the page scrolls {scrolls[1]}px down");
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 }
 

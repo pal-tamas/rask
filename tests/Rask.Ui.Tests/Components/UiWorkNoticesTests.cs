@@ -156,6 +156,18 @@ public sealed partial class UiWorkNoticesTests
         Assert.DoesNotContain("data-ui-work-bell", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_list_says_politely_that_a_job_it_saw_running_is_done()
+    {
+        var list = List(Work(1, "Import of prices.csv", WorkState.Running, done: 2, of: 4));
+        list.ToHtml();
+        list.Showing([Work(1, "Import of prices.csv", WorkState.Done, done: 4, of: 4, at: After)]);
+
+        var ended = list.ToHtml();
+
+        Assert.Matches("role=\"status\" aria-live=\"polite\"[^>]*data-ui-work-said[^>]*>Import of prices.csv is done.</div>", ended);
+    }
+
     private static UiWorkNotices Bell(params WorkReported[] work) => Ui.WorkNotices.Showing(work);
 
     private static UiWorkList List(params WorkReported[] work) => Ui.WorkList.Showing(work);
