@@ -16,8 +16,6 @@ succeeds.
 **The event.** `Features/Orders/OrderEvents.cs` — one record per thing that happened:
 
 ```csharp
-using Shop.Features.Products;
-
 namespace Shop.Features.Orders;
 
 [LocalOnly]

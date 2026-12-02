@@ -111,8 +111,6 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
-using Shop.Features.Shared;
-
 namespace Shop.Features.Orders;
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
@@ -207,8 +205,6 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 Add the event beside `OrderPlaced`, in `Features/Orders/OrderEvents.cs`:
 
 ```csharp
-using Shop.Features.Products;
-
 namespace Shop.Features.Orders;
 
 [LocalOnly]

@@ -92,8 +92,6 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 And its lines, `Features/Orders/OrderLine.cs`:
 
 ```csharp
-using Shop.Features.Products;
-
 namespace Shop.Features.Orders;
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
