@@ -227,7 +227,7 @@ public static class GeneratedOperations
         await RemoveAlone<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Task RemoveAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    private static Task<bool> RemoveAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>
         StaleExplanation.Explained(version, () => Db.Transaction(async () =>
