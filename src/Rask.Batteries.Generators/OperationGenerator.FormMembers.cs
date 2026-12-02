@@ -49,7 +49,9 @@ public sealed partial class OperationGenerator
         }
 
         // A bool is never empty — an unticked box is false — so it is held as it is.
-        var lifted = lift && !optional && type.IsValueType && type.SpecialType != SpecialType.System_Boolean && type.TypeKind != TypeKind.Error;
+        // An implied id is held lifted as a declared one is: it is a struct the error type cannot say it is.
+        var lifted = lift && !optional && type.SpecialType != SpecialType.System_Boolean &&
+                     ((type.IsValueType && type.TypeKind != TypeKind.Error) || TypedIdShape.IsImplied(type));
         var declared = type.ToDisplayString(TypeFormat);
         var fieldType = lifted ? declared + "?" : declared;
         // A plain value is the domain's to refuse (its Refuse, its attributes), told by the dry run: no required rule of
@@ -78,10 +80,11 @@ public sealed partial class OperationGenerator
         }
 
         var path = owner + "." + held.Name;
-        // A BelongsTo is filled as the id it holds: `aggregate.Vehicle.Id`, null for none.
+        // A BelongsTo is filled as the id it holds, null for none: read off its Key, as the generated `Id` does, since that
+        // extension lives in the referenced aggregate's namespace, which this form's file does not import.
         if (BelongsToShape.Is(held))
         {
-            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key) ? path + ".Id" : null;
+            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key) ? KeyOf(held, key, path) : null;
         }
 
         var optional = held.NullableAnnotation == NullableAnnotation.Annotated ||
@@ -102,7 +105,7 @@ public sealed partial class OperationGenerator
         if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || (inner is not null && Same(Bare(held.Type), bare)))
         {
             // A field that may not be empty, read off a member that may be: a text starts empty, anything else unread.
-            if (optional && !nullable && !type.IsValueType)
+            if (optional && !nullable && !TypedIdShape.IsValueType(type))
             {
                 return type.SpecialType == SpecialType.System_String ? path + " ?? \"\"" : null;
             }
@@ -117,6 +120,16 @@ public sealed partial class OperationGenerator
     }
 
     // A nullable value type's underlying type; any other type as it is.
+    // `(global::Fleet.VehicleId?)aggregate.Vehicle?.Key` for an optional reference, `(…)aggregate.Tanker.Key!` for a
+    // required one. An implied id is named bare: it is reachable so from the whole project.
+    private static string KeyOf(IPropertySymbol held, ITypeSymbol key, string path)
+    {
+        var name = TypedIdShape.IsImplied(key) ? key.Name : key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return BelongsToShape.IsOptional(held)
+            ? "(" + name + "?)" + path + "?.Key"
+            : "(" + name + ")" + path + ".Key!";
+    }
+
     private static ITypeSymbol Bare(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
             ? nullable.TypeArguments[0]

@@ -83,8 +83,7 @@ public sealed class BulkInsertProviderSpellingTests : IDisposable
         var plan = BulkInsertPlan.For<Widget>(db);
         var columns = plan.Columns.Count;
 
-        var rows = Enumerable.Range(0, 3).Select(r =>
-            "(" + string.Join(", ", Enumerable.Range(0, columns).Select(c => $"$p{(r * columns) + c}")) + ")");
+        var rows = Enumerable.Range(0, 3).Select(r => PackedRow(r, columns));
         var expected =
             "INSERT INTO [Widgets] (" +
             string.Join(", ", plan.Columns.Select(c => $"[{c.ColumnName}]")) +
@@ -149,6 +148,11 @@ public sealed class BulkInsertProviderSpellingTests : IDisposable
     }
 
     // Brackets for identifiers, $ for parameters: both valid SQLite, neither what the SQLite provider emits.
+    // A method of its own, so no LINQ lambda nests in another (a LINQ lambda nested in another costs the square of the
+    // models in scope: https://github.com/dotnet/roslyn/issues/86684).
+    private static string PackedRow(int row, int columns) =>
+        "(" + string.Join(", ", Enumerable.Range(0, columns).Select(c => $"$p{(row * columns) + c}")) + ")";
+
     private sealed class BracketSqlGenerationHelper(RelationalSqlGenerationHelperDependencies dependencies)
         : SqliteSqlGenerationHelper(dependencies)
     {

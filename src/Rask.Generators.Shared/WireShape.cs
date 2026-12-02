@@ -53,14 +53,26 @@ internal static class WireShape
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
         {
             var underlying = Classify(nullable.TypeArguments[0], false, stack, compilation, unwrapValues);
-            return underlying.Kind == WireKind.Unsupported
-                ? underlying
-                : new WireType
-                {
-                    Kind = WireKind.Nullable,
-                    Fqn = Fqn(type, compilation),
-                    Inner = underlying,
-                };
+            if (underlying.Kind == WireKind.Unsupported)
+            {
+                return underlying;
+            }
+
+            // Nullable<T> of an implied id displays as Nullable`1<…>: it is the id's own `?`.
+            var name = TypedIdShape.IsImplied(nullable.TypeArguments[0]) ? underlying.Fqn + "?" : Fqn(type, compilation);
+            return new WireType
+            {
+                Kind = WireKind.Nullable,
+                Fqn = name,
+                Inner = underlying,
+            };
+        }
+
+        // An id nobody declared is generated as VehicleId(Guid Value), which this generator cannot see: it is the
+        // unresolved name, and travels as the Guid it will hold — a `VehicleId?` as Nullable<VehicleId>, since it is a struct.
+        if (TypedIdShape.IsImplied(type))
+        {
+            return ImpliedId(type, compilation);
         }
 
         if (TryClassifyLeaf(type, allowFile, compilation) is { } leaf)
@@ -136,6 +148,31 @@ internal static class WireShape
         };
         result.Members.Add(new WireMember(held.Name, WireName(held), inner));
         return result;
+    }
+
+    private static WireType ImpliedId(ITypeSymbol type, Compilation? compilation)
+    {
+        var name = (compilation is null ? null : ImpliedTypedId.FqnOf(type, compilation)) ?? type.Name;
+        var (read, write) = WireScalars.Guid;
+        var inner = new WireType
+        {
+            Kind = WireKind.Scalar,
+            Fqn = WireScalars.GuidName,
+            ReadExpression = read,
+            WriteExpression = write,
+        };
+        var id = new WireType
+        {
+            Kind = WireKind.OneValue,
+            Fqn = name,
+            IsReference = false,
+            Inner = inner,
+        };
+        id.Members.Add(new WireMember("Value", "value", inner));
+
+        return type.NullableAnnotation == NullableAnnotation.Annotated
+            ? new WireType { Kind = WireKind.Nullable, Fqn = name + "?", Inner = id }
+            : id;
     }
 
     private static bool IsMoment(INamedTypeSymbol type) =>
@@ -481,14 +518,16 @@ internal static class WireShape
     }
 
     /// <summary>Whether a property of <paramref name="type" /> is declared nullable (<c>?</c>).</summary>
-    public static bool IsNullable(ITypeSymbol type) => type.NullableAnnotation == NullableAnnotation.Annotated;
+    /// <remarks>An implied id is a struct the error type cannot say it is: its `?` is Nullable&lt;T&gt;'s, a shape of its own.</remarks>
+    public static bool IsNullable(ITypeSymbol type) =>
+        type.NullableAnnotation == NullableAnnotation.Annotated && !TypedIdShape.IsImplied(type);
 
     /// <summary>
     ///     Whether a property of <paramref name="type" /> must be given: a reference declared without <c>?</c> in a
     ///     nullable context (<see cref="WireMember.Required" />).
     /// </summary>
     public static bool IsRequired(ITypeSymbol type) =>
-        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated;
+        type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.NotAnnotated && !TypedIdShape.IsImplied(type);
 
     // The file type a MESSAGE declares is Rask.Core's IRaskFile - the same one a file input hands a
     // component, on every host. Matched by name because a generator reads symbols: recognising it here

@@ -25,7 +25,9 @@ for app-authoring conventions, then the docs below (the repo-root AGENTS.md is f
 **Write Rask apps in ONE style** ([domain modelling](docs/domain.md); one aggregate whole, every part in its current form: [an aggregate, all in one](docs/aggregate.md)): every write is an aggregate's own method,
 run through its generated entry (`Supply.Update(id, version, …)`), one aggregate per transaction, and no service
 layer; every property is a one-line value object carrying its rule
-(`public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`) or a typed id
+(`public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`) or a typed id — GENERATED from
+the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared gets `VehicleId(Guid Value)` in
+Vehicle's namespace); declare one only for an `int`/`long`/`string` key or to document it
 (`public readonly partial record struct VehicleId(int Value);`); a refusal is `Refuse.When(…)` under its field; a
 form is `Form.For(Aggregate.Operation, id)`; another aggregate changes from a domain event; no SQL and no
 provider API (a bare `OrderBy` in the app's language, `Db.Lock`, `.Covering(…)` instead, RASK177; raw SQL is RASK209
@@ -281,7 +283,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   LOAD WHEN IN VIEW: `Lazy.Placeholder(Ui.Skeleton)[SalesWidget]` mounts the widget (OnMount, its reads) only once the placeholder is scrolled into view — Livewire's `#[Lazy]`;
   `Lazy[W]` puts an empty div there.
 - [Authentication](docs/authentication.md): **NO ASP.NET CORE IDENTITY — RASK.AUTH HAS ITS OWN ACCOUNTS.** **YOUR APP DECLARES THE USER;
-  RASK SHIPS NONE.** `rask new` writes `Features/Shared/User.cs` — `public readonly partial record struct UserId(Guid Value); public sealed class User : Authenticatable<UserId> { DisplayName… }` (a typed id over a Guid; Rask carries it as the Guid it holds — claims, sessions, passkeys, events — and stores it as that Guid, so Guid → UserId changes no column; `Current.UserId` is a `UserId?`) — and a source generator finds the ONE `Rask.Auth.Authenticatable` subclass and emits a [ModuleInitializer] naming it to `Rask.Auth.AuthUser`, so `AddRaskAuth<AppDbContext>()` and `modelBuilder.AddRaskAuth()` take NO user type argument (TWO = RASK074, auth unwired;
+  RASK SHIPS NONE.** `rask new` writes `Features/Shared/User.cs` — `public sealed class User : Authenticatable<UserId> { DisplayName… }` (UserId generated: a typed id over a Guid; Rask carries it as the Guid it holds — claims, sessions, passkeys, events — and stores it as that Guid, so Guid → UserId changes no column; `Current.UserId` is a `UserId?`) — and a source generator finds the ONE `Rask.Auth.Authenticatable` subclass and emits a [ModuleInitializer] naming it to `Rask.Auth.AuthUser`, so `AddRaskAuth<AppDbContext>()` and `modelBuilder.AddRaskAuth()` take NO user type argument (TWO = RASK074, auth unwired;
   NONE = no accounts).
   `Authenticatable<TKey> : Aggregate<TKey>, IHasTimestamps, IVersioned, IDeletable` carries Email (trimmed+lower-cased, unique), EmailConfirmedAt, PasswordChangedAt, Roles (IReadOnlyList<string>, JSON column;
   GrantRole/RevokeRole/IsInRole) and an INTERNAL PasswordHash that no serializer of public properties can carry — so User IS AN AGGREGATE ROOT: `User.Where(u => u.Id == id)`, `User.Update(id, u => u.GrantRole("editor"))`, no form field ever holding the credentials, Version, timestamps, domain events (UserRegistered, EmailConfirmed, PasswordReset, SignedIn, SignedOut).

@@ -35,6 +35,8 @@
   -->
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Query"/>
+    <!-- A save numbers its change for both ways its session hears of it (SavedChange). -->
+    <InternalsVisibleTo Include="Rask.Data"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Client"/>
     <!-- [OffThread]'s browser half: the page's dispatch and the worker's executor live here, the postMessage there. -->

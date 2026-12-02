@@ -490,7 +490,7 @@ internal sealed class SessionQueryClient : IQueryClient
 
                 foreach (var prefix in prefixes)
                 {
-                    InvalidateUnseen(prefix, changed.At);
+                    InvalidateUnseen(prefix, changed.Change, changed.At);
                 }
             }
         }
@@ -510,6 +510,15 @@ internal sealed class SessionQueryClient : IQueryClient
     public void Invalidate(Type queryType)
     {
         ArgumentNullException.ThrowIfNull(queryType);
+
+        // Told by the session's own save (IDataChanges): the same change its announcement brings the listener above, in
+        // whichever order the two arrive, so each query is refetched for it once.
+        if (SavedChange.Current is { } saving)
+        {
+            InvalidateUnseen(queryType, saving.Id, saving.At);
+            return;
+        }
+
         Invalidate(MessageKey.ForType(queryType));
     }
 
@@ -796,10 +805,10 @@ internal sealed class SessionQueryClient : IQueryClient
 
     // A change announced process-wide reaches the session that made it too, which has already refetched it through
     // IDataChanges: an entry read after the change committed shows it, and reading it again would cost a second request.
-    private void InvalidateUnseen(Type prefix, DateTimeOffset changedAt)
+    private void InvalidateUnseen(Type prefix, long change, DateTimeOffset changedAt)
     {
         QueryMatch match = prefix;
-        InvalidateWhere(match.Reaches, entry => !entry.ShowsChangeAt(changedAt));
+        InvalidateWhere(match.Reaches, entry => entry.OwesRefetchFor(change, changedAt));
     }
 
     private void InvalidateWhere(Func<QueryKey, bool> predicate, Func<QueryEntry, bool>? stillNeeded = null)

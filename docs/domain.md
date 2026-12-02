@@ -36,12 +36,10 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
 ## The whole of it
 
 ```csharp
-public readonly partial record struct ProductId(Guid Value);                              // a typed id: one line
-
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ProductId: generated
 {
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
@@ -687,22 +685,42 @@ var byWeight = Allocation.Split(total, litres, step: 0.01m, remainder: Remainder
 
 ## Strongly-typed ids
 
-A typed id is one line:
+**The id type is generated; declare it only to choose `int` (or `long`, or `string`) or to document it.** Name it as
+the key and Rask writes it:
 
 ```csharp
-public readonly partial record struct VehicleId(int Value);
-public readonly partial record struct DriverId(Guid Value);
-public readonly partial record struct PlateId(string Value);
-public readonly partial record struct ShiftId(Guid Value);
-
-public sealed class Vehicle : Aggregate<VehicleId> { }
-public sealed class Shift : Aggregate<ShiftId>
-{
-    public VehicleId Vehicle { get; private set; }   // cannot be handed a DriverId: a compile error
+public sealed class Shift : Aggregate<ShiftId>     // no ShiftId anywhere: Rask generates
+{                                                  //   public readonly partial record struct ShiftId(Guid Value);
+    public VehicleId Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
 }
 ```
 
-**What counts as one.** A top-level, non-generic `readonly partial record struct` whose name ends in `Id`, with
+An `Aggregate<XId>` or `Entity<XId>` whose `XId` no type of the compilation (or a referenced one) declares gets
+`public readonly partial record struct XId(Guid Value)` — `internal` when the entity is — in the entity's own namespace,
+completed with everything below. The name is written bare (`Aggregate<VehicleId>`, not `Aggregate<Fleet.VehicleId>`), and
+only the class whose base list writes it places it: `Truck : VehicleBase`, where
+`VehicleBase : Aggregate<VehicleId>`, shares `VehicleBase`'s `VehicleId`. A `BelongsTo<Vehicle>` or a `HasMany<Line>` adds
+nothing: `Vehicle` and `Line` name their own keys. Each generated id is also reachable by its bare name from anywhere in
+the project (a `global using VehicleId = Fleet.VehicleId;`), except a name two namespaces both generate or another type of
+the project already has — those are written with their namespace, as any other type.
+
+**Another source generator cannot see it.** .NET's `[LoggerMessage]`, System.Text.Json's `JsonSerializerContext` or any
+generator that is not Rask's runs beside Rask's and sees a generated id as a type that does not exist: hand such a
+method the value it holds (`id.Value`), or declare that id.
+
+Declared, a typed id is one line, and it wins over the generated one:
+
+```csharp
+public readonly partial record struct VehicleId(int Value);       // the store numbers it
+public readonly partial record struct PlateId(string Value);      // the caller names it
+
+/// <summary>The id of a driver, as the payroll system issued it.</summary>
+public readonly partial record struct DriverId(Guid Value);       // a Guid, declared to carry its documentation
+
+public sealed class Vehicle : Aggregate<VehicleId> { }
+```
+
+**What counts as a declared one.** A top-level, non-generic `readonly partial record struct` whose name ends in `Id`, with
 exactly one positional parameter named `Value` of `int`, `long`, `Guid` or `string`. Leave out `partial` or
 `readonly`, name it otherwise, or wrap another type, and it is an ordinary record struct that Rask still converts
 to its value in the database (below) but does not complete.
@@ -740,11 +758,10 @@ kept as itself too, like every value object — only it is no reference, so it g
 
 ### Choosing the key: a typed id over a `Guid`
 
-**The default key is a typed id over a `Guid`, made by the entity itself:**
+**The default key is a typed id over a `Guid`, made by the entity itself** — the one Rask generates when nothing
+declares `OrderId`:
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);
-
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
     public static Order Place(string reference)
@@ -2193,7 +2210,6 @@ operation, each refuses what it does not allow, and nothing else can change the 
 ```csharp
 public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
 
-public readonly partial record struct OrderId(Guid Value);
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 

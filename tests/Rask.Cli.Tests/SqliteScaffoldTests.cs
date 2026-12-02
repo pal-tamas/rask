@@ -64,7 +64,7 @@ public sealed class SqliteScaffoldTests
         var next = ProjectGenerator.GenerateServer(Root, "App", BatterySelection.BatteriesOf(["data"]), Version).Notes;
 
         Assert.NotNull(next);
-        Assert.Contains("public readonly partial record struct ProductId(Guid Value);", next, StringComparison.Ordinal);
+        Assert.DoesNotContain("record struct ProductId", next, StringComparison.Ordinal);
         Assert.Contains("Product : Aggregate<ProductId>, IHasTimestamps", next, StringComparison.Ordinal);
         Assert.Contains("ProductId.Create()", next, StringComparison.Ordinal);
     }

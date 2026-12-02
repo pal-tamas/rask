@@ -9,7 +9,6 @@ that has the rest.
 ## The aggregate
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);                                // a typed id
 public sealed partial record OrderNumber(string Value) : Text(Value, MaxLength: 20, Upper: true);
 public sealed partial record Sku(string Value) : Text(Value, MaxLength: 30, Upper: true);
 public sealed partial record Quantity(int Value) : Integer(Value, Min: 1);

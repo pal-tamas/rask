@@ -3407,9 +3407,7 @@ public sealed class Order : Aggregate<int>
 version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);
-
-public sealed class Order : Aggregate<OrderId>
+public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
 {
     public static Order Place(string reference)
     {
