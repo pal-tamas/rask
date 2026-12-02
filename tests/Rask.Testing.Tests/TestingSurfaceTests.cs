@@ -130,6 +130,16 @@ public class TestingSurfaceTests
     }
 
     [Fact]
+    public void TestRoute_reads_a_bare_key_as_empty_and_drops_a_value_with_no_key()
+    {
+        var state = TestRoute.At("/filter?archived&=orphan&q=a+b");
+
+        Assert.Equal(string.Empty, state.Query["archived"].ToString());
+        Assert.False(state.Query.ContainsKey(string.Empty));
+        Assert.Equal("a b", state.Query["q"].ToString());
+    }
+
+    [Fact]
     public void TestRoute_adds_the_leading_slash_so_both_spellings_work()
     {
         Assert.Equal("/orders", TestRoute.At("orders").Path);
