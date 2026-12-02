@@ -200,6 +200,6 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
         _ => null,
     };
 
-    private static SimpleNameSyntax NewSlotName(SimpleNameSyntax name) =>
+    private static IdentifierNameSyntax NewSlotName(SimpleNameSyntax name) =>
         SyntaxFactory.IdentifierName(NewSlot).WithTriviaFrom(name);
 }
