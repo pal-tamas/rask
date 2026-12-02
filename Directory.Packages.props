@@ -1,4 +1,11 @@
 <Project>
+  <!-- The generators, analyzers and code fixes compile against the oldest Roslyn they support (an IDE may host them);
+       the TEST projects compile markup in memory, so they take the compiler the SDK ships: Rask.Core's children are
+       C# 15 extension indexers, which an older Roslyn cannot bind. One pin per package (RepoPins reads them by id). -->
+  <PropertyGroup>
+    <RaskRoslynVersion>5.3.0</RaskRoslynVersion>
+    <RaskRoslynVersion Condition="$(MSBuildProjectName.EndsWith('.Tests'))">5.12.0</RaskRoslynVersion>
+  </PropertyGroup>
 
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -20,13 +27,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
-    <!-- The generators, analyzers and code fixes compile against the oldest Roslyn they support (an IDE may host
-         them); the TEST projects compile markup in memory, so they take the compiler the SDK ships: Rask.Core's
-         children are C# 15 extension indexers, which an older Roslyn cannot bind. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" Condition="!$(MSBuildProjectName.EndsWith('.Tests'))" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" Condition="!$(MSBuildProjectName.EndsWith('.Tests'))" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" Condition="$(MSBuildProjectName.EndsWith('.Tests'))" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" Condition="$(MSBuildProjectName.EndsWith('.Tests'))" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RaskRoslynVersion)" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RaskRoslynVersion)" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
