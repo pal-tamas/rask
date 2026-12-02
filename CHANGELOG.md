@@ -1336,6 +1336,21 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`UpdateWhere` can no longer point a reference at another tenant's row** (Rask.Data, security). A save refused a
+  reference of a tenant's row that named another tenant's row (or none), but `X.UpdateWhere(…, s => s.SetProperty(t =>
+  t.CompanyId, otherTenantsCompany))` passed no save and linked across tenants. When its setters write a reference's
+  column, the rows it changed are now read back inside its transaction and asked the same question: another tenant's
+  row is a `RaskValidationException` under the reference's field, in the same words a save uses, and the statement
+  rolls back. A shared (`ISharedBy<Tenant>`) row stays any tenant's to name; a setter that leaves the references alone
+  asks nothing ([a reference names a row of the same tenant](docs/multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
+- **`rask db restore --remote` keeps the database it replaces** (Rask.Cli). The live database was deleted with its WAL
+  when the upload moved in, so restoring the wrong file lost production. It is now moved aside on the data volume as
+  `/data/app-before-restore-<yyyyMMdd-HHmmss>.db`, its `-wal` beside it, and the restore says where
+  ([restore](docs/cli.md)).
+- **A redeploy after a version that rewrote the rows and failed to start keeps the rollback refused** (Rask.Cli). Its
+  exclusive migration had committed, so the next deploy found nothing pending and its container carried no
+  `rask.rewrote` label — and `rask deploy rollback` went back past the rewritten rows. While nothing of the app has
+  served since, the deploy takes the label over from the version it parked (`<app>-failed`) and says so.
 - **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
   storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
   clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the

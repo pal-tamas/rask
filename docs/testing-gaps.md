@@ -102,15 +102,23 @@ that closed it.
 2. **The remote restore moved the upload over `/data/app.db` with no integrity check**, deleting the
    live WAL first. `BuildRemoteReplaceArguments`. **Done**: the host's script runs `PRAGMA quick_check`
    on the upload before it touches anything (`StoredFilesBackupTests.An_upload_that_is_no_database_restores_nothing_on_the_host_and_keeps_its_wal`,
-   the host's script run on this machine). Still open: no previous copy of the database is kept.
+   the host's script run on this machine). And the database it replaces is kept beside it, with its WAL
+   (`StoredFilesBackupTests.A_remote_restore_keeps_the_database_it_replaces_beside_it_with_its_wal`,
+   `DbRestoreDrainTests.A_restore_says_where_it_kept_the_database_it_replaced`).
 3. **`UpdateWhere` could move rows to another tenant.** `src/Rask.Data/BulkSetWrite.cs`. Integration.
-   **Done** (`TenancyTests.A_set_write_cannot_move_rows_to_another_tenant`). Still open: a set write
-   that points a foreign key at another tenant's row (`ReferencedTenantCheck` is not asked), and a test
-   that the tenant filter scopes `ExecuteUpdate`/`ExecuteDelete` at all.
+   **Done** (`TenancyTests.A_set_write_cannot_move_rows_to_another_tenant`), and a set write that points a
+   foreign key at another tenant's row is refused under its field and rolled back
+   (`ReferencedTenantTests.A_set_write_that_points_a_reference_at_another_tenants_row_is_refused_and_writes_nothing`;
+   the same for `UpdateEach`, a `BelongsTo<T>` step and an entry's id in `ReferencedTenantTests` and
+   `MissingReferenceTests`; a shared row in `TenantSharingTests.A_set_write_may_point_a_reference_at_a_shared_row_the_tenant_uses`).
+   Still open: a test that the tenant filter scopes `ExecuteUpdate`/`ExecuteDelete` at all, and `BulkInsert` with
+   `SkipChangeTracking`, which asks no reference.
 4. **`rask deploy rollback` after an exclusive (data-rewriting) migration** started the old image on rewritten
    rows. **Done**: the deploy labels its container `rask.rewrote`, and a rollback refuses past it unless
    `--accept-rewritten-data` (`DeployCommandTests.A_rollback_past_a_deploy_that_rewrote_the_rows_is_refused_before_anything_moves`).
-   Still open: a redeploy of the same image after a failed start finds nothing pending and carries no label.
+   And a redeploy after a failed start, which finds nothing pending, takes the label over from the parked
+   `<app>-failed` while nothing of the app has served since
+   (`DeployCommandTests.A_redeploy_after_a_failed_start_that_rewrote_the_rows_carries_what_it_rewrote`).
 5. **Data steps ran outside a transaction and outside the migration lock.** **Done**: each migration's steps run
    in one `Db.Transaction` with their record, under EF Core's migration lock
    (`DataStepTests.A_step_that_fails_half_way_writes_nothing_and_is_not_recorded`,

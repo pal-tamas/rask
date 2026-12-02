@@ -58,9 +58,12 @@ public static class BulkWrites
         /// <remarks>
         ///     No row is loaded, so no <c>Rules()</c> could be asked: an aggregate that overrides them is refused, and
         ///     changes through <c>UpdateEach</c>, which loads each one. Its locks are asked — of the parent a row has, and the
-        ///     one it is moved to.
+        ///     one it is moved to — and a reference it sets is asked, as a save asks it, to name a row of the tenant in flight.
         /// </remarks>
-        /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
+        /// <exception cref="RaskValidationException">
+        ///     A row's parent is locked (<c>LockedBy</c>), a reference it sets names another tenant's row (or none), or a
+        ///     unique index refuses the change.
+        /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     The aggregate overrides <c>Rules()</c> (change it through <c>UpdateEach</c>), or the setters set a tenant-scoped
         ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.

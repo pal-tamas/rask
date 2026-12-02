@@ -82,16 +82,21 @@ internal static class BulkSetWrite
             RefuseRuledUpdate(type);
             var touched = BulkSetters.Touched(set);
             RefuseTenantMove(type, touched);
+            var references = ReferencedTenantCheck.SetByStatement(type, touched);
             var rows = context.Set<T>().Where(where);
+            var locked = !ParentLocks.Of(typeof(T)).IsEmpty;
 
-            // A row locked where it is now is refused before the statement; one the statement moved into a locked parent
-            // after it, by the keys read first — still inside the transaction, so the refusal rolls the statement back.
-            List<object>? keys = null;
-            if (!ParentLocks.Of(typeof(T)).IsEmpty)
+            // A row locked where it is now is refused before the statement; one the statement moved into a locked parent, or
+            // pointed at another tenant's row, after it — by the keys read first, still inside the transaction, so the
+            // refusal rolls the statement back.
+            if (locked)
             {
                 await RefuseLocked(context, type, rows, LockedWriteKind.Change, touched, cancellationToken).ConfigureAwait(false);
-                keys = await BulkKeys.Read(rows, BulkKeys.Of<T>(context, "UpdateWhere")).ToListAsync(cancellationToken).ConfigureAwait(false);
             }
+
+            var keys = locked || references.Length > 0
+                ? await BulkKeys.Read(rows, BulkKeys.Of<T>(context, "UpdateWhere")).ToListAsync(cancellationToken).ConfigureAwait(false)
+                : null;
 
             var now = Now(context);
             var written = await rows.ExecuteUpdateAsync(s =>
@@ -105,8 +110,16 @@ internal static class BulkSetWrite
                 var key = type.FindPrimaryKey()!.Properties[0];
                 foreach (var chunk in keys.Chunk(500))
                 {
-                    await RefuseLocked(context, type, ParentRead<T>.Touched(context, key, chunk), LockedWriteKind.Move, touched, cancellationToken)
-                        .ConfigureAwait(false);
+                    var changed = ParentRead<T>.Touched(context, key, chunk);
+                    if (locked)
+                    {
+                        await RefuseLocked(context, type, changed, LockedWriteKind.Move, touched, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    if (references.Length > 0)
+                    {
+                        await ReferencedTenantCheck.RefuseWrittenAsync(context, references, changed, cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
 

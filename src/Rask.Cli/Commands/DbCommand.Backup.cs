@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Rask.Cli.Scaffolding;
 
@@ -127,13 +128,22 @@ internal sealed partial class DbCommand
     ];
 
     /// <summary>
-    /// Move the uploaded copy over the live database, inside the volume.
+    /// Where a remote restore keeps the database it replaces: beside it on the volume, named for the moment of the
+    /// restore, so a restore of the wrong file is undone by moving it back.
+    /// </summary>
+    internal static string PreviousDatabasePath(DateTimeOffset now) =>
+        $"/data/app-before-restore-{now.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.db";
+
+    /// <summary>
+    /// Move the uploaded copy over the live database, inside the volume, keeping the live one as
+    /// <see cref="PreviousDatabasePath"/> of <paramref name="at"/> (now, unset).
     /// </summary>
     /// <remarks>
-    /// The <c>-wal</c> and <c>-shm</c> sidecars are deleted in the same breath, and that is not tidiness:
-    /// leaving a stale WAL beside a replaced database is how a restore silently produces a hybrid of the
-    /// two, because SQLite will replay it over the file it now finds. The app must be stopped before this
-    /// runs — <see cref="RestoreRemoteAsync" /> refuses otherwise.
+    /// The live database is moved aside, never deleted, and its <c>-wal</c> goes with it — under the kept copy's name, so
+    /// the copy opens with every write that was not yet checkpointed. That is not tidiness either: leaving a stale WAL
+    /// beside a replaced database is how a restore silently produces a hybrid of the two, because SQLite will replay it
+    /// over the file it now finds. The <c>-shm</c> is only an index of the WAL, rebuilt on open, and is deleted. The app
+    /// must be stopped before this runs — <see cref="RestoreRemoteAsync" /> refuses otherwise.
     /// <para>
     /// With <paramref name="withFiles"/>, the uploaded archive is unpacked into a staging directory FIRST, and the
     /// restore stops — database untouched — unless a whole <c>files/</c> directory came out of it. The current files
@@ -142,7 +152,10 @@ internal sealed partial class DbCommand
     /// the app.
     /// </para>
     /// </remarks>
-    internal static IReadOnlyList<string> BuildRemoteReplaceArguments(string host, string slug, bool withFiles = false) =>
+    internal static IReadOnlyList<string> BuildRemoteReplaceArguments(string host, string slug, bool withFiles = false, DateTimeOffset? at = null) =>
+        ReplaceArguments(host, slug, withFiles, PreviousDatabasePath(at ?? TimeProvider.System.GetUtcNow()));
+
+    private static IReadOnlyList<string> ReplaceArguments(string host, string slug, bool withFiles, string previous) =>
     [
         "-H", $"ssh://{host}", "run", "--rm", "-v", $"{slug}-data:/data", SqliteImage,
         "sh", "-c",
@@ -158,7 +171,9 @@ internal sealed partial class DbCommand
               $"{{ [ -d {RemoteFilesStagingPath}/{StoredFilesArchive.Folder} ] || " +
               $"{{ echo 'The stored files archive holds no {StoredFilesArchive.Folder}/ directory; nothing was restored.' >&2; exit 1; }}; }} && "
             : "") +
-        $"rm -f {RemoteDatabasePath}-wal {RemoteDatabasePath}-shm && " +
+        $"{{ [ ! -e {RemoteDatabasePath} ] || mv {RemoteDatabasePath} {previous}; }} && " +
+        $"{{ [ ! -e {RemoteDatabasePath}-wal ] || mv {RemoteDatabasePath}-wal {previous}-wal; }} && " +
+        $"rm -f {RemoteDatabasePath}-shm && " +
         $"mv {RemoteBackupPath} {RemoteDatabasePath} && chown \"$owner\" {RemoteDatabasePath}" +
         (withFiles
             ? $" && rm -rf {RemoteFilesPreviousPath} && {{ [ ! -e {RemoteFilesPath} ] || mv {RemoteFilesPath} {RemoteFilesPreviousPath}; }} && " +
@@ -630,10 +645,11 @@ internal sealed partial class DbCommand
         }
 
         var helper = $"rask-restore-{Guid.NewGuid():N}"[..24];
+        var at = TimeProvider.System.GetUtcNow();
         var restored = false;
         try
         {
-            restored = await PutBackupInPlaceAsync(host, slug, helper, input, archive, cancellationToken)
+            restored = await PutBackupInPlaceAsync(host, slug, helper, input, archive, at, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -658,12 +674,19 @@ internal sealed partial class DbCommand
         Console.WriteLine(
             withFiles ? $"Restored {input} and {StoredFilesArchive.PathFor(input)} to {slug} on {host}." : $"Restored {input} to {slug} on {host}.",
             ConsoleStyle.Success);
+        Console.WriteLine(
+            $"  The database it replaced is kept, with its WAL, in the {slug}-data volume as {PreviousDatabasePath(at)} — "
+            + "move it back over /data/app.db (the app stopped) to undo the restore, or delete it once you are sure.",
+            ConsoleStyle.Dim);
         return 0;
     }
 
-    /// <summary>Carries the backup (and <paramref name="archive" />, when there is one) into the stopped app's volume.</summary>
+    /// <summary>
+    /// Carries the backup (and <paramref name="archive" />, when there is one) into the stopped app's volume, the database
+    /// it replaces kept as <see cref="PreviousDatabasePath"/> of <paramref name="at" />.
+    /// </summary>
     private async Task<bool> PutBackupInPlaceAsync(
-        string host, string slug, string helper, string input, string? archive, CancellationToken cancellationToken)
+        string host, string slug, string helper, string input, string? archive, DateTimeOffset at, CancellationToken cancellationToken)
     {
         if (await DockerAsync(BuildHelperCreateArguments(host, slug, helper), cancellationToken).ConfigureAwait(false) != 0)
         {
@@ -684,7 +707,7 @@ internal sealed partial class DbCommand
             return false;
         }
 
-        if (await DockerAsync(BuildRemoteReplaceArguments(host, slug, archive is not null), cancellationToken).ConfigureAwait(false) != 0)
+        if (await DockerAsync(BuildRemoteReplaceArguments(host, slug, archive is not null, at), cancellationToken).ConfigureAwait(false) != 0)
         {
             Console.WriteErrorLine("Couldn't put the database in place inside the volume.", ConsoleStyle.Error);
             return false;

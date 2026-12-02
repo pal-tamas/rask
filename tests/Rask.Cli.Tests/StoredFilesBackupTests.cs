@@ -12,6 +12,9 @@ namespace Rask.Cli.Tests;
 /// </summary>
 public sealed class StoredFilesBackupTests : IDisposable
 {
+    // The moment a restore on the host is pinned to: what it names the database it keeps after.
+    private static readonly DateTimeOffset At = new(2026, 12, 2, 10, 15, 0, TimeSpan.Zero);
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"rask-files-backup-{Guid.NewGuid():N}");
 
     public StoredFilesBackupTests() => Directory.CreateDirectory(_directory);
@@ -83,11 +86,13 @@ public sealed class StoredFilesBackupTests : IDisposable
         File.Copy(backup, Path.Combine(data, ".rask-backup.db"));
         File.Copy(archive, Path.Combine(data, ".rask-backup-files.tgz"));
 
-        RunOnHost(DbCommand.BuildRemoteReplaceArguments("h", "shop", withFiles: true).Last(), data);
+        RunOnHost(DbCommand.BuildRemoteReplaceArguments("h", "shop", withFiles: true, At).Last(), data);
 
         Assert.Equal("original bytes", File.ReadAllText(Path.Combine(data, "files/private/ab/avatar")));
         Assert.False(File.Exists(Path.Combine(data, "files/private/zz/old")));
-        Assert.Equal(["app.db", "files"], Directory.EnumerateFileSystemEntries(data).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["app-before-restore-20261202-101500.db", "app.db", "files"],
+            Directory.EnumerateFileSystemEntries(data).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         WriteARow(Path.Combine(data, "app.db"));
         File.WriteAllText(Path.Combine(data, "files/private/ab/new"), "saved after the restore");
     }
@@ -107,6 +112,23 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.Contains("not a readable SQLite database; nothing was restored", error, StringComparison.Ordinal);
         Assert.Equal("the writes not yet checkpointed", File.ReadAllText(Path.Combine(data, "app.db-wal")));
         Assert.Equal("live bytes", File.ReadAllText(Path.Combine(data, "files/private/ab/avatar")));
+    }
+
+    [Fact]
+    public void A_remote_restore_keeps_the_database_it_replaces_beside_it_with_its_wal()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the host's script is a POSIX shell");
+        var data = HostVolume();
+        var live = File.ReadAllBytes(Path.Combine(data, "app.db"));
+        File.WriteAllText(Path.Combine(data, "app.db-wal"), "the writes not yet checkpointed");
+        File.Copy(CreateDatabase("stored_files", Path.Combine(_directory, "kept.db")), Path.Combine(data, ".rask-backup.db"));
+
+        RunOnHost(DbCommand.BuildRemoteReplaceArguments("h", "shop", at: At).Last(), data);
+
+        Assert.Equal(live, File.ReadAllBytes(Path.Combine(data, "app-before-restore-20261202-101500.db")));
+        Assert.Equal("the writes not yet checkpointed", File.ReadAllText(Path.Combine(data, "app-before-restore-20261202-101500.db-wal")));
+        Assert.False(File.Exists(Path.Combine(data, "app.db-wal")));
+        WriteARow(Path.Combine(data, "app.db"));
     }
 
     [Fact]

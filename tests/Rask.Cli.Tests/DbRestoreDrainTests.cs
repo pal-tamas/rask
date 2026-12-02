@@ -38,6 +38,22 @@ public sealed class DbRestoreDrainTests
     }
 
     [Fact]
+    public async Task A_restore_says_where_it_kept_the_database_it_replaced()
+    {
+        var inner = new FakeProcessRunner { CaptureResult = new ProcessResult(0, "true\n", string.Empty) };
+        var runner = new SlowStopRunner(inner, "shop", reportsBeforeExit: 2, logs: SlowStopRunner.DrainLine);
+        var console = new StringConsole();
+        var (command, _) = Create(runner, console, """{"host":"deploy@box","name":"shop"}""");
+
+        var exit = await command.ExecuteAsync(["restore", Backup, "--remote", "--yes"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        var kept = console.OutText[console.OutText.IndexOf("/data/app-before-restore-", StringComparison.Ordinal)..].Split(' ')[0];
+        Assert.Contains("kept, with its WAL, in the shop-data volume as /data/app-before-restore-", console.OutText, StringComparison.Ordinal);
+        Assert.Contains(inner.Invocations, i => i.Arguments[^1].Contains($"mv /data/app.db {kept};", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_restore_that_had_to_kill_the_app_says_so_loudly()
     {
         var inner = new FakeProcessRunner

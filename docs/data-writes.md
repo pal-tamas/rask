@@ -372,8 +372,10 @@ await Draft.DeleteWhere(d => d.SavedAt < cutoff);            // an ISoftDeletes 
 
 Unlike EF Core's `ExecuteUpdateAsync` and `ExecuteDeleteAsync` underneath, they keep the conventions: `UpdatedAt` is
 stamped and `Version` bumped, an `ISoftDeletes` aggregate's delete stamps `DeletedAt` rather than removing the row, the
-tenant and soft-delete filters apply, the declared locks and the unique and referenced-row messages are asked, and the
-pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
+tenant and soft-delete filters apply, the declared locks and the unique and referenced-row messages are asked, a
+reference the setters write must name a row of the tenant in flight
+([as a save's must](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant) — another tenant's is refused under
+its field and the statement rolled back), and the pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
 operation, row by row, with [`UpdateEach`](#writes-over-many-rows).
 
 A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events, no audit,

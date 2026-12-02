@@ -36,21 +36,22 @@ public sealed class DbBackupTests
     }
 
     [Fact]
-    public void The_replace_removes_the_wal_sidecars_before_moving_the_file_in()
+    public void The_replace_moves_the_live_database_and_its_wal_aside_before_moving_the_file_in()
     {
         // Leaving a stale -wal beside a replaced database is how a restore silently yields a hybrid of the
-        // two: SQLite replays the old log over the new file.
-        var script = DbCommand.BuildRemoteReplaceArguments("h", "shop").Last();
+        // two: SQLite replays the old log over the new file. It goes with the database it belongs to.
+        var script = DbCommand.BuildRemoteReplaceArguments("h", "shop", at: new DateTimeOffset(2026, 12, 2, 10, 15, 0, TimeSpan.Zero)).Last();
 
-        Assert.Contains("rm -f /data/app.db-wal /data/app.db-shm", script, StringComparison.Ordinal);
-        Assert.Contains("mv /data/.rask-backup.db /data/app.db", script, StringComparison.Ordinal);
+        Assert.Contains("mv /data/app.db /data/app-before-restore-20261202-101500.db;", script, StringComparison.Ordinal);
+        Assert.Contains("mv /data/app.db-wal /data/app-before-restore-20261202-101500.db-wal;", script, StringComparison.Ordinal);
+        Assert.Contains("rm -f /data/app.db-shm", script, StringComparison.Ordinal);
         Assert.True(
-            script.IndexOf("rm -f", StringComparison.Ordinal) < script.IndexOf("mv ", StringComparison.Ordinal),
-            "the sidecars must go before the file is moved in");
+            script.IndexOf("mv /data/app.db-wal", StringComparison.Ordinal) < script.IndexOf("mv /data/.rask-backup.db /data/app.db", StringComparison.Ordinal),
+            "the live database and its WAL must be moved aside before the upload is moved in");
     }
 
     [Fact]
-    public void The_replace_proves_the_upload_a_whole_database_before_it_removes_the_live_wal()
+    public void The_replace_proves_the_upload_a_whole_database_before_it_moves_the_live_one_aside()
     {
         var script = DbCommand.BuildRemoteReplaceArguments("h", "shop", withFiles: true).Last();
 
@@ -58,7 +59,7 @@ public sealed class DbBackupTests
 
         Assert.True(check >= 0, script);
         Assert.True(check < script.IndexOf("tar -C", StringComparison.Ordinal), "the database is checked before the files are unpacked");
-        Assert.True(check < script.IndexOf("rm -f /data/app.db-wal", StringComparison.Ordinal), "the database is checked before the live WAL goes");
+        Assert.True(check < script.IndexOf("mv /data/app.db-wal", StringComparison.Ordinal), "the database is checked before the live WAL moves");
     }
 
     [Fact]

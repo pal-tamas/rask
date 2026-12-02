@@ -84,8 +84,9 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   keeps serving. An image whose Rask predates the question (it answers `Unknown command 'rask db pending'`, or starts
   its server instead) has no exclusive migration to run, and deploys as it did before; `rask deploy rollback` never
   asks the image it goes back to — and refuses to go back past a deploy that ran an exclusive migration (its container
-  carries the migration as `rask.rewrote`) unless the database was restored from before it and you say so with
-  `--accept-rewritten-data`. Do not run any other instance of the old version against the database while an
+  carries the migration as `rask.rewrote` — and so does the next deploy after one that rewrote the rows and then
+  failed to start, which finds nothing left to migrate) unless the database was restored from before it and you say
+  so with `--accept-rewritten-data`. Do not run any other instance of the old version against the database while an
   exclusive migration applies.
 - **Nothing is removed before what replaces it is healthy, and nothing that failed without its log.** A new version
   that does not come up has its whole log — both streams, in order, every value the deploy passed masked — saved on
@@ -732,7 +733,9 @@ says (the app is handed 15s of it), and the deploy warns that a job it is still 
 on the new container. Use `--domain` for an app whose jobs must be waited for.
 
 **`rask db restore --remote` stops the app the same way** — within `"stopTimeout"`, saying what it waits for, and
-saying loudly if it had to kill it — before it replaces the database, and starts it again after.
+saying loudly if it had to kill it — before it replaces the database, and starts it again after. The database it
+replaces is kept beside it on the volume (`/data/app-before-restore-<time>.db`, with its `-wal`), and the restore
+says where.
 
 > **An app with no long jobs pays nothing** — its old container exits in seconds. An app whose job can run
 > longer than 30 minutes raises `"stopTimeout"`; one that would rather cut its jobs short sets

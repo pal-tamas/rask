@@ -787,8 +787,14 @@ public void Change(int? companyId, …) => CompanyId = companyId;
   a note an administrator writes in a partner's tenant names its author and saves
   ([Writing in a partner's tenant](#writing-in-a-partners-tenant)). It is asked only for a key the tenant's own read
   missed, with the soft delete still standing.
-- `Tenant.Across()` is the deliberate way round. `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do not
-  pass through the save, so they are not checked.
+- **Every write asks it, not only `Save()`**: a step, the generated `Create`/`Update`, a form's write, a
+  `BelongsTo<T>` or typed-id column set by a method, `UpdateEach` — each is a save. `X.UpdateWhere` passes no save,
+  so it asks the same of what it wrote: when its setters write a reference's column, the rows it changed are read
+  back inside its transaction and refused under the same field with the same sentence, the statement rolled back with
+  them (`s.SetProperty(t => t.CompanyId, otherTenantsCompany)` writes nothing). A setter that leaves the references
+  alone asks nothing. A [shared](#rows-every-tenant-shares-isharedbytenant) row is any tenant's to name.
+- `Tenant.Across()` is the deliberate way round. A raw `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do
+  not pass through the save, so they are not checked.
 
 ## Rows every tenant shares: `ISharedBy<Tenant>`
 

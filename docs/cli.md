@@ -841,6 +841,11 @@ leaves the running process holding the database it thinks it has, and its next c
 belief back over the restored one. If it can't stop the app, it refuses. The stale `-wal`/`-shm` sidecars
 go with the old file for the same reason: left behind, SQLite replays them over the restored database.
 
+**A remote restore keeps the database it replaces.** It is moved aside, never deleted, on the app's data volume as
+`/data/app-before-restore-<yyyyMMdd-HHmmss>.db` — its `-wal` beside it under the same name, so the copy opens with
+every write that was not yet checkpointed — and the restore says where. Restored the wrong file? Stop the app, move
+it back over `/data/app.db`, start it. Delete it once you are sure.
+
 > Backups are a copy at a moment; [Litestream](sqlite.md#continuous-backup-with-litestream) is continuous
 > replication for when the box dies. They answer different questions — "let me look at what production
 > has" and "the server is gone" — and an app that matters wants both.
@@ -972,7 +977,10 @@ rewrites what the rows hold, such as `RaskMomentsInUtc`) labels its container wi
 `rask deploy rollback` reads that label first: `<app>:previous` predates the rewrite and would misread the rows, so it
 stops before anything moves, names the migration, and points at the way back that keeps the data whole — restore the
 backup taken before that deploy (`rask db restore <file> --remote`), then `rask deploy rollback --accept-rewritten-data`.
-The flag alone rolls back over the rewritten rows.
+The flag alone rolls back over the rewritten rows. A version that ran such a migration and then failed to start
+leaves it applied: the next deploy finds nothing pending, so it takes the label over from the version it parked
+(`<app>-failed`) while nothing of the app has served since — the first version to serve the rewritten rows carries
+it, and the rollback past it is still refused.
 
 | Option | Applies to | Purpose |
 | --- | --- | --- |

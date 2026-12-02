@@ -336,6 +336,20 @@ internal static class DockerCommands
     /// <summary>The label on an app container naming the migrations its deploy ran that rewrote what the rows hold.</summary>
     internal const string RewroteLabel = "rask.rewrote";
 
+    // What BuildContainerLabelArguments prints before the label's value, so an answer that is not one reads as none.
+    private const string LabelPrefix = "label=";
+
+    /// <summary>
+    /// <paramref name="label"/> of <paramref name="container"/>, running or stopped, printed as <c>label=value</c> — read back
+    /// by <see cref="ContainerLabel"/>; a container that is not there exits non-zero.
+    /// </summary>
+    internal static IReadOnlyList<string> BuildContainerLabelArguments(string host, string container, string label) =>
+        [.. Prefix(host), "inspect", "--format", $"{LabelPrefix}{{{{index .Config.Labels \"{label}\"}}}}", container];
+
+    /// <summary>The value <see cref="BuildContainerLabelArguments"/> printed; null for an answer that is not one.</summary>
+    internal static string? ContainerLabel(string output) =>
+        output.Trim() is var line && line.StartsWith(LabelPrefix, StringComparison.Ordinal) ? line[LabelPrefix.Length..] : null;
+
     /// <summary>The label on an app container naming the hosts the proxy redirects to it (<c>--redirect</c>).</summary>
     internal const string RedirectLabel = "rask.redirect";
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using static Rask.Cli.Commands.CaddyRouting;
 using static Rask.Cli.Commands.DockerCommands;
 
 namespace Rask.Cli.Commands;
@@ -26,8 +27,46 @@ internal sealed partial class DeployCommand
         string host, string slug, string? domain, IReadOnlyList<string> env, string tag, bool asks, CancellationToken cancellationToken)
     {
         var pending = asks ? await PendingMigrationsAsync(host, slug, domain, env, tag, cancellationToken).ConfigureAwait(false) : PendingMigrations.None;
-        _rewrites = pending?.Exclusive ?? [];
+        if (pending is null)
+        {
+            _rewrites = [];
+            return null;
+        }
+
+        var unserved = string.Equals(tag, CurrentTag, StringComparison.Ordinal)
+            ? await RewroteUnservedAsync(host, slug, cancellationToken).ConfigureAwait(false)
+            : [];
+        _rewrites = [.. unserved.Union(pending.Exclusive, StringComparer.Ordinal)];
         return pending;
+    }
+
+    /// <summary>
+    /// What a version that never came up rewrote the rows with: the <c>rask.rewrote</c> of the one a failed start parked
+    /// (<see cref="DockerCommands.FailedContainer"/>), while nothing of the app has served since. Its migrations committed,
+    /// so the image deployed now finds them applied and nothing pending — yet it is the first version to serve the rewritten
+    /// rows, and <c>rask deploy rollback</c> must still refuse past it. Empty otherwise.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> RewroteUnservedAsync(string host, string slug, CancellationToken cancellationToken)
+    {
+        var failed = FailedContainer(slug);
+        var parked = await Capture(BuildContainerLabelArguments(host, failed, RewroteLabel), cancellationToken).ConfigureAwait(false);
+        if (parked.ExitCode != 0 || ContainerLabel(parked.StandardOutput) is not { Length: > 0 } rewrote)
+        {
+            return [];
+        }
+
+        // One that serves came after it — a deploy since, or the held version started by hand — and carries its own story.
+        var listing = await Capture(BuildListArguments(host), cancellationToken).ConfigureAwait(false);
+        if (listing.ExitCode == 0 && ParseDeployedApps(listing.StandardOutput).Any(a => string.Equals(a.App, slug, StringComparison.Ordinal)))
+        {
+            return [];
+        }
+
+        Console.WriteLine(
+            $"  {failed} ran {rewrote.Replace(",", ", ", StringComparison.Ordinal)} before it failed, and nothing of {slug} has served since: "
+            + "this version carries it, so `rask deploy rollback` still refuses to go back past the rewritten rows.",
+            ConsoleStyle.Dim);
+        return rewrote.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     /// <summary>The new container's <c>rask.rewrote</c> label: null when this deploy rewrites nothing (a rollback never does).</summary>
