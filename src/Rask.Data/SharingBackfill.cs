@@ -75,7 +75,7 @@ internal static class SharingBackfill
         // A child keeps no tenant: its parent's, through the key of the collection that holds it.
         if (dependent.GetForeignKeys().FirstOrDefault(static k =>
                 k.PrincipalToDependent is { IsCollection: true } && k.PrincipalEntityType.FindProperty(TenantId) is not null) is not
-            { Properties: [var up], PrincipalKey.Properties: [var parentKey] } held ||
+                { Properties: [var up], PrincipalKey.Properties: [var parentKey] } held ||
             KeptAsText(held.PrincipalEntityType.FindProperty(TenantId)!))
         {
             return null;
