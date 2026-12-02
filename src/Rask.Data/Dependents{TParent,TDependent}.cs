@@ -144,12 +144,14 @@ internal sealed class Dependents<
             back.AddRange(BelongsToKeys.DeclaredBy(type).Where(static d => d.Aggregate.IsAssignableFrom(typeof(TParent))));
         }
 
-        return back is [var one]
-            ? one
-            : throw new InvalidOperationException(
-                $"{typeof(TParent).Name}.{property} holds the {typeof(TDependent).Name}s that name it, and " +
-                (back.Count == 0
-                    ? $"{typeof(TDependent).Name} names no {typeof(TParent).Name}: declare 'public BelongsTo<{typeof(TParent).Name}>? {typeof(TParent).Name} {{ get; private set; }}' on it."
-                    : $"{typeof(TDependent).Name} names it {back.Count} times ({string.Join(", ", back.Select(static d => d.Property))}): keep one."));
+        if (back is [var one])
+        {
+            return one;
+        }
+
+        var why = back.Count == 0
+            ? $"{typeof(TDependent).Name} names no {typeof(TParent).Name}: declare 'public BelongsTo<{typeof(TParent).Name}>? {typeof(TParent).Name} {{ get; private set; }}' on it."
+            : $"{typeof(TDependent).Name} names it {back.Count} times ({string.Join(", ", back.Select(static d => d.Property))}): keep one.";
+        throw new InvalidOperationException($"{typeof(TParent).Name}.{property} holds the {typeof(TDependent).Name}s that name it, and {why}");
     }
 }
