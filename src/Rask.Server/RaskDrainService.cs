@@ -1,7 +1,9 @@
 using System.Globalization;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Rask.Core.Diagnostics;
 using Rask.Core.Live;
+using Rask.Core.Shutdown;
 using Rask.Server.Diagnostics;
 
 namespace Rask.Server;
@@ -20,6 +22,13 @@ namespace Rask.Server;
 ///         flipping readiness, arming the backstop, and starting the announcement. Only the parts that
 ///         must be <em>awaited</em> wait for <see cref="StopAsync" />, which the host does block on.
 ///     </para>
+///     <para>
+///         <b>An <c>[Uninterruptible]</c> call holds it all.</b> While one runs, nothing is let go: the drain's deadline is
+///         armed only once the calls have ended, so the session running one keeps its socket token, its scope and its
+///         services; and <see cref="StopAsync" /> waits for them first — and again, for a call begun while the drain
+///         ran — within the host's own budget (<c>HostOptions.ShutdownTimeout</c>), whatever reached the method: a
+///         click, a request, a job.
+///     </para>
 /// </summary>
 internal sealed class RaskDrainService : IHostedService, IDisposable
 {
@@ -32,6 +41,8 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
     private readonly RaskServerLimits _limits;
     private readonly RaskMetrics? _metrics;
     private readonly LiveSessionStore _store;
+    private readonly UninterruptibleCallsWait _calls;
+    private readonly TimeSpan _shutdownBudget;
 
     private Task _announce = Task.CompletedTask;
     private CancellationTokenRegistration _stoppingRegistration;
@@ -41,13 +52,17 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         RaskDrainCoordinator coordinator,
         RaskServerLimits limits,
         IHostApplicationLifetime? lifetime = null,
-        RaskMetrics? metrics = null)
+        RaskMetrics? metrics = null,
+        UninterruptibleCalls? calls = null,
+        IOptions<HostOptions>? host = null)
     {
         _store = store;
         _coordinator = coordinator;
         _limits = limits;
         _lifetime = lifetime;
         _metrics = metrics;
+        _calls = new UninterruptibleCallsWait(calls ?? UninterruptibleCalls.Process);
+        _shutdownBudget = host?.Value.ShutdownTimeout ?? Timeout.InfiniteTimeSpan;
     }
 
     public void Dispose() => _stoppingRegistration.Dispose();
@@ -67,6 +82,9 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         // StopAsync can be reached without ApplicationStopping having fired (a host stopped directly, or
         // a test that calls StopAsync on the app). Begin here too so the drain is never skipped.
         BeginDrain();
+
+        // Nothing is let go while an [Uninterruptible] call runs — not with the drain off either.
+        await _calls.Saying(cancellationToken).ConfigureAwait(false);
 
         if (_limits.ShutdownDrainTimeout <= TimeSpan.Zero)
         {
@@ -95,6 +113,9 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
             // Budget spent. Fall through: the abandoned count is reported below and the deadline is
             // tripped either way, so a wedged handler costs the budget rather than the shutdown.
         }
+
+        // A call begun while the drain ran — from a request, a job, a click just before the socket closed — still runs.
+        await _calls.Saying(cancellationToken).ConfigureAwait(false);
 
         var abandoned = _coordinator.ActiveSockets;
 
@@ -150,8 +171,8 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         }
 
         // The backstop is armed here rather than in StopAsync so it holds even if StopAsync never runs,
-        // or runs so late that the budget is already gone.
-        _coordinator.ArmDeadline(_limits.ShutdownDrainTimeout);
+        // or runs so late that the budget is already gone — once no [Uninterruptible] call runs.
+        _ = Task.Run(() => TripDeadlineWhenDueAsync(_limits.ShutdownDrainTimeout), CancellationToken.None);
 
         var sessions = _store.Count;
         if (sessions > 0)
@@ -165,6 +186,27 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
 
         _announce = Task.Run(AnnounceAsync, CancellationToken.None);
     }
+
+    /// <summary>
+    ///     Trips the drain's deadline <paramref name="drain" /> after no <c>[Uninterruptible]</c> call runs — and no sooner
+    ///     than a call begun meanwhile has ended. The calls hold it at most the host's budget less the drain's, so the
+    ///     drain still fits in <c>HostOptions.ShutdownTimeout</c>; with none running it trips <paramref name="drain" />
+    ///     after the stop began, as before.
+    /// </summary>
+    private async Task TripDeadlineWhenDueAsync(TimeSpan drain)
+    {
+        using var held = new CancellationTokenSource(HeldAtMost(drain));
+        await _calls.Quietly(held.Token).ConfigureAwait(false);
+        await Task.Delay(drain, CancellationToken.None).ConfigureAwait(false);
+        await _calls.Quietly(held.Token).ConfigureAwait(false);
+        _coordinator.TripDeadline();
+    }
+
+    // The host's budget less the drain's; no bound for a host that set none, or one no timer can hold.
+    private TimeSpan HeldAtMost(TimeSpan drain) =>
+        _shutdownBudget < TimeSpan.Zero || _shutdownBudget.TotalMilliseconds >= int.MaxValue ? Timeout.InfiniteTimeSpan
+        : _shutdownBudget > drain ? _shutdownBudget - drain
+        : TimeSpan.Zero;
 
     /// <summary>
     ///     Tells every connected browser the server is going away, so the client shows "Updating…" and

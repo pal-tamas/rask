@@ -114,6 +114,12 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   nothing changed and exits 1 — the running version keeps serving; `--force` deploys over the work and names what it
   cuts. A version that cannot read its jobs is never taken for idle; one from before the command is deployed over as
   before. The wait comes before the new colour starts, so it holds no box lock: other apps' deploys go on.
+- **Uninterruptible calls are waited out at the stop.** A call to a method marked
+  [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) — a pump restart a button asks for —
+  holds the old version's stop until it returns: its session, scope and services stay up, within the app's stop
+  budget, and the deploy says what it waits for (`app-blue is finishing 1 call: PumpWork.Reset (12s)`). `rask jobs
+  busy` does not list them: they live in the running process and last seconds; long work belongs in an
+  `.Uninterruptible()` job.
 - **Every deploy is a named release.** The deploy names the release by the UTC moment it starts —
   `v26.11.11.13.12.02` (`vYY.MM.DD.HH.mm.ss`) — sets it on the container as `Rask__Version`, and labels the
   image with it (`rask.release`), so `rask deploy rollback` brings the old name back with the old build. An app
@@ -684,6 +690,7 @@ services stop **concurrently**, so each pillar's own grace overlaps the others i
 | `docker stop -t` before `SIGKILL` — the deploy waits this long | `stopTimeout` (30m) | `rask deploy`, from `.rask/deploy.json` |
 | App `HostOptions.ShutdownTimeout` | `stopTimeout` − 5s | `rask deploy`, as `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS`; 15s when nothing names one (`AddRask`) |
 | In-flight job | until the app's budget ends; **no new job is claimed** | `JobsOptions.ShutdownGracePeriod` (default `Timeout.InfiniteTimeSpan`) |
+| In-flight [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
 | Live-session drain | 5s | `RaskServerOptions.ShutdownDrainTimeout` |
 | Litestream final WAL flush | 10s | `LitestreamOptions.ShutdownGracePeriod` |
 | In-flight email send | 10s | `MailOptions.ShutdownGracePeriod` |
@@ -702,7 +709,7 @@ services stop **concurrently**, so each pillar's own grace overlaps the others i
 4. While it waits the deploy says what for, every 30 seconds, from the line the app logs:
 
    ```
-   Stopping app-blue: it claims no new job and finishes the ones it is running (up to 30m)…
+   Stopping app-blue: it claims no new job and finishes the jobs and uninterruptible calls it is running (up to 30m)…
      app-blue is finishing 1 job: AtPump (3m12s) — waited 3m20s of 30m
    ```
 

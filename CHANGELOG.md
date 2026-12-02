@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
+  finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
+  `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
+  that clicked keeps its socket, scope and services, and its token stays live, until the method has returned or its
+  task has ended, within `HostOptions.ShutdownTimeout` (`"stopTimeout"` less 5s under `rask deploy`). A call that begins
+  after the stop began still runs and is waited for. Every call the project compiles is held by a C# interceptor the
+  build writes — from a click, a request, a job alike — and the stopping app logs `Stopping: waiting for 1
+  uninterruptible call(s) to finish: PumpWork.Reset (12s)`, which `rask deploy` repeats while it stops the old
+  version (`is finishing 1 call: …`). The method taken as a delegate, a call through an unmarked interface member or
+  base method, or a call no interceptor can be written for (generic, through `base`, an awaitable other than
+  Task/ValueTask) is RASK215. `rask jobs busy` does not list these calls; long work stays an `.Uninterruptible()` job
+  ([uninterruptible work in a call](docs/jobs.md#uninterruptible-work-in-a-call-uninterruptible)).
 - **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
   every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
   table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
