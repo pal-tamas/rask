@@ -104,8 +104,10 @@ public sealed class RuntimeHookKeysTests(PlaywrightFixture playwright) : IClassF
 
         await session.StepAsync("a widget keeps the keys it lists and the page still hears them", async () =>
         {
-            await page.EvaluateAsync("() => scrollTo(0, 0)");
-            await page.EvaluateAsync(ForgetKeys);
+            // A page that has not scrolled: End on the plain field two steps back took it to the bottom, and a
+            // scrollTo back to the top is not done by the time the keys are counted.
+            await page.GotoAsync(session.BaseUrl + "/");
+            await page.EvaluateAsync(RecordKeys);
 
             await page.FocusAsync("#grid");
             foreach (var key in new[] { "ArrowDown", "ArrowLeft", "Home", "End", "PageDown", "PageUp" })
