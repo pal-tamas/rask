@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
@@ -37,6 +38,21 @@ public sealed class FuelSale : Aggregate<Guid>, IBelongsTo<GuidShop>
     public BelongsTo<SharedFuel> Fuel { get; private set; }
 
     public static FuelSale Of(SharedFuel fuel) => new() { Id = Guid.NewGuid(), Fuel = fuel };
+}
+
+/// <summary>A shop's delivery of a shared fuel, naming it by a plain key, as the bulk writer writes it.</summary>
+public sealed class FuelDelivery : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private FuelDelivery() { }
+
+    public Guid? TenantId { get; private set; }
+
+    public Guid SharedFuelId { get; private set; }
+
+    public static FuelDelivery Of(SharedFuel fuel) => new() { Id = Guid.NewGuid(), SharedFuelId = fuel.Id };
+
+    public static void Configure(EntityTypeBuilder<FuelDelivery> builder) =>
+        builder.HasOne<SharedFuel>().WithMany().HasForeignKey(d => d.SharedFuelId);
 }
 
 /// <summary>
@@ -290,7 +306,7 @@ public sealed class TenantSharingTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            await database.Context.BulkInsert([FuelSale.Of(petrol)], static o => o.SkipChangeTracking = true, Token);
+            await database.Context.BulkInsert([FuelDelivery.Of(petrol)], static o => o.SkipChangeTracking = true, Token);
         }
 
         using (Tenant.Use(Acme))

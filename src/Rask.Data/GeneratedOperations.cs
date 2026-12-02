@@ -482,7 +482,9 @@ public static class GeneratedOperations
     // A save that inserts the aggregate: refused, as its Create entry would be, unless the principal holds one of its roles.
     internal static void DemandCreate(Type aggregate)
     {
-        if (!CreatingUnasked.Value && CreateRoles.TryGetValue(aggregate, out var roles) && !Admits(roles))
+        // A shared row's create asks admin even when its Create names no roles — or it writes no Create at all.
+        var roles = CreateRoles.GetValueOrDefault(aggregate) ?? (ConventionRegistry.IsShared(aggregate) ? SharedRowRole : null);
+        if (!CreatingUnasked.Value && roles is not null && !Admits(roles))
         {
             throw Forbidden(aggregate, "Create", roles);
         }
