@@ -120,7 +120,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
 
     private static string? PolicyOf(AttributeData attribute)
     {
-        var policy = attribute.ConstructorArguments is [{ Value: string named }] ? named : null;
+        var policy = attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string named ? named : null;
         foreach (var argument in attribute.NamedArguments.Where(static a => string.Equals(a.Key, "Policy", StringComparison.Ordinal)))
         {
             policy = argument.Value.Value as string;
@@ -138,7 +138,8 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
         if (method.Name is not ("Authorize" or "IsAuthorized") ||
-            method.TypeArguments is not [INamedTypeSymbol aggregate] ||
+            method.TypeArguments.Length != 1 ||
+            method.TypeArguments[0] is not INamedTypeSymbol aggregate ||
             !AggregateShape.IsAggregate(aggregate) ||
             call.Arguments.FirstOrDefault(static a => string.Equals(a.Parameter?.Name, OperationParameter, StringComparison.Ordinal)) is not
                 { Value.ConstantValue: { HasValue: true, Value: string operation } } argument)

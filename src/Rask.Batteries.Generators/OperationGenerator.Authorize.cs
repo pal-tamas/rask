@@ -167,7 +167,7 @@ public sealed partial class OperationGenerator
     // `[Authorize]`, `[Authorize("Policy")]`, `[Authorize(Roles = …, Policy = …)]`.
     private static Grant GrantOf(AttributeData attribute)
     {
-        var policy = attribute.ConstructorArguments is [{ Value: string named }] ? named : null;
+        var policy = attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string named ? named : null;
         string? roles = null;
         foreach (var argument in attribute.NamedArguments)
         {

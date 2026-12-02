@@ -195,5 +195,12 @@ public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
                         roles.WithoutTrivia()))))));
 
     /// <summary>One move: the declaration the attribute goes on, the roles it says, and what is taken out of the source.</summary>
-    private sealed record Move(SyntaxNode Target, ExpressionSyntax Roles, Action<DocumentEditor> Apply);
+    private sealed class Move(SyntaxNode target, ExpressionSyntax roles, Action<DocumentEditor> apply)
+    {
+        public SyntaxNode Target { get; } = target;
+
+        public ExpressionSyntax Roles { get; } = roles;
+
+        public Action<DocumentEditor> Apply { get; } = apply;
+    }
 }
