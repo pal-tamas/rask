@@ -15,13 +15,23 @@ internal sealed partial class DeployCommand
     /// <summary>How long a migration step that ran out of time gets to stop on its own (and roll back) before it is killed.</summary>
     private static readonly TimeSpan MigrateStopGrace = TimeSpan.FromSeconds(60);
 
+    // The exclusive migrations this deploy runs, which the new container carries as its rask.rewrote label.
+    private IReadOnlyList<string> _rewrites = [];
+
     /// <summary>
     /// What the new image would migrate, asked before anything of the running version is stopped; <see cref="PendingMigrations.None"/>
     /// when there is nothing to ask about (a first deploy, a rollback). Null when the image could not say (said).
     /// </summary>
     private async Task<PendingMigrations?> PlanMigrationsAsync(
-        string host, string slug, string? domain, IReadOnlyList<string> env, string tag, bool asks, CancellationToken cancellationToken) =>
-        asks ? await PendingMigrationsAsync(host, slug, domain, env, tag, cancellationToken).ConfigureAwait(false) : PendingMigrations.None;
+        string host, string slug, string? domain, IReadOnlyList<string> env, string tag, bool asks, CancellationToken cancellationToken)
+    {
+        var pending = asks ? await PendingMigrationsAsync(host, slug, domain, env, tag, cancellationToken).ConfigureAwait(false) : PendingMigrations.None;
+        _rewrites = pending?.Exclusive ?? [];
+        return pending;
+    }
+
+    /// <summary>The new container's <c>rask.rewrote</c> label: null when this deploy rewrites nothing (a rollback never does).</summary>
+    private string? Rewrote => _rewrites.Count == 0 ? null : string.Join(",", _rewrites);
 
     /// <summary>
     /// Runs <paramref name="pending"/> as their own step; true once applied. On a failure the step's container is kept

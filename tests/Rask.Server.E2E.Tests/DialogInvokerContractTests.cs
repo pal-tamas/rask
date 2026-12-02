@@ -26,6 +26,9 @@ namespace Rask.Server.E2E.Tests;
 ///     not reference the kit: what is under test is the browser. The component itself is driven end to end by
 ///     <c>UiKitActionsTests</c> and <c>UiModalHookTests</c>.
 ///     </para>
+///     <para>
+///     One journey in one browser context: a step per platform fact, each over the markup written anew.
+///     </para>
 /// </remarks>
 public sealed class DialogInvokerContractTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -48,84 +51,80 @@ public sealed class DialogInvokerContractTests(PlaywrightFixture playwright) : I
         "() => { window.heard = []; for (const type of ['cancel', 'close']) dlg.addEventListener(type, () => window.heard.push(type)); }";
 
     [Fact]
-    public async Task The_invoker_command_opens_a_dialog_as_a_real_modal_and_hands_focus_back()
+    public async Task The_platform_opens_a_real_modal_from_the_invoker_command_and_closes_it_as_the_kit_counts_on()
     {
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.SetContentAsync(Markup);
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(DialogInvokerContractTests));
+        var page = journey.Page;
 
-        var dialog = page.Locator("#dlg");
-        await page.Locator("#open").FocusAsync();
-        await page.Keyboard.PressAsync("Enter");
-
-        await Expect(dialog).ToBeVisibleAsync();
-        Assert.True(await dialog.EvaluateAsync<bool>("d => d.matches(':modal')"), "the dialog opened, but not as a modal");
-
-        // The page behind is inert: Tab from the last control inside wraps to the document, never to #after.
-        for (var i = 0; i < 5; i++)
+        // Each step writes the markup anew: a document of its own, its dialog closed and nothing focused.
+        await journey.StepAsync("the invoker command opens a dialog as a real modal and hands focus back", async () =>
         {
+            await page.SetContentAsync(Markup);
+
+            var dialog = page.Locator("#dlg");
+            await page.Locator("#open").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            await Expect(dialog).ToBeVisibleAsync();
+            Assert.True(await dialog.EvaluateAsync<bool>("d => d.matches(':modal')"), "the dialog opened, but not as a modal");
+
+            // The page behind is inert: Tab from the last control inside wraps to the document, never to #after.
+            for (var i = 0; i < 5; i++)
+            {
+                await page.Keyboard.PressAsync("Tab");
+                var focused = await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id");
+                Assert.NotEqual("after", focused);
+                Assert.NotEqual("before", focused);
+            }
+
+            // Escape closes it and focus goes back to the button that opened it.
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(dialog).ToBeHiddenAsync();
+            Assert.Equal("open", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
+        });
+
+        await journey.StepAsync("the close command closes the modal without a cancel", async () =>
+        {
+            await page.SetContentAsync(Markup);
+            await page.EvaluateAsync(Listen);
+
+            await page.ClickAsync("#open");
+            await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
+            await page.ClickAsync("#close");
+
+            await Expect(page.Locator("#dlg")).ToBeHiddenAsync();
+            await page.WaitForFunctionAsync("() => window.heard.includes('close')");
+            Assert.Equal("close", await page.EvaluateAsync<string>("() => window.heard.join(',')"));
+        });
+
+        await journey.StepAsync("the request-close command raises cancel before close", async () =>
+        {
+            await page.SetContentAsync(Markup);
+            await page.EvaluateAsync(Listen);
+
+            await page.ClickAsync("#open");
+            await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
+            await page.ClickAsync("#dismiss");
+
+            // Ui.Modal.OnCancel is this cancel and OnClose what follows it. The close event is queued behind the
+            // closing itself, so it is waited for rather than read.
+            await Expect(page.Locator("#dlg")).ToBeHiddenAsync();
+            await page.WaitForFunctionAsync("() => window.heard.includes('close')");
+            Assert.Equal("cancel,close", await page.EvaluateAsync<string>("() => window.heard.join(',')"));
+        });
+
+        await journey.StepAsync("the autofocus placeholder takes the focus a modal would give its first control", async () =>
+        {
+            await page.SetContentAsync(Markup);
+
+            await page.Locator("#open").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
+
+            // Not #first: nothing is ringed when it opens. And out of the tab order, so the first Tab is #first.
+            Assert.Equal("placeholder", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
             await page.Keyboard.PressAsync("Tab");
-            var focused = await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id");
-            Assert.NotEqual("after", focused);
-            Assert.NotEqual("before", focused);
-        }
-
-        // Escape closes it and focus goes back to the button that opened it.
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(dialog).ToBeHiddenAsync();
-        Assert.Equal("open", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
-    }
-
-    [Fact]
-    public async Task The_close_command_closes_the_modal_without_a_cancel()
-    {
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.SetContentAsync(Markup);
-        await page.EvaluateAsync(Listen);
-
-        await page.ClickAsync("#open");
-        await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
-        await page.ClickAsync("#close");
-
-        await Expect(page.Locator("#dlg")).ToBeHiddenAsync();
-        await page.WaitForFunctionAsync("() => window.heard.includes('close')");
-        Assert.Equal("close", await page.EvaluateAsync<string>("() => window.heard.join(',')"));
-    }
-
-    [Fact]
-    public async Task The_request_close_command_raises_cancel_before_close()
-    {
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.SetContentAsync(Markup);
-        await page.EvaluateAsync(Listen);
-
-        await page.ClickAsync("#open");
-        await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
-        await page.ClickAsync("#dismiss");
-
-        // Ui.Modal.OnCancel is this cancel and OnClose what follows it. The close event is queued behind the
-        // closing itself, so it is waited for rather than read.
-        await Expect(page.Locator("#dlg")).ToBeHiddenAsync();
-        await page.WaitForFunctionAsync("() => window.heard.includes('close')");
-        Assert.Equal("cancel,close", await page.EvaluateAsync<string>("() => window.heard.join(',')"));
-    }
-
-    [Fact]
-    public async Task The_autofocus_placeholder_takes_the_focus_a_modal_would_give_its_first_control()
-    {
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.SetContentAsync(Markup);
-
-        await page.Locator("#open").FocusAsync();
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
-
-        // Not #first: nothing is ringed when it opens. And out of the tab order, so the first Tab is #first.
-        Assert.Equal("placeholder", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
-        await page.Keyboard.PressAsync("Tab");
-        Assert.Equal("first", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
+            Assert.Equal("first", await page.EvaluateAsync<string?>("() => document.activeElement && document.activeElement.id"));
+        });
     }
 }

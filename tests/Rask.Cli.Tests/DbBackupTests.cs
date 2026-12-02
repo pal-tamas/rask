@@ -50,6 +50,18 @@ public sealed class DbBackupTests
     }
 
     [Fact]
+    public void The_replace_proves_the_upload_a_whole_database_before_it_removes_the_live_wal()
+    {
+        var script = DbCommand.BuildRemoteReplaceArguments("h", "shop", withFiles: true).Last();
+
+        var check = script.IndexOf("sqlite3 /data/.rask-backup.db 'PRAGMA quick_check;'", StringComparison.Ordinal);
+
+        Assert.True(check >= 0, script);
+        Assert.True(check < script.IndexOf("tar -C", StringComparison.Ordinal), "the database is checked before the files are unpacked");
+        Assert.True(check < script.IndexOf("rm -f /data/app.db-wal", StringComparison.Ordinal), "the database is checked before the live WAL goes");
+    }
+
+    [Fact]
     public void Copy_down_and_up_address_the_helper_container_not_the_volume()
     {
         // `docker cp` cannot address a volume, which is why the helper container exists at all.

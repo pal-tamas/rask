@@ -37,7 +37,10 @@ internal static class CaddyRouting
 
             // rask.redirect came after rask.port: an older listing, or a container without redirects, has none.
             var redirects = parts.Length > 5 ? DockerLabel.Value(parts[5]) : string.Empty;
-            apps.Add(new DeployedApp(parts[0], DockerLabel.Value(parts[1]), DockerLabel.Value(parts[2]), DockerLabel.Value(parts[3]), port, redirects));
+
+            // rask.rewrote came after rask.redirect: only a container whose deploy ran a data-rewriting migration has it.
+            var rewrote = parts.Length > 6 ? DockerLabel.Value(parts[6]) : string.Empty;
+            apps.Add(new DeployedApp(parts[0], DockerLabel.Value(parts[1]), DockerLabel.Value(parts[2]), DockerLabel.Value(parts[3]), port, redirects, rewrote));
         }
 
         return apps;

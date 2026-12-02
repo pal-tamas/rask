@@ -17,17 +17,21 @@ namespace Rask.Server.E2E.Tests;
 ///     The site proves the editor in a browser-WASM app. What only a Server app has is the socket between the
 ///     editor's callback and the model, and a host that serves the engine from its own <c>wwwroot</c>, where
 ///     the kit's build wrote it.
+///     <para>
+///         Two journeys, one per host: with the engine served (the value both ways, then a render while typing on the
+///         same page), and without it.
+///     </para>
 /// </remarks>
 public sealed class EditorOnServerTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Engine = "/js/rask-ui-editor.js";
 
     [Fact]
-    public async Task What_is_typed_reaches_the_bound_model_and_what_the_server_sets_reaches_the_editor()
+    public async Task The_editor_on_a_server_page_carries_its_value_both_ways_and_keeps_what_is_typed_through_a_render()
     {
         await using var host = await LiveServerHost.StartAsync<EditorPage>(blockWebSockets: false, staticFiles: true);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(EditorOnServerTests) + ".Engine");
+        var page = journey.Page;
         var engine = new List<IResponse>();
         page.Response += (_, response) =>
         {
@@ -38,49 +42,45 @@ public sealed class EditorOnServerTests(PlaywrightFixture playwright) : IClassFi
         };
         await page.GotoAsync(host.BaseUrl + "/");
         var area = page.Locator("[data-ui-editor] [data-slot='content']");
-        await Expect(area).ToHaveAttributeAsync("contenteditable", "true", new() { Timeout = 15_000 });
 
-        await area.ClickAsync();
-        await page.Keyboard.PressAsync("ControlOrMeta+a");
-        await page.Keyboard.TypeAsync("Hello");
-        await Expect(page.Locator("#value")).ToHaveTextAsync("<p>Hello</p>", new() { Timeout = 15_000 });
-        await page.Locator("#set").ClickAsync();
+        await journey.StepAsync("what is typed reaches the bound model and what the server sets reaches the editor", async () =>
+        {
+            await Expect(area).ToHaveAttributeAsync("contenteditable", "true", new() { Timeout = 15_000 });
 
-        await Expect(page.Locator("#value")).ToHaveTextAsync("<p>From <strong>the server</strong></p>", new() { Timeout = 15_000 });
-        await Expect(area).ToHaveTextAsync("From the server");
-        await Expect(area.Locator("strong")).ToHaveTextAsync("the server");
-        await Expect(area).ToHaveAttributeAsync("contenteditable", "true");
-        var fetched = Assert.Single(engine);
-        Assert.Equal(200, fetched.Status);
-        Assert.Contains(Engine + "?v=", fetched.Url, StringComparison.Ordinal);
-    }
+            await area.ClickAsync();
+            await page.Keyboard.PressAsync("ControlOrMeta+a");
+            await page.Keyboard.TypeAsync("Hello");
+            await Expect(page.Locator("#value")).ToHaveTextAsync("<p>Hello</p>", new() { Timeout = 15_000 });
+            await page.Locator("#set").ClickAsync();
 
-    [Fact]
-    public async Task A_re_render_the_page_causes_leaves_what_is_being_typed_alone()
-    {
-        await using var host = await LiveServerHost.StartAsync<EditorPage>(blockWebSockets: false, staticFiles: true);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
-        var area = page.Locator("[data-ui-editor] [data-slot='content']");
-        await Expect(area).ToHaveAttributeAsync("contenteditable", "true", new() { Timeout = 15_000 });
+            await Expect(page.Locator("#value")).ToHaveTextAsync("<p>From <strong>the server</strong></p>", new() { Timeout = 15_000 });
+            await Expect(area).ToHaveTextAsync("From the server");
+            await Expect(area.Locator("strong")).ToHaveTextAsync("the server");
+            await Expect(area).ToHaveAttributeAsync("contenteditable", "true");
+            var fetched = Assert.Single(engine);
+            Assert.Equal(200, fetched.Status);
+            Assert.Contains(Engine + "?v=", fetched.Url, StringComparison.Ordinal);
+        });
 
-        await area.ClickAsync();
-        await page.Keyboard.PressAsync("ControlOrMeta+a");
-        await page.Keyboard.TypeAsync("Still here");
-        await page.Locator("#tick").ClickAsync();
+        await journey.StepAsync("a re-render the page causes leaves what is being typed alone", async () =>
+        {
+            await area.ClickAsync();
+            await page.Keyboard.PressAsync("ControlOrMeta+a");
+            await page.Keyboard.TypeAsync("Still here");
+            await page.Locator("#tick").ClickAsync();
 
-        await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=1", new() { Timeout = 15_000 });
-        await Expect(area).ToHaveTextAsync("Still here");
-        await Expect(page.Locator("#value")).ToHaveTextAsync("<p>Still here</p>");
+            await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=1", new() { Timeout = 15_000 });
+            await Expect(area).ToHaveTextAsync("Still here");
+            await Expect(page.Locator("#value")).ToHaveTextAsync("<p>Still here</p>");
+        });
     }
 
     [Fact]
     public async Task Without_the_engine_file_the_editor_keeps_its_first_paint_and_the_page_stays_live()
     {
         await using var host = await LiveServerHost.StartAsync<EditorPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(EditorOnServerTests) + ".NoEngine");
+        var page = journey.Page;
         var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
         page.Console += (_, message) =>
         {
@@ -91,20 +91,24 @@ public sealed class EditorOnServerTests(PlaywrightFixture playwright) : IClassFi
         };
         await page.GotoAsync(host.BaseUrl + "/");
         var area = page.Locator("[data-ui-editor] [data-slot='content']");
-        await Expect(area).ToHaveTextAsync("Start", new() { Timeout = 15_000 });
 
-        await page.Locator("#tick").ClickAsync();
-
-        await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=1", new() { Timeout = 15_000 });
-        Assert.Null(await area.GetAttributeAsync("contenteditable"));
-        // The one place an app learns why: the console names the file its host is not serving. The message is
-        // the browser's to deliver, after the import that failed: on a loaded machine the page is live first.
-        for (var waited = 0; errors.IsEmpty && waited < 15_000; waited += 50)
+        await journey.StepAsync("without the engine file the editor keeps its first paint, the page stays live and the console says why", async () =>
         {
-            await Task.Delay(50, TestContext.Current.CancellationToken);
-        }
+            await Expect(area).ToHaveTextAsync("Start", new() { Timeout = 15_000 });
 
-        Assert.Contains(errors.ToArray(), error => error.Contains("wwwroot/js/rask-ui-editor.js", StringComparison.Ordinal));
+            await page.Locator("#tick").ClickAsync();
+
+            await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=1", new() { Timeout = 15_000 });
+            Assert.Null(await area.GetAttributeAsync("contenteditable"));
+            // The one place an app learns why: the console names the file its host is not serving. The message is
+            // the browser's to deliver, after the import that failed: on a loaded machine the page is live first.
+            for (var waited = 0; errors.IsEmpty && waited < 15_000; waited += 50)
+            {
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            Assert.Contains(errors.ToArray(), error => error.Contains("wwwroot/js/rask-ui-editor.js", StringComparison.Ordinal));
+        });
     }
 }
 

@@ -80,15 +80,15 @@ internal static class BulkSetWrite
             await using var contextScope = context.ConfigureAwait(false);
             var type = context.Model.FindEntityType(typeof(T))!;
             RefuseRuledUpdate(type);
+            var touched = BulkSetters.Touched(set);
+            RefuseTenantMove(type, touched);
             var rows = context.Set<T>().Where(where);
 
             // A row locked where it is now is refused before the statement; one the statement moved into a locked parent
             // after it, by the keys read first — still inside the transaction, so the refusal rolls the statement back.
             List<object>? keys = null;
-            IReadOnlyCollection<string>? touched = null;
             if (!ParentLocks.Of(typeof(T)).IsEmpty)
             {
-                touched = BulkSetters.Touched(set);
                 await RefuseLocked(context, type, rows, LockedWriteKind.Change, touched, cancellationToken).ConfigureAwait(false);
                 keys = await BulkKeys.Read(rows, BulkKeys.Of<T>(context, "UpdateWhere")).ToListAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -174,6 +174,22 @@ internal static class BulkSetWrite
             $"{name}.UpdateWhere cannot ask the rules of each row: {name} overrides Rules(), which a single UPDATE " +
             $"statement would skip. Change them through {name}.UpdateEach(where, x => x.Step(…)), which loads each one, " +
             "runs its step and asks its rules.");
+    }
+
+    // The query filter scopes the statement to the tenant in flight, so the one way it could reach another tenant is by
+    // setting the column itself — what a save refuses of a single row (AuditingInterceptor.RefuseTenantChange).
+    private static void RefuseTenantMove(IEntityType type, IReadOnlyCollection<string>? touched)
+    {
+        if (touched is null || !touched.Contains(Columns.TenantId, StringComparer.Ordinal) || !ConventionRegistry.IsPerTenant(type.ClrType) ||
+            type.FindProperty(Columns.TenantId) is null)
+        {
+            return;
+        }
+
+        var name = type.ClrType.Name;
+        throw new InvalidOperationException(
+            $"{name}.UpdateWhere would move rows to another tenant: it sets {Columns.TenantId}. A row belongs to the tenant " +
+            "it was created in; copy it into the other tenant instead of reassigning it.");
     }
 
     private static string? WhyRowByRow(IEntityType type, IEntityType held)

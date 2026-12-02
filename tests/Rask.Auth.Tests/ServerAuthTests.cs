@@ -1,0 +1,171 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Rask.Core.Authentication;
+using Rask.Core.Browser;
+using Rask.Wire;
+
+namespace Rask.Auth.Tests;
+
+/// <summary>
+///     <see cref="IAuth" /> on the Server host: a component decides whether somebody may sign in, and the host's
+///     <see cref="IAuthSignIn" /> carries the session to the browser. What it must never do is hand a principal over
+///     for a refused sign-in, or start a passkey for nobody.
+/// </summary>
+public sealed class ServerAuthTests
+{
+    private const string Email = "owner@example.com";
+    private const string Password = "Password1";
+
+    [Fact]
+    public async Task Registering_the_first_owner_hands_their_principal_to_the_host_to_sign_in()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var signIn = new RecordingSignIn();
+        var auth = Auth(scope, signIn);
+
+        var registered = await auth.Register(Email, Password, returnUrl: "/welcome", firstRunToken: AuthHarness.FirstRunTokenValue);
+
+        Assert.True(registered.Succeeded, registered.Message);
+        var (principal, returnUrl, persistent) = Assert.Single(signIn.SignedIn);
+        Assert.Equal(Email, principal.FindFirstValue(ClaimTypes.Email));
+        Assert.Equal(("/welcome", false), (returnUrl, persistent));
+    }
+
+    [Fact]
+    public async Task A_wrong_password_hands_nobody_to_the_host()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        await Auth(scope, new RecordingSignIn()).Register(Email, Password, firstRunToken: AuthHarness.FirstRunTokenValue);
+        var signIn = new RecordingSignIn();
+
+        var refused = await Auth(scope, signIn).SignIn(Email, "WrongPassword1", remember: true);
+
+        Assert.Equal(AuthError.InvalidCredentials, refused.Error);
+        Assert.Empty(signIn.SignedIn);
+    }
+
+    [Fact]
+    public async Task The_right_password_signs_in_remembered_where_the_reader_asked_to_go()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        await Auth(scope, new RecordingSignIn()).Register(Email, Password, firstRunToken: AuthHarness.FirstRunTokenValue);
+        var signIn = new RecordingSignIn();
+
+        var signedIn = await Auth(scope, signIn).SignIn(Email, Password, remember: true, returnUrl: "/orders");
+
+        Assert.True(signedIn.Succeeded, signedIn.Message);
+        var (_, returnUrl, persistent) = Assert.Single(signIn.SignedIn);
+        Assert.Equal(("/orders", true), (returnUrl, persistent));
+    }
+
+    [Fact]
+    public async Task Adding_a_passkey_with_nobody_signed_in_is_not_allowed_and_asks_the_browser_nothing()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var webAuthn = new RecordingWebAuthn();
+
+        var refused = await Auth(scope, new RecordingSignIn(), webAuthn: webAuthn).AddPasskey("laptop");
+
+        Assert.Equal(AuthError.NotAllowed, refused.Error);
+        Assert.Equal(0, webAuthn.Asked);
+    }
+
+    [Fact]
+    public async Task Signing_out_lets_every_battery_let_go_first_and_lands_on_the_login_page()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var said = new List<string>();
+        var signIn = new RecordingSignIn(said);
+        var options = new AuthOptions { LoginPath = "/sign-in" };
+
+        await Auth(scope, signIn, options, steps: [new Step(said, "push"), new Step(said, "cache")]).SignOut();
+
+        Assert.Equal(["push", "cache", "sign out to /sign-in"], said);
+    }
+
+    private static IAuth Auth(
+        IServiceScope scope,
+        IAuthSignIn signIn,
+        AuthOptions? options = null,
+        IWebAuthn? webAuthn = null,
+        IEnumerable<ISignOutStep>? steps = null) =>
+        new ServerAuth<TestUser, Guid>(
+            scope.ServiceProvider.GetRequiredService<AccountService<TestUser, Guid>>(),
+            signIn,
+            new Nobody(),
+            webAuthn ?? new RecordingWebAuthn(),
+            new HttpContextAccessor(),
+            options ?? new AuthOptions(),
+            steps ?? []);
+
+    private sealed class RecordingSignIn(List<string>? said = null) : IAuthSignIn
+    {
+        public List<(ClaimsPrincipal Principal, string? ReturnUrl, bool Persistent)> SignedIn { get; } = [];
+
+        public Task SignIn(ClaimsPrincipal principal, string? returnUrl = null, string? scheme = null, bool persistent = false)
+        {
+            SignedIn.Add((principal, returnUrl, persistent));
+            return Task.CompletedTask;
+        }
+
+        public Task SignInWithToken(string token, string? returnUrl = null) => Task.CompletedTask;
+
+        public Task SignOut(string? returnUrl = null, string? scheme = null)
+        {
+            said?.Add($"sign out to {returnUrl}");
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Nobody : IUserProvider
+    {
+        public ClaimsPrincipal Current { get; } = new(new ClaimsIdentity());
+
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    private sealed class RecordingWebAuthn : IWebAuthn
+    {
+        public int Asked { get; private set; }
+
+        public ValueTask<bool> IsSupported() => ValueTask.FromResult(true);
+
+        public ValueTask<bool> IsPlatformAuthenticatorAvailable() => ValueTask.FromResult(true);
+
+        public ValueTask<AttestationResult?> Create(PublicKeyCredentialCreationOptions options)
+        {
+            Asked++;
+            return ValueTask.FromResult<AttestationResult?>(null);
+        }
+
+        public ValueTask<AssertionResult?> Get(PublicKeyCredentialRequestOptions options)
+        {
+            Asked++;
+            return ValueTask.FromResult<AssertionResult?>(null);
+        }
+    }
+
+    private sealed class Step(List<string> said, string name) : ISignOutStep
+    {
+        public Task BeforeSignOut()
+        {
+            said.Add(name);
+            return Task.CompletedTask;
+        }
+    }
+}

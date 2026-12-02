@@ -17,37 +17,58 @@ namespace Rask.Server.E2E.Tests;
 ///     row moves, the bar moves with it on the page; when the job ends the list says so and a screen reader hears it, and
 ///     once the flyout has been opened the bell's count is gone.
 /// </summary>
+/// <remarks>
+///     One journey: the job walked at a desktop's width, then again on the page loaded afresh at a phone's. The words the
+///     list says when the job ends are <c>UiWorkNoticesTests</c>' and <c>UiWorkBatchTests</c>' in <c>Rask.Ui.Tests</c>.
+/// </remarks>
 public sealed class WorkNoticesTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task The_bar_moves_with_the_row_and_the_bell_count_goes_once_the_ended_job_is_seen(int width, int height)
+    [Fact]
+    public async Task The_bar_moves_with_the_row_and_the_bell_count_goes_once_the_ended_job_is_seen()
     {
         var board = new ScriptedWorkBoard();
-        board.Set(new WorkReported(Id(7), "Import of prices.csv", "1,200 rows kept", 1200, 5000, WorkState.Running, DateTime.UtcNow));
+        board.Set(Running(1200));
         await using var session = await HookSession.OpenAsync<WorkNoticesPage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = height } },
-            services: services => services.AddRaskCqrs().AddRaskQuery().AddSingleton<IWorkBoard>(board));
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } },
+            services: services => services.AddRaskCqrs().AddRaskQuery().AddSingleton<IWorkBoard>(board),
+            journey: nameof(WorkNoticesTests));
         var page = session.Page;
         var bar = page.Locator("[data-ui-work-list-of] [role=progressbar]");
-        await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "1200");
-        await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
 
-        board.Set(new WorkReported(Id(7), "Import of prices.csv", "3,000 rows kept", 3000, 5000, WorkState.Running, DateTime.UtcNow));
-        await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "3000");
-        board.Set(new WorkReported(Id(7), "Import of prices.csv", "5,000 rows kept", 5000, 5000, WorkState.Done, DateTime.UtcNow));
-        await Expect(page.Locator("[data-ui-work-list-of] [data-ui-work=done]")).ToBeVisibleAsync();
-        await Expect(page.Locator("[data-ui-work-list-of] [data-ui-work-said]")).ToHaveTextAsync("Import of prices.csv is done.");
-        await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
-        await page.Locator("[data-ui-work-bell]").ClickAsync();
-        await Expect(page.Locator("[data-ui-work-flyout] [data-ui-work=done]")).ToBeVisibleAsync();
-        await page.Keyboard.PressAsync("Escape");
+        foreach (var (width, height) in new[] { (1280, 800), (390, 844) })
+        {
+            await session.StepAsync($"at {width} px the bar follows the row and the bell's count goes once the ended job is seen", async () =>
+            {
+                if (width != 1280)
+                {
+                    // The job starts over on a page loaded afresh at this width: a bell that has seen nothing yet.
+                    board.Set(Running(1200));
+                    await page.SetViewportSizeAsync(width, height);
+                    await page.ReloadAsync();
+                }
 
-        await Expect(page.Locator("[data-ui-work-count]")).ToHaveCountAsync(0);
-        await Expect(page.Locator("[data-ui-work-bell]")).ToHaveAttributeAsync("aria-label", "Background work");
-        Assert.Empty(session.PageErrors);
+                await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "1200");
+                await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
+
+                board.Set(Running(3000));
+                await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "3000");
+                board.Set(new WorkReported(Id(7), "Import of prices.csv", "5,000 rows kept", 5000, 5000, WorkState.Done, DateTime.UtcNow));
+                await Expect(page.Locator("[data-ui-work-list-of] [data-ui-work=done]")).ToBeVisibleAsync();
+                await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
+                await page.Locator("[data-ui-work-bell]").ClickAsync();
+                await Expect(page.Locator("[data-ui-work-flyout] [data-ui-work=done]")).ToBeVisibleAsync();
+                await page.Keyboard.PressAsync("Escape");
+
+                await Expect(page.Locator("[data-ui-work-count]")).ToHaveCountAsync(0);
+                await Expect(page.Locator("[data-ui-work-bell]")).ToHaveAttributeAsync("aria-label", "Background work");
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
+
+    // The import, running, with this many of its 5,000 rows kept.
+    private static WorkReported Running(int kept) =>
+        new(Id(7), "Import of prices.csv", "importing rows", kept, 5000, WorkState.Running, DateTime.UtcNow);
 
     /// <summary>The rows a test hands the page: the job processor's board, with no jobs behind it.</summary>
     private sealed class ScriptedWorkBoard : IWorkBoard

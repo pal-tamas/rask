@@ -139,7 +139,7 @@ internal sealed partial class DeployCommand
             _ => await WithAppLockAsync(
                 plan.Host,
                 plan.Slug,
-                () => RollbackAsync(plan.Host, plan.Slug, plan.Domain, plan.Port, plan.ContainerPort, plan.Env, plan.HealthEnabled, plan.HealthPath, cancellationToken, plan.Redirects),
+                () => RollbackAsync(plan.Host, plan.Slug, plan.Domain, plan.Port, plan.ContainerPort, plan.Env, plan.HealthEnabled, plan.HealthPath, cancellationToken, plan.Redirects, plan.Parsed.HasFlag("accept-rewritten-data")),
                 cancellationToken).ConfigureAwait(false),
         };
     }
@@ -397,7 +397,7 @@ internal sealed partial class DeployCommand
         var runtimeEnv = WriteEnvFile(slug, env);
         try
         {
-            return await Run(BuildRunArguments(host, slug, domain: null, color: null, port, env, containerPort, tag, runtimeEnv, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release), cancellationToken).ConfigureAwait(false);
+            return await Run(BuildRunArguments(host, slug, domain: null, color: null, port, env, containerPort, tag, runtimeEnv, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release, rewrote: Rewrote), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -603,7 +603,7 @@ internal sealed partial class DeployCommand
         var runtimeEnv = WriteEnvFile(slug, env);
         try
         {
-            return await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release), cancellationToken).ConfigureAwait(false) == 0;
+            return await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release, Rewrote), cancellationToken).ConfigureAwait(false) == 0;
         }
         finally
         {

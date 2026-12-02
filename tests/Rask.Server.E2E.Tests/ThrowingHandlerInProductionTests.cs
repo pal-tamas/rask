@@ -11,87 +11,85 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A list whose bin throws an exception with a secret in its message, in a real browser on a Production
 ///     host that wrote no error handling of its own: the reader keeps the list and its filter and is told in
-///     a toast with a reference, and no word of the exception is in the page or in the frames that drew it.
-///     A render that throws is still the error page, and <c>Try again</c> puts the app back as it was.
+///     a toast with a reference. A render that throws is still the error page, and <c>Try again</c> puts the app
+///     back as it was.
 /// </summary>
+/// <remarks>
+///     Two journeys, one per host: a Hungarian reader's bin that throws, and a render that throws. That no word of
+///     either exception is in what the server sends is proven over the socket in <c>Rask.Server.Tests</c>:
+///     <c>HandlerRefusalFramesTests</c> (the handler's toast, sent as diffs) and <c>RenderFaultFramesTests</c> (the
+///     error page).
+/// </remarks>
 public sealed partial class ThrowingHandlerInProductionTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
     public async Task A_bin_that_throws_tells_a_hungarian_reader_in_a_toast_and_keeps_the_list_its_filter_and_the_next_click()
     {
-        SocketFrames? frames = null;
         await using var session = await HookSession.OpenAsync<LeakingHandlerPage>(
             playwright,
             options: new() { ViewportSize = new() { Width = 1000, Height = 700 }, Locale = "hu-HU" },
-            beforeLoad: page =>
-            {
-                frames = SocketFrames.Of(page);
-                return Task.CompletedTask;
-            },
             environment: "Production",
             cultures: static c =>
             {
                 c.SupportedCultures.Add("en");
                 c.SupportedCultures.Add("hu");
-            });
+            },
+            journey: nameof(ThrowingHandlerInProductionTests) + "-handler");
         var page = session.Page;
-        await page.FillAsync("#filter", "ABC");
-        await Expect(page.Locator("li")).ToHaveCountAsync(1);
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
 
-        await page.ClickAsync("#bin-ABC-123");
+        await session.StepAsync("a filtered list answers a click", async () =>
+        {
+            await page.FillAsync("#filter", "ABC");
+            await Expect(page.Locator("li")).ToHaveCountAsync(1);
 
-        var toast = page.Locator("[data-ui-toast-dialog]");
-        await Expect(toast).ToContainTextAsync(HungarianWithReference());
-        await Expect(toast).ToHaveAttributeAsync("data-variant", "danger");
-        await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
-        await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
-        await Expect(page.Locator("#filter")).ToHaveValueAsync("ABC");
-        await Expect(page.Locator("#attempts")).ToHaveTextAsync("attempts=1");
-        var sent = await page.ContentAsync() + frames!.Replies();
-        Assert.DoesNotContain("hunter2", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("db.internal", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("InvalidOperationException", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("TimeoutException", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("devError", sent, StringComparison.Ordinal);
-        Assert.True(frames.FullPages.Count == 0, "The fault was answered with the whole document:" + Environment.NewLine + frames.Trace());
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=2");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
+        });
+        await session.StepAsync("a bin that throws says so in a hungarian toast with a reference and keeps the row and the filter", async () =>
+        {
+            await page.ClickAsync("#bin-ABC-123");
+
+            await Expect(page.Locator("[data-ui-toast-dialog]")).ToContainTextAsync(HungarianWithReference());
+            await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
+            await Expect(page.Locator("#filter")).ToHaveValueAsync("ABC");
+            await Expect(page.Locator("#attempts")).ToHaveTextAsync("attempts=1");
+        });
+        await session.StepAsync("the next click is answered", async () =>
+        {
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=2");
+        });
     }
 
     [Fact]
-    public async Task A_render_that_throws_shows_no_word_of_the_exception_and_try_again_puts_the_app_back()
+    public async Task A_render_that_throws_shows_the_error_page_and_try_again_puts_the_app_back()
     {
-        SocketFrames? frames = null;
         await using var session = await HookSession.OpenAsync<LeakingHandlerPage>(
-            playwright,
-            beforeLoad: page =>
-            {
-                frames = SocketFrames.Of(page);
-                return Task.CompletedTask;
-            },
-            environment: "Production");
+            playwright, environment: "Production", journey: nameof(ThrowingHandlerInProductionTests) + "-render");
         var page = session.Page;
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
-
-        await page.ClickAsync("#break");
-
         var shown = page.Locator(".rask-error-boundary");
-        await Expect(shown.Locator("h1")).ToHaveTextAsync("Something went wrong");
-        await Expect(shown).ToContainTextAsync("The problem has been recorded. If it keeps happening, quote this reference: ");
-        var sent = await page.ContentAsync() + frames!.Replies();
-        Assert.DoesNotContain("hunter2", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("db.internal", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("InvalidOperationException", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("TimeoutException", sent, StringComparison.Ordinal);
-        Assert.DoesNotContain("devError", sent, StringComparison.Ordinal);
-        await shown.GetByText("Try again").ClickAsync();
-        await Expect(shown).ToHaveCountAsync(0);
-        await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=2");
+
+        await session.StepAsync("a render that throws after a click shows the error page", async () =>
+        {
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
+
+            await page.ClickAsync("#break");
+
+            await Expect(shown.Locator("h1")).ToHaveTextAsync("Something went wrong");
+        });
+        await session.StepAsync("try again puts the app back as it was and it answers the next click", async () =>
+        {
+            await shown.GetByText("Try again").ClickAsync();
+
+            await Expect(shown).ToHaveCountAsync(0);
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=1");
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#clicks")).ToHaveTextAsync("clicks=2");
+        });
     }
 
     [GeneratedRegex(

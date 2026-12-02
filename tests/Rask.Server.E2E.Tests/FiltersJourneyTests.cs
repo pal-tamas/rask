@@ -19,6 +19,13 @@ namespace Rask.Server.E2E.Tests;
 ///     they are made, each said by a badge above the list, one taken off by its cross and the rest by "Clear all" —
 ///     and the address saying all of it, the list's own sort kept throughout.
 /// </summary>
+/// <remarks>
+///     Two journeys. The first walks the panel, a cross and "Clear all" on one load, then on a load of a filtered
+///     address watches the rows turn to skeleton rows in the task of a pick and of a cross. The second holds the
+///     socket's replies so a cross is pressed on a page the server has already rendered past. What an address alone
+///     decides — the badges a shared address opens on, a filter change taking the page out of the address and a pager
+///     back to its first page — is the server's render, proven in <c>UiFiltersTests</c> and <c>UiFiltersFirstPageTests</c>.
+/// </remarks>
 public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Panel = "dialog[data-ui-flyout]";
@@ -35,14 +42,6 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
         }
         """;
 
-    private Task<HookSession> OpenAsync(string path) =>
-        HookSession.OpenAsync<FiltersJourneyApp>(playwright, path: path, services: services =>
-        {
-            services.AddRaskQuery();
-            services.AddSingleton<IDispatcher, FiltersJourneyPage.NothingToAsk>();
-            services.AddSingleton(FiltersJourneyRows.AfterAWhile);
-        });
-
     private static async Task<bool> SkeletonAtPressAsync(IPage page, Func<Task> press)
     {
         await page.EvaluateAsync(WatchThePress);
@@ -56,40 +55,77 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
     [Fact]
     public async Task A_reader_filters_the_list_takes_one_filter_off_and_clears_the_rest_while_the_sort_stays()
     {
-        await using var session = await OpenAsync("/filters-journey?sort=name");
+        await using var session = await HookSession.OpenAsync<FiltersJourneyApp>(playwright, path: "/filters-journey?sort=name", services: services =>
+        {
+            services.AddRaskQuery();
+            services.AddSingleton<IDispatcher, FiltersJourneyPage.NothingToAsk>();
+            services.AddSingleton(FiltersJourneyRows.AfterAWhile);
+        }, journey: nameof(FiltersJourneyTests));
         var page = session.Page;
-        await Expect(page.Locator(Panel + " [data-ui-select-button]")).ToHaveCountAsync(0);
 
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
-        await page.FillAsync(Panel + " #f-search", "tea");
-        await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
-        await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+        await session.StepAsync("the panel opened by its button applies a pick and a typed search as they are made", async () =>
+        {
+            await Expect(page.Locator(Panel + " [data-ui-select-button]")).ToHaveCountAsync(0);
 
-        await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
-        await Expect(Badge(page, "Driver: Bob Ross")).ToBeVisibleAsync();
-        await Expect(Badge(page, "Search: tea")).ToBeVisibleAsync();
-        await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
-        await Expect(page.Locator("[data-ui-filters] [data-ui-modal-trigger] button span span")).ToHaveTextAsync("2");
+            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
+            await page.FillAsync(Panel + " #f-search", "tea");
+            await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
+            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
 
-        await page.ClickAsync("[aria-label='Remove filter Driver']");
-        await Expect(Badge(page, "Driver: Bob Ross")).ToHaveCountAsync(0);
-        Assert.Contains("q=tea", page.Url, StringComparison.Ordinal);
-        Assert.Contains("sort=name", page.Url, StringComparison.Ordinal);
-        Assert.DoesNotContain("driver=", page.Url, StringComparison.Ordinal);
+            await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
+            await Expect(Badge(page, "Driver: Bob Ross")).ToBeVisibleAsync();
+            await Expect(Badge(page, "Search: tea")).ToBeVisibleAsync();
+            await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
+            await Expect(page.Locator("[data-ui-filters] [data-ui-modal-trigger] button span span")).ToHaveTextAsync("2");
+        });
 
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Ada Lovelace" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(@"driver=ada"));
-        await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-        await page.Locator("[data-ui-filters-badges] button").Filter(new() { HasTextString = "Clear all" }).ClickAsync();
+        await session.StepAsync("a badge's cross takes its filter off and keeps the search and the sort", async () =>
+        {
+            await page.ClickAsync("[aria-label='Remove filter Driver']");
 
-        await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name$"));
-        await Expect(page.Locator("[data-ui-filters-badges]")).ToHaveCountAsync(0);
-        await Expect(page.Locator("#rows")).ToHaveTextAsync("anyone · · name");
+            await Expect(Badge(page, "Driver: Bob Ross")).ToHaveCountAsync(0);
+            Assert.Contains("q=tea", page.Url, StringComparison.Ordinal);
+            Assert.Contains("sort=name", page.Url, StringComparison.Ordinal);
+            Assert.DoesNotContain("driver=", page.Url, StringComparison.Ordinal);
+        });
+
+        await session.StepAsync("Clear all takes the rest off and keeps the sort", async () =>
+        {
+            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Ada Lovelace" }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Regex(@"driver=ada"));
+            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+            await page.Locator("[data-ui-filters-badges] button").Filter(new() { HasTextString = "Clear all" }).ClickAsync();
+
+            await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name$"));
+            await Expect(page.Locator("[data-ui-filters-badges]")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#rows")).ToHaveTextAsync("anyone · · name");
+        });
+
+        await session.StepAsync("a pick and a badge taken off turn the rows into skeleton rows in the task of the press", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/filters-journey?driver=ada&sort=name");
+            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for ada");
+            var table = await page.Locator("[data-rask-skeleton] table").GetAttributeAsync("id");
+            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+            var fields = await page.Locator(Panel + " .space-y-6 > .space-y-6").GetAttributeAsync("aria-controls");
+
+            var atPick = await SkeletonAtPressAsync(page, () => page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync());
+            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for bob");
+            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+            var atCross = await SkeletonAtPressAsync(page, () => page.ClickAsync("[aria-label='Remove filter Driver']"));
+            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for anyone");
+
+            Assert.True(atPick, "the rows were not skeleton rows in the task of the pick");
+            Assert.True(atCross, "the rows were not skeleton rows in the task of the badge's cross");
+            Assert.NotNull(table);
+            Assert.Equal(table, fields);
+        });
     }
 
     // The press on a badge's cross leaves before the page has answered the panel's closing, so it is read from the
@@ -110,110 +146,35 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
         {
             hello = SocketHello.Watch(page);
             return HeldReplies.Install(page);
+        }, journey: nameof(FiltersJourneyTests) + "-held");
+        var page = session.Page;
+
+        await session.StepAsync("a pick and a typed search filter the list", async () =>
+        {
+            await hello!.SentAsync();
+            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
+            await page.FillAsync(Panel + " #f-search", "tea");
+            await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
+            await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
         });
-        var page = session.Page;
-        await hello!.SentAsync();
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
-        await page.FillAsync(Panel + " #f-search", "tea");
-        await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
-        await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
 
-        await HeldReplies.HoldAsync(page);
-        await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-        await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
-        await HeldReplies.UntilAnyHeldAsync(page);
-        rows.LetGo();
-        await HeldReplies.UntilHeldAsync(page, "order for bob 1");
-        await page.ClickAsync("[aria-label='Remove filter Driver']");
-        await HeldReplies.ReleaseAsync(page);
+        await session.StepAsync("a cross pressed before the page answered the panel's closing still takes its filter off", async () =>
+        {
+            await HeldReplies.HoldAsync(page);
+            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+            await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
+            await HeldReplies.UntilAnyHeldAsync(page);
+            rows.LetGo();
+            await HeldReplies.UntilHeldAsync(page, "order for bob 1");
+            await page.ClickAsync("[aria-label='Remove filter Driver']");
+            await HeldReplies.ReleaseAsync(page);
 
-        await Expect(Badge(page, "Driver: Bob Ross")).ToHaveCountAsync(0);
-        await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name&q=tea$"));
-    }
-
-    [Fact]
-    public async Task A_shared_address_opens_on_its_filters()
-    {
-        await using var session = await OpenAsync("/filters-journey?driver=ada&period=2026-10-01..2026-10-09&sort=name");
-        var page = session.Page;
-
-        var badges = await page.Locator("[data-ui-filters-badges] [data-ui-badge]").AllTextContentsAsync();
-
-        Assert.Equal(["Driver: Ada Lovelace", "Period: Oct 1, 2026 – Oct 9, 2026"], badges.Select(text => text.Trim()));
-        await Expect(page.Locator("#rows")).ToHaveTextAsync("ada · · name");
-    }
-
-    [Fact]
-    public async Task A_pick_and_a_badge_taken_off_turn_the_rows_into_skeleton_rows_in_the_task_of_the_press()
-    {
-        await using var session = await OpenAsync("/filters-journey?driver=ada&sort=name");
-        var page = session.Page;
-        await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for ada");
-        var table = await page.Locator("[data-rask-skeleton] table").GetAttributeAsync("id");
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        var fields = await page.Locator(Panel + " .space-y-6 > .space-y-6").GetAttributeAsync("aria-controls");
-
-        var atPick = await SkeletonAtPressAsync(page, () => page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync());
-        await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for bob");
-        await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-        var atCross = await SkeletonAtPressAsync(page, () => page.ClickAsync("[aria-label='Remove filter Driver']"));
-        await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for anyone");
-
-        Assert.True(atPick, "the rows were not skeleton rows in the task of the pick");
-        Assert.True(atCross, "the rows were not skeleton rows in the task of the badge's cross");
-        Assert.NotNull(table);
-        Assert.Equal(table, fields);
-    }
-
-    [Fact]
-    public async Task A_pick_on_page_three_lands_on_the_first_page_and_keeps_the_sort()
-    {
-        await using var session = await OpenAsync("/filters-journey?page=3&sort=name");
-        var page = session.Page;
-        await Expect(page.Locator("[data-ui-pagination] [aria-current=page]").Last).ToHaveTextAsync("3");
-
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
-
-        await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
-        Assert.Contains("sort=name", page.Url, StringComparison.Ordinal);
-        Assert.DoesNotContain("page=", page.Url, StringComparison.Ordinal);
-        await Expect(page.Locator("[data-ui-pagination] [aria-current=page]").Last).ToHaveTextAsync("1");
-    }
-
-    [Fact]
-    public async Task A_badge_taken_off_and_Clear_all_drop_the_page_and_keep_the_sort()
-    {
-        await using var removed = await OpenAsync("/filters-journey?driver=bob&page=3&sort=name");
-        await using var cleared = await OpenAsync("/filters-journey?driver=ada&q=tea&page=3&sort=name");
-
-        await removed.Page.ClickAsync("[aria-label='Remove filter Driver']");
-        await cleared.Page.Locator("[data-ui-filters-badges] button").Filter(new() { HasTextString = "Clear all" }).ClickAsync();
-
-        await Expect(removed.Page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name$"));
-        await Expect(cleared.Page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name$"));
-        await Expect(removed.Page.Locator("[data-ui-pagination] [aria-current=page]").Last).ToHaveTextAsync("1");
-    }
-
-    [Fact]
-    public async Task A_pick_tells_a_pager_of_buttons_it_is_on_page_one()
-    {
-        await using var session = await OpenAsync("/filters-journey/turned");
-        var page = session.Page;
-        await page.Locator("[data-ui-pagination] button").Filter(new() { HasTextString = "4" }).Last.ClickAsync();
-        await Expect(page.Locator("#page")).ToHaveTextAsync("4");
-
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-        await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Ada Lovelace" }).ClickAsync();
-
-        await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey/turned\?driver=ada$"));
-        await Expect(page.Locator("#page")).ToHaveTextAsync("1");
+            await Expect(Badge(page, "Driver: Bob Ross")).ToHaveCountAsync(0);
+            await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name&q=tea$"));
+        });
     }
 }
 
@@ -329,31 +290,4 @@ public sealed class FiltersJourneyRows
     /// <summary>Completes when rows asked for now arrive.</summary>
     public Task Arrive(CancellationToken cancellationToken) =>
         _letGo is null ? Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken) : _letGo.Task.WaitAsync(cancellationToken);
-}
-
-/// <summary>An orders list whose page is the page's own state, turned by the pager's buttons.</summary>
-[Route("/filters-journey/turned")]
-public sealed partial class FiltersJourneyTurnedPage : Component
-{
-    private int _page = 1;
-
-    [QueryParam("driver")] public string? Driver { get; set; }
-
-    protected override Component? Render()
-    {
-        var filters = Ui.Filters[
-            Ui.Select.Bind(() => Driver).Label("Driver").Listbox.Clearable().Placeholder("Anyone")[Ui.SelectOption.Value("ada")["Ada Lovelace"]]
-        ];
-
-        return Main.Class("p-6 space-y-4")[
-            filters,
-            filters.Badges,
-            P.Id("page")[_page.ToString(CultureInfo.InvariantCulture)],
-            Ui.Table.Loading(false).Class("w-full").Paginate(
-                Ui.Pagination.Paginator(new UiPaginator { Page = _page, PerPage = 3, Total = 15 }).OnPage(page => { _page = page; }))[
-                Ui.TableColumns[Ui.TableColumn["Order"]],
-                Ui.TableRows[Ui.TableRow[Ui.TableCell["order " + _page.ToString(CultureInfo.InvariantCulture)]]]
-            ]
-        ];
-    }
 }

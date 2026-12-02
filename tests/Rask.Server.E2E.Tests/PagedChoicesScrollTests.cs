@@ -13,7 +13,8 @@ namespace Rask.Server.E2E.Tests;
 ///     A pillbox over 500 searched products that pages as its list scrolls (<c>.Choices((typed, page) =&gt; …)</c>, #1354),
 ///     in a real browser over the real socket, at a desktop's width and a phone's: the wheel and the End key reach the last
 ///     product, a search narrows the list and scrolling loads the rest of what it found, and a product of the third page is
-///     picked. Eszaf's product picker showed its first twenty and could not be scrolled past them.
+///     picked. Eszaf's product picker showed its first twenty and could not be scrolled past them. One journey on one
+///     host: each walk at each width on a load of its own, as each starts from the list's first page.
 /// </summary>
 public sealed class PagedChoicesScrollTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -23,70 +24,69 @@ public sealed class PagedChoicesScrollTests(PlaywrightFixture playwright) : ICla
 
     private const string Search = "#products-at [data-ui-pillbox-search] input";
 
-    public static TheoryData<string, int> Ways()
+    [Fact]
+    public async Task A_paged_list_scrolls_to_its_last_product_narrows_to_a_search_and_picks_a_product_of_its_third_page()
     {
-        var data = new TheoryData<string, int>();
-        foreach (var how in new[] { "wheel", "end" })
+        await using var session = await HookSession.OpenAsync<PagedChoicesPage>(
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 844 } }, journey: nameof(PagedChoicesScrollTests));
+        var page = session.Page;
+        var firstLoad = true;
+
+        // The list open on a load of its own at `width`: every walk starts from its first page, and the session's own
+        // load is the first walk's.
+        async Task<ILocator> FreshListAsync(int width)
         {
-            data.Add(how, 1280);
-            data.Add(how, 390);
+            await page.SetViewportSizeAsync(width, 844);
+            if (!firstLoad)
+            {
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
+
+            firstLoad = false;
+            return await OpenListAsync(session);
         }
 
-        return data;
+        foreach (var width in new[] { 1280, 390 })
+        {
+            foreach (var how in new[] { "wheel", "end" })
+            {
+                await session.StepAsync($"at {width} px, the {how} alone loads page after page to the last product, which is picked", async () =>
+                {
+                    var box = await FreshListAsync(width);
+
+                    await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(500), how);
+                    await box.Locator("[title='" + PagedChoicesPage.NameOf(500) + "']").ClickAsync();
+
+                    await Expect(page.Locator("#picked")).ToHaveTextAsync("500");
+                    Assert.Equal("500", await box.Locator("[role=option]").Last.GetAttributeAsync("aria-setsize"));
+                });
+            }
+
+            await session.StepAsync($"at {width} px, a search narrows the list and scrolling loads the rest of what it found", async () =>
+            {
+                var box = await FreshListAsync(width);
+                await page.Locator(Search).FillAsync("product 4");
+                await Expect(box.Locator("[title='" + PagedChoicesPage.NameOf(400) + "']")).ToBeVisibleAsync();
+
+                await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(499), "wheel");
+
+                Assert.EndsWith(" 100", await box.GetAttributeAsync("data-rask-list-window"), StringComparison.Ordinal);
+                await Expect(box.Locator("[title='" + PagedChoicesPage.NameOf(399) + "']")).ToHaveCountAsync(0);
+                Assert.Equal("100", await box.Locator("[role=option]").Last.GetAttributeAsync("aria-setsize"));
+            });
+
+            await session.StepAsync($"at {width} px, a product of the third page is picked", async () =>
+            {
+                var box = await FreshListAsync(width);
+
+                await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(125), "wheel");
+                await box.Locator("[title='" + PagedChoicesPage.NameOf(125) + "']").ClickAsync();
+
+                await Expect(page.Locator("#picked")).ToHaveTextAsync("125");
+                await Expect(page.Locator(Opener)).ToContainTextAsync(PagedChoicesPage.NameOf(125));
+            });
+        }
     }
-
-    public static TheoryData<int> Widths() => [1280, 390];
-
-    [Theory]
-    [MemberData(nameof(Ways))]
-    public async Task Scrolling_alone_loads_page_after_page_to_the_last_product_and_picks_it(string how, int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        var box = await OpenListAsync(session);
-
-        await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(500), how);
-        await box.Locator("[title='" + PagedChoicesPage.NameOf(500) + "']").ClickAsync();
-
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("500");
-        Assert.Equal("500", await box.Locator("[role=option]").Last.GetAttributeAsync("aria-setsize"));
-    }
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_search_narrows_the_list_and_scrolling_loads_the_rest_of_what_it_found(int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        var box = await OpenListAsync(session);
-        await page.Locator(Search).FillAsync("product 4");
-        await Expect(box.Locator("[title='" + PagedChoicesPage.NameOf(400) + "']")).ToBeVisibleAsync();
-
-        await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(499), "wheel");
-
-        Assert.EndsWith(" 100", await box.GetAttributeAsync("data-rask-list-window"), StringComparison.Ordinal);
-        await Expect(box.Locator("[title='" + PagedChoicesPage.NameOf(399) + "']")).ToHaveCountAsync(0);
-        Assert.Equal("100", await box.Locator("[role=option]").Last.GetAttributeAsync("aria-setsize"));
-    }
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_product_of_the_third_page_is_picked(int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        var box = await OpenListAsync(session);
-
-        await ToTheRowAsync(page, box, PagedChoicesPage.NameOf(125), "wheel");
-        await box.Locator("[title='" + PagedChoicesPage.NameOf(125) + "']").ClickAsync();
-
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("125");
-        await Expect(page.Locator(Opener)).ToContainTextAsync(PagedChoicesPage.NameOf(125));
-    }
-
-    private Task<HookSession> OpenAsync(int width) =>
-        HookSession.OpenAsync<PagedChoicesPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = 844 } });
 
     private static async Task<ILocator> OpenListAsync(HookSession session)
     {

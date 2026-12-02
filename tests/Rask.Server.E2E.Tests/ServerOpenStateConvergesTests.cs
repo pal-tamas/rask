@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
@@ -17,6 +18,10 @@ namespace Rask.Server.E2E.Tests;
 ///     Found as a modal the server had closed staying open in production (eszaf, 2026-11-11): the runtime acted on
 ///     the attribute's change alone, so a change lost once was lost for good. The runtime now sweeps the page back to
 ///     the server's word once the page has its answers (rask-owned.ts, <c>converges</c>).
+///     <para>
+///         One journey over one host: at a desk's width, then reloaded at a phone's, a step per kind of change lost
+///         once, then the script-opened modal left alone and pressed.
+///     </para>
 /// </remarks>
 public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -26,77 +31,87 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
 
     private const string Toast = "[data-ui-toast-dialog]";
 
-    [Theory]
-    [InlineData("modal-close", 1280)]
-    [InlineData("modal-close", 390)]
-    [InlineData("modal-open", 1280)]
-    [InlineData("modal-open", 390)]
-    [InlineData("menu-hide", 1280)]
-    [InlineData("menu-hide", 390)]
-    [InlineData("menu-show", 1280)]
-    [InlineData("menu-show", 390)]
-    [InlineData("toast-show", 1280)]
-    [InlineData("toast-show", 390)]
-    public async Task What_the_server_says_last_is_what_the_browser_shows_when_the_browser_once_did_not_carry_it_out(string change, int width)
+    [Fact]
+    public async Task What_the_server_says_last_is_what_the_browser_shows_on_a_desk_and_on_a_phone()
     {
         await using var session = await HookSession.OpenAsync<ServerOpenStatePage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = 800 } });
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, journey: nameof(ServerOpenStateConvergesTests));
         var page = session.Page;
-        await session.HooksLoadedAsync();
-        await SlowAsync(page);
-        await BrowserRefuses.InstallAsync(page);
 
-        for (var run = 0; run < 5; run++)
+        foreach (var width in new[] { 1280, 390 })
         {
-            await ChangeAsync(page, change);
-        }
-
-        Assert.Empty(session.PageErrors);
-    }
-
-    // eszaf, 2026-11-11, on nightly .3126: the server closed its modal, a script opened it again with showModal(), and
-    // it stayed open through a press on its submit and the render that answered it. The runtime held the open as the
-    // reader's own, since nothing told the page of it. An open against the server's word is nobody's to keep.
-    [Theory]
-    [InlineData("left alone", 1280)]
-    [InlineData("left alone", 390)]
-    [InlineData("then pressed", 1280)]
-    [InlineData("then pressed", 390)]
-    public async Task A_modal_the_server_closed_and_a_script_opened_again_closes_again(string after, int width)
-    {
-        await using var session = await HookSession.OpenAsync<ServerOpenStatePage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = 800 } });
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        await SlowAsync(page);
-        var modal = page.Locator(Modal);
-        var closes = 0;
-
-        for (var run = 0; run < 5; run++)
-        {
-            await page.ClickAsync("#open-modal");
-            await Expect(modal).ToBeVisibleAsync();
-            await page.ClickAsync("#close-modal");
-            await Expect(modal).ToBeHiddenAsync();
-            await Expect(page.Locator("#modal-closes")).ToHaveTextAsync($"{++closes}");
-
-            // Forced open; "then pressed" also presses its button in the same task, before any frame could close it,
-            // so the handler runs and the page answers with the modal still closed.
-            await modal.EvaluateAsync(after == "then pressed"
-                ? "d => { d.showModal(); d.querySelector('#close-modal').click(); }"
-                : "d => d.showModal()");
-            if (after == "then pressed")
+            await session.StepAsync($"loaded at {width} px on a slow processor and a slow line", async () =>
             {
-                await Expect(page.Locator("#modal-closes")).ToHaveTextAsync($"{++closes}");
+                await page.SetViewportSizeAsync(width, 800);
+                await page.GotoAsync(session.BaseUrl + "/");
+                await session.HooksLoadedAsync();
+                await SlowAsync(page);
+                await BrowserRefuses.InstallAsync(page);
+            });
+
+            foreach (var change in new[] { "modal-close", "modal-open", "menu-hide", "menu-show", "toast-show" })
+            {
+                await session.StepAsync($"at {width} px, {change}: the browser ends up showing what the server said last, though it once did not carry it out", async () =>
+                {
+                    await NoneRefusedAsync(page);
+
+                    for (var run = 0; run < 5; run++)
+                    {
+                        await ChangeAsync(page, change);
+                    }
+
+                    Assert.Empty(session.PageErrors);
+                });
             }
 
-            await Expect(modal).ToBeHiddenAsync();
-            await Expect(modal).ToHaveAttributeAsync("data-rask-modal-open", "false");
-            await page.WaitForTimeoutAsync(500);
-            await Expect(modal).ToBeHiddenAsync();
-        }
+            // eszaf, 2026-11-11, on nightly .3126: the server closed its modal, a script opened it again with showModal(), and
+            // it stayed open through a press on its submit and the render that answered it. The runtime held the open as the
+            // reader's own, since nothing told the page of it. An open against the server's word is nobody's to keep.
+            foreach (var after in new[] { "left alone", "then pressed" })
+            {
+                await session.StepAsync($"at {width} px, a modal the server closed and a script opened again closes again, {after}", async () =>
+                {
+                    await NoneRefusedAsync(page);
+                    var modal = page.Locator(Modal);
+                    var closes = int.Parse((await page.Locator("#modal-closes").TextContentAsync())!, CultureInfo.InvariantCulture);
 
-        Assert.Empty(session.PageErrors);
+                    for (var run = 0; run < 5; run++)
+                    {
+                        await page.ClickAsync("#open-modal");
+                        await Expect(modal).ToBeVisibleAsync();
+                        await page.ClickAsync("#close-modal");
+                        await Expect(modal).ToBeHiddenAsync();
+                        await Expect(page.Locator("#modal-closes")).ToHaveTextAsync($"{++closes}");
+
+                        // Forced open; "then pressed" also presses its button in the same task, before any frame could close it,
+                        // so the handler runs and the page answers with the modal still closed.
+                        await modal.EvaluateAsync(after == "then pressed"
+                            ? "d => { d.showModal(); d.querySelector('#close-modal').click(); }"
+                            : "d => d.showModal()");
+                        if (after == "then pressed")
+                        {
+                            await Expect(page.Locator("#modal-closes")).ToHaveTextAsync($"{++closes}");
+                        }
+
+                        await Expect(modal).ToBeHiddenAsync();
+                        await Expect(modal).ToHaveAttributeAsync("data-rask-modal-open", "false");
+                        await page.WaitForTimeoutAsync(500);
+                        await Expect(modal).ToBeHiddenAsync();
+                    }
+
+                    Assert.Empty(session.PageErrors);
+                });
+            }
+        }
+    }
+
+    // What one step asked the browser to refuse and it never got to is not the next step's: each sets its own.
+    private static async Task NoneRefusedAsync(IPage page)
+    {
+        foreach (var call in new[] { "showModal", "close", "showPopover", "hidePopover" })
+        {
+            await BrowserRefuses.NextAsync(page, call, times: 0);
+        }
     }
 
     private static async Task ChangeAsync(IPage page, string change)

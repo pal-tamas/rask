@@ -16,12 +16,13 @@ namespace Rask.Server.E2E.Tests;
 ///     on "Nincs találat" with no row at all, because the rows read after the first render landed on the instance the
 ///     key set aside.
 /// </summary>
+/// <remarks>
+///     A journey for each reader's language, over a host of its own: at a desktop's width, then at a phone's on the
+///     editor opened again, the live picker's walk and then the waiting one's.
+/// </remarks>
 public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    public static TheoryData<string, int> Readers => new()
-    {
-        { "en-US", 1280 }, { "en-US", 390 }, { "hu-HU", 1280 }, { "hu-HU", 390 },
-    };
+    private const string EditorPath = "/choices-after-mount";
 
     private static ILocator Options(IPage page, string box) => page.Locator($"#{box} [role=option]:visible");
 
@@ -40,51 +41,58 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
         await Expect(page.Locator($"#{box} [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
     }
 
-    private async Task<HookSession> EditorAsync(string locale, int width)
+    // The editor opened from the list, its rows read.
+    private static async Task NewSupplyAsync(IPage page)
     {
-        var session = await HookSession.OpenAsync<ChoicesEditorApp>(
-            playwright, new() { Locale = locale, ViewportSize = new() { Width = width, Height = 800 } },
-            path: "/choices-after-mount", cultures: o => o.SupportedCultures.Add("hu"));
-        await session.Page.ClickAsync("#new");
-        await Expect(session.Page.Locator("#read")).ToHaveTextAsync("7");
-
-        return session;
+        await page.ClickAsync("#new");
+        await Expect(page.Locator("#read")).ToHaveTextAsync("7");
     }
 
     [Theory]
-    [MemberData(nameof(Readers))]
-    public async Task A_live_picker_lists_every_row_picks_one_runs_its_after_bind_and_lists_every_row_again(string locale, int width)
+    [InlineData("en-US")]
+    [InlineData("hu-HU")]
+    public async Task Both_pickers_list_every_row_pick_one_and_list_every_row_again_at_a_desktops_and_a_phones_width(string locale)
     {
-        await using var session = await EditorAsync(locale, width);
+        await using var session = await HookSession.OpenAsync<ChoicesEditorApp>(
+            playwright, new() { Locale = locale, ViewportSize = new() { Width = 1280, Height = 800 } },
+            path: EditorPath, cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(ChoicesReadAfterMountTests) + "-" + locale);
         var page = session.Page;
 
-        await ListsEveryRowAsync(page, "live");
-        await OpenAsync(page, "live");
-        await Options(page, "live").Filter(new() { HasText = "Gamma Bt." }).ClickAsync();
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"at {width} px a live picker lists every row, picks one, runs its AfterBind and lists every row again", async () =>
+            {
+                if (width != 1280)
+                {
+                    await page.SetViewportSizeAsync(width, 800);
+                    await page.GotoAsync(session.BaseUrl + EditorPath);
+                }
 
-        await Expect(page.Locator("#company")).ToHaveTextAsync("3");
-        await Expect(page.Locator("#after")).ToHaveTextAsync("1");
-        await Expect(page.Locator("#live [data-ui-select-button]")).ToContainTextAsync("Gamma Bt.");
-        await ListsEveryRowAsync(page, "live");
-        Assert.Empty(session.PageErrors);
-    }
+                await NewSupplyAsync(page);
 
-    [Theory]
-    [MemberData(nameof(Readers))]
-    public async Task A_picker_that_waits_for_the_next_action_lists_every_row_and_hands_over_its_pick(string locale, int width)
-    {
-        await using var session = await EditorAsync(locale, width);
-        var page = session.Page;
+                await ListsEveryRowAsync(page, "live");
+                await OpenAsync(page, "live");
+                await Options(page, "live").Filter(new() { HasText = "Gamma Bt." }).ClickAsync();
 
-        await ListsEveryRowAsync(page, "held");
-        await OpenAsync(page, "held");
-        await Options(page, "held").Filter(new() { HasText = "Éta Kft." }).ClickAsync();
-        await page.ClickAsync("#check");
+                await Expect(page.Locator("#company")).ToHaveTextAsync("3");
+                await Expect(page.Locator("#after")).ToHaveTextAsync("1");
+                await Expect(page.Locator("#live [data-ui-select-button]")).ToContainTextAsync("Gamma Bt.");
+                await ListsEveryRowAsync(page, "live");
+                Assert.Empty(session.PageErrors);
+            });
+            await session.StepAsync($"at {width} px a picker that waits for the next action lists every row and hands over its pick", async () =>
+            {
+                await ListsEveryRowAsync(page, "held");
+                await OpenAsync(page, "held");
+                await Options(page, "held").Filter(new() { HasText = "Éta Kft." }).ClickAsync();
+                await page.ClickAsync("#check");
 
-        await Expect(page.Locator("#supplier")).ToHaveTextAsync("7");
-        await Expect(page.Locator("#held [data-ui-select-button]")).ToContainTextAsync("Éta Kft.");
-        await ListsEveryRowAsync(page, "held");
-        Assert.Empty(session.PageErrors);
+                await Expect(page.Locator("#supplier")).ToHaveTextAsync("7");
+                await Expect(page.Locator("#held [data-ui-select-button]")).ToContainTextAsync("Éta Kft.");
+                await ListsEveryRowAsync(page, "held");
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 }
 

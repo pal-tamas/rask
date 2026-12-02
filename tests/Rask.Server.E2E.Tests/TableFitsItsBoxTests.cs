@@ -11,26 +11,30 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A table that fits its box scrolls nothing (TA and Eszaf, 2026-10-29): a heading said to a screen reader only, at
 ///     the end of a column that keeps to its end, sat a pixel past the table's edge, and every list drew a scrollbar
-///     under rows that fitted.
+///     under rows that fitted. One journey over one load of the page, resized to three widths.
 /// </summary>
 public sealed class TableFitsItsBoxTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(1440)]
-    [InlineData(1013)]
-    public async Task A_table_as_wide_as_its_box_has_nothing_to_scroll(int width)
+    [Fact]
+    public async Task A_table_as_wide_as_its_box_has_nothing_to_scroll()
     {
-        await using var session = await HookSession.OpenAsync<ActionsColumnPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ActionsColumnPage>(playwright, journey: nameof(TableFitsItsBoxTests));
         var page = session.Page;
-        await page.SetViewportSizeAsync(width, 800);
-        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-        var overflow = await page.Locator("[data-ui-table]").EvaluateAsync<double[]>(
-            "t => [t.parentElement.scrollWidth - t.parentElement.clientWidth, t.parentElement.scrollHeight - t.parentElement.clientHeight]");
+        foreach (var width in new[] { 1280, 1440, 1013 })
+        {
+            await session.StepAsync($"at {width} px the table's box scrolls neither way", async () =>
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-        Assert.Equal([0d, 0d], overflow);
-        Assert.Empty(session.PageErrors);
+                var overflow = await page.Locator("[data-ui-table]").EvaluateAsync<double[]>(
+                    "t => [t.parentElement.scrollWidth - t.parentElement.clientWidth, t.parentElement.scrollHeight - t.parentElement.clientHeight]");
+
+                Assert.Equal([0d, 0d], overflow);
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 }
 
