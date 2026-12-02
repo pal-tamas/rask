@@ -305,7 +305,6 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-[Authorize(Roles = "admin")]
 public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
@@ -318,24 +317,34 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public Attachment? Photo { get; private set; }
 
+    [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
         new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
 
+    [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
         (Name, Price, Stock) = (name, price, stock);
     }
 
+    [Authorize(Roles = "admin")]
     public void Discontinue() => Discontinued = true;
 
+    [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
+
+    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    [Authorize(Roles = "admin")]
+    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
 ```
 
-- **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — makes every write of a product ask the
-  signed-in user for the role before anything is read: `Create`, `Update`, `Discontinue`, `Picture`, the delete, and a
-  `Save()`. Anyone else gets a `ForbiddenException`. On one step instead, it would be that step's rule alone.
+- **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
+  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `ForbiddenException`.
+  The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
+  once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
+  handler needs open.
 - **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very
   rule the write asks, so what a page offers and what it refuses never disagree. A form over an operation the reader
   may not run draws every control disabled, and the editor's *Delete* is not drawn at all.

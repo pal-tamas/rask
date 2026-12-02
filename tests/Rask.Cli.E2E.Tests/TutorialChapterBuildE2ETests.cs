@@ -89,7 +89,7 @@ public sealed partial class TutorialChapterBuildE2ETests
             await Build(testsCsproj, "chapter 2");
 
             // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in ---
-            Write(fs, products, "Product.cs", Pick(ch3, "[Authorize(Roles = \"admin\")]", "3"));
+            Write(fs, products, "Product.cs", Pick(ch3, "AsyncEnumerable.Empty<Problem>()", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
                 """Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]""",

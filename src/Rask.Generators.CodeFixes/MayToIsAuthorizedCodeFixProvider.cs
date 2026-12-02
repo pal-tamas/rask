@@ -68,11 +68,13 @@ public sealed class MayToIsAuthorizedCodeFixProvider : CodeFixProvider
     }
 
     // `Product.MayMark` where the diagnostic is.
-    private static MemberAccessExpressionSyntax? Read(SyntaxNode root, Diagnostic diagnostic) =>
-        root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<MemberAccessExpressionSyntax>() is
-            { Name.Identifier.ValueText: { Length: > 3 } name } access && name.StartsWith(May, StringComparison.Ordinal)
-            ? access
-            : null;
+    private static MemberAccessExpressionSyntax? Read(SyntaxNode root, Diagnostic diagnostic)
+    {
+        var access = root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
+            .FirstAncestorOrSelf<MemberAccessExpressionSyntax>();
+        var name = access?.Name.Identifier.ValueText;
+        return name is { Length: > 3 } && name.StartsWith(May, StringComparison.Ordinal) ? access : null;
+    }
 
     // Inside something async, where `await` is written.
     private static bool Awaitable(SyntaxNode node) =>

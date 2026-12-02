@@ -28,7 +28,6 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-[Authorize(Roles = "admin")]
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
@@ -41,6 +40,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public Attachment? Photo { get; private set; }
 
+    [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
     {
         var product = new Product { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
@@ -48,6 +48,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
         return product;
     }
 
+    [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
@@ -55,13 +56,19 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
         Raise(new CatalogChanged(Id));
     }
 
+    [Authorize(Roles = "admin")]
     public void Discontinue()
     {
         Discontinued = true;
         Raise(new CatalogChanged(Id));
     }
 
+    [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
+
+    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    [Authorize(Roles = "admin")]
+    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
 ```
 
