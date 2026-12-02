@@ -866,15 +866,17 @@ process.
 
 ### Writing the shared rows
 
-A shared row changes every tenant's row, so its writes ask the role **`admin`** unless its `Configure` names other
-roles. This covers its `Create` (and a `Save()` that inserts one), every operation, `Update` and `Delete`, and
-`Product.May…` answers the same. Name other roles per operation, as for [any operation](domain.md#an-operation-run-as-one-write):
+A shared row changes every tenant's row, so its writes ask the role **`admin`**: `ISharedBy<T>` says
+`[WrittenBy("admin")]`, which applies to every write that names no roles of its own
+([who may write it](domain.md#who-may-write-it)). That covers its `Create` (and a `Save()` that inserts one), every
+operation, `Update`, `Delete`, a `Save()` after `Find`, and `ShareWith`/`StopSharingWith` (below). `Product.May…`
+answers the same. Name other roles in the aggregate's `Configure`:
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Product> b)
 {
-    b.Operation(nameof(Create), roles: Roles.Buyer);   // a buyer may add a product
-    b.Operation("Share", roles: Roles.Buyer);          // and share one with a tenant (below)
+    b.Writes(roles: Roles.Buyer);                            // every write, sharing by hand included
+    b.Operation(nameof(Create), roles: Roles.Admin);         // but only an administrator adds a product
 }
 ```
 
@@ -888,8 +890,8 @@ await product.ShareWith(tenant);         // writes nothing when the tenant uses 
 await product.StopSharingWith(tenant);   // refused while a row of the tenant still names the product
 ```
 
-Both ask the roles of `b.Operation("Share", roles: …)`, else `admin`, and refuse anybody else with a
-`ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
+Both ask the roles of every write of the aggregate: `admin`, unless `b.Writes(roles: …)` names others. Anybody else is
+refused with a `ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
 filter, and refuses with a `RaskValidationException` while any row still names it.
 
 ### Loading: `FindOrCreate`

@@ -14,8 +14,8 @@ namespace Rask.Data;
 ///     before any of its rows names one, and taking it back.
 /// </summary>
 /// <remarks>
-///     Both ask the roles <c>b.Operation("Share", roles: …)</c> names in the aggregate's <c>Configure</c>, else
-///     <c>admin</c>, and refuse anybody else with a <see cref="ForbiddenException" />.
+///     Both ask the roles every write of the aggregate asks — <c>admin</c>, from <see cref="ISharedBy{TTenant}" />, unless
+///     its <c>Configure</c> says <c>b.Writes(roles: …)</c> — and refuse anybody else with a <see cref="ForbiddenException" />.
 /// </remarks>
 public static class SharedRows
 {
@@ -106,7 +106,7 @@ public static class SharedRows
         where TTenant : class, IAggregate
     {
         var aggregate = row.GetType();
-        GeneratedOperations.DemandShare(aggregate, operation);
+        WriteRoles.DemandShare(aggregate, operation);
 
         var id = (row as IKeyedEntity)?.Key
                  ?? throw new InvalidOperationException($"This {aggregate.Name} has no key yet: save it before sharing it.");

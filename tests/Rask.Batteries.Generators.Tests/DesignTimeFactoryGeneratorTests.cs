@@ -46,7 +46,7 @@ public class DesignTimeFactoryGeneratorTests
             {
                 public string? TimeZone { get; set; }
 
-                public StoredTimes StoredTimes { get; set; }
+                public StoredTimes? StoredTimes { get; set; }
             }
 
             public enum StoredTimes
@@ -291,7 +291,7 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\", storedTimes: ", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -310,14 +310,14 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\", storedTimes: ", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("services.AddRask(culture: \"hu\")")]
     [InlineData("services.AddRask(timeZone: System.Environment.GetEnvironmentVariable(\"ZONE\"))")]
     [InlineData("services.AddRask(timeZone: \"Europe/Budapest\").AddRask(timeZone: \"Europe/London\")")]
-    public void An_app_naming_no_one_zone_the_code_says_gets_none_guessed_for_it(string call)
+    public void An_app_naming_no_one_zone_the_code_says_has_it_read_from_its_configuration_not_guessed(string call)
     {
         var source = ShopDb + """
             namespace Shop
@@ -335,7 +335,9 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("AddRask(", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        var factory = run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb");
+        Assert.Contains("timeZone: configuration[\"Rask:TimeZone\"]", factory, StringComparison.Ordinal);
+        Assert.Contains("storedTimes: configuration[\"Rask:StoredTimes\"]", factory, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -390,7 +392,7 @@ public class DesignTimeFactoryGeneratorTests
     }
 
     [Fact]
-    public void An_app_storing_UTC_names_no_StoredTimes_to_dotnet_ef()
+    public void An_app_storing_UTC_tells_dotnet_ef_so()
     {
         var source = ShopDb + """
             namespace Shop
@@ -408,7 +410,10 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(
+            NamesTheZone + "\"Europe/Budapest\", storedTimes: global::Rask.StoredTimes.Utc);",
+            run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"),
+            StringComparison.Ordinal);
     }
 
     [Fact]

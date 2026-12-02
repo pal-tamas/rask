@@ -282,9 +282,9 @@ public sealed partial class RaskApp
             configureCulture: _options.Cultures.Count == 0
                 ? null
                 : c => AppLanguages.Apply(c, [.. _options.Cultures]),
-            timeZone: _options.TimeZone,
-            // UTC, the default, is left unsaid: the process keeps moments so unless told otherwise.
-            storedTimes: _options.StoredTimes == StoredTimes.Utc ? null : _options.StoredTimes);
+            // The code's choice, else appsettings.json's (Rask:TimeZone, Rask:StoredTimes), as a new app's scaffold sets them.
+            timeZone: _options.TimeZone ?? _builder.Configuration[ClockSettings.TimeZone],
+            storedTimes: _options.StoredTimes ?? ClockSettings.StoredTimesOf(_builder.Configuration));
     }
 
     private static void BindAppServices(WebApplication app)

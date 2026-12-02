@@ -16,10 +16,15 @@ namespace Rask.Data;
 ///         A reference to a shared row crosses no tenant boundary, so a tenant may name any of them: that is how it comes
 ///         to use one. A row a tenant uses is not deleted: the sharing table's foreign key refuses it.
 ///     </para>
+///     <para>
+///         A shared row changes every tenant's, so its writes ask the role <c>admin</c> (<see cref="WrittenByAttribute" />)
+///         unless its <c>Configure</c> says <c>b.Writes(roles: …)</c>; so do <c>ShareWith</c> and <c>StopSharingWith</c>.
+///     </para>
 /// </remarks>
 /// <typeparam name="TTenant">The app's tenant aggregate.</typeparam>
 #pragma warning disable CA1040 // a marker: the interface IS the declaration, read by the generator
 #pragma warning disable S2326 // the type argument IS the declaration, read by the generator
+[WrittenBy("admin")]
 public interface ISharedBy<TTenant>
     where TTenant : class, IAggregate;
 #pragma warning restore S2326

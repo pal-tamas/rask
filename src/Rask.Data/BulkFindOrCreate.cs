@@ -43,10 +43,12 @@ internal static class BulkFindOrCreate
         try
         {
             // A row every tenant shares is made by whoever met it first in a file: a loader, which asks no Create roles.
-            using (ConventionRegistry.IsShared(typeof(T)) ? GeneratedOperations.CreateUnasked() : null)
+            if (ConventionRegistry.IsShared(typeof(T)))
             {
-                return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);
+                WriteRoles.Admit(made);
             }
+
+            return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         catch (Exception refused) when (AmbientTransaction.Current is null && RefusedByTheMatchedIndex(refused, match))
         {

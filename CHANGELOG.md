@@ -14,14 +14,19 @@ them until tagged releases begin.
   that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
   (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
   refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
-  some tenant uses cannot be deleted. A shared row's writes ask the role `admin` unless its `Configure` names others.
-  `await product.ShareWith(tenant)` / `StopSharingWith(tenant)` give and take a row by hand: they ask
-  `b.Operation("Share", roles: …)`, else `admin`, and `StopSharingWith` is refused while a row of the tenant still names
-  the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`: `ISharedBy<T>` says
+  `[WrittenBy("admin")]`, and `b.Writes(roles: …)` overrides it. `await product.ShareWith(tenant)` /
+  `StopSharingWith(tenant)` give and take a row by hand; they ask the same roles, and `StopSharingWith` is refused while
+  a row of the tenant still names the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
   reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses
   too. The migration that creates a sharing table fills it from the rows that already name the aggregate. `ISharedBy`
   beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is RASK146
   ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
+- **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
+  machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
+  where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
+  design-time factory, so `dotnet ef` builds the model the app runs. An app that says nothing anywhere keeps the UTC
+  instant, so upgrading never changes how an existing database is read; `StoredTimes.Utc` stays fully supported.
 - **A `<RaskStrict>` app sends the database no SQL of its own: raw SQL is an error.** Raw SQL in app code (`FromSql*`,
   `ExecuteSql*`, `SqlQuery*`, `MigrationBuilder.Sql` outside a migration) moves out of RASK177 into its own
   [RASK209](docs/diagnostics.md#rask209) — a suggestion by default, an ERROR under `<RaskStrict>` — whose message names
@@ -653,6 +658,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
+  analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
+  is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet
+  cache is one exact restore of the solution per set of pins, saved by `ci.yml`'s prune job on main, instead of a
+  copy that grew with every pin move (2.5 GB, 50 s per job). The analyzer report prints source generator seconds.
 - **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
   `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
   `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry
@@ -2240,6 +2250,22 @@ them until tagged releases begin.
   auditing interceptor stay.
 
 ### Security
+- **Every write of an aggregate asks its roles, not only the generated entries — and `b.Writes(roles: …)` closes them
+  all at once** (Rask.Data). Before: the roles `Configure` named for `Create`, `Update` or `Delete` were asked by the
+  entries alone, so the writes beside them ran for anyone: `X.Update(id, x => …)`, `X.Delete(id)` (and with a `db:`),
+  `x.Delete()` then `Save()`, `X.Create(x)`, and `Save()` of an aggregate loaded by `Find` — an aggregate meant to be
+  written by an administrator only (a shared catalog row, a supplier) was writable by any signed-in user through them.
+  After: each asks the roles of its write — `Create`'s for every insert, `Update`'s for `X.Update(id, x => …)`,
+  `Delete`'s for every delete — before anything is read, and refuses with a `ForbiddenException`; an entry asks once,
+  so the save it ends in does not ask again, and a dry run asks none. `b.Writes(roles: Roles.Admin)` names the roles of
+  every write that names none of its own (the entries, `X.May…` and the `Form.For`s over them included), and
+  `[WrittenBy("admin")]` on a base class or an interface gives every aggregate that carries it the same default — for
+  a trait such as a shared catalog — which its own `b.Writes` overrides; `roles: ""` opens one write to anyone. A
+  `Save()` after `Find` and steps asks every write's roles (it cannot tell which steps ran). Roles named for a write
+  the aggregate does not have — `Save`, `Find`, a question, a method it does not declare, the `Delete` of one that
+  cannot be deleted — were silently asked by nothing; they are now [RASK214](docs/diagnostics.md#rask214), an error,
+  and a `b.Writes` whose roles are no constant is RASK172. `GeneratedOperations.CreatedBy` (generated code's) is now
+  `WrittenBy(create, update, delete, writes)` ([who may write it](docs/domain.md#who-may-write-it)).
 - **A value object a browser sends is checked on the server, so no handler is given one its rules refuse.** Before:
   the generated CQRS codec rebuilt every value object it read inside the loading scope a row is read in, on BOTH
   ends — so a command whose `DriverName` broke its `MaxLength` (or any rule) reached the server's handler exactly as

@@ -61,14 +61,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string DeleteName = "Delete";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
-
-    // The name an ISharedBy aggregate's ShareWith and StopSharingWith are given roles by: b.Operation("Share", roles: …).
-    private const string ShareName = "Share";
     private const string EditorDialogType = "Rask.UiEditorDialog";
     private const string RolesParameter = "roles";
-
-    // What a write to a row every tenant shares asks when its Configure names no roles: it changes every tenant's row.
-    private const string SharedRowRole = "admin";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -148,7 +142,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        var roles = RolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
+        if (DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken) is not { } roles)
+        {
+            return null;
+        }
+
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
@@ -165,7 +163,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         var delete = DeleteOf(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null)
+        problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
+        // An aggregate with no entry still tells its write roles — a [WrittenBy] trait's — to the saves that are no entry.
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && roles.Told() is null)
         {
             return null;
         }
@@ -184,23 +184,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
             defaults?.Rows ?? new EquatableArray<RowType>([]),
-            ShareRolesOf(symbol, roles));
-    }
-
-    // The roles an ISharedBy aggregate's ShareWith and StopSharingWith ask — "" for anyone — or null for any other.
-    private static string? ShareRolesOf(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles)
-    {
-        if (AggregateShape.SharedByTypeOf(symbol) is null)
-        {
-            return null;
-        }
-
-        return roles.TryGetValue(ShareName, out var share) ? share.Roles ?? "" : SharedRowRole;
+            roles.Told());
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
-        INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, List<OperationProblem> problems, Compilation compilation)
+        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation)
     {
         var operations = new List<Operation>();
 
@@ -226,7 +215,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static Operation? OperationOf(
         IMethodSymbol method,
         INamedTypeSymbol symbol,
-        Dictionary<string, NamedRoles> roles,
+        DeclaredRoles roles,
         List<OperationProblem> problems,
         Compilation compilation)
     {
@@ -273,7 +262,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // An aggregate that can be deleted is deleted through an entry of its own, its roles named by nameof(Delete) —
     // roles that are no constant leave none rather than an open one (RASK172).
-    private static DeleteEntry? DeleteOf(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> roles, List<Operation> operations)
+    private static DeleteEntry? DeleteOf(INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations)
     {
         if (!AggregateShape.IsDeletable(symbol) || operations.Exists(static o => string.Equals(o.Name, DeleteName, StringComparison.Ordinal)))
         {
@@ -383,7 +372,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
         var named = new Dictionary<string, NamedRoles>(StringComparer.Ordinal);
-        var given = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var reference in symbol.GetMembers("Configure").OfType<IMethodSymbol>()
                      .Where(static m => m.IsStatic)
@@ -413,11 +401,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                if (roles is not null)
-                {
-                    given.Add(operation);
-                }
-
                 var role = roles is null ? default : model.GetConstantValue(roles.Expression, cancellationToken);
                 var reason = many is null ? default : model.GetConstantValue(many.Expression, cancellationToken);
                 named[operation] = new NamedRoles(
@@ -425,33 +408,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     (many is null || reason is { HasValue: true, Value: string or null }),
                     role.HasValue ? role.Value as string : null,
                     reason.HasValue ? reason.Value as string : null,
-                    forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken));
+                    forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken),
+                    SymbolLocation.From(call.GetLocation()));
             }
         }
 
-        if (AggregateShape.SharedByTypeOf(symbol) is not null)
-        {
-            AskSharedRowRole(symbol, named, given);
-        }
-
         return named;
-    }
-
-    // An ISharedBy aggregate's writes change every tenant's row: each operation, factory, Create, Update and Delete whose
-    // Configure names no roles asks SharedRowRole.
-    private static void AskSharedRowRole(INamedTypeSymbol symbol, Dictionary<string, NamedRoles> named, HashSet<string> given)
-    {
-        var writes = symbol.GetMembers().OfType<IMethodSymbol>()
-            .Where(m => IsOperation(m, symbol) || IsFactory(m, symbol))
-            .Select(static m => m.Name)
-            .Concat([CreateName, UpdateName, DeleteName, ShareName]);
-
-        foreach (var write in writes.Where(w => !given.Contains(w)))
-        {
-            named[write] = named.TryGetValue(write, out var stated)
-                ? stated with { Roles = SharedRowRole }
-                : new NamedRoles(Constant: true, SharedRowRole);
-        }
     }
 
     // The roles argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x => x.Parts`.
@@ -503,10 +465,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                context.ReportDiagnostic(Diagnostic.Create(Rask171, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
+                var descriptor = string.Equals(problem.Id, Rask214.Id, StringComparison.Ordinal) ? Rask214 : Rask171;
+                context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
-            if (aggregate.Operations.Count == 0 && aggregate.Delete is null)
+            if (aggregate.Operations.Count == 0 && aggregate.Delete is null && aggregate.Told is null)
             {
                 continue;
             }
@@ -548,8 +511,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine(Indented(EntryMembers(aggregate)));
         s.AppendLine("    }");
         AppendFactoryAccessors(s, aggregate);
-        AppendCreateRoles(s, aggregate);
-        AppendShareRoles(s, aggregate);
+        AppendWrittenBy(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -622,34 +584,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         return s.ToString().TrimEnd();
-    }
-
-    // The roles Create names, told to the save as well: `Supply.New(…)` then `Save()` is a Create, and asks them too.
-    private static void AppendCreateRoles(StringBuilder s, OperatedAggregate aggregate)
-    {
-        if (aggregate.Operations.FirstOrDefault(static o => o.Factory && string.Equals(o.Name, CreateName, StringComparison.Ordinal))?.Roles is not { } roles)
-        {
-            return;
-        }
-
-        s.AppendLine();
-        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.Append("    internal static void __CreatedBy() => global::Rask.Data.GeneratedOperations.CreatedBy<").Append(aggregate.FullyQualifiedName)
-            .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
-    }
-
-    // The roles an ISharedBy aggregate's ShareWith and StopSharingWith ask: b.Operation("Share", roles: …), else admin.
-    private static void AppendShareRoles(StringBuilder s, OperatedAggregate aggregate)
-    {
-        if (aggregate.ShareRoles is not { } roles)
-        {
-            return;
-        }
-
-        s.AppendLine();
-        s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.Append("    internal static void __SharedBy() => global::Rask.Data.GeneratedOperations.SharedBy<").Append(aggregate.FullyQualifiedName)
-            .Append(">(").Append(SymbolDisplay.FormatLiteral(roles, quote: true)).AppendLine(");");
     }
 
     // `__Create0`: what reaches the private factory, one per factory, so overloads stay apart.
@@ -1030,7 +964,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
-        string? ShareRoles);
+        WrittenBy? Told);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
     private sealed record DeleteEntry(string? Roles);
@@ -1056,5 +990,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 
-    private sealed record NamedRoles(bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null);
+    /// <summary>What <c>b.Operation(…)</c> says of one write, and where it says it (RASK214 points there).</summary>
+    private sealed record NamedRoles(
+        bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null, SymbolLocation? Location = null);
 }

@@ -88,10 +88,7 @@ internal static class DesignTimeFactoryEmitter
             return;
         }
 
-        if (clock.Zone is not null || clock.StoredTimes == DesignTimeStoredTimes.Local)
-        {
-            WriteClock(source, indent, clock);
-        }
+        WriteClock(source, indent, clock);
 
         source.AppendLine();
         source.Append(indent).AppendLine("        var services = new global::Microsoft.Extensions.DependencyInjection.ServiceCollection();");
@@ -112,19 +109,16 @@ internal static class DesignTimeFactoryEmitter
     private static void WriteClock(StringBuilder source, string indent, DesignTimeClock clock)
     {
         source.AppendLine();
-        source.Append(indent).AppendLine("        // The app's wall-clock zone and how it stores moments, as its code names them: this factory does not run");
-        source.Append(indent).AppendLine("        // Program.cs, so they are named here, as the host does, rather than taken from this machine's TZ.");
+        source.Append(indent).AppendLine("        // The app's wall-clock zone and how it stores moments, as its code names them — else as appsettings.json does,");
+        source.Append(indent).AppendLine("        // as a RaskApp reads them: this factory does not run Program.cs, and never takes this machine's TZ.");
         source.Append(indent).Append("        global::Rask.Server.RaskEndpointExtensions.AddRask(new global::Microsoft.Extensions.DependencyInjection.ServiceCollection()");
-        if (clock.Zone is not null)
+        source.Append(", timeZone: ").Append(clock.Zone is null ? "configuration[\"Rask:TimeZone\"]" : SymbolDisplay.FormatLiteral(clock.Zone, quote: true));
+        source.Append(", storedTimes: ").Append(clock.StoredTimes switch
         {
-            source.Append(", timeZone: ").Append(SymbolDisplay.FormatLiteral(clock.Zone, quote: true));
-        }
-
-        if (clock.StoredTimes == DesignTimeStoredTimes.Local)
-        {
-            source.Append(", storedTimes: global::Rask.StoredTimes.Local");
-        }
-
+            DesignTimeStoredTimes.Local => "global::Rask.StoredTimes.Local",
+            DesignTimeStoredTimes.Utc => "global::Rask.StoredTimes.Utc",
+            _ => "configuration[\"Rask:StoredTimes\"] is { Length: > 0 } stored ? global::System.Enum.Parse<global::Rask.StoredTimes>(stored, true) : null",
+        });
         source.AppendLine(");");
     }
 

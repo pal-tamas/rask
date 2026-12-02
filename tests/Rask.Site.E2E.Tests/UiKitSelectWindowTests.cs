@@ -7,8 +7,14 @@ namespace Rask.Site.E2E.Tests;
 
 /// <summary>
 ///     A select of 1200 options in a browser: only the rows in view are on the page, and the scroll, the search, the
-///     arrow keys, Home and End and type-ahead reach every one of the rest.
+///     arrow keys, Home and End and type-ahead reach every one of the rest. Two journeys over one load of the page each,
+///     at a desktop's width and at a phone's.
 /// </summary>
+/// <remarks>
+///     A list scrolled to its end and its last row picked opens on that row from then on, so each list is scrolled to
+///     its end once per journey: the ways to get there (the wheel, the scrollbar, End) are shared out between the lists
+///     and the two widths rather than each tried on each.
+/// </remarks>
 public sealed class UiKitSelectWindowTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)
 {
@@ -20,79 +26,123 @@ public sealed class UiKitSelectWindowTests(WasmExampleAppFixture app, Playwright
 
     private ILocator State => Page.Locator("[data-testid='ui-select-long-state']");
 
-    // The row the cursor is on, as a screen reader is told it.
-    private Task<string> LitAsync(string id) =>
-        Page.EvaluateAsync<string>(
-            """
-            id => {
-                const root = document.getElementById(id).closest('[data-ui-select]');
-                const named = root.querySelector('[aria-activedescendant]');
-                const row = named && document.getElementById(named.getAttribute('aria-activedescendant'));
-                return row ? row.textContent.trim() : '';
-            }
-            """, id);
-
-    // The cursor lands once the page has drawn its row: asked again until it has, for as long as an assertion waits.
-    private async Task LitIsAsync(string id, string expected)
-    {
-        var lit = "";
-        for (var i = 0; i < 100 && lit != expected; i++)
-        {
-            lit = await LitAsync(id);
-            if (lit != expected)
-            {
-                await Page.WaitForTimeoutAsync(100);
-            }
-        }
-
-        Assert.Equal(expected, lit);
-    }
-
     [Fact]
-    public Task A_long_list_is_scrolled_to_its_end_without_typing_and_its_last_row_picked() => RunAsync(async () =>
+    public Task On_a_desktop_a_long_list_is_reached_whole_by_scroll_search_keys_and_type_ahead() => RunAsync(async () =>
     {
+        await Page.SetViewportSizeAsync(1280, 844);
         await OpenUiPageAsync("select", "Select");
+        var button = Page.Locator("#ui-select-long-list");
         var list = Select("ui-select-long-list");
-        await Page.Locator("#ui-select-long-list").ClickAsync();
-        var box = list.Locator("[data-rask-list-window]");
-        await Expect(box).ToBeVisibleAsync();
 
-        var drawn = await list.Locator("[role='option']").CountAsync();
-        await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight");
-        var last = list.Locator("[role='option']", new LocatorLocatorOptions { HasTextString = "Volvo 1200" });
-        await Expect(last).ToBeVisibleAsync();
-        await last.ClickAsync();
+        // First, while nothing is picked: the list then opens on its first rows, and the scroll to the end is all its own.
+        await StepAsync("a long list is scrolled to its end without typing and its last row picked", async () =>
+        {
+            await button.ClickAsync();
+            var box = list.Locator("[data-rask-list-window]");
+            await Expect(box).ToBeVisibleAsync();
 
-        Assert.InRange(drawn, 1, 40);
-        Assert.Equal("1200", await last.GetAttributeAsync("aria-setsize"));
-        await Expect(State).ToContainTextAsync("Vehicle: 1200.");
-        await Expect(Page.Locator("#ui-select-long-list")).ToContainTextAsync("Volvo 1200");
+            var drawn = await list.Locator("[role='option']").CountAsync();
+            await box.EvaluateAsync("box => box.scrollTop = box.scrollHeight");
+            var last = list.Locator("[role='option']", new LocatorLocatorOptions { HasTextString = "Volvo 1200" });
+            await Expect(last).ToBeVisibleAsync();
+            await last.ClickAsync();
+
+            Assert.InRange(drawn, 1, 40);
+            Assert.Equal("1200", await last.GetAttributeAsync("aria-setsize"));
+            await Expect(State).ToContainTextAsync("Vehicle: 1200.");
+            await Expect(button).ToContainTextAsync("Volvo 1200");
+        });
+
+        await StepAsync("the search narrows all 1200 rows, not the rows drawn", async () =>
+        {
+            await button.ClickAsync();
+
+            await list.Locator("[data-ui-select-search] input").FillAsync("1199");
+            var rows = list.Locator("[role='option']");
+            await Expect(rows).ToHaveCountAsync(1);
+            await rows.First.ClickAsync();
+
+            await Expect(State).ToContainTextAsync("Vehicle: 1199.");
+        });
+
+        await StepAsync("a long list opens on its picked row", async () =>
+        {
+            await button.ClickAsync();
+            await list.Locator("[data-ui-select-search] input").FillAsync("0950");
+            await list.Locator("[role='option']").First.ClickAsync();
+            await Expect(State).ToContainTextAsync("Vehicle: 950.");
+
+            await button.ClickAsync();
+
+            await LitIsAsync("ui-select-long-list", "Iveco 0950");
+            await Expect(list.Locator("[role='option'][aria-selected='true']")).ToBeInViewportAsync();
+            await CloseAsync(button);
+        });
+
+        // Before the arrows, while the trailer is unpicked: type-ahead counts on from the row the list opens on.
+        await StepAsync("type-ahead lands on a row past the ones drawn", async () =>
+        {
+            await Page.Locator("#ui-select-long-plain").ClickAsync();
+            await Expect(Select("ui-select-long-plain").Locator("[data-rask-list-window]")).ToBeVisibleAsync();
+
+            foreach (var lands in new[] { "Volvo 0006", "Volvo 0012", "Volvo 0018", "Volvo 0024", "Volvo 0030" })
+            {
+                await Page.Keyboard.PressAsync("v");
+                await LitIsAsync("ui-select-long-plain", lands);
+            }
+
+            await Page.Keyboard.PressAsync("Enter");
+            await Expect(State).ToContainTextAsync("Trailer: 30.");
+        });
+
+        await StepAsync("the arrow keys, End and Home reach rows past the ones drawn", async () =>
+        {
+            await Page.Locator("#ui-select-long-plain").ClickAsync();
+            await Expect(Select("ui-select-long-plain").Locator("[data-rask-list-window]")).ToBeVisibleAsync();
+
+            // It opens on Volvo 0030, the row the step before picked: Home takes the cursor to the first row to count from.
+            await Page.Keyboard.PressAsync("Home");
+            await LitIsAsync("ui-select-long-plain", "DAF 0001");
+            for (var i = 0; i < 30; i++)
+            {
+                await Page.Keyboard.PressAsync("ArrowDown");
+            }
+
+            await LitIsAsync("ui-select-long-plain", "DAF 0031");
+            await Page.Keyboard.PressAsync("End");
+            await LitIsAsync("ui-select-long-plain", "Volvo 1200");
+            await Page.Keyboard.PressAsync("ArrowUp");
+            await LitIsAsync("ui-select-long-plain", "Scania 1199");
+            await Page.Keyboard.PressAsync("Home");
+            await LitIsAsync("ui-select-long-plain", "DAF 0001");
+            await Page.Keyboard.PressAsync("End");
+            await LitIsAsync("ui-select-long-plain", "Volvo 1200");
+            await Page.Keyboard.PressAsync("Enter");
+
+            await Expect(State).ToContainTextAsync("Trailer: 1200.");
+        });
+
+        await StepAsync("the wheel alone reaches the last of 1100 vehicles of long names and picks it", () => ScrollAloneToTheLastAsync("ui-select-long-details", "wheel"));
+
+        await StepAsync("End alone reaches the last of 480 activities of long names and picks it", () => ScrollAloneToTheLastAsync("ui-select-long-codes", "end"));
     });
 
-    public static TheoryData<string, string, int> LongNames()
+    [Fact]
+    public Task At_a_phones_width_scrolling_alone_reaches_the_last_of_a_long_list_of_long_names() => RunAsync(async () =>
     {
-        var data = new TheoryData<string, string, int>();
-        foreach (var list in new[] { "ui-select-long-details", "ui-select-long-codes" })
-        {
-            foreach (var how in new[] { "wheel", "scrollbar", "end" })
-            {
-                data.Add(list, how, 1280);
-                data.Add(list, how, 390);
-            }
-        }
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenUiPageAsync("select", "Select");
 
-        return data;
-    }
+        await StepAsync("the scrollbar alone reaches the last of 1100 vehicles of long names and picks it", () => ScrollAloneToTheLastAsync("ui-select-long-details", "scrollbar"));
+
+        await StepAsync("the wheel alone reaches the last of 480 activities of long names and picks it", () => ScrollAloneToTheLastAsync("ui-select-long-codes", "wheel"));
+    });
 
     // The two pickers TA and Eszaf draw: 1100 vehicles of which a few say a detail and some names are far too long for a
     // row, and 480 activity codes of long names and no detail. Scrolled and nothing else, the last option is reached, in
     // view with no blank room under it, every row exactly as tall as the window counts it, and it is the one picked.
-    [Theory]
-    [MemberData(nameof(LongNames))]
-    public Task Scrolling_alone_reaches_the_last_of_a_long_list_of_long_names_and_picks_it(string id, string how, int width) => RunAsync(async () =>
+    private async Task ScrollAloneToTheLastAsync(string id, string how)
     {
-        await Page.SetViewportSizeAsync(width, 844);
-        await OpenUiPageAsync("select", "Select");
         var list = Select(id);
         await Page.Locator("#" + id).ClickAsync();
         var box = list.Locator("[data-rask-list-window]");
@@ -107,7 +157,7 @@ public sealed class UiKitSelectWindowTests(WasmExampleAppFixture app, Playwright
         Assert.True(settled.Under >= 0, "the last option is cut off at the top of the list");
         Assert.Equal(settled.Counted, settled.Heights);
         await Expect(Page.Locator("[data-testid='ui-select-long-names-state']")).ToContainTextAsync(field + ": " + count.ToString(CultureInfo.InvariantCulture) + ".");
-    });
+    }
 
     private async Task ScrollToTheEndAsync(ILocator box, string how)
     {
@@ -163,78 +213,38 @@ public sealed class UiKitSelectWindowTests(WasmExampleAppFixture app, Playwright
         return (int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture), parts[2], parts[3]);
     }
 
-    [Fact]
-    public Task The_search_narrows_all_1200_rows_not_the_rows_drawn() => RunAsync(async () =>
+    // Shuts an open list from the keyboard, as a reader does, so the page behind it is not locked for the next step.
+    private async Task CloseAsync(ILocator trigger)
     {
-        await OpenUiPageAsync("select", "Select");
-        var list = Select("ui-select-long-list");
-        await Page.Locator("#ui-select-long-list").ClickAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+    }
 
-        await list.Locator("[data-ui-select-search] input").FillAsync("1199");
-        var rows = list.Locator("[role='option']");
-        await Expect(rows).ToHaveCountAsync(1);
-        await rows.First.ClickAsync();
+    // The row the cursor is on, as a screen reader is told it.
+    private Task<string> LitAsync(string id) =>
+        Page.EvaluateAsync<string>(
+            """
+            id => {
+                const root = document.getElementById(id).closest('[data-ui-select]');
+                const named = root.querySelector('[aria-activedescendant]');
+                const row = named && document.getElementById(named.getAttribute('aria-activedescendant'));
+                return row ? row.textContent.trim() : '';
+            }
+            """, id);
 
-        await Expect(State).ToContainTextAsync("Vehicle: 1199.");
-    });
-
-    [Fact]
-    public Task The_arrow_keys_End_and_Home_reach_rows_past_the_ones_drawn() => RunAsync(async () =>
+    // The cursor lands once the page has drawn its row: asked again until it has, for as long as an assertion waits.
+    private async Task LitIsAsync(string id, string expected)
     {
-        await OpenUiPageAsync("select", "Select");
-        await Page.Locator("#ui-select-long-plain").ClickAsync();
-        await Expect(Select("ui-select-long-plain").Locator("[data-rask-list-window]")).ToBeVisibleAsync();
-
-        for (var i = 0; i < 30; i++)
+        var lit = "";
+        for (var i = 0; i < 100 && lit != expected; i++)
         {
-            await Page.Keyboard.PressAsync("ArrowDown");
+            lit = await LitAsync(id);
+            if (lit != expected)
+            {
+                await Page.WaitForTimeoutAsync(100);
+            }
         }
 
-        await LitIsAsync("ui-select-long-plain", "DAF 0031");
-        await Page.Keyboard.PressAsync("End");
-        await LitIsAsync("ui-select-long-plain", "Volvo 1200");
-        await Page.Keyboard.PressAsync("ArrowUp");
-        await LitIsAsync("ui-select-long-plain", "Scania 1199");
-        await Page.Keyboard.PressAsync("Home");
-        await LitIsAsync("ui-select-long-plain", "DAF 0001");
-        await Page.Keyboard.PressAsync("End");
-        await LitIsAsync("ui-select-long-plain", "Volvo 1200");
-        await Page.Keyboard.PressAsync("Enter");
-
-        await Expect(State).ToContainTextAsync("Trailer: 1200.");
-    });
-
-    [Fact]
-    public Task Type_ahead_lands_on_a_row_past_the_ones_drawn() => RunAsync(async () =>
-    {
-        await OpenUiPageAsync("select", "Select");
-        await Page.Locator("#ui-select-long-plain").ClickAsync();
-        await Expect(Select("ui-select-long-plain").Locator("[data-rask-list-window]")).ToBeVisibleAsync();
-
-        foreach (var lands in new[] { "Volvo 0006", "Volvo 0012", "Volvo 0018", "Volvo 0024", "Volvo 0030" })
-        {
-            await Page.Keyboard.PressAsync("v");
-            await LitIsAsync("ui-select-long-plain", lands);
-        }
-
-        await Page.Keyboard.PressAsync("Enter");
-        await Expect(State).ToContainTextAsync("Trailer: 30.");
-    });
-
-    [Fact]
-    public Task A_long_list_opens_on_its_picked_row() => RunAsync(async () =>
-    {
-        await OpenUiPageAsync("select", "Select");
-        var button = Page.Locator("#ui-select-long-list");
-        var list = Select("ui-select-long-list");
-        await button.ClickAsync();
-        await list.Locator("[data-ui-select-search] input").FillAsync("0950");
-        await list.Locator("[role='option']").First.ClickAsync();
-        await Expect(State).ToContainTextAsync("Vehicle: 950.");
-
-        await button.ClickAsync();
-
-        await LitIsAsync("ui-select-long-list", "Iveco 0950");
-        await Expect(list.Locator("[role='option'][aria-selected='true']")).ToBeInViewportAsync();
-    });
+        Assert.Equal(expected, lit);
+    }
 }

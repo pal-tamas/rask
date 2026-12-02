@@ -7,19 +7,17 @@ namespace Rask.Site.E2E.Tests;
 /// <summary>
 ///     What the kit's table, tabs and chart say to a screen reader and do for the keyboard, in a browser, on the WASM
 ///     site: <c>aria-sort</c> on the sorted heading, the scroll marks a sticky column's shadow is drawn on, Home and End
-///     in a row of tabs, and a chart's drawing named and described by its rows — at a desktop's width and a phone's, in
+///     in a row of tabs, and a chart's drawing described by rows no one sees — at a desktop's width and a phone's, in
 ///     the light and the dark (owner, 2026-11-10).
 /// </summary>
+/// <remarks>
+///     Two journeys, one per screen, each opening the table, tabs and chart pages once. Which tables ask for scroll marks,
+///     a disabled tab, and the line chart's name and the rows that describe it are <c>Rask.Ui.Tests</c>'
+///     <c>UiTableTests</c>, <c>UiTabsTests</c> and <c>UiChartTests</c>.
+/// </remarks>
 public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)
 {
-    // A desktop in the light, a phone in the dark: every test runs in both.
-    private static readonly (int Width, int Height, ColorScheme Scheme)[] Screens =
-    [
-        (1280, 720, ColorScheme.Light),
-        (390, 844, ColorScheme.Dark),
-    ];
-
     protected override string BaseUrl => app.BaseUrl;
 
     protected override string FixtureName => "Wasm";
@@ -27,18 +25,28 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
     protected override string ServerLog => app.ServerLog;
 
     [Fact]
-    public Task The_sorted_heading_says_which_way_and_moves_with_a_keyboard_sort() => RunAsync(async () =>
+    public Task On_a_desktop_in_the_light_the_table_tabs_and_chart_speak_and_answer_the_keyboard() =>
+        RunAsync(() => WalkAsync(1280, 720, ColorScheme.Light));
+
+    [Fact]
+    public Task On_a_phone_in_the_dark_the_table_tabs_and_chart_speak_and_answer_the_keyboard() =>
+        RunAsync(() => WalkAsync(390, 844, ColorScheme.Dark));
+
+    private async Task WalkAsync(int width, int height, ColorScheme scheme)
     {
-        foreach (var screen in Screens)
+        await Page.SetViewportSizeAsync(width, height);
+        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = scheme });
+        await OpenUiPageAsync("table", "Table");
+
+        await StepAsync("the sorted heading says which way and moves with a keyboard sort", async () =>
         {
-            await OnScreenAsync(screen, "table", "Table");
             var table = Page.Locator("[data-testid='ui-table-sortable'] table");
             var date = table.Locator("th", new() { HasText = "Date" });
             var status = table.Locator("th", new() { HasText = "Status" });
             await table.ScrollIntoViewIfNeededAsync();
-
             await Expect(table.Locator("th[aria-sort]")).ToHaveCountAsync(1);
             await Expect(date).ToHaveAttributeAsync("aria-sort", "descending");
+
             await status.Locator("button").FocusAsync();
             await Page.Keyboard.PressAsync("Enter");
             await Expect(status).ToHaveAttributeAsync("aria-sort", "ascending");
@@ -48,21 +56,16 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
             await Expect(table.Locator("th[aria-sort]")).ToHaveCountAsync(1);
             Assert.Null(await date.GetAttributeAsync("aria-sort"));
             Assert.Null(await table.Locator("th", new() { HasText = "Customer" }).GetAttributeAsync("aria-sort"));
-        }
-    });
+        });
 
-    [Fact]
-    public Task A_list_page_says_the_sort_its_address_holds() => RunAsync(async () =>
-    {
-        foreach (var screen in Screens)
+        await StepAsync("a list page says the sort its address holds", async () =>
         {
-            await OnScreenAsync(screen, "table", "Table");
             var scope = Page.Locator("[data-testid='ui-table-list']");
             var supplier = scope.Locator("th", new() { HasText = "Supplier" });
             var city = scope.Locator("th", new() { HasText = "City" });
             await scope.ScrollIntoViewIfNeededAsync();
-
             await Expect(supplier).ToHaveAttributeAsync("aria-sort", "ascending");
+
             await city.Locator("button").FocusAsync();
             await Page.Keyboard.PressAsync("Enter");
             await Expect(city).ToHaveAttributeAsync("aria-sort", "ascending", new() { Timeout = 15_000 });
@@ -70,15 +73,11 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
 
             await Expect(city).ToHaveAttributeAsync("aria-sort", "descending", new() { Timeout = 15_000 });
             Assert.Null(await supplier.GetAttributeAsync("aria-sort"));
-        }
-    });
+        });
 
-    [Fact]
-    public Task A_sticky_columns_scroll_area_is_marked_for_the_sides_that_hide_columns() => RunAsync(async () =>
-    {
-        foreach (var screen in Screens)
+        await StepAsync("a sticky column's scroll area is marked for the sides that hide columns", async () =>
         {
-            await OnScreenAsync(screen, "table", "Table");
+            // Last on the table page: it widens the area's box for good.
             var area = Page.Locator("[data-testid='ui-table-sticky'] [data-rask-scroll-edges]");
             var id = area.Locator("tbody td").First;
             await area.ScrollIntoViewIfNeededAsync();
@@ -103,26 +102,11 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
             await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-right", "");
             await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-left", "");
             Assert.Equal("none", await id.EvaluateAsync<string>(shadow));
-        }
-    });
+        });
 
-    [Fact]
-    public Task A_table_without_a_sticky_column_asks_for_no_scroll_marks() => RunAsync(async () =>
-    {
-        await OpenUiPageAsync("table", "Table");
-
-        var marked = await Page.Locator("[data-testid='ui-table-intro'] [data-rask-scroll-edges]").CountAsync();
-
-        Assert.Equal(0, marked);
-        await Expect(Page.Locator("[data-testid='ui-table-sticky'] [data-rask-scroll-edges]")).ToHaveCountAsync(1);
-    });
-
-    [Fact]
-    public Task Home_and_End_select_the_first_and_last_tab_from_the_keyboard() => RunAsync(async () =>
-    {
-        foreach (var screen in Screens)
+        await StepAsync("Home and End select the first and last tab from the keyboard", async () =>
         {
-            await OnScreenAsync(screen, "tabs", "Tabs");
+            await OpenUiPageAsync("tabs", "Tabs");
             var scope = Page.Locator("[data-testid='ui-tabs']");
             var state = scope.Locator("[data-testid='ui-tabs-state']");
             var (profile, billing) = (Tab(scope, "Profile"), Tab(scope, "Billing"));
@@ -138,18 +122,12 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
             await Expect(profile).ToBeFocusedAsync();
             await Expect(profile).ToHaveAttributeAsync("aria-selected", "true");
             await Expect(billing).ToHaveAttributeAsync("tabindex", "-1");
-        }
-    });
+        });
 
-    [Fact]
-    public Task Home_and_End_pass_over_a_disabled_tab() => RunAsync(async () =>
-    {
-        foreach (var screen in Screens)
+        await StepAsync("Home and End pass over a disabled tab", async () =>
         {
-            await OnScreenAsync(screen, "tabs", "Tabs");
             var tabs = Page.Locator("[data-testid='ui-tabs-disabled'] [role='tab']");
             var (open, archived, failed) = (tabs.Nth(0), tabs.Nth(1), tabs.Nth(2));
-            await Expect(archived).ToBeDisabledAsync();
             await open.FocusAsync();
 
             await Page.Keyboard.PressAsync("End");
@@ -159,25 +137,19 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
             await Expect(open).ToBeFocusedAsync();
             await Expect(open).ToHaveAttributeAsync("aria-selected", "true");
             await Expect(archived).ToHaveAttributeAsync("aria-selected", "false");
-        }
-    });
+        });
 
-    [Fact]
-    public Task A_charts_drawing_is_an_image_named_and_described_by_its_rows() => RunAsync(async () =>
-    {
-        foreach (var screen in Screens)
+        await StepAsync("a chart's drawing is described by rows no one sees, and every chart is named as an image", async () =>
         {
-            await OnScreenAsync(screen, "chart", "Chart");
+            await OpenUiPageAsync("chart", "Chart");
             var line = Page.Locator("[data-testid='ui-chart-line'] [data-ui-chart] svg[role='img']");
             var lines = Page.Locator("[data-testid='ui-chart-lines'] [data-ui-chart] svg[role='img']");
             await line.ScrollIntoViewIfNeededAsync();
+            await Expect(line).ToHaveAttributeAsync("aria-describedby", new System.Text.RegularExpressions.Regex("."), new() { Timeout = 15_000 });
 
-            await Expect(line).ToHaveAttributeAsync("aria-label", new System.Text.RegularExpressions.Regex(
-                "^Line chart: Visitors\\. 16 data points, .+ to .+\\. Values from 115 to 300\\.$"), new() { Timeout = 15_000 });
             var described = await line.GetAttributeAsync("aria-describedby");
             var table = Page.Locator($"table#{described}");
-            await Expect(table.Locator("tbody tr")).ToHaveCountAsync(16);
-            await Expect(table.Locator("thead th")).ToHaveTextAsync(["Date", "Visitors"]);
+            await Expect(table).ToBeAttachedAsync();
             var box = (await table.Locator("xpath=..").BoundingBoxAsync())!;
             Assert.True(box.Width <= 1 && box.Height <= 1, $"the rows' table shows: {box.Width}x{box.Height}.");
             await lines.ScrollIntoViewIfNeededAsync();
@@ -185,14 +157,7 @@ public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, Playwrigh
                 "^Line chart: Twitter, Facebook, Instagram\\. 5 data points, .+ Values from 9% to 59%\\.$"), new() { Timeout = 15_000 });
             await Expect(Page.Locator("[data-testid='ui-chart-pie'] svg[role='img']").First).ToHaveAttributeAsync(
                 "aria-label", new System.Text.RegularExpressions.Regex("^(Pie|Donut) chart: Value\\. \\d+ slices"), new() { Timeout = 15_000 });
-        }
-    });
-
-    private async Task OnScreenAsync((int Width, int Height, ColorScheme Scheme) screen, string slug, string heading)
-    {
-        await Page.SetViewportSizeAsync(screen.Width, screen.Height);
-        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = screen.Scheme });
-        await OpenUiPageAsync(slug, heading);
+        });
     }
 
     private static ILocator Tab(ILocator scope, string name) => scope.GetByRole(AriaRole.Tab, new LocatorGetByRoleOptions { Name = name });

@@ -7,7 +7,7 @@ namespace Rask.Site.E2E.Tests;
 /// <summary>
 ///     <c>Ui.DayAndTime</c> and <c>Ui.DatePicker</c> typed (its default) on the UI tab (#1297), in a browser: the day and the time
 ///     typed key by key, the time waiting for a day, the seconds a moment keeps, and the row that puts the time beneath
-///     the day on a phone.
+///     the day on a phone. One journey over one load of the page, at a desktop's width and then a phone's.
 /// </summary>
 public sealed class UiKitDayAndTimeTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)
@@ -21,94 +21,91 @@ public sealed class UiKitDayAndTimeTests(WasmExampleAppFixture app, PlaywrightFi
     protected override string ServerLog => app.ServerLog;
 
     [Fact]
-    public Task A_day_and_then_a_time_typed_are_saved_as_one_moment() => RunAsync(async () =>
+    public Task A_day_and_a_time_typed_are_saved_together_or_apart_and_a_phone_stacks_them_with_their_messages() => RunAsync(async () =>
     {
         await OpenUiPageAsync("day-and-time", "Day and time");
         var pair = Page.Locator("[data-testid='ui-day-and-time'] [data-ui-day-and-time]");
-        var hour = pair.Locator("[data-ui-time-picker] [data-rask-segment='hour']");
-        await pair.ScrollIntoViewIfNeededAsync();
-        await Expect(hour).ToBeDisabledAsync();
+        var parts = Page.Locator("[data-testid='ui-day-and-time-parts']");
+        var partsHour = parts.Locator("[data-ui-time-picker] [data-rask-segment='hour']");
 
-        // The site reads English: month, day, year. 3 can only be March, so it moves on.
-        await pair.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
-        await Page.Keyboard.TypeAsync("3152027", Keys);
-        await Expect(hour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
-        await hour.ClickAsync();
-        await Page.Keyboard.TypeAsync("0930a", Keys);
-        await Page.Locator("[data-testid='ui-day-and-time'] button[type='submit']").ClickAsync();
+        await StepAsync("a day and then a time typed are saved as one moment", async () =>
+        {
+            var hour = pair.Locator("[data-ui-time-picker] [data-rask-segment='hour']");
+            await pair.ScrollIntoViewIfNeededAsync();
+            await Expect(hour).ToBeDisabledAsync();
 
-        await Expect(Page.Locator("#udt-said")).ToHaveTextAsync("Saved 2027-03-15 09:30.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-    });
+            // The site reads English: month, day, year. 3 can only be March, so it moves on.
+            await pair.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
+            await Page.Keyboard.TypeAsync("3152027", Keys);
+            await Expect(hour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
+            await hour.ClickAsync();
+            await Page.Keyboard.TypeAsync("0930a", Keys);
+            await Page.Locator("[data-testid='ui-day-and-time'] button[type='submit']").ClickAsync();
 
-    [Fact]
-    public Task On_a_phone_the_time_stands_beneath_the_day() => RunAsync(async () =>
-    {
-        await Page.SetViewportSizeAsync(390, 844);
-        await OpenUiPageAsync("day-and-time", "Day and time");
-        var pair = Page.Locator("[data-testid='ui-day-and-time'] [data-ui-day-and-time]");
-        await pair.ScrollIntoViewIfNeededAsync();
+            await Expect(Page.Locator("#udt-said")).ToHaveTextAsync("Saved 2027-03-15 09:30.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
+        });
 
-        var day = await pair.Locator("> [data-ui-date-picker]").BoundingBoxAsync();
-        var time = await pair.Locator("> [data-ui-time-picker]").BoundingBoxAsync();
-        var row = await pair.BoundingBoxAsync();
+        await StepAsync("a day and a time kept apart say two messages, then save each member", async () =>
+        {
+            await parts.ScrollIntoViewIfNeededAsync();
+            await Expect(partsHour).ToBeDisabledAsync();
 
-        Assert.NotNull(day);
-        Assert.NotNull(time);
-        Assert.True(time.Y >= day.Y + day.Height, $"the time at {time.Y} is beside the day ending at {day.Y + day.Height}");
-        Assert.True(day.Width <= row!.Width + 0.5, "the day runs past its row");
-        Assert.Equal(0, await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth"));
-    });
+            await parts.Locator("button[type='submit']").ClickAsync();
+            await Expect(Page.Locator("#udt-parts-error")).ToHaveTextAsync("The Day field is required.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
+            await Expect(Page.Locator("#udt-parts-time-error")).ToHaveTextAsync("The Time field is required.");
+            await parts.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
+            await Page.Keyboard.TypeAsync("3152027", Keys);
+            await Expect(partsHour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
+            await partsHour.ClickAsync();
+            await Page.Keyboard.TypeAsync("0930a", Keys);
+            await parts.Locator("button[type='submit']").ClickAsync();
 
-    [Fact]
-    public Task A_day_and_a_time_kept_apart_say_two_messages_then_save_each_member() => RunAsync(async () =>
-    {
-        await OpenUiPageAsync("day-and-time", "Day and time");
-        var example = Page.Locator("[data-testid='ui-day-and-time-parts']");
-        var hour = example.Locator("[data-ui-time-picker] [data-rask-segment='hour']");
-        await example.ScrollIntoViewIfNeededAsync();
-        await Expect(hour).ToBeDisabledAsync();
+            await Expect(Page.Locator("#udt-parts-said")).ToHaveTextAsync("Saved 2027-03-15 at 09:30.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
+        });
 
-        await example.Locator("button[type='submit']").ClickAsync();
-        await Expect(Page.Locator("#udt-parts-error")).ToHaveTextAsync("The Day field is required.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-        await Expect(Page.Locator("#udt-parts-time-error")).ToHaveTextAsync("The Time field is required.");
-        await example.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
-        await Page.Keyboard.TypeAsync("3152027", Keys);
-        await Expect(hour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
-        await hour.ClickAsync();
-        await Page.Keyboard.TypeAsync("0930a", Keys);
-        await example.Locator("button[type='submit']").ClickAsync();
+        await StepAsync("on a phone the time stands beneath the day and nothing scrolls sideways", async () =>
+        {
+            // The rest of the journey is at a phone's width: the row is drawn by the stylesheet, so the page resized
+            // is laid out as a page loaded at that width.
+            await Page.SetViewportSizeAsync(390, 844);
+            await pair.ScrollIntoViewIfNeededAsync();
 
-        await Expect(Page.Locator("#udt-parts-said")).ToHaveTextAsync("Saved 2027-03-15 at 09:30.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-    });
+            var day = await pair.Locator("> [data-ui-date-picker]").BoundingBoxAsync();
+            var time = await pair.Locator("> [data-ui-time-picker]").BoundingBoxAsync();
+            var row = await pair.BoundingBoxAsync();
 
-    [Fact]
-    public Task On_a_phone_a_rule_of_the_day_speaks_under_the_day_and_the_time_beneath_it() => RunAsync(async () =>
-    {
-        await Page.SetViewportSizeAsync(390, 844);
-        await OpenUiPageAsync("day-and-time", "Day and time");
-        var example = Page.Locator("[data-testid='ui-day-and-time-parts']");
-        var hour = example.Locator("[data-ui-time-picker] [data-rask-segment='hour']");
-        await example.ScrollIntoViewIfNeededAsync();
+            Assert.NotNull(day);
+            Assert.NotNull(time);
+            Assert.True(time.Y >= day.Y + day.Height, $"the time at {time.Y} is beside the day ending at {day.Y + day.Height}");
+            Assert.True(day.Width <= row!.Width + 0.5, "the day runs past its row");
+            Assert.Equal(0, await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth"));
+        });
 
-        // 14 March 2027 is a Sunday, which the day's own rule refuses; the time is fine.
-        await example.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
-        await Page.Keyboard.TypeAsync("3142027", Keys);
-        await Expect(hour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
-        await hour.ClickAsync();
-        await Page.Keyboard.TypeAsync("0930a", Keys);
-        await example.Locator("button[type='submit']").ClickAsync();
-        await Expect(Page.Locator("#udt-parts-error")).ToHaveTextAsync("Nothing is delivered on a Sunday.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
+        await StepAsync("on a phone a rule of the day speaks under the day and the time stands beneath it", async () =>
+        {
+            // The second step saved 15 March 2027 at 09:30 here. 14 March 2027 is a Sunday, which the day's own rule
+            // refuses; the time is fine. Typed over the saved day, part by part, as a reader corrects it.
+            await parts.ScrollIntoViewIfNeededAsync();
+            await parts.Locator("[data-ui-date-picker] [data-rask-segment='month']").ClickAsync();
+            await Page.Keyboard.TypeAsync("3142027", Keys);
+            await Expect(partsHour).ToBeEnabledAsync(new LocatorAssertionsToBeEnabledOptions { Timeout = 15_000 });
+            await partsHour.ClickAsync();
+            await Page.Keyboard.TypeAsync("0930a", Keys);
+            await parts.Locator("button[type='submit']").ClickAsync();
+            await Expect(Page.Locator("#udt-parts-error")).ToHaveTextAsync("Nothing is delivered on a Sunday.", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
 
-        var day = await example.Locator("[data-ui-date-picker]").BoundingBoxAsync();
-        var said = await Page.Locator("#udt-parts-error").BoundingBoxAsync();
-        var time = await example.Locator("[data-ui-time-picker]").BoundingBoxAsync();
-        Assert.NotNull(day);
-        Assert.NotNull(said);
-        Assert.NotNull(time);
-        Assert.True(said.Y >= day.Y + day.Height, $"the day's message at {said.Y} is not under the day ending at {day.Y + day.Height}");
-        Assert.True(time.Y >= said.Y + said.Height, $"the time at {time.Y} is beside the day's message ending at {said.Y + said.Height}");
-        await Expect(Page.Locator("#udt-parts-time-error")).ToBeHiddenAsync();
-        await Expect(Page.Locator("#udt-parts-said")).ToHaveTextAsync("Nothing saved yet.");
-        Assert.Equal(0, await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth"));
+            var day = await parts.Locator("[data-ui-date-picker]").BoundingBoxAsync();
+            var said = await Page.Locator("#udt-parts-error").BoundingBoxAsync();
+            var time = await parts.Locator("[data-ui-time-picker]").BoundingBoxAsync();
+            Assert.NotNull(day);
+            Assert.NotNull(said);
+            Assert.NotNull(time);
+            Assert.True(said.Y >= day.Y + day.Height, $"the day's message at {said.Y} is not under the day ending at {day.Y + day.Height}");
+            Assert.True(time.Y >= said.Y + said.Height, $"the time at {time.Y} is beside the day's message ending at {said.Y + said.Height}");
+            await Expect(Page.Locator("#udt-parts-time-error")).ToBeHiddenAsync();
+            // The refused day saved nothing: the page still says what the second step saved.
+            await Expect(Page.Locator("#udt-parts-said")).ToHaveTextAsync("Saved 2027-03-15 at 09:30.");
+            Assert.Equal(0, await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth"));
+        });
     });
 }
