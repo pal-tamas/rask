@@ -273,9 +273,11 @@ public sealed class ModelSetTests : IDisposable
     {
         await SeedAsync("alpha", "beta", "gamma");
 
-        var initials = await Widget.Query((q, ct) => q
+        // The type argument is written: inferring it would bind this lambda once per model of the namespace
+        // (https://github.com/dotnet/roslyn/issues/86684).
+        var initials = await Widget.Query<List<InitialCount>>((q, ct) => q
             .GroupBy(w => w.Name.Substring(0, 1))
-            .Select(g => new { Initial = g.Key, Count = g.Count() })
+            .Select(g => new InitialCount { Initial = g.Key, Count = g.Count() })
             .OrderBy(x => x.Initial)
             .ToListAsync(ct), TestContext.Current.CancellationToken);
 
@@ -297,6 +299,13 @@ public sealed class ModelSetTests : IDisposable
         // when it is built.
         var query = Widget.AsQueryable().Where(w => w.Name != "");
         Assert.Throws<InvalidOperationException>(() => query.Count());
+    }
+
+    private sealed class InitialCount
+    {
+        public string Initial { get; init; } = "";
+
+        public int Count { get; init; }
     }
 
     private TestDbContext NewContext() =>
