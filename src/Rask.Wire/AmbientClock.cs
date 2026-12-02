@@ -25,6 +25,12 @@ internal static class AmbientClock
     /// </summary>
     internal static StoredTimes ConfiguredStoredTimes { get; set; }
 
+    /// <summary>
+    ///     Whether something said how the app's database keeps moments (<see cref="Configure(StoredTimes, string)" />), rather
+    ///     than leaving it at the UTC instant no one chose: what an app's tests adopt only where nothing did.
+    /// </summary>
+    internal static bool StoredTimesConfigured { get; private set; }
+
     /// <summary>How the database keeps moments in this async flow: a test's choice, else the app's.</summary>
     internal static StoredTimes StoredTimes => StoredTimesOverride.Value ?? ConfiguredStoredTimes;
 
@@ -93,6 +99,7 @@ internal static class AmbientClock
         }
 
         ConfiguredStoredTimes = stored;
+        StoredTimesConfigured = true;
     }
 
     /// <summary>

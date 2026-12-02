@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
+  finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
+  `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
+  that clicked keeps its socket, scope and services, and its token stays live, until the method has returned or its
+  task has ended, within `HostOptions.ShutdownTimeout` (`"stopTimeout"` less 5s under `rask deploy`). A call that begins
+  after the stop began still runs and is waited for. Every call the project compiles is held by a C# interceptor the
+  build writes — from a click, a request, a job alike — and the stopping app logs `Stopping: waiting for 1
+  uninterruptible call(s) to finish: PumpWork.Reset (12s)`, which `rask deploy` repeats while it stops the old
+  version (`is finishing 1 call: …`). The method taken as a delegate, a call through an unmarked interface member or
+  base method, or a call no interceptor can be written for (generic, through `base`, an awaitable other than
+  Task/ValueTask) is RASK215. `rask jobs busy` does not list these calls; long work stays an `.Uninterruptible()` job
+  ([uninterruptible work in a call](docs/jobs.md#uninterruptible-work-in-a-call-uninterruptible)).
 - **A migration's data steps run in one transaction with the row that records them, under the migration lock**
   (Rask.Data). A step that failed half-way left what it had written, and a crash between a step and its record ran it
   again on the next start; two instances starting together could both run it. Now the steps' own writes and the
@@ -1337,6 +1349,14 @@ them until tagged releases begin.
   `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's
   own notice fetched again. Each save now carries a number of its own both ways, and a query acts on it once; a change
   from another process, which has none, is still matched by when it committed.
+- **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
+  storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
+  clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the
+  test hook now adopt the app's zone and `StoredTimes` the way the design-time factory reads them: the constants its
+  code names (written into the app's assembly as `AssemblyMetadata` by the build), else `Rask:TimeZone`/`Rask:StoredTimes`
+  from the environment, `appsettings.Test.json` and `appsettings.json`. An app that says nothing still stores UTC. A
+  test of the other mode says so itself: `using var utc = Test.StoredTimes(StoredTimes.Utc);` (or
+  `(StoredTimes.Local, zone)`), over a context type of its own.
 - **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
   (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
   `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.

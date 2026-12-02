@@ -219,6 +219,8 @@ public partial class TestDatabase : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(configure);
 
+        global::Rask.Core.AppClockAdoption.Adopt(); // the app's zone and StoredTimes, before the model is built from them
+
         var clock = timeProvider ?? Clock.TimeProvider;
 
         // The app's own interceptors, from services registered as the app registers them (TestDatabaseServices) — filled
