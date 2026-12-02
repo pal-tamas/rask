@@ -65,7 +65,7 @@ internal static class BuilderGeneratorHarness
         var syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
         var compilation = CSharpCompilation.Create(
             assemblyName,
-            new[] { syntaxTree },
+            new[] { syntaxTree, AppUsings },
             references is null
                 ? GeneratorDriverFixture.BuildReferences()
                 : GeneratorDriverFixture.BuildReferences().AddRange(references),
@@ -80,6 +80,10 @@ internal static class BuilderGeneratorHarness
 
         return generated;
     }
+
+    // What every app is handed by Rask.props: Rask.Core, where Component and its children indexers live.
+    private static readonly SyntaxTree AppUsings =
+        CSharpSyntaxTree.ParseText("global using Rask.Core;", new CSharpParseOptions(LanguageVersion.Latest));
 
     internal readonly record struct BuilderRun(
         ImmutableArray<GeneratedSourceResult> Sources,
