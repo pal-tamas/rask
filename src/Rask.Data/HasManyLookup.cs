@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Rask.Wire;
+using Rask.Cqrs;
 
 namespace Rask.Data;
 

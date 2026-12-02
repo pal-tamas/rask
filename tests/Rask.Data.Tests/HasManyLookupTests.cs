@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Rask.Wire;
+using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
 
