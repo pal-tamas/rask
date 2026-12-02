@@ -46,7 +46,7 @@ internal static class HeldCalls
             line.Span);
     }
 
-    // An ordinary method, or a static one: an extension called as one, or a local function, has no interceptor shape here;
+    // An ordinary method, or a static one: an extension called as one, or a local function, has no interceptor shape here,
     // and a call the [Authorize] check already intercepts cannot take a second interceptor.
     private static string? Kind(IMethodSymbol method) => method.MethodKind switch
     {
