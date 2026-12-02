@@ -25,26 +25,106 @@ namespace Rask.Server.E2E.Tests;
 ///         The page answers one press slowly, with a child that changes element, so the reply lands while the
 ///         reader is in the next field. Directly under the body that is the whole page. Inside the form it is a
 ///         morph of the form's children — the fields among them — which runs the same morph over them and so
-///         must keep exactly what the whole page keeps. Every journey here is taken both ways.
+///         must keep exactly what the whole page keeps.
+///     </para>
+///     <para>
+///         One journey: the four flows, each taken both ways, every one a step over the page loaded afresh (a press
+///         changes the element for good).
 ///     </para>
 /// </remarks>
 public sealed class WholePageReplyKeepsTypingTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync()
-    {
-        SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<SlowWholePagePage>(playwright, beforeLoad: page =>
-        {
-            frames = SocketFrames.Of(page);
-            return Task.CompletedTask;
-        });
-        await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
-        frames!.Clear();
+    // "" is the child of the body, answered with the whole page; "-inside" is the child of the form.
+    private static readonly string[] Places = ["", "-inside"];
 
-        return (session, frames);
+    [Fact]
+    public async Task Typing_while_a_whole_page_or_a_morph_of_the_form_is_on_its_way_stays_in_the_fields_and_reaches_the_save()
+    {
+        SocketFrames? watched = null;
+        await using var session = await HookSession.OpenAsync<SlowWholePagePage>(
+            playwright,
+            beforeLoad: opened =>
+            {
+                watched = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            },
+            journey: nameof(WholePageReplyKeepsTypingTests));
+        var page = session.Page;
+        var frames = watched!;
+
+        foreach (var where in Places)
+        {
+            var reply = where.Length == 0 ? "a whole page" : "a morph of the form";
+
+            await session.StepAsync($"a number typed while {reply} is on its way stays in its field and reaches the save", async () =>
+            {
+                await FreshAsync(session, frames);
+
+                await page.ClickAsync("#swap" + where);
+                await page.GetByLabel("Size").ClickAsync();
+                await page.Keyboard.TypeAsync("600");
+                await ReplyLandedAsync(page, frames, where);
+                var shown = await page.GetByLabel("Size").InputValueAsync();
+                await page.ClickAsync("#save");
+
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("|600|");
+                Assert.Equal("600", shown);
+            });
+
+            await session.StepAsync($"two numbers filled one after the other while {reply} is on its way both reach the save", async () =>
+            {
+                await FreshAsync(session, frames);
+
+                // The reported journey: a press, and at once the next two fields, nothing waited for.
+                await page.ClickAsync("#swap" + where);
+                await page.GetByLabel("Size").FillAsync("600");
+                await page.GetByLabel("Count").FillAsync("100");
+                await ReplyLandedAsync(page, frames, where);
+                await page.ClickAsync("#save");
+
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("|600|100");
+                await Expect(page.GetByLabel("Size")).ToHaveValueAsync("600");
+                await Expect(page.GetByLabel("Count")).ToHaveValueAsync("100");
+            });
+
+            await session.StepAsync($"words typed while {reply} is on its way stay in their field with focus and reach the save", async () =>
+            {
+                await FreshAsync(session, frames);
+
+                await page.ClickAsync("#swap" + where);
+                await page.GetByLabel("Name").ClickAsync();
+                await page.Keyboard.TypeAsync("Range one");
+                await ReplyLandedAsync(page, frames, where);
+                var focused = await page.GetByLabel("Name").EvaluateAsync<bool>("field => document.activeElement === field");
+                await page.Keyboard.TypeAsync(" east");
+                await page.ClickAsync("#save");
+
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one east||");
+                Assert.True(focused);
+            });
+
+            await session.StepAsync($"a value the server changed in {reply} still replaces what is in a number field the reader is in", async () =>
+            {
+                await FreshAsync(session, frames);
+                await page.GetByLabel("Size").ClickAsync();
+
+                await page.ClickAsync("#fill" + where);
+                await ReplyLandedAsync(page, frames, where);
+
+                // The server has news for this field, so the render wins: only a value it did not change is the reader's.
+                await Expect(page.GetByLabel("Size")).ToHaveValueAsync("42");
+            });
+        }
     }
 
-    // "" is the child of the body, answered with the whole page; "-inside" is the child of the form.
+    // A press changes the element for good, so every flow starts from the page loaded again.
+    private static async Task FreshAsync(HookSession session, SocketFrames frames)
+    {
+        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
+        frames.Clear();
+    }
+
     private static async Task ReplyLandedAsync(IPage page, SocketFrames frames, string where)
     {
         await Expect(page.Locator("#shape" + where)).ToHaveTextAsync("div");
@@ -56,85 +136,6 @@ public sealed class WholePageReplyKeepsTypingTests(PlaywrightFixture playwright)
         {
             Assert.True(frames.FullPages.Count == 0 && frames.Morphs.Count == 1, frames.Trace());
         }
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("-inside")]
-    public async Task A_number_typed_while_a_whole_page_or_a_morph_of_its_form_is_on_its_way_stays_in_its_field_and_reaches_the_save(string where)
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#swap" + where);
-        await page.GetByLabel("Size").ClickAsync();
-        await page.Keyboard.TypeAsync("600");
-        await ReplyLandedAsync(page, frames, where);
-        var shown = await page.GetByLabel("Size").InputValueAsync();
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("|600|");
-        Assert.Equal("600", shown);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("-inside")]
-    public async Task Two_numbers_filled_one_after_the_other_while_a_whole_page_or_a_morph_of_their_form_is_on_its_way_both_reach_the_save(string where)
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-
-        // The reported journey: a press, and at once the next two fields, nothing waited for.
-        await page.ClickAsync("#swap" + where);
-        await page.GetByLabel("Size").FillAsync("600");
-        await page.GetByLabel("Count").FillAsync("100");
-        await ReplyLandedAsync(page, frames, where);
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("|600|100");
-        await Expect(page.GetByLabel("Size")).ToHaveValueAsync("600");
-        await Expect(page.GetByLabel("Count")).ToHaveValueAsync("100");
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("-inside")]
-    public async Task Words_typed_while_a_whole_page_or_a_morph_of_their_form_is_on_its_way_stay_in_their_field_with_focus_and_reach_the_save(string where)
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#swap" + where);
-        await page.GetByLabel("Name").ClickAsync();
-        await page.Keyboard.TypeAsync("Range one");
-        await ReplyLandedAsync(page, frames, where);
-        var focused = await page.GetByLabel("Name").EvaluateAsync<bool>("field => document.activeElement === field");
-        await page.Keyboard.TypeAsync(" east");
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one east||");
-        Assert.True(focused);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("-inside")]
-    public async Task A_value_the_server_changed_still_replaces_what_is_in_a_number_field_the_reader_is_in(string where)
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.GetByLabel("Size").ClickAsync();
-
-        await page.ClickAsync("#fill" + where);
-        await ReplyLandedAsync(page, frames, where);
-
-        // The server has news for this field, so the render wins: only a value it did not change is the reader's.
-        await Expect(page.GetByLabel("Size")).ToHaveValueAsync("42");
     }
 }
 

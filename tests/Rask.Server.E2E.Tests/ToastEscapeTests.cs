@@ -13,48 +13,51 @@ namespace Rask.Server.E2E.Tests;
 ///     modal under the toast closes on the same press — with focus on the page, on a button in the modal or in a
 ///     field of it.
 /// </summary>
+/// <remarks>
+///     One journey over one page: a toast on its own, then the modal opened twice, Escape pressed from its button
+///     and from its field.
+/// </remarks>
 public sealed class ToastEscapeTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Toast = "[data-ui-toast-dialog]";
 
+    // Where focus is when Escape is pressed, and how many closes the page has counted after it.
+    private static readonly (string Focused, int Closed)[] InTheModal = [("#save", 1), ("#title", 2)];
+
     [Fact]
-    public async Task Escape_takes_a_toast_on_its_own_down()
+    public async Task Escape_takes_a_toast_down_and_the_modal_under_it_with_the_same_press()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<ToastOverModalPage>(playwright, journey: nameof(ToastEscapeTests));
         var page = session.Page;
-        await page.ClickAsync("#raise");
-        await Expect(page.Locator(Toast)).ToBeVisibleAsync();
-
-        await page.Keyboard.PressAsync("Escape");
-
-        await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
-    }
-
-    [Theory]
-    [InlineData("#save")]
-    [InlineData("#title")]
-    public async Task One_Escape_closes_the_toast_and_the_modal_under_it(string focused)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.ClickAsync("#open");
-        await Expect(page.Locator("#edit")).ToBeVisibleAsync();
-        await page.ClickAsync("#save");
-        await Expect(page.Locator(Toast)).ToBeVisibleAsync();
-        await page.FocusAsync(focused);
-
-        await page.Keyboard.PressAsync("Escape");
-
-        await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
-        await Expect(page.Locator("#edit")).ToBeHiddenAsync();
-        await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=1");
-    }
-
-    private async Task<HookSession> OpenAsync()
-    {
-        var session = await HookSession.OpenAsync<ToastOverModalPage>(playwright);
         await session.HooksLoadedAsync();
-        return session;
+
+        await session.StepAsync("Escape takes a toast on its own down", async () =>
+        {
+            await page.ClickAsync("#raise");
+            await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+
+            await page.Keyboard.PressAsync("Escape");
+
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+        });
+
+        foreach (var (focused, closed) in InTheModal)
+        {
+            await session.StepAsync($"one Escape from {focused} closes the toast and the modal under it", async () =>
+            {
+                await page.ClickAsync("#open");
+                await Expect(page.Locator("#edit")).ToBeVisibleAsync();
+                await page.ClickAsync("#save");
+                await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+                await page.FocusAsync(focused);
+
+                await page.Keyboard.PressAsync("Escape");
+
+                await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+                await Expect(page.Locator("#edit")).ToBeHiddenAsync();
+                await Expect(page.Locator("#closed")).ToHaveTextAsync($"closed={closed}");
+            });
+        }
     }
 }
 
