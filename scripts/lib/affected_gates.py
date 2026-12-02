@@ -95,7 +95,7 @@ CI_ONLY_FILES = re.compile(
     r"^(\.github/(?!workflows/(ci|gates)\.yml$|actions/)"
     r"|scripts/tests/[^/]+\.test\.sh$|scripts/upstream/|scripts/unlist-[^/]+\.sh$"
     r"|scripts/lib/(affected_gates\.py|attribution\.sh|cancel_[a-z_]+\.sh|ci_runs\.sh|green_base\.sh"
-    r"|listed_versions\.py|nightly_[a-z_]+\.(sh|py)|no_node\.py|proven_by\.sh|prune_ci_branches\.sh"
+    r"|analyzer_report\.py|listed_versions\.py|nightly_[a-z_]+\.(sh|py)|no_node\.py|proven_by\.sh|prune_ci_branches\.sh"
     r"|publish_packages\.py|push_verdict\.sh|unlist_select\.py)$)"
 )
 

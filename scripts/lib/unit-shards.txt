@@ -22,7 +22,10 @@
 # ran 40 projects in 286 s against shard 3's 112, so Rask.Cli.Tests and Rask.Batteries.Tests (both on Rask.Server,
 # which shard 3 builds anyway) go there.
 
-Rask.Data.Tests 2
+# Shard 0: tested by the analyzer shard that builds it, from that build (scripts/run-unit-local.sh,
+# analyzer_tests) — for a test project whose compile is the cost: Rask.Data.Tests compiled for 9.5 minutes in
+# unit 2 and again in analyzers 2 (ci run 46632121276).
+Rask.Data.Tests 0
 Rask.Jobs.Tests 2
 Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2

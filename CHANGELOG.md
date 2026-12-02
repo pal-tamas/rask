@@ -658,6 +658,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
+  analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
+  is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet
+  cache is one exact restore of the solution per set of pins, saved by `ci.yml`'s prune job on main, instead of a
+  copy that grew with every pin move (2.5 GB, 50 s per job). The analyzer report prints source generator seconds.
 - **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
   `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
   `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry
