@@ -7,7 +7,7 @@ namespace Rask.Site.E2E.Tests;
 ///     A full morph must move a <c>&lt;select&gt;</c>'s live selection, not just its <c>selected</c>
 ///     attributes (#596). Runs the production <c>rask-morph.js</c> + <c>rask-dom.js</c> in a real
 ///     browser against a hand-built incoming tree — no app, because the assertion is about DOM
-///     semantics rather than about anything an app does.
+///     semantics rather than about anything an app does. One journey: each step on a document of its own.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -45,94 +45,104 @@ public sealed class MorphSelectSelectionTests(PlaywrightFixture playwright)
         + "<option value=\"c\">C</option></select></body></html>";
 
     [Fact]
-    public async Task A_morph_moves_a_single_select_even_onto_an_option_the_user_already_touched()
+    public async Task A_morph_moves_a_selects_live_selection_whoever_touched_it_and_still_refuses_a_lagging_frame()
     {
-        // The user lands on C having passed through A, so A is dirty. The server then says A. Before
-        // the SELECT arm, the `selected` attribute could not move a dirty option and the box stayed
-        // on C — the server's answer silently ignored.
-        await using var page = await OpenAsync(SingleHtml);
-        await page.SelectOptionAsync("#s", "a");
-        await page.SelectOptionAsync("#s", "c");
-
-        await MorphAsync(page, [0], multiple: false);
-
-        Assert.Equal("a", await SelectionAsync(page));
-    }
-
-    [Fact]
-    public async Task A_morph_deselects_a_multi_select_option_the_render_no_longer_marks()
-    {
-        // The sharpest case. The user picks B; the server renders A and C. The removeAttribute half of
-        // the morph cannot clear B (dirty), so B survived on top of the incoming selection and the
-        // control showed A, B and C — a state neither the user nor the server ever chose.
-        await using var page = await OpenAsync(MultiHtml);
-        await page.SelectOptionAsync("#s", new[] { "b" });
-
-        await MorphAsync(page, [0, 2], multiple: true);
-
-        Assert.Equal("a,c", await SelectionAsync(page));
-    }
-
-    [Fact]
-    public async Task A_diff_applied_selection_does_not_stick_across_a_later_morph()
-    {
-        // Dirtiness is not only set by the user: syncFormProperty writes `.selected` directly, so any
-        // select the diff codec has already moved is dirty from then on — which is how a reconnect
-        // could show a selection the reconnecting server had long since changed.
-        await using var page = await OpenAsync(MultiHtml);
-        await page.EvaluateAsync("() => { document.getElementById('s').options[1].selected = true; }");
-
-        await MorphAsync(page, [2], multiple: true);
-
-        Assert.Equal("c", await SelectionAsync(page));
-    }
-
-    [Theory]
-    [InlineData(false, new[] { 2 }, "c")]
-    [InlineData(true, new[] { 1, 2 }, "b,c")]
-    public async Task A_morph_still_applies_to_a_pristine_select(bool multiple, int[] marked, string want)
-    {
-        await using var page = await OpenAsync(multiple ? MultiHtml : SingleHtml);
-
-        await MorphAsync(page, marked, multiple);
-
-        Assert.Equal(want, await SelectionAsync(page));
-    }
-
-    [Fact]
-    public async Task A_single_select_whose_render_marks_nothing_shows_its_first_option()
-    {
-        // What a fresh parse of the same markup shows. Writing selectedIndex -1 here would blank the
-        // control, making a re-render look unlike a first load of the identical HTML.
-        await using var page = await OpenAsync(SingleHtml);
-        await page.SelectOptionAsync("#s", "c");
-
-        await MorphAsync(page, [], multiple: false);
-
-        Assert.Equal("a", await SelectionAsync(page));
-    }
-
-    [Fact]
-    public async Task The_lagging_frame_guard_still_refuses_a_frame_that_predates_the_pick()
-    {
-        // The SELECT arm makes a full reply start moving selects it previously left alone, so #588's
-        // guard has to be consulted here too — otherwise a reconnect would clobber a just-made pick,
-        // trading one bug for its mirror image.
-        await using var page = await OpenAsync(SingleHtml);
-        await page.EvaluateAsync("() => window.__raskNote(document.getElementById('s'))");
-        await page.SelectOptionAsync("#s", "c");
-
-        await MorphAsync(page, [1], multiple: false);       // the pre-pick state — a lagging frame
-        Assert.Equal("c", await SelectionAsync(page));
-
-        await MorphAsync(page, [0], multiple: false);       // differs, so it is authoritative
-        Assert.Equal("a", await SelectionAsync(page));
-    }
-
-    private async Task<IPage> OpenAsync(string html)
-    {
-        var page = await playwright.Browser.NewPageAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "site", nameof(MorphSelectSelectionTests));
+        var page = journey.Page;
         await SlowMachine.ApplyAsync(page);
+
+        await journey.StepAsync("a morph moves a single select even onto an option the user already touched", async () =>
+        {
+            // The user lands on C having passed through A, so A is dirty. The server then says A. Before
+            // the SELECT arm, the `selected` attribute could not move a dirty option and the box stayed
+            // on C — the server's answer silently ignored.
+            await OpenAsync(page, SingleHtml);
+            await page.SelectOptionAsync("#s", "a");
+            await page.SelectOptionAsync("#s", "c");
+
+            await MorphAsync(page, [0], multiple: false);
+
+            Assert.Equal("a", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("a morph deselects a multi-select option the render no longer marks", async () =>
+        {
+            // The sharpest case. The user picks B; the server renders A and C. The removeAttribute half of
+            // the morph cannot clear B (dirty), so B survived on top of the incoming selection and the
+            // control showed A, B and C — a state neither the user nor the server ever chose.
+            await OpenAsync(page, MultiHtml);
+            await page.SelectOptionAsync("#s", new[] { "b" });
+
+            await MorphAsync(page, [0, 2], multiple: true);
+
+            Assert.Equal("a,c", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("a selection the diff applied does not stick across a later morph", async () =>
+        {
+            // Dirtiness is not only set by the user: syncFormProperty writes `.selected` directly, so any
+            // select the diff codec has already moved is dirty from then on — which is how a reconnect
+            // could show a selection the reconnecting server had long since changed.
+            await OpenAsync(page, MultiHtml);
+            await page.EvaluateAsync("() => { document.getElementById('s').options[1].selected = true; }");
+
+            await MorphAsync(page, [2], multiple: true);
+
+            Assert.Equal("c", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("a morph still applies to a pristine single select", async () =>
+        {
+            await OpenAsync(page, SingleHtml);
+
+            await MorphAsync(page, [2], multiple: false);
+
+            Assert.Equal("c", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("a morph still applies to a pristine multi-select", async () =>
+        {
+            await OpenAsync(page, MultiHtml);
+
+            await MorphAsync(page, [1, 2], multiple: true);
+
+            Assert.Equal("b,c", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("a single select whose render marks nothing shows its first option", async () =>
+        {
+            // What a fresh parse of the same markup shows. Writing selectedIndex -1 here would blank the
+            // control, making a re-render look unlike a first load of the identical HTML.
+            await OpenAsync(page, SingleHtml);
+            await page.SelectOptionAsync("#s", "c");
+
+            await MorphAsync(page, [], multiple: false);
+
+            Assert.Equal("a", await SelectionAsync(page));
+        });
+
+        await journey.StepAsync("the lagging-frame guard still refuses a frame that predates the pick", async () =>
+        {
+            // The SELECT arm makes a full reply start moving selects it previously left alone, so #588's
+            // guard has to be consulted here too — otherwise a reconnect would clobber a just-made pick,
+            // trading one bug for its mirror image.
+            await OpenAsync(page, SingleHtml);
+            await page.EvaluateAsync("() => window.__raskNote(document.getElementById('s'))");
+            await page.SelectOptionAsync("#s", "c");
+
+            await MorphAsync(page, [1], multiple: false);       // the pre-pick state — a lagging frame
+            Assert.Equal("c", await SelectionAsync(page));
+
+            await MorphAsync(page, [0], multiple: false);       // differs, so it is authoritative
+            Assert.Equal("a", await SelectionAsync(page));
+        });
+    }
+
+    // Each step gets a document of its own. about:blank first gives it a fresh window too, so nothing a previous step
+    // left on `window` (the lagging-frame guard's notes) reaches the next.
+    private static async Task OpenAsync(IPage page, string html)
+    {
+        await page.GotoAsync("about:blank");
         await page.SetContentAsync(html);
 
         // The real morph, bundled from BrowserFixtures/morph-select.ts by the build and published on
@@ -147,8 +157,6 @@ public sealed class MorphSelectSelectionTests(PlaywrightFixture playwright)
             + "_RaskBundleBrowserFixtures — build this project first.");
 
         await page.AddScriptTagAsync(new PageAddScriptTagOptions { Content = await File.ReadAllTextAsync(bundle) });
-
-        return page;
     }
 
     // Build the incoming render as a detached tree and morph the live select against it — the shape a

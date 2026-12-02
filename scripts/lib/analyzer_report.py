@@ -20,11 +20,15 @@ PREFIX = re.compile(r"^\s*(\d+(?::\d+)?)>")
 # `1:15>Project "a.csproj" (1:15) is building "b.csproj" (1:16) on node 2 (Build target(s)).`
 STARTS = re.compile(r'Project "([^"]+)" (?:\((?:\d+(?::\d+)?)\) is building "([^"]+)" \((\d+(?::\d+)?)\) )?on node')
 TOTAL = re.compile(r"Total analyzer execution time: ([0-9.,]+) seconds")
+# The source generators run in every build, analyzers on or off, so their seconds are a project's compile cost in
+# the unit shards too: Rask.Data.Tests took 9.5 minutes to compile with the analyzers off (ci run 46632121276).
+GENERATORS = re.compile(r"Total generator execution time: ([0-9.,]+) seconds")
 
 
 def main() -> int:
     projects: dict[str, str] = {}
     seconds: defaultdict[str, float] = defaultdict(float)
+    generators: defaultdict[str, float] = defaultdict(float)
     current = ""
     with Path(sys.argv[1]).open(encoding="utf-8", errors="replace") as log:
         for line in log:
@@ -37,6 +41,9 @@ def main() -> int:
                         projects[start.group(3)] = start.group(2)
                     else:
                         projects.setdefault(current, start.group(1))
+            generated = GENERATORS.search(line)
+            if generated and current and float(generated.group(1).replace(",", ".")) > 0:
+                generators[Path(projects.get(current, current)).stem] += float(generated.group(1).replace(",", "."))
             total = TOTAL.search(line)
             # A reference compiled with the analyzers off still reports a zero total: not this shard's.
             if total and current and float(total.group(1).replace(",", ".")) > 0:
@@ -49,6 +56,10 @@ def main() -> int:
     for name, secs in sorted(seconds.items(), key=lambda item: -item[1]):
         print(f"    {secs:8.1f}s  {name}")
     print(f"    {sum(seconds.values()):8.1f}s  in all, {len(seconds)} project(s)")
+    if generators:
+        print("    source generator seconds (they run in every build, analyzers on or off):")
+        for name, secs in sorted(generators.items(), key=lambda item: -item[1])[:12]:
+            print(f"    {secs:8.1f}s  {name}")
     return 0
 
 

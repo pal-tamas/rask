@@ -702,7 +702,7 @@ Rask.Data.LifecycleEvents
 static Rask.Data.LifecycleEvents.Keyed(Rask.Cqrs.IEvent! e) -> Rask.Cqrs.IEvent!
 static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? created, System.Func<object!, Rask.Cqrs.IEvent!>? create, System.Type? updated, System.Func<object!, System.Collections.Generic.IReadOnlyList<string!>!, System.Collections.Generic.IReadOnlyDictionary<string!, object?>!, Rask.Cqrs.IEvent!>? update, System.Type? deleted, System.Func<object!, object?, Rask.Cqrs.IEvent!>? delete) -> void
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
-static Rask.Data.GeneratedOperations.CreatedBy<TAggregate>(string! roles) -> void
+static Rask.Data.GeneratedOperations.WrittenBy<TAggregate>(string? create, string? update, string? delete, string? writes) -> void
 static Rask.Data.LifecycleEvents.AggregateOf(System.Type! eventType) -> System.Type?
 virtual Rask.Data.Aggregate<TId>.DeletionRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 virtual Rask.Data.Entity<TId>.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
@@ -729,6 +729,10 @@ Rask.Data.GivenIds.Named(string! field, string? name) -> Rask.Data.GivenIds!
 Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
 Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
+static Rask.Data.OperationBuilderExtensions.Writes<TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, string! roles) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
+Rask.Data.WrittenByAttribute
+Rask.Data.WrittenByAttribute.Roles.get -> string!
+Rask.Data.WrittenByAttribute.WrittenByAttribute(string! roles) -> void
 Rask.Data.StoredInUtcBuilderExtensions
 static Rask.Data.StoredInUtcBuilderExtensions.StoredInUtc<TMoment>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>!
 Rask.Data.HasManyLookup

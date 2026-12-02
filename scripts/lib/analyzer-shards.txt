@@ -21,11 +21,17 @@
 # they took its shard from 282 to 851 seconds of build (run 41777677199), so they go where there is room.
 # Shard 1 (unlisted) keeps Rask.Site.E2E.Tests and the data demo.
 
+# Re-dealt on 2026-12-01 from ci run 46632121276, where shard 2 took 18 minutes: Rask.Data.Tests alone compiles
+# for about ten (analyzers 235 s of it), so it and Rask.Data are a shard of their own, and that shard also RUNS
+# Rask.Data.Tests from its build (unit shard 0 in scripts/lib/unit-shards.txt) instead of a unit shard compiling
+# it a second time. The rest of the old shard 2 is shard 5.
+
 Rask.Site 4
 
-Rask.Site.Tests 2
-Rask.Wasm.Tests 3
+Rask.Data 2
+Rask.Data.Tests 2
 
+Rask.Wasm.Tests 3
 Rask.Core 3
 Rask.Generators 3
 Rask.Server 3
@@ -34,13 +40,12 @@ Rask.Generators.Tests 3
 Rask.Server.Tests 3
 Rask.Server.E2E.Tests 3
 
-Rask.Ui 2
-Rask.Cli 2
-Rask.Data 2
-Rask.Web 2
-Rask.Batteries.Generators 2
-Rask.Ui.Tests 2
-Rask.Cli.Tests 2
-Rask.Cli.E2E.Tests 2
-Rask.Data.Tests 2
-Rask.Batteries.Generators.Tests 2
+Rask.Site.Tests 5
+Rask.Ui 5
+Rask.Cli 5
+Rask.Web 5
+Rask.Batteries.Generators 5
+Rask.Ui.Tests 5
+Rask.Cli.Tests 5
+Rask.Cli.E2E.Tests 5
+Rask.Batteries.Generators.Tests 5
