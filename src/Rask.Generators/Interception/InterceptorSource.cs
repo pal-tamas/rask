@@ -46,37 +46,57 @@ internal static class InterceptorSource
             sb.Append("    // ").AppendLine(line);
         }
 
-        var index = 0;
-        var scopes = methods.GroupBy(method => scopeOf(method.First())).ToList();
-        foreach (var plain in scopes.Where(scope => scope.Key is null))
+        // Loops, not lambdas: a lambda in this generic method would make a generic closure type whose static fields
+        // reflection over the assembly (DiagnosticDescriptorTests) cannot read.
+        var plain = new List<IGrouping<string, TCall>>();
+        var scoped = new List<(EquatableArray<string> Layers, List<IGrouping<string, TCall>> Methods)>();
+        foreach (var method in methods)
         {
-            var group = plain.ToList();
-            Indent(sb, classOf(group, index), 1);
-            index += group.Count;
+            if (scopeOf(method.First()) is not { } layers)
+            {
+                plain.Add(method);
+                continue;
+            }
+
+            var at = 0;
+            while (at < scoped.Count && !scoped[at].Layers.Equals(layers))
+            {
+                at++;
+            }
+
+            if (at == scoped.Count)
+            {
+                scoped.Add((layers, new List<IGrouping<string, TCall>>()));
+            }
+
+            scoped[at].Methods.Add(method);
+        }
+
+        var index = 0;
+        if (plain.Count > 0)
+        {
+            Indent(sb, classOf(plain, index), 1);
+            index += plain.Count;
         }
 
         // A signature naming another generator's type is written inside the method's own lookup, rebuilt as nested
         // blocks of using directives (DeclarationScope) — still inside this namespace, the one interceptors may use.
-        var scoped = 0;
-        foreach (var scope in scopes.Where(scope => scope.Key is not null))
+        for (var scope = 0; scope < scoped.Count; scope++)
         {
-            var layers = scope.Key!.Value;
+            var (layers, group) = scoped[scope];
             for (var depth = 0; depth < layers.Count; depth++)
             {
-                var name = depth == 0 ? "__RaskScope" + scoped.ToString(CultureInfo.InvariantCulture) : "__RaskScope";
+                var name = depth == 0 ? "__RaskScope" + scope.ToString(CultureInfo.InvariantCulture) : "__RaskScope";
                 Indent(sb, "namespace " + name + "\n{", depth + 1);
                 Indent(sb, layers[depth], depth + 2);
             }
 
-            var group = scope.ToList();
             Indent(sb, classOf(group, index), layers.Count + 1);
             index += group.Count;
             for (var depth = layers.Count; depth > 0; depth--)
             {
                 Indent(sb, "}", depth);
             }
-
-            scoped++;
         }
 
         sb.AppendLine("}");
