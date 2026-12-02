@@ -112,7 +112,7 @@ public sealed partial class QueuePage(
     /// <c>?show=</c>, the selection is shareable and keyboard-reachable. It scrolls sideways on a phone rather than
     /// wrapping a count away from its name.
     /// </remarks>
-    private Component CountFilters() =>
+    private HTMLDivElement CountFilters() =>
         Div.Class("-mx-2 overflow-x-auto px-2")[
             Ui.Navbar.Class("py-0")[
                 CountItem(QueueFilter.Outstanding, "Outstanding", _counts.Outstanding, alarming: false),
@@ -124,7 +124,7 @@ public sealed partial class QueuePage(
             ]
         ];
 
-    private Component CountItem(QueueFilter filter, string label, int count, bool alarming) =>
+    private UiNavbarItem CountItem(QueueFilter filter, string label, int count, bool alarming) =>
         Ui.NavbarItem
             .Key(label)
             .Href(Routes.QueuePage(_panel!.Slug, Show: filter.ToString().ToLowerInvariant()))
@@ -213,7 +213,7 @@ public sealed partial class QueuePage(
     }
 
     // A running job reads from when it started; everything else from when it was queued.
-    private static Component When(QueueRow row, DateTime now) =>
+    private static HTMLSpanElement When(QueueRow row, DateTime now) =>
         row.IsRunning(now) && row.StartedAt is { } started
             ? Span.Title(Format.Moment(started))[$"started {DashboardParts.Ago(started, now)}"]
             : Span.Title(Format.Moment(row.CreatedAt))[DashboardParts.Ago(row.CreatedAt, now)];
@@ -236,7 +236,7 @@ public sealed partial class QueuePage(
         _ => "stopped",
     };
 
-    private static Component StatusBadge(QueueRow row, bool isDead, DateTime now) =>
+    private static UiBadge StatusBadge(QueueRow row, bool isDead, DateTime now) =>
         Ui.Badge.Sm.Color(row switch
         {
             { ProcessedAt: not null, Stopped: not null } => Ui.Color.Amber,
@@ -256,7 +256,7 @@ public sealed partial class QueuePage(
     /// and expanding it pushed every row below it down, which on a polling page moved rows under the
     /// operator's pointer. A sheet is the same information with neither problem.
     /// </remarks>
-    private Component? DetailSheet()
+    private UiModal? DetailSheet()
     {
         if (_expanded is not { } id || _rows.FirstOrDefault(r => r.Id == id) is not { } row)
         {

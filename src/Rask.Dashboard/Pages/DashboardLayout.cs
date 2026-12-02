@@ -137,14 +137,14 @@ public sealed partial class DashboardLayout(
     }
 
     // Stated rather than left to the router: "Queues" is current on every queue's page, whichever one it links to.
-    private Component Section(RouteUrl url, string label, Ui.IconName icon, bool exact, string? prefix = null) =>
+    private UiSidebarItem Section(RouteUrl url, string label, Ui.IconName icon, bool exact, string? prefix = null) =>
         Ui.SidebarItem
             .Href(url)
             .Icon(icon)
             .Tooltip(label)
             .Current(IsActive(prefix ?? url.Path, exact))[label];
 
-    private Component? QueueCrumbs()
+    private UiBreadcrumbs? QueueCrumbs()
     {
         // Only while you are looking at one. Elsewhere the crumb would be asserting a scope the page below
         // it does not actually have.
@@ -197,7 +197,7 @@ public sealed partial class DashboardLayout(
     // The fail-closed default is permissive in Development so `rask dev` just works. That convenience is
     // exactly the thing that gets shipped by accident, so it says so on every page while it applies — and
     // only while it applies: an app that defined the policy has real access control and gets no banner.
-    private Component? UnsecuredWarning() =>
+    private UiCallout? UnsecuredWarning() =>
         security.IsUnsecured
             ? Ui.Callout.Warning.Icon(Ui.IconName.ShieldExclamation)[
                 Ui.CalloutHeading["Unsecured — anyone who can reach this URL can read job payloads, stored emails and logs."],

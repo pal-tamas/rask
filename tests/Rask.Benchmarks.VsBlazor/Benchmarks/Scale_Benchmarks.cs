@@ -285,7 +285,7 @@ public partial class Scale_DeepTreeMutationByDepthBenchmarks : ScaleDiffBase
 
     private static Component BuildDeepTreeRask(int counter, int depth)
     {
-        var leaf = Span.Class("counter")[counter.ToString()];
+        Component leaf = Span.Class("counter")[counter.ToString()];
         for (var i = 0; i < depth; i++)
         {
             leaf = Div.Class($"d{i}")[leaf];

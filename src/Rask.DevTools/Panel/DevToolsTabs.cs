@@ -108,7 +108,7 @@ internal sealed partial class DevToolsTabs : Component
     private Task Requested(string? key) =>
         string.Equals(key, DevToolsTabIds.ShowErrorsKey, StringComparison.Ordinal) ? OnSelect.Invoke(Errors).AsTask() : Task.CompletedTask;
 
-    private static Component Tab(string id, string label, int count) =>
+    private static UiTab Tab(string id, string label, int count) =>
         Ui.Tab.Key(id).Name(id)[
             label,
             count > 0 ? Ui.Badge.Sm.Solid.Color(Ui.Color.Red)[count.ToString(CultureInfo.InvariantCulture)] : null

@@ -182,7 +182,7 @@ public sealed partial class LogsPage(
         : $"at most {options.LogBufferSize} entries, {options.LogMinimumLevel} and above, in memory only";
 
     // A tab is a button, as Flux's is: the row's choice is part of the address, so choosing one goes there.
-    private Component ModeTabs() =>
+    private UiTabs ModeTabs() =>
         Ui.Tabs.Value(IsHistory ? "history" : "live").OnChange(ModeChangedAsync)[
             Ui.Tab.Key("live").Name("live")["Live"],
             Ui.Tab.Key("history").Name("history")["History"]
@@ -199,7 +199,7 @@ public sealed partial class LogsPage(
 
     // One row from sm up and one control per line below it, which is what three filters at 360px need: side by
     // side, each is too narrow to show the value it is set to.
-    private Component Filters() =>
+    private HTMLDivElement Filters() =>
         Div.Class("flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end")[
             Ui.Tabs.Pills.Value(MinimumLevel?.ToString() ?? AllLevels).OnChange(LevelChangedAsync)[
                 LevelPill(null, "All"),
@@ -215,7 +215,7 @@ public sealed partial class LogsPage(
                 : null
         ];
 
-    private static Component LevelPill(LogLevel? level, string label) =>
+    private static UiTab LevelPill(LogLevel? level, string label) =>
         Ui.Tab.Key(label).Name(level?.ToString() ?? AllLevels)[label];
 
     private Task LevelChangedAsync(string level)
@@ -227,7 +227,7 @@ public sealed partial class LogsPage(
     // A native select rather than a drawn list: a real application has dozens of logger categories, and the
     // platform's own picker is keyboard-navigable, needs no script and is the right control on a phone. Only
     // the categories actually present are offered.
-    private Component? CategoryFilter()
+    private UiSelect<string>? CategoryFilter()
     {
         var categories = IsHistory ? _storedCategories : buffer.Categories();
         if (categories.Count == 0)
@@ -346,7 +346,7 @@ public sealed partial class LogsPage(
 
     // The stack trace is the reason an error entry is worth surfacing at all, but it would drown the table,
     // so it renders muted beneath the message rather than in a separate view.
-    private static Component MessageCell(LogRow row) =>
+    private static HTMLDivElement MessageCell(LogRow row) =>
         Div.Class("grid gap-2")[
             Div.Class("wrap-anywhere")[row.Message],
             // Below md the level and the category have no column of their own: they go under the message they label,
@@ -372,14 +372,14 @@ public sealed partial class LogsPage(
     // line into a thread you can pull. Mono badges wrap, because a scope value is a request id and one
     // unbreakable 40-character token is enough to push the whole table wider than a phone; a space between
     // them is the gap, the same as between any two inline things.
-    private static Component? ScopeChips(IReadOnlyList<LogScopeValue>? scopes) =>
+    private static HTMLDivElement? ScopeChips(IReadOnlyList<LogScopeValue>? scopes) =>
         scopes is null || scopes.Count == 0
             ? null
             : Div.Class("flex flex-wrap gap-1")[
                 scopes.Select(s => Ui.Badge.Sm.Key(s.Key).Class("max-w-full font-mono break-all whitespace-normal!")[$"{s.Key}={s.Value}"])
             ];
 
-    private static Component LevelBadge(LogLevel level) => Ui.Badge.Sm
+    private static UiBadge LevelBadge(LogLevel level) => Ui.Badge.Sm
         .Color(level switch
         {
             LogLevel.Critical or LogLevel.Error => Ui.Color.Red,

@@ -157,7 +157,7 @@ public sealed partial class CachePage(
         ];
     }
 
-    private Component? FlushButton() =>
+    private UiButton? FlushButton() =>
         options.Actions.HasFlag(RaskDashboardActions.Destructive) && _stats.Entries > 0
             ? Ui.Button.Danger.Icon(Ui.IconName.Trash).OnClick(() => Confirm(true))["Flush cache"]
             : null;

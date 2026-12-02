@@ -275,7 +275,7 @@ public partial class MemoryGc_DeepTreeMutationPressureBenchmarks : MemoryGcBase
     {
         // Mirror the Blazor side exactly: 100-deep div nest wrapping a leaf span,
         // no page shell. Blazor's BuildRenderTree emits no doctype/html/body either.
-        var leaf =
+        Component leaf =
             Span.Class("counter")[counter.ToString()];
         for (var i = 0; i < Depth; i++)
         {

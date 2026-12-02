@@ -60,7 +60,7 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
 
     // The one number worth interrupting for. Processed climbing looks healthy while a queue retries itself
     // to death, so the dead-letter total gets its own banner rather than only a tile among tiles.
-    private Component? FailureBanner()
+    private UiCallout? FailureBanner()
     {
         var failed = _queues.Sum(q => q.Counts.Failed);
         if (failed == 0)
@@ -101,7 +101,7 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
     /// one thing, so it gets one card, and the grid divides evenly by the number of queues rather than by
     /// twice it. The whole card sits in one link, which is why it holds a status and never a button.
     /// </remarks>
-    private static Component QueueCard(IQueuePanel panel, QueueCounts counts)
+    private static Rask.Core.Components.NavLink QueueCard(IQueuePanel panel, QueueCounts counts)
     {
         var failing = counts.Failed > 0;
 

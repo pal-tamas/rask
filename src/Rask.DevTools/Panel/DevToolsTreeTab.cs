@@ -245,7 +245,7 @@ internal sealed partial class DevToolsTreeTab : Component
             : Span.Class("font-mono")[read.ProviderType ?? "a provider"];
     }
 
-    private static Component ReadRow(DevToolsReadContext read, Action<long>? open) =>
+    private static UiTableRow ReadRow(DevToolsReadContext read, Action<long>? open) =>
         Ui.TableRow.Key(read.Type + "|" + read.Name)[
             Ui.TableCell.Class("font-mono")[read.Type],
             Ui.TableCell.Class("font-mono text-xs!")[read.Name is null ? Span.Class("opacity-60")["—"] : read.Name],

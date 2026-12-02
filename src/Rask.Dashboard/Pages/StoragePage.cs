@@ -105,7 +105,7 @@ public sealed partial class StoragePage(
             : null;
 
     // Only once files are split across providers: a single row would restate the figures above it.
-    private Component? ProviderTable() =>
+    private UiTable? ProviderTable() =>
         _stats.ByProvider.Count <= 1
             ? null
             : Ui.Table.Class("w-full").AriaLabel("Stored files by provider")[

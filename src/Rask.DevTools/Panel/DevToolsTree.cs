@@ -92,7 +92,7 @@ internal sealed partial class DevToolsTree : Component
             InitialClientHeight: ViewHeight);
     }
 
-    private Component Row(DevToolsTreeRow row, bool isCursor)
+    private HTMLLIElement Row(DevToolsTreeRow row, bool isCursor)
     {
         var id = row.Node.Id;
         var selected = id == Selected;
@@ -154,7 +154,7 @@ internal sealed partial class DevToolsTree : Component
         + (isCursor ? " group-focus:outline-2 group-focus:-outline-offset-2 group-focus:outline-zinc-800 dark:group-focus:outline-white" : "");
 
     // A leaf keeps the same box, so its name lines up with its siblings' names rather than with their chevrons.
-    private Component Twisty(DevToolsTreeRow row)
+    private HTMLSpanElement Twisty(DevToolsTreeRow row)
     {
         var box = Span.Class("inline-flex w-4 shrink-0 justify-center").Aria("hidden", "true");
         if (!row.HasChildren)
@@ -166,7 +166,7 @@ internal sealed partial class DevToolsTree : Component
         return box.OnClick(() => SetExpanded([row.Node.Id], !row.IsExpanded))[Ui.Icon.Name(chevron).Micro.Class("size-3")];
     }
 
-    private static Component Item(DevToolsComponentNode node)
+    private static HTMLSpanElement Item(DevToolsComponentNode node)
     {
         if (node.IsTag)
         {

@@ -14,7 +14,7 @@ internal static partial class NestedTree
 {
     public static Component BuildRask(int depth)
     {
-        var leaf = Span["leaf"];
+        Component leaf = Span["leaf"];
         for (var i = 0; i < depth; i++)
         {
             leaf = Div.Class($"d{i}")[leaf];

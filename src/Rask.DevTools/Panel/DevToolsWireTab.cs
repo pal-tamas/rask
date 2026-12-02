@@ -108,7 +108,7 @@ internal sealed partial class DevToolsWireTab : Component
 
     private void OnFeedChanged(object? sender, EventArgs e) => _gate?.Notify();
 
-    private static Component Row(DevToolsWireEvent e, DevToolsWireEvent? previous) =>
+    private static UiTableRow Row(DevToolsWireEvent e, DevToolsWireEvent? previous) =>
         Ui.TableRow.Key(e.Sequence)[
             Ui.TableCell.Class("tabular-nums opacity-60")[e.Sequence.ToString(CultureInfo.InvariantCulture)],
             Ui.TableCell[e.Direction == DevToolsWireDirection.Out ? Ui.Badge.Color(Ui.Color.Blue)["sent"] : Ui.Badge["received"]],

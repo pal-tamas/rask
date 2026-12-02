@@ -21,7 +21,7 @@ internal static partial class DeepTreeCounter
 
     public static Component BuildRask(int counter)
     {
-        var leaf = Span.Class("counter")[counter.ToString()];
+        Component leaf = Span.Class("counter")[counter.ToString()];
         for (var i = 0; i < Depth; i++)
         {
             leaf = Div.Class($"d{i}")[leaf];

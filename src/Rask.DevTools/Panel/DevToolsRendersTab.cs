@@ -100,7 +100,7 @@ internal sealed partial class DevToolsRendersTab : Component
         ];
     }
 
-    private Component Counted(DevToolsCommit[] commits, List<ComponentStat> stats, int renders, long ticks) =>
+    private HTMLDivElement Counted(DevToolsCommit[] commits, List<ComponentStat> stats, int renders, long ticks) =>
         Div.Class("flex flex-col gap-3")[
             DevToolsFigures[
                 DevToolsFigure.Label("Commits").Value(Count(commits.Length)),
@@ -113,7 +113,7 @@ internal sealed partial class DevToolsRendersTab : Component
 
     private void OnFeedChanged(object? sender, EventArgs e) => _gate?.Notify();
 
-    private Component ViewButton(string label, bool byCommit) =>
+    private UiButton ViewButton(string label, bool byCommit) =>
         Ui.Button.Sm
             .Variant(_byCommit == byCommit ? Ui.ButtonVariant.Primary : Ui.ButtonVariant.Outline)
             .AriaPressed(_byCommit == byCommit ? AriaPressed.True : AriaPressed.False)
@@ -168,7 +168,7 @@ internal sealed partial class DevToolsRendersTab : Component
         return list;
     }
 
-    private static Component ComponentTable(List<ComponentStat> stats)
+    private static HTMLDivElement ComponentTable(List<ComponentStat> stats)
     {
         var shown = Math.Min(stats.Count, RowLimit);
         var rows = new Component[shown];
@@ -197,7 +197,7 @@ internal sealed partial class DevToolsRendersTab : Component
         ];
     }
 
-    private static Component CommitTable(DevToolsCommit[] commits)
+    private static HTMLDivElement CommitTable(DevToolsCommit[] commits)
     {
         var shown = Math.Min(commits.Length, RowLimit);
         var rows = new Component[shown];
@@ -279,18 +279,18 @@ internal sealed partial class DevToolsRendersTab : Component
     }
 
     // A legend entry: the outline the page draws, in its colour, and what it means.
-    private static Component Swatch(string colour, string meaning) =>
+    private static HTMLSpanElement Swatch(string colour, string meaning) =>
         Span.Class("flex items-center gap-1 whitespace-nowrap")[
             Span.Style($"display:inline-block;width:.75rem;height:.75rem;border:2px solid {colour};border-radius:2px"),
             meaning
         ];
 
-    private static Component Name(string type, string? key) =>
+    private static HTMLSpanElement Name(string type, string? key) =>
         key is null
             ? Span.Class("font-mono")[type]
             : Span.Class("whitespace-nowrap")[Span.Class("font-mono")[type], " ", Ui.Badge.Sm.Class("font-mono max-w-full break-all whitespace-normal!")[key]];
 
-    private static Component Reasons(int[] counts)
+    private static HTMLDivElement Reasons(int[] counts)
     {
         var badges = new List<Component>();
         for (var i = 0; i < counts.Length; i++)
@@ -304,7 +304,7 @@ internal sealed partial class DevToolsRendersTab : Component
         return Div.Class("flex flex-wrap items-center gap-1")[badges];
     }
 
-    private static Component ReasonBadge(DevToolsRenderReason reason, int? count) =>
+    private static UiBadge ReasonBadge(DevToolsRenderReason reason, int? count) =>
         Ui.Badge
             .Key((int)reason)
             .Sm

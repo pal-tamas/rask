@@ -62,7 +62,7 @@ public sealed partial class SystemPage(
         ];
     }
 
-    private Component? DatabaseCard()
+    private UiCard? DatabaseCard()
     {
         if (_database is not { } db)
         {
@@ -195,7 +195,7 @@ public sealed partial class SystemPage(
                 ]
             ];
 
-    private Component? RecurringCard(DateTime now)
+    private UiCard? RecurringCard(DateTime now)
     {
         if (_recurring.Count == 0)
         {

@@ -47,7 +47,7 @@ internal static partial class AuthEmails
 
     private const string Muted = "color:#666;font-size:0.875rem";
 
-    private static Component Wrap(
+    private static HTMLDivElement Wrap(
         string heading, Component lead, string link, string cta, Component footer) =>
         Div.Style("font-family:system-ui,sans-serif;max-width:32rem")[
             H1.Style("font-size:1.25rem")[heading],

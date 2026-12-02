@@ -114,7 +114,7 @@ internal sealed partial class DevToolsErrorsTab : Component
         }
     }
 
-    private Component FilterButton(string id, string label) =>
+    private UiButton FilterButton(string id, string label) =>
         Ui.Button.Sm
             .Variant(Showing(id) ? Ui.ButtonVariant.Primary : Ui.ButtonVariant.Outline)
             .AriaPressed(Showing(id) ? AriaPressed.True : AriaPressed.False)
@@ -137,7 +137,7 @@ internal sealed partial class DevToolsErrorsTab : Component
             ? "Nothing reported outside a page's work."
             : "No errors. A component that throws, and anything the framework warns about, is listed here.";
 
-    private Component? ShowInTree(DevToolsError error) =>
+    private UiButton? ShowInTree(DevToolsError error) =>
         error.ComponentId is { } id && OnShowInTree.HasValue
             ? Ui.Button.Xs.OnClick(() => OnShowInTree.Invoke(id).AsTask())["Show in tree"]
             : null;
@@ -173,7 +173,7 @@ internal sealed partial class DevToolsErrorsTab : Component
             ];
 
     // An error whose stack points at Rask: a button, and once pressed, the report to review before GitHub sees any of it.
-    private Component Report(DevToolsError error, DevToolsBugReport.Environment environment)
+    private HTMLDivElement Report(DevToolsError error, DevToolsBugReport.Environment environment)
     {
         var key = RowKey(error);
         if (!string.Equals(_reporting, key, StringComparison.Ordinal))

@@ -117,7 +117,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         ];
     }
 
-    private static Component Recent(Query<List<NoteRead>> notes) =>
+    private static HTMLElement Recent(Query<List<NoteRead>> notes) =>
         Section.Aria("label", "Your notes")[
             H2["Your notes"],
             notes.Data is not { } rows
@@ -134,7 +134,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
     // A form straight over the aggregate's operation: its field is Rename's parameter, filled from the note, told what
     // Rename's Refuse and the note's [MaxLength] say as it is left — a field of Form.For commits as it is left — and
     // saved through Note.Rename(id, version, …).
-    private static Component Rename(Guid newest) =>
+    private static HTMLElement Rename(Guid newest) =>
         Section.Aria("label", "Rename the newest note")[
             H2["Rename the newest note"],
             Form.For(Note.Rename, newest)[f => [
@@ -145,7 +145,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
 
     // A form over an operation that takes rows: Checklist(IReadOnlyList<NoteItemSpec>) is an editable list, a row per
     // item the note holds, each row's field told under that row what Checklist refuses (Items[1].Text) as it is left.
-    private static Component Checklist(Guid newest) =>
+    private static HTMLElement Checklist(Guid newest) =>
         Section.Aria("label", "The newest note's checklist")[
             H2["The newest note's checklist"],
             Form.For(Note.Checklist, newest)[f => [
@@ -190,7 +190,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
     private Guid? Editing() =>
         route.Query.TryGetValue("edit", out var edit) && Guid.TryParse(edit.ToString(), out var id) ? id : null;
 
-    private static Component Results(string term, Query<List<Hit>> hits) =>
+    private static HTMLElement Results(string term, Query<List<Hit>> hits) =>
         Section.Aria("label", "Search results")[
             H2.Id("results-heading")[ResultsHeading(term, hits.Data)],
             hits.Data is { Count: 0 }

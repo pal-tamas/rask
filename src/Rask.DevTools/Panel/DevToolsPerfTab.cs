@@ -94,7 +94,7 @@ internal sealed partial class DevToolsPerfTab : Component
 
     private void OnFeedChanged(object? sender, EventArgs e) => _gate?.Notify();
 
-    private static Component InteractionTable(DevToolsInteraction[] interactions)
+    private static HTMLDivElement InteractionTable(DevToolsInteraction[] interactions)
     {
         var shown = Math.Min(interactions.Length, RowLimit);
         var rows = new Component[shown];
@@ -141,7 +141,7 @@ internal sealed partial class DevToolsPerfTab : Component
         return item.Frames == 0 ? "" : "…";
     }
 
-    private static Component Trigger(DevToolsInteraction item) =>
+    private static HTMLSpanElement Trigger(DevToolsInteraction item) =>
         Span.Class("flex flex-wrap items-center gap-1")[
             Ui.Badge.Sm.Class("font-mono max-w-full break-all whitespace-normal!").Color(item.Faulted ? Ui.Color.Red : null)[item.Trigger],
             item.Target is { } target ? Span.Class("font-mono")[target] : null,
@@ -180,7 +180,7 @@ internal sealed partial class DevToolsPerfTab : Component
         return list;
     }
 
-    private static Component SlowestTable(List<SlowComponent> slowest)
+    private static UiTable SlowestTable(List<SlowComponent> slowest)
     {
         var shown = Math.Min(slowest.Count, SlowestLimit);
         var rows = new Component[shown];
