@@ -42,6 +42,25 @@ public class ActionableDiagnosticMessageTests
     }
 
     [Fact]
+    public void RASK006_says_to_drop_QueryParam_from_a_property_the_path_binds()
+    {
+        var message = MessageFor("RASK006", """
+                                            using Rask.Core;
+                                            using Rask.Core.Routing;
+                                            namespace Demo;
+                                            [Route("/drivers/{id:int}")]
+                                            public sealed class P : Component
+                                            {
+                                                [RouteParam, QueryParam] public int Id { get; set; }
+                                                public override Component? Render() => this;
+                                            }
+                                            """);
+
+        Assert.Contains(" — ", message, StringComparison.Ordinal);
+        Assert.Contains("remove [QueryParam]", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RASK011_names_the_way_out_not_just_the_constraint()
     {
         var message = MessageFor("RASK011", """

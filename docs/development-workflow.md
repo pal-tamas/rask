@@ -610,6 +610,30 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   report tells them apart, because Blazor's numbers move by the same amount in the second case.
   Build before `--check`: the baseline is read from `bin/`.
 
+### Coverage and its floor
+
+The `unit K/N` jobs measure line and branch coverage of every shipped package on the test run they
+make anyway — no test runs twice for it. `RASK_COVERAGE=1` (set by `gates.yml` for the unit parts)
+turns on coverlet's collector (`tests/coverage.runsettings`: Rask's assemblies only, generated code
+left out); each shard folds its Cobertura files with `scripts/lib/coverage.py shard`, and the
+`coverage` job merges the shards into one figure per package — a table in the job summary and the
+`coverage-merged` artifact, kept a week.
+
+The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
+package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
+project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
+can lower; the daily full run measures everything). After a whole run, raise it:
+
+```bash
+gh run download <run id> -n coverage-merged -D /tmp/cov
+python3 scripts/lib/coverage.py raise /tmp/cov/coverage-merged.json
+```
+
+A package whose code was deleted or moved is the one reason to lower its floor —
+`--allow-drop <package>`, said in the commit. Where each package is thin, and which tests would
+close it, is [testing-gaps.md](testing-gaps.md). A test earns its place by proving a behaviour once,
+at the lowest layer that can — never to move a percentage.
+
 ### Sharing one machine
 
 A CI runner has its machine to itself and skips all of this. By hand, several worktrees share one

@@ -38,7 +38,10 @@ public class DiagnosticDescriptorTests
                 foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.NonPublic
                                                      | BindingFlags.Public))
                 {
-                    if (field.GetValue(null) is DiagnosticDescriptor descriptor)
+                    // Only a descriptor's own field is read: a coverage run adds fields of its own to every type,
+                    // and one of those cannot be read this way at all.
+                    if (field.FieldType == typeof(DiagnosticDescriptor)
+                        && field.GetValue(null) is DiagnosticDescriptor descriptor)
                     {
                         Add([descriptor]);
                     }
@@ -90,7 +93,10 @@ public class DiagnosticDescriptorTests
                 foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.NonPublic
                                                      | BindingFlags.Public))
                 {
-                    if (field.GetValue(null) is DiagnosticDescriptor descriptor)
+                    // Only a descriptor's own field is read: a coverage run adds fields of its own to every type,
+                    // and one of those cannot be read this way at all.
+                    if (field.FieldType == typeof(DiagnosticDescriptor)
+                        && field.GetValue(null) is DiagnosticDescriptor descriptor)
                     {
                         Add(type, [descriptor]);
                     }

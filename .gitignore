@@ -114,6 +114,8 @@ storage/
 coverage*.json
 coverage*.xml
 coverage*.info
+# ...except the committed per-package coverage floor (scripts/lib/coverage.py).
+!scripts/coverage-baseline.json
 
 # Claude Code
 .claude/settings.local.json

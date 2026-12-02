@@ -61,7 +61,10 @@ public static class BulkWrites
         ///     one it is moved to.
         /// </remarks>
         /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
-        /// <exception cref="InvalidOperationException">The aggregate overrides <c>Rules()</c>: change it through <c>UpdateEach</c>.</exception>
+        /// <exception cref="InvalidOperationException">
+        ///     The aggregate overrides <c>Rules()</c> (change it through <c>UpdateEach</c>), or the setters set a tenant-scoped
+        ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.
+        /// </exception>
         public static Task<int> UpdateWhere(
             Expression<Func<T, bool>> where, Action<UpdateSettersBuilder<T>> set, CancellationToken cancellationToken = default) =>
             BulkSetWrite.Update(where, set, cancellationToken);

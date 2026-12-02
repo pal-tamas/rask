@@ -65,6 +65,37 @@ public sealed class DataStepTests
             .SqlQueryRaw<int>($"SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE name = '{DataSteps.Table}'").SingleAsync(Token));
     }
 
+    [Fact]
+    public async Task A_step_that_fails_half_way_writes_nothing_and_is_not_recorded()
+    {
+        await using var database = await OpenAsync<HalfStepContext>();
+        using var surface = Db.Use(() => new HalfStepContext(OptionsOf<HalfStepContext>(database.Context)));
+        await database.Context.Database.MigrateAsync(Token);
+        HalfStep.Fails = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DataSteps.RunPendingAsync(database.Context, Token));
+
+        Assert.Empty(await database.Context.Set<SteppedNote>().ToListAsync(Token));
+        Assert.Empty(await RecordedAsync(database.Context));
+    }
+
+    [Fact]
+    public async Task A_step_and_its_record_commit_together_so_it_runs_once()
+    {
+        await using var database = await OpenAsync<HalfStepContext>();
+        using var surface = Db.Use(() => new HalfStepContext(OptionsOf<HalfStepContext>(database.Context)));
+        await database.Context.Database.MigrateAsync(Token);
+        HalfStep.Fails = false;
+
+        var first = await DataSteps.RunPendingAsync(database.Context, Token);
+        var second = await DataSteps.RunPendingAsync(database.Context, Token);
+
+        Assert.Equal([AddHalfStep.Id], first);
+        Assert.Empty(second);
+        Assert.Equal(["written by the step"], await database.Context.Set<SteppedNote>().Select(n => n.Text).ToListAsync(Token));
+        Assert.Equal([AddHalfStep.Id], await RecordedAsync(database.Context));
+    }
+
     [Theory]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
@@ -78,6 +109,10 @@ public sealed class DataStepTests
 
         Assert.All(commands, c => Assert.StartsWith("--", c.CommandText.Trim(), StringComparison.Ordinal));
     }
+
+    private static DbContextOptions<TContext> OptionsOf<TContext>(TContext context)
+        where TContext : DbContext =>
+        new DbContextOptionsBuilder<TContext>().UseSqlite(context.Database.GetConnectionString()).Options;
 
     private static async Task<List<string>> RecordedAsync(DbContext context) =>
         await context.Database.SqlQueryRaw<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"{DataSteps.Table}\"").ToListAsync(Token);
@@ -158,6 +193,61 @@ public sealed class AddSteppedNotes : Migration
     public const string Id = "20261124000001_AddSteppedNotes";
 
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Data(() => StepLog.Note("filled the notes"));
+}
+
+/// <summary>A context whose data step writes a note through the model surface, then fails when <see cref="HalfStep.Fails" />.</summary>
+public sealed class HalfStepContext(DbContextOptions<HalfStepContext> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<SteppedNote>().ToTable("SteppedNotes");
+}
+
+/// <summary>The step itself: a note written, then — when it is told to — a failure after it, half-way.</summary>
+internal static class HalfStep
+{
+    private static readonly AsyncLocal<bool> Failing = new();
+
+    public static bool Fails
+    {
+        get => Failing.Value;
+        set => Failing.Value = value;
+    }
+
+    public static async Task Run()
+    {
+        var context = Db.CreateContext();
+        await using (context)
+        {
+            context.Add(new SteppedNote { Text = "written by the step" });
+            await context.SaveChangesAsync();
+        }
+
+        if (Fails)
+        {
+            throw new InvalidOperationException("The step failed half-way.");
+        }
+    }
+}
+
+[DbContext(typeof(HalfStepContext))]
+[Migration("20261124000000_CreateSteppedNotes")]
+public sealed class CreateHalfStepNotes : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder) => SteppedNotesSchema.Create(migrationBuilder);
+}
+
+[DbContext(typeof(HalfStepContext))]
+[Migration(Id)]
+public sealed class AddHalfStep : Migration
+{
+    public const string Id = "20261124000001_AddHalfStep";
+
+    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Data(HalfStep.Run);
+}
+
+[DbContext(typeof(HalfStepContext))]
+public sealed class HalfStepContextModelSnapshot : ModelSnapshot
+{
+    protected override void BuildModel(ModelBuilder modelBuilder) => SteppedNotesSchema.Snapshot(modelBuilder);
 }
 
 [DbContext(typeof(PlainNotesContext))]

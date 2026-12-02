@@ -96,7 +96,7 @@ internal static class DockerCommands
     /// so the values never appear in this machine's process table the way <c>-e KEY=VALUE</c> does. Entries
     /// whose value spans lines can't be expressed in that format and stay inline.
     /// </summary>
-    internal static IReadOnlyList<string> BuildRunArguments(string host, string slug, string? domain, string? color, int port, IReadOnlyList<string> env, int containerPort = DefaultContainerPort, string tag = CurrentTag, string? envFilePath = null, string redirects = "", TimeSpan? stopTimeout = null, string? release = null)
+    internal static IReadOnlyList<string> BuildRunArguments(string host, string slug, string? domain, string? color, int port, IReadOnlyList<string> env, int containerPort = DefaultContainerPort, string tag = CurrentTag, string? envFilePath = null, string redirects = "", TimeSpan? stopTimeout = null, string? release = null, string? rewrote = null)
     {
         var args = new List<string>(Prefix(host)) { "run", "-d" };
 
@@ -119,6 +119,13 @@ internal static class DockerCommands
         if (domain is not null && redirects.Length > 0)
         {
             args.AddRange(["--label", $"{RedirectLabel}={redirects}"]);
+        }
+
+        // The migrations this deploy ran that rewrote what the rows hold: `rask deploy rollback` reads them back off the
+        // serving container and refuses to start the version before them on the rewritten rows.
+        if (!string.IsNullOrEmpty(rewrote))
+        {
+            args.AddRange(["--label", $"{RewroteLabel}={rewrote}"]);
         }
 
         AddAppDefaults(args, defaults, slug, stopTimeout, release);
@@ -326,6 +333,9 @@ internal static class DockerCommands
     internal static IReadOnlyList<string> BuildExitCodeArguments(string host, string container) =>
         [.. Prefix(host), "inspect", "--format", "{{.State.ExitCode}}", container];
 
+    /// <summary>The label on an app container naming the migrations its deploy ran that rewrote what the rows hold.</summary>
+    internal const string RewroteLabel = "rask.rewrote";
+
     /// <summary>The label on an app container naming the hosts the proxy redirects to it (<c>--redirect</c>).</summary>
     internal const string RedirectLabel = "rask.redirect";
 
@@ -371,7 +381,7 @@ internal static class DockerCommands
     internal static IReadOnlyList<string> BuildListArguments(string host) =>
     [
         .. Prefix(host), "ps", "--filter", "label=rask.managed=true",
-        "--format", "{{.Names}}\t{{.Label \"rask.app\"}}\t{{.Label \"rask.domain\"}}\t{{.Label \"rask.color\"}}\t{{.Label \"rask.port\"}}\t{{.Label \"rask.redirect\"}}",
+        "--format", "{{.Names}}\t{{.Label \"rask.app\"}}\t{{.Label \"rask.domain\"}}\t{{.Label \"rask.color\"}}\t{{.Label \"rask.port\"}}\t{{.Label \"rask.redirect\"}}\t{{.Label \"rask.rewrote\"}}",
     ];
 
     internal static IReadOnlyList<string> BuildInspectRunningArguments(string host, string container) =>

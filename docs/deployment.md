@@ -83,7 +83,9 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   is stopped or started** — a database the one-off cannot reach, an answer that never comes — and the old version
   keeps serving. An image whose Rask predates the question (it answers `Unknown command 'rask db pending'`, or starts
   its server instead) has no exclusive migration to run, and deploys as it did before; `rask deploy rollback` never
-  asks the image it goes back to. Do not run any other instance of the old version against the database while an
+  asks the image it goes back to — and refuses to go back past a deploy that ran an exclusive migration (its container
+  carries the migration as `rask.rewrote`) unless the database was restored from before it and you say so with
+  `--accept-rewritten-data`. Do not run any other instance of the old version against the database while an
   exclusive migration applies.
 - **Nothing is removed before what replaces it is healthy, and nothing that failed without its log.** A new version
   that does not come up has its whole log — both streams, in order, every value the deploy passed masked — saved on
