@@ -234,7 +234,9 @@ public sealed class AuthorizeWritesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
+#pragma warning disable RASK218 // the name that is no write is the point: what the analyzer stops, the call refuses too
         var refused = await Assert.ThrowsAsync<ArgumentException>(() => Current.IsAuthorized<Lantern>("Sink"));
+#pragma warning restore RASK218
 
         Assert.Contains("Lantern has no write named 'Sink'", refused.Message, StringComparison.Ordinal);
     }
