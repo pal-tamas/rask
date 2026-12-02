@@ -103,22 +103,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             .Select(static (z, _) => z!)
             .Collect();
 
-        // The same clock, written into any assembly that wires a Rask server host — with a database or none — for the app's
-        // tests to adopt: they start no host, and a TestDatabase keeps moments as the app's database does.
-        var hosted = context.CompilationProvider.Select(static (compilation, _) =>
-            !string.Equals(compilation.AssemblyName, "Rask.Server", StringComparison.Ordinal)
-            && compilation.GetTypeByMetadataName(AddRaskHost) is not null);
-
-        context.RegisterSourceOutput(
-            zones.Combine(stored).Combine(hosted),
-            static (spc, input) =>
-            {
-                var ((zones, stored), isHosted) = input;
-                if (isHosted && AppClockMetadataEmitter.Emit(new DesignTimeClock(AppZone(zones), AppStoredTimes(stored))) is { } source)
-                {
-                    spc.AddSource("__RaskAppClock.g.cs", SourceText.From(source, Encoding.UTF8));
-                }
-            });
+        RegisterAppClock(context, zones, stored);
 
         context.RegisterSourceOutput(
             classes.Combine(handWired).Combine(zones).Combine(stored).Combine(enabled),
@@ -128,6 +113,29 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
                 {
                     var ((((found, wired), zones), stored), _) = input;
                     Emit(spc, found, wired, new DesignTimeClock(AppZone(zones), AppStoredTimes(stored)));
+                }
+            });
+    }
+
+    // The same clock, written into any assembly that wires a Rask server host — with a database or none — for the app's
+    // tests to adopt: they start no host, and a TestDatabase keeps moments as the app's database does.
+    private static void RegisterAppClock(
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValueProvider<ImmutableArray<ZoneFact>> zones,
+        IncrementalValueProvider<ImmutableArray<StoredTimesFact>> stored)
+    {
+        var hosted = context.CompilationProvider.Select(static (compilation, _) =>
+            !string.Equals(compilation.AssemblyName, "Rask.Server", StringComparison.Ordinal)
+            && compilation.GetTypeByMetadataName(AddRaskHost) is not null);
+
+        context.RegisterSourceOutput(
+            zones.Combine(stored).Combine(hosted),
+            static (spc, input) =>
+            {
+                var ((named, chosen), isHosted) = input;
+                if (isHosted && AppClockMetadataEmitter.Emit(new DesignTimeClock(AppZone(named), AppStoredTimes(chosen))) is { } source)
+                {
+                    spc.AddSource("__RaskAppClock.g.cs", SourceText.From(source, Encoding.UTF8));
                 }
             });
     }
