@@ -211,7 +211,7 @@ public sealed partial class ModelInputGenerator
     }
 
     // `file.Delete();` then `await file.Save();`: the save deletes the aggregate the caller holds, from what Find read —
-    // no read first, its DeletionRules() asked by that save. Only where the static Delete(id) is, so an aggregate retired
+    // no read first, its Deleting() asked by that save. Only where the static Delete(id) is, so an aggregate retired
     // through its own methods has neither.
     private static void AppendInstanceDelete(StringBuilder s, Entity entity)
     {

@@ -14,7 +14,7 @@ namespace Rask.Data;
 ///         Two shapes, for two needs. <b>A set write</b> — <c>UpdateWhere</c>, <c>DeleteWhere</c> — is one statement over
 ///         every row a predicate matches: no row is loaded, so the aggregate's own methods do not run, and it is for an
 ///         aggregate no rule is about (a flag, a stamp, a session row) — one that declares <c>Validate()</c> or
-///         <c>ValidateDelete()</c> is refused, and written row by row instead. It still keeps what a save keeps:
+///         <c>Deleting()</c> is refused, and written row by row instead. It still keeps what a save keeps:
 ///         the tenant and soft-delete filters, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
 ///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>UpdateEach</c>,
 ///         <c>FindOrCreate</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
@@ -41,7 +41,7 @@ public static class BulkWrites
         /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or another row still refers to one.</exception>
         /// <exception cref="InvalidOperationException">
         ///     The aggregate says neither IDeletable nor ISoftDeletes, or it — or a child it holds — declares a rule a statement
-        ///     cannot ask (<c>DeletionRules()</c>, a child's <c>LockedBy</c>): delete those one by one through <c>X.Delete(id)</c>.
+        ///     cannot ask (<c>Deleting()</c>, a child's <c>LockedBy</c>): delete those one by one through <c>X.Delete(id)</c>.
         /// </exception>
 #pragma warning disable CA1000 // the aggregate's own static is the DX
         public static Task<int> DeleteWhere(Expression<Func<T, bool>> where, CancellationToken cancellationToken = default) =>
@@ -56,12 +56,12 @@ public static class BulkWrites
         /// <param name="cancellationToken">Cancels the update; unset, the work this call belongs to does.</param>
         /// <returns>How many rows were changed.</returns>
         /// <remarks>
-        ///     No row is loaded, so no <c>Rules()</c> could be asked: an aggregate that overrides them is refused, and
+        ///     No row is loaded, so no <c>Saving()</c> or <c>Updating(changed)</c> could be asked: an aggregate that overrides them is refused, and
         ///     changes through <c>UpdateEach</c>, which loads each one. Its locks are asked — of the parent a row has, and the
         ///     one it is moved to.
         /// </remarks>
         /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
-        /// <exception cref="InvalidOperationException">The aggregate overrides <c>Rules()</c>: change it through <c>UpdateEach</c>.</exception>
+        /// <exception cref="InvalidOperationException">The aggregate overrides <c>Saving()</c> or <c>Updating(changed)</c>: change it through <c>UpdateEach</c>.</exception>
         public static Task<int> UpdateWhere(
             Expression<Func<T, bool>> where, Action<UpdateSettersBuilder<T>> set, CancellationToken cancellationToken = default) =>
             BulkSetWrite.Update(where, set, cancellationToken);

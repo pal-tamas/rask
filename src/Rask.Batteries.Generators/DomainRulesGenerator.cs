@@ -14,11 +14,13 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Tells <c>Rask.Data.GeneratedDomainRules</c> what every aggregate and entity in the compilation is asked before a
 /// save writes it: the validation attributes on its properties and its type, whether it validates itself
-/// (<c>IValidatableObject</c>), its own <c>Rules()</c>, and — what its delete is asked — its <c>DeletionRules()</c>.
+/// (<c>IValidatableObject</c>), its own <c>Saving()</c>, an aggregate's <c>Creating()</c> and <c>Updating(changed)</c>, and —
+/// what its delete is asked — its <c>Deleting()</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Rules()</c> and <c>DeletionRules()</c> are virtuals of Rask's <c>Entity</c> and <c>Aggregate</c> bases, overridden
+/// <c>Saving()</c>, <c>Creating()</c>, <c>Updating(changed)</c> and <c>Deleting()</c> are virtuals of Rask's <c>Entity</c> and
+/// <c>Aggregate</c> bases, overridden
 /// where the entity has a rule: the base calls its own override, so the entity needs no <c>partial</c>, no accessor is
 /// written and nothing is found by reflection. One left alone is not registered at all.
 /// </para>
@@ -73,11 +75,13 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .Where(ValidationAttributeSource.IsValidation)
             .Select(ValidationAttributeSource.Construction)
             .ToList();
-        var validate = Overrides(symbol, "Rules");
-        var validateDelete = Overrides(symbol, "DeletionRules");
+        var saving = Overrides(symbol, "Saving", 0);
+        var creating = Overrides(symbol, "Creating", 0);
+        var updating = Overrides(symbol, "Updating", 1);
+        var deleting = Overrides(symbol, "Deleting", 0);
         var selfValidating = symbol.AllInterfaces.Any(static i => SelfValidating.Contains(i.ToDisplayString(), StringComparer.Ordinal));
 
-        if (properties.Count == 0 && typeChecks.Count == 0 && !validate && !validateDelete && !selfValidating)
+        if (properties.Count == 0 && typeChecks.Count == 0 && !saving && !creating && !updating && !deleting && !selfValidating)
         {
             return null;
         }
@@ -86,8 +90,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             new EquatableArray<RuledProperty>(properties),
             new EquatableArray<string>(typeChecks),
-            validate,
-            validateDelete);
+            saving,
+            creating,
+            updating,
+            deleting);
     }
 
     // The entity and the app's own bases it derives from — never Rask.Data's, whose members are the framework's.
@@ -141,12 +147,12 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
                " value ? (object?)value." + held.Name + " : null";
     }
 
-    // `protected override … Rules()` / `DeletionRules()` on the entity or an app base of it: what the base asks. One the
-    // app leaves alone asks nothing, so nothing is registered for it.
-    private static bool Overrides(INamedTypeSymbol symbol, string name) =>
+    // `protected override … Saving()` / `Creating()` / `Updating(changed)` / `Deleting()` on the entity or an app base of it:
+    // what the base asks. One the app leaves alone asks nothing, so nothing is registered for it.
+    private static bool Overrides(INamedTypeSymbol symbol, string name, int parameters) =>
         AppTypes(symbol)
             .SelectMany(t => t.GetMembers(name).OfType<IMethodSymbol>())
-            .Any(static m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 });
+            .Any(m => m is { IsOverride: true, IsStatic: false, OverriddenMethod: not null } && m.Parameters.Length == parameters);
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates, bool fromCatalog)
     {
@@ -199,8 +205,12 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
 
         s.AppendLine("            ],");
         s.Append("            [").Append(string.Join(", ", entity.TypeChecks)).AppendLine("],");
-        s.Append("            ").Append(Rule(entity, entity.Validation, "RulesOf")).AppendLine(",");
-        s.Append("            ").Append(Rule(entity, entity.DeleteValidation, "DeletionRulesOf")).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Saving, "SavingOf")).AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Creating, "CreatingOf")).AppendLine(",");
+        s.Append("            ").Append(entity.Updating
+            ? "static (" + entity.FullyQualifiedName + " entity, global::Rask.Data.Changes changed) => global::Rask.Data.GeneratedDomainRules.UpdatingOf(entity, changed)"
+            : "null").AppendLine(",");
+        s.Append("            ").Append(Rule(entity, entity.Deleting, "DeletingOf")).AppendLine(",");
         s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
     }
 
@@ -212,8 +222,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         string FullyQualifiedName,
         EquatableArray<RuledProperty> Properties,
         EquatableArray<string> TypeChecks,
-        bool Validation,
-        bool DeleteValidation);
+        bool Saving,
+        bool Creating,
+        bool Updating,
+        bool Deleting);
 
     private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
 

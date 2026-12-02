@@ -2,12 +2,12 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 /// What a save asks of an aggregate, as the generator registers it: the attributes on its properties, its
-/// <c>Rules()</c> and <c>DeletionRules()</c> overrides, and nothing for an entity that overrides none.
+/// <c>Saving()</c>, <c>Creating()</c>, <c>Updating(changed)</c> and <c>Deleting()</c> overrides, and nothing for an entity that overrides none.
 /// </summary>
 public class DomainRulesGeneratorTests
 {
     [Fact]
-    public void Rules_and_an_async_DeletionRules_override_are_registered_through_the_base_and_compile()
+    public void Each_hook_override_is_registered_through_the_base_and_compiles()
     {
         var run = Run("""
             using System.Collections.Generic;
@@ -21,9 +21,16 @@ public class DomainRulesGeneratorTests
                 {
                     [Required, StringLength(200)] public string Title { get; private set; } = "";
 
-                    protected override async IAsyncEnumerable<Problem> Rules() { yield break; }
+                    protected override async IAsyncEnumerable<Problem> Saving() { yield break; }
 
-                    protected override async IAsyncEnumerable<Problem> DeletionRules()
+                    protected override async IAsyncEnumerable<Problem> Creating() { yield break; }
+
+                    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+                    {
+                        if (changed.Has(() => Title)) yield return Problem.Whole("Was " + changed.Was(() => Title));
+                    }
+
+                    protected override async IAsyncEnumerable<Problem> Deleting()
                     {
                         await System.Threading.Tasks.Task.Yield();
                         yield break;
@@ -36,8 +43,10 @@ public class DomainRulesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("new global::Rask.Data.CheckedProperty(\"Title\", static () => \"Title\", null, new global::System.ComponentModel.DataAnnotations.RequiredAttribute(), new global::System.ComponentModel.DataAnnotations.StringLengthAttribute(200))", generated, StringComparison.Ordinal);
-        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.RulesOf(entity)", generated, StringComparison.Ordinal);
-        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.DeletionRulesOf(entity)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.SavingOf(entity)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.CreatingOf(entity)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity, global::Rask.Data.Changes changed) => global::Rask.Data.GeneratedDomainRules.UpdatingOf(entity, changed)", generated, StringComparison.Ordinal);
+        Assert.Contains("static (global::Shop.Order entity) => global::Rask.Data.GeneratedDomainRules.DeletingOf(entity)", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("UnsafeAccessor", generated, StringComparison.Ordinal);
     }
 

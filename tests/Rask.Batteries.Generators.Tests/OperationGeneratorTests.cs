@@ -1207,7 +1207,7 @@ public class OperationGeneratorTests
 
             public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
             {
-                protected override IEnumerable<Problem> Rules()
+                protected override IEnumerable<Problem> Creating()
                 {
                     if (Quantity < 0)
                     {

@@ -10,7 +10,7 @@ namespace Rask.Background;
 ///     setting no prune answers to.
 /// </summary>
 /// <remarks>
-///     A prune whose rows each need a rule asked in C# — <c>DeletionRules()</c>, <c>OnDelete()</c>, a <c>LockedBy</c> — is
+///     A prune whose rows each need a rule asked in C# — <c>Deleting()</c>, <c>OnDelete()</c>, a <c>LockedBy</c> — is
 ///     refused rather than run row by row through <c>X.Delete(id)</c>: a rule that may refuse a row makes the delete a
 ///     decision of the domain's, which a job of the app's own words better than a predicate over the table, and a prune that
 ///     loaded every row would cost what its declaration does not read as.

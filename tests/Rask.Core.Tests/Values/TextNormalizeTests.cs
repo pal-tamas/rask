@@ -29,6 +29,18 @@ public sealed partial record LowerContact(string Value) : Email(Value, Lower: tr
 /// <summary>A code in small letters, its pattern written for them.</summary>
 public sealed partial record LowerCode(string Value) : Text(Value, MaxLength: 5, Pattern: "^[a-z]+$", Lower: true);
 
+/// <summary>A person's name, single-spaced as it is made, and refused when it is one word: its own Creating() sees it tidied.</summary>
+public sealed partial record SpacedName(string Value) : Text(Value, MaxLength: 9, SingleSpaced: true)
+{
+    protected override IEnumerable<Problem> Creating()
+    {
+        if (!Value.Contains(' ', StringComparison.Ordinal))
+        {
+            yield return Problem.Whole("Enter the family and the given name.");
+        }
+    }
+}
+
 /// <summary>Asked to keep both cases: a declaration that cannot be.</summary>
 public sealed partial record BothCases(string Value) : Text(Value, Upper: true, Lower: true);
 
@@ -37,6 +49,28 @@ public sealed partial record BothCases(string Value) : Text(Value, Upper: true, 
 public sealed class TextNormalizeTests
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    [Fact]
+    public void A_text_declared_single_spaced_keeps_each_run_of_blanks_inside_it_as_one_space()
+    {
+        var name = SpacedName.Create("  Kiss \t\n  Anna  ");
+        var plain = SpacedName.Create("Kiss Anna");
+
+        Assert.Equal("Kiss Anna", name.Value);
+        Assert.Equal("Kiss Anna", plain.Value);
+    }
+
+    [Fact]
+    public void A_value_objects_Creating_is_asked_of_the_text_as_it_is_kept()
+    {
+        var accepted = SpacedName.TryCreate("Kiss      Anna", out var name, out _);
+        var refused = SpacedName.TryCreate("  Kiss  ", out _, out var problems);
+
+        Assert.True(accepted);
+        Assert.Equal("Kiss Anna", name!.Value);
+        Assert.False(refused);
+        Assert.Equal(["Enter the family and the given name."], GeneratedValueRules.Messages(problems));
+    }
 
     [Fact]
     public void A_text_declared_lower_is_kept_in_small_letters_after_it_is_trimmed()

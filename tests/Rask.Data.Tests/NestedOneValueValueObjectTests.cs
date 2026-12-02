@@ -11,7 +11,7 @@ public sealed partial record GondolaCode(string Value) : Text(Value)
 {
     public const string TooShort = "A code has at least two characters.";
 
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Value.Length is > 0 and < 2)
         {

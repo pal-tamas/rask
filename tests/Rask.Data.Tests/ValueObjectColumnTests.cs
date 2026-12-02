@@ -15,7 +15,7 @@ public sealed partial record ContactName(string Value) : Text(Value)
 
     // The rule, where the value is: asked as it is made, and by every form and write over the model. A blank
     // name is the base's to refuse, as required.
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Value.Length is > 0 and < 2)
         {

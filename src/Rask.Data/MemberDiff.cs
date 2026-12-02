@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     Which members of an aggregate a save changes — the one answer <c>IsChanged(…)</c> inside its rules
-///     (<see cref="RulesAsked" />) and the <c>Changed</c> of its <c>XUpdated</c> (<see cref="ChangedMembers" />) both give.
+///     Which members of an aggregate a save changes — the one answer its <c>Updating(changed)</c>
+///     (<see cref="Changes" />) and the <c>Changed</c> of its <c>XUpdated</c> (<see cref="ChangedMembers" />) both give.
 /// </summary>
 /// <remarks>
 ///     A member is the aggregate's own, by the name it is written with: a column, a <c>BelongsTo</c> (<c>HeldBy</c>, not its

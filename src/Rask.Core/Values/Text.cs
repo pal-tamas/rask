@@ -9,7 +9,8 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The constructor trims the text (unless <c>Trim: false</c>), tidies it as the record's own
+///         The constructor trims the text (unless <c>Trim: false</c>), keeps each run of blanks inside it as one space
+///         when it is declared <c>SingleSpaced: true</c>, tidies it as the record's own
 ///         <see cref="Normalize" /> says, puts it in capitals when it is declared <c>Upper: true</c> (in small letters
 ///         for <c>Lower: true</c>), and checks it — filled, then the lengths and the pattern — throwing a <see cref="Rask.Cqrs.RaskValidationException" /> when a rule refuses it. The generated
 ///         half adds <c>DriverName.Create(value, field)</c>, which shows a refusal under the field, <c>TryCreate</c>
@@ -48,16 +49,21 @@ public abstract record Text : Value
     /// </param>
     /// <param name="Required">
     ///     Whether the text must be filled. With <c>false</c> an empty text (or only blanks) is a value of its own,
-    ///     kept as <c>""</c> and asked only its own <c>Rules()</c>; the lengths and the pattern are checked for a filled one.
+    ///     kept as <c>""</c> and asked only its own <c>Creating()</c>; the lengths and the pattern are checked for a filled one.
+    /// </param>
+    /// <param name="SingleSpaced">
+    ///     Whether the text is trimmed and each run of blanks inside it — spaces, tabs, line breaks — kept as one space:
+    ///     <c>"  Kiss   Anna "</c> becomes <c>"Kiss Anna"</c>. Before the record's own <see cref="Normalize" />, so most names
+    ///     and titles need none.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
     /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the text.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Text(Value, MaxLength: 1000)`, like an attribute's named argument
     protected Text(
         string Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false,
-        bool Lower = false, bool Required = true)
+        bool Lower = false, bool Required = true, bool SingleSpaced = false)
 #pragma warning restore IDE1006
-        : this(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Lower, Required))
+        : this(Value, new TextDeclared(MaxLength, MinLength, Pattern, Message, Trim, Upper, Lower, Required, SingleSpaced: SingleSpaced))
     {
     }
 
@@ -132,16 +138,43 @@ public abstract record Text : Value
     // What ToString says: the text, or the mask a password puts over it.
     private protected virtual string Shown() => Value;
 
-    // Trimmed, tidied by the record's own Normalize, then put in capitals or small letters: the text as it is kept.
+    // Trimmed (single-spaced when declared), tidied by the record's own Normalize, then put in capitals or small letters:
+    // the text as it is kept.
     private string Kept(string given, TextDeclared declared)
     {
-        var tidied = Normalize(declared.Trim ? given.Trim() : given) ?? "";
+        var spaced = declared.Trim ? given.Trim() : given;
+        var tidied = Normalize(declared.SingleSpaced ? SingleSpaced(given) : spaced) ?? "";
         if (declared.Upper)
         {
             return tidied.ToUpperInvariant();
         }
 
         return declared.Lower ? tidied.ToLowerInvariant() : tidied;
+    }
+
+    // "  Kiss \t  Anna " → "Kiss Anna": trimmed, and each run of blanks inside it one space.
+    private static string SingleSpaced(string text)
+    {
+        var kept = new System.Text.StringBuilder(text.Length);
+        var blank = false;
+        foreach (var c in text.AsSpan().Trim())
+        {
+            if (char.IsWhiteSpace(c))
+            {
+                blank = true;
+                continue;
+            }
+
+            if (blank)
+            {
+                kept.Append(' ');
+                blank = false;
+            }
+
+            kept.Append(c);
+        }
+
+        return kept.ToString();
     }
 
     private static List<Problem>? Problems(string text, TextDeclared declared)

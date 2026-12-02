@@ -52,7 +52,7 @@ public sealed partial class ModelInputGenerator
     {
         var declared = "'public sealed partial record " + name + "(" +
                        held.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + " Value) : ";
-        const string OwnRules = "'protected override IEnumerable<Problem> Rules()'";
+        const string OwnRules = "'protected override IEnumerable<Problem> Creating()'";
 
         return BaseFor(held) is { } valueBase
             ? declared + valueBase + "(Value, …);' with its rules as the base's arguments, or ': Value' with them in " + OwnRules

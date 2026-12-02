@@ -618,7 +618,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded and deleted in one transaction,
-    // its DeletionRules() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
+    // its Deleting() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
@@ -627,7 +627,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var roles = delete.Roles is { } named ? SymbolDisplay.FormatLiteral(named, quote: true) : "null";
 
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its DeletionRules() asked — in one transaction.</summary>");
+            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {
@@ -647,7 +647,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         if (!aggregate.Versioned)
         {
             s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its DeletionRules() asked — in one transaction.</summary>");
+                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
             s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
             s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
             s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
@@ -656,7 +656,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
-        s.AppendLine("    /// <summary>Tries the delete without doing it: what its DeletionRules() and a stale version would refuse.</summary>");
+        s.AppendLine("    /// <summary>Tries the delete without doing it: what its Deleting() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {

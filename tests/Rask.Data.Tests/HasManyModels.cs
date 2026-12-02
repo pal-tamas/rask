@@ -77,7 +77,7 @@ public sealed class CargoPart : Entity<Guid>
 
     internal void LetGo() => LetGone = true;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Tonnes <= 0)
         {

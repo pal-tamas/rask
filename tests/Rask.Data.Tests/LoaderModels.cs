@@ -35,7 +35,7 @@ public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
         return cask;
     }
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Weight > 1000)
         {

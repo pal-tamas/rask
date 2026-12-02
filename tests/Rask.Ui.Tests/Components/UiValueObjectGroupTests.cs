@@ -14,7 +14,7 @@ using static Rask.UiTests.Markup;
 public sealed partial record TankOpening(DateOnly? Date, decimal? Quantity) : Value
 {
     /// <inheritdoc />
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Date is null && Quantity is not null)
         {

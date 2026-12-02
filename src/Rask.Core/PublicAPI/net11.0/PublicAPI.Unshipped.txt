@@ -20322,12 +20322,12 @@ virtual Rask.Values.Range.Equals(Rask.Values.Range? other) -> bool
 virtual Rask.Values.Value.EqualityContract.get -> System.Type!
 virtual Rask.Values.Value.Equals(Rask.Values.Value? other) -> bool
 virtual Rask.Values.Value.PrintMembers(System.Text.StringBuilder! builder) -> bool
-virtual Rask.Values.Value.Rules() -> System.Collections.Generic.IEnumerable<Rask.Values.Problem>!
+virtual Rask.Values.Value.Creating() -> System.Collections.Generic.IEnumerable<Rask.Values.Problem>!
 ~override Rask.Values.Problem.Equals(object obj) -> bool
 ~override Rask.Values.Problem.ToString() -> string
 ~override Rask.Values.ValueFacets.Equals(object obj) -> bool
 ~override Rask.Values.ValueFacets.ToString() -> string
-Rask.Values.Text.Text(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true) -> void
+Rask.Values.Text.Text(string! Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false, bool Lower = false, bool Required = true, bool SingleSpaced = false) -> void
 Rask.Values.ValueLoading
 Rask.Values.ValueLoading.Dispose() -> void
 Rask.Values.ValueLoading.ValueLoading() -> void

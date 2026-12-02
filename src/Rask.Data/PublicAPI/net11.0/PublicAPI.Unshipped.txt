@@ -400,7 +400,6 @@ Rask.Data.CheckedProperty.DisplayName.get -> System.Func<string!>!
 Rask.Data.CheckedProperty.Name.get -> string!
 Rask.Data.CheckedProperty.ValueOf.get -> System.Func<object?, object?>?
 Rask.Data.GeneratedDomainRules
-static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? validate, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? validateDelete, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void
 Rask.Data.CoveringIndexBuilderExtensions
 static Rask.Data.CoveringIndexBuilderExtensions.Covering(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, params string![]! propertyNames) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
 static Rask.Data.CoveringIndexBuilderExtensions.Covering<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Linq.Expressions.Expression<System.Func<TEntity, object?>!>! columns) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
@@ -693,10 +692,9 @@ static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this 
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TAggregate!>?>!>! reference) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TAggregate!, TEntity!>!
 Rask.Data.IUpdatable
 Rask.Data.Changes<TAggregate>
-Rask.Data.Changes<TAggregate>.Before.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Rask.Data.Changes
 Rask.Data.Changes<TAggregate>.Changes(System.Collections.Generic.IReadOnlyList<string!>! members, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! before) -> void
 Rask.Data.Changes<TAggregate>.Has(System.Linq.Expressions.Expression<System.Func<TAggregate!, object?>!>! member) -> bool
-Rask.Data.Changes<TAggregate>.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Data.Changes<TAggregate>.Was<TValue>(System.Linq.Expressions.Expression<System.Func<TAggregate!, TValue>!>! member) -> TValue
 Rask.Data.LifecycleEvents
 static Rask.Data.LifecycleEvents.Keyed(Rask.Cqrs.IEvent! e) -> Rask.Cqrs.IEvent!
@@ -704,10 +702,6 @@ static Rask.Data.LifecycleEvents.Register(System.Type! aggregate, System.Type? c
 static Rask.Data.GeneratedOperations.Build<TAggregate>(string! operation, string? roles, string? manyAggregates, System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
 static Rask.Data.GeneratedOperations.WrittenBy<TAggregate>(string? create, string? update, string? delete, string? writes) -> void
 static Rask.Data.LifecycleEvents.AggregateOf(System.Type! eventType) -> System.Type?
-virtual Rask.Data.Aggregate<TId>.DeletionRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
-virtual Rask.Data.Entity<TId>.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
-static Rask.Data.GeneratedDomainRules.RulesOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
-static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
 static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
@@ -726,12 +720,24 @@ Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerab
 Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerable<TId?>? ids) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Rows<TRow>(string! field, System.Collections.Generic.IEnumerable<TRow>? rows, System.Action<Rask.Data.GivenIds!, TRow, string!>! each) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Named(string! field, string? name) -> Rask.Data.GivenIds!
-Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
-Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
-Rask.Data.Aggregate<TId>.IsNew.get -> bool
 static Rask.Data.OperationBuilderExtensions.Writes<TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, string! roles) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
 Rask.Data.WrittenByAttribute
 Rask.Data.WrittenByAttribute.Roles.get -> string!
 Rask.Data.WrittenByAttribute.WrittenByAttribute(string! roles) -> void
 Rask.Data.StoredInUtcBuilderExtensions
 static Rask.Data.StoredInUtcBuilderExtensions.StoredInUtc<TMoment>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>!
+Rask.Data.Changes.AnyExcept(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! members) -> bool
+Rask.Data.Changes.Before.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Rask.Data.Changes.Changes(System.Type! aggregate, System.Collections.Generic.IReadOnlyList<string!>! members, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! before) -> void
+Rask.Data.Changes.Has(System.Linq.Expressions.Expression<System.Func<object?>!>! member) -> bool
+Rask.Data.Changes.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Data.Changes.Was<TValue>(System.Linq.Expressions.Expression<System.Func<TValue>!>! member) -> TValue
+virtual Rask.Data.Aggregate<TId>.Creating() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+virtual Rask.Data.Aggregate<TId>.Updating(Rask.Data.Changes! changed) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+virtual Rask.Data.Aggregate<TId>.Deleting() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+virtual Rask.Data.Entity<TId>.Saving() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.SavingOf(object! entity) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.CreatingOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.UpdatingOf(object! aggregate, Rask.Data.Changes! changed) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.DeletingOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
+static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? saving, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? creating, System.Func<TEntity!, Rask.Data.Changes!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? updating, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? deleting, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void

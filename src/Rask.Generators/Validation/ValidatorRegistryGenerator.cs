@@ -112,7 +112,7 @@ public sealed class ValidatorRegistryGenerator : IIncrementalGenerator
     /// </param>
     /// <param name="ValueObject">
     ///     For the <c>Rules</c> of a value object (a record derived from <c>Rask.Values.Value</c>) with no
-    ///     <c>Rules()</c> of its own: its namespace, so its generated half can override <c>Rules()</c> to ask them.
+    ///     <c>Creating()</c> of its own: its namespace, so its generated half can override <c>Creating()</c> to ask them.
     /// </param>
     private sealed record ValidatorModel(
         string TypeFqn,
@@ -187,12 +187,12 @@ public sealed class ValidatorRegistryGenerator : IIncrementalGenerator
             ValueObject: ValueObjectNamespace(type, compilation));
     }
 
-    // A record derived from Rask.Values.Value, top-level and partial, that does not ask Rules() itself (RASK183).
+    // A record derived from Rask.Values.Value, top-level and partial, that does not override Creating() itself (RASK183).
     private static string? ValueObjectNamespace(INamedTypeSymbol type, Compilation compilation)
     {
         var value = compilation.GetTypeByMetadataName("Rask.Values.Value");
         if (value is null || type.ContainingType is not null || !type.IsRecord ||
-            type.GetMembers(RulesName).OfType<IMethodSymbol>().Any(static m => m is { IsOverride: true, Parameters.Length: 0 }) ||
+            type.GetMembers("Creating").OfType<IMethodSymbol>().Any(static m => m is { IsOverride: true, Parameters.Length: 0 }) ||
             !type.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is TypeDeclarationSyntax t &&
                 t.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", System.StringComparison.Ordinal))))
         {
@@ -344,7 +344,7 @@ public sealed class ValidatorRegistryGenerator : IIncrementalGenerator
     private static string Index(int i) => i.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // A value object's half that asks its FluentValidation rules as it is made, after its base's own: what Value's
-    // constructor calls Rules() for.
+    // constructor calls Creating() for.
     private static string ValueObjectRules(ValidatorModel valueObject)
     {
         var sb = new StringBuilder();
@@ -361,7 +361,7 @@ public sealed class ValidatorRegistryGenerator : IIncrementalGenerator
         sb.AppendLine("{");
         sb.AppendLine("    /// <summary>What its <c>static Rules(InlineValidator&lt;T&gt;)</c> says against it.</summary>");
         sb.AppendLine("    /// <returns>One problem per broken rule.</returns>");
-        sb.AppendLine("    protected override global::System.Collections.Generic.IEnumerable<global::Rask.Values.Problem> Rules() =>");
+        sb.AppendLine("    protected override global::System.Collections.Generic.IEnumerable<global::Rask.Values.Problem> Creating() =>");
         sb.AppendLine("        global::Rask.RaskValidators.Problems(this);");
         sb.AppendLine("}");
         return sb.ToString();

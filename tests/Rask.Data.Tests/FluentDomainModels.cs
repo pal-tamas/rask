@@ -79,7 +79,7 @@ public sealed class Quay : Entity<Guid>
 // What the generator writes for a value object with a static Rules (this suite runs the batteries' generators only).
 public sealed partial record HarbourCode(string Value) : Text(Value, MaxLength: 10)
 {
-    protected override IEnumerable<Problem> Rules() => RaskValidators.Problems(this);
+    protected override IEnumerable<Problem> Creating() => RaskValidators.Problems(this);
 
     internal static void Stated(InlineValidator<HarbourCode> rules) =>
         rules.RuleFor(c => c.Value).Must(static v => v.ToUpperInvariant() == v).WithMessage("A sign is in capitals.");

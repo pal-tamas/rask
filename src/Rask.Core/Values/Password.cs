@@ -8,7 +8,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Input only. Its rules are its lengths, its pattern and its own <c>Rules()</c>; it is never trimmed unless
+///         Input only. Its rules are its lengths, its pattern and its own <c>Creating()</c>; it is never trimmed unless
 ///         declared <c>Trim: true</c>, since a blank is part of a password. A control bound to it is an
 ///         <c>&lt;input type="password" autocomplete="current-password"&gt;</c>, or <c>autocomplete="new-password"</c>
 ///         for one declared <c>New: true</c> — the password a reader chooses rather than the one they sign in with.

@@ -7,11 +7,11 @@ using Rask.Generators.Shared;
 namespace Rask.Generators.Validation;
 
 /// <summary>
-///     RASK183 — a value object declares both its own <c>protected override IEnumerable&lt;Problem&gt; Rules()</c> and the
+///     RASK183 — a value object declares both its own <c>protected override IEnumerable&lt;Problem&gt; Creating()</c> and the
 ///     in-type FluentValidation <c>static void Rules(InlineValidator&lt;Self&gt; rules)</c>.
 /// </summary>
 /// <remarks>
-///     The generated half of a value object with FluentValidation rules overrides <c>Rules()</c> to run them, so a
+///     The generated half of a value object with FluentValidation rules overrides <c>Creating()</c> to run them, so a
 ///     hand-written override collides with it. Both ways are first-class; one value object keeps one. Silent unless
 ///     the compilation references FluentValidation.
 /// </remarks>
@@ -21,14 +21,14 @@ public sealed class InlineRulesOverrideAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask183 = new(
         "RASK183",
         "A value object declares its rules twice",
-        "'{0}' overrides Rules() and declares a static Rules(InlineValidator<{0}>) too — the generated half overrides Rules() to run the FluentValidation rules, so the two collide: keep one",
+        "'{0}' overrides Creating() and declares a static Rules(InlineValidator<{0}>) too — the generated half overrides Creating() to run the FluentValidation rules, so the two collide: keep one",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A value object states the rules its base record cannot in one of two ways: a hand-written "
-                     + "protected override IEnumerable<Problem> Rules(), or FluentValidation's static "
-                     + "void Rules(InlineValidator<T> rules), whose generated half overrides Rules() to run them. With "
-                     + "both, the record would override Rules() twice. Move the rules into one of them.",
+                     + "protected override IEnumerable<Problem> Creating(), or FluentValidation's static "
+                     + "void Rules(InlineValidator<T> rules), whose generated half overrides Creating() to run them. With "
+                     + "both, the record would override Creating() twice. Move the rules into one of them.",
         helpLinkUri: DiagnosticHelp.Link("RASK183"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask183);
@@ -56,9 +56,9 @@ public sealed class InlineRulesOverrideAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var rules = type.GetMembers(FluentRules.RulesMethod).OfType<IMethodSymbol>().ToList();
-        if (!rules.Exists(static m => m is { IsOverride: true, Parameters.Length: 0 } && IsHandWritten(m)) ||
-            rules.Find(FluentRules.IsInlineRules) is not { } inline)
+        var creating = type.GetMembers("Creating").OfType<IMethodSymbol>();
+        if (!creating.Any(static m => m is { IsOverride: true, Parameters.Length: 0 } && IsHandWritten(m)) ||
+            type.GetMembers(FluentRules.RulesMethod).OfType<IMethodSymbol>().FirstOrDefault(FluentRules.IsInlineRules) is not { } inline)
         {
             return;
         }

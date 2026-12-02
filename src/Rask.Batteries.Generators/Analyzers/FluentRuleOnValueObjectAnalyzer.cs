@@ -24,7 +24,7 @@ public sealed class FluentRuleOnValueObjectAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask181 = new(
         "RASK181",
         "A FluentValidation rule rules a value object",
-        "'{0}.{1}' is a '{2}', whose own rules guard it — move the rule into '{2}': its base arguments, its Rules() override, or its own static Rules(InlineValidator<{2}>)",
+        "'{0}.{1}' is a '{2}', whose own rules guard it — move the rule into '{2}': its base arguments, its Creating() override, or its own static Rules(InlineValidator<{2}>)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

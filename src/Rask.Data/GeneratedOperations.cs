@@ -186,7 +186,7 @@ public static class GeneratedOperations
     /// <summary>
     ///     Deletes one aggregate as one write — what a generated <c>await Supply.Delete(id, version)</c> does: the roles of
     ///     <c>b.Operation(nameof(Delete), roles: …)</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate
-    ///     loaded at <paramref name="version" /> and deleted, its <c>DeletionRules()</c> asked by the delete.
+    ///     loaded at <paramref name="version" /> and deleted, its <c>Deleting()</c> asked by the delete.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
     /// <param name="operation">The entry's name, for the refusal a missing role gets.</param>
@@ -223,7 +223,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
-    ///     does, and an editor's delete asks before it confirms: its <c>DeletionRules()</c> and a stale version, with
+    ///     does, and an editor's delete asks before it confirms: its <c>Deleting()</c> and a stale version, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
@@ -244,7 +244,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
-    ///     its <c>DeletionRules()</c>, and a row somebody deleted since the dialog opened, with
+    ///     its <c>Deleting()</c>, and a row somebody deleted since the dialog opened, with
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>

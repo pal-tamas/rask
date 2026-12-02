@@ -21,7 +21,7 @@ public sealed class Firkin : Aggregate<int>, IHasTimestamps, IVersioned, IDeleta
 
     public void MoveTo(string shelf) => Shelf = shelf;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Units < 0)
         {

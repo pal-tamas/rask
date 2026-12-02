@@ -11,7 +11,7 @@ public sealed partial record ConvoyToll(decimal Value) : Value;
 /// <summary>When a convoy leaves, and for how many days: a day it must have, a length it may.</summary>
 public sealed partial record ConvoyWindow(DateOnly From, int? Days) : Value
 {
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Days <= 0)
         {
@@ -100,7 +100,7 @@ public sealed class ConvoyTruck : Entity<Guid>
 
     internal void Take(ConvoyTruckSpec spec) => (Plate, Load) = (spec.Plate, spec.Load.Value);
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
         if (Plate.Length > 8)
         {

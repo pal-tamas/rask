@@ -97,7 +97,7 @@ public sealed partial record RigOpening(DateOnly? Date, decimal? Quantity) : Val
 {
     public const string BothOrNeither = "Both or neither.";
 
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Date is null != Quantity is null)
         {
@@ -151,7 +151,7 @@ public sealed partial record RigRank(int Value) : Value
 {
     public const string AtLeastOne = "A rank is 1 or more.";
 
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Value < 1)
         {

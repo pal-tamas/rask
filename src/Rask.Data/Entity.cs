@@ -140,19 +140,26 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <c>Problem.Whole("…")</c> for the form as a whole.
     /// </summary>
     /// <remarks>
-    ///     A value object's <c>Rules()</c> is pure and so synchronous; an entity's may ask the store, so it is an async
-    ///     sequence — a body with no <c>await</c> needs none, and one that awaits passes
-    ///     <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
-    ///     <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
-    ///     what cannot be said that way.
+    ///     <para>
+    ///         The <c>-ing</c> hooks are the rules before a save, as the <c>-ed</c> events (<c>XCreated</c>, <c>XUpdated</c>,
+    ///         <c>XDeleted</c>) are what it did after: <c>Saving()</c> on every save, and on an aggregate <c>Creating()</c>
+    ///         only when the save inserts it, <c>Updating(changed)</c> only when it changes a stored one — told what changes —
+    ///         and <c>Deleting()</c> when it goes.
+    ///     </para>
+    ///     <para>
+    ///         An entity's rules may ask the store, so they are an async sequence — a body with no <c>await</c> needs none,
+    ///         and one that awaits passes <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced
+    ///         is the store's to say, in <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with
+    ///         no race; ask here only what cannot be said that way.
+    ///     </para>
     /// </remarks>
     /// <returns>What the entity breaks; nothing by default.</returns>
 #pragma warning disable CS1998 // the default asks nothing
-    protected virtual async IAsyncEnumerable<Problem> Rules()
+    protected virtual async IAsyncEnumerable<Problem> Saving()
 #pragma warning restore CS1998
     {
         yield break;
     }
 
-    IAsyncEnumerable<Problem> IRuled.Rules() => Rules();
+    IAsyncEnumerable<Problem> IRuled.Saving() => Saving();
 }

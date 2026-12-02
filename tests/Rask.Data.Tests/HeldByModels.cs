@@ -27,8 +27,11 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
 
     public IReadOnlyCollection<HeldFillPart> Parts => _parts;
 
-    // What a rule over its members saw last, for the tests to read: IsChanged(() => Litres), IsChanged(() => Parts).
-    internal static (bool Litres, bool Parts, bool Anything)? Seen { get; set; }
+    // What the last Updating(changed) was told, for the tests to read: Litres changed (and from what), Parts, anything.
+    internal static (bool Litres, bool Parts, bool Anything, decimal? WasLitres)? Seen { get; set; }
+
+    // The hooks the saves asked, in order, for the tests to read.
+    internal static List<string> Asked { get; } = [];
 
     public static HeldFill Of(decimal litres) => new() { Id = Guid.CreateVersion7(), Litres = litres };
 
@@ -44,22 +47,35 @@ public sealed class HeldFill : Aggregate<Guid>, IVersioned, IDeletable
 
     public void Release() => HeldBy = null;
 
-    protected override async IAsyncEnumerable<Problem> Rules()
+    protected override async IAsyncEnumerable<Problem> Saving()
     {
-        Seen = (IsChanged(() => Litres), IsChanged(() => Parts), IsChanged());
-        if (IsNew && HeldBy is not null)
+        Asked.Add(nameof(Saving));
+        yield break;
+    }
+
+    protected override async IAsyncEnumerable<Problem> Creating()
+    {
+        Asked.Add(nameof(Creating));
+        if (HeldBy is not null)
         {
             yield return Problem.Whole(NewHeld);
         }
+    }
 
-        if (!IsNew && HeldBy is not null && IsChanged(except: () => HeldBy))
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+    {
+        Asked.Add(nameof(Updating));
+        var litres = changed.Has(() => Litres);
+        Seen = (litres, changed.Has(() => Parts), changed.AnyExcept(), litres ? changed.Was<decimal?>(() => Litres) : null);
+        if (HeldBy is not null && changed.AnyExcept(() => HeldBy))
         {
             yield return Problem.Whole(Kept);
         }
     }
 
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
+        Asked.Add(nameof(Deleting));
         if (HeldBy is not null)
         {
             yield return Problem.Whole(Stays);

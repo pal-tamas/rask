@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What each aggregate and entity is asked before a save writes it: the validation attributes on its properties,
-///     the attributes on its type, and its own <c>Rules()</c> and <c>DeletionRules()</c>.
+///     the attributes on its type, and its own <c>Saving()</c>, <c>Creating()</c>, <c>Updating(changed)</c> and <c>Deleting()</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -30,8 +30,10 @@ public static class GeneratedDomainRules
     /// <typeparam name="TEntity">The aggregate or entity.</typeparam>
     /// <param name="properties">Each property that carries a validation attribute.</param>
     /// <param name="typeChecks">The validation attributes on the type itself.</param>
-    /// <param name="validate">Its <c>Rules()</c>, or <see langword="null" /> when it overrides none.</param>
-    /// <param name="validateDelete">Its <c>DeletionRules()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="saving">Its <c>Saving()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="creating">Its <c>Creating()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="updating">Its <c>Updating(changed)</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="deleting">Its <c>Deleting()</c>, or <see langword="null" /> when it overrides none.</param>
     /// <param name="words">
     ///     How a built-in attribute's failure is worded in the reader's language — Rask.Core's catalog, where the app
     ///     has it — or <see langword="null" /> for .NET's own text: what the generated <c>Create(model)</c> words it with.
@@ -39,8 +41,10 @@ public static class GeneratedDomainRules
     public static void Add<TEntity>(
         IReadOnlyList<CheckedProperty> properties,
         IReadOnlyList<ValidationAttribute> typeChecks,
-        Func<TEntity, IAsyncEnumerable<Problem>>? validate,
-        Func<TEntity, IAsyncEnumerable<Problem>>? validateDelete,
+        Func<TEntity, IAsyncEnumerable<Problem>>? saving,
+        Func<TEntity, IAsyncEnumerable<Problem>>? creating,
+        Func<TEntity, Changes, IAsyncEnumerable<Problem>>? updating,
+        Func<TEntity, IAsyncEnumerable<Problem>>? deleting,
         Func<ValidationAttribute, object?, string, string>? words)
         where TEntity : class
     {
@@ -50,24 +54,39 @@ public static class GeneratedDomainRules
         ByType[typeof(TEntity)] = new DomainRules(
             properties,
             typeChecks,
-            validate is null ? null : entity => validate((TEntity)entity),
-            validateDelete is null ? null : entity => validateDelete((TEntity)entity),
+            saving is null ? null : entity => saving((TEntity)entity),
+            creating is null ? null : entity => creating((TEntity)entity),
+            updating is null ? null : (entity, changed) => updating((TEntity)entity, changed),
+            deleting is null ? null : entity => deleting((TEntity)entity),
             words);
         _any = true;
     }
 
-    /// <summary>What <paramref name="entity" />'s own <c>Rules()</c> yields: the generated registration's call of it.</summary>
+    /// <summary>What <paramref name="entity" />'s own <c>Saving()</c> yields: the generated registration's call of it.</summary>
     /// <param name="entity">An entity.</param>
     /// <returns>Its problems.</returns>
-    public static IAsyncEnumerable<Problem> RulesOf(object entity) =>
-        entity is IRuled ruled ? ruled.Rules() : throw new ArgumentException($"{entity?.GetType().Name} is no Rask entity.", nameof(entity));
+    public static IAsyncEnumerable<Problem> SavingOf(object entity) =>
+        entity is IRuled ruled ? ruled.Saving() : throw new ArgumentException($"{entity?.GetType().Name} is no Rask entity.", nameof(entity));
 
-    /// <summary>What <paramref name="aggregate" />'s own <c>DeletionRules()</c> yields: the generated registration's call of it.</summary>
+    /// <summary>What <paramref name="aggregate" />'s own <c>Creating()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="aggregate">An aggregate.</param>
+    /// <returns>What the new aggregate breaks.</returns>
+    public static IAsyncEnumerable<Problem> CreatingOf(object aggregate) => Ruled(aggregate).Creating();
+
+    /// <summary>What <paramref name="aggregate" />'s own <c>Updating(changed)</c> yields: the generated registration's call of it.</summary>
+    /// <param name="aggregate">An aggregate.</param>
+    /// <param name="changed">What the save changes of it.</param>
+    /// <returns>What the change breaks.</returns>
+    public static IAsyncEnumerable<Problem> UpdatingOf(object aggregate, Changes changed) => Ruled(aggregate).Updating(changed);
+
+    /// <summary>What <paramref name="aggregate" />'s own <c>Deleting()</c> yields: the generated registration's call of it.</summary>
     /// <param name="aggregate">An aggregate.</param>
     /// <returns>Why it may not go.</returns>
-    public static IAsyncEnumerable<Problem> DeletionRulesOf(object aggregate) =>
-        aggregate is IDeletionRuled ruled ? ruled.DeletionRules() : throw new ArgumentException($"{aggregate?.GetType().Name} is no Rask aggregate.", nameof(aggregate));
+    public static IAsyncEnumerable<Problem> DeletingOf(object aggregate) => Ruled(aggregate).Deleting();
 
     /// <summary>What <paramref name="type" /> is asked, or null when it declares nothing.</summary>
     internal static DomainRules? Of(Type type) => ByType.GetValueOrDefault(type);
+
+    private static IAggregateRuled Ruled(object aggregate) =>
+        aggregate as IAggregateRuled ?? throw new ArgumentException($"{aggregate?.GetType().Name} is no Rask aggregate.", nameof(aggregate));
 }

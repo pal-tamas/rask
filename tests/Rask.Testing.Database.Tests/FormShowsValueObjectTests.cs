@@ -8,7 +8,7 @@ public sealed partial record TankOpening(DateOnly? Date, decimal? Quantity) : Va
 {
     public const string AtLeastALitre = "Enter one litre or more.";
 
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Quantity is < 1)
         {

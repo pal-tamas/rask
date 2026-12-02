@@ -126,7 +126,7 @@ public static class RaskValidators
 
     /// <summary>
     ///     What a value object's own <c>static void Rules(InlineValidator&lt;T&gt; rules)</c> says against it: what its
-    ///     generated <c>Rules()</c> yields, so its constructor refuses it after its base's declared rules. A failure about
+    ///     generated <c>Creating()</c> yields, so its constructor refuses it after its base's declared rules. A failure about
     ///     <c>Value</c> is the value's own; one about another member is under that member. Called by generated code.
     /// </summary>
     /// <param name="value">The value object being made.</param>

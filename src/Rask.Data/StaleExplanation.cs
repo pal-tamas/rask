@@ -13,7 +13,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Two people close the same period from two screens read at version 3. The second save finds version 4 and is
 ///         refused — but "someone else changed this" sends them to reload a page only to be told "already closed". So the
-///         step is tried on the fresh period: its own <c>Refuse</c>, its <c>Rules()</c> or <c>DeletionRules()</c>, and the
+///         step is tried on the fresh period: its own <c>Refuse</c>, its <c>Saving()</c>, <c>Creating()</c>, <c>Updating(changed)</c> or <c>Deleting()</c>, and the
 ///         store's rules asked as queries. When that refuses, its refusal (its sentence, under its field) is the answer;
 ///         a row deleted meanwhile says it is gone. When the step would go through on the fresh state, the concurrency
 ///         refusal stands: what the reader saw is not what they would save over, so they review it and save again.

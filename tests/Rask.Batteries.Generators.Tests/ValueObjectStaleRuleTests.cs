@@ -57,7 +57,7 @@ public class ValueObjectStaleRuleTests
             $"'Sku.Validate({held})' on value object 'Sku' is never asked: no form and no generated write runs a value object's "
             + "Validate, only the rules of one declared from a Rask base record — declare it "
             + $"'public sealed partial record Sku({held} Value) : {declaredFrom}(Value, …);' with its rules as the base's "
-            + "arguments, or ': Value' with them in 'protected override IEnumerable<Problem> Rules()', and make it with 'Sku.Create(…)'",
+            + "arguments, or ': Value' with them in 'protected override IEnumerable<Problem> Creating()', and make it with 'Sku.Create(…)'",
             diagnostic.GetMessage());
     }
 
@@ -77,7 +77,7 @@ public class ValueObjectStaleRuleTests
 
         Assert.Contains(
             $"declare it 'public sealed partial record Sku({held} Value) : Value;' with its rules in "
-            + "'protected override IEnumerable<Problem> Rules()', and make it with 'Sku.Create(…)'",
+            + "'protected override IEnumerable<Problem> Creating()', and make it with 'Sku.Create(…)'",
             message,
             StringComparison.Ordinal);
     }

@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     A row held by another aggregate's business state: the held aggregate carries <c>HeldBy</c>, set and cleared by its own
-///     steps, and its rules refuse a change (<c>IsChanged(except: () =&gt; HeldBy)</c>) or a delete while it is held — and a
+///     steps, and its rules refuse a change (<c>Updating(changed)</c>: <c>changed.AnyExcept(() =&gt; HeldBy)</c>) or a delete while it is held — and a
 ///     set statement, which could ask neither, is refused on it.
 /// </summary>
 public sealed class HeldByTests : IDisposable
@@ -78,7 +78,7 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task IsChanged_names_the_members_the_save_changes_a_child_collection_included()
+    public async Task Updating_is_told_the_members_the_save_changes_a_child_collection_included_and_what_they_were()
     {
         await using var database = await StartDatabaseAsync();
         var fill = HeldFill.Of(30m);
@@ -93,12 +93,37 @@ public sealed class HeldByTests : IDisposable
         await split.Save(cancellationToken: Token);
         var afterSplit = HeldFill.Seen;
 
-        Assert.Equal((true, false, true), afterCorrect);
-        Assert.Equal((false, true, true), afterSplit);
+        Assert.Equal((true, false, true, 30m), afterCorrect);
+        Assert.Equal((false, true, true, null), afterSplit);
     }
 
     [Fact]
-    public async Task IsNew_tells_the_rules_the_save_inserts_the_aggregate()
+    public async Task Each_hook_is_asked_only_on_its_own_path_and_Saving_on_every_save()
+    {
+        await using var database = await StartDatabaseAsync();
+        var fill = HeldFill.Of(30m);
+        var corrected = new List<string>();
+        var deleted = new List<string>();
+
+        HeldFill.Asked.Clear();
+        await fill.Save(cancellationToken: Token);
+        var created = HeldFill.Asked.ToList();
+        HeldFill.Asked.Clear();
+        var stored = (await HeldFill.Find(fill.Id, Token))!;
+        stored.Correct(31m);
+        await stored.Save(cancellationToken: Token);
+        corrected.AddRange(HeldFill.Asked);
+        HeldFill.Asked.Clear();
+        await HeldFill.Delete(fill.Id, cancellationToken: Token);
+        deleted.AddRange(HeldFill.Asked);
+
+        Assert.Equal(["Saving", "Creating"], created);
+        Assert.Equal(["Saving", "Updating"], corrected);
+        Assert.Equal(["Deleting"], deleted);
+    }
+
+    [Fact]
+    public async Task Creating_refuses_what_a_new_aggregate_may_not_start_with()
     {
         await using var database = await StartDatabaseAsync();
         var filed = LedgerReturn.Named("Q3");

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace Rask.Values;
 
 /// <summary>
-///     One rule a value object breaks, and the member it is about: what <see cref="Value" />'s <c>Rules()</c> yields.
+///     One rule a value object breaks, and the member it is about: what <see cref="Value" />'s <c>Creating()</c> yields.
 /// </summary>
 /// <param name="Field">
 ///     The member the problem is shown under — <c>"Quantity"</c>, <c>"End"</c> — or null for the value as a whole. The
