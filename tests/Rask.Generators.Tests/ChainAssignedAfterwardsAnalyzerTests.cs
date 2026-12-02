@@ -107,7 +107,9 @@ public class ChainAssignedAfterwardsAnalyzerTests
 
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string body)
     {
+        // An app has Rask.Core imported (Rask.props), which is where the children indexers are.
         var page = $$"""
+            using Rask.Core;
             namespace Demo
             {
                 public sealed partial class Page : Rask.Core.Component
