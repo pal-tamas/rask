@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
