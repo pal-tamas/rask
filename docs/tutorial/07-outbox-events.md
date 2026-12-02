@@ -36,8 +36,6 @@ is `Features/Orders/Order.cs` with the one new line in `Create`:
 ```csharp
 namespace Shop.Features.Orders;
 
-public readonly partial record struct OrderId(Guid Value);
-
 public sealed partial record CustomerEmail(string Value) : Email(Value);
 
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 40, Upper: true);

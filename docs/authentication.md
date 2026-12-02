@@ -236,8 +236,6 @@ Rask ships no user class. Your app declares one — `rask new` writes it into `F
 that is the account:
 
 ```csharp
-public readonly partial record struct UserId(Guid Value);
-
 public sealed class User : Authenticatable<UserId>
 {
     // None until the person gives one: an account an administrator invites is made without it.
@@ -259,7 +257,8 @@ when the app [has tenants](#accounts-and-tenants)),
 serializes a `User`'s public properties can ever carry it. Add the columns your app needs, then
 `rask db add AddUserColumns` — the app applies it when it starts.
 
-**It is keyed by a [typed id](domain.md#strongly-typed-ids) over a `Guid`**, as every other aggregate is by default:
+**It is keyed by a [typed id](domain.md#strongly-typed-ids) over a `Guid`**, as every other aggregate is by default —
+generated, since nothing declares `UserId`:
 `User.Id` is a `UserId`, and so are `Current.UserId` and `Current.UseUser(id)`. Rask carries the signed-in user as the
 `Guid` the id holds — the `NameIdentifier` claim (its text, as `UserId.ToString()` writes it), a session's and a
 passkey's `UserId`, the events, `Accounts.Remove(user.Id.Value)` — and stores the id as that `Guid`, so moving a users
@@ -979,9 +978,6 @@ reconnect comes back in the same tenant.
 aggregate — and declares the column to read and set it, in the tenant's own key:
 
 ```csharp
-public readonly partial record struct TenantId(Guid Value);
-public readonly partial record struct UserId(Guid Value);
-
 public sealed partial class Tenant : Aggregate<TenantId>, ITenant { … }
 
 public sealed partial class User : Authenticatable<UserId>, IBelongsTo<Tenant>

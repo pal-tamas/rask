@@ -8,6 +8,15 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An aggregate's typed id is generated: the app writes nothing for it.** `Vehicle : Aggregate<VehicleId>` (or
+  `Entity<VehicleId>`, or through a generic base) with no `VehicleId` anywhere now gets
+  `public readonly partial record struct VehicleId(Guid Value)` in Vehicle's namespace — `internal` when the entity is —
+  completed as a declared one is (`Create()` v7, parse/print, JSON, route binding, the EF converter), and reachable by its
+  bare name across the project. A declared id still wins: declare one only to key by an `int`/`long`/`string` or to
+  document it. Every Rask generator that sees the id before it exists (routes, wire codecs, model registry, `BelongsTo`,
+  forms, read faces) treats it as the Guid id it becomes. `rask new`'s `User.cs` and its first-entity notes, the docs and
+  the tutorial drop the one-liners. **Upgrading:** a `public readonly partial record struct XId(Guid Value);` with nothing
+  of its own can be deleted (no migration: the column is the same Guid).
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated

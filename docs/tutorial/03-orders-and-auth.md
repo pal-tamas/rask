@@ -14,8 +14,6 @@ An order is bigger than a product, and it shows the rest of the shapes a domain 
 ```csharp
 namespace Shop.Features.Orders;
 
-public readonly partial record struct OrderId(Guid Value);
-
 public sealed partial record CustomerEmail(string Value) : Email(Value);
 
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 40, Upper: true);
@@ -97,8 +95,6 @@ And its lines, `Features/Orders/OrderLine.cs`:
 using Shop.Features.Products;
 
 namespace Shop.Features.Orders;
-
-public readonly partial record struct OrderLineId(Guid Value);
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
 
@@ -296,8 +292,6 @@ for this page, a future API and a job alike. Give `Product` a `Configure`; here 
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Shop.Features.Products;
-
-public readonly partial record struct ProductId(Guid Value);
 
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
 

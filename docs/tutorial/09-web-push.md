@@ -115,8 +115,6 @@ using Shop.Features.Shared;
 
 namespace Shop.Features.Orders;
 
-public readonly partial record struct OrderId(Guid Value);
-
 public sealed partial record CustomerEmail(string Value) : Email(Value);
 
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 40, Upper: true);

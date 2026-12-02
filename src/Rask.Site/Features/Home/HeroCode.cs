@@ -92,8 +92,7 @@ public sealed partial class HeroCode : Component
     internal static readonly string[] Sources =
     [
         """
-        // A value object carries its rule; a typed id is one line.
-        public readonly partial record struct ProductId(Guid Value);
+        // A value object carries its rule; the ProductId is generated.
         public sealed partial record ProductName(string Value)
             : Text(Value, MaxLength: 200);
         public sealed partial record UnitPrice(decimal Value)
