@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///         aggregate is built and never again, and the compiler keeps it in a field EF Core reads and writes directly. So the
 ///         one an <see cref="IEntity" /> declares is mapped as EF Core maps a settable one: a value its provider stores (a
 ///         string, a number, an enum, a <see cref="DateOnly" />, nullable or not) or one a conversion was configured for (a
-///         typed id). A value object, a <see cref="BelongsTo{TAggregate}" />, a <see cref="Timestamp" /> and children are
+///         typed id). A value object, a <see cref="BelongsTo{TTarget}" />, a <see cref="Timestamp" /> and children are
 ///         mapped where they always were, and an expression-bodied property (<c>Display =&gt; …</c>) stays unmapped.
 ///     </para>
 ///     <para>

@@ -9,7 +9,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The table keeps no tenant. Rask keeps a table beside it — <c>ProductSharing (TenantId, ProductId)</c> — with a
 ///         row for each tenant that uses each product, written by the save that first makes a row of the tenant's name
-///         it (a <see cref="BelongsTo{TAggregate}" />), in the same transaction. Read in a tenant, the aggregate is the
+///         it (a <see cref="BelongsTo{TTarget}" />), in the same transaction. Read in a tenant, the aggregate is the
 ///         rows that tenant uses; inside <see cref="Tenant.Across" />, or with no tenant at all, every row.
 ///     </para>
 ///     <para>

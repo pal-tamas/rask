@@ -447,7 +447,8 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         // The parent the row is held by NOW: a child two parents may list holds NULL in the other's key, and one moved
         // between them names the new one. A deleted row's keys as read: it has had them cleared.
         foreach (var (foreignKey, values) in HeldBy.Of(entry, KeysToEntities.GetValue(entry.Metadata, static type =>
-                     [.. type.GetForeignKeys().Where(static key => typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType))])))
+                     [.. type.GetForeignKeys().Where(static key =>
+                         typeof(IEntity).IsAssignableFrom(key.PrincipalEntityType.ClrType) && !BelongsToKeys.IsReference(key))])))
         {
             // By key values rather than through a navigation: a child mapped with a shadow foreign key and no inverse
             // navigation — which is the shape Rask recommends — has no reference to read.

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="BelongsTo{TAggregate}" /> in a query of its aggregate as the column it is mapped to:
+///     Reads a <see cref="BelongsTo{TTarget}" /> in a query of its aggregate as the column it is mapped to:
 ///     <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare <c>VehicleId</c>.
 /// </summary>
 /// <remarks>

@@ -798,6 +798,7 @@ they read as the Rails and Laravel ones do:
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
+| `belongs_to :gas_refund` (a row nested in another record) | `belongsTo(GasRefund::class)` | `public BelongsTo<GasRefund>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
 | `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
@@ -905,9 +906,41 @@ or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itse
 
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
 form, with a quick-fix to `{ get; private set; }`) or has neither a setter nor a backing field (`{ get; }` set by a constructor is fine), on a type that is no entity, is generic or is
-nested where generated code cannot see it; to something that is not an aggregate (a child is reached through its root, or
-by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child — to the
-root that holds it, which reaches it already; and a column name the entity already uses for a member of its own.
+nested where generated code cannot see it; to something that is no entity, to the tenant (that is
+[`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), from a child to the root that holds it, or from an aggregate to a
+child it holds itself — each reaches the other already; and a column name the entity already uses for a member of its own.
+
+#### A child of another aggregate
+
+The row a reference names may be a **child** of another aggregate — a transaction held by one gas refund of a refund
+case, where the refund is an `Entity<GasRefundId>` the case holds, never an aggregate of its own:
+
+```csharp
+public sealed class GasRefundCase : Aggregate<GasRefundCaseId>
+{
+    public HasMany<GasRefund> Refunds { get; } = [];
+}
+
+public sealed class GasRefund : Entity<GasRefundId> { … }
+
+public sealed class Transaction : Aggregate<TransactionId>
+{
+    public BelongsTo<GasRefund>? HeldBy { get; private set; }
+
+    public void HoldFor(GasRefundId refund) => HeldBy = refund;
+}
+```
+
+It is the same reference: the column `HeldById` of the refund's key type, a foreign key to the refunds' table that is
+indexed and never cascades — withdrawing a refund a transaction still names is refused by the database, in the
+refund's `WhenReferenced("…")` sentence — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
+the typed id's conversion, and a tenant's save refusing another tenant's refund under `HeldBy` like any reference it
+sets. `IsChanged(except: () => HeldBy)` in the rules and `e.Changed.Has(t => t.HeldBy)` on the event name it as they
+name any reference.
+
+**Reading the refund is its read face's**, as for an aggregate: `Transaction.Include(t => t.HeldBy)` loads the
+`GasRefundRead` the id names (and `ThenInclude` goes on from it). Nothing loads it on the write side — a child is
+loaded, changed and saved only through its own aggregate, so changing the refund stays a step of `GasRefundCase`.
 
 **On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
 `VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its

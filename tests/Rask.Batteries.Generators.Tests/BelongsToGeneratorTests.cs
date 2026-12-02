@@ -261,7 +261,6 @@ public class BelongsToGeneratorTests
     [InlineData("public sealed class Fueling", "BelongsTo<Vehicle>", "'Fueling' is no entity")]
     [InlineData("public sealed class Fueling<T> : Aggregate<Guid>", "BelongsTo<Vehicle>", "'Fueling' is generic")]
     [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which IBelongsTo<Depot> keeps")]
-    [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Nozzle>", "'Nozzle' is a child of another aggregate")]
     public void A_reference_its_type_or_target_cannot_carry_is_RASK194(string declaration, string type, string reason)
     {
         var run = Run(Fleet + $$"""
@@ -278,6 +277,61 @@ public class BelongsToGeneratorTests
             """);
 
         Assert.Contains(Rask194(run), message => message.Contains(reason, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_reference_to_a_child_of_another_aggregate_is_mapped_with_its_typed_Id_conversion_and_read_navigation()
+    {
+        var run = Run(Fleet + """
+            public readonly partial record struct GasRefundId(Guid Value);
+
+            public sealed class GasRefundCase : Aggregate<Guid>
+            {
+                public HasMany<GasRefund> Refunds { get; } = [];
+            }
+
+            public sealed class GasRefund : Entity<GasRefundId>
+            {
+                public decimal Litres { get; private set; }
+            }
+
+            public sealed class Transaction : Aggregate<Guid>
+            {
+                public BelongsTo<GasRefund>? HeldBy { get; private set; }
+
+                public void HoldFor(GasRefundId refund) => HeldBy = refund;
+
+                public bool HeldFor(GasRefundId refund) => HeldBy == refund && HeldBy?.Id == refund;
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Transaction.BelongsTo");
+        var references = run.GeneratedSource("Fleet.GasRefund.References");
+        var face = run.GeneratedSource("Fleet_TransactionRead");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(Rask194(run));
+        Assert.Contains("DeclareBelongsTo<global::Fleet.Transaction, global::Fleet.GasRefund, global::Fleet.GasRefundId?>", registration, StringComparison.Ordinal);
+        Assert.Contains("public static implicit operator global::Rask.Data.BelongsTo<global::Fleet.GasRefund>(GasRefundId id)", references, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.GasRefundId? HeldById { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.GasRefundRead? HeldBy { get; init; }", face, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_referring_to_a_child_it_holds_itself_is_RASK194()
+    {
+        var run = Run(Fleet + """
+            public sealed class Trip : Aggregate<Guid>
+            {
+                public HasMany<Leg> Legs { get; } = [];
+
+                public BelongsTo<Leg>? Current { get; private set; }
+            }
+
+            public sealed class Leg : Entity<Guid>;
+            """);
+
+        Assert.Contains(Rask194(run), static m => m.Contains("'Leg' is a child of 'Trip' itself, which holds it already", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -118,13 +118,13 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records a <see cref="BelongsTo{TAggregate}" /> property: <paramref name="property" /> on
+    ///     Records a <see cref="BelongsTo{TTarget}" /> property: <paramref name="property" /> on
     ///     <typeparamref name="TEntity" />, mapped as the column <c>{property}Id</c> of <typeparamref name="TKey" /> and the
-    ///     relationship to <typeparamref name="TAggregate" />'s key. Called by generated code.
+    ///     relationship to <typeparamref name="TTarget" />'s key. Called by generated code.
     /// </summary>
     /// <typeparam name="TEntity">The entity declaring the reference.</typeparam>
-    /// <typeparam name="TAggregate">The aggregate referred to.</typeparam>
-    /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the reference is optional.</typeparam>
+    /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, referred to.</typeparam>
+    /// <typeparam name="TKey">The column's type: its key, nullable when the reference is optional.</typeparam>
     /// <param name="property">The reference's name — <c>Vehicle</c>.</param>
     /// <param name="optional">Whether the reference may be empty.</param>
     /// <param name="read">Reads the reference.</param>
@@ -132,19 +132,19 @@ public static class ConventionRegistry
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void DeclareBelongsTo<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
         bool optional,
-        Func<TEntity, BelongsTo<TAggregate>?> read,
-        Action<TEntity, BelongsTo<TAggregate>?> write)
+        Func<TEntity, BelongsTo<TTarget>?> read,
+        Action<TEntity, BelongsTo<TTarget>?> write)
         where TEntity : class
-        where TAggregate : class, IAggregate
+        where TTarget : class, IEntity
     {
         ArgumentException.ThrowIfNullOrEmpty(property);
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(write);
-        BelongsToRelationships.Declare<TEntity, TAggregate, TKey>(property, optional, read, write);
+        BelongsToRelationships.Declare<TEntity, TTarget, TKey>(property, optional, read, write);
     }
 
     /// <summary>

@@ -7,8 +7,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     What a <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> declares: the aggregate it names, the
-///     column it is mapped to (<c>VehicleId</c>, of the vehicle's key type) and whether that column is required.
+///     What a <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> declares: the aggregate it names (or the
+///     child of another aggregate), the column it is mapped to (<c>VehicleId</c>, of the vehicle's key type) and whether
+///     that column is required.
 /// </summary>
 /// <remarks>
 ///     Shared as source because the column is no member of the entity: the read face, the form model and the analyzers each
@@ -25,7 +26,7 @@ internal static class BelongsToShape
     /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
     public const string GeneratedFileSuffix = ".BelongsTo.g.cs";
 
-    /// <summary>The aggregate <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
+    /// <summary>The aggregate (or child of one) <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
         Reference(type) is { } named && named.TypeArguments[0] is INamedTypeSymbol target ? target : null;
 
@@ -53,7 +54,7 @@ internal static class BelongsToShape
     public static bool IsOptional(IPropertySymbol property) =>
         property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
 
-    /// <summary>The key type of the aggregate <paramref name="property" /> names, or null when it names no entity.</summary>
+    /// <summary>The key type of the entity <paramref name="property" /> names, or null when it names no entity.</summary>
     public static ITypeSymbol? KeyTypeOf(IPropertySymbol property) =>
         TargetOf(property.Type) is { } target && AggregateShape.TryGetIdType(target, out var key) ? key : null;
 
@@ -107,11 +108,10 @@ internal static class BelongsToShape
             problems.Add($"'{entity.Name}' is {(entity.IsGenericType ? "generic" : "nested in a type Rask's generated code cannot see")}, so Rask cannot write the reference back");
         }
 
-        if (!AggregateShape.IsAggregate(target) || !AggregateShape.IsMappedEntity(target))
+        // An aggregate, or a child of another one: a row with a table and a key of its own to point at.
+        if (!AggregateShape.IsMappedEntity(target))
         {
-            problems.Add(AggregateShape.IsEntity(target)
-                ? $"'{target.Name}' is a child of another aggregate — refer to its root, or hold the child's id"
-                : $"'{target.Name}' is no aggregate");
+            problems.Add($"'{target.Name}' is no entity: refer to an aggregate, or to a child of another aggregate");
         }
         else if (target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal) && IsRaskDataType(i)))
         {
@@ -120,6 +120,10 @@ internal static class BelongsToShape
         else if (HoldsAsChild(target, entity))
         {
             problems.Add($"'{entity.Name}' is a child of '{target.Name}', which reaches it already");
+        }
+        else if (!AggregateShape.IsAggregate(target) && HoldsAsChild(entity, target))
+        {
+            problems.Add($"'{target.Name}' is a child of '{entity.Name}' itself, which holds it already");
         }
 
         if (HasMember(entity, KeyName(property)))
@@ -148,9 +152,9 @@ internal static class BelongsToShape
     ///     Whether <paramref name="target" /> holds <paramref name="entity" /> in a collection of children, which reaches it
     ///     already: the read face's way back. Never an aggregate, which no collection holds as a child.
     /// </summary>
-    /// <param name="target">The aggregate a reference names.</param>
-    /// <param name="entity">The entity holding the reference.</param>
-    /// <returns>Whether the entity is one of the target's children.</returns>
+    /// <param name="target">The entity that may hold the other.</param>
+    /// <param name="entity">The entity that may be held.</param>
+    /// <returns>Whether <paramref name="entity" /> is one of <paramref name="target" />'s children.</returns>
     public static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
         GeneratedModelShape.Properties(target).Any(p =>
             GeneratedModelShape.DescribeChild(target, p) is { } child &&
