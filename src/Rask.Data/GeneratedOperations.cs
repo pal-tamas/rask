@@ -212,14 +212,31 @@ public static class GeneratedOperations
 
         Demand<TAggregate>(operation, roles);
 
-        return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
+        return DependentDeletion.Has(typeof(TAggregate)) && AmbientTransaction.Current is null
+            ? RemoveWithDependents<TAggregate>(key, version, cancellationToken)
+            : RemoveAlone<TAggregate>(key, version, cancellationToken);
+    }
+
+    // The dependents go first, a batch to a transaction of their own — not inside the one the aggregate is deleted in,
+    // which would hold every batch until the last.
+    private static async Task RemoveWithDependents<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key, int? version, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        await DependentDeletion.Clear<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+        await RemoveAlone<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task RemoveAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key, int? version, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate =>
+        StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             WriteRoles.Admit(aggregate);
             await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
-    }
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
