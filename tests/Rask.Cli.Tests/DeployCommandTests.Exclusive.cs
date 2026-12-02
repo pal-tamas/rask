@@ -402,6 +402,43 @@ public sealed partial class DeployCommandTests
     private const string RewrittenListing = "demo-blue\tdemo\tdemo.example.com\tblue\t8080\t\t20261127000001_OrderGuidsByTime\n";
 
     [Fact]
+    public async Task A_redeploy_after_a_failed_start_that_rewrote_the_rows_carries_what_it_rewrote()
+    {
+        var fs = new FakeFileSystem();
+        var runner = new FakeProcessRunner { CaptureHandler = ParkedAfterARewrite(Captures(), "shop-failed") };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "shop", "--port", "9000"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        var started = runner.Invocations.Single(static i => i.Arguments.Contains("shop:current") && i.Arguments.Contains("-p")).Arguments.ToList();
+        var label = started.IndexOf("rask.rewrote=20261127000001_OrderGuidsByTime");
+        Assert.True(label > 0 && started[label - 1] == "--label", string.Join(" ", started));
+        Assert.Contains("shop-failed ran 20261127000001_OrderGuidsByTime before it failed", console.OutText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_deploy_after_a_version_that_served_since_the_failure_carries_no_rewrite_of_it()
+    {
+        var fs = new FakeFileSystem();
+        var runner = new FakeProcessRunner { CaptureHandler = ParkedAfterARewrite(Captures("demo-blue\tdemo\tdemo.example.com\tblue\n"), "demo-failed") };
+        var command = Create(fs, runner, new StringConsole());
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "demo.example.com", "--app", "demo"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        var started = runner.Invocations.Single(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo-green")).Arguments;
+        Assert.DoesNotContain(started, static a => a.StartsWith("rask.rewrote=", StringComparison.Ordinal));
+    }
+
+    // The deploy flow's captures, with a version parked by a failed start after its exclusive migration committed.
+    private static Func<IReadOnlyList<string>, ProcessResult> ParkedAfterARewrite(Func<IReadOnlyList<string>, ProcessResult> captures, string failed) => args =>
+        args.Contains("inspect") && args[^1] == failed && args.Any(static a => a.Contains(DockerCommands.RewroteLabel, StringComparison.Ordinal))
+            ? new ProcessResult(0, "label=20261127000001_OrderGuidsByTime\n", string.Empty)
+            : captures(args);
+
+    [Fact]
     public async Task A_failed_port_start_after_an_exclusive_migration_is_not_rolled_back_onto_the_old_code()
     {
         var fs = new FakeFileSystem();

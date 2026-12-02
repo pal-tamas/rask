@@ -229,6 +229,78 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
+    public async Task A_set_write_that_points_a_reference_at_another_tenants_row_is_refused_and_writes_nothing()
+    {
+        await using var database = await Start();
+        var (acmeCompany, globexCompany) = await Companies();
+
+        using (Tenant.Use(Acme))
+        {
+            var truck = RefTruck.Of("ABC-1", acmeCompany);
+            await truck.Save(cancellationToken: Token);
+
+            var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+                RefTruck.UpdateWhere(t => t.RefCompanyId == acmeCompany, s => s.SetProperty(t => t.RefCompanyId, (Guid?)globexCompany), Token));
+
+            Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
+            Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
+        }
+    }
+
+    [Fact]
+    public async Task A_set_write_that_points_a_reference_at_a_row_of_the_tenant_in_flight_writes()
+    {
+        await using var database = await Start();
+        var (acmeCompany, _) = await Companies();
+        var other = await Company(Acme, "acme two");
+
+        using (Tenant.Use(Acme))
+        {
+            var truck = RefTruck.Of("ABC-1", acmeCompany);
+            await truck.Save(cancellationToken: Token);
+
+            var written = await RefTruck.UpdateWhere(t => t.Id == truck.Id, s => s.SetProperty(t => t.RefCompanyId, (Guid?)other), Token);
+
+            Assert.Equal(1, written);
+            Assert.Equal(other, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
+        }
+    }
+
+    [Fact]
+    public async Task A_set_write_that_leaves_the_references_alone_does_not_ask_them()
+    {
+        await using var database = await Start();
+        var (_, globexCompany) = await Companies();
+        var id = await Lent(database, globexCompany);
+
+        using (Tenant.Use(Acme))
+        {
+            await RefTruck.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Plate, "ABC-2"), Token);
+
+            Assert.Equal("ABC-2", (await RefTruck.First(t => t.Id == id, Token)).Plate);
+        }
+    }
+
+    [Fact]
+    public async Task A_load_per_row_write_that_points_a_reference_at_another_tenants_row_is_refused()
+    {
+        await using var database = await Start();
+        var (acmeCompany, globexCompany) = await Companies();
+
+        using (Tenant.Use(Acme))
+        {
+            var truck = RefTruck.Of("ABC-1", acmeCompany);
+            await truck.Save(cancellationToken: Token);
+
+            var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+                RefTruck.UpdateEach(t => t.Id == truck.Id, t => t.MovedTo(globexCompany), cancellationToken: Token));
+
+            Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
+            Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
+        }
+    }
+
+    [Fact]
     public async Task A_row_added_in_the_same_save_is_the_tenants_own()
     {
         await using var database = await Start();

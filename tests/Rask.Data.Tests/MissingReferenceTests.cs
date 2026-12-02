@@ -116,6 +116,41 @@ public sealed class MissingReferenceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_step_that_moves_a_belongs_to_onto_another_tenants_row_is_refused_under_its_member()
+    {
+        await using var database = await Start();
+        var globex = await Opened(Globex, "globex");
+        var glaze = await Mixed(Acme);
+
+        using (Tenant.Use(Acme))
+        {
+            var found = (await Glaze.Find(glaze, cancellationToken: Token))!;
+            found.MoveTo(globex);
+
+            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => found.Save(cancellationToken: Token));
+
+            Assert.Equal(["MixedAt"], refused.Errors.Keys);
+            Assert.Null((await database.Load<Glaze>(glaze, Token))!.MixedAt);
+        }
+    }
+
+    [Fact]
+    public async Task An_entry_handed_another_tenants_id_for_a_belongs_to_is_refused_before_its_step()
+    {
+        await using var database = await Start();
+        var globex = await Opened(Globex, "globex");
+        var glaze = await Mixed(Acme);
+
+        using (Tenant.Use(Acme))
+        {
+            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Glaze.MoveTo(glaze, globex, Token));
+
+            Assert.Equal(["No such studio."], refused.Errors["Studio"]);
+            Assert.Null((await database.Load<Glaze>(glaze, Token))!.MixedAt);
+        }
+    }
+
+    [Fact]
     public async Task The_ids_of_one_aggregate_are_asked_in_one_query_the_save_does_not_repeat()
     {
         await using var database = await Start();

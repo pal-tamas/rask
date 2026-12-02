@@ -220,6 +220,27 @@ public sealed class TenantSharingTests : IDisposable
     }
 
     [Fact]
+    public async Task A_set_write_may_point_a_reference_at_a_shared_row_the_tenant_uses()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (diesel, petrol) = await SeedFuelsAsync();
+        using (AsAdmin())
+        {
+            await petrol.ShareWith(GuidShop.Open(Acme, "acme"), Token);
+        }
+
+        using (Tenant.Use(Acme))
+        {
+            var delivery = FuelDelivery.Of(diesel);
+            await delivery.Save(cancellationToken: Token);
+
+            await FuelDelivery.UpdateWhere(d => d.Id == delivery.Id, s => s.SetProperty(d => d.SharedFuelId, petrol.Id), Token);
+
+            Assert.Equal(petrol.Id, (await FuelDelivery.First(d => d.Id == delivery.Id, Token)).SharedFuelId);
+        }
+    }
+
+    [Fact]
     public async Task Sharing_by_hand_is_refused_to_anybody_but_an_administrator()
     {
         await using var database = await StartDatabaseAsync();
