@@ -125,6 +125,6 @@ public class ImpliedTypedIdPipelineTests
         var errors = run.GeneratedCompileErrors();
 
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
-        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)) + "\n" + run.GeneratedSource("__RaskCqrsCodecs"));
     }
 }
