@@ -109,9 +109,9 @@ public class ChainAssignedAfterwardsAnalyzerTests
     {
         // An app has Rask.Core imported (Rask.props), which is where the children indexers are.
         var page = $$"""
-            using Rask.Core;
             namespace Demo
             {
+                using Rask.Core;
                 public sealed partial class Page : Rask.Core.Component
                 {
                     public string? Note { get; set; }
