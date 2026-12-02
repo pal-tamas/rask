@@ -19,6 +19,18 @@ them until tagged releases begin.
   of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
   that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
   a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
+- **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
+  finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
+  `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
+  that clicked keeps its socket, scope and services, and its token stays live, until the method has returned or its
+  task has ended, within `HostOptions.ShutdownTimeout` (`"stopTimeout"` less 5s under `rask deploy`). A call that begins
+  after the stop began still runs and is waited for. Every call the project compiles is held by a C# interceptor the
+  build writes — from a click, a request, a job alike — and the stopping app logs `Stopping: waiting for 1
+  uninterruptible call(s) to finish: PumpWork.Reset (12s)`, which `rask deploy` repeats while it stops the old
+  version (`is finishing 1 call: …`). The method taken as a delegate, a call through an unmarked interface member or
+  base method, or a call no interceptor can be written for (generic, through `base`, an awaitable other than
+  Task/ValueTask) is RASK215. `rask jobs busy` does not list these calls; long work stays an `.Uninterruptible()` job
+  ([uninterruptible work in a call](docs/jobs.md#uninterruptible-work-in-a-call-uninterruptible)).
 - **A migration's data steps run in one transaction with the row that records them, under the migration lock**
   (Rask.Data). A step that failed half-way left what it had written, and a crash between a step and its record ran it
   again on the next start; two instances starting together could both run it. Now the steps' own writes and the

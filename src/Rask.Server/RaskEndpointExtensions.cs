@@ -43,6 +43,7 @@ using Rask.Core.Live;
 using Rask.Core.Messaging;
 using Rask.Core.Routing;
 using Rask.Core.ScopedAssets;
+using Rask.Core.Shutdown;
 using Rask.Hosting.Shared;
 using Rask.Server.Authentication;
 using Rask.Server.DevTools;
@@ -363,6 +364,8 @@ public static partial class RaskEndpointExtensions
         services.AddSingleton(CreateSessionStore);
         // Graceful shutdown for the live sessions: announce, settle in-flight handlers, close each socket
         // with a real handshake, dispose awaited. Registered unconditionally — a drain is not an opt-in.
+        // The [Uninterruptible] calls the drain waits for: the process's own, which every interceptor counts in.
+        services.TryAddSingleton(UninterruptibleCalls.Process);
         services.AddHostedService<RaskDrainService>();
         // A hidden tab's session let go into the tab's resume record, and rebuilt from it when the tab is looked at
         // again. Nothing to set: on wherever resume is, with the values every host runs with.

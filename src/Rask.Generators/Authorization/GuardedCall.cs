@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using Rask.Generators.Interception;
 using Rask.Generators.Shared;
 
 namespace Rask.Generators.Authorization;
@@ -18,10 +19,10 @@ internal sealed record GuardedCall(
     string ContainingType,
     string Name,
     string ReturnType,
-    GuardedReturn Returns,
+    InterceptedReturn Returns,
     bool Awaits,
     bool IsStatic,
-    EquatableArray<GuardedParameter> Parameters,
+    EquatableArray<InterceptedParameter> Parameters,
     string? Unsupported,
     EquatableArray<string>? Scope,
     string FilePath,

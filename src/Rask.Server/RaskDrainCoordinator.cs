@@ -49,25 +49,6 @@ internal sealed class RaskDrainCoordinator : IDisposable
     /// <summary>Marks the host as draining. Idempotent.</summary>
     public void BeginDrain() => _draining = true;
 
-    /// <summary>
-    ///     Arms the backstop: every socket still open when <paramref name="budget" /> elapses is aborted.
-    ///     Armed from the synchronous <c>ApplicationStopping</c> callback so it holds even if
-    ///     <see cref="RaskDrainService.StopAsync" /> never runs (or runs far too late — hosted services
-    ///     stop in reverse registration order, and <c>AddRask</c> is typically the first line of
-    ///     <c>Program.cs</c>, so Rask stops after every battery that was registered below it).
-    /// </summary>
-    public void ArmDeadline(TimeSpan budget)
-    {
-        try
-        {
-            _hardStopping.CancelAfter(budget);
-        }
-        catch (ObjectDisposedException)
-        {
-            // The host is already past its shutdown and disposed the coordinator: there is nothing left to arm.
-        }
-    }
-
     /// <summary>Trips the deadline now, aborting any socket still open. Safe to call more than once.</summary>
     public void TripDeadline()
     {
