@@ -15,202 +15,17 @@ namespace Rask.Server.E2E.Tests;
 ///     gave it.
 /// </summary>
 /// <remarks>
-///     The socket is watched in both directions. The last two tests are the long form both apps build as tabs:
-///     fields typed on a tab that is no longer shown stay in the form and are submitted, and a save that is
-///     refused opens the tab with the first mistake — also when that is the tab the page rendered first, which
-///     no diff would say.
+///     The socket is watched in both directions. The long form both apps build as tabs is walked too: fields typed
+///     on a tab that is no longer shown stay in the form and are submitted, and a save that is refused opens the tab
+///     with the first mistake — also when that is the tab the page rendered first, which no diff would say.
+///     <para>
+///         One journey over one host: every row of tabs, a render meanwhile and leaving the page untouched on one
+///         load; the long form's two refused saves on a second; a tab chosen in a form that asks before it is left on
+///         a third. Each step starts from what the one before left.
+///     </para>
 /// </remarks>
 public sealed class UiTabsBrowserTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Fact]
-    public async Task A_tab_pressed_or_reached_by_an_arrow_is_selected_in_the_browser_and_sends_the_server_nothing()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        await page.ClickAsync("#own [role=tab] >> nth=1");
-        await Expect(page.Locator("#own [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your email.");
-        await page.Keyboard.PressAsync("ArrowRight");
-        await page.Keyboard.PressAsync("ArrowRight");
-
-        // A press and two arrows, the second around the end: not one frame, and everything a reader of the markup reads moved.
-        Assert.Equal((0, 0), watched.Frames());
-        Assert.Equal("true false false|0 -1 -1|profile", await page.EvaluateAsync<string>(Row, "own"));
-        await Expect(page.Locator("#own [role=tabpanel][data-selected][tabindex='0']")).ToHaveTextAsync("Your name.");
-        await Expect(page.Locator("#own [role=tabpanel][hidden]")).ToHaveCountAsync(2);
-    }
-
-    [Fact]
-    public async Task The_tab_the_reader_chose_stands_when_the_page_is_rendered_again()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-        await page.ClickAsync("#own [role=tab] >> nth=2");
-
-        await page.ClickAsync("#tick");
-
-        await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 1");
-        await Expect(page.Locator("#own [role=tab] >> nth=2")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(page.Locator("#own [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your plan.");
-    }
-
-    [Fact]
-    public async Task A_row_given_a_value_and_no_callback_keeps_the_readers_tab_when_the_page_is_rendered_again()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-        await page.ClickAsync("#valued [role=tab] >> nth=1");
-        var pressed = watched.Frames();
-
-        await page.ClickAsync("#tick");
-        await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 1");
-        await page.ClickAsync("#tick");
-
-        // The value is where the row starts; the press is the browser's, and two renders of the page later it stands.
-        Assert.Equal((0, 0), pressed);
-        await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 2");
-        Assert.Equal("false true false|-1 0 -1|", await page.EvaluateAsync<string>(Row, "valued"));
-        await Expect(page.Locator("#valued [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your email, 2.");
-        await Expect(page.Locator("#valued [role=tabpanel][data-selected]")).ToHaveCountAsync(1);
-    }
-
-    [Fact]
-    public async Task A_bound_row_says_nothing_until_the_readers_next_action_and_then_the_page_has_the_tab()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        await page.ClickAsync("#bound [role=tab] >> nth=2");
-        await page.ClickAsync("#bound [role=tab] >> nth=1");
-        var before = watched.Frames();
-        await page.ClickAsync("#tick");
-
-        Assert.Equal((0, 0), before);
-        await Expect(page.Locator("#bound-says")).ToHaveTextAsync("board");
-        await Expect(page.Locator("#bound [role=tab] >> nth=1")).ToHaveAttributeAsync("data-selected", "");
-    }
-
-    [Fact]
-    public async Task A_live_row_and_one_the_page_listens_to_tell_it_at_once_with_one_frame_a_choice()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        await page.ClickAsync("#live [role=tab] >> nth=1");
-        await Expect(page.Locator("#live-says")).ToHaveTextAsync("board");
-        var live = watched.Frames().Sent;
-        await page.ClickAsync("#heard [role=tab] >> nth=1");
-        await Expect(page.Locator("#heard-says")).ToHaveTextAsync("board");
-
-        Assert.Equal(1, live);
-        Assert.Equal(2, watched.Frames().Sent);
-        await Expect(page.Locator("#heard [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
-    }
-
-    [Fact]
-    public async Task A_page_that_does_not_take_the_tab_the_reader_chose_has_the_last_word()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        await page.ClickAsync("#heard [role=tab] >> nth=2");
-
-        await Expect(page.Locator("#heard-says")).ToHaveTextAsync("list, refused 1");
-        await Expect(page.Locator("#heard [role=tab] >> nth=0")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(page.Locator("#heard [role=tab][data-selected]")).ToHaveCountAsync(1);
-    }
-
-    [Fact]
-    public async Task A_match_find_in_page_is_about_to_reveal_selects_its_tab_in_the_browser()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        await page.EvaluateAsync(
-            "() => document.querySelector('#findable [role=tabpanel][hidden=until-found]').dispatchEvent(new Event('beforematch', {bubbles: true}))");
-
-        await Expect(page.Locator("#findable [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(page.Locator("#findable [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Found here.");
-        await Expect(page.Locator("#findable [role=tabpanel][hidden=until-found]")).ToHaveCountAsync(1);
-        Assert.Equal((0, 0), watched.Frames());
-    }
-
-    [Fact]
-    public async Task A_long_form_in_tabs_keeps_what_was_typed_on_every_tab_and_a_refused_save_opens_the_tab_with_the_mistake()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-        await page.FillAsync("#name", "Ada");
-        await page.ClickAsync("#form [role=tab] >> nth=2");
-        await page.FillAsync("#plan", "pro");
-        var typing = watched.Frames();
-
-        await page.ClickAsync("#save");
-
-        // Nothing was sent while the reader typed on two tabs; the save found the middle one empty and opened it.
-        Assert.Equal((0, 0), typing);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("refused: email");
-        await Expect(page.Locator("#form [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(page.Locator("#email")).ToBeVisibleAsync();
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
-        await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
-        await page.FillAsync("#email", "ada@example.com");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved: Ada, ada@example.com, pro");
-    }
-
-    [Fact]
-    public async Task A_refused_save_opens_the_tab_the_page_rendered_first_though_no_diff_says_so()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-        await page.ClickAsync("#form [role=tab] >> nth=2");
-        await page.FillAsync("#plan", "pro");
-
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("refused: name");
-        await Expect(page.Locator("#form [role=tab] >> nth=0")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(page.Locator("#name")).ToBeVisibleAsync();
-        await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
-    }
-
-    [Fact]
-    public async Task A_tab_chosen_in_a_form_that_asks_before_it_is_left_is_no_unsaved_change_even_when_bound()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-        var confirms = 0;
-        page.Dialog += (_, dialog) => { Interlocked.Increment(ref confirms); _ = dialog.DismissAsync(); };
-        await page.EvaluateAsync(CountsQuestions);
-
-        await page.ClickAsync("#guarded [role=tab] >> nth=1");
-        await page.ClickAsync("#guarded [role=tab] >> nth=0");
-        await page.ClickAsync("#away");
-
-        await Expect(page).ToHaveURLAsync(new Regex("/elsewhere$"));
-        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__questions"));
-        Assert.Equal(0, Volatile.Read(ref confirms));
-    }
-
-    [Fact]
-    public async Task A_form_whose_tabs_nobody_touched_is_left_without_a_question()
-    {
-        await using var watched = await Watched.OpenAsync(playwright);
-        var page = watched.Session.Page;
-
-        var confirms = 0;
-        page.Dialog += (_, dialog) => { Interlocked.Increment(ref confirms); _ = dialog.DismissAsync(); };
-        await page.EvaluateAsync(CountsQuestions);
-
-        await page.ClickAsync("#away");
-
-        // The address is asked for until it is the destination: an event that is waited for can have gone by already.
-        await Expect(page).ToHaveURLAsync(new Regex("/elsewhere$"));
-        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__questions"));
-        Assert.Equal(0, Volatile.Read(ref confirms));
-    }
-
     // Counts every time a dialog of the page is opened as a question, so one that came and went is still seen.
     private const string CountsQuestions = """
         () => {
@@ -229,40 +44,245 @@ public sealed class UiTabsBrowserTests(PlaywrightFixture playwright) : IClassFix
         }
         """;
 
-    // A session whose socket is counted from the moment the page and its hooks are in.
-    private sealed class Watched(HookSession session, int[] counts) : IAsyncDisposable
+    [Fact]
+    public async Task A_tab_is_chosen_in_the_browser_and_the_server_hears_only_what_its_row_and_its_form_ask_for()
     {
-        private readonly int _sentBefore = Volatile.Read(ref counts[0]);
-        private readonly int _receivedBefore = Volatile.Read(ref counts[1]);
-
-        public HookSession Session => session;
-
-        public static async Task<Watched> OpenAsync(PlaywrightFixture playwright)
+        Socket? watch = null;
+        await using var session = await HookSession.OpenAsync<TabsBrowserPage>(playwright, beforeLoad: page =>
         {
-            var counts = new int[2];
-            SocketHello? hello = null;
-            var session = await HookSession.OpenAsync<TabsBrowserPage>(playwright, beforeLoad: page =>
-            {
-                page.WebSocket += (_, socket) =>
-                {
-                    socket.FrameSent += (_, _) => Interlocked.Increment(ref counts[0]);
-                    socket.FrameReceived += (_, _) => Interlocked.Increment(ref counts[1]);
-                };
-                hello = SocketHello.Watch(page);
-                return Task.CompletedTask;
-            });
-            await session.HooksLoadedAsync();
+            watch = new Socket(page);
+            return Task.CompletedTask;
+        }, journey: nameof(UiTabsBrowserTests));
+        var page = session.Page;
+        var socket = watch!;
+        var confirms = 0;
+        page.Dialog += (_, dialog) => { Interlocked.Increment(ref confirms); _ = dialog.DismissAsync(); };
+
+        await session.StepAsync("a tab pressed or reached by an arrow is selected in the browser and sends the server nothing", async () =>
+        {
             // The socket is up and its hello is in the count: from here on the socket is watched, and a press made
             // from here is answered over an open socket.
-            await hello!.SentAsync();
-            return new Watched(session, counts);
+            await socket.SettledAsync(session);
+
+            await page.ClickAsync("#own [role=tab] >> nth=1");
+            await Expect(page.Locator("#own [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your email.");
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.PressAsync("ArrowRight");
+
+            // A press and two arrows, the second around the end: not one frame, and everything a reader of the markup reads moved.
+            Assert.Equal((0, 0), socket.Frames());
+            Assert.Equal("true false false|0 -1 -1|profile", await page.EvaluateAsync<string>(Row, "own"));
+            await Expect(page.Locator("#own [role=tabpanel][data-selected][tabindex='0']")).ToHaveTextAsync("Your name.");
+            await Expect(page.Locator("#own [role=tabpanel][hidden]")).ToHaveCountAsync(2);
+        });
+
+        await session.StepAsync("a match find-in-page is about to reveal selects its tab in the browser", async () =>
+        {
+            socket.Mark();
+
+            await page.EvaluateAsync(
+                "() => document.querySelector('#findable [role=tabpanel][hidden=until-found]').dispatchEvent(new Event('beforematch', {bubbles: true}))");
+
+            await Expect(page.Locator("#findable [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
+            await Expect(page.Locator("#findable [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Found here.");
+            await Expect(page.Locator("#findable [role=tabpanel][hidden=until-found]")).ToHaveCountAsync(1);
+            Assert.Equal((0, 0), socket.Frames());
+        });
+
+        await session.StepAsync("a bound row says nothing until the reader's next action and then the page has the tab", async () =>
+        {
+            socket.Mark();
+
+            await page.ClickAsync("#bound [role=tab] >> nth=2");
+            await page.ClickAsync("#bound [role=tab] >> nth=1");
+            var before = socket.Frames();
+            await page.ClickAsync("#tick");
+
+            Assert.Equal((0, 0), before);
+            await Expect(page.Locator("#bound-says")).ToHaveTextAsync("board");
+            await Expect(page.Locator("#bound [role=tab] >> nth=1")).ToHaveAttributeAsync("data-selected", "");
+        });
+
+        await session.StepAsync("a live row and one the page listens to tell it at once, with one frame a choice", async () =>
+        {
+            await socket.MarkWhenQuietAsync(page);
+
+            await page.ClickAsync("#live [role=tab] >> nth=1");
+            await Expect(page.Locator("#live-says")).ToHaveTextAsync("board");
+            var live = socket.Frames().Sent;
+            await page.ClickAsync("#heard [role=tab] >> nth=1");
+            await Expect(page.Locator("#heard-says")).ToHaveTextAsync("board");
+
+            Assert.Equal(1, live);
+            Assert.Equal(2, socket.Frames().Sent);
+            await Expect(page.Locator("#heard [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
+        });
+
+        await session.StepAsync("a page that does not take the tab the reader chose has the last word", async () =>
+        {
+            // The page holds the board the previous step chose, and refuses the timeline.
+            await page.ClickAsync("#heard [role=tab] >> nth=2");
+
+            await Expect(page.Locator("#heard-says")).ToHaveTextAsync("board, refused 1");
+            await Expect(page.Locator("#heard [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
+            await Expect(page.Locator("#heard [role=tab][data-selected]")).ToHaveCountAsync(1);
+        });
+
+        await session.StepAsync("a row given a value and no callback keeps the reader's tab when the page is rendered again", async () =>
+        {
+            await socket.MarkWhenQuietAsync(page);
+            await page.ClickAsync("#valued [role=tab] >> nth=1");
+            var pressed = socket.Frames();
+
+            // The bound row's action left the page ticked once.
+            await page.ClickAsync("#tick");
+            await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 2");
+            await page.ClickAsync("#tick");
+
+            // The value is where the row starts; the press is the browser's, and two renders of the page later it stands.
+            Assert.Equal((0, 0), pressed);
+            await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 3");
+            Assert.Equal("false true false|-1 0 -1|", await page.EvaluateAsync<string>(Row, "valued"));
+            await Expect(page.Locator("#valued [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your email, 3.");
+            await Expect(page.Locator("#valued [role=tabpanel][data-selected]")).ToHaveCountAsync(1);
+        });
+
+        await session.StepAsync("the tab the reader chose stands when the page is rendered again", async () =>
+        {
+            await page.ClickAsync("#own [role=tab] >> nth=2");
+
+            await page.ClickAsync("#tick");
+
+            await Expect(page.Locator("#tick")).ToHaveTextAsync("Ticked 4");
+            await Expect(page.Locator("#own [role=tab] >> nth=2")).ToHaveAttributeAsync("aria-selected", "true");
+            await Expect(page.Locator("#own [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Your plan.");
+        });
+
+        await session.StepAsync("a form whose tabs nobody touched is left without a question", async () =>
+        {
+            await page.EvaluateAsync(CountsQuestions);
+
+            await page.ClickAsync("#away");
+
+            // The address is asked for until it is the destination: an event that is waited for can have gone by already.
+            await Expect(page).ToHaveURLAsync(new Regex("/elsewhere$"));
+            Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__questions"));
+            Assert.Equal(0, Volatile.Read(ref confirms));
+        });
+
+        await session.StepAsync("on a fresh load a refused save opens the tab the page rendered first though no diff says so", async () =>
+        {
+            await socket.LoadAsync(session);
+            await page.ClickAsync("#form [role=tab] >> nth=2");
+            await page.FillAsync("#plan", "pro");
+
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("refused: name");
+            await Expect(page.Locator("#form [role=tab] >> nth=0")).ToHaveAttributeAsync("aria-selected", "true");
+            await Expect(page.Locator("#name")).ToBeVisibleAsync();
+            await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
+        });
+
+        await session.StepAsync("a long form in tabs keeps what was typed on every tab and a refused save opens the tab with the mistake", async () =>
+        {
+            await socket.MarkWhenQuietAsync(page);
+            await page.FillAsync("#name", "Ada");
+            await page.ClickAsync("#form [role=tab] >> nth=2");
+            await page.FillAsync("#plan", "pro");
+            var typing = socket.Frames();
+
+            await page.ClickAsync("#save");
+
+            // Nothing was sent while the reader typed on two tabs; the save found the middle one empty and opened it.
+            Assert.Equal((0, 0), typing);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("refused: email");
+            await Expect(page.Locator("#form [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
+            await Expect(page.Locator("#email")).ToBeVisibleAsync();
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
+            await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
+            await page.FillAsync("#email", "ada@example.com");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved: Ada, ada@example.com, pro");
+        });
+
+        await session.StepAsync("on a fresh load a tab chosen in a form that asks before it is left is no unsaved change, even when bound", async () =>
+        {
+            await socket.LoadAsync(session);
+            await page.EvaluateAsync(CountsQuestions);
+
+            await page.ClickAsync("#guarded [role=tab] >> nth=1");
+            await page.ClickAsync("#guarded [role=tab] >> nth=0");
+            await page.ClickAsync("#away");
+
+            await Expect(page).ToHaveURLAsync(new Regex("/elsewhere$"));
+            Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__questions"));
+            Assert.Equal(0, Volatile.Read(ref confirms));
+        });
+    }
+
+    // The page's socket, counted from the moment the page and its hooks are in, across the loads of a journey.
+    private sealed class Socket
+    {
+        private readonly int[] _counts = new int[2];
+        private SocketHello _hello;
+        private (int Sent, int Received) _before;
+
+        // Before the page loads anything: the counter first, so a hello is in the count once it is said to have gone.
+        public Socket(IPage page)
+        {
+            page.WebSocket += (_, socket) =>
+            {
+                socket.FrameSent += (_, _) => Interlocked.Increment(ref _counts[0]);
+                socket.FrameReceived += (_, _) => Interlocked.Increment(ref _counts[1]);
+            };
+            _hello = SocketHello.Watch(page);
         }
 
-        /// <summary>Frames sent and received since the page settled.</summary>
-        public (int Sent, int Received) Frames() =>
-            (Volatile.Read(ref counts[0]) - _sentBefore, Volatile.Read(ref counts[1]) - _receivedBefore);
+        /// <summary>Waits for the hooks and the socket's hello, and counts from there.</summary>
+        public async Task SettledAsync(HookSession session)
+        {
+            await session.HooksLoadedAsync();
+            await _hello.SentAsync();
+            Mark();
+        }
 
-        public ValueTask DisposeAsync() => session.DisposeAsync();
+        /// <summary>Loads the page afresh, on a socket of its own, and counts from once it has settled.</summary>
+        public async Task LoadAsync(HookSession session)
+        {
+            _hello = SocketHello.Watch(session.Page);
+            await session.Page.GotoAsync(session.BaseUrl + "/");
+            await SettledAsync(session);
+        }
+
+        /// <summary>Counts from here.</summary>
+        public void Mark() => _before = Counts();
+
+        /// <summary>
+        ///     Counts from once the socket has been quiet for a moment: what answers the step before, an
+        ///     acknowledgement a beat behind its render, is not this step's.
+        /// </summary>
+        public async Task MarkWhenQuietAsync(IPage page)
+        {
+            (int Sent, int Received) seen;
+            do
+            {
+                seen = Counts();
+                await page.WaitForTimeoutAsync(300);
+            }
+            while (seen != Counts());
+
+            _before = seen;
+        }
+
+        /// <summary>Frames sent and received since the count was last started.</summary>
+        public (int Sent, int Received) Frames()
+        {
+            var now = Counts();
+            return (now.Sent - _before.Sent, now.Received - _before.Received);
+        }
+
+        private (int Sent, int Received) Counts() => (Volatile.Read(ref _counts[0]), Volatile.Read(ref _counts[1]));
     }
 }
 
