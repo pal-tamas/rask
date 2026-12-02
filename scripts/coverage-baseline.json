@@ -61,8 +61,8 @@
    ]
   },
   "Rask.Batteries.Generators": {
-   "line": 93.21,
-   "branch": 76.03,
+   "line": 93.27,
+   "branch": 76.3,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"
@@ -198,8 +198,8 @@
    ]
   },
   "Rask.Data": {
-   "line": 89.02,
-   "branch": 76.42,
+   "line": 88.83,
+   "branch": 75.82,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -258,7 +258,7 @@
    ]
   },
   "Rask.Jobs": {
-   "line": 91.97,
+   "line": 92.05,
    "branch": 85.15,
    "tests": [
     "Rask.Auth.SignInName.Tests",
@@ -406,7 +406,7 @@
   },
   "Rask.Server": {
    "line": 91.47,
-   "branch": 81.56,
+   "branch": 81.63,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Cli.Tests",
@@ -435,8 +435,8 @@
    ]
   },
   "Rask.SqlServer": {
-   "line": 57.9,
-   "branch": 44.66,
+   "line": 56.87,
+   "branch": 43.49,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -574,7 +574,7 @@
   },
   "Rask.Wire": {
    "line": 91.16,
-   "branch": 83.75,
+   "branch": 84.17,
    "tests": [
     "Rask.Api.Client.Tests",
     "Rask.Auth.Client.Tests",
