@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 
@@ -29,6 +30,9 @@ internal static class AppUnderTest
     // SDK's entry point — and it references Rask.Server as soon as it compiles anything of it in: a context it declares
     // gets a generated design-time factory over UseRaskDatabase. Taken for the app, its Main would run the tests' runner
     // instead of the app's Program.cs, and nothing would boot.
+    [UnconditionalSuppressMessage(
+        "Trimming", "IL2026",
+        Justification = "Read only in a test process, from its deps file, which no trimmed app has: there the lookup finds no app before this runs.")]
     private static bool IsAnApp(Assembly assembly)
     {
         var references = assembly.GetReferencedAssemblies();
