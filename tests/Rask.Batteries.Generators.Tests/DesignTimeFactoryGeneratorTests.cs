@@ -439,4 +439,63 @@ public class DesignTimeFactoryGeneratorTests
         Assert.Contains("throw new global::System.InvalidOperationException(", factory, StringComparison.Ordinal);
         Assert.DoesNotContain("UseRaskDatabase(", factory, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void An_app_keeping_the_wall_clock_writes_it_into_its_assembly_for_its_tests()
+    {
+        var source = """
+            namespace Shop
+            {
+                public static class Wiring
+                {
+                    public static System.Action<Rask.RaskAppOptions> Configure => c =>
+                    {
+                        c.TimeZone = "Europe/Budapest";
+                        c.StoredTimes = Rask.StoredTimes.Local;
+                    };
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        var clock = run.GeneratedSource("__RaskAppClock");
+        Assert.Contains("AssemblyMetadata(\"Rask:TimeZone\", \"Europe/Budapest\")", clock, StringComparison.Ordinal);
+        Assert.Contains("AssemblyMetadata(\"Rask:StoredTimes\", \"Local\")", clock, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_app_choosing_its_clock_by_expression_writes_only_what_its_code_names_as_constants()
+    {
+        var source = """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Rask.StoredTimes stored) =>
+                        services.AddRask(timeZone: "Europe/Budapest", storedTimes: stored);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        var clock = run.GeneratedSource("__RaskAppClock");
+        Assert.Contains("AssemblyMetadata(\"Rask:TimeZone\", \"Europe/Budapest\")", clock, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask:StoredTimes", clock, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_app_whose_code_names_no_clock_writes_none_into_its_assembly()
+    {
+        var run = Run(ShopDb);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(
+            run.RunResult.Results.SelectMany(static r => r.GeneratedSources),
+            static s => s.HintName.Contains("__RaskAppClock", StringComparison.Ordinal));
+    }
 }

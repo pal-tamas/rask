@@ -1335,6 +1335,14 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
+  storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
+  clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the
+  test hook now adopt the app's zone and `StoredTimes` the way the design-time factory reads them: the constants its
+  code names (written into the app's assembly as `AssemblyMetadata` by the build), else `Rask:TimeZone`/`Rask:StoredTimes`
+  from the environment, `appsettings.Test.json` and `appsettings.json`. An app that says nothing still stores UTC. A
+  test of the other mode says so itself: `using var utc = Test.StoredTimes(StoredTimes.Utc);` (or
+  `(StoredTimes.Local, zone)`), over a context type of its own.
 - **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
   (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
   `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.
