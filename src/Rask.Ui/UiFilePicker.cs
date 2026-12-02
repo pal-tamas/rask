@@ -113,7 +113,7 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
     }
 
     // The upload says what the picker's member needs: it is bound to nothing itself.
-    private Component Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
+    private Rask.Core.Components.Context Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
         Context.Provide(UiRequiredPart.Of(field.Required))[
             Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(Accept ?? shape?.Accept).Disabled(Disabled).Class(Class)
                 .OnFiles(files => Pick(files, shape, accessor, context))[

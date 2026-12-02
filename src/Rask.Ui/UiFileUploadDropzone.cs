@@ -85,7 +85,7 @@ public sealed partial class UiFileUploadDropzone : UiElement
         ];
     }
 
-    private Component? Words(bool withBar)
+    private HTMLDivElement? Words(bool withBar)
     {
         if (Text is null)
         {

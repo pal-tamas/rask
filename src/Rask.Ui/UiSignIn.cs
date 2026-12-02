@@ -100,7 +100,7 @@ public sealed partial class UiSignIn(IAuth auth, RouteState route, IWebAuthn web
             ]
         ];
 
-    private Component Header() =>
+    private HTMLDivElement Header() =>
         Div.Class("flex flex-col items-center gap-4 text-center")[
             Logo switch
             {
@@ -119,7 +119,7 @@ public sealed partial class UiSignIn(IAuth auth, RouteState route, IWebAuthn web
             .Label(RaskStrings.Get(RaskString.SignInEmail, "Email"))
             .Attributes(("autocomplete", "username"));
 
-    private Component? Refusal() => _refusal is AuthError.None
+    private UiCallout? Refusal() => _refusal is AuthError.None
         ? null
         : Ui.Callout.Danger.Icon(Ui.IconName.XCircle).Role("alert").Id("login-error")[Ui.CalloutHeading[Sentence(_refusal)]];
 

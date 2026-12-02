@@ -77,7 +77,7 @@ internal abstract partial class UiDatePickerPresets
     private static bool Same(UiDateRange a, UiDateRange b) => a.Start == b.Start && a.End == b.End;
 
     // Custom names what the calendar picks; it has no range of its own to write.
-    private static global::Rask.Core.Component Row(Ui.DateRangePreset preset, UiDateRange range, bool on, bool stop)
+    private static global::Rask.Core.HTMLButtonElement Row(Ui.DateRangePreset preset, UiDateRange range, bool on, bool stop)
     {
         var row = Button
             .Key(preset)

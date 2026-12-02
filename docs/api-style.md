@@ -201,7 +201,10 @@ member (property, static member, operator) or a C# 15 extension indexer:
 Div["hi"].Class("panel")      // ComponentChildren: the children indexer hands back the HTMLDivElement it was given
 ```
 
-not a `Component this[…]` re-declared with `new` on every component to keep its type. Three limits keep it
+not a `Component this[…]` re-declared with `new` on every component to keep its type. And because a step hands back what
+it was called on, **a markup helper returns the concrete type** — `private HTMLDivElement Popup() => Div[…]`,
+`UiField NameField() => Ui.Field[…]` — never `Component`: it upcasts to `Component` wherever one is needed and keeps
+chaining where it is not (CA1859 holds it, and is never silenced for it). Three limits keep it
 honest. An INSTANCE member always wins, so an extension indexer helps only with a parameter shape the type
 lacks — a typed key, a fallback, a nullable lookup — never one beside an indexer of the same shape. A
 call with a side effect, a cost or an argument stays a method (`Add…`, `Map…`, a chain step). And a LINQ marker

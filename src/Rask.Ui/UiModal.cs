@@ -272,7 +272,7 @@ public sealed partial class UiModal : Component
 
     // Flux's examples' first block: the heading, large, the text two steps under it, then six steps to what follows.
     // The cross sits in the corner beside it, so its first line stops short of it.
-    private Component? Head(string id)
+    private HTMLDivElement? Head(string id)
     {
         if (Heading is null && Text is null)
         {

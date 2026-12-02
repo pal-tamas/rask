@@ -99,7 +99,7 @@ public sealed partial class UiCallout : Component
             ControlsColumn()
         ];
 
-    private Component? ActionsRow()
+    private HTMLDivElement? ActionsRow()
     {
         if (Actions is null)
         {
@@ -109,7 +109,7 @@ public sealed partial class UiCallout : Component
         return Div.Class(Inline == true ? ActionsBeside : ActionsBelow).Data(ActionsSlot)[Actions];
     }
 
-    private Component? ControlsColumn()
+    private HTMLDivElement? ControlsColumn()
     {
         if (Controls is null)
         {
@@ -128,7 +128,7 @@ public sealed partial class UiCallout : Component
     };
 
     // Baseline-aligned in a column padded like the content, so the icon sits on the heading's first line.
-    private Component? IconColumn()
+    private HTMLDivElement? IconColumn()
     {
         var icon = CustomIcon ?? (Icon is { } name ? Ui.Icon.Name(name).Variant(IconVariant ?? Ui.IconVariant.Mini) : null);
 

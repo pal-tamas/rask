@@ -193,7 +193,7 @@ public sealed partial class UiTabs : Component
 
     // The hairline moves off the tablist onto a sibling: the tablist is as wide as its tabs, and the line
     // has to stay the width of the box they scroll in.
-    private Component ScrollArea(Component list, Ui.TabsVariant variant) =>
+    private HTMLDivElement ScrollArea(Component list, Ui.TabsVariant variant) =>
         // Focusable from script and not a tab stop, as Flux's wrapper is.
         Div.Class("relative").TabIndex(-1)[
             variant == Ui.TabsVariant.Default

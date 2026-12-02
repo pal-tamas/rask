@@ -49,7 +49,7 @@ public sealed partial class UiToast
     /// <param name="look">The layout's side of how it is drawn.</param>
     /// <param name="ahead">In a stack, the id of the toast in front of this one; <c>null</c> for the front one.</param>
     /// <param name="behind">In a stack, how many toasts are in front of this one.</param>
-    private static Rask.Core.Component Dialog(ToastMessage message, Action close, UiToastLook look, int? ahead, int behind)
+    private static Rask.Core.HTMLDivElement Dialog(ToastMessage message, Action close, UiToastLook look, int? ahead, int behind)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -128,7 +128,7 @@ public sealed partial class UiToast
 
     // A link action stays a real link — a new tab, a copied address. A button runs its handler, shows the
     // runtime's own in-flight mark while it does, then takes the toast down.
-    private static Rask.Core.Component ActionControl(ToastAction action, Action close) =>
+    private static Rask.Core.HTMLDivElement ActionControl(ToastAction action, Action close) =>
         Div.Class("flex items-center").Attributes(("data-ui-toast-action", null))[
             action.Href is { } href
                 ? A.Href(href).Class(ActionClass).Attributes(("data-ui-toast-action-link", null))[
@@ -150,7 +150,7 @@ public sealed partial class UiToast
         ];
 
     // The spinner Flux's toast draws while its action works: a faint ring and a quarter of it, darker.
-    private static Rask.Core.Component Spinner() =>
+    private static Rask.Core.SVGSVGElement Spinner() =>
         Svg.Class("size-4 animate-spin").Aria("hidden", "true").Fill("none").ViewBox("0 0 24 24")[
             Circle.Class("opacity-25").Stroke("currentColor").StrokeWidth("4").Cx("12").Cy("12").R("10"),
             SvgPath.Class("opacity-75").Fill("currentColor").D("M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4Z")
@@ -159,7 +159,7 @@ public sealed partial class UiToast
     // data-rask-dismiss is what the runtime presses when the countdown ends. Escape presses it too, for a
     // toast on its own (data-rask-escape) — a stack is not taken down by a key, as Flux's is not. Not a
     // shortcut: on Flux the same Escape also closes a modal under the toast, and does while typing in it.
-    private static Rask.Core.Component CloseControl(Action close, bool escapes)
+    private static Rask.Core.HTMLDivElement CloseControl(Action close, bool escapes)
     {
         var marks = new Dictionary<string, string?>(StringComparer.Ordinal) { ["data-rask-dismiss"] = null };
         if (escapes)

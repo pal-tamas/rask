@@ -50,7 +50,7 @@ internal static class UiBoundRange
 
         // Each end in a field of its own, so its message is said under it and its control is described by it.
         // The range's one label names the field; an end's own [Display] does not label it again.
-        var field = (UiField)Ui.Field[control, end.Look.ShowValidation == false ? null : Ui.Error];
+        var field = Ui.Field[control, end.Look.ShowValidation == false ? null : Ui.Error];
         field.NamesBound = false;
         return field;
     }

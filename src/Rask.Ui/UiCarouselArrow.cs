@@ -56,7 +56,7 @@ internal static class UiCarouselArrow
             "text-zinc-800 dark:text-zinc-200",
             disabled: false);
 
-    private static Component Wrapper(bool next, string wrapper, string button, string ink, bool disabled) =>
+    private static HTMLDivElement Wrapper(bool next, string wrapper, string button, string ink, bool disabled) =>
         Markup.Div.Key(next ? "next" : "previous").Class(wrapper).Data(next ? NextAtStart : PreviousAtStart)[
             Markup.Button
                 .Type(ButtonType.Button)

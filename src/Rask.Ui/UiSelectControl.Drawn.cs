@@ -5,7 +5,7 @@ namespace Rask;
 // The two drawn variants: a button (listbox) or a text input (combobox), and the list either opens.
 public abstract partial class UiSelectControl<T>
 {
-    private Component Drawn(UiWithField field, Parts parts, IReadOnlyList<T> picked)
+    private HTMLDivElement Drawn(UiWithField field, Parts parts, IReadOnlyList<T> picked)
     {
         DecideWindow(parts);
         var view = Read(field, parts, picked);
@@ -95,7 +95,7 @@ public abstract partial class UiSelectControl<T>
 
     // ----- Listbox: the button -------------------------------------------------------------------------
 
-    private Component ButtonTrigger(View view)
+    private HTMLButtonElement ButtonTrigger(View view)
     {
         var slot = view.Parts.Button;
 
@@ -150,7 +150,7 @@ public abstract partial class UiSelectControl<T>
 
     // ----- Combobox: the input -------------------------------------------------------------------------
 
-    private Component InputTrigger(View view)
+    private HTMLDivElement InputTrigger(View view)
     {
         var slot = view.Parts.Input;
         var size = UiSelectLook.InputSize(slot?.Size ?? Height);
@@ -293,7 +293,7 @@ public abstract partial class UiSelectControl<T>
     }
 
     // Out of the tab order, as the input's own clear button is: Backspace and Escape reach the same end.
-    private Component ClearButton(bool shown = true)
+    private HTMLButtonElement ClearButton(bool shown = true)
     {
         var button = Button
             .Key("clear")

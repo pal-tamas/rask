@@ -72,7 +72,7 @@ internal static partial class UiWorkRow
         ];
 
     // A batch: when it was started and how many it holds, how it stands, one bar for all of it, then its jobs.
-    private static Component Group(IReadOnlyList<WorkReported> batch)
+    private static HTMLLIElement Group(IReadOnlyList<WorkReported> batch)
     {
         var state = Worst(batch);
         var heading = RaskStrings.Get(
@@ -110,7 +110,7 @@ internal static partial class UiWorkRow
     private static string Started(IReadOnlyList<WorkReported> batch) =>
         Format.Moment(batch.Min(w => w.At));
 
-    private static Component? Count(int? done, int? of) =>
+    private static UiText? Count(int? done, int? of) =>
         done is { } d && of is > 0 and int total
             ? Ui.Text.Size(Ui.TextSize.Sm).Class("shrink-0 tabular-nums")[
                 RaskStrings.Get(RaskString.WorkProgress, "{0} of {1}", Number(d), Number(total))]
@@ -129,14 +129,14 @@ internal static partial class UiWorkRow
         return bar;
     }
 
-    private static Component? Words(WorkReported work)
+    private static UiText? Words(WorkReported work)
     {
         var words = work.Progress ?? (work.HasEnded || work.Of is > 0 ? null : RaskStrings.Get(RaskString.WorkRunning, "Running…"));
         return words is null ? null : Ui.Text.Size(Ui.TextSize.Sm).Class("truncate")[words];
     }
 
     // What its handler said of how it ended, in the colour of how: never the error a failure threw — that is not in it.
-    private static Component? Detail(WorkReported work) =>
+    private static UiText? Detail(WorkReported work) =>
         work is { HasEnded: true, Detail: { Length: > 0 } detail }
             ? Ui.Text.Size(Ui.TextSize.Sm).Class(DetailColour(work.State)).Attributes(("data-ui-work-detail", ""))[detail]
             : null;
@@ -149,7 +149,7 @@ internal static partial class UiWorkRow
     };
 
     // Never why it failed: that stays on the operator's board.
-    private static Component Ended(WorkState state) => state switch
+    private static UiBadge Ended(WorkState state) => state switch
     {
         WorkState.Done => Ui.Badge.Size(Ui.BadgeSize.Sm).Color(Ui.Color.Green).Icon(Ui.IconName.CheckCircle)[
             RaskStrings.Get(RaskString.WorkDone, "Done")],

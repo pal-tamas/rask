@@ -120,7 +120,7 @@ public sealed partial class UiFormTabs : Component
 
     // The red count on a tab, and the sentence a screen reader hears in its place: a bare "2" after the label
     // would be read as part of its name.
-    private static Component? Count(int count)
+    private static HTMLSpanElement? Count(int count)
     {
         if (count == 0)
         {

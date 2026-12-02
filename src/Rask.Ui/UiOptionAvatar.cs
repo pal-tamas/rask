@@ -28,7 +28,7 @@ internal static class UiOptionAvatar
     };
 
     // Every prop of the page's avatar, onto a new one; the option fills the ones it leaves unset.
-    private static Component Forwarded(UiAvatar own, string name)
+    private static UiAvatar Forwarded(UiAvatar own, string name)
     {
         var copy = Ui.Avatar
             .Name(own.Name ?? name)

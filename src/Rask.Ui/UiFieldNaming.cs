@@ -76,7 +76,7 @@ internal static class UiFieldNaming
     private static bool Unworded(IUiFieldControl control) =>
         control is { Bound: not null } and not IUiFormControl { Label: not null } and not IUiFormControl { Description: not null };
 
-    private static Component? Described(IUiFieldControl control) =>
+    private static UiDescription? Described(IUiFieldControl control) =>
         DisplayNames.DescriptionOf(control.Bound) is { } text ? Ui.Description[text] : null;
 
     /// <summary>A field's parts, and the layout its control asks for when the field labels it.</summary>

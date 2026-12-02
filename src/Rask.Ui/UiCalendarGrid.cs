@@ -117,7 +117,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
     // Flux's `with-inputs`: a field to type the day into, or a range's start and end, over the months. They are the
     // browser's once drawn (rask-calendar.ts reads what is typed and fills in what is picked), so they sit in a
     // host no render reaches into, and send nothing of their own.
-    private static global::Rask.Core.Component Inputs(UiCalendarOptions options, UiCalendarPicks picks, Ui.DatePickerInputVariant variant) =>
+    private static global::Rask.HostedElement Inputs(UiCalendarOptions options, UiCalendarPicks picks, Ui.DatePickerInputVariant variant) =>
         HostedElement.Tag("div").Opaque(true).Class(UiCalendarLook.Inputs).Attributes(UiCalendarHook.Named("inputs"))[
             picks.Typed.Select((day, at) => Div.Key(at).Class(UiCalendarLook.Input)[
                 TypedDay(options, day, variant)
@@ -138,7 +138,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
 
     // ---- header -----------------------------------------------------------------------------------
 
-    private static global::Rask.Core.Component Step(UiCalendarOptions options, DateOnly view, List<DateOnly> months, int by)
+    private static global::Rask.Core.HTMLButtonElement Step(UiCalendarOptions options, DateOnly view, List<DateOnly> months, int by)
     {
         // Nothing to page to: the whole month that way lies outside Min or Max.
         var off = by < 0
@@ -162,7 +162,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
     }
 
     // Flux's shortcut: from another month it comes back to this one; already there, it picks today.
-    private static global::Rask.Core.Component TodayStep(UiCalendarOptions options) =>
+    private static global::Rask.Core.HTMLButtonElement TodayStep(UiCalendarOptions options) =>
         Button
             .Key("today")
             .Type(ButtonType.Button)
@@ -175,7 +175,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
             ]
         ];
 
-    private static global::Rask.Core.Component MonthSelect(UiCalendarOptions options, DateOnly view) =>
+    private static global::Rask.Core.HTMLDivElement MonthSelect(UiCalendarOptions options, DateOnly view) =>
         Div.Class(UiCalendarLook.SelectHost)[
             Select
                 .Value(Invariant(view.Month))
@@ -187,7 +187,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
         ];
 
     // A century back and a decade on from today, as Flux lists them.
-    private static global::Rask.Core.Component YearSelect(UiCalendarOptions options, DateOnly view) =>
+    private static global::Rask.Core.HTMLDivElement YearSelect(UiCalendarOptions options, DateOnly view) =>
         Div.Class(UiCalendarLook.SelectHost)[
             Select
                 .Value(Invariant(view.Year))
@@ -201,7 +201,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
 
     // ---- one month --------------------------------------------------------------------------------
 
-    private static global::Rask.Core.Component Month(UiCalendarOptions options, UiCalendarPicks picks, DateOnly month, DateOnly? stop, bool folded)
+    private static global::Rask.Core.HTMLDivElement Month(UiCalendarOptions options, UiCalendarPicks picks, DateOnly month, DateOnly? stop, bool folded)
     {
         var cell = Cell(options);
         var names = options.Culture.DateTimeFormat;
@@ -241,7 +241,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
     private static string Cell(UiCalendarOptions options) =>
         options.WeekNumbers ? UiCalendarLook.CellBesideWeek(options.Size) : UiCalendarLook.Cell(options.Size);
 
-    private static global::Rask.Core.Component Weekday(string cell, object key, string name) =>
+    private static global::Rask.Core.HTMLTableCellElement Weekday(string cell, object key, string name) =>
         Th.Key(key).Class("p-0", UiCalendarLook.Weekday, cell).Attributes(("scope", "col"))[name];
 
     // The ISO week its Thursday falls in, which is the week a row is known by whichever day it starts on.
@@ -261,7 +261,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
 
     // ---- one day ----------------------------------------------------------------------------------
 
-    private static global::Rask.Core.Component Day(
+    private static global::Rask.Core.HTMLTableCellElement Day(
         UiCalendarOptions options, UiCalendarPicks picks, DateOnly month, DateOnly day, int slot, DateOnly? stop, bool lastRow)
     {
         var marks = picks.Marks(day);

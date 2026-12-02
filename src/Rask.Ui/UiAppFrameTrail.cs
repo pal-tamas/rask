@@ -49,7 +49,7 @@ internal static class UiAppFrameTrail
         return Ui.Breadcrumbs[steps.Select((step, at) => Item(step, wideOnly: at < steps.Count - 2))];
     }
 
-    private static Component Item(Step step, bool wideOnly)
+    private static UiBreadcrumbsItem Item(Step step, bool wideOnly)
     {
         var item = Ui.BreadcrumbsItem.Key(step.Key);
         if (wideOnly)

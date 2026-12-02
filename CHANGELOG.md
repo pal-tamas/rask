@@ -664,6 +664,9 @@ them until tagged releases begin.
   indexer is gone (the extension also scopes a keyed dialog's children, which it did not), the generated seed of a
   joined container (`Ui.Field[…]`) hands back the container, and the generator test projects compile on the
   SDK's Roslyn (5.12) while the generators stay on 5.3.
+  A private markup helper typed `Component` is now reported by CA1859 where it is on (as in Rask's own build): give it
+  its concrete type — `private HTMLDivElement Popup() => Div[…]` — which still upcasts to `Component` wherever one is
+  needed (docs/api-style.md, rule 15).
 - **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
   analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
   is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet

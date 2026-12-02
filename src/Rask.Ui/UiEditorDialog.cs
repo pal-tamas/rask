@@ -146,7 +146,7 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
     }
 
     // The form reports to the dialog it is in, found in its context.
-    private Component Body(string editing) =>
+    private Rask.Core.Components.Context Body(string editing) =>
         Context.Provide<IOperationFormHost>(this)[
             Ui.EditorDialogHeading[Heading],
             Children is { } content ? Fragment[content] : null,
@@ -154,14 +154,14 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
             DeleteButton(editing)
         ];
 
-    private Component? Refusals() =>
+    private UiCallout? Refusals() =>
         _refused.Count == 0
             ? null
             : Ui.Callout.Danger.Role("alert").Id("editor-delete-refused").Class("mt-6")[
                 _refused.Select(static (failure, at) => P.Key(at)[failure.Message])
             ];
 
-    private Component? DeleteButton(string editing) =>
+    private HTMLDivElement? DeleteButton(string editing) =>
         _check is null || string.Equals(editing, New, StringComparison.Ordinal) || !_mayDelete()
             ? null
             : Div.Class("mt-6 flex")[

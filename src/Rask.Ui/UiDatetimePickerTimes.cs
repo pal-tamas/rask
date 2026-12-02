@@ -52,7 +52,7 @@ internal abstract partial class UiDatetimePickerTimes
 
     // One time of the column. The list opens scrolled to the row it starts on, two rows down from its top, with no
     // script — the platform's answer — and the runtime puts it there again at every opening (rask-calendar.ts).
-    private static global::Rask.Core.Component ColumnRow(UiDatetimeTimes times, int index, TimeOnly time, bool selected, bool stop, bool off, bool top)
+    private static global::Rask.Core.HTMLButtonElement ColumnRow(UiDatetimeTimes times, int index, TimeOnly time, bool selected, bool stop, bool off, bool top)
     {
         var data = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -115,7 +115,7 @@ internal abstract partial class UiDatetimePickerTimes
     }
 
     // The button that shows the end's time and opens its list.
-    private static global::Rask.Core.Component Pressed(UiDatetimeTimes times, string list, TimeOnly? chosen) =>
+    private static global::Rask.Core.HTMLButtonElement Pressed(UiDatetimeTimes times, string list, TimeOnly? chosen) =>
         Button
             .Type(ButtonType.Button)
             .Role("combobox")
@@ -135,7 +135,7 @@ internal abstract partial class UiDatetimePickerTimes
 
     // The hour and minute typed as one field (rask-segments.ts), its whole time in the one hidden field the
     // calendar reads; anything in the box but a part opens the list of suggestions.
-    private static global::Rask.Core.Component Typed(UiDatetimeTimes times, string list, TimeOnly? chosen) =>
+    private static global::Rask.Core.HTMLDivElement Typed(UiDatetimeTimes times, string list, TimeOnly? chosen) =>
         Div.Class(UiTimePickerLook.InputBox, UiTimePickerLook.BoxSize(Ui.TimePickerSize.Base))
             .Data(UiTimePickerLook.BoxMarks)
             .Attributes(("data-rask-toggle", list), ("style", "anchor-name:--" + list))[
@@ -152,7 +152,7 @@ internal abstract partial class UiDatetimePickerTimes
 
     // The end's list of times, in the top layer under its field. A press on a row closes it; what the press chooses
     // is the browser's to hear.
-    private static global::Rask.Core.Component List(UiDatetimeTimes times, string list, int slot, DateOnly? day, TimeOnly? chosen)
+    private static global::Rask.Core.HTMLDivElement List(UiDatetimeTimes times, string list, int slot, DateOnly? day, TimeOnly? chosen)
     {
         var start = times.Start(chosen, day);
         return Div

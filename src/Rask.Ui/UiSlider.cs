@@ -158,7 +158,7 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
         return UiSliderValue.IsPair<T>();
     }
 
-    private Component? Ticks(Drawn live)
+    private HTMLDivElement? Ticks(Drawn live)
     {
         if (Children?.Any() != true)
         {
@@ -174,7 +174,7 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
         ];
     }
 
-    private Component Thumb(UiWithField field, Drawn live, int thumb)
+    private HTMLDivElement Thumb(UiWithField field, Drawn live, int thumb)
     {
         var fraction = live.Scale.Fraction(live.Values[thumb]);
 

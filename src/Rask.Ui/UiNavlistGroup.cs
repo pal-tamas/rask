@@ -36,7 +36,7 @@ public sealed partial class UiNavlistGroup : Component
     /// <inheritdoc />
     protected override Component? Render() => Expandable == true ? Disclosure() : Titled();
 
-    private Component Titled() =>
+    private HTMLDivElement Titled() =>
         Div.Class("block", Class)[
             Heading is { } heading
                 ? Div.Class("mb-[2px] px-3 py-2")[
@@ -46,7 +46,7 @@ public sealed partial class UiNavlistGroup : Component
             Div[Children ?? []]
         ];
 
-    private Component Disclosure()
+    private HTMLDetailsElement Disclosure()
     {
         var details = Details.Open(Expanded != false).Class("group/disclosure block", Class);
         if (OnExpandedChange.HasValue)

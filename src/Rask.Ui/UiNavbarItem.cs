@@ -103,7 +103,7 @@ public sealed partial class UiNavbarItem : Component, IUiTrigger
     }
 
     // An item that is only an icon has no words to hold a place for.
-    private Component? Words()
+    private HTMLDivElement? Words()
     {
         if (Children is null)
         {

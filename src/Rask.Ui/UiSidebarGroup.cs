@@ -88,7 +88,7 @@ public sealed partial class UiSidebarGroup : Component
     // Narrowed to the rail the group is its icon, and its items are a menu beside it: Flux's dropdown, opened
     // by the pointer resting on the icon (only while the sidebar IS a rail), by a press, and by the keyboard.
     // The items are the ones the disclosure holds, each a row of the menu here.
-    private Component RailMenu(Ui.IconName icon)
+    private UiDropdown RailMenu(Ui.IconName icon)
     {
         var dropdown = Ui.Dropdown
             .Position(Ui.DropdownPosition.Right)

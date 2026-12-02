@@ -9,7 +9,7 @@ public sealed partial class UiInput<T>
     private string? _chosen;
 
     // Flux marks this one with nothing — no data-flux-input — so neither does this.
-    private Component AsButton(UiWithField field) =>
+    private HTMLButtonElement AsButton(UiWithField field) =>
         Button
             .Type(ButtonType.Button)
             .Id(field.ControlId)
@@ -26,7 +26,7 @@ public sealed partial class UiInput<T>
     // A <label> around the real input, which is out of sight: a click anywhere on it opens the picker, and
     // the input keeps the keyboard (Enter and Space open it too) — what Flux's div does with script.
     // Markup.Label, qualified: this type's Label property hides the chain entry of the same name.
-    private Component FileShell(UiWithField field) =>
+    private HTMLLabelElement FileShell(UiWithField field) =>
         Markup.Label.Class(UiInputLook.File, Class).Data("ui-input-file", "")[
             Input
                 .Of<string>()

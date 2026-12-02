@@ -85,20 +85,20 @@ internal static class UiPhonePicker
         return marks;
     }
 
-    private static Component Globe() =>
+    private static HTMLSpanElement Globe() =>
         Span.Class(UiPhoneLook.Globe).Data("ui-select-placeholder", "")[Ui.Icon.Name(Ui.IconName.GlobeAlt).Micro.Class("size-5")];
 
-    private static Component Picked(UiPhoneCountry country, Ui.PhoneSize size) =>
+    private static HTMLDivElement Picked(UiPhoneCountry country, Ui.PhoneSize size) =>
         Div.Class(UiSelectLook.Picked).Data("value", country.Code.ToLowerInvariant())[Content(country, size)];
 
     // Flux's first drawing of the country, which its script hides at once: kept for the same markup.
-    private static Component Initial(UiPhoneCountry? country, Ui.PhoneSize size, Ui.PhoneVariant variant) =>
+    private static HTMLSpanElement Initial(UiPhoneCountry? country, Ui.PhoneSize size, Ui.PhoneVariant variant) =>
         Span.Class(UiPhoneLook.Initial(size, variant)).Data("ui-phone-country-initial", "")[
             country is null ? null : Ui.Flag.Xs.Country(country.Code).Class(UiPhoneLook.Flag(size)),
             country is null ? null : Span["+" + country.DialCode]
         ];
 
-    private static Component Popup(string panel, string list, string anchor, UiPhoneCountry? country, bool disabled) =>
+    private static HTMLDivElement Popup(string panel, string list, string anchor, UiPhoneCountry? country, bool disabled) =>
         Div
             .Id(panel)
             .Popover(Popover.Auto)
@@ -121,7 +121,7 @@ internal static class UiPhonePicker
             ]
         ];
 
-    private static Component Search(bool disabled) =>
+    private static HTMLDivElement Search(bool disabled) =>
         Div.Class(UiSelectLook.Search).Data("ui-select-search", "")[
             Div.Class(UiSelectLook.SearchIcon)[Ui.Icon.Name(Ui.IconName.MagnifyingGlass).Micro],
             Input.Of<string>()
@@ -146,7 +146,7 @@ internal static class UiPhonePicker
             ]
         ];
 
-    private static Component Row(UiPhoneCountry? country, string list)
+    private static HTMLDivElement Row(UiPhoneCountry? country, string list)
     {
         var row = Div.Role("option").Class(UiListboxLook.Option).Data("ui-option", "");
         row = country is null
@@ -160,7 +160,7 @@ internal static class UiPhonePicker
     }
 
     // What a row holds, and the button's copy of it: the tick's place, then the flag, the name and the code.
-    private static Component Content(UiPhoneCountry country, Ui.PhoneSize size) =>
+    private static HTMLDivElement Content(UiPhoneCountry country, Ui.PhoneSize size) =>
         // Each part's look is the kit sheet's, by its place, as a select's (UiListboxLook.OptionBodyTall).
         Div[
             Div[

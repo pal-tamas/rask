@@ -23,7 +23,7 @@ public abstract partial class UiSelectControl<T>
         return this;
     }
 
-    private Component PillTrigger(View view)
+    private HTMLDivElement PillTrigger(View view)
     {
         var slot = Pills!.Trigger;
         var off = IsOff(view.Parts);
@@ -64,7 +64,7 @@ public abstract partial class UiSelectControl<T>
     private bool IsSmall(UiPillboxTrigger? slot) =>
         slot?.Size is { } size ? size == Ui.PillboxSize.Sm : Height == Ui.SelectSize.Sm;
 
-    private static Component? PillPlaceholder(int pills, string? placeholder) =>
+    private static HTMLSpanElement? PillPlaceholder(int pills, string? placeholder) =>
         pills == 0 && placeholder is not null
             ? Span.Class(UiPillboxLook.Placeholder).Data("ui-pillbox-placeholder", "")[placeholder]
             : null;
@@ -81,7 +81,7 @@ public abstract partial class UiSelectControl<T>
 
     // A pill: of the answer that posts `value`, or the blank one the browser fills (no value). `remove` is the
     // page's own press on the cross; none where the browser takes the pill off.
-    private Component PillOf(string? value, string words, bool off, Func<Task>? remove)
+    private HTMLDivElement PillOf(string? value, string words, bool off, Func<Task>? remove)
     {
         var small = IsSmall(Pills!.Trigger);
         var cross = Div.Class(UiPillboxLook.Remove, UiPillboxLook.RemoveSize(small));

@@ -67,7 +67,7 @@ public sealed partial class UiConfirm : Component
 
     // Yes in the dialog's own tone, carrying the other tone's look for a question asked in that one: the runtime
     // puts it on while that question is asked (rask-confirm-dialog.ts), and the dialog's own back after.
-    private Component Go(string text)
+    private UiButton Go(string text)
     {
         var primary = Primary == true;
         // The other tone's classes as a button with words has them, not as an icon's square.
@@ -80,7 +80,7 @@ public sealed partial class UiConfirm : Component
     }
 
     // Flux's Cancel holds its words and nothing around them.
-    private static Component NoButton(string text) =>
+    private static UiButton NoButton(string text) =>
         Ui.Button.Ghost.Data(Part, "no").Attributes(Worded(text))[text];
 
     // A button's label, which a question asked from code may word for itself: the runtime writes it, and puts back
@@ -89,7 +89,7 @@ public sealed partial class UiConfirm : Component
         [("data-rask-confirm-default", text), ("data-rask-opaque", null)];
 
     // Shown only for `expect:`, and holding no value of the page's: what is typed in it is never sent.
-    private static Component Answer() =>
+    private static HTMLDivElement Answer() =>
         Div.Hidden().Data(Part, "field")[
             Ui.Input.Of<string>().Attributes(
                 ("aria-labelledby", MessageId),

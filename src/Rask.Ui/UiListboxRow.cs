@@ -36,7 +36,7 @@ internal static class UiListboxRow
     internal static Component Content(UiOptionFace face) =>
         Content(face.Avatar, face.Icon, face.IconVariant, face.IconClass, face.Description, face.Text, [face.SelectedText], inList: false, checkbox: false, oneLine: false);
 
-    private static Component Content(
+    private static HTMLDivElement Content(
         Component? avatar, Ui.IconName? icon, Ui.IconVariant? iconVariant, string? iconClass, string? description, string name,
         IEnumerable<Component?> words, bool inList, bool checkbox, bool oneLine) =>
         // Each part's look is the kit sheet's, by its place (UiListboxLook.OptionBodyTall says what it is).
@@ -55,7 +55,7 @@ internal static class UiListboxRow
     private static string? Cut(bool oneLine) => oneLine ? UiListboxLook.OneLine : null;
 
     // Flux's checkbox, ticked while the row is picked.
-    private static Component Checkbox() =>
+    private static HTMLDivElement Checkbox() =>
         Div.Class(UiListboxLook.CheckboxBox)[Ui.Icon.Name(Ui.IconName.Check).Micro.Class(UiListboxLook.CheckboxTick)];
 
     // The avatar wins over the icon, as Flux says.

@@ -154,7 +154,7 @@ internal static class UiBoundControl
             .Live(look.Timing.Live);
 
     // [UIHint(FieldHints.RadioGroup)] on an enum: a radio per option, in their declared order.
-    private static Component Radios<T>(Expression<Func<T>> bind, UiBoundLook look, IReadOnlyList<FieldOption> options) =>
+    private static UiRadioGroup<T> Radios<T>(Expression<Func<T>> bind, UiBoundLook look, IReadOnlyList<FieldOption> options) =>
         Ui.RadioGroup.Bind(bind)
             .Label(look.Label)
             .Description(look.Description)
@@ -194,7 +194,7 @@ internal static class UiBoundControl
 
     // The options in their declared order — an enum's order is its meaning — with an empty one first where the member
     // may hold none.
-    private static Component Chosen<T>(Expression<Func<T>> bind, UiBoundLook look, IReadOnlyList<FieldOption> options)
+    private static UiSelect<T> Chosen<T>(Expression<Func<T>> bind, UiBoundLook look, IReadOnlyList<FieldOption> options)
     {
         var none = Nullable.GetUnderlyingType(typeof(T)) is not null ? Ui.SelectOption.Key("").Value(null)[""] : null;
         return Select(bind, look)[

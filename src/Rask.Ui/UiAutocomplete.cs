@@ -238,7 +238,7 @@ public sealed partial class UiAutocomplete : Component, IFormControl<string>, ID
 
     // `aria-multiselectable` on a list that holds one answer is Flux's: its autocomplete is its select's
     // element, and that is what it writes.
-    private Component Popup()
+    private HTMLDivElement Popup()
     {
         var items = (Children ?? []).OfType<UiAutocompleteItem>().ToList();
 

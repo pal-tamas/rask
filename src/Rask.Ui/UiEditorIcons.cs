@@ -140,9 +140,9 @@ internal static class UiEditorIcons
             Defs[ClipPath.Id(clipId)[Rect.Attributes(("width", "20"), ("height", "20"), ("fill", "white"))]]
         ];
 
-    private static Component Stroked(string[] shapes) => Frame("0 0 20 20")[shapes.Select(Stroke)];
+    private static SVGSVGElement Stroked(string[] shapes) => Frame("0 0 20 20")[shapes.Select(Stroke)];
 
-    private static Component Wide(string[] shapes) =>
+    private static SVGSVGElement Wide(string[] shapes) =>
         Svg.Class("size-5").Attributes(
             ("viewBox", "0 0 24 24"),
             ("fill", "none"),

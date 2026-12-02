@@ -131,7 +131,7 @@ public sealed partial class UiCarousel : Component
         return slides.Count;
     }
 
-    private Component Dots(int slides) =>
+    private HTMLDivElement Dots(int slides) =>
         Div.Class("mt-6 flex items-center justify-center transition-opacity duration-200")
             .Data(DotsMark)
             .Role("group")

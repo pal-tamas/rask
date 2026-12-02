@@ -73,7 +73,7 @@ public sealed partial class UiFileItem : Component
 
     // A row of one line takes the small icon; a row of two, or one with a preview, the large one. Flux leaves
     // the icon in the markup under a preview, not displayed.
-    private Component Lead(bool twoLines)
+    private HTMLDivElement Lead(bool twoLines)
     {
         var icon = Ui.Icon.Name(Icon ?? Ui.IconName.Document);
         if (Image is null)

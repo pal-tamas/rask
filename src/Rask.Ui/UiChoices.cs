@@ -179,7 +179,7 @@ internal static class UiChoices
     // The option a row is: keyed by its value in its own list, its detail searched too. A select draws the detail as the
     // option's line under its words; a pillbox's row has none (Flux's pillbox option takes no description), so there it
     // is a muted word after them, in the description's ink, and the pill says the words alone.
-    private static Component Option<T>(Ui.Choice<T> choice, bool pills, bool pinned = false)
+    private static UiSelectOption Option<T>(Ui.Choice<T> choice, bool pills, bool pinned = false)
     {
         var option = Ui.SelectOption.Key(choice.Value).Value(choice.Value).Keywords(choice.Detail).FilteredWhen(pinned ? false : null);
         if (!pills || choice.Detail is not { } detail)

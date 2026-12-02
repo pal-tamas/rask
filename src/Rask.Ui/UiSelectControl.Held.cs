@@ -47,7 +47,7 @@ public abstract partial class UiSelectControl<T>
 
     // What the browser stamps into the trigger, as the page draws it. Keyed by all of it: a template's content is no
     // child a later diff can reach, so new content is a new template.
-    private Component? HeldFaces(View view)
+    private HTMLTemplateElement? HeldFaces(View view)
     {
         if (!Held || IsCombobox)
         {
@@ -111,7 +111,7 @@ public abstract partial class UiSelectControl<T>
     }
 
     // A named select of several answers posts one field per answer: in a box the browser fills (`data-rask-list-posts`).
-    private static Component HeldPosts(string name, IEnumerable<string> values) =>
+    private static HostedElement HeldPosts(string name, IEnumerable<string> values) =>
         HostedElement.Tag("div").Opaque(true).Key("posts").Class(UiPillboxLook.Contents).Attributes(("data-name", name), ("data-rask-list-posts", null))[
             values.DefaultIfEmpty(string.Empty).Select(value => Input.Value(value).Type(InputType.Hidden).Name(name))
         ];

@@ -96,7 +96,7 @@ public sealed partial class UiWorkNotices : Component
             : RaskStrings.Get(RaskString.WorkNoticesUnread, "Background work, {0} new", news.ToString(CultureInfo.CurrentCulture));
 
     // On the bell's corner, read with the bell's own name: the badge itself is not said twice.
-    private static Component? Badge(int news)
+    private static UiBadge? Badge(int news)
     {
         if (news == 0)
         {

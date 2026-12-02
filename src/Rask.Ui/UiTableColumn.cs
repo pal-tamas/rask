@@ -181,7 +181,7 @@ public sealed partial class UiTableColumn : UiElement, IUiHost
         await OnSort.Invoke().ConfigureAwait(false);
     }
 
-    private Component SortControl() =>
+    private HTMLButtonElement SortControl() =>
         Button.Type(ButtonType.Button).Class(SortButton).Data("ui-table-sortable", "")[
             Div[Words ?? []],
             Div.Class(SortIcon)[Indicator()]

@@ -5,7 +5,7 @@ namespace Rask;
 // What stands on the page: an input with a swatch button, or one button showing the colour.
 public sealed partial class UiColorPicker
 {
-    private Component InputTrigger(UiWithField field)
+    private HTMLDivElement InputTrigger(UiWithField field)
     {
         var aria = OpenerAria(field.LabelledBy, RaskStrings.Get(RaskString.ColorPickerInput, "Color"));
         aria["autocomplete"] = "none";
@@ -42,7 +42,7 @@ public sealed partial class UiColorPicker
         ];
     }
 
-    private Component ButtonTrigger(UiWithField field)
+    private HTMLButtonElement ButtonTrigger(UiWithField field)
     {
         var aria = OpenerAria(field.LabelledBy, null);
         foreach (var (key, value) in field.Aria)
@@ -78,7 +78,7 @@ public sealed partial class UiColorPicker
     // Flux's clear button is its small subtle button drawn as a <div>, out of the tab order. Always there and
     // out of sight while there is no colour, so the button after it keeps its place in the tree.
     // The runtime empties the picker on a press.
-    private Component ClearButton() =>
+    private HTMLDivElement ClearButton() =>
         Div.Class(UiColorPickerLook.Clear)
             .Hidden(_kept.Empty && _refused is null)
             .TabIndex(-1)
@@ -89,7 +89,7 @@ public sealed partial class UiColorPicker
 
     // The clipboard is written in the click's own call stack by the runtime (`data-rask-copy`): the input's
     // text, which is the colour as the picker writes it. The button says `data-copied` for two seconds.
-    private static Component CopyButton(string inputId) =>
+    private static HTMLDivElement CopyButton(string inputId) =>
         Div.Class(UiColorPickerLook.Clear)
             .TabIndex(-1)
             .Aria("label", RaskStrings.Get(RaskString.InputCopy, "Copy to clipboard"))

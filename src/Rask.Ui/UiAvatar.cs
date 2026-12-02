@@ -177,7 +177,7 @@ public sealed partial class UiAvatar : Component, IUiTrigger
         return initials.Length == 0 ? null : Span.Class("select-none")[initials];
     }
 
-    private Component? Mark()
+    private HTMLDivElement? Mark()
     {
         if (Badge is not { } badge)
         {

@@ -186,7 +186,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
             ]);
     }
 
-    private Component ButtonTrigger(UiWithField field, List<TimeOnly> chosen, bool? clears)
+    private HTMLButtonElement ButtonTrigger(UiWithField field, List<TimeOnly> chosen, bool? clears)
     {
         // Rendered as it is while the list is shut: the runtime writes it open, and the row the cursor is on, as
         // the browser opens the list and the keys move.
@@ -220,7 +220,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
         ];
     }
 
-    private Component Options(List<TimeOnly> times, List<TimeOnly> chosen)
+    private HTMLDivElement Options(List<TimeOnly> times, List<TimeOnly> chosen)
     {
         // A typed trigger with its list taken away keeps the element, as Flux does, and nothing can open it.
         var listed = !Typed || Dropdown != false;
@@ -246,7 +246,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
         return list[times.Select((time, index) => Option(time, index, chosen.Contains(time), index == start))];
     }
 
-    private Component Option(TimeOnly time, int index, bool selected, bool start)
+    private HTMLButtonElement Option(TimeOnly time, int index, bool selected, bool start)
     {
         var off = Off(time);
         var option = UiTimeParts.Row(ListId, index, time, selected, start, off);

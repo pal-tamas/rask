@@ -92,7 +92,7 @@ internal static class UiTableSkeleton
     ];
 
     // Flux's own empty row (its account overview demo): one cell across every column, holding the status line.
-    private static Component Empty(int columns, Component? says) =>
+    private static UiTableRow Empty(int columns, Component? says) =>
         Ui.TableRow.Key("ui-empty")[
             Ui.TableCell.ColSpan(columns)[
                 Ui.Empty[says ?? (Component)RaskStrings.Get(RaskString.TableEmpty, "No results.")]

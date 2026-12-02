@@ -49,7 +49,7 @@ public sealed partial class UiBrand : Component
             : NavLink.Href(href).ActiveClass("").Class(classes).Attributes(("data-ui-brand", null))[content];
     }
 
-    private Component? Mark() => Logo switch
+    private HTMLDivElement? Mark() => Logo switch
     {
         null => null,
         global::Rask.Core.Components.Text { Value: var src } =>

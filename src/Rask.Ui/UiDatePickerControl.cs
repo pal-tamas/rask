@@ -458,7 +458,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
         _ => TypedTrigger(),
     };
 
-    private Component Popup(Component calendar) =>
+    private HTMLDialogElement Popup(Component calendar) =>
         Dialog
             .Id(PopoverId)
             .Class(UiDatePickerLook.Dialog)
@@ -472,7 +472,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
 
     // Flux's two buttons, there in every picker and shown where a choice waits to be confirmed. The confirming
     // press is heard on the box around the button, where Flux hears it too: both close the popup themselves.
-    private Component Footer() =>
+    private HTMLDivElement Footer() =>
         Div.Class(Confirms ? UiDatePickerLook.Footer : UiDatePickerLook.FooterPhone)[
             Div.Class(UiDatePickerLook.FooterButton)[
                 Ui.Button.Ghost.CommandFor(PopoverId).Command("hide-popover")[RaskStrings.Get(RaskString.DatePickerCancel, "Cancel")]

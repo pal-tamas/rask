@@ -76,7 +76,7 @@ public sealed partial class UiIcon : Component
     internal static Component Slot(Ui.IconName name, Ui.IconVariant variant, string classes) =>
         Draw(name, variant, Svg.Class(classes).Attributes(("data-slot", "icon"), ("aria-hidden", "true")));
 
-    private static Component Draw(Ui.IconName name, Ui.IconVariant variant, SVGSVGElement icon)
+    private static SVGSVGElement Draw(Ui.IconName name, Ui.IconVariant variant, SVGSVGElement icon)
     {
         if (name == Ui.IconName.Loading)
         {

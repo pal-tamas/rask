@@ -90,7 +90,7 @@ internal static class UiEditorMarkup
         ];
     }
 
-    private static Component Option(string listId, int index, string value, string text, Component icon)
+    private static HTMLDivElement Option(string listId, int index, string value, string text, Component icon)
     {
         var option = Div.Key(value)
             .Id(listId + "-" + index.ToString(CultureInfo.InvariantCulture))

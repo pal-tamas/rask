@@ -93,7 +93,7 @@ public sealed partial class UiTab : Component
     private static UiTabScope Alone() =>
         new(Ui.TabsVariant.Default, Ui.TabsSize.Base, chosen: null, flagged: true);
 
-    private Component Tab(UiTabScope scope, string name, bool selected)
+    private HTMLButtonElement Tab(UiTabScope scope, string name, bool selected)
     {
         // Only a tab that names a panel is tied to one; a segmented row on its own has none.
         var group = Name is null ? null : Context.Get<UiTabGroupScope>();
@@ -130,7 +130,7 @@ public sealed partial class UiTab : Component
         return button[Glyph(Icon, scope), Children ?? [], Glyph(IconTrailing, scope)];
     }
 
-    private Component ActionButton(UiTabScope scope) =>
+    private HTMLButtonElement ActionButton(UiTabScope scope) =>
         Button
             .Class(TabClass(scope))
             .Data(Marker.With(null))

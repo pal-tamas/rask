@@ -3,7 +3,7 @@ namespace Rask;
 // What sits at the end of the box: the shortcut, the clear, copy and reveal buttons, the trailing icon.
 public sealed partial class UiInput<T>
 {
-    private Component? Trailing(string inputId)
+    private HTMLDivElement? Trailing(string inputId)
     {
         Component?[] parts =
         [
@@ -21,7 +21,7 @@ public sealed partial class UiInput<T>
     // rather than with the next round trip. Out of the tab order, as Flux's is: Backspace clears too.
     // The runtime empties the field in the click (`data-rask-clear`), tells the page with a real `input` and
     // `change`, and leaves the focus in the field — which is what Flux's script does.
-    private static Component ClearButton(string inputId) =>
+    private static HTMLButtonElement ClearButton(string inputId) =>
         ActionButton(RaskStrings.Get(RaskString.InputClear, "Clear input"), ("ui-clear-button", string.Empty), ("rask-clear", inputId))
             .Class(UiInputLook.Action, UiInputLook.Clear)
             .TabIndex(-1)[
@@ -31,7 +31,7 @@ public sealed partial class UiInput<T>
     // The clipboard is written in the click's own call stack by the runtime (`data-rask-copy`): a handler that
     // ran a round trip later would no longer hold the gesture the clipboard asks for. The button then carries
     // `data-copied` for two seconds, which is what shows the tick.
-    private static Component CopyButton(string inputId) =>
+    private static HTMLButtonElement CopyButton(string inputId) =>
         ActionButton(RaskStrings.Get(RaskString.InputCopy, "Copy to clipboard"), ("rask-copy", inputId))
             .Class(UiInputLook.Action)[
             Ui.Icon.Name(Ui.IconName.ClipboardDocumentCheck).Mini.Class(UiInputLook.Copied),
@@ -41,7 +41,7 @@ public sealed partial class UiInput<T>
     // Showing what was typed is the browser's own business, as it is Flux's: the runtime turns the field into
     // text and back (`data-rask-view`) and says which on the button, `data-viewable-open`, where Flux says it.
     // Nothing is sent, so nothing typed since is at stake in a render.
-    private static Component ViewButton(string inputId) =>
+    private static HTMLButtonElement ViewButton(string inputId) =>
         ActionButton(RaskStrings.Get(RaskString.InputTogglePassword, "Toggle password visibility"), ("rask-view", inputId))
             .Class(UiInputLook.Action)[
             Ui.Icon.Name(Ui.IconName.EyeSlash).Mini.Class(UiInputLook.Viewing),

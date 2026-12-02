@@ -80,7 +80,7 @@ public sealed partial class UiCommandInput : Component
 
     // The runtime empties the box in the click and tells it with an `input` (`data-rask-clear`), which narrows the
     // list again. Out of the tab order, as Flux's is.
-    private Component ClearButton() =>
+    private HTMLButtonElement ClearButton() =>
         Button
             .Type(ButtonType.Button)
             .Class(Action)
@@ -91,7 +91,7 @@ public sealed partial class UiCommandInput : Component
         ];
 
     // A close, as Ui.ModalClose's: the browser closes the dialog the palette is in.
-    private static Component CloseButton()
+    private static HTMLButtonElement CloseButton()
     {
         var button = Button
             .Type(ButtonType.Button)

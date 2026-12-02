@@ -77,7 +77,7 @@ public sealed partial class UiColorPicker
         }
     }
 
-    private Component Popover(string? labelled)
+    private HTMLDialogElement Popover(string? labelled)
     {
         _labelled = labelled;
         // A new scope every render: the parts a page composed read it, and are drawn again when it changes.
@@ -95,7 +95,7 @@ public sealed partial class UiColorPicker
         ];
     }
 
-    private Component DefaultLayout()
+    private HTMLDivElement DefaultLayout()
     {
         var palette = Palette;
 
@@ -120,7 +120,7 @@ public sealed partial class UiColorPicker
 
     // Under a picker that is off the dialog never opens; its buttons are drawn as Flux draws them there, which
     // is not how a disabled button of the kit looks.
-    private Component Footer(UiButton button, string text) =>
+    private UiButton Footer(UiButton button, string text) =>
         button.Command("close").CommandFor(DialogId).Class(Off ? UiColorPickerLook.FooterOff : null)[text];
 
     /// <summary>Flux's <c>flux:color-picker.area</c>: saturation across, brightness up.</summary>
@@ -274,7 +274,7 @@ public sealed partial class UiColorPicker
     internal Component DrawSwatches(IReadOnlyList<UiColorSwatch>? own, string? @class) =>
         DrawSwatches(own is null ? Palette : UiColorPalette.From(own), @class);
 
-    private Component DrawSwatches(UiColorPalette palette, string? @class)
+    private HTMLDivElement DrawSwatches(UiColorPalette palette, string? @class)
     {
         var picked = _kept.Empty ? -1 : palette.IndexOf(Matched(_kept));
         var stop = Math.Max(picked, 0);

@@ -65,7 +65,7 @@ public sealed partial class UiSidebarItem : Component
             Ui.TooltipContent.Class(RailTooltip)[Tooltip ?? UiMenuRow.Label(Children)]
         ];
 
-    private Component Link(UiMenuLevel? menu)
+    private Element Link(UiMenuLevel? menu)
     {
         var classes = UiClass.Compose(Root, Badge is null ? "[:where(&)]:px-3" : "[:where(&)]:ps-3 [:where(&)]:pe-1.5", Class);
         Component[] content =

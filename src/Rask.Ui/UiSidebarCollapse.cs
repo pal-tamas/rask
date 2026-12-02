@@ -46,13 +46,13 @@ public sealed partial class UiSidebarCollapse : Component
         ];
     }
 
-    private static Component Press(string checkbox, string name, string shown, string cursor) =>
+    private static UiTooltip Press(string checkbox, string name, string shown, string cursor) =>
         Ui.Tooltip.Content(name).Position(Ui.TooltipPosition.Right).Class(shown)[
             Markup.Label.For(checkbox).Class(Pressable, cursor).Role("button").TabIndex(0)[Glyph()]
         ];
 
     // A panel with its side column marked: drawn here, because Heroicons has no such glyph.
-    private static Component Glyph() =>
+    private static SVGSVGElement Glyph() =>
         Svg.Class("size-5").Fill("none").ViewBox("0 0 20 20").Attributes(("aria-hidden", "true"))[
             SvgPath.Stroke("currentColor").StrokeWidth("1.25").D("M4.75 3.75h10.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H4.75a2 2 0 0 1-2-2v-8.5a2 2 0 0 1 2-2ZM7.5 3.75v12.5")
         ];

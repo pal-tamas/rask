@@ -381,7 +381,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         var other => other,
     };
 
-    private Component Popup(UiCalendarOptions options, UiDatetimeTimes times, T? committed, (DateOnly? Day, TimeOnly? Time)[] ends)
+    private HTMLDialogElement Popup(UiCalendarOptions options, UiDatetimeTimes times, T? committed, (DateOnly? Day, TimeOnly? Time)[] ends)
     {
         var range = Bound == Ui.DatetimePickerMode.Range;
         var listed = !times.Typed && !range;
@@ -403,7 +403,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     }
 
     // A range's start and end, each with its own time field.
-    private static Component RangeFields(UiDatetimeTimes times, (DateOnly? Day, TimeOnly? Time)[] ends) =>
+    private static HTMLDivElement RangeFields(UiDatetimeTimes times, (DateOnly? Day, TimeOnly? Time)[] ends) =>
         Div.Class(UiDatetimePickerLook.Ends)[
             Div.Class(UiDatetimePickerLook.End)[
                 Div.Class(UiDatetimePickerLook.RowLabel)[RaskStrings.Get(RaskString.DatetimePickerStart, "Start")],
@@ -416,7 +416,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         ];
 
     // A moment's time field under the calendar: the phone's in place of the column, and typed times' everywhere.
-    private static Component TimeField(UiDatetimeTimes times, (DateOnly? Day, TimeOnly? Time)[] ends, bool listed) =>
+    private static HTMLDivElement TimeField(UiDatetimeTimes times, (DateOnly? Day, TimeOnly? Time)[] ends, bool listed) =>
         Div.Class(listed ? UiDatetimePickerLook.RowPhone : UiDatetimePickerLook.Row)[
             Div.Class(UiDatetimePickerLook.RowLabel)[RaskStrings.Get(RaskString.DatetimePickerTime, "Time")],
             UiDatetimePickerTimes.Field(times, 0, "single", ends[0].Day, ends[0].Time)
@@ -424,7 +424,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
 
     // Cancel and Select — Select range for a range — with a range's message while its end is not after its start.
     // Shown where the choice waits for Select, and on every phone.
-    private Component Footer(bool range, T? committed) =>
+    private HTMLDivElement Footer(bool range, T? committed) =>
         Div.Class(Confirms ? UiDatetimePickerLook.Footer : UiDatetimePickerLook.FooterPhone)[
             range
                 ? Div.Class(UiDatetimePickerLook.Error).Data("ui-datetime-picker-error", "").Attributes(("hidden", ""), UiCalendarHook.Named("error"))[

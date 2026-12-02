@@ -52,7 +52,7 @@ public sealed partial class UiEditorLink : Component
         ];
     }
 
-    private static Component Action(string name, string label, Component icon) =>
+    private static UiTooltip Action(string name, string label, Component icon) =>
         Ui.Tooltip.Content(label).Class("contents")[
             Button.Class(ActionClass).Data("editor", name).Attributes(("type", "button"))[icon]
         ];

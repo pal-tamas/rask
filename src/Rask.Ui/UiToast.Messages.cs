@@ -46,7 +46,7 @@ public sealed partial class UiToast
     }
 
     // One at a time: the newest takes the place of the one showing, and dismissing it takes those with it.
-    private static Rask.Core.Component Single(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
+    private static Rask.Core.HTMLDivElement Single(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look)
     {
         var newest = messages[^1];
         void Close()
@@ -66,7 +66,7 @@ public sealed partial class UiToast
 
     // Newest first: each older toast is placed against the one in front of it, and CSS can only anchor to
     // an element that comes earlier in the tree.
-    private static Rask.Core.Component Stacked(
+    private static Rask.Core.HTMLDivElement Stacked(
         IReadOnlyList<ToastMessage> messages, Action<int> dismiss, UiToastLook look, UiToastStack stack)
     {
         var dialogs = new Rask.Core.Component[messages.Count];

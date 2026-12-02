@@ -292,7 +292,7 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
     }
 
     // Flux always draws the wrapper, icons or not: it is what `Class` and an input group reach.
-    private Component Box(UiWithField field)
+    private HTMLDivElement Box(UiWithField field)
     {
         var leading = Icon is { } icon ? Div.Class(UiInputLook.Leading)[Glyph(icon)] : null;
         var trailing = Trailing(field.ControlId);

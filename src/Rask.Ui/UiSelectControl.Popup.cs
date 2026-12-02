@@ -5,7 +5,7 @@ namespace Rask;
 // The open list: a native popover anchored to the trigger, holding the search field and the rows.
 public abstract partial class UiSelectControl<T>
 {
-    private Component Popup(View view)
+    private HTMLDivElement Popup(View view)
     {
         var popup = Div
             .Key("list")
@@ -112,7 +112,7 @@ public abstract partial class UiSelectControl<T>
     }
 
     // A heading says how many rows it is over: the browser hides it with the last of them a search leaves out.
-    private static Component GroupHeading(UiSelectGroup group, Block block) =>
+    private static HTMLDivElement GroupHeading(UiSelectGroup group, Block block) =>
         Div.Key("ui:group:" + block.Rows[0].Index.ToString(CultureInfo.InvariantCulture))
             .Class(UiListboxLook.GroupHeading)
             .Role("presentation")
@@ -121,7 +121,7 @@ public abstract partial class UiSelectControl<T>
     // `at` is the row's place among the rows on offer, in a windowed list: it says how many there are and which it is, and
     // is as tall as every other — exactly, as the spacers count it: its height is fixed, its padding inside it, and every
     // line it draws kept to one (UiListWindow), the whole of it in its title.
-    private Component OptionRow(View view, Row row, int at = -1)
+    private HTMLDivElement OptionRow(View view, Row row, int at = -1)
     {
         var off = row.Option.Disabled == true;
         var picked = view.IsPicked(row);
@@ -211,7 +211,7 @@ public abstract partial class UiSelectControl<T>
     // There all along and hidden while anything else is: the list never jumps a round trip behind the search.
     // Where the browser hides the rows it shows this one too, once a search has left none; what is rendered is
     // the list before anything is typed.
-    private Component EmptyRow(View view)
+    private HTMLDivElement EmptyRow(View view)
     {
         var slot = view.Parts.Empty;
         var others = view.Found > 0 || (view.Parts.Create is not null && !HidesRows && view.CreateShown);
@@ -238,7 +238,7 @@ public abstract partial class UiSelectControl<T>
 
     // Offered by the browser, at every key, once what is typed is long enough and names no option; a list with
     // nothing to type into always has it. A list the page filters is told by the page.
-    private Component CreateRow(View view, UiSelectOptionCreate create)
+    private HTMLDivElement CreateRow(View view, UiSelectOptionCreate create)
     {
         var index = view.CreateIndex;
         var marks = RowMarks("data-ui-option-create", picked: false, hidden: Searches && (HidesRows || !view.CreateShown));
@@ -267,7 +267,7 @@ public abstract partial class UiSelectControl<T>
 
     // ----- The search field over a listbox -------------------------------------------------------------
 
-    private Component SearchField(View view)
+    private HTMLDivElement SearchField(View view)
     {
         var slot = view.Parts.Search;
         var aria = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -304,7 +304,7 @@ public abstract partial class UiSelectControl<T>
 
     // Emptied in the browser (`data-rask-clear`), which tells the list — and the page, where it asked to hear
     // every key. A page that waits for a pause is told by the press itself: clearing is no typing to wait out.
-    private Component SearchClear()
+    private HTMLButtonElement SearchClear()
     {
         var button = Button
             .Type(ButtonType.Button)
