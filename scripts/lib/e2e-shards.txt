@@ -27,6 +27,7 @@ UiKitToggleTests 1
 UiKitFormTabsTests 1
 UiKitDayAndTimeHungarianTests 1
 DevToolsGuideTests 1
+UiKitKeyboardRingPhoneLightTests 1
 
 # Shard 2: 1195 s of journeys, about 412 s on the runner (2026-12-01, ci run 46586933480).
 WasmExampleTests 2
@@ -41,9 +42,12 @@ UiKitDayAndTimeTests 2
 NavigationAnnouncedWasmTests 2
 UiKitPhoneTests 2
 QueryNavigationHistoryWasmTests 2
+UiKitKeyboardRingPhoneDarkTests 2
 
 # Shard 3: 1194 s of journeys, about 424 s on the runner (2026-12-01, ci run 46586933480).
-UiKitKeyboardRingTests 3
+UiKitKeyboardRingDesktopLightTests 3
+UiKitKeyboardRingDesktopDarkTests 3
+UiKitModalTests 3
 UiKitPickersTests 3
 UiKitSelectWindowTests 3
 UiKitNavigationTests 3
@@ -58,6 +62,7 @@ FieldBusyMarkWasmTests 3
 
 # Shard 4: 1194 s of journeys, about 443 s on the runner (2026-12-01, ci run 46586933480).
 UiKitActionsTests 4
+UiKitPaletteAndButtonTests 4
 UiKitCursorTests 4
 UiKitPillboxPagedTests 4
 UiKitColorPickerTests 4
