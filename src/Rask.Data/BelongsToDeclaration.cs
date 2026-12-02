@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     One <see cref="BelongsTo{TAggregate}" /> property, as generated code declared it: the entity holding it, its name, the
+///     One <see cref="BelongsTo{TTarget}" /> property, as generated code declared it: the entity holding it, its name, the
 ///     column it is mapped to (<c>VehicleId</c>, of the referenced aggregate's key type) and how that column's value is read
 ///     off the reference and written back into it.
 /// </summary>

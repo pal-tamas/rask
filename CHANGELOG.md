@@ -447,6 +447,16 @@ them until tagged releases begin.
   of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
   that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
   a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data). `public BelongsTo<GasRefund>? HeldBy { get; private
+  set; }` on a `Transaction`, where `GasRefund : Entity<GasRefundId>` lives in `GasRefundCase.Refunds`, was RASK194; now it
+  is the same reference as one to an aggregate — the typed-id column `HeldById`, an indexed foreign key to the child's
+  table that never cascades (withdrawing a refund a transaction still names is refused), `HeldBy?.Id`, `Where(t =>
+  t.HeldBy == refundId)`, the typed id's conversion, the tenant check under `HeldBy`, `IsChanged(except: () => HeldBy)`
+  and `Changed.Has(t => t.HeldBy)` — and the read face's `Transaction.Include(t => t.HeldBy)` loads the child's read
+  face. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the aggregate
+  holds itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference
+  held by a child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
   finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
   `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
