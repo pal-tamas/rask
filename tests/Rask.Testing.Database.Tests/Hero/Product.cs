@@ -2,7 +2,8 @@
 // Rask.Site.Tests' HeroCodeSourceTests fails when the two differ — so edit this file, then copy it into HeroCode.
 namespace Rask.Testing.Database.Tests.Hero;
 
-// A value object carries its rule; the ProductId is generated.
+// A value object carries its rule; a typed id is one line.
+public readonly partial record struct ProductId(Guid Value);
 public sealed partial record ProductName(string Value)
     : Text(Value, MaxLength: 200);
 public sealed partial record UnitPrice(decimal Value)
