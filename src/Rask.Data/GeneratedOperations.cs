@@ -53,7 +53,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write, as
-    ///     <see cref="Run{TAggregate}(string, string?, object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
     ///     with the reason its <c>Configure</c> gives for writing more than one aggregate
     ///     (<c>b.Operation(x =&gt; x.M, manyAggregates: "…")</c>), and the rows it locks before the load
     ///     (<c>forUpdate: true</c>, <c>forUpdate: x =&gt; x.Parts</c>).

@@ -601,29 +601,36 @@ public sealed partial class ComponentFactoryGenerator
                 libraryHosts.Add((assembly, hostFqn));
             }
 
-            foreach (var member in hostType.GetMembers())
-            {
-                if (!member.IsStatic || !VisibleToEntryScan(member.DeclaredAccessibility, friend))
-                {
-                    continue;
-                }
-
-                switch (member)
-                {
-                    case IPropertySymbol { IsIndexer: false } p:
-                        into.Add(new EntryRef(hostFqn, p.Name, DisplayTypeName(p.Type, FullyQualifiedNullable, compilation),
-                            string.Empty, string.Empty, string.Empty, string.Empty));
-                        break;
-                    case IMethodSymbol { MethodKind: MethodKind.Ordinary } m:
-                        into.Add(ExternalMethodEntry(hostFqn, m, compilation));
-                        break;
-                }
-            }
+            AddHostEntries(into, hostType, hostFqn, friend, compilation);
         }
 
         AddHandWrittenFrameworkEntries(framework, declaring, compilation);
         return new ExternalEntrySet(SortedEntries(libraries), SortedEntries(framework),
             EntryHostDependencies(libraryHosts, declaring));
+    }
+
+    // The entries one referenced host publishes, as forwarders can name them: its static properties and methods.
+    private static void AddHostEntries(
+        List<EntryRef> into, INamedTypeSymbol hostType, string hostFqn, bool friend, Compilation compilation)
+    {
+        foreach (var member in hostType.GetMembers())
+        {
+            if (!member.IsStatic || !VisibleToEntryScan(member.DeclaredAccessibility, friend))
+            {
+                continue;
+            }
+
+            switch (member)
+            {
+                case IPropertySymbol { IsIndexer: false } p:
+                    into.Add(new EntryRef(hostFqn, p.Name, DisplayTypeName(p.Type, FullyQualifiedNullable, compilation),
+                        string.Empty, string.Empty, string.Empty, string.Empty));
+                    break;
+                case IMethodSymbol { MethodKind: MethodKind.Ordinary } m:
+                    into.Add(ExternalMethodEntry(hostFqn, m, compilation));
+                    break;
+            }
+        }
     }
 
     // The framework's METHOD entries — `Authorize(roles)`, `Authorize(product, nameof(Product.Mark))` — which Rask.Core
