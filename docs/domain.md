@@ -704,6 +704,10 @@ nothing: `Vehicle` and `Line` name their own keys. Each generated id is also rea
 the project (a `global using VehicleId = Fleet.VehicleId;`), except a name two namespaces both generate or another type of
 the project already has — those are written with their namespace, as any other type.
 
+**Another source generator cannot see it.** .NET's `[LoggerMessage]`, System.Text.Json's `JsonSerializerContext` or any
+generator that is not Rask's runs beside Rask's and sees a generated id as a type that does not exist: hand such a
+method the value it holds (`id.Value`), or declare that id.
+
 Declared, a typed id is one line, and it wins over the generated one:
 
 ```csharp

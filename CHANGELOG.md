@@ -17,7 +17,8 @@ them until tagged releases begin.
   forms, read faces) treats it as the Guid id it becomes. `rask new`'s `User.cs` and its first-entity notes, the docs and
   the tutorial drop the one-liners. **Upgrading:** a `public readonly partial record struct XId(Guid Value);` with nothing
   of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
-  that id then goes too (IDE0005), since the generated id is named bare everywhere.
+  that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
+  a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
