@@ -176,8 +176,10 @@ public class ModelInputGeneratorTests
         Assert.False(run.HasGeneratedSource("__RaskModelRegistry"));
         Assert.False(run.HasGeneratedSource("__RaskDbSets"));
 
-        // And not the writes: nothing should save one of these but the package's own code.
+        // And not the writes: nothing should save one of these but the package's own code — and the assembly says so,
+        // for Rask.Data's generic x.Save() to refuse its rows.
         Assert.False(run.HasGeneratedSource("SessionModel"));
+        Assert.Contains("[assembly: global::Rask.Data.ReadFacesOnlyAttribute]", run.GeneratedSource("__RaskReadFacesOnly"), StringComparison.Ordinal);
 
         // Nor a picker's members: they name Rask.Core's IChoiceSource, and Rask.Storage references no Rask.Core.
         Assert.DoesNotContain("IChoiceSource", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
@@ -288,22 +290,56 @@ public class ModelInputGeneratorTests
     [Theory]
     [InlineData("IDeletable")]
     [InlineData("ISoftDeletes")]
-    public void A_deletable_aggregate_gets_a_Delete_of_its_own_beside_Save(string trait)
+    [InlineData("IDeletable, ISoftDeletes")]
+    public void A_deletable_aggregate_reaches_Rask_Datas_one_Delete_and_Save_and_none_is_generated_for_it(string trait)
     {
         var run = Run($$"""
             using System;
+            using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
             public sealed class QueuedFile : Aggregate<Guid>, {{trait}}
             {
                 public bool Expired { get; private set; }
             }
+            public static class Sweeper
+            {
+                public static Task Drop(QueuedFile file)
+                {
+                    file.Delete();
+                    return file.Save();
+                }
+            }
             """);
 
         var source = run.GeneratedSource("Shop.QueuedFileModel");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public void Delete() => global::Rask.Data.GeneratedOperations.MarkDeleted(entity);", source, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Save(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("MarkDeleted", source, StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("__RaskReadFacesOnly"));
+    }
+
+    [Fact]
+    public void An_aggregate_naming_neither_Deletable_nor_SoftDelete_has_no_Delete_to_mark_it_with()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Ledger : Aggregate<Guid>
+            {
+                public decimal Total { get; private set; }
+            }
+            public static class Sweeper
+            {
+                public static void Drop(Ledger ledger) => ledger.Delete();
+            }
+            """);
+
+        var errors = run.GeneratedCompileErrors();
+
+        Assert.Contains(errors, static e => e.GetMessage(CultureInfo.InvariantCulture).Contains("Delete", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -372,9 +408,11 @@ public class ModelInputGeneratorTests
 
         var errors = CallSiteErrors(run);
 
+        // CS1501, not CS0117: lookup now meets Rask.Data's one instance Delete() — a deletable aggregate's, with no id —
+        // and refuses the call that way.
         if (refused)
         {
-            Assert.Contains("CS0117", errors);
+            Assert.Contains(errors, static e => e is "CS0117" or "CS1501");
         }
         else
         {

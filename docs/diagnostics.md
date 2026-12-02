@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK213, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK214, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -231,6 +231,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
+| [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3421,9 +3422,11 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
 - `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
+- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
+  tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -3689,6 +3692,9 @@ public static void Configure(EntityTypeBuilder<Supply> b)
     b.Operation(s => s.Close, roles: Admins);              // ⛔ RASK172 — not a constant
 }
 ```
+
+`b.Writes(roles: …)` — the roles every write of the aggregate asks — is read the same way: roles that are no constant
+are RASK172, and the aggregate gets no entry at all.
 
 **Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the roles as
 a `const string` or a literal.
@@ -4873,3 +4879,32 @@ once and never moved: moving it forward would exempt the migrations the rule is 
 
 **Not reported:** `Sql` in a helper outside a `Migration` type; `Sql` outside a migration is [RASK209](#rask209). A
 suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step is written against today's model.
+
+## RASK214
+
+**Roles are named for a write the aggregate does not have, so nothing asks them** · Error
+
+`b.Operation(name, roles: …)` is asked by the write of that name: a step's entry, a factory's, `Create` (its entry and
+every insert — `X.New(…)` then `Save()`, `X.Create(x)`), `Update` (`X.Update(id, version, …)` and `X.Update(id, x =>
+…)`) or `Delete` (an `IDeletable` or `ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`,
+`x.Delete()` then `Save()`). Named for anything else the roles are asked by nothing, and the write they were meant to
+close stays open to everyone — so the build stops:
+
+```csharp
+public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
+{
+    public bool IsActive() => …;
+
+    public static void Configure(EntityTypeBuilder<Supplier> b)
+    {
+        b.Operation("Save", roles: Roles.Admin);       // ⛔ RASK214 — a name Rask's own writes take
+        b.Operation("Delete", roles: Roles.Admin);     // ⛔ RASK214 — neither IDeletable nor ISoftDeletes
+        b.Operation("IsActive", roles: Roles.Admin);   // ⛔ RASK214 — a question gets no entry
+        b.Operation("Archive", roles: Roles.Admin);    // ⛔ RASK214 — no method of that name
+        b.Writes(roles: Roles.Admin);                  // ✓ every write of it
+    }
+}
+```
+
+**Fix:** name the write that is meant — a step, `Create`, `Update` or `Delete` — or close every write at once with
+`b.Writes(roles: …)` ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or `ISoftDeletes`.

@@ -8,7 +8,8 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The hook that brings something back into view when a control inside a pager is pressed
-///     (<c>data-rask-scroll-to</c>), in a real browser.
+///     (<c>data-rask-scroll-to</c>), in a real browser: one journey over one page, a press beside the buttons, a
+///     pager whose target is no selector, then the pager that scrolls.
 /// </summary>
 /// <remarks>
 ///     It stands in for the <c>scroll-to</c> prop of Flux UI's pagination: a pager at the foot of a long table
@@ -21,45 +22,43 @@ public sealed class RuntimeHookScrollTests(PlaywrightFixture playwright) : IClas
     private const string TableTop = "() => Math.round(document.getElementById('orders').getBoundingClientRect().top)";
 
     [Fact]
-    public async Task A_press_on_a_button_inside_the_pager_scrolls_its_target_into_view_and_still_runs_the_handler()
+    public async Task Presses_in_a_pager_scroll_its_target_into_view_only_from_a_button_with_a_selector_to_find()
     {
-        await using var session = await HookSession.OpenAsync<ScrollHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ScrollHookPage>(playwright, journey: nameof(RuntimeHookScrollTests));
         var page = session.Page;
-        await page.EvaluateAsync(ToTheFoot);
-        var before = await page.EvaluateAsync<int>(TableTop);
 
-        await page.ClickAsync("#next");
+        await session.StepAsync("a press on the pager that is on no button or link scrolls nothing", async () =>
+        {
+            await page.EvaluateAsync(ToTheFoot);
+            var before = await page.EvaluateAsync<int>(TableTop);
 
-        await page.WaitForFunctionAsync("() => document.getElementById('page').textContent === 'page=2'", null, new() { Timeout = 5_000 });
-        Assert.True(before < 0, $"the table should start above the viewport, was at {before}");
-        Assert.Equal(0, await page.EvaluateAsync<int>(TableTop));
-    }
+            await page.ClickAsync("#summary");
 
-    [Fact]
-    public async Task A_press_on_the_pager_that_is_on_no_button_or_link_scrolls_nothing()
-    {
-        await using var session = await HookSession.OpenAsync<ScrollHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(ToTheFoot);
-        var before = await page.EvaluateAsync<int>(TableTop);
+            Assert.Equal(before, await page.EvaluateAsync<int>(TableTop));
+        });
 
-        await page.ClickAsync("#summary");
+        await session.StepAsync("a value that is no selector scrolls nothing and lets the press through", async () =>
+        {
+            await page.EvaluateAsync(ToTheFoot);
+            var before = await page.EvaluateAsync<int>(TableTop);
 
-        Assert.Equal(before, await page.EvaluateAsync<int>(TableTop));
-    }
+            await page.ClickAsync("#broken-next");
 
-    [Fact]
-    public async Task A_value_that_is_no_selector_scrolls_nothing_and_lets_the_press_through()
-    {
-        await using var session = await HookSession.OpenAsync<ScrollHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(ToTheFoot);
-        var before = await page.EvaluateAsync<int>(TableTop);
+            await page.WaitForFunctionAsync("() => document.getElementById('page').textContent === 'page=2'", null, new() { Timeout = 5_000 });
+            Assert.Equal(before, await page.EvaluateAsync<int>(TableTop));
+        });
 
-        await page.ClickAsync("#broken-next");
+        await session.StepAsync("a press on a button inside the pager scrolls its target into view and still runs the handler", async () =>
+        {
+            await page.EvaluateAsync(ToTheFoot);
+            var before = await page.EvaluateAsync<int>(TableTop);
 
-        await page.WaitForFunctionAsync("() => document.getElementById('page').textContent === 'page=2'", null, new() { Timeout = 5_000 });
-        Assert.Equal(before, await page.EvaluateAsync<int>(TableTop));
+            await page.ClickAsync("#next");
+
+            await page.WaitForFunctionAsync("() => document.getElementById('page').textContent === 'page=3'", null, new() { Timeout = 5_000 });
+            Assert.True(before < 0, $"the table should start above the viewport, was at {before}");
+            Assert.Equal(0, await page.EvaluateAsync<int>(TableTop));
+        });
     }
 }
 

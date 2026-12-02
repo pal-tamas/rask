@@ -26,6 +26,12 @@ namespace Rask.Server.E2E.Tests;
 ///         headless one — had none. The page narrowed, its text wrapped again, and scroll anchoring moved
 ///         <c>scrollY</c> by the lines that added above the reader's place. So both browsers are driven here.
 ///     </para>
+///     <para>
+///         Four journeys: <see cref="LockHookPage" /> in the fixture's browser (scrollbars hidden) and in one showing
+///         them, each walked at 1920 × 1080 and 390 × 844 and then through every way two nested locks let go; a page
+///         too short to scroll; and a tap on a touch screen. Each step of the first two starts from a document of its
+///         own at the size it names (<see cref="FreshAsync" />), scrolled to its middle.
+///     </para>
 /// </remarks>
 public sealed class RuntimeHookLockTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -38,130 +44,60 @@ public sealed class RuntimeHookLockTests(PlaywrightFixture playwright) : IClassF
         }
         """;
 
-    [Theory]
-    [InlineData(1920, 1080)]
-    [InlineData(390, 844)]
-    public async Task A_page_with_no_scrollbar_showing_keeps_its_place_and_its_width_under_every_lock(int width, int height)
+    // The sizes Flux was measured at.
+    private static readonly (int Width, int Height)[] Sizes = [(1920, 1080), (390, 844)];
+
+    // Each way two nested locks let go: the inner first, the outer first, and both in one task.
+    private static readonly (string First, string Then)[] Releases =
+    [
+        ("inner.hidePopover()", "modal.close()"),
+        ("modal.close()", "inner.hidePopover()"),
+        ("inner.hidePopover(); modal.close()", ""),
+    ];
+
+    [Fact]
+    public async Task A_page_with_no_scrollbar_showing_keeps_its_place_and_its_width_under_every_lock()
     {
-        await using var session = await HookSession.OpenAsync<LockHookPage>(playwright, Viewport(width, height));
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        await page.EvaluateAsync("() => document.getElementById('open').scrollIntoView({ block: 'center' })");
+        await using var session = await HookSession.OpenAsync<LockHookPage>(playwright, Viewport(1920, 1080), journey: nameof(RuntimeHookLockTests));
 
-        var walk = await WalkAsync(page);
-
-        Assert.True(walk.Before.ScrollY > 1000, "the page is not scrolled to its middle");
-        Assert.Equal("visible|auto|auto", walk.Before.Html);
         // No gutter where no scrollbar took room: reserving one is what moved the page.
-        Assert.Equal("hidden|none|auto", walk.Popover.Html);
-        Assert.Equal("hidden|auto|auto", walk.Modal.Html);
-        Assert.Equal("hidden|none|auto", walk.Nested.Html);
-        Assert.Equal("hidden|auto|auto", walk.NestedClosed.Html);
-        Assert.Equal("hidden|none|auto", walk.DialogPopover.Html);
-        Assert.All(walk.All, step => Assert.Equal(walk.Before.Where, step.Where));
-        Assert.Equal(walk.Before, walk.After);
+        await WalkEveryLockAsync(session, gutter: "auto");
     }
 
-    [Theory]
-    [InlineData(1920, 1080)]
-    [InlineData(390, 844)]
-    public async Task A_page_with_a_scrollbar_keeps_its_place_and_the_gutter_Flux_keeps_under_every_lock(int width, int height)
+    [Fact]
+    public async Task A_page_with_a_scrollbar_keeps_its_place_and_the_gutter_Flux_keeps_under_every_lock()
     {
-        // The fixture's browser hides its scrollbars, as every headless one does. This one shows them.
-        await using var browser = await playwright.Playwright.Chromium.LaunchAsync(
-            new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] });
-        await using var session = await HookSession.OpenAsync<LockHookPage>(playwright, Viewport(width, height), browser: browser);
-        var page = session.Page;
+        await using var browser = await ShowingScrollbarsAsync();
+        await using var session = await HookSession.OpenAsync<LockHookPage>(
+            playwright, Viewport(1920, 1080), browser: browser, journey: nameof(RuntimeHookLockTests) + ".Scrollbars");
         await session.HooksLoadedAsync();
-        await page.EvaluateAsync("() => document.getElementById('open').scrollIntoView({ block: 'center' })");
-        var scrollbar = await page.EvaluateAsync<int>("() => innerWidth - document.documentElement.clientWidth");
         Assert.SkipUnless(
-            scrollbar > 0,
+            await session.Page.EvaluateAsync<int>("() => innerWidth - document.documentElement.clientWidth") > 0,
             "This browser draws its scrollbars over the page (macOS overlay scrollbars) even when asked to show them: none takes room, so there is no gutter to keep.");
 
-        var walk = await WalkAsync(page);
-
-        Assert.True(walk.Before.ScrollY > 1000, "the page is not scrolled to its middle");
-        Assert.Equal("visible|auto|auto", walk.Before.Html);
-        Assert.Equal("hidden|none|stable", walk.Popover.Html);
-        Assert.Equal("hidden|auto|stable", walk.Modal.Html);
-        Assert.Equal("hidden|none|stable", walk.Nested.Html);
-        Assert.Equal("hidden|auto|stable", walk.NestedClosed.Html);
-        Assert.Equal("hidden|none|stable", walk.DialogPopover.Html);
-        Assert.All(walk.All, step => Assert.Equal(walk.Before.Where, step.Where));
-        Assert.Equal(walk.Before, walk.After);
+        await WalkEveryLockAsync(session, gutter: "stable");
     }
 
     [Fact]
     public async Task A_page_too_short_to_scroll_is_not_narrowed_by_a_gutter_it_never_had()
     {
-        await using var browser = await playwright.Playwright.Chromium.LaunchAsync(
-            new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] });
-        await using var session = await HookSession.OpenAsync<ShortLockHookPage>(playwright, Viewport(1920, 1080), browser: browser);
+        await using var browser = await ShowingScrollbarsAsync();
+        await using var session = await HookSession.OpenAsync<ShortLockHookPage>(
+            playwright, Viewport(1920, 1080), browser: browser, journey: nameof(RuntimeHookLockTests) + ".Short");
         var page = session.Page;
         await session.HooksLoadedAsync();
 
-        var before = Step.Parse(await page.EvaluateAsync<string>(Place));
-        await page.ClickAsync("#open");
-        var open = Step.Parse(await page.EvaluateAsync<string>(Place));
-        await page.Keyboard.PressAsync("Escape");
-
-        Assert.Equal("hidden|none|auto", open.Html);
-        Assert.Equal(before.Where, open.Where);
-        Assert.Equal(before, Step.Parse(await page.EvaluateAsync<string>(Place)));
-    }
-
-    // Each way two nested locks let go: the inner first, the outer first, and both in one task. With the scrollbars
-    // hidden it runs everywhere; shown, only where one takes room (not under macOS's overlay scrollbars).
-    [Theory]
-    [InlineData(false, "inner.hidePopover()", "modal.close()")]
-    [InlineData(true, "inner.hidePopover()", "modal.close()")]
-    [InlineData(false, "modal.close()", "inner.hidePopover()")]
-    [InlineData(true, "modal.close()", "inner.hidePopover()")]
-    [InlineData(false, "inner.hidePopover(); modal.close()", "")]
-    [InlineData(true, "inner.hidePopover(); modal.close()", "")]
-    public async Task A_lock_inside_a_lock_lets_the_page_go_only_with_the_last_one_on_screen(bool scrollbars, string first, string then)
-    {
-        await using var browser = scrollbars
-            ? await playwright.Playwright.Chromium.LaunchAsync(
-                new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] })
-            : null;
-        await using var session = await HookSession.OpenAsync<LockHookPage>(playwright, Viewport(1000, 700), browser: browser);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        await page.EvaluateAsync("() => document.getElementById('open').scrollIntoView({ block: 'center' })");
-        Assert.SkipWhen(
-            scrollbars && await page.EvaluateAsync<int>("() => innerWidth - document.documentElement.clientWidth") == 0,
-            "This browser draws its scrollbars over the page (macOS overlay scrollbars): none takes room.");
-        var gutter = scrollbars ? "stable" : "auto";
-        var dialogStillOpen = then.Length > 0 && first.StartsWith("inner", StringComparison.Ordinal);
-
-        async Task<Step> AfterAsync(string script)
+        await session.StepAsync("a popover opened and shut leaves the short page where and as wide as it was", async () =>
         {
-            if (script.Length > 0)
-            {
-                await page.EvaluateAsync(
-                    "() => { const modal = document.getElementById('modal'), inner = document.getElementById('inner'); " + script + "; }");
-            }
+            var before = Step.Parse(await page.EvaluateAsync<string>(Place));
+            await page.ClickAsync("#open");
+            var open = Step.Parse(await page.EvaluateAsync<string>(Place));
+            await page.Keyboard.PressAsync("Escape");
 
-            await page.WaitForTimeoutAsync(60);
-            return Step.Parse(await page.EvaluateAsync<string>(Place));
-        }
-
-        var before = await AfterAsync("");
-        var outer = await AfterAsync("modal.showModal()");
-        var both = await AfterAsync("inner.showPopover()");
-        var one = await AfterAsync(first);
-        var none = await AfterAsync(then);
-
-        Assert.True(before.ScrollY > 1000, "the page is not scrolled to its middle");
-        Assert.Equal("hidden|auto|" + gutter, outer.Html);
-        Assert.Equal("hidden|none|" + gutter, both.Html);
-        // The inner one let go: the dialog still holds the page. The dialog shut: nothing left on screen holds it,
-        // though the panel inside is still open — it shows nowhere.
-        Assert.Equal(dialogStillOpen ? "hidden|auto|" + gutter : before.Html, one.Html);
-        Assert.Equal(before, none);
-        Assert.All([outer, both, one], step => Assert.Equal(before.Where, step.Where));
+            Assert.Equal("hidden|none|auto", open.Html);
+            Assert.Equal(before.Where, open.Where);
+            Assert.Equal(before, Step.Parse(await page.EvaluateAsync<string>(Place)));
+        });
     }
 
     // Measured on Flux UI's popover page at 390 × 844 on a touch screen (2026-10-27): the second tap on the trigger of
@@ -171,22 +107,108 @@ public sealed class RuntimeHookLockTests(PlaywrightFixture playwright) : IClassF
     public async Task A_tap_on_the_locked_page_closes_the_popover_and_presses_nothing_under_it()
     {
         await using var session = await HookSession.OpenAsync<LockHookPage>(playwright,
-            new BrowserNewContextOptions { ViewportSize = new() { Width = 390, Height = 844 }, IsMobile = true, HasTouch = true });
+            new BrowserNewContextOptions { ViewportSize = new() { Width = 390, Height = 844 }, IsMobile = true, HasTouch = true },
+            journey: nameof(RuntimeHookLockTests) + ".Tap");
         var page = session.Page;
         await session.HooksLoadedAsync();
         await page.EvaluateAsync("() => document.getElementById('open').scrollIntoView({ block: 'center' })");
-        await page.TapAsync("#open");
-        var opened = await session.ShownAsync("#pop");
 
-        await page.TapAsync("#open", new PageTapOptions { Force = true });
-        await page.WaitForTimeoutAsync(100);
+        await session.StepAsync("a second tap on the open popover's trigger closes it and opens nothing", async () =>
+        {
+            await page.TapAsync("#open");
+            var opened = await session.ShownAsync("#pop");
 
-        Assert.True(opened, "the first tap did not open the popover");
-        Assert.False(await session.ShownAsync("#pop"), "the tap that closed the popover also pressed its trigger again");
+            await page.TapAsync("#open", new PageTapOptions { Force = true });
+            await page.WaitForTimeoutAsync(100);
+
+            Assert.True(opened, "the first tap did not open the popover");
+            Assert.False(await session.ShownAsync("#pop"), "the tap that closed the popover also pressed its trigger again");
+        });
     }
 
     private static BrowserNewContextOptions Viewport(int width, int height) =>
         new() { ViewportSize = new() { Width = width, Height = height } };
+
+    // The fixture's browser hides its scrollbars, as every headless one does. This one shows them.
+    private Task<IBrowser> ShowingScrollbarsAsync() =>
+        playwright.Playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] });
+
+    // The walk at each of Flux's sizes, then each way two nested locks let go; `gutter` is what a lock reserves, which
+    // is a scrollbar's room only where one takes room.
+    private static async Task WalkEveryLockAsync(HookSession session, string gutter)
+    {
+        var page = session.Page;
+        foreach (var (width, height) in Sizes)
+        {
+            await session.StepAsync($"at {width} × {height} the page keeps its place and its width under every lock", async () =>
+            {
+                await FreshAsync(session, width, height);
+
+                var walk = await WalkAsync(page);
+
+                Assert.True(walk.Before.ScrollY > 1000, "the page is not scrolled to its middle");
+                Assert.Equal("visible|auto|auto", walk.Before.Html);
+                Assert.Equal("hidden|none|" + gutter, walk.Popover.Html);
+                Assert.Equal("hidden|auto|" + gutter, walk.Modal.Html);
+                Assert.Equal("hidden|none|" + gutter, walk.Nested.Html);
+                Assert.Equal("hidden|auto|" + gutter, walk.NestedClosed.Html);
+                Assert.Equal("hidden|none|" + gutter, walk.DialogPopover.Html);
+                Assert.All(walk.All, step => Assert.Equal(walk.Before.Where, step.Where));
+                Assert.Equal(walk.Before, walk.After);
+            });
+        }
+
+        foreach (var (first, then) in Releases)
+        {
+            var order = then.Length > 0 ? first + ", then " + then : first + ", in one task";
+            await session.StepAsync("a lock inside a lock lets the page go only with the last one on screen: " + order, async () =>
+            {
+                await FreshAsync(session, 1000, 700);
+                var dialogStillOpen = then.Length > 0 && first.StartsWith("inner", StringComparison.Ordinal);
+
+                var before = await AfterScriptAsync(page, "");
+                var outer = await AfterScriptAsync(page, "modal.showModal()");
+                var both = await AfterScriptAsync(page, "inner.showPopover()");
+                var one = await AfterScriptAsync(page, first);
+                var none = await AfterScriptAsync(page, then);
+
+                Assert.True(before.ScrollY > 1000, "the page is not scrolled to its middle");
+                Assert.Equal("hidden|auto|" + gutter, outer.Html);
+                Assert.Equal("hidden|none|" + gutter, both.Html);
+                // The inner one let go: the dialog still holds the page. The dialog shut: nothing left on screen holds it,
+                // though the panel inside is still open — it shows nowhere.
+                Assert.Equal(dialogStillOpen ? "hidden|auto|" + gutter : before.Html, one.Html);
+                Assert.Equal(before, none);
+                Assert.All([outer, both, one], step => Assert.Equal(before.Where, step.Where));
+            });
+        }
+    }
+
+    // A document of its own at the size the step names, scrolled to its middle: about:blank first, so no scroll
+    // position is restored and no lock the last step left reaches it.
+    private static async Task FreshAsync(HookSession session, int width, int height)
+    {
+        var page = session.Page;
+        await page.GotoAsync("about:blank");
+        await page.SetViewportSizeAsync(width, height);
+        await page.GotoAsync(session.BaseUrl + "/");
+        await session.HooksLoadedAsync();
+        await page.EvaluateAsync("() => document.getElementById('open').scrollIntoView({ block: 'center' })");
+    }
+
+    // What the page is like once `script` has run on the modal and the popover inside it.
+    private static async Task<Step> AfterScriptAsync(IPage page, string script)
+    {
+        if (script.Length > 0)
+        {
+            await page.EvaluateAsync(
+                "() => { const modal = document.getElementById('modal'), inner = document.getElementById('inner'); " + script + "; }");
+        }
+
+        await page.WaitForTimeoutAsync(60);
+        return Step.Parse(await page.EvaluateAsync<string>(Place));
+    }
 
     // A popover; a modal with a popover inside it, closed inner first; a <dialog popover>.
     private static async Task<Walk> WalkAsync(IPage page)

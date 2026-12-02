@@ -320,6 +320,18 @@ if [ -n "$analyzer_shard" ]; then
 fi
 rm -f "$format_deal"
 
+# A test project dealt to unit shard 0 (scripts/lib/unit-shards.txt) is tested by the analyzer shard that builds
+# it, from that build: a project that costs minutes to compile — Rask.Data.Tests took 9.5 with the analyzers off
+# (ci run 46632121276) — was compiled twice, once by its analyzer shard and once more by its unit shard.
+analyzer_tests=""
+if [ -n "$analyzer_shard" ] && [ -n "$shard_build" ]; then
+  # shellcheck disable=SC2086  # deliberate word split: the set is one project per word
+  analyzer_tests="$(rask_format_deal "$unit_list" "$root/Rask.slnx" \
+    | awk -F'\t' '$1 == 0 && $3 ~ /\.Tests\/[^\/]+\.csproj$/ && $3 !~ /\.E2E\.Tests\// { print $3 }' \
+    | grep -xF -f <(printf '%s\n' $shard_build) || true)"
+  [ -z "$analyzer_tests" ] || { echo "==> Tests run here, from this build (unit shard 0):"; printf '        %s\n' $analyzer_tests; }
+fi
+
 # A unit shard's test projects: listed with its number, or (shard 1) not listed at all; the end-to-end
 # suites are no unit shard's. On a scoped run, only those the change reaches.
 unit_tests=""
@@ -439,6 +451,12 @@ if [ "$unit_part" = "checks" ]; then
   exit 0
 fi
 
+# A coverage run (RASK_COVERAGE=1: the unit shards in CI) compiles the real source paths into the PDBs rather than
+# CI's deterministic /_/ root, so coverlet finds the files it maps lines to (tests/Directory.Build.props already
+# keeps them for the test projects; this is the src/ half). Nothing else reads the paths of a unit build.
+coverage_flags=""
+[ "${RASK_COVERAGE:-}" != "1" ] || coverage_flags="-p:DeterministicSourcePaths=false"
+
 # A shard builds the set it chose above.
 skip_build=0
 if [ -n "$analyzer_shard" ]; then
@@ -490,7 +508,7 @@ elif [ -n "$scope_projects" ]; then
   # shellcheck disable=SC2086  # deliberate word split: no flag at all when the analyzers run
   dotnet build "$scope_proj" -c Release -m:"$lane_slots" \
     -p:RaskWasm=false -p:WasmBuildNative=false -p:MinVerSkip=true \
-    -p:RaskSpaBuild=false $analyzer_flags
+    -p:RaskSpaBuild=false $analyzer_flags $coverage_flags
   rm -f "$scope_proj"
 else
 
@@ -516,8 +534,14 @@ rask_phase "build (Release)"
 if [ -n "$analyzer_binlog" ] && [ -f "$analyzer_binlog" ]; then
   echo "==> Analyzer seconds per project, shard $analyzer_shard of $shard_count (re-deal scripts/lib/analyzer-shards.txt by these)"
   analyzer_log="${analyzer_binlog%.binlog}.log"
-  if dotnet msbuild "$analyzer_binlog" -noconlog "-flp:logfile=$analyzer_log;verbosity=detailed" >/dev/null; then
+  if dotnet msbuild "$analyzer_binlog" -noconlog "-flp:logfile=$analyzer_log;verbosity=detailed;performancesummary" >/dev/null; then
     python3 "$root/scripts/lib/analyzer_report.py" "$analyzer_log" || true
+    # Where the build's own time went, by target and task: a compile that is long for reasons no analyzer or
+    # generator explains (Rask.Data.Tests: 6.7 s of generators, ten minutes of build) shows up here.
+    echo "==> The build's slowest targets and tasks, summed over projects (MSBuild performance summary)"
+    awk '/Target Performance Summary:/ { kind = "target"; next } /Task Performance Summary:/ { kind = "task"; next }
+         kind != "" && $2 == "ms" { printf "%10d ms  %-6s %s\n", $1, kind, $3 }' "$analyzer_log" \
+      | sort -rn | head -12 || true
   else
     echo "    (the binary log did not replay; no report)"
   fi
@@ -795,7 +819,7 @@ test_slots="$lane_slots"
 # `The_feature_switch_is_on_in_this_assembly` — guards that exist so those files cannot pass vacuously
 # with the switch off. They did their job on this experiment.
 
-if [ -n "$unit_part" ] && [ -z "$unit_shard" ]; then
+if [ -n "$unit_part" ] && [ -z "$unit_shard" ] && [ -z "$analyzer_tests" ]; then
   echo "==> Tests: not in the $unit_part part — the unit K/N jobs run them."
   unit_status=0
 elif [ -n "$scope_projects" ]; then
@@ -807,6 +831,8 @@ elif [ -n "$scope_projects" ]; then
   # matches BOTH and an end-to-end suite is not part of a commit-time gate. The benchmarks need no
   # exclusion of their own — tests/Rask.Benchmarks* does not end in `.Tests` at all.
   scope_tests="$(printf '%s\n' $scope_projects | grep -E '\.Tests/[^/]+\.csproj$' | grep -v '\.E2E\.Tests/' || true)"
+  # An analyzer shard runs only the test projects dealt to it (unit shard 0, above); the rest are the unit shards'.
+  [ -z "$analyzer_tests" ] || scope_tests="$analyzer_tests"
 
   if [ -z "$scope_tests" ]; then
     echo "==> No test project is reachable from the staged change — nothing to run."
@@ -911,6 +937,17 @@ else
     --filter "FullyQualifiedName!~.E2E.Tests.$tsc_filter" || unit_status=$?
 fi
 rask_phase "tests"
+
+# The shard's coverage, out of the Cobertura files its run just wrote beside the TRX (scripts/lib/coverage.py):
+# its table in the job summary, and artifacts/coverage/<part>.json for the coverage job to merge across shards
+# and hold against the floor — a unit shard's, and an analyzer shard's that runs unit shard 0's projects
+# (Rask.Data.Tests). Only on a green run — a red one is cancelling the run anyway.
+if [ "${RASK_COVERAGE:-}" = "1" ] && { [ -n "$unit_shard" ] || [ -n "$analyzer_tests" ]; } \
+  && [ "$unit_status" -eq 0 ] && [ -d "$root/artifacts/test-results" ]; then
+  python3 "$root/scripts/lib/coverage.py" shard "$root/artifacts/test-results" "$root/artifacts/coverage/$unit_part.json" \
+    --part "$unit_part" || unit_status=$?
+  rask_phase "coverage"
+fi
 
 # Collected before anything can exit, so the formatter's verdict is never lost to an early `exit` on
 # the test status. A gate that starts a check and then leaves without reading it is a gate that has

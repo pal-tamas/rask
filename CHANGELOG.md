@@ -19,6 +19,34 @@ them until tagged releases begin.
   of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
   that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
   a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
+- **A migration's data steps run in one transaction with the row that records them, under the migration lock**
+  (Rask.Data). A step that failed half-way left what it had written, and a crash between a step and its record ran it
+  again on the next start; two instances starting together could both run it. Now the steps' own writes and the
+  `__RaskDataSteps` row commit together (a `Db.Transaction` the steps join), under EF Core's migration lock, so a
+  finished step is never run twice and a failed one leaves nothing behind
+  ([moving data in C#](docs/data-writes.md#moving-data-in-c-with-bdata)).
+- **`rask deploy rollback` refuses to go back past a migration that rewrote the rows.** A deploy that runs an exclusive
+  migration labels its container with it (`rask.rewrote`); a rollback reads the label first and stops before anything
+  moves, naming the migration and the safe way back (restore the backup taken before that deploy, then roll back).
+  `--accept-rewritten-data` rolls back anyway ([rollback](docs/cli.md)).
+- **Line and branch coverage per package, measured in CI, with a floor that only rises** (maintainers). The `unit K/N`
+  jobs collect coverlet coverage on the test run they already make; a `coverage` job merges the shards into one figure
+  per shipped package (job summary, a week's artifact) and fails when a package falls under
+  `scripts/coverage-baseline.json` ([Coverage and its floor](docs/development-workflow.md#coverage-and-its-floor)).
+- **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
+  every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
+  table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
+  that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
+  (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
+  refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`: `ISharedBy<T>` says
+  `[WrittenBy("admin")]`, and `b.Writes(roles: …)` overrides it. `await product.ShareWith(tenant)` /
+  `StopSharingWith(tenant)` give and take a row by hand; they ask the same roles, and `StopSharingWith` is refused while
+  a row of the tenant still names the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
+  reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses
+  too. The migration that creates a sharing table fills it from the rows that already name the aggregate. `ISharedBy`
+  beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is RASK146
+  ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
@@ -655,6 +683,25 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
+  Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
+  they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
+  `ISoftDeletes`, which now share the marker `IDeletes`, so one saying both is not ambiguous). Call sites are unchanged.
+  An assembly built with `RaskReadFacesOnly` (Rask.Auth.Api, Rask.Outbox, Rask.Mail, Rask.Cache, Rask.WebPush) is marked
+  `[assembly: ReadFacesOnly]`, and `Save()`/`Delete()` on one of its aggregates throws `InvalidOperationException`
+  naming the package instead of writing its table through the app's model. The typed-id writes (`X.Find(id)`,
+  `X.Update(id, …)`, `X.Delete(id)`) stay generated: they take the aggregate's own id type.
+- **The generated CQRS dispatch table names library invokers instead of writing one per handler** (Rask.Cqrs,
+  Rask.Batteries.Generators). Each query, command, event and durable handler was a ~5–25-line generated method that differed
+  only in its type arguments; the table now registers a closed method group of the new `Rask.Cqrs.GeneratedDispatch`
+  (`Query<TQuery, TResult>`, `Command<TCommand>`, `Command<TCommand, TResult>`, `Publish<TEvent>`,
+  `Durable<TEvent, THandler>`), so an app's `__RaskCqrsRegistry` carries one line per handler. Dispatch, the pipeline
+  order and the trimmed publish are unchanged; nothing changes at a call site.
+- **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
+  analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
+  is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet
+  cache is one exact restore of the solution per set of pins, saved by `ci.yml`'s prune job on main, instead of a
+  copy that grew with every pin move (2.5 GB, 50 s per job). The analyzer report prints source generator seconds.
 - **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
   `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
   `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry
@@ -1288,6 +1335,17 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
+  (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
+  `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.
+- **`UpdateWhere` cannot move rows to another tenant** (Rask.Data). The tenant filter scoped the statement to the tenant
+  in flight, but a setter of the tenant-scoped aggregate's own `TenantId` (`s.SetProperty(v => v.TenantId, other)`) went
+  straight to SQL; it is now refused before the statement, as a save refuses it of a single row.
+- **`rask db restore` proves the backup a whole SQLite database before it touches anything.** A truncated or non-SQLite
+  file used to be found only after the live database's `-wal` sidecar had been deleted — losing every write not yet
+  checkpointed — and after the stored files had already been restored beside the old database. The backup now passes
+  SQLite's `quick_check` first; a bad one restores nothing and says so. `--remote` too: the host checks the upload
+  before it removes the live WAL (it moved any file over `/data/app.db` before).
 - **A store sentence names its row on SQL Server inside `Db.Transaction` too.** Under `XACT_ABORT ON` a refused insert
   rolls the whole transaction back; the read that names the colliding or referencing row now runs on a connection of
   its own instead of failing to enlist in the ended transaction and falling back to the neutral sentence.
@@ -2242,6 +2300,22 @@ them until tagged releases begin.
   auditing interceptor stay.
 
 ### Security
+- **Every write of an aggregate asks its roles, not only the generated entries — and `b.Writes(roles: …)` closes them
+  all at once** (Rask.Data). Before: the roles `Configure` named for `Create`, `Update` or `Delete` were asked by the
+  entries alone, so the writes beside them ran for anyone: `X.Update(id, x => …)`, `X.Delete(id)` (and with a `db:`),
+  `x.Delete()` then `Save()`, `X.Create(x)`, and `Save()` of an aggregate loaded by `Find` — an aggregate meant to be
+  written by an administrator only (a shared catalog row, a supplier) was writable by any signed-in user through them.
+  After: each asks the roles of its write — `Create`'s for every insert, `Update`'s for `X.Update(id, x => …)`,
+  `Delete`'s for every delete — before anything is read, and refuses with a `ForbiddenException`; an entry asks once,
+  so the save it ends in does not ask again, and a dry run asks none. `b.Writes(roles: Roles.Admin)` names the roles of
+  every write that names none of its own (the entries, `X.May…` and the `Form.For`s over them included), and
+  `[WrittenBy("admin")]` on a base class or an interface gives every aggregate that carries it the same default — for
+  a trait such as a shared catalog — which its own `b.Writes` overrides; `roles: ""` opens one write to anyone. A
+  `Save()` after `Find` and steps asks every write's roles (it cannot tell which steps ran). Roles named for a write
+  the aggregate does not have — `Save`, `Find`, a question, a method it does not declare, the `Delete` of one that
+  cannot be deleted — were silently asked by nothing; they are now [RASK214](docs/diagnostics.md#rask214), an error,
+  and a `b.Writes` whose roles are no constant is RASK172. `GeneratedOperations.CreatedBy` (generated code's) is now
+  `WrittenBy(create, update, delete, writes)` ([who may write it](docs/domain.md#who-may-write-it)).
 - **A value object a browser sends is checked on the server, so no handler is given one its rules refuse.** Before:
   the generated CQRS codec rebuilt every value object it read inside the loading scope a row is read in, on BOTH
   ends — so a command whose `DriverName` broke its `MaxLength` (or any rule) reached the server's handler exactly as

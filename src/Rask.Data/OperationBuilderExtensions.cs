@@ -26,8 +26,10 @@ public static class OperationBuilderExtensions
     /// <remarks>
     ///     Read from the source of the aggregate's own static <c>Configure</c> by the generator that writes the entry,
     ///     as <c>KeepEmpty</c> and <c>IsUnique</c> are, so the check costs nothing at run time and is there before any
-    ///     model is built. The call itself only checks that it names a method of the aggregate. Only the generated
-    ///     entry asks: the method called on an aggregate in hand is the caller's own code, and runs as written.
+    ///     model is built. The call itself only checks that it names a method of the aggregate. A step's roles are asked
+    ///     by its entry: the method called on an aggregate in hand is the caller's own code, and runs as written — its
+    ///     <c>Save()</c> asks the roles of every write (<see cref="Writes{TAggregate}" />). The roles named for
+    ///     <c>Create</c>, <c>Update</c> and <c>Delete</c> are asked by every write of that name, the entry or not.
     /// </remarks>
     /// <param name="manyAggregates">
     ///     Why the operation writes more than one aggregate, a constant: the entry runs in
@@ -113,6 +115,37 @@ public static class OperationBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(aggregate);
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+
+        return aggregate;
+    }
+
+    /// <summary>
+    ///     Names who may write the aggregate at all — <c>b.Writes(roles: Roles.Admin)</c>: every write that names no roles
+    ///     of its own asks these, and refuses anyone else with a <c>ForbiddenException</c> before anything is read.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <param name="aggregate">The aggregate's builder, in its <c>Configure</c>.</param>
+    /// <param name="roles">
+    ///     The roles that admit, comma-separated as <c>[Authorize(Roles = …)]</c> takes them: any one of them is enough.
+    ///     A constant, because it is read where the entries are generated.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    ///     Asked by every generated entry — <c>X.Create(…)</c>, <c>X.Update(id, version, …)</c>, each step's, <c>X.Delete(id,
+    ///     version)</c>, and so every <c>Form.For</c> over them — and by the generated writes beside them:
+    ///     <c>X.Update(id, x =&gt; …)</c>, <c>X.Delete(id)</c>, <c>X.Create(x)</c>, and <c>Save()</c> of one built by
+    ///     <c>X.New(…)</c> or loaded by <c>X.Find(id)</c>. A write that names its own —
+    ///     <c>b.Operation(x =&gt; x.Rate, roles: "Customer")</c>, <c>b.Operation("Create", roles: …)</c> — asks those
+    ///     instead; <c>roles: ""</c> opens it to anyone. The same as <c>[WrittenBy(…)]</c> on a type the aggregate
+    ///     inherits, which this overrides.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="roles" /> is empty.</exception>
+    public static EntityTypeBuilder<TAggregate> Writes<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        this EntityTypeBuilder<TAggregate> aggregate, string roles)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(aggregate);
+        ArgumentException.ThrowIfNullOrWhiteSpace(roles);
 
         return aggregate;
     }

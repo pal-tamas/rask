@@ -177,7 +177,7 @@ jobs:
   prune:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    timeout-minutes: 10   # a fetch and a few API calls
+    timeout-minutes: 30   # a fetch and a few API calls; a restore of the solution when the pins moved
     permissions:
       contents: write   # delete the landed ci/** branches
       actions: write    # delete their caches
@@ -190,6 +190,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         continue-on-error: true   # housekeeping: never what makes main red
         run: scripts/lib/prune_ci_branches.sh
+
+      # The NuGet cache every gate restores (.github/actions/setup): saved here alone, once per set of package
+      # pins, as exactly what a restore of the whole solution needs — never seeded from an older copy, so it
+      # holds no superseded version. Seconds when the key exists, which is every push that moved no pin.
+      - id: nuget
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+          lookup-only: true
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+          nuget-cache: 'false'
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        name: Restore the whole solution
+        continue-on-error: true   # a cache that is not saved costs the next run time, never a verdict
+        run: dotnet restore Rask.slnx
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
 
   # nightly.yml and pages.yml follow main's verdict runs by workflow_run, and GitHub fires none for a run the
   # workflow token dispatched (ci 42813033870, 2026-11-10: no nightly, no pages): the run a Dependabot merge or

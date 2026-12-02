@@ -13,8 +13,8 @@ inputs:
     default: ''
   nuget-cache:
     description: >-
-      Cache ~/.nuget/packages (saved by main's runs, restored everywhere). Turn off for jobs that never
-      restore (e.g. VSTest-direct shards).
+      Restore ~/.nuget/packages (saved by ci.yml's prune job on main, restored everywhere). Turn off for jobs
+      that never restore (e.g. VSTest-direct shards).
     required: false
     default: 'true'
   native-tools:
@@ -51,21 +51,18 @@ runs:
     # Playwright caches every job reads. So each is a pair, actions/cache on main and actions/cache/restore
     # elsewhere, written out with literal values: the runner does not hand a NESTED composite action's inputs
     # to actions/cache's post step, which then saved nothing ("Input required and not supplied: path").
-    - name: Cache NuGet packages
-      if: inputs.nuget-cache == 'true' && github.ref == 'refs/heads/main'
-      uses: actions/cache@v6
-      with:
-        path: ~/.nuget/packages
-        key: nuget-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
-        restore-keys: nuget-v2-${{ runner.os }}-${{ runner.arch }}-
-
-    - name: Restore NuGet packages from main
-      if: inputs.nuget-cache == 'true' && github.ref != 'refs/heads/main'
+    # The NuGet cache is RESTORED here, on every ref, and saved by one job alone: ci.yml's `prune` job, on a push
+    # to main whose package pins have no cache yet, restores the whole solution once and saves exactly that
+    # (the "NuGet cache" steps there). Until 2026-12-01 the first gate job of a main run to finish saved it,
+    # seeded from the previous key's copy: the cache only ever grew, every pin move adding its versions to the
+    # last, to 2.5 GB and 50 s of download for every job of every run.
+    - name: Restore NuGet packages
+      if: inputs.nuget-cache == 'true'
       uses: actions/cache/restore@v6
       with:
         path: ~/.nuget/packages
-        key: nuget-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
-        restore-keys: nuget-v2-${{ runner.os }}-${{ runner.arch }}-
+        key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+        restore-keys: nuget-v3-${{ runner.os }}-${{ runner.arch }}-
 
     # The native tools the build fetches itself (docs/deployment.md, "Caching the build's tools in CI"), so a
     # warm runner never asks github.com, npm or Chrome for Testing for one: a release host's outage (504s for

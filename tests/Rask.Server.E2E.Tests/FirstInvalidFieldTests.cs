@@ -17,8 +17,11 @@ namespace Rask.Server.E2E.Tests;
 ///     moved on while the submit was in flight is left where they went.
 /// </summary>
 /// <remarks>
-///     The runtime half is <c>rask-first-invalid.ts</c> (FirstInvalidTests on Jint); the WASM host's is the site's
-///     form-tabs journey.
+///     Two journeys over the one page of refusing forms: on a desktop — the rules, Enter, a correction, a field
+///     failure, the tabs, a slow save left, the kit's controls, a slow save waited for (on the page loaded again), a
+///     modal; and on a phone — the rules, a field failure, the tabs and a modal. Which fields a refusal marks invalid
+///     is <c>FormRefusedMarkTests</c>' (Rask.Core.Tests). The runtime half is <c>rask-first-invalid.ts</c> (FirstInvalidTests on Jint); the WASM
+///     host's is the site's form-tabs journey.
 /// </remarks>
 public sealed class FirstInvalidFieldTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -46,8 +49,9 @@ public sealed class FirstInvalidFieldTests(PlaywrightFixture playwright) : IClas
         }
     }
 
-    private async Task<HookSession> OpenAsync(int width, int height) =>
-        await HookSession.OpenAsync<FirstInvalidPage>(playwright, new() { ViewportSize = new() { Width = width, Height = height } });
+    private Task<HookSession> OpenAsync(int width, int height, string journey) =>
+        HookSession.OpenAsync<FirstInvalidPage>(
+            playwright, new() { ViewportSize = new() { Width = width, Height = height } }, journey: journey);
 
     // Read once the scroll that brings it into view has settled — smooth, for a reader who did not ask for less
     // motion — or after five seconds, when what is read says it is not on screen.
@@ -68,156 +72,145 @@ public sealed class FirstInvalidFieldTests(PlaywrightFixture playwright) : IClas
         return Focus.Read(await page.EvaluateAsync<string>(FocusState));
     }
 
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task A_submit_the_rules_refuse_focuses_the_first_invalid_field_and_scrolls_it_into_view(int width, int height)
+    [Fact]
+    public async Task On_a_desktop_every_kind_of_refusal_takes_the_reader_to_the_field_it_is_about()
     {
-        await using var session = await OpenAsync(width, height);
+        await using var session = await OpenAsync(1280, 800, nameof(FirstInvalidFieldTests) + "-desktop");
         var page = session.Page;
 
-        await page.ClickAsync("#rules-save");
-        await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
-        var focus = await FocusedAsync(page);
+        await RulesStepAsync(session);
+        await session.StepAsync("a submit pressed with Enter in a field focuses the first invalid one", async () =>
+        {
+            await page.FocusAsync("#rules-name");
+            await page.Keyboard.PressAsync("Enter");
 
-        Assert.Equal(new Focus("rules-email", true, true, "rules"), focus);
-        await Expect(page.Locator("#rules-email")).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(page.Locator("#rules-city")).ToHaveAttributeAsync("aria-invalid", "true");
+            await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
+        });
+        await session.StepAsync("a corrected field hands the next refusal to the field still wrong and an accepted save moves nothing", async () =>
+        {
+            await page.ClickAsync("#rules-save");
+            await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
+            await page.FillAsync("#rules-email", "ada@example.com");
+
+            await page.ClickAsync("#rules-save");
+            await Expect(page.Locator("#rules-city")).ToBeFocusedAsync();
+            await page.FillAsync("#rules-city", "Oslo");
+            await page.ClickAsync("#rules-save");
+
+            await Expect(page.Locator("#rules-said")).ToHaveTextAsync("saved Ada, Oslo");
+            Assert.Equal("rules-save", await session.FocusAsync());
+        });
+        await StoreStepAsync(session);
+        await TabsStepAsync(session);
+        await session.StepAsync("a reader who moves to another field while the save is in flight is left there", async () =>
+        {
+            await page.ClickAsync("#slow-save");
+            await page.ClickAsync("#elsewhere");
+            await Expect(page.Locator("#slow-code")).ToHaveAttributeAsync("aria-invalid", "true", new() { Timeout = 10_000 });
+            await page.Keyboard.TypeAsync("note");
+
+            Assert.Equal("elsewhere", await session.FocusAsync());
+            await Expect(page.Locator("#elsewhere")).ToHaveValueAsync("note");
+        });
+        foreach (var control in new[] { "select", "date", "pillbox" })
+        {
+            await session.StepAsync($"a kit {control} that is the first invalid field takes focus where the keyboard works it", async () =>
+            {
+                await page.ClickAsync($"#{control}-save");
+                await page.WaitForFunctionAsync(
+                    "f => document.activeElement.closest('form') === document.getElementById(f) && document.activeElement.id !== f + '-save'",
+                    control);
+                var focus = await FocusedAsync(page);
+
+                Assert.True(focus.Invalid, $"focus went to {focus.Id}, which is no part of the invalid {control}");
+                Assert.True(focus.OnScreen, $"the {control} was focused off screen");
+                Assert.Equal(control, focus.Form);
+            });
+        }
+
+        await session.StepAsync("a reader who waits for a slow save is taken to the field it refused", async () =>
+        {
+            // A page the slow save has not refused yet: the field the step waits for is not marked already.
+            await page.GotoAsync(session.BaseUrl + "/");
+
+            await page.ClickAsync("#slow-save");
+
+            await Expect(page.Locator("#slow-code")).ToBeFocusedAsync(new() { Timeout = 10_000 });
+        });
+        // Last: the modal stays open over everything else on the page.
+        await ModalStepAsync(session);
     }
 
     [Fact]
-    public async Task A_submit_pressed_with_Enter_in_a_field_focuses_the_first_invalid_one()
+    public async Task On_a_phone_a_refusal_takes_the_reader_to_the_field_it_is_about()
     {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
+        await using var session = await OpenAsync(390, 844, nameof(FirstInvalidFieldTests) + "-phone");
 
-        await page.FocusAsync("#rules-name");
-        await page.Keyboard.PressAsync("Enter");
-
-        await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
+        await RulesStepAsync(session);
+        await StoreStepAsync(session);
+        await TabsStepAsync(session);
+        await ModalStepAsync(session);
     }
 
-    [Fact]
-    public async Task A_corrected_field_hands_the_next_refusal_to_the_field_still_wrong_and_an_accepted_save_moves_nothing()
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
-        await page.ClickAsync("#rules-save");
-        await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
-        await page.FillAsync("#rules-email", "ada@example.com");
+    private static Task RulesStepAsync(HookSession session) =>
+        session.StepAsync("a submit the rules refuse focuses the first invalid field and scrolls it into view", async () =>
+        {
+            var page = session.Page;
 
-        await page.ClickAsync("#rules-save");
-        await Expect(page.Locator("#rules-city")).ToBeFocusedAsync();
-        await page.FillAsync("#rules-city", "Oslo");
-        await page.ClickAsync("#rules-save");
+            await page.ClickAsync("#rules-save");
+            await Expect(page.Locator("#rules-email")).ToBeFocusedAsync();
+            var focus = await FocusedAsync(page);
 
-        await Expect(page.Locator("#rules-said")).ToHaveTextAsync("saved Ada, Oslo");
-        Assert.Equal("rules-save", await session.FocusAsync());
-    }
+            Assert.Equal(new Focus("rules-email", true, true, "rules"), focus);
+        });
 
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task A_save_that_refuses_with_a_field_failure_focuses_the_field_it_names(int width, int height)
-    {
-        await using var session = await OpenAsync(width, height);
-        var page = session.Page;
+    private static Task StoreStepAsync(HookSession session) =>
+        session.StepAsync("a save that refuses with a field failure focuses the field it names", async () =>
+        {
+            var page = session.Page;
 
-        await page.ClickAsync("#store-save");
-        await Expect(page.Locator("#store-number")).ToBeFocusedAsync();
-        var focus = await FocusedAsync(page);
+            await page.ClickAsync("#store-save");
+            await Expect(page.Locator("#store-number")).ToBeFocusedAsync();
+            var focus = await FocusedAsync(page);
 
-        Assert.Equal(new Focus("store-number", true, true, "store"), focus);
-        await Expect(page.Locator("#store-year")).Not.ToHaveAttributeAsync("aria-invalid", "true");
-    }
+            Assert.Equal(new Focus("store-number", true, true, "store"), focus);
+        });
 
-    [Fact]
-    public async Task A_reader_who_moves_to_another_field_while_the_save_is_in_flight_is_left_there()
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
+    private static Task TabsStepAsync(HookSession session) =>
+        session.StepAsync("a refused save opens the tab holding the first invalid field and focuses it once shown", async () =>
+        {
+            var page = session.Page;
+            var tabs = page.Locator("#tabs");
+            await tabs.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Notes" }).ClickAsync();
 
-        await page.ClickAsync("#slow-save");
-        await page.ClickAsync("#elsewhere");
-        await Expect(page.Locator("#slow-code")).ToHaveAttributeAsync("aria-invalid", "true", new() { Timeout = 10_000 });
-        await page.Keyboard.TypeAsync("note");
+            await page.ClickAsync("#tabs-save");
+            await Expect(page.Locator("#tabs-email")).ToBeFocusedAsync();
+            var first = await FocusedAsync(page);
+            await page.Keyboard.TypeAsync("ops@example.com");
+            await page.ClickAsync("#tabs-save");
+            await Expect(page.Locator("#tabs-street")).ToBeFocusedAsync();
+            var second = await FocusedAsync(page);
 
-        Assert.Equal("elsewhere", await session.FocusAsync());
-        await Expect(page.Locator("#elsewhere")).ToHaveValueAsync("note");
-    }
+            Assert.Equal(new Focus("tabs-email", true, true, "tabs"), first);
+            Assert.Equal(new Focus("tabs-street", true, true, "tabs"), second);
+            await Expect(tabs.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Address" })).ToHaveAttributeAsync("aria-selected", "true");
+        });
 
-    [Fact]
-    public async Task A_reader_who_waits_for_a_slow_save_is_taken_to_the_field_it_refused()
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
+    private static Task ModalStepAsync(HookSession session) =>
+        session.StepAsync("a save refused inside a modal focuses the field in the modal and leaves it open", async () =>
+        {
+            var page = session.Page;
+            await page.ClickAsync("#rename");
+            await Expect(page.Locator("dialog[data-rask-modal]")).ToBeVisibleAsync();
+            await page.FillAsync("#modal-name", "Budapest");
 
-        await page.ClickAsync("#slow-save");
+            await page.ClickAsync("#modal-save");
+            await Expect(page.Locator("#modal-note")).ToBeFocusedAsync();
+            var focus = await FocusedAsync(page);
 
-        await Expect(page.Locator("#slow-code")).ToBeFocusedAsync(new() { Timeout = 10_000 });
-    }
-
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task A_save_refused_inside_a_modal_focuses_the_field_in_the_modal_and_leaves_it_open(int width, int height)
-    {
-        await using var session = await OpenAsync(width, height);
-        var page = session.Page;
-        await page.ClickAsync("#rename");
-        await Expect(page.Locator("dialog[data-rask-modal]")).ToBeVisibleAsync();
-        await page.FillAsync("#modal-name", "Budapest");
-
-        await page.ClickAsync("#modal-save");
-        await Expect(page.Locator("#modal-note")).ToBeFocusedAsync();
-        var focus = await FocusedAsync(page);
-
-        Assert.Equal(new Focus("modal-note", true, true, "modal"), focus);
-        Assert.True(await page.Locator("dialog[data-rask-modal]").EvaluateAsync<bool>("d => d.matches(':modal')"), "the refused save closed the modal");
-    }
-
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task A_refused_save_opens_the_tab_holding_the_first_invalid_field_and_focuses_it_once_shown(int width, int height)
-    {
-        await using var session = await OpenAsync(width, height);
-        var page = session.Page;
-        var tabs = page.Locator("#tabs");
-        await tabs.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Notes" }).ClickAsync();
-
-        await page.ClickAsync("#tabs-save");
-        await Expect(page.Locator("#tabs-email")).ToBeFocusedAsync();
-        var first = await FocusedAsync(page);
-        await page.Keyboard.TypeAsync("ops@example.com");
-        await page.ClickAsync("#tabs-save");
-        await Expect(page.Locator("#tabs-street")).ToBeFocusedAsync();
-        var second = await FocusedAsync(page);
-
-        Assert.Equal(new Focus("tabs-email", true, true, "tabs"), first);
-        Assert.Equal(new Focus("tabs-street", true, true, "tabs"), second);
-        await Expect(tabs.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Address" })).ToHaveAttributeAsync("aria-selected", "true");
-    }
-
-    [Theory]
-    [InlineData("select")]
-    [InlineData("date")]
-    [InlineData("pillbox")]
-    public async Task A_kit_control_that_is_the_first_invalid_field_takes_focus_where_the_keyboard_works_it(string control)
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
-
-        await page.ClickAsync($"#{control}-save");
-        await page.WaitForFunctionAsync(
-            "f => document.activeElement.closest('form') === document.getElementById(f) && document.activeElement.id !== f + '-save'",
-            control);
-        var focus = await FocusedAsync(page);
-
-        Assert.True(focus.Invalid, $"focus went to {focus.Id}, which is no part of the invalid {control}");
-        Assert.True(focus.OnScreen, $"the {control} was focused off screen");
-        Assert.Equal(control, focus.Form);
-    }
+            Assert.Equal(new Focus("modal-note", true, true, "modal"), focus);
+            Assert.True(await page.Locator("dialog[data-rask-modal]").EvaluateAsync<bool>("d => d.matches(':modal')"), "the refused save closed the modal");
+        });
 }
 
 /// <summary>Forms that refuse: by their rules, by their save, slowly, in a modal, on tabs, and on kit controls.</summary>

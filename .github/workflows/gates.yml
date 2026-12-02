@@ -132,10 +132,11 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/4",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
               {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1},
               {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2},
               {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3},
@@ -329,7 +330,9 @@ jobs:
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 
       # A browser shard drives the site the `site` job published, put back exactly where the publish
-      # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt).
+      # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
+      # wait for that job (needs: site) rather than starting beside it: tried on 2026-12-01, four shards held
+      # four of the account's twenty runners idle for half an hour while the publish itself waited for one.
       - name: The published site
         if: matrix.gate.site
         uses: actions/download-artifact@v8
@@ -344,6 +347,10 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
+          # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
+          # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
+          # package to its floor). An analyzer shard that runs no tests measures nothing.
+          RASK_COVERAGE: ${{ (startsWith(matrix.gate.part || '', 'unit-') || startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
           # which builds and tests everything. The formatter checks the files the range changed on
@@ -357,6 +364,16 @@ jobs:
           MSBUILDDISABLENODEREUSE: 1
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
         run: ${{ matrix.gate.run }}
+
+      # A unit shard's coverage (scripts/run-unit-local.sh writes it on a green run), for the coverage job.
+      - name: This shard's coverage
+        if: success() && (startsWith(matrix.gate.part || '', 'unit-') || startsWith(matrix.gate.part || '', 'analyzers-'))
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-shard-${{ matrix.gate.part }}
+          path: artifacts/coverage/${{ matrix.gate.part }}.json
+          retention-days: 1   # read by this run's coverage job, minutes from now
+          if-no-files-found: ignore   # a shard the change reached none of measured nothing
 
       # A failing browser journey keeps its trace, screenshot, HTML and console under TestResults/E2E
       # (tests/Shared.Playwright/Journey.cs); a green one writes nothing, so this uploads only from a red gate.
@@ -394,6 +411,46 @@ jobs:
         run: |
           dotnet build-server shutdown >/dev/null 2>&1 || true
           pkill -KILL -f 'testhost|VBCSCompiler|MSBuild\.dll|vstest\.console' 2>/dev/null || true
+
+  # Coverage: the unit shards' figures merged into one per shipped package, published (job summary, and the
+  # coverage-merged artifact for a week), and held to the committed floor, scripts/coverage-baseline.json — a
+  # package whose every test project ran this time fails the run when it fell under its floor
+  # (scripts/lib/coverage.py says why only those). Seconds of python over what the shards already measured.
+  coverage:
+    needs: [plan, gate]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (contains(needs.plan.outputs.gates, '"part":"unit-') || contains(needs.plan.outputs.gates, '"part":"analyzers-')) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: write   # the fail-fast step cancels this run
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-shard-*
+          path: artifacts/coverage-shards
+          merge-multiple: true
+
+      - name: Merge the shards and hold the floor
+        run: python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-merged
+          path: artifacts/coverage-merged.json
+          retention-days: 7   # `coverage.py raise` reads a whole run's from here
+          if-no-files-found: ignore
+
+      - name: Fail fast — cancel the run
+        if: failure() && inputs.fail_fast
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
 
   # The browser shards: the same steps as every gate (one YAML anchor, so the two cannot drift), started
   # once the site they drive is published.

@@ -1690,7 +1690,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Rules()` / `DeletionRules()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
-| Who may | `b.Operation(…, roles: …)` in its `Configure` | by the entry before anything is read; `Create`'s also by a save that inserts | a `ForbiddenException` |
+| Who may | `b.Operation(…, roles: …)` in its `Configure`; `b.Writes(roles: …)` for every write that names none ([who may write it](#who-may-write-it)) | by every write before anything is read — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)` | a `ForbiddenException` |
 | What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
 | That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
@@ -1778,8 +1778,9 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   rules the form shows are the domain's own.
 - **The roles are read where the entry is generated**, as `[Authorize(Roles = …)]` is read by the compiler: written
   in the aggregate's own static `Configure`, the operation as a lambda and the roles as a constant. Anywhere else the
-  entry would ask nothing, so the build stops ([RASK172](diagnostics.md#rask172)). Only the entry asks: the method
-  called on an aggregate in hand is your own code and runs as written.
+  entry would ask nothing, so the build stops ([RASK172](diagnostics.md#rask172)). A step's roles are asked by its
+  entry; the method called on an aggregate in hand is your own code and runs as written — but its `Save()` asks the
+  roles of every write ([who may write it](#who-may-write-it)).
 - **Two aggregates, or a row held while it runs:** `b.Operation(x => x.M, manyAggregates: "why")` runs the entry
   in `Db.Transaction(…, manyAggregates: "why")` ([one aggregate per transaction](#one-aggregate-per-transaction-manyaggregates));
   `forUpdate: true` reads the aggregate's row under an update lock before the load, and
@@ -1803,6 +1804,48 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   followed by `SaveChangesAsync()` writes the aggregate past its roles and its rules
   ([RASK133](diagnostics.md#rask133)); `await Product.Place(…)` and `await Product.Reprice(id, version, …)` are the
   same write through the aggregate, and a check that must go with it is a `Db.Transaction` around the operation.
+
+### Who may write it
+
+Each write asks the roles `Configure` names for it, and a write that names none asks the roles of **every write** of
+the aggregate — `b.Writes(roles: …)`, or `[WrittenBy("…")]` on a base class or an interface it implements. A catalog
+row every tenant reads but only an administrator changes says it once:
+
+```csharp
+public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, IDeletable
+{
+    public void Rate(Stars stars) { … }
+
+    public static void Configure(EntityTypeBuilder<Supplier> b)
+    {
+        b.Writes(roles: Roles.Admin);                         // Create, Update, Delete, every step, every save
+        b.Operation(s => s.Rate, roles: Roles.Customer);       // …but a customer rates it
+    }
+}
+```
+
+| The write | The roles it asks |
+|---|---|
+| `X.Create(…)`, `Form.For(X.Create)`, and every insert: `X.New(…)` then `Save()`, `X.Create(x)` | `Create`'s, else every write's |
+| `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s, else every write's |
+| `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Delete`'s, else every write's |
+| a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else every write's |
+| `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | every write's |
+
+- **Before anything is read.** A principal holding none of the roles is refused with a `ForbiddenException` before
+  the row is loaded or anything is written; `X.May…` answers the same question for a page.
+- **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
+  other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks every
+  write's roles, as a save cannot tell which steps ran.
+- **`roles: ""` opens one write to anyone** under `b.Writes`. `b.Writes` in `Configure` overrides an inherited
+  `[WrittenBy]`.
+- **A dry run asks none.** `DryRun…` and a form's checks write nothing; the entry asks the roles when it runs.
+- **Not asked:** `BulkInsert` (a seed or a migration, [data-writes](data-writes.md#what-it-asks--and-what-it-does-not)),
+  and the raw `DbContext`, which [RASK133](diagnostics.md#rask133) keeps out of app code.
+- **A job has no principal**, so it is refused a write that names roles: run it as the user it acts for
+  (`Current.UsePrincipal(…)`), or give the write it needs `roles: ""`.
+- **A name no write takes is an error.** Roles for `Save`, `Find`, a question, a method that does not exist, or the
+  `Delete` of an aggregate that cannot be deleted would be asked by nothing ([RASK214](diagnostics.md#rask214)).
 
 ### Refusing an operation: `Refuse`
 
@@ -2592,6 +2635,7 @@ entry `Update` and no generated `Delete`: its own columns, its read face, its `C
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |
 | `IBelongsToTenantThrough<T>` | no column: the tenant of the `T` it points at — see [Multi-tenancy](multi-tenancy.md#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
+| `ISharedBy<Tenant>` | no column: one row for every tenant, each reading the rows it uses — a sharing table Rask fills as a tenant's rows name them — see [Multi-tenancy](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in

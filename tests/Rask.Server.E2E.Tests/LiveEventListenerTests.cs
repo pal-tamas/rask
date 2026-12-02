@@ -9,7 +9,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A page whose component handles an event, in a real browser: a timer on another thread publishes it, and the
-///     page shows what its handler did with no click and no reload.
+///     page shows what its handler did with no click and no reload. One journey, of one step.
 /// </summary>
 public sealed class LiveEventListenerTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -17,12 +17,15 @@ public sealed class LiveEventListenerTests(PlaywrightFixture playwright) : IClas
     public async Task An_event_a_timer_publishes_is_drawn_on_the_open_page()
     {
         await using var session = await HookSession.OpenAsync<TickerPage>(
-            playwright, services: static services => services.AddRaskCqrs());
+            playwright, services: static services => services.AddRaskCqrs(), journey: nameof(LiveEventListenerTests));
         var page = session.Page;
 
-        await page.ClickAsync("#start");
+        await session.StepAsync("three ticks published from the thread pool are drawn with no click", async () =>
+        {
+            await page.ClickAsync("#start");
 
-        await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=3");
+            await Expect(page.Locator("#ticks")).ToHaveTextAsync("ticks=3");
+        });
     }
 }
 

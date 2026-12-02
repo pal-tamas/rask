@@ -13,25 +13,15 @@ namespace Rask.Server.E2E.Tests;
 ///     in them, a day picked in them is written over them, and the browser's own date field reads and fills as the
 ///     typed parts do — all in the browser, with nothing sent until the form is.
 /// </summary>
+/// <remarks>
+///     One journey over one form, a control a step and the save last: a day picked in the months and then a date typed
+///     over them, a range typed into the browser's fields, a calendar with inputs, and a native trigger saved.
+/// </remarks>
 public sealed class CalendarInputsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private static ILocator Popup(IPage page, string id) => page.Locator($"[data-ui-date-picker]:has(#{id}) [popover]");
 
     private static ILocator Inputs(IPage page, string id) => Popup(page, id).Locator("[data-rask-calendar-part=inputs]");
-
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync()
-    {
-        SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<CalendarInputsPage>(playwright, beforeLoad: opened =>
-        {
-            frames = SocketFrames.Of(opened);
-            return Task.CompletedTask;
-        });
-        await session.HooksLoadedAsync();
-        // The socket's hello is behind what a journey counts (SocketHello).
-        await frames!.OpenedAsync();
-        return (session, frames);
-    }
 
     private static async Task OpenAsync(IPage page, string id)
     {
@@ -39,87 +29,89 @@ public sealed class CalendarInputsTests(PlaywrightFixture playwright) : IClassFi
         await Expect(Popup(page, id)).ToBeVisibleAsync();
     }
 
-    [Fact]
-    public async Task A_date_typed_over_the_months_is_chosen_in_them_and_sends_nothing()
+    // Put away between steps, as a step that loaded the page afresh would find it: how it closes is not what these
+    // steps prove (Escape inside a typed part is the part's own key), so it is closed the way the browser closes one.
+    private static async Task ShutAsync(IPage page, string id)
     {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await OpenAsync(page, "arrival");
-        var sentBefore = frames.Sent;
-
-        await Inputs(page, "arrival").Locator("[data-rask-segment=month]").ClickAsync();
-        await page.Keyboard.TypeAsync("08202026");
-
-        await Expect(Popup(page, "arrival").Locator("td[data-selected]:not([data-outside])")).ToHaveAttributeAsync("data-date", "2026-08-20");
-        await Expect(Popup(page, "arrival")).ToBeVisibleAsync();
-        Assert.Equal(0, frames.Sent - sentBefore);
+        await Popup(page, id).EvaluateAsync("p => p.hidePopover()");
+        await Expect(Popup(page, id)).ToBeHiddenAsync();
     }
 
     [Fact]
-    public async Task A_day_picked_in_the_months_is_written_over_them()
+    public async Task Dates_typed_over_a_calendar_or_into_the_browsers_fields_are_chosen_in_the_browser_and_saved_with_the_form()
     {
-        var (session, _) = await OpenAsync();
-        await using var __ = session;
+        SocketFrames? frames = null;
+        await using var session = await HookSession.OpenAsync<CalendarInputsPage>(
+            playwright, journey: nameof(CalendarInputsTests), beforeLoad: opened =>
+            {
+                frames = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            });
+        await session.HooksLoadedAsync();
+        var socket = frames!;
+        // The socket's hello is behind what a journey counts (SocketHello).
+        await socket.OpenedAsync();
         var page = session.Page;
-        await OpenAsync(page, "arrival");
 
-        await Popup(page, "arrival").Locator("td[data-date=\"2026-03-20\"] button").ClickAsync();
-        await OpenAsync(page, "arrival");
+        await session.StepAsync("a day picked in the months is written over them", async () =>
+        {
+            await OpenAsync(page, "arrival");
 
-        var inputs = Inputs(page, "arrival");
-        await Expect(inputs.Locator("[data-rask-segment=month]")).ToHaveValueAsync("03");
-        await Expect(inputs.Locator("[data-rask-segment=day]")).ToHaveValueAsync("20");
-        await Expect(inputs.Locator("[data-rask-segment=year]")).ToHaveValueAsync("2026");
-    }
+            await Popup(page, "arrival").Locator("td[data-date=\"2026-03-20\"] button").ClickAsync();
+            await OpenAsync(page, "arrival");
 
-    [Fact]
-    public async Task A_range_typed_into_the_browsers_date_fields_is_the_range_marked()
-    {
-        var (session, _) = await OpenAsync();
-        await using var __ = session;
-        var page = session.Page;
-        await OpenAsync(page, "stay");
-        var fields = Inputs(page, "stay").Locator("input[type=date]");
+            var inputs = Inputs(page, "arrival");
+            await Expect(inputs.Locator("[data-rask-segment=month]")).ToHaveValueAsync("03");
+            await Expect(inputs.Locator("[data-rask-segment=day]")).ToHaveValueAsync("20");
+            await Expect(inputs.Locator("[data-rask-segment=year]")).ToHaveValueAsync("2026");
+        });
+        await session.StepAsync("a date typed over the months is chosen in them and sends nothing", async () =>
+        {
+            var sentBefore = socket.Sent;
 
-        await fields.Nth(0).FillAsync("2026-08-03");
-        await fields.Nth(1).FillAsync("2026-08-07");
+            await Inputs(page, "arrival").Locator("[data-rask-segment=month]").ClickAsync();
+            await page.Keyboard.TypeAsync("08202026");
 
-        await Expect(Popup(page, "stay").Locator("td[data-start]")).ToHaveAttributeAsync("data-date", "2026-08-03");
-        await Expect(Popup(page, "stay").Locator("td[data-in-range]:not([data-outside])")).ToHaveCountAsync(5);
-    }
+            await Expect(Popup(page, "arrival").Locator("td[data-selected]:not([data-outside])")).ToHaveAttributeAsync("data-date", "2026-08-20");
+            await Expect(Popup(page, "arrival")).ToBeVisibleAsync();
+            Assert.Equal(0, socket.Sent - sentBefore);
+            await ShutAsync(page, "arrival");
+        });
+        await session.StepAsync("a range typed into the browser's date fields is the range marked", async () =>
+        {
+            await OpenAsync(page, "stay");
+            var fields = Inputs(page, "stay").Locator("input[type=date]");
 
-    [Fact]
-    public async Task A_date_typed_into_a_native_trigger_is_the_one_its_calendar_opens_on_and_saved_with_the_form()
-    {
-        var (session, _) = await OpenAsync();
-        await using var __ = session;
-        var page = session.Page;
-        var field = page.Locator("#due input[type=date]");
+            await fields.Nth(0).FillAsync("2026-08-03");
+            await fields.Nth(1).FillAsync("2026-08-07");
 
-        await field.FillAsync("2026-11-05");
-        await page.Locator("#due > svg").Last.ClickAsync();
-        await Expect(Popup(page, "due")).ToBeVisibleAsync();
-        var marked = await Popup(page, "due").Locator("td[data-selected]:not([data-outside])").GetAttributeAsync("data-date");
-        await page.Keyboard.PressAsync("Escape");
-        await page.ClickAsync("#save");
+            await Expect(Popup(page, "stay").Locator("td[data-start]")).ToHaveAttributeAsync("data-date", "2026-08-03");
+            await Expect(Popup(page, "stay").Locator("td[data-in-range]:not([data-outside])")).ToHaveCountAsync(5);
+            await ShutAsync(page, "stay");
+        });
+        await session.StepAsync("a calendar with inputs chooses what is typed over it", async () =>
+        {
+            var calendar = page.Locator("#days");
 
-        Assert.Equal("2026-11-05", marked);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2026-11-05");
-    }
+            await calendar.Locator("[data-rask-calendar-part=inputs] [data-rask-segment=month]").ClickAsync();
+            await page.Keyboard.TypeAsync("02142027");
 
-    [Fact]
-    public async Task A_calendar_with_inputs_chooses_what_is_typed_over_it()
-    {
-        var (session, _) = await OpenAsync();
-        await using var __ = session;
-        var page = session.Page;
-        var calendar = page.Locator("#days");
+            await Expect(calendar.Locator("td[data-selected]:not([data-outside])")).ToHaveAttributeAsync("data-date", "2027-02-14");
+        });
+        await session.StepAsync("a date typed into a native trigger is the one its calendar opens on and saved with the form", async () =>
+        {
+            var field = page.Locator("#due input[type=date]");
 
-        await calendar.Locator("[data-rask-calendar-part=inputs] [data-rask-segment=month]").ClickAsync();
-        await page.Keyboard.TypeAsync("02142027");
+            await field.FillAsync("2026-11-05");
+            await page.Locator("#due > svg").Last.ClickAsync();
+            await Expect(Popup(page, "due")).ToBeVisibleAsync();
+            var marked = await Popup(page, "due").Locator("td[data-selected]:not([data-outside])").GetAttributeAsync("data-date");
+            await page.Keyboard.PressAsync("Escape");
+            await page.ClickAsync("#save");
 
-        await Expect(calendar.Locator("td[data-selected]:not([data-outside])")).ToHaveAttributeAsync("data-date", "2027-02-14");
+            Assert.Equal("2026-11-05", marked);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2026-11-05");
+        });
     }
 }
 

@@ -337,6 +337,71 @@ public sealed partial class DeployCommandTests
     }
 
     [Fact]
+    public async Task The_container_a_rewriting_deploy_starts_carries_the_migration_it_ran()
+    {
+        var fs = new FakeFileSystem();
+        var runner = new FakeProcessRunner { CaptureHandler = Migrating(Captures("demo-blue\tdemo\tdemo.example.com\tblue\n"), _ => ExclusivePending, migrateExit: 0) };
+        var command = Create(fs, runner, new StringConsole());
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "demo.example.com", "--app", "demo"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        var started = runner.Invocations.Single(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo-green")).Arguments.ToList();
+        var label = started.IndexOf("rask.rewrote=20261127000001_OrderGuidsByTime");
+        Assert.True(label > 0 && started[label - 1] == "--label", string.Join(" ", started));
+    }
+
+    [Fact]
+    public async Task A_rollback_past_a_deploy_that_rewrote_the_rows_is_refused_before_anything_moves()
+    {
+        var fs = new FakeFileSystem();
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"demo","domain":"demo.example.com"}""");
+        var runner = new FakeProcessRunner { CaptureHandler = Captures(RewrittenListing) };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+
+        var exit = await command.ExecuteAsync(["rollback"], CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        Assert.Contains("Not rolling back demo: the version serving now was deployed with 20261127000001_OrderGuidsByTime", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("rask db restore <file> --remote", console.ErrorText, StringComparison.Ordinal);
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("demo:previous") || i.Arguments.Contains("tag") || i.Arguments.Contains("stop"));
+    }
+
+    [Fact]
+    public async Task Accepting_the_rewritten_data_rolls_back_and_says_over_what()
+    {
+        var fs = new FakeFileSystem();
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"demo","domain":"demo.example.com"}""");
+        var runner = new FakeProcessRunner { CaptureHandler = Captures(RewrittenListing) };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
+
+        var exit = await command.ExecuteAsync(["rollback", "--accept-rewritten-data"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Rolling demo back over the rows 20261127000001_OrderGuidsByTime rewrote", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains(runner.Invocations, static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo:previous"));
+    }
+
+    [Fact]
+    public async Task Accepting_rewritten_data_means_nothing_to_a_deploy_and_is_refused_there()
+    {
+        var runner = new FakeProcessRunner();
+        var console = new StringConsole();
+        var command = Create(new FakeFileSystem(), runner, console);
+
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "demo", "--accept-rewritten-data"], CancellationToken.None);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains("--accept-rewritten-data only applies to `rask deploy rollback`", console.ErrorText, StringComparison.Ordinal);
+        Assert.Empty(runner.Invocations);
+    }
+
+    // The serving colour of a deploy that ran an exclusive migration, as `docker ps` lists it (rask.rewrote last).
+    private const string RewrittenListing = "demo-blue\tdemo\tdemo.example.com\tblue\t8080\t\t20261127000001_OrderGuidsByTime\n";
+
+    [Fact]
     public async Task A_failed_port_start_after_an_exclusive_migration_is_not_rolled_back_onto_the_old_code()
     {
         var fs = new FakeFileSystem();

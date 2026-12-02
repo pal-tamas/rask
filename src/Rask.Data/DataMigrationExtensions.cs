@@ -19,9 +19,11 @@ public static class DataMigrationExtensions
     ///         migrated by <c>dotnet ef</c> alone runs the steps it has not had the next time the app migrates.
     ///     </para>
     ///     <para>
-    ///         Write a step so a second run is harmless: the schema step and its data step are not one transaction, so a
-    ///         step that fails stops the start, and runs again on the next. The model is today's, so a step names only what
-    ///         the model still has — delete it (the migration stays) in the change that removes a column it reads.
+    ///         A migration's steps run in one transaction with the row that records them, under EF Core's migration lock:
+    ///         a step that fails rolls back what it wrote, stops the start and runs again on the next; one that finished is
+    ///         never run twice. Still write a step so a second run is harmless — the schema step is not in that
+    ///         transaction, and nothing outside the database is rolled back. The model is today's, so a step names only
+    ///         what the model still has — delete it (the migration stays) in the change that removes a column it reads.
     ///     </para>
     /// </remarks>
     /// <example>

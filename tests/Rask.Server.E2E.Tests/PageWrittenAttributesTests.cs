@@ -13,53 +13,55 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A patch never removes an attribute the server never wrote (TA): a canvas whose script set its width and height
 ///     keeps them when a form error appears around it — answered with a diff that morphs the canvas's parent, and
-///     answered with the whole page. What the server DID write and then drops still goes.
+///     answered with the whole page. What the server DID write and then drops still goes. One journey per wire
+///     shape (a diff, the whole page): the canvas through an error and back, then an attribute the page added.
 /// </summary>
 public sealed class PageWrittenAttributesTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Theory]
     [InlineData(LiveDiffMode.Auto)]
     [InlineData(LiveDiffMode.DisabledFull)]
-    public async Task A_canvas_keeps_the_size_its_script_gave_it_when_an_error_appears_and_goes(LiveDiffMode mode)
+    public async Task A_patch_leaves_what_the_page_wrote_and_takes_away_what_the_server_wrote_and_dropped(LiveDiffMode mode)
     {
-        await using var session = await HookSession.OpenAsync<GroundPage>(playwright, live: o => o.DiffMode = mode);
+        await using var session = await HookSession.OpenAsync<GroundPage>(
+            playwright, live: o => o.DiffMode = mode, journey: $"{nameof(PageWrittenAttributesTests)}-{mode}");
         var page = session.Page;
         var canvas = page.Locator("#ground");
-        await Expect(canvas).ToHaveAttributeAsync("title", "ground");
-        await canvas.EvaluateAsync("c => { c.width = 640; c.height = 320; c.setAttribute('data-drawn', 'yes'); }");
 
-        await page.ClickAsync("#fail");
-        await Expect(page.Locator("#error")).ToHaveTextAsync("A mező kötelező.");
-        await page.ClickAsync("#fix");
-        await Expect(page.Locator("#error")).ToHaveCountAsync(0);
+        await session.StepAsync("a canvas keeps the size its script gave it when an error appears and goes", async () =>
+        {
+            await Expect(canvas).ToHaveAttributeAsync("title", "ground");
+            await canvas.EvaluateAsync("c => { c.width = 640; c.height = 320; c.setAttribute('data-drawn', 'yes'); }");
 
-        await Expect(canvas).ToHaveAttributeAsync("width", "640");
-        await Expect(canvas).ToHaveAttributeAsync("height", "320");
-        await Expect(canvas).ToHaveAttributeAsync("data-drawn", "yes");
-        await Expect(canvas).ToHaveAttributeAsync("aria-hidden", "true");
-        await Expect(canvas).Not.ToHaveAttributeAsync("title", "ground");
-        Assert.Null(await canvas.GetAttributeAsync("data-rask-tip"));
-        Assert.Empty(session.PageErrors);
-    }
+            await page.ClickAsync("#fail");
+            await Expect(page.Locator("#error")).ToHaveTextAsync("A mező kötelező.");
+            await page.ClickAsync("#fix");
+            await Expect(page.Locator("#error")).ToHaveCountAsync(0);
 
-    [Theory]
-    [InlineData(LiveDiffMode.Auto)]
-    [InlineData(LiveDiffMode.DisabledFull)]
-    public async Task An_attribute_the_page_added_goes_once_the_server_has_written_it_and_then_drops_it(LiveDiffMode mode)
-    {
-        await using var session = await HookSession.OpenAsync<GroundPage>(playwright, live: o => o.DiffMode = mode);
-        var page = session.Page;
-        var canvas = page.Locator("#ground");
-        await Expect(canvas).ToHaveAttributeAsync("title", "ground");
-        await canvas.EvaluateAsync("c => c.setAttribute('data-mode', 'mine')");
+            await Expect(canvas).ToHaveAttributeAsync("width", "640");
+            await Expect(canvas).ToHaveAttributeAsync("height", "320");
+            await Expect(canvas).ToHaveAttributeAsync("data-drawn", "yes");
+            await Expect(canvas).ToHaveAttributeAsync("aria-hidden", "true");
+            await Expect(canvas).Not.ToHaveAttributeAsync("title", "ground");
+            Assert.Null(await canvas.GetAttributeAsync("data-rask-tip"));
+            Assert.Empty(session.PageErrors);
+        });
 
-        await page.ClickAsync("#mode");
-        await Expect(canvas).ToHaveAttributeAsync("data-mode", "server");
-        await page.ClickAsync("#mode");
-        await Expect(page.Locator("#said")).ToHaveTextAsync("modes: 2");
+        await session.StepAsync("an attribute the page added goes once the server has written it and then drops it", async () =>
+        {
+            // A page of its own: the canvas as first served, with its title again.
+            await page.ReloadAsync();
+            await Expect(canvas).ToHaveAttributeAsync("title", "ground");
+            await canvas.EvaluateAsync("c => c.setAttribute('data-mode', 'mine')");
 
-        Assert.Null(await canvas.GetAttributeAsync("data-mode"));
-        Assert.Empty(session.PageErrors);
+            await page.ClickAsync("#mode");
+            await Expect(canvas).ToHaveAttributeAsync("data-mode", "server");
+            await page.ClickAsync("#mode");
+            await Expect(page.Locator("#said")).ToHaveTextAsync("modes: 2");
+
+            Assert.Null(await canvas.GetAttributeAsync("data-mode"));
+            Assert.Empty(session.PageErrors);
+        });
     }
 }
 

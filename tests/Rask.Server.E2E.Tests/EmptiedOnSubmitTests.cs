@@ -13,112 +13,85 @@ namespace Rask.Server.E2E.Tests;
 ///     handler sets it to "", and the browser shows what the page says — the field is still focused, and the last
 ///     render had it empty too. A render that knows nothing newer still leaves what is being typed alone.
 /// </summary>
+/// <remarks>
+///     One journey over the chat box of plain Core controls and one over the kit's: a message sent with Enter, a
+///     textarea sent twice, a password, a render nobody asked for over what is typed next, and an action that keeps
+///     the value. That a password's text is in no frame the server sends is <c>SecretHeardTests</c>' (Rask.Server.Tests).
+/// </remarks>
 public sealed class EmptiedOnSubmitTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private Task<HookSession> OpenAsync(bool kit) =>
-        kit
-            ? HookSession.OpenAsync<ChatKitPage>(playwright, beforeLoad: KeepFrames)
-            : HookSession.OpenAsync<ChatCorePage>(playwright, beforeLoad: KeepFrames);
-
-    // Every frame the server sends, kept as the page received it.
-    private static Task KeepFrames(IPage page) => page.AddInitScriptAsync(
-        """
-        window.__frames = [];
-        const listen = WebSocket.prototype.addEventListener;
-        WebSocket.prototype.addEventListener = function (type, listener, options) {
-            if (type !== "message") return listen.call(this, type, listener, options);
-            return listen.call(this, type, function (e) { window.__frames.push(String(e.data)); listener(e); }, options);
-        };
-        """);
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Enter_in_a_chat_box_sends_the_message_and_empties_the_box_it_is_still_in(bool kit)
+    [Fact]
+    public async Task The_core_chat_box_empties_what_its_submit_empties_and_keeps_what_is_typed_next()
     {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
+        await using var session = await HookSession.OpenAsync<ChatCorePage>(playwright, journey: nameof(EmptiedOnSubmitTests) + "-core");
 
-        await page.Locator("#message").PressSequentiallyAsync("hello");
-        await page.Locator("#message").PressAsync("Enter");
-
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=hello|");
-        await Expect(page.Locator("#message")).ToHaveValueAsync("");
-        await Expect(page.Locator("#message")).ToBeFocusedAsync();
+        await ChatStepsAsync(session);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_textarea_the_submit_empties_is_empty_and_a_second_message_goes_the_same_way(bool kit)
+    [Fact]
+    public async Task The_kit_chat_box_empties_what_its_submit_empties_and_keeps_what_is_typed_next()
     {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
+        await using var session = await HookSession.OpenAsync<ChatKitPage>(playwright, journey: nameof(EmptiedOnSubmitTests) + "-kit");
 
-        await page.Locator("#notes").PressSequentiallyAsync("first");
-        await page.ClickAsync("#send");
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|first");
-        await page.Locator("#notes").PressSequentiallyAsync("second");
-        await page.ClickAsync("#send");
-
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|second");
-        await Expect(page.Locator("#notes")).ToHaveValueAsync("");
+        await ChatStepsAsync(session);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_password_the_submit_empties_is_empty_and_the_page_never_said_its_text_beside_it(bool kit)
+    // Each step starts where the one before left the box: empty, the server holding it empty too.
+    private static async Task ChatStepsAsync(HookSession session)
     {
-        await using var session = await OpenAsync(kit);
         var page = session.Page;
-        await Ready(page);
-        await page.Locator("#secret").PressSequentiallyAsync("hunter2-correct-horse");
-        await page.Locator("#secret").PressAsync("Enter");
 
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|");
-        await Expect(page.Locator("#secret")).ToHaveValueAsync("");
-        // What the page wrote beside the field is a count: "<n>:<text>" is how a non-secret word is written.
-        Assert.DoesNotContain(":hunter2-correct-horse", string.Concat(await page.EvaluateAsync<string[]>("() => window.__frames")), StringComparison.Ordinal);
-    }
+        await session.StepAsync("Enter in a chat box sends the message and empties the box it is still in", async () =>
+        {
+            await Ready(page);
+            await page.Locator("#message").PressSequentiallyAsync("hello");
+            await page.Locator("#message").PressAsync("Enter");
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task An_action_that_keeps_the_value_leaves_what_was_typed(bool kit)
-    {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=hello|");
+            await Expect(page.Locator("#message")).ToHaveValueAsync("");
+            await Expect(page.Locator("#message")).ToBeFocusedAsync();
+        });
+        await session.StepAsync("a textarea the submit empties is empty and a second message goes the same way", async () =>
+        {
+            await page.Locator("#notes").PressSequentiallyAsync("first");
+            await page.ClickAsync("#send");
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|first");
+            await page.Locator("#notes").PressSequentiallyAsync("second");
+            await page.ClickAsync("#send");
 
-        await page.Locator("#message").PressSequentiallyAsync("kept");
-        await page.ClickAsync("#peek");
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|second");
+            await Expect(page.Locator("#notes")).ToHaveValueAsync("");
+        });
+        await session.StepAsync("a password the submit empties is empty", async () =>
+        {
+            await page.Locator("#secret").PressSequentiallyAsync("hunter2-correct-horse");
+            await page.Locator("#secret").PressAsync("Enter");
 
-        await Expect(page.Locator("#peeked")).ToHaveTextAsync("peeked=kept");
-        await Expect(page.Locator("#message")).ToHaveValueAsync("kept");
-    }
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=|");
+            await Expect(page.Locator("#secret")).ToHaveValueAsync("");
+        });
+        await session.StepAsync("what is typed after the box was emptied survives a render nobody asked for", async () =>
+        {
+            await page.Locator("#message").PressSequentiallyAsync("hi");
+            await page.Locator("#message").PressAsync("Enter");
+            await Expect(page.Locator("#message")).ToHaveValueAsync("");
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task What_is_typed_after_the_box_was_emptied_survives_a_render_nobody_asked_for(bool kit)
-    {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
-        await page.Locator("#message").PressSequentiallyAsync("hi");
-        await page.Locator("#message").PressAsync("Enter");
-        await Expect(page.Locator("#message")).ToHaveValueAsync("");
+            await page.ClickAsync("#later");
+            await page.Locator("#message").PressSequentiallyAsync("next");
+            await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
 
-        await page.ClickAsync("#later");
-        await page.Locator("#message").PressSequentiallyAsync("next");
-        await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
+            await Expect(page.Locator("#message")).ToHaveValueAsync("next");
+            await page.Locator("#message").PressAsync("Enter");
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=next|");
+        });
+        await session.StepAsync("an action that keeps the value leaves what was typed", async () =>
+        {
+            await page.Locator("#message").PressSequentiallyAsync("kept");
+            await page.ClickAsync("#peek");
 
-        await Expect(page.Locator("#message")).ToHaveValueAsync("next");
-        await page.Locator("#message").PressAsync("Enter");
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=next|");
+            await Expect(page.Locator("#peeked")).ToHaveTextAsync("peeked=kept");
+            await Expect(page.Locator("#message")).ToHaveValueAsync("kept");
+        });
     }
 
     // The page is live once a press reaches the server and comes back.

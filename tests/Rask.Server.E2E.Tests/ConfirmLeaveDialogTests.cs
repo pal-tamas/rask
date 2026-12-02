@@ -16,158 +16,164 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     The page is <see cref="LeaveGuardPage" /> with the element added, so <c>ConfirmLeaveHookTests</c> beside
-///     this is the same journeys without it. Every test fails on a browser dialog: with the element there, one
+///     this is the same journeys without it. Every step fails on a browser dialog: with the element there, one
 ///     appearing is the bug.
+///     <para>
+///         One journey: the form typed into once and asked about by a press, every way of staying, the keyboard and
+///         a navigation from code; then, from a fresh load each, Leave on a link, Back, and a form nobody typed into.
+///     </para>
 /// </remarks>
 public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Dialog = "#ui-confirm-leave";
 
     [Fact]
-    public async Task A_press_on_a_nav_link_opens_the_dialog_with_the_forms_own_message_and_sends_nothing()
+    public async Task A_guarded_form_asks_in_the_kit_dialog_staying_keeps_the_page_and_leaving_carries_on()
     {
         await using var session = await OpenAsync();
         var page = session.Page;
 
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#to-list");
+        await session.StepAsync("a press on a nav link opens the dialog with the form's own message and sends nothing", async () =>
+        {
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#to-list");
 
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        await Expect(page.Locator(Dialog + " h2")).ToHaveTextAsync("Leave without saving?");
-        // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
-        // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
-        await page.Keyboard.PressAsync("Tab");
-        Assert.True(await page.Locator(Dialog).EvaluateAsync<bool>(
-            "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')"));
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Empty(session.BrowserDialogs);
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await Expect(page.Locator(Dialog + " h2")).ToHaveTextAsync("Leave without saving?");
+            // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
+            // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
+            await page.Keyboard.PressAsync("Tab");
+            Assert.True(await page.Locator(Dialog).EvaluateAsync<bool>(
+                "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')"));
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            Assert.Empty(session.BrowserDialogs);
+        });
+
+        // The first way closes the question the step before left open; every other asks it again. Each press on
+        // "count" after it reaches the server, so the count goes up by one a step.
+        var counted = 0;
+        foreach (var way in new[] { "stay", "x", "escape", "outside" })
+        {
+            await session.StepAsync($"closing the dialog by {way} keeps the page and what was typed", async () =>
+            {
+                if (counted > 0)
+                {
+                    await page.ClickAsync("#to-list");
+                }
+
+                await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+
+                await CloseAsync(page, way);
+                await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+                await page.ClickAsync("#count");
+
+                counted++;
+                await Expect(page.Locator("#counted")).ToHaveTextAsync($"count={counted}");
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+                await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
+                Assert.Equal("/", new Uri(page.Url).AbsolutePath);
+                Assert.Empty(session.BrowserDialogs);
+            });
+        }
+
+        await session.StepAsync("the dialog carries the labels the layout gave it and focus returns to the page when it closes", async () =>
+        {
+            await page.FillAsync("#title", "Minutes");
+            await page.FocusAsync("#to-list");
+
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            var labels = await page.Locator(Dialog + " .flex button").AllInnerTextsAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+
+            Assert.Equal(["Nem", "Igen"], labels.Select(label => label.Trim()));
+            Assert.Equal("to-list", await page.EvaluateAsync<string>("() => document.activeElement.id"));
+        });
+
+        await session.StepAsync("a navigation from front-end code waits for the dialog and Leave makes it", async () =>
+        {
+            await page.FillAsync("#title", "Minutes");
+
+            await page.EvaluateAsync("() => window.__raskHost.navigate('/list?from=code')");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            var pathWhileAsked = await page.TextContentAsync("#path");
+            await page.ClickAsync(Dialog + " [data-rask-leave=go]");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Equal("path=/", pathWhileAsked);
+            Assert.EndsWith("/list?from=code", page.Url, StringComparison.Ordinal);
+            Assert.Empty(session.BrowserDialogs);
+        });
+
+        await session.StepAsync("Leave carries on to the page the link led to, and the form that left guards nothing", async () =>
+        {
+            await FreshAsync(session.Session);
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#to-list");
+
+            await page.ClickAsync(Dialog + " [data-rask-leave=go]");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await page.ClickAsync("#to-other");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+            Assert.Equal("/other", new Uri(page.Url).AbsolutePath);
+            Assert.Empty(session.BrowserDialogs);
+        });
+
+        await session.StepAsync("staying after Back leaves the address and the history where they were, and Leave goes back", async () =>
+        {
+            await FreshAsync(session.Session);
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await page.ClickAsync("#to-form");
+            await page.FillAsync("#title", "Minutes");
+
+            await page.EvaluateAsync("() => history.back()");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await CloseAsync(page, "stay");
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            var addressAfterStaying = new Uri(page.Url).AbsolutePath;
+            var pathAfterStaying = await page.TextContentAsync("#path");
+            var typedAfterStaying = await page.InputValueAsync("#title");
+            await page.EvaluateAsync("() => history.back()");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await page.ClickAsync(Dialog + " [data-rask-leave=go]");
+
+            // One entry back from where the reader stayed is the list: the refused Back moved nothing.
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Equal("/", addressAfterStaying);
+            Assert.Equal("path=/", pathAfterStaying);
+            Assert.Equal("Minutes", typedAfterStaying);
+            Assert.Equal("/list", new Uri(page.Url).AbsolutePath);
+            Assert.Empty(session.BrowserDialogs);
+        });
+
+        await session.StepAsync("a form nobody typed into and a save that goes elsewhere never open the dialog", async () =>
+        {
+            await FreshAsync(session.Session);
+
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await page.ClickAsync("#to-form");
+            await page.FillAsync("#title", "go");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=go");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+            Assert.Empty(session.BrowserDialogs);
+        });
     }
 
-    [Theory]
-    [InlineData("stay")]
-    [InlineData("x")]
-    [InlineData("escape")]
-    [InlineData("outside")]
-    public async Task Every_way_of_closing_the_dialog_but_Leave_keeps_the_page_and_what_was_typed(string way)
+    // A fresh load of the form, from a page that holds no form, so the browser is never asked about the reload: what
+    // the reader typed and where history stands are the step's own.
+    private static async Task FreshAsync(HookSession session)
     {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-
-        await CloseAsync(page, way);
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
-        Assert.Equal("/", new Uri(page.Url).AbsolutePath);
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Fact]
-    public async Task Leave_carries_on_to_the_page_the_link_led_to_and_the_form_that_left_guards_nothing()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#to-list");
-
-        await page.ClickAsync(Dialog + " [data-rask-leave=go]");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await page.ClickAsync("#to-other");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-        Assert.Equal("/other", new Uri(page.Url).AbsolutePath);
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Fact]
-    public async Task A_navigation_from_front_end_code_waits_for_the_dialog_and_Leave_makes_it()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-
-        await page.EvaluateAsync("() => window.__raskHost.navigate('/list?from=code')");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        var pathWhileAsked = await page.TextContentAsync("#path");
-        await page.ClickAsync(Dialog + " [data-rask-leave=go]");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Equal("path=/", pathWhileAsked);
-        Assert.EndsWith("/list?from=code", page.Url, StringComparison.Ordinal);
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Fact]
-    public async Task Staying_after_Back_leaves_the_address_and_the_history_where_they_were_and_Leave_goes_back()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await page.ClickAsync("#to-form");
-        await page.FillAsync("#title", "Minutes");
-
-        await page.EvaluateAsync("() => history.back()");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        await CloseAsync(page, "stay");
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        var addressAfterStaying = new Uri(page.Url).AbsolutePath;
-        var pathAfterStaying = await page.TextContentAsync("#path");
-        var typedAfterStaying = await page.InputValueAsync("#title");
-        await page.EvaluateAsync("() => history.back()");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        await page.ClickAsync(Dialog + " [data-rask-leave=go]");
-
-        // One entry back from where the reader stayed is the list: the refused Back moved nothing.
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Equal("/", addressAfterStaying);
-        Assert.Equal("path=/", pathAfterStaying);
-        Assert.Equal("Minutes", typedAfterStaying);
-        Assert.Equal("/list", new Uri(page.Url).AbsolutePath);
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Fact]
-    public async Task A_form_nobody_typed_into_and_a_save_that_goes_elsewhere_never_open_the_dialog()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await page.ClickAsync("#to-form");
-        await page.FillAsync("#title", "go");
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=go");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Fact]
-    public async Task The_dialog_carries_the_labels_the_layout_gave_it_and_focus_returns_to_the_page_when_it_closes()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-        await page.FocusAsync("#to-list");
-
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        var labels = await page.Locator(Dialog + " .flex button").AllInnerTextsAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-
-        Assert.Equal(["Nem", "Igen"], labels.Select(label => label.Trim()));
-        Assert.Equal("to-list", await page.EvaluateAsync<string>("() => document.activeElement.id"));
+        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await session.HooksLoadedAsync();
     }
 
     private static async Task CloseAsync(IPage page, string way)
@@ -192,7 +198,7 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
 
     private async Task<DialogSession> OpenAsync()
     {
-        var session = await HookSession.OpenAsync<LeaveDialogPage>(playwright);
+        var session = await HookSession.OpenAsync<LeaveDialogPage>(playwright, journey: nameof(ConfirmLeaveDialogTests));
         List<string> browserDialogs = [];
         session.Page.Dialog += (_, dialog) =>
         {
@@ -206,6 +212,8 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
     private sealed record DialogSession(HookSession Session, List<string> BrowserDialogs) : IAsyncDisposable
     {
         public IPage Page => Session.Page;
+
+        public Task StepAsync(string step, Func<Task> body) => Session.StepAsync(step, body);
 
         public ValueTask DisposeAsync() => Session.DisposeAsync();
     }

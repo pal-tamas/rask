@@ -15,7 +15,8 @@ namespace Rask.Server.E2E.Tests;
 ///     link and a <c>MenuItem.Confirm</c>, <c>Ui.EditorDialog.In("edit")</c> over it, <c>Ui.Confirm</c> beside it — on a
 ///     desk and on a phone. A dialog the reader closed stays closed: through a while left alone, through a press the
 ///     host answers, through the tab hidden and shown again; and closing the editor takes out of the address only its
-///     own key.
+///     own key. One journey over one host: at each width, a step per way of closing and one for the sorted address,
+///     each from a fresh load of the list.
 /// </summary>
 /// <remarks>
 ///     Found in two apps as an editor or a question that came back open after it was closed: each app wrote its own
@@ -45,63 +46,67 @@ public sealed class EditorDialogStaysClosedTests(PlaywrightFixture playwright) :
         }
         """;
 
-    [Theory]
-    [InlineData("editor by the backdrop", 1280)]
-    [InlineData("editor by the backdrop", 390)]
-    [InlineData("question by Escape", 1280)]
-    [InlineData("question by Escape", 390)]
-    [InlineData("question by No", 1280)]
-    [InlineData("question by No", 390)]
-    public async Task A_dialog_the_reader_closed_stays_closed_through_a_wait_a_sort_and_the_tab_coming_back(string way, int width)
+    [Fact]
+    public async Task A_dialog_the_reader_closed_stays_closed_and_closing_the_editor_takes_out_only_its_own_key_on_a_desk_and_a_phone()
     {
-        await using var session = await OpenAsync(width, "/suppliers");
+        await using var session = await HookSession.OpenAsync<SupplierListApp>(
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, path: "/suppliers",
+            journey: nameof(EditorDialogStaysClosedTests));
         var page = session.Page;
-        await CloseAsync(page, way);
 
-        await page.WaitForTimeoutAsync(2000);
-        var openAfterAWait = await OpenDialogsAsync(page);
-        await page.Locator("th button", new() { HasText = "City" }).ClickAsync();
-        await Expect(page.Locator("#suppliers tbody tr td:first-child")).ToHaveTextAsync(["Bothman & Sons", "Aminoff Freight", "Geidt Logistics", "Levin Oil"]);
-        await page.WaitForTimeoutAsync(500);
-        var openAfterASort = await OpenDialogsAsync(page);
-        await page.EvaluateAsync(Hidden);
-        await page.WaitForTimeoutAsync(300);
-        await page.EvaluateAsync(Visible);
-        await page.WaitForTimeoutAsync(1000);
-        var openAfterTheTabCameBack = await OpenDialogsAsync(page);
+        foreach (var width in new[] { 1280, 390 })
+        {
+            foreach (var way in new[] { "editor by the backdrop", "question by Escape", "question by No" })
+            {
+                await session.StepAsync($"at {width} px, the {way}: it stays closed through a wait, a sort and the tab coming back", async () =>
+                {
+                    await LoadAsync(session, width, "/suppliers");
+                    await CloseAsync(page, way);
 
-        Assert.Equal(0, openAfterAWait);
-        Assert.Equal(0, openAfterASort);
-        Assert.Equal(0, openAfterTheTabCameBack);
-        Assert.DoesNotContain("edit=", page.Url, StringComparison.Ordinal);
-        await Expect(page.Locator("#archived")).ToHaveTextAsync("archived=0");
+                    await page.WaitForTimeoutAsync(2000);
+                    var openAfterAWait = await OpenDialogsAsync(page);
+                    await page.Locator("th button", new() { HasText = "City" }).ClickAsync();
+                    await Expect(page.Locator("#suppliers tbody tr td:first-child")).ToHaveTextAsync(["Bothman & Sons", "Aminoff Freight", "Geidt Logistics", "Levin Oil"]);
+                    await page.WaitForTimeoutAsync(500);
+                    var openAfterASort = await OpenDialogsAsync(page);
+                    await page.EvaluateAsync(Hidden);
+                    await page.WaitForTimeoutAsync(300);
+                    await page.EvaluateAsync(Visible);
+                    await page.WaitForTimeoutAsync(1000);
+                    var openAfterTheTabCameBack = await OpenDialogsAsync(page);
+
+                    Assert.Equal(0, openAfterAWait);
+                    Assert.Equal(0, openAfterASort);
+                    Assert.Equal(0, openAfterTheTabCameBack);
+                    Assert.DoesNotContain("edit=", page.Url, StringComparison.Ordinal);
+                    await Expect(page.Locator("#archived")).ToHaveTextAsync("archived=0");
+                });
+            }
+
+            await session.StepAsync($"at {width} px, Escape on an editor opened at a sorted address takes out the edit key and keeps the sort", async () =>
+            {
+                await LoadAsync(session, width, "/suppliers?sort=city&dir=desc&edit=2");
+                await Expect(page.Locator(Editor)).ToBeVisibleAsync();
+                await Expect(page.Locator("#name")).ToHaveValueAsync("Bothman & Sons");
+
+                await page.FocusAsync("#name");
+                await page.Keyboard.PressAsync("Escape");
+
+                await Expect(page.Locator(Editor)).ToBeHiddenAsync();
+                await Expect(page).ToHaveURLAsync(session.BaseUrl + "/suppliers?sort=city&dir=desc");
+                await Expect(page.Locator("#suppliers tbody tr td:first-child")).ToHaveTextAsync(["Levin Oil", "Geidt Logistics", "Aminoff Freight", "Bothman & Sons"]);
+            });
+        }
     }
 
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task Escape_on_an_editor_opened_at_a_sorted_address_takes_out_the_edit_key_and_keeps_the_sort(int width)
+    // A fresh load at the width, as the reader comes to the list: what a step leaves behind (a sort, the tab's
+    // visibility, an archive asked about) is not the next one's.
+    private static async Task LoadAsync(HookSession session, int width, string path)
     {
-        await using var session = await OpenAsync(width, "/suppliers?sort=city&dir=desc&edit=2");
-        var page = session.Page;
-        await Expect(page.Locator(Editor)).ToBeVisibleAsync();
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Bothman & Sons");
-
-        await page.FocusAsync("#name");
-        await page.Keyboard.PressAsync("Escape");
-
-        await Expect(page.Locator(Editor)).ToBeHiddenAsync();
-        await Expect(page).ToHaveURLAsync(session.BaseUrl + "/suppliers?sort=city&dir=desc");
-        await Expect(page.Locator("#suppliers tbody tr td:first-child")).ToHaveTextAsync(["Levin Oil", "Geidt Logistics", "Aminoff Freight", "Bothman & Sons"]);
-    }
-
-    private async Task<HookSession> OpenAsync(int width, string path)
-    {
-        var session = await HookSession.OpenAsync<SupplierListApp>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = 800 } }, path: path);
+        await session.Page.SetViewportSizeAsync(width, 800);
+        await session.Page.GotoAsync(session.BaseUrl + path);
         await session.HooksLoadedAsync();
         await Expect(session.Page.Locator("#suppliers tbody tr")).ToHaveCountAsync(4);
-        return session;
     }
 
     private static async Task CloseAsync(IPage page, string way)
