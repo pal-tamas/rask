@@ -94,6 +94,8 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
         var page = session.Page;
 
         await page.ClickAsync("#ask");
+        // The closed dialog still holds the question a step before asked: open is what says this one was asked.
+        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
         await Expect(page.Locator(Message)).ToHaveTextAsync("Save it anyway?");
         // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
         // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.

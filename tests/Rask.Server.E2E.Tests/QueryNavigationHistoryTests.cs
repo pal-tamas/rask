@@ -56,12 +56,13 @@ public sealed class QueryNavigationHistoryTests(PlaywrightFixture playwright) : 
 
         await session.StepAsync("a change of path still adds an entry", async () =>
         {
-            var before = await page.EvaluateAsync<int>(Length);
-
+            // The step before went Back, so the pushed page is still a forward entry that this move takes the
+            // place of: history.length cannot grow here. Back is what shows an entry was added.
             await page.ClickAsync("#other");
             await Expect(page.Locator("#where")).ToHaveTextAsync("path=/other");
+            await page.GoBackAsync();
 
-            Assert.Equal(before + 1, await page.EvaluateAsync<int>(Length));
+            await Expect(page.Locator("#where")).Not.ToHaveTextAsync("path=/other");
         });
     }
 

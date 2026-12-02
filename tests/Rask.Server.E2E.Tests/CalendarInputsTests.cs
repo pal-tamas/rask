@@ -29,9 +29,11 @@ public sealed class CalendarInputsTests(PlaywrightFixture playwright) : IClassFi
         await Expect(Popup(page, id)).ToBeVisibleAsync();
     }
 
+    // Put away between steps, as a step that loaded the page afresh would find it: how it closes is not what these
+    // steps prove (Escape inside a typed part is the part's own key), so it is closed the way the browser closes one.
     private static async Task ShutAsync(IPage page, string id)
     {
-        await page.Keyboard.PressAsync("Escape");
+        await Popup(page, id).EvaluateAsync("p => p.hidePopover()");
         await Expect(Popup(page, id)).ToBeHiddenAsync();
     }
 
