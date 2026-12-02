@@ -1552,7 +1552,9 @@ keeps every instant apart and needs no zone to read a column — for an app that
 exactly through the clock change. Both are fully supported, on every provider. `Local` needs the zone named
 (`AddRask(storedTimes: StoredTimes.Local)` alone is refused). The design-time factory reads both from the code as
 constants, else from `Rask:TimeZone`/`Rask:StoredTimes` in the configuration, as the running app does, so `dotnet ef` /
-`rask db add` never write a `MomentsInUtc` step for a `Local` app.
+`rask db add` never write a `MomentsInUtc` step for a `Local` app. The app's tests read them the same way, so a
+`TestDatabase` keeps moments as the app's database does ([testing](testing.md#1-driving-the-app-the-way-a-person-does);
+`Test.StoredTimes(…)` for a test of the other mode).
 
 **A column whose values arrive as UTC.** Under `Local` a column is UTC only when its values really come in as UTC from
 an external source — a tachograph's card download, whose activity times are UTC by regulation. Mark it, and it keeps the

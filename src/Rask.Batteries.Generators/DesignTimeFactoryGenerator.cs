@@ -41,6 +41,11 @@ namespace Rask.Batteries.Generators;
 /// names neither, the factory reads <c>Rask:TimeZone</c> and <c>Rask:StoredTimes</c> from the configuration it built,
 /// as a RaskApp does — a new app's scaffold sets both in appsettings.json.
 /// </para>
+/// <para>
+/// The constants it reads are also written into the app's assembly as <c>AssemblyMetadata</c> (<c>Rask:TimeZone</c>,
+/// <c>Rask:StoredTimes</c>; <see cref="AppClockMetadataEmitter" />), with a context or none, so the app's tests — which do
+/// not run Program.cs either — keep moments as the app does.
+/// </para>
 /// </remarks>
 [Generator]
 public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
@@ -97,6 +102,23 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             .Where(static z => z is not null)
             .Select(static (z, _) => z!)
             .Collect();
+
+        // The same clock, written into any assembly that wires a Rask server host — with a database or none — for the app's
+        // tests to adopt: they start no host, and a TestDatabase keeps moments as the app's database does.
+        var hosted = context.CompilationProvider.Select(static (compilation, _) =>
+            !string.Equals(compilation.AssemblyName, "Rask.Server", StringComparison.Ordinal)
+            && compilation.GetTypeByMetadataName(AddRaskHost) is not null);
+
+        context.RegisterSourceOutput(
+            zones.Combine(stored).Combine(hosted),
+            static (spc, input) =>
+            {
+                var ((zones, stored), isHosted) = input;
+                if (isHosted && AppClockMetadataEmitter.Emit(new DesignTimeClock(AppZone(zones), AppStoredTimes(stored))) is { } source)
+                {
+                    spc.AddSource("__RaskAppClock.g.cs", SourceText.From(source, Encoding.UTF8));
+                }
+            });
 
         context.RegisterSourceOutput(
             classes.Combine(handWired).Combine(zones).Combine(stored).Combine(enabled),

@@ -1296,6 +1296,14 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
+  storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
+  clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the
+  test hook now adopt the app's zone and `StoredTimes` the way the design-time factory reads them: the constants its
+  code names (written into the app's assembly as `AssemblyMetadata` by the build), else `Rask:TimeZone`/`Rask:StoredTimes`
+  from the environment, `appsettings.Test.json` and `appsettings.json`. An app that says nothing still stores UTC. A
+  test of the other mode says so itself: `using var utc = Test.StoredTimes(StoredTimes.Utc);` (or
+  `(StoredTimes.Local, zone)`), over a context type of its own.
 - **A store sentence names its row on SQL Server inside `Db.Transaction` too.** Under `XACT_ABORT ON` a refused insert
   rolls the whole transaction back; the read that names the colliding or referencing row now runs on a connection of
   its own instead of failing to enlist in the ended transaction and falling back to the neutral sentence.

@@ -219,6 +219,10 @@ public partial class TestDatabase : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(configure);
 
+        // The app's zone and how its database keeps moments, before the model is built from them: a test starts no host,
+        // and its database keeps a moment as the app's does (StoredTimes.Local, the wall clock) — not as UTC by default.
+        global::Rask.Core.AppClockAdoption.Adopt();
+
         var clock = timeProvider ?? Clock.TimeProvider;
 
         // The app's own interceptors, from services registered as the app registers them (TestDatabaseServices) — filled
