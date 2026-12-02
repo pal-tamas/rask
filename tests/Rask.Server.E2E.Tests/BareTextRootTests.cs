@@ -14,50 +14,45 @@ namespace Rask.Server.E2E.Tests;
 ///     #1238: the crumb was written <c>Text[heading.Text]</c> and stayed <c>&lt;div&gt;&lt;/div&gt;</c> for ever,
 ///     while <c>Span[heading.Text]</c> in its place was patched. The unit suites pin the frames and the ops; what
 ///     only a browser proves is that a text node with no element of its own is inserted into, changed in and
-///     removed from somebody else's element by the real <c>rask.js</c>.
+///     removed from somebody else's element by the real <c>rask.js</c>. One journey: the crumb as the page named it
+///     on mounting, then through a change, empty and back. That the first response itself carries the words is
+///     Rask.Server.Tests' <c>TextRootRerenderTests</c>.
 /// </remarks>
 public sealed class BareTextRootTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Step = "[data-ui-breadcrumbs-item] > div";
 
     [Fact]
-    public async Task A_crumb_that_is_bare_text_shows_what_the_page_named_as_it_mounted()
+    public async Task A_crumb_that_is_bare_text_shows_and_follows_what_the_page_names_it()
     {
-        await using var session = await HookSession.OpenAsync<HeadingLayoutPage>(playwright);
-        var page = session.Page;
-
-        var served = await page.EvaluateAsync<string>("async () => (await (await fetch(location.href)).text())");
-
-        await Expect(page.Locator("#bracket " + Step)).ToHaveTextAsync("Orders");
-        await Expect(page.Locator("#value " + Step)).ToHaveTextAsync("Orders");
-        await Expect(page.Locator("#layout-heading")).ToHaveTextAsync("Orders");
-        // Not one render behind: the response itself carries it, before any socket exists.
-        Assert.Contains(">Orders</div>", served);
-        Assert.Contains("<h1 id=\"layout-heading\">Orders</h1>", served);
-    }
-
-    [Fact]
-    public async Task A_crumb_that_is_bare_text_follows_its_heading_through_change_empty_and_back()
-    {
-        await using var session = await HookSession.OpenAsync<HeadingLayoutPage>(playwright);
+        await using var session = await HookSession.OpenAsync<HeadingLayoutPage>(playwright, journey: nameof(BareTextRootTests));
         var page = session.Page;
         var bracket = page.Locator("#bracket " + Step);
         var value = page.Locator("#value " + Step);
-        await Expect(bracket).ToHaveTextAsync("Orders");
 
-        await page.ClickAsync("#rename");
-        await Expect(bracket).ToHaveTextAsync("Invoices");
-        await Expect(value).ToHaveTextAsync("Invoices");
-        await page.ClickAsync("#clear");
-        await Expect(bracket).ToHaveTextAsync("");
-        var emptied = await bracket.EvaluateAsync<int>("el => el.childNodes.length");
-        await page.ClickAsync("#rename");
+        await session.StepAsync("a crumb that is bare text shows what the page named as it mounted", async () =>
+        {
+            await Expect(bracket).ToHaveTextAsync("Orders");
+            await Expect(value).ToHaveTextAsync("Orders");
+            await Expect(page.Locator("#layout-heading")).ToHaveTextAsync("Orders");
+        });
 
-        await Expect(bracket).ToHaveTextAsync("Invoices");
-        await Expect(value).ToHaveTextAsync("Invoices");
-        await Expect(page.Locator("#layout-heading")).ToHaveTextAsync("Invoices");
-        Assert.Equal(0, emptied);
-        Assert.Equal(1, await bracket.EvaluateAsync<int>("el => el.childNodes.length"));
+        await session.StepAsync("a crumb that is bare text follows its heading through a change, empty and back", async () =>
+        {
+            await page.ClickAsync("#rename");
+            await Expect(bracket).ToHaveTextAsync("Invoices");
+            await Expect(value).ToHaveTextAsync("Invoices");
+            await page.ClickAsync("#clear");
+            await Expect(bracket).ToHaveTextAsync("");
+            var emptied = await bracket.EvaluateAsync<int>("el => el.childNodes.length");
+            await page.ClickAsync("#rename");
+
+            await Expect(bracket).ToHaveTextAsync("Invoices");
+            await Expect(value).ToHaveTextAsync("Invoices");
+            await Expect(page.Locator("#layout-heading")).ToHaveTextAsync("Invoices");
+            Assert.Equal(0, emptied);
+            Assert.Equal(1, await bracket.EvaluateAsync<int>("el => el.childNodes.length"));
+        });
     }
 }
 
