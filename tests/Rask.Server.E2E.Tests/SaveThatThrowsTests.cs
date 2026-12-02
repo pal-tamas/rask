@@ -10,7 +10,11 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A save that throws, in a real browser on a live server page that wrote nothing for it: the reader is told
 ///     in a toast, in their language, with what they typed still there and the button ready for another try.
+///     One journey: the save that throws, then the second try.
 /// </summary>
+/// <remarks>
+///     That the toast says nothing of the exception is the kit's own test's (<c>Rask.UiTests.Live.SaveThatThrowsTests</c>).
+/// </remarks>
 public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Hungarian = "A mentés nem sikerült. Kérjük, próbálja újra.";
@@ -32,23 +36,31 @@ public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFi
             {
                 c.SupportedCultures.Add("en");
                 c.SupportedCultures.Add("hu");
-            });
+            },
+            journey: nameof(SaveThatThrowsTests));
         var page = session.Page;
-        await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=0");
-        await page.FillAsync("#name", "Glock 17");
-        await page.FillAsync("#note", "kölcsönben");
 
-        await page.ClickAsync("#save");
+        await session.StepAsync("a save that throws is told in a Hungarian toast with what was typed still there", async () =>
+        {
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=0");
+            await page.FillAsync("#name", "Glock 17");
+            await page.FillAsync("#note", "kölcsönben");
 
-        await Expect(page.GetByText(Hungarian)).ToBeVisibleAsync();
-        await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=1");
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Glock 17");
-        await Expect(page.Locator("#note")).ToHaveValueAsync("kölcsönben");
-        await Expect(page.Locator("#save")).ToBeEnabledAsync();
-        await Expect(page.Locator("body")).Not.ToContainTextAsync("hunter2");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=2");
-        Assert.True(frames!.FullPages.Count == 0, "The toast was answered with the whole document:" + Environment.NewLine + frames.Trace());
+            await page.ClickAsync("#save");
+
+            await Expect(page.GetByText(Hungarian)).ToBeVisibleAsync();
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=1");
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Glock 17");
+            await Expect(page.Locator("#note")).ToHaveValueAsync("kölcsönben");
+            await Expect(page.Locator("#save")).ToBeEnabledAsync();
+        });
+        await session.StepAsync("the button saves again, and nothing was answered with the whole document", async () =>
+        {
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=2");
+            Assert.True(frames!.FullPages.Count == 0, "The toast was answered with the whole document:" + Environment.NewLine + frames.Trace());
+        });
     }
 }
 

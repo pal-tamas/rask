@@ -9,7 +9,8 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     The hooks for a widget's own keys and its focus — the keys it keeps from the browser, a radio group one
 ///     arrow walks, the active option brought into view, focus that follows a rendered tab stop and a press
-///     that leaves focus alone — in a real browser.
+///     that leaves focus alone — in a real browser: one journey over one page, the page loaded afresh for each
+///     step that needs the calendar's tab stops as they were drawn.
 /// </summary>
 /// <remarks>
 ///     Measured on Flux UI's live calendar, colour picker, pillbox, select and date picker pages on 2026-10-07.
@@ -22,175 +23,161 @@ namespace Rask.Server.E2E.Tests;
 public sealed class RuntimeHookKeysTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string RecordKeys = "() => { window.keys = []; document.addEventListener('keydown', e => window.keys.push((e.key === ' ' ? 'Space' : e.key) + (e.defaultPrevented ? '!' : ''))); }";
+    private const string ForgetKeys = "() => { window.keys = []; }";
     private const string Keys = "() => window.keys.join(' ')";
+    private const string Settle = "() => new Promise(done => requestAnimationFrame(() => done(document.activeElement.id || document.activeElement.tagName)))";
 
     [Fact]
-    public async Task A_widget_keeps_the_keys_it_lists_and_the_page_still_hears_them()
+    public async Task Widgets_keep_their_own_keys_walk_their_options_and_carry_focus_with_their_tab_stops()
     {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright, journey: nameof(RuntimeHookKeysTests));
         var page = session.Page;
-        await page.EvaluateAsync(RecordKeys);
 
-        await page.FocusAsync("#grid");
-        foreach (var key in new[] { "ArrowDown", "ArrowLeft", "Home", "End", "PageDown", "PageUp" })
+        await session.StepAsync("the active option is brought into view inside its list by the least movement and the page stays", async () =>
         {
-            await page.Keyboard.PressAsync(key);
-        }
+            const string activate = "id => new Promise(done => { const l = document.getElementById('list'); l.setAttribute('aria-activedescendant', id); requestAnimationFrame(() => done(l.scrollTop)); })";
 
-        var kept = await page.EvaluateAsync<double>("() => scrollY");
-        await page.Keyboard.PressAsync("Space");
+            var below = await page.EvaluateAsync<double>(activate, "o10");
+            var inView = await page.EvaluateAsync<double>(activate, "o9");
+            var above = await page.EvaluateAsync<double>(activate, "o2");
 
-        Assert.Equal(0, kept);
-        Assert.Equal("ArrowDown! ArrowLeft! Home! End! PageDown! PageUp! Space", await page.EvaluateAsync<string>(Keys));
-        // Space is not on the grid's list and scrolls the page, as it does under Flux's calendar.
-        await page.WaitForFunctionAsync("() => scrollY > 0", null, new() { Timeout = 5_000 });
-    }
+            // Rows of 30 px in a list 100 px tall: row 10 ends at 330, so the list shows 230–330.
+            Assert.Equal(230, below);
+            Assert.Equal(230, inView);
+            Assert.Equal(60, above);
+            Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
+        });
 
-    [Fact]
-    public async Task A_key_typed_into_a_text_field_inside_the_widget_or_held_with_Control_is_left_alone()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(RecordKeys);
-
-        await page.FocusAsync("#grid-text");
-        await page.Keyboard.PressAsync("Home");
-        await page.FocusAsync("#grid");
-        await page.Keyboard.PressAsync("Control+Home");
-        await page.FocusAsync("#plain");
-        await page.Keyboard.PressAsync("End");
-
-        Assert.Equal("Home Control Home End", await page.EvaluateAsync<string>(Keys));
-    }
-
-    [Fact]
-    public async Task A_trigger_lists_its_own_keys_and_the_listbox_button_of_round_one_is_one_such_list()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(RecordKeys);
-
-        await page.FocusAsync("#trigger");
-        foreach (var key in new[] { "Enter", "Space", "ArrowDown", "ArrowUp", "Home" })
+        await session.StepAsync("an arrow in a roving radio group focuses and presses the next radio and wraps at both ends", async () =>
         {
-            await page.Keyboard.PressAsync(key);
-        }
+            await page.EvaluateAsync("() => { window.pressed = []; document.getElementById('presets').addEventListener('click', e => window.pressed.push(e.target.id)); }");
 
-        await page.FocusAsync("#select");
-        foreach (var key in new[] { "Enter", "ArrowDown", "End" })
+            await page.FocusAsync("#r1");
+            await page.Keyboard.PressAsync("ArrowDown");
+            var afterDown = await session.FocusAsync();
+            var stops = await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#presets [role=radio]')].map(r => r.tabIndex).join(' ')");
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.PressAsync("ArrowRight");
+            var wrappedForward = await session.FocusAsync();
+            await page.Keyboard.PressAsync("ArrowUp");
+
+            Assert.Equal("r2", afterDown);
+            Assert.Equal("-1 0 -1", stops);
+            Assert.Equal("r1", wrappedForward);
+            Assert.Equal("r3", await session.FocusAsync());
+            Assert.Equal("r2 r3 r1 r3", await page.EvaluateAsync<string>("() => window.pressed.join(' ')"));
+            Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
+        });
+
+        await session.StepAsync("a key typed into a text field inside the widget or held with Control is left alone", async () =>
         {
-            await page.Keyboard.PressAsync(key);
-        }
+            await page.EvaluateAsync(RecordKeys);
 
-        Assert.Equal("Enter! Space! ArrowDown! ArrowUp! Home Enter! ArrowDown! End", await page.EvaluateAsync<string>(Keys));
-    }
+            await page.FocusAsync("#grid-text");
+            await page.Keyboard.PressAsync("Home");
+            await page.FocusAsync("#grid");
+            await page.Keyboard.PressAsync("Control+Home");
+            await page.FocusAsync("#plain");
+            await page.Keyboard.PressAsync("End");
 
-    [Fact]
-    public async Task An_arrow_in_a_roving_radio_group_focuses_and_presses_the_next_radio_and_wraps_at_both_ends()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.pressed = []; document.getElementById('presets').addEventListener('click', e => window.pressed.push(e.target.id)); }");
+            Assert.Equal("Home Control Home End", await page.EvaluateAsync<string>(Keys));
+        });
 
-        await page.FocusAsync("#r1");
-        await page.Keyboard.PressAsync("ArrowDown");
-        var afterDown = await session.FocusAsync();
-        var stops = await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#presets [role=radio]')].map(r => r.tabIndex).join(' ')");
-        await page.Keyboard.PressAsync("ArrowRight");
-        await page.Keyboard.PressAsync("ArrowRight");
-        var wrappedForward = await session.FocusAsync();
-        await page.Keyboard.PressAsync("ArrowUp");
+        await session.StepAsync("a trigger lists its own keys and the listbox button of round one is one such list", async () =>
+        {
+            await page.EvaluateAsync(ForgetKeys);
 
-        Assert.Equal("r2", afterDown);
-        Assert.Equal("-1 0 -1", stops);
-        Assert.Equal("r1", wrappedForward);
-        Assert.Equal("r3", await session.FocusAsync());
-        Assert.Equal("r2 r3 r1 r3", await page.EvaluateAsync<string>("() => window.pressed.join(' ')"));
-        Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
-    }
+            await page.FocusAsync("#trigger");
+            foreach (var key in new[] { "Enter", "Space", "ArrowDown", "ArrowUp", "Home" })
+            {
+                await page.Keyboard.PressAsync(key);
+            }
 
-    [Fact]
-    public async Task The_active_option_is_brought_into_view_inside_its_list_by_the_least_movement_and_the_page_stays()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        const string activate = "id => new Promise(done => { const l = document.getElementById('list'); l.setAttribute('aria-activedescendant', id); requestAnimationFrame(() => done(l.scrollTop)); })";
+            await page.FocusAsync("#select");
+            foreach (var key in new[] { "Enter", "ArrowDown", "End" })
+            {
+                await page.Keyboard.PressAsync(key);
+            }
 
-        var below = await page.EvaluateAsync<double>(activate, "o10");
-        var inView = await page.EvaluateAsync<double>(activate, "o9");
-        var above = await page.EvaluateAsync<double>(activate, "o2");
+            Assert.Equal("Enter! Space! ArrowDown! ArrowUp! Home Enter! ArrowDown! End", await page.EvaluateAsync<string>(Keys));
+        });
 
-        // Rows of 30 px in a list 100 px tall: row 10 ends at 330, so the list shows 230–330.
-        Assert.Equal(230, below);
-        Assert.Equal(230, inView);
-        Assert.Equal(60, above);
-        Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY"));
-    }
+        await session.StepAsync("a widget keeps the keys it lists and the page still hears them", async () =>
+        {
+            // A page that has not scrolled: End on the plain field two steps back took it to the bottom, and a
+            // scrollTo back to the top is not done by the time the keys are counted.
+            await page.GotoAsync(session.BaseUrl + "/");
+            await page.EvaluateAsync(RecordKeys);
 
-    [Fact]
-    public async Task Focus_on_the_tab_stop_follows_it_when_a_render_moves_the_mark_or_replaces_the_element()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        const string settle = "() => new Promise(done => requestAnimationFrame(() => done(document.activeElement.id || document.activeElement.tagName)))";
+            await page.FocusAsync("#grid");
+            foreach (var key in new[] { "ArrowDown", "ArrowLeft", "Home", "End", "PageDown", "PageUp" })
+            {
+                await page.Keyboard.PressAsync(key);
+            }
 
-        await page.FocusAsync("#d1");
-        await page.EvaluateAsync("() => { d1.removeAttribute('data-rask-focus-target'); d2.setAttribute('data-rask-focus-target', ''); }");
-        var moved = await page.EvaluateAsync<string>(settle);
-        await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1>1</button><button id=n2 data-rask-focus-target>2</button>'; }");
-        var replaced = await page.EvaluateAsync<string>(settle);
+            var kept = await page.EvaluateAsync<double>("() => scrollY");
+            await page.Keyboard.PressAsync("Space");
 
-        Assert.Equal("d2", moved);
-        Assert.Equal("n2", replaced);
-    }
+            Assert.Equal(0, kept);
+            Assert.Equal("ArrowDown! ArrowLeft! Home! End! PageDown! PageUp! Space", await page.EvaluateAsync<string>(Keys));
+            // Space is not on the grid's list and scrolls the page, as it does under Flux's calendar.
+            await page.WaitForFunctionAsync("() => scrollY > 0", null, new() { Timeout = 5_000 });
+        });
 
-    [Fact]
-    public async Task Focus_elsewhere_is_never_taken_and_a_render_that_leaves_no_tab_stop_lets_it_fall_to_the_body()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
-        const string settle = "() => new Promise(done => requestAnimationFrame(() => done(document.activeElement.id || document.activeElement.tagName)))";
+        await session.StepAsync("a press on an element that keeps focus leaves focus where it was", async () =>
+        {
+            await page.EvaluateAsync("() => scrollTo(0, 0)");
 
-        await page.FocusAsync("#prev");
-        await page.EvaluateAsync("() => { d1.removeAttribute('data-rask-focus-target'); d2.setAttribute('data-rask-focus-target', ''); }");
-        var onAnotherControl = await page.EvaluateAsync<string>(settle);
-        await page.FocusAsync("#d2");
-        await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1>1</button>'; }");
-        var dropped = await page.EvaluateAsync<string>(settle);
-        await page.EvaluateAsync("() => { document.getElementById('n1').setAttribute('data-rask-focus-target', ''); }");
+            await page.FocusAsync("#prev");
+            await page.ClickAsync("#area");
+            var afterArea = await session.FocusAsync();
+            await page.ClickAsync("#plain");
 
-        Assert.Equal("prev", onAnotherControl);
-        Assert.Equal("BODY", dropped);
-        Assert.Equal("BODY", await page.EvaluateAsync<string>(settle));
-    }
+            Assert.Equal("prev", afterArea);
+            Assert.Equal("plain", await session.FocusAsync());
+        });
 
-    [Fact]
-    public async Task A_tab_stop_replaced_with_no_successor_does_not_hand_focus_to_another_containers_tab_stop()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
+        await session.StepAsync("focus on the tab stop follows it when a render moves the mark or replaces the element", async () =>
+        {
+            await page.FocusAsync("#d1");
+            await page.EvaluateAsync("() => { d1.removeAttribute('data-rask-focus-target'); d2.setAttribute('data-rask-focus-target', ''); }");
+            var moved = await page.EvaluateAsync<string>(Settle);
+            await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1>1</button><button id=n2 data-rask-focus-target>2</button>'; }");
+            var replaced = await page.EvaluateAsync<string>(Settle);
 
-        await page.FocusAsync("#d1");
-        await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1 tabindex=0>1</button><button id=n2>2</button>'; }");
-        var paged = await page.EvaluateAsync<string>("() => new Promise(done => setTimeout(() => done(document.activeElement.id || document.activeElement.localName), 50))");
+            Assert.Equal("d2", moved);
+            Assert.Equal("n2", replaced);
+        });
 
-        // Flux's calendar on a paging key, on a page that shows a second calendar: the focus falls to the page.
-        Assert.Equal("body", paged);
-    }
+        await session.StepAsync("focus elsewhere is never taken and a render that leaves no tab stop lets it fall to the body", async () =>
+        {
+            // The calendar's days as they were drawn: the step before replaced them.
+            await page.GotoAsync(session.BaseUrl + "/");
 
-    [Fact]
-    public async Task A_press_on_an_element_that_keeps_focus_leaves_focus_where_it_was()
-    {
-        await using var session = await HookSession.OpenAsync<KeysHookPage>(playwright);
-        var page = session.Page;
+            await page.FocusAsync("#prev");
+            await page.EvaluateAsync("() => { d1.removeAttribute('data-rask-focus-target'); d2.setAttribute('data-rask-focus-target', ''); }");
+            var onAnotherControl = await page.EvaluateAsync<string>(Settle);
+            await page.FocusAsync("#d2");
+            await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1>1</button>'; }");
+            var dropped = await page.EvaluateAsync<string>(Settle);
+            await page.EvaluateAsync("() => { document.getElementById('n1').setAttribute('data-rask-focus-target', ''); }");
 
-        await page.FocusAsync("#prev");
-        await page.ClickAsync("#area");
-        var afterArea = await session.FocusAsync();
-        await page.ClickAsync("#plain");
+            Assert.Equal("prev", onAnotherControl);
+            Assert.Equal("BODY", dropped);
+            Assert.Equal("BODY", await page.EvaluateAsync<string>(Settle));
+        });
 
-        Assert.Equal("prev", afterArea);
-        Assert.Equal("plain", await session.FocusAsync());
+        await session.StepAsync("a tab stop replaced with no successor does not hand focus to another container's tab stop", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/");
+
+            await page.FocusAsync("#d1");
+            await page.EvaluateAsync("() => { days.innerHTML = '<button id=n1 tabindex=0>1</button><button id=n2>2</button>'; }");
+            var paged = await page.EvaluateAsync<string>("() => new Promise(done => setTimeout(() => done(document.activeElement.id || document.activeElement.localName), 50))");
+
+            // Flux's calendar on a paging key, on a page that shows a second calendar: the focus falls to the page.
+            Assert.Equal("body", paged);
+        });
     }
 }
 

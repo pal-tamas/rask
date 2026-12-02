@@ -26,9 +26,13 @@ namespace Rask.Server.E2E.Tests;
 ///     of the tenant chosen last — never, not even for one paint, a row it read for the tenant before.
 /// </summary>
 /// <remarks>
-///     Every row text the table ever shows is recorded from the page (a <c>MutationObserver</c>), so a stale row that
-///     a refetch replaced a moment later still fails the journey. Each read takes a moment, so a cached list would be
-///     on screen while it runs.
+///     Two journeys, one per way the app keeps the choice: written into the app's own cookie (A, B, home and back, A
+///     again, a step each), and kept in Rask's cookie, which the other tab of the sign-in follows.
+///     <para>
+///         Every row text the table ever shows is recorded from the page (a <c>MutationObserver</c>), so a stale row
+///         that a refetch replaced a moment later still fails the journey. Each read takes a moment, so a cached list
+///         would be on screen while it runs.
+///     </para>
 /// </remarks>
 public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -37,59 +41,78 @@ public sealed class TenantSwitchRowsTests(PlaywrightFixture playwright) : IClass
     [Fact]
     public async Task A_tenant_chosen_by_a_live_handler_shows_only_its_own_rows_through_A_B_and_A_again()
     {
-        await using var session = await OpenAsync();
+        await using var session = await OpenAsync(SignsIn, "-written-by-the-app");
         var page = session.Page;
-        var seen = new List<string[]>();
 
-        await ChooseAsync(page, "a", "/tenant-home");
-        await page.ClickAsync("#to-rows");
-        seen.Add(await RowsAsync(page, "a", ["a-1", "a-2"]));
-        await ChooseAsync(page, "b", "/tenant-rows");
-        seen.Add(await RowsAsync(page, "b", ["b-1", "b-2", "b-3"]));
-        await page.ClickAsync("#to-home");
-        await page.ClickAsync("#to-rows");
-        seen.Add(await RowsAsync(page, "b", ["b-1", "b-2", "b-3"]));
-        await page.ClickAsync("#to-home");
-        await ChooseAsync(page, "a", "/tenant-home");
-        await page.ClickAsync("#to-rows");
-        seen.Add(await RowsAsync(page, "a", ["a-1", "a-2"]));
+        await session.StepAsync("signed in with no tenant, the administrator chooses A and reads its rows", async () =>
+        {
+            await Expect(page.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
+            await ChooseAsync(page, "a", "/tenant-home");
 
-        Assert.Equal<string[]>([["a-1", "a-2"], ["b-1", "b-2", "b-3"], ["b-1", "b-2", "b-3"], ["a-1", "a-2"]], seen);
-        Assert.Empty(session.PageErrors);
+            await page.ClickAsync("#to-rows");
+
+            Assert.Equal<string[]>(["a-1", "a-2"], await RowsAsync(page, "a", ["a-1", "a-2"]));
+        });
+        await session.StepAsync("B chosen on the rows page shows only B's rows", async () =>
+        {
+            await ChooseAsync(page, "b", "/tenant-rows");
+
+            Assert.Equal<string[]>(["b-1", "b-2", "b-3"], await RowsAsync(page, "b", ["b-1", "b-2", "b-3"]));
+        });
+        await session.StepAsync("home and back by the app's links still shows B's rows", async () =>
+        {
+            await page.ClickAsync("#to-home");
+
+            await page.ClickAsync("#to-rows");
+
+            Assert.Equal<string[]>(["b-1", "b-2", "b-3"], await RowsAsync(page, "b", ["b-1", "b-2", "b-3"]));
+        });
+        await session.StepAsync("A chosen again shows only A's rows", async () =>
+        {
+            await page.ClickAsync("#to-home");
+            await ChooseAsync(page, "a", "/tenant-home");
+
+            await page.ClickAsync("#to-rows");
+
+            Assert.Equal<string[]>(["a-1", "a-2"], await RowsAsync(page, "a", ["a-1", "a-2"]));
+            Assert.Empty(session.PageErrors);
+        });
     }
 
     [Fact]
     public async Task A_tenant_chosen_in_one_tab_is_followed_by_the_other_tab_of_the_sign_in_at_its_next_event()
     {
-        await using var session = await OpenAsync(SignsInKeptByRask);
+        await using var session = await OpenAsync(SignsInKeptByRask, "-kept-by-rask");
         var first = session.Page;
-        var second = await first.Context.NewPageAsync();
-        await second.GotoAsync(first.Url);
-        await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
-        await ConnectedAsync(second);
-        await second.EvaluateAsync("() => { window.__sameDocument = true; }");
 
-        await ChooseAsync(first, "b", "/tenant-home");
-        await second.ClickAsync("#ping");
+        await session.StepAsync("the other tab of the sign-in follows the tenant chosen in the first at its next event", async () =>
+        {
+            await Expect(first.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
+            var second = await first.Context.NewPageAsync();
+            await second.GotoAsync(first.Url);
+            await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
+            await ConnectedAsync(second);
+            await second.EvaluateAsync("() => { window.__sameDocument = true; }");
+            await ChooseAsync(first, "b", "/tenant-home");
 
-        await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=b", Settled);
-        Assert.True(await second.EvaluateAsync<bool>("() => window.__sameDocument === true"));
-        Assert.Empty(session.PageErrors);
+            await second.ClickAsync("#ping");
+
+            await Expect(second.Locator("#tenant")).ToHaveTextAsync("tenant=b", Settled);
+            Assert.True(await second.EvaluateAsync<bool>("() => window.__sameDocument === true"));
+            Assert.Empty(session.PageErrors);
+        });
     }
 
-    private async Task<HookSession> OpenAsync(Action<WebApplication>? signsIn = null)
-    {
-        var session = await HookSession.OpenAsync<TenantSwitchApp>(
-            playwright, path: "/sign-in", cookieSignIn: true, beside: signsIn ?? SignsIn,
+    private Task<HookSession> OpenAsync(Action<WebApplication> signsIn, string journey) =>
+        HookSession.OpenAsync<TenantSwitchApp>(
+            playwright, path: "/sign-in", cookieSignIn: true, beside: signsIn,
             beforeLoad: page => page.AddInitScriptAsync(Recorder),
             services: services =>
             {
                 services.AddRaskQuery();
                 services.AddSingleton<IDispatcher, NothingToDispatch>();
-            });
-        await Expect(session.Page.Locator("#tenant")).ToHaveTextAsync("tenant=none", Settled);
-        return session;
-    }
+            },
+            journey: nameof(TenantSwitchRowsTests) + journey);
 
     // Presses the tenant's button and waits for the page the choice loads again, connected and in that tenant.
     private static async Task ChooseAsync(IPage page, string tenant, string path)

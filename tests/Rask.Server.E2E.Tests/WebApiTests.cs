@@ -10,39 +10,48 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     MDN's globals from Rask.Web, called from a server handler: each chain crosses the page's socket and runs in the
-///     browser in one round trip, and an object kept there comes back as a handle.
+///     browser in one round trip, and an object kept there comes back as a handle. Two journeys, one per page: calls
+///     that read, write and keep web objects, and an event subscribed to and heard.
 /// </summary>
 public sealed class WebApiTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
     public async Task A_server_handler_reads_writes_and_keeps_web_objects_in_the_browser()
     {
-        await using var host = await LiveServerHost.StartAsync<WebApiPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
+        await using var session = await HookSession.OpenAsync<WebApiPage>(playwright, journey: nameof(WebApiTests) + "-calls");
+        var page = session.Page;
         await Expect(page.Locator("#out")).ToHaveTextAsync("-", new() { Timeout = 15_000 });
 
-        await page.Locator("#go").ClickAsync();
+        await session.StepAsync("one press reads and writes storage, a media query, the window's name and a URL kept as a handle", async () =>
+        {
+            await page.Locator("#go").ClickAsync();
 
-        await Expect(page.Locator("#out")).ToHaveTextAsync("stored=from the server; wide=True; kept=True; name=set by Rask.Web; host=rask.sh", new() { Timeout = 15_000 });
-        Assert.Equal("from the server", await page.EvaluateAsync<string>("() => localStorage.getItem('rask-web-e2e')"));
+            await Expect(page.Locator("#out")).ToHaveTextAsync("stored=from the server; wide=True; kept=True; name=set by Rask.Web; host=rask.sh", new() { Timeout = 15_000 });
+            Assert.Equal("from the server", await page.EvaluateAsync<string>("() => localStorage.getItem('rask-web-e2e')"));
+        });
     }
 
     [Fact]
     public async Task A_server_handler_subscribes_to_a_browser_event_and_hears_it_fire()
     {
-        await using var host = await LiveServerHost.StartAsync<WebEventPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1200, Height = 900 } });
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
+        await using var session = await HookSession.OpenAsync<WebEventPage>(
+            playwright, new() { ViewportSize = new() { Width = 1200, Height = 900 } }, journey: nameof(WebApiTests) + "-events");
+        var page = session.Page;
         await Expect(page.Locator("#width")).ToHaveTextAsync("-", new() { Timeout = 15_000 });
 
-        await page.Locator("#watch").ClickAsync();
-        await Expect(page.Locator("#width")).ToHaveTextAsync("watching", new() { Timeout = 15_000 });
-        await page.SetViewportSizeAsync(800, 900);
+        await session.StepAsync("the handler subscribes to a media query's change", async () =>
+        {
+            await page.Locator("#watch").ClickAsync();
 
-        await Expect(page.Locator("#width")).ToHaveTextAsync("(min-width: 900px) False", new() { Timeout = 15_000 });
+            await Expect(page.Locator("#width")).ToHaveTextAsync("watching", new() { Timeout = 15_000 });
+        });
+
+        await session.StepAsync("narrowing the window fires the change the handler hears", async () =>
+        {
+            await page.SetViewportSizeAsync(800, 900);
+
+            await Expect(page.Locator("#width")).ToHaveTextAsync("(min-width: 900px) False", new() { Timeout = 15_000 });
+        });
     }
 }
 

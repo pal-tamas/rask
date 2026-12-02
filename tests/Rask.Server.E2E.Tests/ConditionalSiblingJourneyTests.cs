@@ -22,7 +22,7 @@ public sealed class ConditionalSiblingJourneyTests(PlaywrightFixture playwright)
     [Fact]
     public async Task A_callout_that_comes_and_goes_above_a_loaded_list_and_a_typed_note_leaves_both_as_they_were()
     {
-        await using var session = await HookSession.OpenAsync<CalloutJourneyPage>(playwright);
+        await using var session = await HookSession.OpenAsync<CalloutJourneyPage>(playwright, journey: nameof(ConditionalSiblingJourneyTests));
         var page = session.Page;
         var list = page.Locator("#list");
         var echo = page.Locator("#echo");
@@ -32,18 +32,26 @@ public sealed class ConditionalSiblingJourneyTests(PlaywrightFixture playwright)
         await page.FillAsync("#note", "kept");
         await Expect(echo).ToHaveTextAsync("kept");
 
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#callout strong")).ToHaveTextAsync("Saved");
-        var whileShown = (await list.TextContentAsync(), await echo.TextContentAsync(), await page.InputValueAsync("#note"));
-        await page.ClickAsync("#dismiss");
-        await Expect(page.Locator("#callout")).ToHaveCountAsync(0);
-        // One more round trip, so a load the callout's going had started would have landed by now.
-        await page.FillAsync("#note", "kept still");
-        await Expect(echo).ToHaveTextAsync("kept still");
+        await session.StepAsync("the callout arriving leaves the loaded list and the typed note as they were", async () =>
+        {
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#callout strong")).ToHaveTextAsync("Saved");
 
-        Assert.Equal((loaded, "kept", "kept"), whileShown);
-        await Expect(list).ToHaveTextAsync(loaded!);
-        Assert.Equal(loads, CalloutJourneyLoads.Count);
+            var whileShown = (await list.TextContentAsync(), await echo.TextContentAsync(), await page.InputValueAsync("#note"));
+            Assert.Equal((loaded, "kept", "kept"), whileShown);
+        });
+
+        await session.StepAsync("the callout going leaves them too, and the list never loads again", async () =>
+        {
+            await page.ClickAsync("#dismiss");
+            await Expect(page.Locator("#callout")).ToHaveCountAsync(0);
+            // One more round trip, so a load the callout's going had started would have landed by now.
+            await page.FillAsync("#note", "kept still");
+            await Expect(echo).ToHaveTextAsync("kept still");
+
+            await Expect(list).ToHaveTextAsync(loaded!);
+            Assert.Equal(loads, CalloutJourneyLoads.Count);
+        });
     }
 }
 

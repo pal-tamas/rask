@@ -10,7 +10,8 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     The hooks for what a round trip is too slow or too blind for — a value dragged under the pointer, a
 ///     control for an API the browser may not have, and a file input that says how far its upload has got —
-///     in a real browser.
+///     in a real browser: one journey over one page, the gated controls at arrival, a press and a drag, a
+///     one-axis track, the plot under the pointer, the measured box, then an upload.
 /// </summary>
 /// <remarks>
 ///     Measured on Flux UI's live colour picker and file upload pages on 2026-10-07: its eyedropper button is
@@ -23,164 +24,149 @@ public sealed class RuntimeHookGestureTests(PlaywrightFixture playwright) : ICla
 {
     // Only what the field under test says: the measured box on the same page announces its size whenever it likes.
     private const string Record = "id => { window.heard = []; for (const type of ['input', 'change']) document.addEventListener(type, e => { if (e.target.id === id) window.heard.push(type + ':' + e.target.value); }); }";
+    private const string Forget = "() => { window.heard = []; }";
+    private const string Heard = "() => window.heard.join(' | ')";
     private const string Area = "() => { const s = document.getElementById('area').style; return s.getPropertyValue('--rask-drag-x') + ' ' + s.getPropertyValue('--rask-drag-y'); }";
 
     [Fact]
-    public async Task A_press_on_a_drag_surface_writes_where_the_pointer_is_at_once_and_tells_the_page_through_its_field()
+    public async Task Pointer_gestures_measures_gated_controls_and_an_upload_are_answered_in_the_page()
     {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright, journey: nameof(RuntimeHookGestureTests));
         var page = session.Page;
-        await page.EvaluateAsync(Record, "area-value");
 
-        // The surface is 220 x 120 at (100, 100) with an inset of 10: its track is 200 x 100 from (110, 110).
-        await page.Mouse.MoveAsync(160, 135);
-        await page.Mouse.DownAsync();
-        var pressed = await page.EvaluateAsync<string>(Area);
-        await page.WaitForFunctionAsync("() => window.heard.length === 1");
-        var whileHeld = await page.EvaluateAsync<string>("() => window.heard.join(' | ')");
-        await page.Mouse.UpAsync();
+        await session.StepAsync("a control is hidden where the global it requires is missing and shown where it is there", async () =>
+        {
+            const string hidden = "() => ['has', 'lacks', 'unsafe'].map(id => document.getElementById(id).hidden).join(' ')";
 
-        Assert.Equal("0.25 0.25", pressed);
-        Assert.Equal("input:0.25 0.25", whileHeld);
-        Assert.Equal("input:0.25 0.25 | change:0.25 0.25", await page.EvaluateAsync<string>("() => window.heard.join(' | ')"));
-    }
+            var atArrival = await page.EvaluateAsync<string>(hidden);
+            await page.EvaluateAsync("() => document.body.insertAdjacentHTML('beforeend', '<button id=later data-rask-requires=NoSuchGlobal>later</button>')");
+            await page.WaitForFunctionAsync("() => document.getElementById('later').hidden");
 
-    [Fact]
-    public async Task A_drag_follows_the_pointer_outside_the_surface_stops_at_its_ends_and_settles_once_on_release()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(Record, "area-value");
+            // `has` was rendered hidden and names `document`; `unsafe` names an expression, which is never evaluated.
+            Assert.Equal("False True True", atArrival, ignoreCase: true);
+            Assert.False(await page.EvaluateAsync<bool>("() => window.evaluated === true"));
+        });
 
-        await page.Mouse.MoveAsync(160, 135);
-        await page.Mouse.DownAsync();
-        await page.Mouse.MoveAsync(260, 160, new() { Steps = 5 });
-        var inside = await page.EvaluateAsync<string>(Area);
-        await page.Mouse.MoveAsync(900, 20, new() { Steps = 5 });
-        var outside = await page.EvaluateAsync<string>(Area);
-        await page.Mouse.UpAsync();
-        await page.Mouse.MoveAsync(110, 110);
+        await session.StepAsync("a press on a drag surface writes where the pointer is at once and tells the page through its field", async () =>
+        {
+            await page.EvaluateAsync(Record, "area-value");
 
-        Assert.Equal("0.75 0.5", inside);
-        Assert.Equal("1 0", outside);
-        Assert.Equal("1 0", await page.EvaluateAsync<string>(Area));
-        Assert.Equal("1 0", await page.InputValueAsync("#area-value"));
-        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.heard.filter(h => h.startsWith('change')).length"));
-        Assert.Equal("change:1 0", await page.EvaluateAsync<string>("() => window.heard[window.heard.length - 1]"));
-    }
+            // The surface is 220 x 120 at (100, 100) with an inset of 10: its track is 200 x 100 from (110, 110).
+            await page.Mouse.MoveAsync(160, 135);
+            await page.Mouse.DownAsync();
+            var pressed = await page.EvaluateAsync<string>(Area);
+            await page.WaitForFunctionAsync("() => window.heard.length === 1");
+            var whileHeld = await page.EvaluateAsync<string>(Heard);
+            await page.Mouse.UpAsync();
 
-    [Fact]
-    public async Task A_surface_with_one_axis_carries_one_number_and_follows_the_value_the_page_writes()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        const string track = "() => { const s = document.getElementById('track').style; return s.getPropertyValue('--rask-drag-x') + '|' + s.getPropertyValue('--rask-drag-y'); }";
+            Assert.Equal("0.25 0.25", pressed);
+            Assert.Equal("input:0.25 0.25", whileHeld);
+            Assert.Equal("input:0.25 0.25 | change:0.25 0.25", await page.EvaluateAsync<string>(Heard));
+        });
 
-        var rendered = await page.EvaluateAsync<string>(track);
-        await page.Mouse.ClickAsync(150, 310);
-        var clicked = await page.InputValueAsync("#track-value");
-        await page.EvaluateAsync("() => document.getElementById('track-value').setAttribute('value', '0.9')");
-        await page.WaitForFunctionAsync("() => document.getElementById('track').style.getPropertyValue('--rask-drag-x') === '0.9'");
+        await session.StepAsync("a drag follows the pointer outside the surface, stops at its ends and settles once on release", async () =>
+        {
+            // The field's listeners are the step before's; only what they heard is forgotten.
+            await page.EvaluateAsync(Forget);
 
-        // Rendered with value="0.3"; no inset, 200 wide from 100.
-        Assert.Equal("0.3|", rendered);
-        Assert.Equal("0.25", clicked);
-    }
+            await page.Mouse.MoveAsync(160, 135);
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(260, 160, new() { Steps = 5 });
+            var inside = await page.EvaluateAsync<string>(Area);
+            await page.Mouse.MoveAsync(900, 20, new() { Steps = 5 });
+            var outside = await page.EvaluateAsync<string>(Area);
+            await page.Mouse.UpAsync();
+            await page.Mouse.MoveAsync(110, 110);
 
-    [Fact]
-    public async Task The_row_nearest_the_pointer_is_lit_without_a_round_trip_and_the_tooltip_keeps_beside_it_inside_the_plot()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        const string read = "() => { const p = document.getElementById('plot'); return [p.hasAttribute('data-active') ? 'on' : 'off', [...p.querySelectorAll('[data-rask-plot-row][data-active]')].map(r => r.getAttribute('data-rask-plot-row')).join(','), p.style.getPropertyValue('--rask-plot-x'), p.style.getPropertyValue('--rask-pointer-x'), p.style.getPropertyValue('--rask-pointer-y'), document.getElementById('plot-tip').style.transform].join(' | '); }";
+            Assert.Equal("0.75 0.5", inside);
+            Assert.Equal("1 0", outside);
+            Assert.Equal("1 0", await page.EvaluateAsync<string>(Area));
+            Assert.Equal("1 0", await page.InputValueAsync("#area-value"));
+            Assert.Equal(1, await page.EvaluateAsync<int>("() => window.heard.filter(h => h.startsWith('change')).length"));
+            Assert.Equal("change:1 0", await page.EvaluateAsync<string>("() => window.heard[window.heard.length - 1]"));
+        });
 
-        // The plot is 400 x 200 at (500, 100); its area 300 x 150 at (50, 20) inside it; rows at 0, 0.5 and 1.
-        await page.Mouse.MoveAsync(610, 170);
-        var first = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(628, 170);
-        var pastTheMidpoint = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(835, 260);
-        var last = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(520, 110);
+        await session.StepAsync("a surface with one axis carries one number and follows the value the page writes", async () =>
+        {
+            const string track = "() => { const s = document.getElementById('track').style; return s.getPropertyValue('--rask-drag-x') + '|' + s.getPropertyValue('--rask-drag-y'); }";
 
-        Assert.Equal("on | 0,0 | 50px | 110px | 70px | translate(60px, 80px)", first);
-        Assert.Equal("on | 1,1 | 200px | 128px | 70px | translate(210px, 80px)", pastTheMidpoint);
-        // At the right and bottom edges the 80 x 40 tooltip goes to the other side of the row and of the pointer.
-        Assert.Equal("on | 2,2 | 350px | 335px | 160px | translate(260px, 110px)", last);
-        Assert.StartsWith("off |  | 350px", await page.EvaluateAsync<string>(read), StringComparison.Ordinal);
-    }
+            var rendered = await page.EvaluateAsync<string>(track);
+            await page.Mouse.ClickAsync(150, 310);
+            var clicked = await page.InputValueAsync("#track-value");
+            await page.EvaluateAsync("() => document.getElementById('track-value').setAttribute('value', '0.9')");
+            await page.WaitForFunctionAsync("() => document.getElementById('track').style.getPropertyValue('--rask-drag-x') === '0.9'");
 
-    [Fact]
-    public async Task A_measured_element_keeps_its_field_at_its_own_content_box_and_tells_the_page_when_it_changes()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '300 100'");
-        await page.EvaluateAsync(Record, "box-size");
+            // Rendered with value="0.3"; no inset, 200 wide from 100.
+            Assert.Equal("0.3|", rendered);
+            Assert.Equal("0.25", clicked);
+        });
 
-        await page.EvaluateAsync("() => { document.getElementById('box').style.width = '250.5px'; }");
-        await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '250.5 100'");
+        await session.StepAsync("the row nearest the pointer is lit without a round trip and the tooltip keeps beside it inside the plot", async () =>
+        {
+            const string read = "() => { const p = document.getElementById('plot'); return [p.hasAttribute('data-active') ? 'on' : 'off', [...p.querySelectorAll('[data-rask-plot-row][data-active]')].map(r => r.getAttribute('data-rask-plot-row')).join(','), p.style.getPropertyValue('--rask-plot-x'), p.style.getPropertyValue('--rask-pointer-x'), p.style.getPropertyValue('--rask-pointer-y'), document.getElementById('plot-tip').style.transform].join(' | '); }";
 
-        Assert.Equal("input:250.5 100 | change:250.5 100", await page.EvaluateAsync<string>("() => window.heard.join(' | ')"));
-    }
+            // The plot is 400 x 200 at (500, 100); its area 300 x 150 at (50, 20) inside it; rows at 0, 0.5 and 1.
+            await page.Mouse.MoveAsync(610, 170);
+            var first = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(628, 170);
+            var pastTheMidpoint = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(835, 260);
+            var last = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(520, 110);
 
-    [Fact]
-    public async Task A_measured_element_whose_field_the_page_writes_over_tells_the_page_its_box_again()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '300 100'");
-        await page.EvaluateAsync(Record, "box-size");
+            Assert.Equal("on | 0,0 | 50px | 110px | 70px | translate(60px, 80px)", first);
+            Assert.Equal("on | 1,1 | 200px | 128px | 70px | translate(210px, 80px)", pastTheMidpoint);
+            // At the right and bottom edges the 80 x 40 tooltip goes to the other side of the row and of the pointer.
+            Assert.Equal("on | 2,2 | 350px | 335px | 160px | translate(260px, 110px)", last);
+            Assert.StartsWith("off |  | 350px", await page.EvaluateAsync<string>(read), StringComparison.Ordinal);
+        });
 
-        // What a host taking over a prerendered page does: it writes the size it rendered, which is not the box.
-        await page.EvaluateAsync("() => { document.getElementById('box-size').setAttribute('value', '600 200'); }");
-        await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '300 100'");
-        await page.EvaluateAsync("() => { document.getElementById('box-size').setAttribute('value', '300.2 100'); }");
-        await page.WaitForTimeoutAsync(100);
+        await session.StepAsync("a measured element whose field the page writes over tells the page its box again", async () =>
+        {
+            await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '300 100'");
+            await page.EvaluateAsync(Record, "box-size");
 
-        // Told once: a size within half a pixel of the box is the box, and nothing is said about it.
-        Assert.Equal("input:300 100 | change:300 100", await page.EvaluateAsync<string>("() => window.heard.join(' | ')"));
-    }
+            // What a host taking over a prerendered page does: it writes the size it rendered, which is not the box.
+            await page.EvaluateAsync("() => { document.getElementById('box-size').setAttribute('value', '600 200'); }");
+            await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '300 100'");
+            await page.EvaluateAsync("() => { document.getElementById('box-size').setAttribute('value', '300.2 100'); }");
+            await page.WaitForTimeoutAsync(100);
 
-    [Fact]
-    public async Task A_control_is_hidden_where_the_global_it_requires_is_missing_and_shown_where_it_is_there()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        const string hidden = "() => ['has', 'lacks', 'unsafe'].map(id => document.getElementById(id).hidden).join(' ')";
+            // Told once: a size within half a pixel of the box is the box, and nothing is said about it.
+            Assert.Equal("input:300 100 | change:300 100", await page.EvaluateAsync<string>(Heard));
+        });
 
-        var atArrival = await page.EvaluateAsync<string>(hidden);
-        await page.EvaluateAsync("() => document.body.insertAdjacentHTML('beforeend', '<button id=later data-rask-requires=NoSuchGlobal>later</button>')");
-        await page.WaitForFunctionAsync("() => document.getElementById('later').hidden");
+        await session.StepAsync("a measured element keeps its field at its own content box and tells the page when it changes", async () =>
+        {
+            await page.EvaluateAsync(Forget);
 
-        // `has` was rendered hidden and names `document`; `unsafe` names an expression, which is never evaluated.
-        Assert.Equal("False True True", atArrival, ignoreCase: true);
-        Assert.False(await page.EvaluateAsync<bool>("() => window.evaluated === true"));
-    }
+            await page.EvaluateAsync("() => { document.getElementById('box').style.width = '250.5px'; }");
+            await page.WaitForFunctionAsync("() => document.getElementById('box-size').value === '250.5 100'");
 
-    [Fact]
-    public async Task A_file_input_marks_the_element_around_it_and_says_how_far_the_upload_has_got_until_its_handler_has_rendered()
-    {
-        await using var session = await HookSession.OpenAsync<GestureHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync("""
-            () => {
-                window.seen = [];
-                const zone = document.getElementById('zone');
-                const note = () => window.seen.push((zone.hasAttribute('data-loading') ? 'loading' : 'idle') + ' ' + zone.style.getPropertyValue('--rask-progress') + ' ' + zone.style.getPropertyValue('--rask-progress-as-string'));
-                new MutationObserver(note).observe(zone, { attributes: true });
-            }
-            """);
+            Assert.Equal("input:250.5 100 | change:250.5 100", await page.EvaluateAsync<string>(Heard));
+        });
 
-        await page.SetInputFilesAsync("#file", new Microsoft.Playwright.FilePayload { Name = "big.bin", MimeType = "application/octet-stream", Buffer = new byte[3_000_000] });
-        await Expect(page.Locator("#received")).ToHaveTextAsync("received=3000000");
-        await page.WaitForFunctionAsync("() => !document.getElementById('zone').hasAttribute('data-loading')");
-        var seen = await page.EvaluateAsync<string[]>("() => window.seen");
+        await session.StepAsync("a file input marks the element around it and says how far the upload has got until its handler has rendered", async () =>
+        {
+            await page.EvaluateAsync("""
+                () => {
+                    window.seen = [];
+                    const zone = document.getElementById('zone');
+                    const note = () => window.seen.push((zone.hasAttribute('data-loading') ? 'loading' : 'idle') + ' ' + zone.style.getPropertyValue('--rask-progress') + ' ' + zone.style.getPropertyValue('--rask-progress-as-string'));
+                    new MutationObserver(note).observe(zone, { attributes: true });
+                }
+                """);
 
-        Assert.Contains("loading 0% '0%'", seen);
-        Assert.Contains("loading 100% '100%'", seen);
-        Assert.All(seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)), s => Assert.Matches("^loading [0-9]+% '[0-9]+%'$", s));
-        Assert.Equal(string.Empty, await page.EvaluateAsync<string>("() => document.getElementById('zone').style.getPropertyValue('--rask-progress')"));
+            await page.SetInputFilesAsync("#file", new Microsoft.Playwright.FilePayload { Name = "big.bin", MimeType = "application/octet-stream", Buffer = new byte[3_000_000] });
+            await Expect(page.Locator("#received")).ToHaveTextAsync("received=3000000");
+            await page.WaitForFunctionAsync("() => !document.getElementById('zone').hasAttribute('data-loading')");
+            var seen = await page.EvaluateAsync<string[]>("() => window.seen");
+
+            Assert.Contains("loading 0% '0%'", seen);
+            Assert.Contains("loading 100% '100%'", seen);
+            Assert.All(seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)), s => Assert.Matches("^loading [0-9]+% '[0-9]+%'$", s));
+            Assert.Equal(string.Empty, await page.EvaluateAsync<string>("() => document.getElementById('zone').style.getPropertyValue('--rask-progress')"));
+        });
     }
 }
 

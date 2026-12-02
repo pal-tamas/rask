@@ -21,6 +21,11 @@ namespace Rask.Server.E2E.Tests;
 ///     Found as "the cross and Cancel do not always close it" (2026-11-09): a double press on the cross with something
 ///     typed or picked. The first press asks the leave guard's question; the second landed on that question's backdrop
 ///     and was taken as a press outside, which answered "stay" before the question had faded in.
+///     <para>
+///         One journey over one host: on a still page, the double presses, every way of closing, a reader working at
+///         random and the kit's own <c>Ui.EditorDialog</c>; then, reloaded with the app rendering around the list every
+///         100 ms, the ways that race it and the random reader again.
+///     </para>
 /// </remarks>
 public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -32,14 +37,73 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
 
     private const string Leave = "#ui-confirm-leave";
 
-    [Theory]
-    [InlineData("x")]
-    [InlineData("cancel")]
-    public async Task A_double_press_on_an_edited_editor_asks_once_and_leaving_closes_it_every_time(string way)
-    {
-        await using var session = await OpenAsync("");
-        var page = session.Page;
+    private static readonly string[] Presses = ["x", "cancel", "escape", "double-x", "double-cancel"];
 
+    [Fact]
+    public async Task The_editor_dialog_closes_every_time_the_reader_closes_it_on_a_still_page_and_on_one_rendering_around_it()
+    {
+        EditorDialogScene.Ticking = "";
+        await using var session = await HookSession.OpenAsync<EditorDialogApp>(
+            playwright, path: "/drivers", journey: nameof(EditorDialogClosesTests));
+        var page = session.Page;
+        await ListedAsync(session);
+
+        foreach (var way in new[] { "x", "cancel" })
+        {
+            await session.StepAsync($"a double press on the {way} of an edited editor asks once, and leaving closes it every time",
+                () => DoublePressAnEditedEditorAsync(session, way));
+        }
+
+        foreach (var way in new[] { "x", "cancel", "escape", "typed-x", "typed-cancel", "typed-escape", "double-x" })
+        {
+            await session.StepAsync($"closed by {way}, the editor dialog closes every time", () => CloseTenTimesAsync(session, way));
+        }
+
+        await session.StepAsync("a reader working at random (seed 1) closes the editor dialog every time", () => WorkAtRandomAsync(session, seed: 1));
+
+        await session.StepAsync("the kit's editor dialog is found by the name its form gives it and closes by its cross", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/titled-drivers");
+            await session.HooksLoadedAsync();
+
+            await page.ClickAsync("#edit-r1");
+            var dialog = page.GetByRole(Microsoft.Playwright.AriaRole.Dialog, new() { Name = "Edit r1" });
+            await Expect(dialog).ToBeVisibleAsync();
+            await dialog.Locator("button[aria-label='Close modal']").ClickAsync();
+
+            await Expect(dialog).ToBeHiddenAsync();
+            await Expect(page).ToHaveURLAsync(session.BaseUrl + "/titled-drivers");
+        });
+
+        await session.StepAsync("reloaded, the app around the list renders every 100 ms", async () =>
+        {
+            EditorDialogScene.Ticking = "around";
+
+            await page.GotoAsync(session.BaseUrl + "/drivers");
+            await ListedAsync(session);
+
+            await Expect(page.Locator("#ticks")).Not.ToHaveTextAsync("0");
+        });
+
+        foreach (var way in new[] { "x", "cancel", "typed-x" })
+        {
+            await session.StepAsync($"with the app rendering around it, closed by {way}, the editor dialog closes every time",
+                () => CloseTenTimesAsync(session, way));
+        }
+
+        await session.StepAsync("with the app rendering around it, a reader working at random (seed 4) closes the editor dialog every time",
+            () => WorkAtRandomAsync(session, seed: 4));
+    }
+
+    private static async Task ListedAsync(HookSession session)
+    {
+        await session.HooksLoadedAsync();
+        await Expect(session.Page.Locator("#rows")).ToHaveTextAsync("r0 r1 r2");
+    }
+
+    private static async Task DoublePressAnEditedEditorAsync(HookSession session, string way)
+    {
+        var page = session.Page;
         for (var cycle = 0; cycle < 10; cycle++)
         {
             await OpenRowAsync(page, Row(cycle % 3));
@@ -54,22 +118,9 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
     }
 
-    [Theory]
-    [InlineData("x", "")]
-    [InlineData("cancel", "")]
-    [InlineData("escape", "")]
-    [InlineData("typed-x", "")]
-    [InlineData("typed-cancel", "")]
-    [InlineData("typed-escape", "")]
-    [InlineData("double-x", "")]
-    [InlineData("x", "around")]
-    [InlineData("cancel", "around")]
-    [InlineData("typed-x", "around")]
-    public async Task The_editor_dialog_closes_every_time_the_reader_closes_it(string way, string ticking)
+    private static async Task CloseTenTimesAsync(HookSession session, string way)
     {
-        await using var session = await OpenAsync(ticking);
         var page = session.Page;
-
         for (var cycle = 0; cycle < 10; cycle++)
         {
             await OpenRowAsync(page, Row(cycle % 3));
@@ -82,12 +133,8 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
     }
 
-    [Theory]
-    [InlineData(1, "")]
-    [InlineData(4, "around")]
-    public async Task A_reader_working_at_random_closes_the_editor_dialog_every_time(int seed, string ticking)
+    private static async Task WorkAtRandomAsync(HookSession session, int seed)
     {
-        await using var session = await OpenAsync(ticking);
         var page = session.Page;
         var random = new Random(seed);
         var done = new List<string>();
@@ -98,15 +145,18 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             var row = Row(random.Next(3));
             done.Add("open " + row);
             await OpenRowAsync(page, row);
-            await EditAtRandomAsync(page, random, done);
-            var press = new[] { "x", "cancel", "escape", "double-x", "double-cancel" }[random.Next(5)];
+            var (typed, picked) = await EditAtRandomAsync(page, random, done);
+            var press = Presses[random.Next(Presses.Length)];
             done.Add(press);
 
             await PressAsync(page, press);
-            await AnswerAtRandomAsync(page, random, done);
-
             try
             {
+                if (typed || picked)
+                {
+                    await AnswerAtRandomAsync(page, random, done, typed);
+                }
+
                 await Expect(page.Locator(Editor)).ToBeHiddenAsync(new() { Timeout = 4000 });
             }
             catch (PlaywrightException e)
@@ -116,32 +166,6 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
 
             await Expect(page).ToHaveURLAsync(session.BaseUrl + "/drivers");
         }
-    }
-
-    [Fact]
-    public async Task The_kits_editor_dialog_is_found_by_the_name_its_form_gives_it_and_closes_by_its_cross()
-    {
-        EditorDialogScene.Ticking = "";
-        await using var session = await HookSession.OpenAsync<EditorDialogApp>(playwright, path: "/titled-drivers");
-        await session.HooksLoadedAsync();
-        var page = session.Page;
-
-        await page.ClickAsync("#edit-r1");
-        var dialog = page.GetByRole(Microsoft.Playwright.AriaRole.Dialog, new() { Name = "Edit r1" });
-        await Expect(dialog).ToBeVisibleAsync();
-        await dialog.Locator("button[aria-label='Close modal']").ClickAsync();
-
-        await Expect(dialog).ToBeHiddenAsync();
-        await Expect(page).ToHaveURLAsync(session.BaseUrl + "/titled-drivers");
-    }
-
-    private async Task<HookSession> OpenAsync(string ticking)
-    {
-        EditorDialogScene.Ticking = ticking;
-        var session = await HookSession.OpenAsync<EditorDialogApp>(playwright, path: "/drivers");
-        await session.HooksLoadedAsync();
-        await Expect(session.Page.Locator("#rows")).ToHaveTextAsync("r0 r1 r2");
-        return session;
     }
 
     private static string Row(int n) => "r" + n.ToString(CultureInfo.InvariantCulture);
@@ -207,13 +231,17 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
     }
 
-    // Typed into, picked in a list the page draws, a save the model refused: each now and then.
-    private static async Task EditAtRandomAsync(IPage page, Random random, List<string> done)
+    // Typed into, picked in a list the page draws, a save the model refused: each now and then. Says whether the form
+    // was typed into (a refused save empties the name first) and whether something was picked.
+    private static async Task<(bool Typed, bool Picked)> EditAtRandomAsync(IPage page, Random random, List<string> done)
     {
+        var typed = false;
+        var picked = false;
         if (random.Next(3) == 0)
         {
             done.Add("type");
             await page.FillAsync("#name", "changed");
+            typed = true;
         }
 
         if (random.Next(3) == 0)
@@ -221,6 +249,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             done.Add("pick");
             await page.ClickAsync("#kind [data-ui-select-button]");
             await page.Locator("#kind [data-ui-option]").Nth(random.Next(2)).ClickAsync();
+            picked = true;
         }
 
         if (random.Next(5) == 0)
@@ -229,35 +258,37 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await page.FillAsync("#name", "");
             await page.ClickAsync("[data-ui-form-buttons] button[type=submit]");
             await Expect(page.Locator("#name")).ToHaveAttributeAsync("aria-invalid", "true");
+            typed = true;
         }
+
+        return (typed, picked);
     }
 
-    // Asked whether to leave: staying once now and then, and closing again with the cross; then leaving.
-    private static async Task AnswerAtRandomAsync(IPage page, Random random, List<string> done)
+    // Asked whether to leave: staying once now and then, and closing again with the cross; then leaving. A form typed
+    // into is always asked about (every `input` counts, rask-leave.ts). One only picked in is unsaved once the pick's
+    // render marks it, so a press that beats that render closes it unasked: it gets a moment to ask, no more.
+    private static async Task AnswerAtRandomAsync(IPage page, Random random, List<string> done, bool typed)
     {
-        for (var asked = 0; asked < 3; asked++)
+        try
         {
-            try
-            {
-                await Expect(page.Locator(Leave)).ToBeVisibleAsync(new() { Timeout = 500 });
-            }
-            catch (PlaywrightException)
-            {
-                return;
-            }
-
-            if (asked == 0 && random.Next(3) == 0)
-            {
-                done.Add("stay, then x");
-                await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
-                await Expect(page.Locator(Leave)).ToBeHiddenAsync();
-                await page.ClickAsync(Cross);
-                continue;
-            }
-
-            done.Add("leave");
-            await page.ClickAsync(Leave + " [data-rask-leave=go]");
+            await Expect(page.Locator(Leave)).ToBeVisibleAsync(new() { Timeout = typed ? 5_000 : 500 });
         }
+        catch (PlaywrightException) when (!typed)
+        {
+            return;
+        }
+
+        if (random.Next(3) == 0)
+        {
+            done.Add("stay, then x");
+            await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
+            await Expect(page.Locator(Leave)).ToBeHiddenAsync();
+            await page.ClickAsync(Cross);
+            await Expect(page.Locator(Leave)).ToBeVisibleAsync();
+        }
+
+        done.Add("leave");
+        await page.ClickAsync(Leave + " [data-rask-leave=go]");
     }
 }
 

@@ -13,7 +13,8 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     <c>await page.WaitForRask()</c> (Rask.Testing.Playwright) on the Server host: once it returns, what the press, the
 ///     navigation or the typing caused is on the page, read with no retrying assertion — and a page that pushes a
-///     render every second still settles.
+///     render every second still settles. Two journeys: a settling page walked through a press, a held answer, a slow
+///     handler, a held navigation, a deferred form and a debounced search; and a page that ticks every second.
 /// </summary>
 /// <remarks>
 ///     Every read after a wait is a plain <c>TextContentAsync</c>, never Playwright's retrying <c>Expect</c>: a wait that
@@ -25,120 +26,109 @@ public sealed class WaitForRaskTests(PlaywrightFixture playwright) : IClassFixtu
     private const string Busy = "() => document.documentElement.hasAttribute('data-rask-busy')";
 
     [Fact]
-    public async Task A_press_marks_the_page_busy_in_the_task_it_was_made_in()
+    public async Task What_a_press_a_navigation_or_typing_caused_is_on_the_page_when_the_wait_returns()
     {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright);
+        await using var session = await HookSession.OpenAsync<SettlingPage>(
+            playwright, beforeLoad: HeldReplies.Install, journey: nameof(WaitForRaskTests) + "-settling");
         var page = session.Page;
         await page.WaitForRask();
 
-        var markedAtOnce = await page.EvaluateAsync<bool>(
-            "() => { document.getElementById('count').click(); return document.documentElement.hasAttribute('data-rask-busy'); }");
-        await page.WaitForRask();
+        await session.StepAsync("a press marks the page busy in the task it was made in", async () =>
+        {
+            var markedAtOnce = await page.EvaluateAsync<bool>(
+                "() => { document.getElementById('count').click(); return document.documentElement.hasAttribute('data-rask-busy'); }");
+            await page.WaitForRask();
 
-        Assert.True(markedAtOnce);
-        Assert.Equal("count=1", await page.Locator("#counted").TextContentAsync());
-    }
+            Assert.True(markedAtOnce);
+            Assert.Equal("count=1", await page.Locator("#counted").TextContentAsync());
+        });
 
-    [Fact]
-    public async Task The_wait_holds_while_the_answer_is_held_on_the_line_and_returns_once_it_is_on_the_page()
-    {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright, beforeLoad: HeldReplies.Install);
-        var page = session.Page;
-        await page.WaitForRask();
-        await HeldReplies.HoldAsync(page);
+        await session.StepAsync("the wait holds while the answer is held on the line and returns once it is on the page", async () =>
+        {
+            await HeldReplies.HoldAsync(page);
 
-        await page.ClickAsync("#count");
-        var waiting = page.WaitForRask();
-        await HeldReplies.UntilAnyHeldAsync(page);
-        await page.WaitForTimeoutAsync(300);
-        var settledWhileHeld = waiting.IsCompleted;
-        var countWhileHeld = await page.Locator("#counted").TextContentAsync();
-        await HeldReplies.ReleaseAsync(page);
-        await waiting;
+            await page.ClickAsync("#count");
+            var waiting = page.WaitForRask();
+            await HeldReplies.UntilAnyHeldAsync(page);
+            await page.WaitForTimeoutAsync(300);
+            var settledWhileHeld = waiting.IsCompleted;
+            var countWhileHeld = await page.Locator("#counted").TextContentAsync();
+            await HeldReplies.ReleaseAsync(page);
+            await waiting;
 
-        Assert.False(settledWhileHeld);
-        Assert.Equal("count=0", countWhileHeld);
-        Assert.Equal("count=1", await page.Locator("#counted").TextContentAsync());
-    }
+            Assert.False(settledWhileHeld);
+            Assert.Equal("count=1", countWhileHeld);
+            Assert.Equal("count=2", await page.Locator("#counted").TextContentAsync());
+        });
 
-    [Fact]
-    public async Task A_handler_that_takes_its_time_is_on_the_page_when_the_wait_returns()
-    {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright);
-        var page = session.Page;
-        await page.WaitForRask();
+        await session.StepAsync("a handler that takes its time is on the page when the wait returns", async () =>
+        {
+            await page.ClickAsync("#ship");
+            await page.WaitForRask();
 
-        await page.ClickAsync("#ship");
-        await page.WaitForRask();
+            Assert.Equal("status=shipped", await page.Locator("#status").TextContentAsync());
+        });
 
-        Assert.Equal("status=shipped", await page.Locator("#status").TextContentAsync());
-    }
+        await session.StepAsync("a navigation has landed when the wait returns", async () =>
+        {
+            await HeldReplies.HoldAsync(page);
 
-    [Fact]
-    public async Task A_navigation_has_landed_when_the_wait_returns()
-    {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright, beforeLoad: HeldReplies.Install);
-        var page = session.Page;
-        await page.WaitForRask();
-        await HeldReplies.HoldAsync(page);
+            await page.ClickAsync("#to-next");
+            var waiting = page.WaitForRask();
+            await HeldReplies.UntilAnyHeldAsync(page);
+            await page.WaitForTimeoutAsync(300);
+            var settledWhileHeld = waiting.IsCompleted;
+            await HeldReplies.ReleaseAsync(page);
+            await waiting;
 
-        await page.ClickAsync("#to-next");
-        var waiting = page.WaitForRask();
-        await HeldReplies.UntilAnyHeldAsync(page);
-        await page.WaitForTimeoutAsync(300);
-        var settledWhileHeld = waiting.IsCompleted;
-        await HeldReplies.ReleaseAsync(page);
-        await waiting;
+            Assert.False(settledWhileHeld);
+            Assert.Equal("path=/next", await page.Locator("#where").TextContentAsync());
+            Assert.EndsWith("/next", page.Url, StringComparison.Ordinal);
+        });
 
-        Assert.False(settledWhileHeld);
-        Assert.Equal("path=/next", await page.Locator("#where").TextContentAsync());
-        Assert.EndsWith("/next", page.Url, StringComparison.Ordinal);
-    }
+        await session.StepAsync("a deferred field and its submit are both answered when the wait returns", async () =>
+        {
+            await page.FillAsync("#name", "Ada");
+            await page.ClickAsync("#save");
+            await page.WaitForRask();
 
-    [Fact]
-    public async Task A_deferred_field_and_its_submit_are_both_answered_when_the_wait_returns()
-    {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright);
-        var page = session.Page;
-        await page.WaitForRask();
+            Assert.Equal("saved=Ada", await page.Locator("#saved").TextContentAsync());
+        });
 
-        await page.FillAsync("#name", "Ada");
-        await page.ClickAsync("#save");
-        await page.WaitForRask();
+        await session.StepAsync("what is typed into a debounced field is sent and answered before the wait returns", async () =>
+        {
+            await page.FillAsync("#search", "tea");
+            var markedWhilePaused = await page.EvaluateAsync<bool>(Busy);
+            await page.WaitForRask();
 
-        Assert.Equal("saved=Ada", await page.Locator("#saved").TextContentAsync());
-    }
-
-    [Fact]
-    public async Task What_is_typed_into_a_debounced_field_is_sent_and_answered_before_the_wait_returns()
-    {
-        await using var session = await HookSession.OpenAsync<SettlingPage>(playwright);
-        var page = session.Page;
-        await page.WaitForRask();
-
-        await page.FillAsync("#search", "tea");
-        var markedWhilePaused = await page.EvaluateAsync<bool>(Busy);
-        await page.WaitForRask();
-
-        Assert.True(markedWhilePaused);
-        Assert.Equal("q=tea", await page.Locator("#echo").TextContentAsync());
+            Assert.True(markedWhilePaused);
+            Assert.Equal("q=tea", await page.Locator("#echo").TextContentAsync());
+        });
     }
 
     [Fact]
     public async Task A_page_that_pushes_a_render_every_second_still_settles_and_a_press_on_it_is_answered()
     {
-        await using var session = await HookSession.OpenAsync<TickingPage>(playwright);
+        await using var session = await HookSession.OpenAsync<TickingPage>(playwright, journey: nameof(WaitForRaskTests) + "-ticking");
         var page = session.Page;
-        await page.WaitForRask(5.Seconds);
-        await Assertions.Expect(page.Locator("#ticks")).Not.ToHaveTextAsync("ticks=0");
 
-        await page.ClickAsync("#bell");
-        await page.WaitForRask(5.Seconds);
-        var opened = await page.Locator("#opened").TextContentAsync();
-        await page.WaitForTimeoutAsync(1500);
-        await page.WaitForRask(5.Seconds);
+        await session.StepAsync("the ticking page settles", async () =>
+        {
+            await page.WaitForRask(5.Seconds);
 
-        Assert.Equal("opened=1", opened);
+            await Assertions.Expect(page.Locator("#ticks")).Not.ToHaveTextAsync("ticks=0");
+        });
+
+        await session.StepAsync("a press on it is answered when the wait returns, and it settles again after more ticks", async () =>
+        {
+            await page.ClickAsync("#bell");
+            await page.WaitForRask(5.Seconds);
+            var opened = await page.Locator("#opened").TextContentAsync();
+            await page.WaitForTimeoutAsync(1500);
+            await page.WaitForRask(5.Seconds);
+
+            Assert.Equal("opened=1", opened);
+        });
     }
 }
 

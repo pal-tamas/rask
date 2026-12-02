@@ -22,108 +22,111 @@ namespace Rask.Server.E2E.Tests;
 ///     The last one is the reason this is not a script fixture. Pausing on a real pointer entering a real element
 ///     is the behaviour, and a stub DOM would be asserting that the code calls the functions it calls.
 ///     </para>
+///     <para>
+///     Two journeys: a desktop's (a toast leaving by itself, held by the pointer, several leaving together, one that
+///     waits to be acknowledged — each from the page loaded afresh, as the count is the page's) and a phone's (a tap
+///     holding the countdown).
+///     </para>
 /// </remarks>
 public sealed class ToastDismissTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_toast_with_a_duration_dismisses_itself_through_the_pages_own_handler()
+    public async Task A_toast_leaves_by_itself_through_the_pages_own_handler_unless_it_is_read_or_has_no_duration()
     {
         await using var host = await LiveServerHost.StartAsync<ToastPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ToastDismissTests));
+        var page = journey.Page;
 
-        await page.Locator("#show").ClickAsync();
-        await Expect(page.Locator("[role=\"status\"]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
+        await journey.StepAsync("a toast with a duration dismisses itself through the page's own handler", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
 
-        // It goes on its own, and the page KNOWS it went — the counter is the page's own state, written by the
-        // handler the runtime clicked. A toast that merely hid itself would leave this at 0.
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
-        await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(0);
-    }
+            await page.Locator("#show").ClickAsync();
+            await Expect(page.Locator("[role=\"status\"]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
 
-    [Fact]
-    public async Task The_countdown_pauses_while_somebody_is_reading_it()
-    {
-        await using var host = await LiveServerHost.StartAsync<ToastPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
+            // It goes on its own, and the page KNOWS it went — the counter is the page's own state, written by the
+            // handler the runtime clicked. A toast that merely hid itself would leave this at 0.
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
+            await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(0);
+        });
 
-        await page.Locator("#show").ClickAsync();
-        var toast = page.Locator("[role=\"status\"]");
-        await Expect(toast).ToBeVisibleAsync(new() { Timeout = 5_000 });
+        await journey.StepAsync("the countdown pauses while somebody is reading it", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
 
-        // Hold the pointer over it for well past the duration. A notice that disappears while somebody is
-        // reading it, or mid-way through reaching for its action, is worse than one that stays.
-        await toast.HoverAsync();
-        await page.WaitForTimeoutAsync(2_500);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=0");
+            await page.Locator("#show").ClickAsync();
+            var toast = page.Locator("[role=\"status\"]");
+            await Expect(toast).ToBeVisibleAsync(new() { Timeout = 5_000 });
 
-        // Move away and the rest of the countdown runs.
-        await page.Mouse.MoveAsync(0, 0);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
+            // Hold the pointer over it for well past the duration. A notice that disappears while somebody is
+            // reading it, or mid-way through reaching for its action, is worse than one that stays.
+            await toast.HoverAsync();
+            await page.WaitForTimeoutAsync(2_500);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=0");
+
+            // Move away and the rest of the countdown runs.
+            await page.Mouse.MoveAsync(0, 0);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
+        });
+
+        await journey.StepAsync("toasts whose countdowns end in the same frame all leave", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
+
+            // One render, one duration: every countdown ends together, and every press is the runtime's (#1202).
+            await page.Locator("#show-several").ClickAsync();
+            await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(5, new() { Timeout = 5_000 });
+
+            // None is left behind: a later press must not carry a handler id an earlier one's render retired.
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=5", new() { Timeout = 10_000 });
+            await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(0);
+        });
+
+        await journey.StepAsync("a toast with no duration stays until it is acknowledged", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
+
+            await page.Locator("#show-sticky").ClickAsync();
+            await Expect(page.Locator("[role=\"status\"]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
+
+            await page.WaitForTimeoutAsync(2_500);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=0");
+
+            // The button is still the way out.
+            await page.Locator("[data-rask-dismiss]").ClickAsync();
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 5_000 });
+        });
     }
 
     [Fact]
     public async Task On_a_phone_a_tap_on_a_toast_holds_its_countdown_until_a_tap_elsewhere()
     {
         await using var host = await LiveServerHost.StartAsync<ToastPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true });
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
-        await page.Locator("#show-long").TapAsync();
-        var toast = page.Locator("[role=\"status\"] span");
-        await Expect(toast).ToBeVisibleAsync(new() { Timeout = 5_000 });
+        await using var journey = await Journey.StartAsync(
+            playwright.Browser, "server", nameof(ToastDismissTests) + "-phone",
+            new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true });
+        var page = journey.Page;
 
-        // Flux UI's toast on a phone: a tap leaves the browser's mouse where the finger was — over the toast, :hover and
-        // all — until the next tap moves it. The mouse is put there and taken away as those taps do: whether a desktop
-        // browser's touch emulation moves its mouse for a tap is its platform's choice (macOS's does, Linux's not).
-        // A 3 s toast, waited past: held, it is still there.
-        var box = (await toast.BoundingBoxAsync())!;
-        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
-        await page.WaitForTimeoutAsync(4_000);
-        var held = await page.Locator("#dismissed").TextContentAsync();
-        await page.Mouse.MoveAsync(300, 700);
+        await journey.StepAsync("a tap on a toast holds its countdown until a tap elsewhere", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/");
+            await page.Locator("#show-long").TapAsync();
+            var toast = page.Locator("[role=\"status\"] span");
+            await Expect(toast).ToBeVisibleAsync(new() { Timeout = 5_000 });
 
-        Assert.Equal("dismissed=0", held);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
-    }
+            // Flux UI's toast on a phone: a tap leaves the browser's mouse where the finger was — over the toast, :hover and
+            // all — until the next tap moves it. The mouse is put there and taken away as those taps do: whether a desktop
+            // browser's touch emulation moves its mouse for a tap is its platform's choice (macOS's does, Linux's not).
+            // A 3 s toast, waited past: held, it is still there.
+            var box = (await toast.BoundingBoxAsync())!;
+            await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+            await page.WaitForTimeoutAsync(4_000);
+            var held = await page.Locator("#dismissed").TextContentAsync();
+            await page.Mouse.MoveAsync(300, 700);
 
-    [Fact]
-    public async Task Toasts_whose_countdowns_end_in_the_same_frame_all_leave()
-    {
-        await using var host = await LiveServerHost.StartAsync<ToastPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
-
-        // One render, one duration: every countdown ends together, and every press is the runtime's (#1202).
-        await page.Locator("#show-several").ClickAsync();
-        await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(5, new() { Timeout = 5_000 });
-
-        // None is left behind: a later press must not carry a handler id an earlier one's render retired.
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=5", new() { Timeout = 10_000 });
-        await Expect(page.Locator("[role=\"status\"]")).ToHaveCountAsync(0);
-    }
-
-    [Fact]
-    public async Task A_toast_with_no_duration_stays_until_it_is_acknowledged()
-    {
-        await using var host = await LiveServerHost.StartAsync<ToastPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
-
-        await page.Locator("#show-sticky").ClickAsync();
-        await Expect(page.Locator("[role=\"status\"]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
-
-        await page.WaitForTimeoutAsync(2_500);
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=0");
-
-        // The button is still the way out.
-        await page.Locator("[data-rask-dismiss]").ClickAsync();
-        await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 5_000 });
+            Assert.Equal("dismissed=0", held);
+            await Expect(page.Locator("#dismissed")).ToHaveTextAsync("dismissed=1", new() { Timeout = 10_000 });
+        });
     }
 }
 

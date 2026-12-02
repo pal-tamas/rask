@@ -15,29 +15,41 @@ namespace Rask.Server.E2E.Tests;
 ///     A select whose search the page answers, in a list's filters over rows a query reads, opened without typing on a
 ///     server page: it offers what an empty search finds. TA's vehicle filter (2026-11-10) opened on "No results found"
 ///     — the filter was in force, so the page built its select before the rows had been read, and the select's one
-///     question had been put to a search over no rows.
+///     question had been put to a search over no rows. One journey on one host: the list's address with no filter in
+///     force, then a load of the address that holds one.
 /// </summary>
 public sealed class SearchedSelectOpensTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Panel = "dialog[data-ui-flyout]";
 
-    [Theory]
-    [InlineData("/searched-filters")]
-    [InlineData("/searched-filters?vehicles=v2")]
-    public async Task A_filter_over_rows_a_query_reads_opens_on_the_empty_searchs_answer(string path)
+    [Fact]
+    public async Task A_filter_over_rows_a_query_reads_opens_on_the_empty_searchs_answer()
     {
-        await using var session = await HookSession.OpenAsync<SearchedFiltersApp>(playwright, path: path, services: services =>
+        await using var session = await HookSession.OpenAsync<SearchedFiltersApp>(playwright, path: "/searched-filters", services: services =>
         {
             services.AddRaskQuery();
             services.AddSingleton<Rask.Cqrs.IDispatcher, FiltersJourneyPage.NothingToAsk>();
-        });
+        }, journey: nameof(SearchedSelectOpensTests));
         var page = session.Page;
-        await Expect(page.Locator("#read")).ToHaveTextAsync("read");
-        await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
 
-        await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+        foreach (var path in new[] { "/searched-filters", "/searched-filters?vehicles=v2" })
+        {
+            await session.StepAsync($"at {path} the filter opens on the empty search's answer", async () =>
+            {
+                // Every query is read again on a load: the session, and its cache, are the load's own.
+                if (path != "/searched-filters")
+                {
+                    await page.GotoAsync(session.BaseUrl + path);
+                }
 
-        await Expect(page.Locator(Panel + " [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["ABC-123", "BCD-234", "CDE-345", "DEF-456"]);
+                await Expect(page.Locator("#read")).ToHaveTextAsync("read");
+                await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
+
+                await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
+
+                await Expect(page.Locator(Panel + " [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["ABC-123", "BCD-234", "CDE-345", "DEF-456"]);
+            });
+        }
     }
 }
 
