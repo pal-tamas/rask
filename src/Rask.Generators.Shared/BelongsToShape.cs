@@ -152,13 +152,13 @@ internal static class BelongsToShape
     ///     Whether <paramref name="target" /> holds <paramref name="entity" /> in a collection of children, which reaches it
     ///     already: the read face's way back. Never an aggregate, which no collection holds as a child.
     /// </summary>
-    /// <param name="target">The entity that may hold the other.</param>
-    /// <param name="entity">The entity that may be held.</param>
-    /// <returns>Whether <paramref name="entity" /> is one of <paramref name="target" />'s children.</returns>
-    public static bool HoldsAsChild(INamedTypeSymbol target, INamedTypeSymbol entity) =>
-        GeneratedModelShape.Properties(target).Any(p =>
-            GeneratedModelShape.DescribeChild(target, p) is { } child &&
-            SymbolEqualityComparer.Default.Equals(child.ChildType, entity));
+    /// <param name="holder">The entity that may hold the other.</param>
+    /// <param name="held">The entity that may be held.</param>
+    /// <returns>Whether <paramref name="held" /> is one of <paramref name="holder" />'s children.</returns>
+    public static bool HoldsAsChild(INamedTypeSymbol holder, INamedTypeSymbol held) =>
+        GeneratedModelShape.Properties(holder).Any(p =>
+            GeneratedModelShape.DescribeChild(holder, p) is { } child &&
+            SymbolEqualityComparer.Default.Equals(child.ChildType, held));
 
     private static bool HasMember(INamedTypeSymbol entity, string name)
     {
