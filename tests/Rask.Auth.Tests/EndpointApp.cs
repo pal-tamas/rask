@@ -73,6 +73,9 @@ internal sealed class EndpointApp : IDisposable
         db.Database.EnsureCreated();
     }
 
+    /// <summary>The app's services: its cookie options carry the key a forged cookie is signed with.</summary>
+    public IServiceProvider Services => _host.Services;
+
     public AuthDbContext NewContext() =>
         _host.Services.GetRequiredService<IDbContextFactory<AuthDbContext>>().CreateDbContext();
 

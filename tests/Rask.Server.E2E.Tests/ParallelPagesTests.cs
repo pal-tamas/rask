@@ -21,7 +21,8 @@ namespace Rask.Server.E2E.Tests;
 ///     Every answer reaches every page (#1258).
 /// </summary>
 /// <remarks>
-///     <c>RASK_E2E_PARALLEL_PAGES</c>, <c>RASK_E2E_PARALLEL_ROUNDS</c>, <c>RASK_E2E_PARALLEL_STRESS</c> (threads
+///     One journey of one step: every reader walks its rounds at once, the first on the journey's own page so a failure
+///     keeps its trace. <c>RASK_E2E_PARALLEL_PAGES</c>, <c>RASK_E2E_PARALLEL_ROUNDS</c>, <c>RASK_E2E_PARALLEL_STRESS</c> (threads
 ///     kept busy in the host's process) and <c>RASK_E2E_PARALLEL_CPU_THROTTLE</c> (each page's scripts that many times
 ///     slower) size a heavier run; unset, it is small enough for every push. The host's session lifecycle is counted
 ///     and printed, and a tab that comes back to a session the host removed under it fails the run.
@@ -52,38 +53,51 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
                 .AddLogging(logging => logging.AddProvider(lifecycle).AddFilter("Rask.Live", LogLevel.Debug)));
         using var stress = new BusyThreads(Stress);
         using var ticks = board.TickEvery(TimeSpan.FromMilliseconds(15));
+        // The first reader is the journey's own page, so a failure keeps its trace; the others open contexts of their own.
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ParallelPagesTests), Viewport());
         var lost = new ConcurrentQueue<string>();
 
-        try
+        await journey.StepAsync("every reader open beside the others is shown what each of its actions brings back", async () =>
         {
-            await Task.WhenAll(Enumerable.Range(0, Pages).Select(reader => ReadAsync(host.BaseUrl, reader, lost)));
-        }
-        finally
-        {
-            TestContext.Current.TestOutputHelper?.WriteLine(lifecycle.ToString());
-            if (Environment.GetEnvironmentVariable("RASK_E2E_LIFECYCLE_LOG") is { Length: > 0 } keep)
+            try
             {
-                await File.WriteAllLinesAsync(keep, lifecycle.Lines, TestContext.Current.CancellationToken);
+                await Task.WhenAll(Enumerable.Range(0, Pages).Select(reader => reader == 0
+                    ? ReadAsync(journey.Page, host.BaseUrl, reader, lost)
+                    : ReadInAContextOfItsOwnAsync(host.BaseUrl, reader, lost)));
             }
-        }
+            finally
+            {
+                TestContext.Current.TestOutputHelper?.WriteLine(lifecycle.ToString());
+                if (Environment.GetEnvironmentVariable("RASK_E2E_LIFECYCLE_LOG") is { Length: > 0 } keep)
+                {
+                    await File.WriteAllLinesAsync(keep, lifecycle.Lines, TestContext.Current.CancellationToken);
+                }
+            }
 
-        Assert.True(lost.IsEmpty, $"{lost.Count} answers never reached their page:{Environment.NewLine}{string.Join(Environment.NewLine, lost)}"
-                                  + $"{Environment.NewLine}{lifecycle}");
-        // A tab that came back to a session this host had removed under it is told so, and reloads.
-        Assert.True(lifecycle.Refused.IsEmpty, $"a tab came back to a removed session:{Environment.NewLine}"
-                                               + $"{string.Join(Environment.NewLine, lifecycle.Refused)}{Environment.NewLine}{lifecycle}");
-        // Every check ran: a round cut short is noted as lost above, so this only says nothing was skipped silently.
-        Assert.Equal(Pages * Rounds * ChecksPerRound, Volatile.Read(ref _checked));
+            Assert.True(lost.IsEmpty, $"{lost.Count} answers never reached their page:{Environment.NewLine}{string.Join(Environment.NewLine, lost)}"
+                                      + $"{Environment.NewLine}{lifecycle}");
+            // A tab that came back to a session this host had removed under it is told so, and reloads.
+            Assert.True(lifecycle.Refused.IsEmpty, $"a tab came back to a removed session:{Environment.NewLine}"
+                                                   + $"{string.Join(Environment.NewLine, lifecycle.Refused)}{Environment.NewLine}{lifecycle}");
+            // Every check ran: a round cut short is noted as lost above, so this only says nothing was skipped silently.
+            Assert.Equal(Pages * Rounds * ChecksPerRound, Volatile.Read(ref _checked));
+        });
     }
 
-    private async Task ReadAsync(string baseUrl, int reader, ConcurrentQueue<string> lost)
+    private static BrowserNewContextOptions Viewport() => new() { ViewportSize = new() { Width = 1000, Height = 700 } };
+
+    private async Task ReadInAContextOfItsOwnAsync(string baseUrl, int reader, ConcurrentQueue<string> lost)
     {
-        await using var context = await playwright.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1000, Height = 700 } });
-        var page = await context.NewPageAsync();
+        await using var context = await playwright.Browser.NewContextAsync(Viewport());
+        await ReadAsync(await context.NewPageAsync(), baseUrl, reader, lost);
+    }
+
+    private async Task ReadAsync(IPage page, string baseUrl, int reader, ConcurrentQueue<string> lost)
+    {
         if (Throttle > 1)
         {
             // A starved browser: every page's scripts run this many times slower, as on a loaded CI runner.
-            var cdp = await context.NewCDPSessionAsync(page);
+            var cdp = await page.Context.NewCDPSessionAsync(page);
             await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = Throttle });
         }
 

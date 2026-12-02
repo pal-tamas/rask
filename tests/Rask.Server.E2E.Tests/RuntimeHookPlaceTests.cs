@@ -9,7 +9,8 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A panel that says where it wants to be (<c>data-rask-place</c>) is kept inside the viewport, in a real
-///     browser, on a Server page.
+///     browser, on a Server page: one journey over one page that opens each panel in turn (and closes it again),
+///     at the edges, under a render, across resizes and a breakpoint, and counts what the socket sends meanwhile.
 /// </summary>
 /// <remarks>
 ///     Measured on Flux UI's live popover, dropdown, context, select and picker pages on 2026-10-13, at
@@ -55,202 +56,188 @@ public sealed class RuntimeHookPlaceTests(PlaywrightFixture playwright) : IClass
         return await session.Page.EvaluateAsync<string>(Box, id);
     }
 
-    [Fact]
-    public async Task A_panel_with_room_opens_where_it_asked_to_and_is_the_stylesheets_again_once_closed()
+    // Puts a panel away between steps, so the next step opens its own from a page with nothing open.
+    private static async Task ClosedAsync(HookSession session, string id)
     {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-
-        var open = await OpenedAsync(session, "mid");
-        await session.Page.Keyboard.PressAsync("Escape");
-        await session.Page.WaitForFunctionAsync("() => !document.getElementById('mid').hasAttribute('data-rask-placed')");
-
-        Assert.Equal("400,345,200,100", open);
-        Assert.Equal("fixed", await session.Page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('mid')).position"));
+        await session.Page.EvaluateAsync("id => { const p = document.getElementById(id); if (p.matches(':popover-open')) p.hidePopover(); }", id);
+        await session.Page.WaitForFunctionAsync("id => !document.getElementById(id).hasAttribute('data-rask-placed')", id);
     }
 
     [Fact]
-    public async Task A_panel_that_would_pass_the_right_edge_or_come_within_five_pixels_of_it_turns_to_its_triggers_end()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-
-        var turned = await OpenedAsync(session, "right");
-        await session.Page.Keyboard.PressAsync("Escape");
-        var near = await OpenedAsync(session, "near");
-
-        Assert.Equal("790,345,200,100", turned);
-        Assert.Equal("718,345,200,100", near);
-    }
-
-    [Fact]
-    public async Task A_panel_with_no_room_under_its_trigger_opens_over_it()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-
-        var open = await OpenedAsync(session, "low");
-
-        Assert.Equal("400,535,200,100", open);
-    }
-
-    [Fact]
-    public async Task A_panel_taller_than_the_room_is_held_to_what_is_left_on_the_roomier_side_and_stays_scrolled_where_it_was()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-
-        var open = await OpenedAsync(session, "tall");
-        await page.EvaluateAsync("() => { document.getElementById('tall').scrollTop = 120; }");
-        await page.SetViewportSizeAsync(1000, 600);
-        await page.WaitForFunctionAsync("() => Math.round(document.getElementById('tall').getBoundingClientRect().height) === 290");
-
-        // 700 − 345 leaves 355 under the trigger and 295 over it: under it, 5 px from the edge. At 600 tall the
-        // room over it is the larger.
-        Assert.Equal("100,345,200,350", open);
-        Assert.Equal("100,5,200,290", await page.EvaluateAsync<string>(Box, "tall"));
-        Assert.Equal("auto", await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('tall')).overflowY"));
-        Assert.Equal(120, await page.EvaluateAsync<int>("() => document.getElementById('tall').scrollTop"));
-    }
-
-    [Fact]
-    public async Task A_panel_is_never_drawn_where_the_anchor_rules_alone_would_have_left_it()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        await page.EvaluateAsync(Watch, "right");
-
-        // A press, which the browser answers by itself; then a script, as a render that opens a panel is.
-        var pressed = await OpenedAsync(session, "right");
-        var drawnForThePress = await page.EvaluateAsync<string[]>("() => window.__drawn.splice(0)");
-        await page.Keyboard.PressAsync("Escape");
-        await page.EvaluateAsync("() => document.getElementById('right').showPopover()");
-        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
-        var drawnForTheScript = await page.EvaluateAsync<string[]>("() => window.__drawn.splice(0)");
-
-        // The anchor rules alone put it at 870, hanging 70 px off a 1000 px viewport.
-        Assert.NotEmpty(drawnForThePress);
-        Assert.NotEmpty(drawnForTheScript);
-        Assert.All(drawnForThePress.Concat(drawnForTheScript), box => Assert.Equal(pressed, box));
-    }
-
-    [Fact]
-    public async Task A_menu_at_the_pointer_in_the_bottom_corner_opens_over_the_pointer_and_inside_the_viewport()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-
-        await page.Mouse.ClickAsync(940, 650, new MouseClickOptions { Button = MouseButton.Right });
-        await page.WaitForFunctionAsync("() => document.getElementById('ctx').hasAttribute('data-rask-placed')");
-        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
-
-        Assert.Equal("740,545,200,100", await page.EvaluateAsync<string>(Box, "ctx"));
-    }
-
-    [Fact]
-    public async Task A_render_while_the_panel_is_open_leaves_it_where_it_was_placed()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-
-        var open = await OpenedAsync(session, "live");
-        await page.ClickAsync("#bump");
-        await page.WaitForFunctionAsync("() => document.getElementById('count').textContent === '1'");
-
-        Assert.Equal("790,145,200,100", open);
-        Assert.Equal(open, await page.EvaluateAsync<string>(Box, "live"));
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('live').hasAttribute('data-rask-placed')"));
-    }
-
-    // Laid out where it hangs, a panel by the right edge is narrowed to its min-width, and placed at that width: Flux's
-    // 288 px popover lands 192 px wide by the edge of a page whose gutter took the room. The page here keeps a
-    // gutter as Flux's lock does (`scrollbar-gutter: stable`, 15 px in a browser that hides its scrollbars), so its
-    // panels hang in 985 px. Under its trigger's start (870) the panel has 115 px and is 150 (its min-width), which
-    // runs past the edge: turned to the trigger's end (990), it starts at 840 and is 150 there too, three 50 px
-    // blocks to a line. Placed at its full 250 it would have started at 740.
-    [Fact]
-    public async Task A_panel_by_the_edge_is_placed_at_the_width_it_has_where_it_hangs()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-        await session.Page.EvaluateAsync("() => document.documentElement.classList.add('gutter')");
-
-        var open = await OpenedAsync(session, "edge");
-
-        Assert.Equal("840,245,150,40", open);
-    }
-
-    // A pass that finds nothing moved writes nothing: measuring moves the panel to the page's corner and back, and on
-    // a phone that relayout under the finger cancels the hover Chromium hands the tapped trigger ~150 ms after a tap
-    // (Flux's trigger keeps it). The ResizeObserver's first report of every panel asked for exactly such a pass.
-    [Fact]
-    public async Task A_pass_that_finds_nothing_moved_leaves_the_placed_panel_alone()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-        var page = session.Page;
-        var open = await OpenedAsync(session, "mid");
-        await page.EvaluateAsync("""
-            () => {
-                window.__writes = 0;
-                const replace = CSSStyleSheet.prototype.replaceSync;
-                CSSStyleSheet.prototype.replaceSync = function (text) { window.__writes++; return replace.call(this, text); };
-            }
-            """);
-
-        await page.EvaluateAsync("() => dispatchEvent(new Event('resize'))");
-        await page.EvaluateAsync(Frames);
-
-        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__writes"));
-        Assert.Equal(open, await page.EvaluateAsync<string>(Box, "mid"));
-    }
-
-    [Fact]
-    public async Task A_panel_the_stylesheet_takes_under_a_breakpoint_is_left_to_it_and_placed_again_above_it()
-    {
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright);
-        await session.HooksLoadedAsync();
-        var page = session.Page;
-
-        var wide = await OpenedAsync(session, "sheet");
-        await page.SetViewportSizeAsync(500, 700);
-        await page.EvaluateAsync(Frames);
-        var narrow = await page.EvaluateAsync<string>(Box, "sheet");
-        await page.SetViewportSizeAsync(1000, 700);
-        await page.EvaluateAsync(Frames);
-        var back = await page.EvaluateAsync<string>(Box, "sheet");
-
-        Assert.Equal("250,145,200,100", wide);
-        Assert.Equal("150,300,200,100", narrow);
-        Assert.Equal(wide, back);
-    }
-
-    [Fact]
-    public async Task Opening_and_placing_a_panel_sends_the_server_nothing()
+    public async Task Every_panel_opens_inside_the_viewport_at_each_edge_through_renders_and_resizes_and_tells_the_server_nothing()
     {
         var sent = 0;
         SocketHello? hello = null;
-        await using var session = await HookSession.OpenAsync<PlaceHookPage>(playwright, beforeLoad: page =>
-        {
-            page.WebSocket += (_, socket) => socket.FrameSent += (_, _) => Interlocked.Increment(ref sent);
-            hello = SocketHello.Watch(page);
-            return Task.CompletedTask;
-        });
+        await using var session = await HookSession.OpenAsync<PlaceHookPage>(
+            playwright,
+            beforeLoad: page =>
+            {
+                page.WebSocket += (_, socket) => socket.FrameSent += (_, _) => Interlocked.Increment(ref sent);
+                hello = SocketHello.Watch(page);
+                return Task.CompletedTask;
+            },
+            journey: nameof(RuntimeHookPlaceTests));
+        var page = session.Page;
         await session.HooksLoadedAsync();
-        // The page's hello may still be on its way when the hooks have loaded: on a loaded machine it was counted
-        // as the panel's. It is in the count before the count is read.
-        await hello!.SentAsync();
-        var before = Volatile.Read(ref sent);
 
-        await OpenedAsync(session, "right");
-        await session.Page.SetViewportSizeAsync(900, 600);
-        await session.Page.WaitForTimeoutAsync(300);
+        // First, while "right" has never been placed: nothing it remembers can stand in for the first frame.
+        await session.StepAsync("a panel is never drawn where the anchor rules alone would have left it", async () =>
+        {
+            await page.EvaluateAsync(Watch, "right");
 
-        Assert.Equal(before, Volatile.Read(ref sent));
+            // A press, which the browser answers by itself; then a script, as a render that opens a panel is.
+            var pressed = await OpenedAsync(session, "right");
+            var drawnForThePress = await page.EvaluateAsync<string[]>("() => window.__drawn.splice(0)");
+            await page.Keyboard.PressAsync("Escape");
+            await page.EvaluateAsync("() => document.getElementById('right').showPopover()");
+            await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+            var drawnForTheScript = await page.EvaluateAsync<string[]>("() => window.__drawn.splice(0)");
+
+            // The anchor rules alone put it at 870, hanging 70 px off a 1000 px viewport.
+            Assert.NotEmpty(drawnForThePress);
+            Assert.NotEmpty(drawnForTheScript);
+            Assert.All(drawnForThePress.Concat(drawnForTheScript), box => Assert.Equal(pressed, box));
+            await ClosedAsync(session, "right");
+        });
+
+        await session.StepAsync("opening and placing a panel sends the server nothing", async () =>
+        {
+            // The page's hello may still be on its way when the hooks have loaded: on a loaded machine it was counted
+            // as the panel's. It is in the count before the count is read.
+            await hello!.SentAsync();
+            var before = Volatile.Read(ref sent);
+
+            await OpenedAsync(session, "right");
+            await page.SetViewportSizeAsync(900, 600);
+            await page.WaitForTimeoutAsync(300);
+
+            Assert.Equal(before, Volatile.Read(ref sent));
+            await page.SetViewportSizeAsync(1000, 700);
+            await ClosedAsync(session, "right");
+        });
+
+        await session.StepAsync("a panel with room opens where it asked to and is the stylesheet's again once closed", async () =>
+        {
+            var open = await OpenedAsync(session, "mid");
+            await page.Keyboard.PressAsync("Escape");
+            await page.WaitForFunctionAsync("() => !document.getElementById('mid').hasAttribute('data-rask-placed')");
+
+            Assert.Equal("400,345,200,100", open);
+            Assert.Equal("fixed", await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('mid')).position"));
+        });
+
+        await session.StepAsync("a panel that would pass the right edge or come within five pixels of it turns to its trigger's end", async () =>
+        {
+            var turned = await OpenedAsync(session, "right");
+            await page.Keyboard.PressAsync("Escape");
+            var near = await OpenedAsync(session, "near");
+
+            Assert.Equal("790,345,200,100", turned);
+            Assert.Equal("718,345,200,100", near);
+            await ClosedAsync(session, "near");
+        });
+
+        await session.StepAsync("a panel with no room under its trigger opens over it", async () =>
+        {
+            var open = await OpenedAsync(session, "low");
+
+            Assert.Equal("400,535,200,100", open);
+            await ClosedAsync(session, "low");
+        });
+
+        await session.StepAsync("a menu at the pointer in the bottom corner opens over the pointer and inside the viewport", async () =>
+        {
+            await page.Mouse.ClickAsync(940, 650, new MouseClickOptions { Button = MouseButton.Right });
+            await page.WaitForFunctionAsync("() => document.getElementById('ctx').hasAttribute('data-rask-placed')");
+            await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+
+            Assert.Equal("740,545,200,100", await page.EvaluateAsync<string>(Box, "ctx"));
+            await ClosedAsync(session, "ctx");
+        });
+
+        await session.StepAsync("a render while the panel is open leaves it where it was placed", async () =>
+        {
+            var open = await OpenedAsync(session, "live");
+            await page.ClickAsync("#bump");
+            await page.WaitForFunctionAsync("() => document.getElementById('count').textContent === '1'");
+
+            Assert.Equal("790,145,200,100", open);
+            Assert.Equal(open, await page.EvaluateAsync<string>(Box, "live"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('live').hasAttribute('data-rask-placed')"));
+            await ClosedAsync(session, "live");
+        });
+
+        await session.StepAsync("a panel taller than the room is held to what is left on the roomier side and stays scrolled where it was", async () =>
+        {
+            var open = await OpenedAsync(session, "tall");
+            await page.EvaluateAsync("() => { document.getElementById('tall').scrollTop = 120; }");
+            await page.SetViewportSizeAsync(1000, 600);
+            await page.WaitForFunctionAsync("() => Math.round(document.getElementById('tall').getBoundingClientRect().height) === 290");
+
+            // 700 − 345 leaves 355 under the trigger and 295 over it: under it, 5 px from the edge. At 600 tall the
+            // room over it is the larger.
+            Assert.Equal("100,345,200,350", open);
+            Assert.Equal("100,5,200,290", await page.EvaluateAsync<string>(Box, "tall"));
+            Assert.Equal("auto", await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('tall')).overflowY"));
+            Assert.Equal(120, await page.EvaluateAsync<int>("() => document.getElementById('tall').scrollTop"));
+            await page.SetViewportSizeAsync(1000, 700);
+            await ClosedAsync(session, "tall");
+        });
+
+        await session.StepAsync("a panel the stylesheet takes under a breakpoint is left to it and placed again above it", async () =>
+        {
+            var wide = await OpenedAsync(session, "sheet");
+            await page.SetViewportSizeAsync(500, 700);
+            await page.EvaluateAsync(Frames);
+            var narrow = await page.EvaluateAsync<string>(Box, "sheet");
+            await page.SetViewportSizeAsync(1000, 700);
+            await page.EvaluateAsync(Frames);
+            var back = await page.EvaluateAsync<string>(Box, "sheet");
+
+            Assert.Equal("250,145,200,100", wide);
+            Assert.Equal("150,300,200,100", narrow);
+            Assert.Equal(wide, back);
+            await ClosedAsync(session, "sheet");
+        });
+
+        // Laid out where it hangs, a panel by the right edge is narrowed to its min-width, and placed at that width: Flux's
+        // 288 px popover lands 192 px wide by the edge of a page whose gutter took the room. The page here keeps a
+        // gutter as Flux's lock does (`scrollbar-gutter: stable`, 15 px in a browser that hides its scrollbars), so its
+        // panels hang in 985 px. Under its trigger's start (870) the panel has 115 px and is 150 (its min-width), which
+        // runs past the edge: turned to the trigger's end (990), it starts at 840 and is 150 there too, three 50 px
+        // blocks to a line. Placed at its full 250 it would have started at 740.
+        await session.StepAsync("a panel by the edge is placed at the width it has where it hangs", async () =>
+        {
+            await page.EvaluateAsync("() => document.documentElement.classList.add('gutter')");
+
+            var open = await OpenedAsync(session, "edge");
+
+            Assert.Equal("840,245,150,40", open);
+            await ClosedAsync(session, "edge");
+            await page.EvaluateAsync("() => document.documentElement.classList.remove('gutter')");
+        });
+
+        // A pass that finds nothing moved writes nothing: measuring moves the panel to the page's corner and back, and on
+        // a phone that relayout under the finger cancels the hover Chromium hands the tapped trigger ~150 ms after a tap
+        // (Flux's trigger keeps it). The ResizeObserver's first report of every panel asked for exactly such a pass.
+        // Last: it wraps the page's stylesheet writer for good.
+        await session.StepAsync("a pass that finds nothing moved leaves the placed panel alone", async () =>
+        {
+            var open = await OpenedAsync(session, "mid");
+            await page.EvaluateAsync("""
+                () => {
+                    window.__writes = 0;
+                    const replace = CSSStyleSheet.prototype.replaceSync;
+                    CSSStyleSheet.prototype.replaceSync = function (text) { window.__writes++; return replace.call(this, text); };
+                }
+                """);
+
+            await page.EvaluateAsync("() => dispatchEvent(new Event('resize'))");
+            await page.EvaluateAsync(Frames);
+
+            Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__writes"));
+            Assert.Equal(open, await page.EvaluateAsync<string>(Box, "mid"));
+        });
     }
 }
 

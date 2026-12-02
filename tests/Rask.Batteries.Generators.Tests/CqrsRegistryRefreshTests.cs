@@ -47,8 +47,8 @@ public class CqrsRegistryRefreshTests
         Assert.Contains("internal static void RefreshAll()", source, StringComparison.Ordinal);
 
         var refresh = Body(source, "internal static void RefreshAll()");
-        Assert.Contains("(typeof(global::Demo.Ping), __Request_", refresh, StringComparison.Ordinal);
-        Assert.Contains("(typeof(global::Demo.Pinged), __Notify_", refresh, StringComparison.Ordinal);
+        Assert.Contains("(typeof(global::Demo.Ping), global::Rask.Cqrs.GeneratedDispatch.Command<global::Demo.Ping>)", refresh, StringComparison.Ordinal);
+        Assert.Contains("(typeof(global::Demo.Pinged), global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Pinged>)", refresh, StringComparison.Ordinal);
     }
 
     [Fact]

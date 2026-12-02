@@ -12,11 +12,14 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A form with pickers the kit draws, as an app's first picker page writes one — a name with a rule the
 ///     store answers, a searchable listbox under it, <c>ConfirmLeave</c> around both — in a real browser.
+///     One journey: a pick in each family of drawn control is asked about, what only opens, searches or pages a
+///     list is not, a taken name is told at save and not before, and a saved pick is not asked about.
 /// </summary>
 /// <remarks>
 ///     What is chosen in a drawn control raises no <c>input</c> in the browser: the page hears the press and
-///     says so on the form (<c>data-rask-edited</c>), and the guard asks. Every test counts the questions it
-///     was asked, because a guard that never asked and one that was answered look the same from the page.
+///     says so on the form (<c>data-rask-edited</c>), and the guard asks. Every step counts the questions it
+///     was asked, because a guard that never asked and one that was answered look the same from the page. Each
+///     step after the first loads the form again: a new page on the server, nothing chosen and nothing asked.
 /// </remarks>
 public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -27,183 +30,180 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
     // How the reader changes the value of each family of drawn control: what opens it, when anything does,
     // and what is then pressed. Ui.Autocomplete is not here: its pick first writes the input through a call
     // into the browser, and that the commit behind it marks the form is ReaderChangesMakeTheFormUnsavedTests'.
-    public static TheoryData<string, string?, string> Families => new()
-    {
-        { "listbox", "[data-ui-select-button]", "[data-ui-option]:visible" },
-        { "several", "[data-ui-select-button]", "[data-ui-option]:visible" },
-        { "combobox", "input[role=combobox]", "[data-ui-option]:visible" },
-        { "pillbox", "[role=combobox]", "[data-ui-listbox-option]:visible" },
-        { "calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])" },
-        { "date", "[data-ui-date-picker-button]", "td[data-date]:not([data-outside]) button:visible:not([disabled])" },
-        { "time", "button", "button[role=option]:visible" },
-        { "colour", "[data-ui-color-picker-swatch-button]", "[data-ui-color-picker-swatch]:visible" },
-    };
+    private static readonly (string Family, string? Opens, string Picks)[] Families =
+    [
+        ("listbox", "[data-ui-select-button]", "[data-ui-option]:visible"),
+        ("several", "[data-ui-select-button]", "[data-ui-option]:visible"),
+        ("combobox", "input[role=combobox]", "[data-ui-option]:visible"),
+        ("pillbox", "[role=combobox]", "[data-ui-listbox-option]:visible"),
+        ("calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])"),
+        ("date", "[data-ui-date-picker-button]", "td[data-date]:not([data-outside]) button:visible:not([disabled])"),
+        ("time", "button", "button[role=option]:visible"),
+        ("colour", "[data-ui-color-picker-swatch-button]", "[data-ui-color-picker-swatch]:visible"),
+    ];
 
-    [Theory]
-    [MemberData(nameof(Families))]
-    public async Task A_value_chosen_in_a_drawn_control_is_asked_about_before_a_link_takes_the_reader_away(
-        string family, string? opens, string picks)
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-        await session.HooksLoadedAsync();
-
-        await ChooseAsync(page, family, opens, picks);
-        await page.Keyboard.PressAsync("Escape");
-        await page.ClickAsync("#to-list");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Equal(["confirm:" + Message], asked);
-    }
+    // A box narrowed by typing: the box, its input, its options and the trigger that says whether it is open.
+    private static readonly (string Box, string Input, string Option, string Trigger)[] Narrowed =
+    [
+        ("#combobox", "input[role=combobox]", "[data-ui-option]", "input[role=combobox]"),
+        ("#pillbox-typed", "input[role=combobox]", "[data-ui-listbox-option]", "[data-ui-pillbox-trigger]"),
+    ];
 
     [Fact]
-    public async Task A_form_whose_lists_were_only_opened_lets_the_reader_go_without_asking()
+    public async Task A_guarded_form_of_drawn_pickers_asks_before_leaving_only_when_something_was_chosen()
     {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
+        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright, journey: nameof(PickerFormJourneyTests));
         var page = session.Page;
-        var asked = Answer(page, stay: true);
+        var asked = Answer(page);
         await session.HooksLoadedAsync();
 
-        await page.ClickAsync("#listbox [data-ui-select-button]");
-        await Expect(page.Locator("#listbox [data-ui-option]:visible").First).ToBeVisibleAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await page.ClickAsync("#to-list");
+        for (var i = 0; i < Families.Length; i++)
+        {
+            var (family, opens, picks) = Families[i];
+            var fresh = i > 0;
+            await session.StepAsync($"a value chosen in the {family} is asked about before a link takes the reader away", async () =>
+            {
+                if (fresh)
+                {
+                    await StartOverAsync(session, asked);
+                }
 
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Empty(asked);
+                await ChooseAsync(page, family, opens, picks);
+                await page.Keyboard.PressAsync("Escape");
+                await page.ClickAsync("#to-list");
+                await page.ClickAsync("#count");
+
+                await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+                Assert.Equal(["confirm:" + Message], asked);
+            });
+        }
+
+        await session.StepAsync("a form whose lists were only opened lets the reader go without asking", async () =>
+        {
+            await StartOverAsync(session, asked);
+
+            await page.ClickAsync("#listbox [data-ui-select-button]");
+            await Expect(page.Locator("#listbox [data-ui-option]:visible").First).ToBeVisibleAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await page.ClickAsync("#to-list");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Empty(asked);
+        });
+        await session.StepAsync("text typed into a list's search field is no edit and cancel goes without asking", async () =>
+        {
+            await StartOverAsync(session, asked);
+
+            await page.ClickAsync("#listbox [data-ui-select-button]");
+            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ad");
+            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
+            await page.Keyboard.PressAsync("Escape");
+            await page.ClickAsync("#cancel");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Empty(asked);
+        });
+        foreach (var (box, input, option, trigger) in Narrowed)
+        {
+            await session.StepAsync($"text typed to narrow {box} is no edit either", async () =>
+            {
+                await StartOverAsync(session, asked);
+
+                var field = page.Locator(box).Locator(input);
+                await field.ClickAsync();
+                await field.PressSequentiallyAsync("Ad");
+                await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
+                await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "true");
+                await page.Keyboard.PressAsync("Escape");
+
+                // The page has answered Escape once its trigger says shut: the reader's next press comes after that.
+                await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "false");
+
+                // Asked of the guard itself, as a link asks it: true is "go", with no question put to the reader.
+                var mayLeave = await page.EvaluateAsync<bool>("() => window.__raskHookSeam.leave(() => {})");
+
+                Assert.True(mayLeave);
+                Assert.Empty(asked);
+            });
+        }
+
+        await session.StepAsync("paging a calendar by its month list is no edit", async () =>
+        {
+            await StartOverAsync(session, asked);
+
+            await page.Locator("#calendar-lists select").First.SelectOptionAsync("3");
+            await Expect(page.Locator("#calendar-lists td[data-date$=\"-03-15\"]")).ToHaveCountAsync(1);
+            await page.ClickAsync("#cancel");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Empty(asked);
+        });
+        await session.StepAsync("a taken name is told at save and not while the list under it is opened, searched and picked from", async () =>
+        {
+            await StartOverAsync(session, asked);
+            var message = page.Locator("#name-field [data-ui-error]");
+
+            await page.FillAsync("#name", "Keleti");
+            await page.ClickAsync("#listbox [data-ui-select-button]");
+            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Be");
+            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Benzin"]);
+            await page.Locator("#listbox [data-ui-option]:not([data-hidden])").ClickAsync();
+            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Benzin");
+            var beforeSave = await message.TextContentAsync();
+            await page.ClickAsync("#save");
+
+            await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+            Assert.Equal(string.Empty, beforeSave);
+        });
+        await session.StepAsync("what was typed while a list drew itself still goes ahead of the reader's next action", async () =>
+        {
+            await StartOverAsync(session, asked);
+            var message = page.Locator("#name-field [data-ui-error]");
+
+            await page.FillAsync("#name", "Keleti");
+            await page.ClickAsync("#listbox [data-ui-select-button]");
+            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+            var afterTheList = await message.TextContentAsync();
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
+            Assert.Equal(string.Empty, afterTheList);
+        });
+        await session.StepAsync("a pick that was saved is not asked about and one made after the save is", async () =>
+        {
+            await StartOverAsync(session, asked);
+
+            await ChooseAsync(page, "listbox", "[data-ui-select-button]", "[data-ui-option]:visible");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|Benzin");
+            await Expect(page.Locator(Edited)).ToHaveCountAsync(0);
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            var askedAfterTheSave = asked.Count;
+            await page.ClickAsync("#to-form");
+            await ChooseAsync(page, "calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])");
+            await page.ClickAsync("#to-list");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            Assert.Equal(0, askedAfterTheSave);
+            Assert.Equal(["confirm:" + Message], asked);
+        });
     }
 
-    [Fact]
-    public async Task Text_typed_into_a_lists_search_field_is_no_edit_and_cancel_goes_without_asking()
+    // A fresh form for the next step: a new load is a new page on the server, with nothing chosen, nothing counted
+    // and nothing asked yet.
+    private static async Task StartOverAsync(HookSession session, List<string> asked)
     {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
+        await session.Page.GotoAsync(session.BaseUrl + "/");
         await session.HooksLoadedAsync();
-
-        await page.ClickAsync("#listbox [data-ui-select-button]");
-        await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ad");
-        await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
-        await page.Keyboard.PressAsync("Escape");
-        await page.ClickAsync("#cancel");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Empty(asked);
-    }
-
-    [Theory]
-    [InlineData("#combobox", "input[role=combobox]", "[data-ui-option]", "input[role=combobox]")]
-    [InlineData("#pillbox-typed", "input[role=combobox]", "[data-ui-listbox-option]", "[data-ui-pillbox-trigger]")]
-    public async Task Text_typed_to_narrow_a_combobox_or_a_pillbox_is_no_edit_either(string box, string input, string option, string trigger)
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-        await session.HooksLoadedAsync();
-
-        var field = page.Locator(box).Locator(input);
-        await field.ClickAsync();
-        await field.PressSequentiallyAsync("Ad");
-        await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
-        await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "true");
-        await page.Keyboard.PressAsync("Escape");
-
-        // The page has answered Escape once its trigger says shut: the reader's next press comes after that.
-        await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "false");
-
-        // Asked of the guard itself, as a link asks it: true is "go", with no question put to the reader.
-        var mayLeave = await page.EvaluateAsync<bool>("() => window.__raskHookSeam.leave(() => {})");
-
-        Assert.True(mayLeave);
-        Assert.Empty(asked);
-    }
-
-    [Fact]
-    public async Task Paging_a_calendar_by_its_month_list_is_no_edit()
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-        await session.HooksLoadedAsync();
-
-        await page.Locator("#calendar-lists select").First.SelectOptionAsync("3");
-        await Expect(page.Locator("#calendar-lists td[data-date$=\"-03-15\"]")).ToHaveCountAsync(1);
-        await page.ClickAsync("#cancel");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Empty(asked);
-    }
-
-    [Fact]
-    public async Task A_taken_name_is_told_at_save_and_not_while_the_list_under_it_is_opened_searched_and_picked_from()
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        var message = page.Locator("#name-field [data-ui-error]");
-
-        await page.FillAsync("#name", "Keleti");
-        await page.ClickAsync("#listbox [data-ui-select-button]");
-        await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Be");
-        await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Benzin"]);
-        await page.Locator("#listbox [data-ui-option]:not([data-hidden])").ClickAsync();
-        await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Benzin");
-        var beforeSave = await message.TextContentAsync();
-        await page.ClickAsync("#save");
-
-        await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-        Assert.Equal(string.Empty, beforeSave);
-    }
-
-    [Fact]
-    public async Task What_was_typed_while_a_list_drew_itself_still_goes_ahead_of_the_readers_next_action()
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        var message = page.Locator("#name-field [data-ui-error]");
-
-        await page.FillAsync("#name", "Keleti");
-        await page.ClickAsync("#listbox [data-ui-select-button]");
-        await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-        var afterTheList = await message.TextContentAsync();
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
-        Assert.Equal(string.Empty, afterTheList);
-    }
-
-    [Fact]
-    public async Task A_pick_that_was_saved_is_not_asked_about_and_one_made_after_the_save_is()
-    {
-        await using var session = await HookSession.OpenAsync<PickerFormPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-        await session.HooksLoadedAsync();
-
-        await ChooseAsync(page, "listbox", "[data-ui-select-button]", "[data-ui-option]:visible");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|Benzin");
-        await Expect(page.Locator(Edited)).ToHaveCountAsync(0);
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        var askedAfterTheSave = asked.Count;
-        await page.ClickAsync("#to-form");
-        await ChooseAsync(page, "calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])");
-        await page.ClickAsync("#to-list");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Equal(0, askedAfterTheSave);
-        Assert.Equal(["confirm:" + Message], asked);
+        asked.Clear();
     }
 
     // The page has heard the press once the form says so: that is what the guard reads, and what a reader's
@@ -227,13 +227,21 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
         }
     }
 
-    private static List<string> Answer(IPage page, bool stay)
+    // The guard's question is answered "stay" and written down. The browser's own question as the next step loads
+    // the form again over an edited one (beforeunload) is answered "leave" and is not the guard's: it is not counted.
+    private static List<string> Answer(IPage page)
     {
         List<string> asked = [];
         page.Dialog += (_, dialog) =>
         {
+            if (string.Equals(dialog.Type, "beforeunload", StringComparison.Ordinal))
+            {
+                _ = dialog.AcceptAsync();
+                return;
+            }
+
             asked.Add(dialog.Type + ":" + dialog.Message);
-            _ = stay ? dialog.DismissAsync() : dialog.AcceptAsync();
+            _ = dialog.DismissAsync();
         };
         return asked;
     }

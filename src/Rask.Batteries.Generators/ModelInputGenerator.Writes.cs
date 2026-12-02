@@ -38,8 +38,8 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("    }");
         s.AppendLine();
 
-        AppendSave(s, entity);
-
+        // `product.Save()` and `product.Delete()` are not written here: they need no id type, so they are Rask.Data's own,
+        // one generic block over every aggregate (ModelSet).
         if (loadsById)
         {
             AppendLoad(s, entity);
@@ -186,40 +186,6 @@ public sealed partial class ModelInputGenerator
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
             .AppendLine(">(id!, version, cancellationToken);");
         s.AppendLine();
-    }
-
-    // `product.Save()`: inserted when it has no row yet, otherwise only what changed since Find read it.
-    private static void AppendSave(StringBuilder s, Entity entity)
-    {
-        s.Append("    extension(").Append(entity.FullyQualifiedName).AppendLine(" entity)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>Saves this aggregate as it now stands: inserted when it has no row yet, otherwise written over it — only what changed, children synced by id.</summary>");
-        s.AppendLine(DbDoc);
-        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load and the save.</param>");
-        s.AppendLine("        /// <exception cref=\"global::System.Collections.Generic.KeyNotFoundException\">Its row has been soft-deleted since it was read.</exception>");
-        if (entity.Versioned)
-        {
-            s.AppendLine("        /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">Its row was saved by someone else since it was read: a failure about the whole form.</exception>");
-        }
-
-        s.Append("        public ").Append(TaskFqn).Append(" Save(").Append(DbParameter).Append(TokenFqn)
-            .AppendLine(" cancellationToken = default) =>");
-        s.Append("            ").Append(WritesFqn).AppendLine(".Save(entity, db, cancellationToken);");
-        AppendInstanceDelete(s, entity);
-        s.AppendLine("    }");
-        s.AppendLine();
-    }
-
-    // `file.Delete();` then `await file.Save();`: the save deletes the aggregate the caller holds, from what Find read —
-    // no read first, its DeletionRules() asked by that save. Only where the static Delete(id) is, so an aggregate retired
-    // through its own methods has neither.
-    private static void AppendInstanceDelete(StringBuilder s, Entity entity)
-    {
-        var deleteMark = s.Length;
-        s.AppendLine();
-        s.AppendLine("        /// <summary>Marks this aggregate deleted: its next <c>Save()</c> deletes it from what was read, its delete's rules asked then.</summary>");
-        s.AppendLine("        public void Delete() => global::Rask.Data.GeneratedOperations.MarkDeleted(entity);");
-        Keep(s, entity.Deletable, deleteMark);
     }
 
     // A section is written and then dropped rather than guarded line by line.

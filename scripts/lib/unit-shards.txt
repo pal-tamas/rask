@@ -16,6 +16,11 @@
 # (2026-11-25, all 44 at once on one runner): Data 405, Server 341, Site 308, Core 284, Ui 276,
 # Batteries.Generators 269, Wasm 266, Generators 265, Auth 250, Jobs 248, SQLite.EntityFrameworkCore 232,
 # Pdf 203; re-deal when one shard drifts well past the others.
+#
+# Re-dealt on CI run 46610086899 (2026-12-01, coverage on): shard 2 was 492 s of build for 148 s of tests, and
+# Rask.Testing.Database.Tests was what brought Rask.Ui into its build, so it goes beside Rask.Ui in shard 4; shard 1
+# ran 40 projects in 286 s against shard 3's 112, so Rask.Cli.Tests and Rask.Batteries.Tests (both on Rask.Server,
+# which shard 3 builds anyway) go there.
 
 # Shard 0: tested by the analyzer shard that builds it, from that build (scripts/run-unit-local.sh,
 # analyzer_tests) — for a test project whose compile is the cost: Rask.Data.Tests compiled for 9.5 minutes in
@@ -24,7 +29,6 @@ Rask.Data.Tests 0
 Rask.Jobs.Tests 2
 Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
-Rask.Testing.Database.Tests 2
 Rask.Testing.LocalTime.Tests 2
 
 Rask.Server.Tests 3
@@ -32,8 +36,11 @@ Rask.Auth.Tests 3
 Rask.Pdf.Tests 3
 Rask.Server.HotReload.Tests 3
 Rask.Dashboard.Tests 3
+Rask.Cli.Tests 3
+Rask.Batteries.Tests 3
 
 Rask.Site.Tests 4
 Rask.Ui.Tests 4
 Rask.Wasm.Tests 4
 Rask.Core.Tests 4
+Rask.Testing.Database.Tests 4

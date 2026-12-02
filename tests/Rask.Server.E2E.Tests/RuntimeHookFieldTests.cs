@@ -24,7 +24,12 @@ namespace Rask.Server.E2E.Tests;
 ///         runner: a render writes the bound field twice, the second record was read after the hook had
 ///         answered the first, the echoes still waiting were forgotten, and the ones that then arrived emptied
 ///         the later cells and filled them again — the same six characters, the selection gone. The two
-///         late-echo tests force that order, and the one where the echo and the next key share a task.
+///         late-echo steps force that order, and the one where the echo and the next key share a task.
+///     </para>
+///     <para>
+///         One journey over <see cref="FieldHookPage" />, in a context that may read and write the clipboard (the copy
+///         button and the code's paste need it). Each step starts from a document of its own
+///         (<see cref="HookSession.LoadAgainAsync" />), so the fields, the cells and what the page heard are the first render's again.
 ///     </para>
 /// </remarks>
 public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -57,308 +62,264 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
         """;
 
     [Fact]
-    public async Task A_copy_button_writes_the_clipboard_in_the_click_and_says_so_for_two_seconds()
+    public async Task A_fields_hooks_copy_clear_mask_step_and_fill_a_code_as_Flux_does_with_the_pages_own_state()
     {
         await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright, new()
         {
+            ViewportSize = new() { Width = 1000, Height = 700 },
             Permissions = ["clipboard-read", "clipboard-write"],
-        });
+        }, journey: nameof(RuntimeHookFieldTests));
         var page = session.Page;
 
-        await page.ClickAsync("#copy");
-        await Expect(page.Locator("#copy[data-copied]")).ToHaveCountAsync(1, new() { Timeout = 500 });
-        var clipboard = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
-        await page.WaitForTimeoutAsync(1_500);
-        var stillSaysSo = await page.Locator("#copy[data-copied]").CountAsync();
-
-        Assert.Equal("FLUX-1234", clipboard);
-        Assert.Equal(1, stillSaysSo);
-        await Expect(page.Locator("#copy[data-copied]")).ToHaveCountAsync(0, new() { Timeout = 1_000 });
-    }
-
-    [Fact]
-    public async Task A_clear_button_empties_the_bound_field_tells_the_page_and_leaves_focus_in_it()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.FillAsync("#name", "hello");
-        await Expect(page.Locator("#echo")).ToHaveTextAsync("name=hello");
-        await page.ClickAsync("#clear");
-
-        await Expect(page.Locator("#echo")).ToHaveTextAsync("name=");
-        Assert.Equal(string.Empty, await page.InputValueAsync("#name"));
-        Assert.Equal("name", await session.FocusAsync());
-    }
-
-    // A combobox acts on five keys. Every letter typed into one used to be a round trip and a render of its
-    // own, ahead of the `input` that says what the letter did.
-    [Fact]
-    public async Task A_field_that_lists_its_keys_sends_the_page_no_other()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.FocusAsync("#listed");
-        await page.Keyboard.TypeAsync("ab");
-        await page.Keyboard.PressAsync("Enter");
-
-        await Expect(page.Locator("#keys")).ToHaveTextAsync("keys=Enter listed=ab");
-    }
-
-    // The slow path, forced: the key and the read share one task, so no handler of the page's has run between
-    // them. Emptied from that handler instead, a round trip later, the field lost what was typed since.
-    [Fact]
-    public async Task A_key_a_field_names_to_clear_it_empties_it_at_the_key_and_what_is_typed_next_stays()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-        await page.FocusAsync("#listed");
-        await page.Keyboard.TypeAsync("Tex");
-        await Expect(page.Locator("#keys")).ToHaveTextAsync("keys= listed=Tex");
-
-        var atTheKey = await page.EvaluateAsync<string>(
-            "() => { const f = document.getElementById('listed'); f.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); return f.value; }");
-        await page.Keyboard.TypeAsync("Atlantis");
-
-        Assert.Equal(string.Empty, atTheKey);
-        await Expect(page.Locator("#keys")).ToHaveTextAsync("keys=Escape listed=Atlantis");
-        Assert.Equal("Atlantis", await page.InputValueAsync("#listed"));
-    }
-
-    [Fact]
-    public async Task A_masked_field_shapes_what_is_typed_and_the_page_receives_the_shaped_value()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.Locator("#phone").PressSequentiallyAsync("7a16x1234567890");
-        var typed = await page.InputValueAsync("#phone");
-        await page.Locator("#phone").EvaluateAsync("i => i.setSelectionRange(3, 3)");
-        await page.Keyboard.TypeAsync("5");
-        var inserted = await page.InputValueAsync("#phone");
-        var caret = await page.Locator("#phone").EvaluateAsync<int>("i => i.selectionStart");
-        await page.Keyboard.PressAsync("Backspace");
-
-        Assert.Equal("(716) 123-4567", typed);
-        Assert.Equal("(715) 612-3456", inserted);
-        Assert.Equal(4, caret);
-        // Flux leaves a deleted character deleted rather than pulling the next one under the caret.
-        Assert.Equal("(71) 612-3456", await page.InputValueAsync("#phone"));
-        await Expect(page.Locator("#phone-echo")).ToHaveTextAsync("phone=(71) 612-3456");
-    }
-
-    [Fact]
-    public async Task An_amount_is_grouped_while_it_is_typed()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.Locator("#amount").PressSequentiallyAsync("1234567.891");
-
-        Assert.Equal("1,234,567.89", await page.InputValueAsync("#amount"));
-    }
-
-    [Fact]
-    public async Task Enter_toggles_a_switch_and_leaves_a_plain_checkbox_alone()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.FocusAsync("#switch");
-        await page.Keyboard.PressAsync("Enter");
-        var on = await page.IsCheckedAsync("#switch");
-        await page.Keyboard.PressAsync("Enter");
-        await page.FocusAsync("#plain");
-        await page.Keyboard.PressAsync("Enter");
-
-        Assert.True(on);
-        Assert.False(await page.IsCheckedAsync("#switch"));
-        Assert.False(await page.IsCheckedAsync("#plain"));
-    }
-
-    [Fact]
-    public async Task Shift_and_an_arrow_move_a_range_by_its_big_step_and_say_so_with_input_then_change()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.__events = []; for (const n of ['input', 'change']) document.getElementById('range').addEventListener(n, () => window.__events.push(n)); }");
-
-        await page.FocusAsync("#range");
-        await page.Keyboard.PressAsync("ArrowRight");
-        var step = await page.InputValueAsync("#range");
-        await page.EvaluateAsync("() => { window.__events = []; }");
-        await page.Keyboard.PressAsync("Shift+ArrowRight");
-        var big = await page.InputValueAsync("#range");
-        var events = await page.EvaluateAsync<string[]>("() => window.__events");
-        await page.Keyboard.PressAsync("PageDown");
-        var paged = await page.InputValueAsync("#range");
-        await page.Keyboard.PressAsync("End");
-        await page.Keyboard.PressAsync("Shift+ArrowUp");
-
-        // Flux's slider (min 0, max 1000, step 1, big-step 100) from 500: 501, 601, 501, and 1000 stays 1000.
-        Assert.Equal("501", step);
-        Assert.Equal("601", big);
-        Assert.Equal(["input", "change"], events);
-        Assert.Equal("501", paged);
-        Assert.Equal("1000", await page.InputValueAsync("#range"));
-    }
-
-    [Fact]
-    public async Task Enter_does_not_press_a_closed_listbox_button_and_its_arrows_do_not_scroll_the_page()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.FocusAsync("#listbox-button");
-        await page.Keyboard.PressAsync("Enter");
-        var afterEnter = await session.ShownAsync("#listbox");
-        await page.Keyboard.PressAsync("ArrowDown");
-        await page.Keyboard.PressAsync("ArrowUp");
-        var scrolled = await page.EvaluateAsync<double>("() => scrollY");
-        await page.Keyboard.PressAsync("Space");
-
-        Assert.False(afterEnter, "Enter opened the list; Flux's select stays shut on it");
-        Assert.Equal(0, scrolled);
-        Assert.True(await session.ShownAsync("#listbox"));
-    }
-
-    [Fact]
-    public async Task A_typed_character_moves_to_the_next_cell_and_the_arrows_stop_at_the_first_empty_one()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.TypeAsync("123");
-        var typed = await page.EvaluateAsync<string>(Cells);
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.TypeAsync("9");
-        var replaced = await page.EvaluateAsync<string>(Cells);
-        await page.Keyboard.PressAsync("ArrowRight");
-        await page.Keyboard.PressAsync("ArrowRight");
-        await page.Keyboard.TypeAsync("a");
-
-        Assert.Equal("1 2 3 _<0> _ _", typed);
-        Assert.Equal("1 9 3<1> _ _ _", replaced);
-        Assert.Equal("1 9 3 _<0> _ _", await page.EvaluateAsync<string>(Cells));
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=193");
-    }
-
-    [Fact]
-    public async Task Backspace_walks_back_and_deleting_closes_the_code_up_to_the_left()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.TypeAsync("1234");
-        await page.ClickAsync("#otp [aria-label] >> nth=5");
-        var pastTheEnd = await page.EvaluateAsync<string>(Cells);
-        await page.Keyboard.PressAsync("Backspace");
-        var stepped = await page.EvaluateAsync<string>(Cells);
-        await page.Keyboard.PressAsync("Backspace");
-        var deleted = await page.EvaluateAsync<string>(Cells);
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.PressAsync("Delete");
-
-        Assert.Equal("1 2 3 4 _<0> _", pastTheEnd);
-        Assert.Equal("1 2 3 4<1> _ _", stepped);
-        Assert.Equal("1 2 3<1> _ _ _", deleted);
-        Assert.Equal("2<1> 3 _ _ _ _", await page.EvaluateAsync<string>(Cells));
-    }
-
-    [Fact]
-    public async Task A_paste_fills_from_the_first_cell_whichever_cell_has_focus()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright, new()
+        await session.StepAsync("A copy button writes the clipboard in the click and says so for two seconds", async () =>
         {
-            Permissions = ["clipboard-read", "clipboard-write"],
+            await page.ClickAsync("#copy");
+            await Expect(page.Locator("#copy[data-copied]")).ToHaveCountAsync(1, new() { Timeout = 500 });
+            var clipboard = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
+            await page.WaitForTimeoutAsync(1_500);
+            var stillSaysSo = await page.Locator("#copy[data-copied]").CountAsync();
+
+            Assert.Equal("FLUX-1234", clipboard);
+            Assert.Equal(1, stillSaysSo);
+            await Expect(page.Locator("#copy[data-copied]")).ToHaveCountAsync(0, new() { Timeout = 1_000 });
         });
-        var page = session.Page;
 
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.TypeAsync("123");
-        await page.ClickAsync("#otp [aria-label] >> nth=1");
-        await page.EvaluateAsync("() => navigator.clipboard.writeText('77')");
-        await page.Keyboard.PressAsync("ControlOrMeta+V");
-        var two = await page.EvaluateAsync<string>(Cells);
-        await page.EvaluateAsync("() => navigator.clipboard.writeText('98 76-5a4321')");
-        await page.Keyboard.PressAsync("ControlOrMeta+V");
+        await session.StepAsync("A clear button empties the bound field tells the page and leaves focus in it", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.FillAsync("#name", "hello");
+            await Expect(page.Locator("#echo")).ToHaveTextAsync("name=hello");
+            await page.ClickAsync("#clear");
 
-        Assert.Equal("7 7 _<0> _ _ _", two);
-        Assert.Equal("9 8 7 6 5 4<1>", await page.EvaluateAsync<string>(Cells));
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=987654");
+            await Expect(page.Locator("#echo")).ToHaveTextAsync("name=");
+            Assert.Equal(string.Empty, await page.InputValueAsync("#name"));
+            Assert.Equal("name", await session.FocusAsync());
+        });
+
+        // A combobox acts on five keys. Every letter typed into one used to be a round trip and a render of its
+        // own, ahead of the `input` that says what the letter did.
+        await session.StepAsync("A field that lists its keys sends the page no other", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.FocusAsync("#listed");
+            await page.Keyboard.TypeAsync("ab");
+            await page.Keyboard.PressAsync("Enter");
+
+            await Expect(page.Locator("#keys")).ToHaveTextAsync("keys=Enter listed=ab");
+        });
+
+        // The slow path, forced: the key and the read share one task, so no handler of the page's has run between
+        // them. Emptied from that handler instead, a round trip later, the field lost what was typed since.
+        await session.StepAsync("A key a field names to clear it empties it at the key and what is typed next stays", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.FocusAsync("#listed");
+            await page.Keyboard.TypeAsync("Tex");
+            await Expect(page.Locator("#keys")).ToHaveTextAsync("keys= listed=Tex");
+
+            var atTheKey = await page.EvaluateAsync<string>(
+                "() => { const f = document.getElementById('listed'); f.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); return f.value; }");
+            await page.Keyboard.TypeAsync("Atlantis");
+
+            Assert.Equal(string.Empty, atTheKey);
+            await Expect(page.Locator("#keys")).ToHaveTextAsync("keys=Escape listed=Atlantis");
+            Assert.Equal("Atlantis", await page.InputValueAsync("#listed"));
+        });
+
+        await session.StepAsync("A masked field shapes what is typed and the page receives the shaped value", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.Locator("#phone").PressSequentiallyAsync("7a16x1234567890");
+            var typed = await page.InputValueAsync("#phone");
+            await page.Locator("#phone").EvaluateAsync("i => i.setSelectionRange(3, 3)");
+            await page.Keyboard.TypeAsync("5");
+            var inserted = await page.InputValueAsync("#phone");
+            var caret = await page.Locator("#phone").EvaluateAsync<int>("i => i.selectionStart");
+            await page.Keyboard.PressAsync("Backspace");
+
+            Assert.Equal("(716) 123-4567", typed);
+            Assert.Equal("(715) 612-3456", inserted);
+            Assert.Equal(4, caret);
+            // Flux leaves a deleted character deleted rather than pulling the next one under the caret.
+            Assert.Equal("(71) 612-3456", await page.InputValueAsync("#phone"));
+            await Expect(page.Locator("#phone-echo")).ToHaveTextAsync("phone=(71) 612-3456");
+        });
+
+        await session.StepAsync("An amount is grouped while it is typed", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.Locator("#amount").PressSequentiallyAsync("1234567.891");
+
+            Assert.Equal("1,234,567.89", await page.InputValueAsync("#amount"));
+        });
+
+        await session.StepAsync("Enter toggles a switch and leaves a plain checkbox alone", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.FocusAsync("#switch");
+            await page.Keyboard.PressAsync("Enter");
+            var on = await page.IsCheckedAsync("#switch");
+            await page.Keyboard.PressAsync("Enter");
+            await page.FocusAsync("#plain");
+            await page.Keyboard.PressAsync("Enter");
+
+            Assert.True(on);
+            Assert.False(await page.IsCheckedAsync("#switch"));
+            Assert.False(await page.IsCheckedAsync("#plain"));
+        });
+
+        await session.StepAsync("Shift and an arrow move a range by its big step and say so with input then change", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.EvaluateAsync("() => { window.__events = []; for (const n of ['input', 'change']) document.getElementById('range').addEventListener(n, () => window.__events.push(n)); }");
+
+            await page.FocusAsync("#range");
+            await page.Keyboard.PressAsync("ArrowRight");
+            var step = await page.InputValueAsync("#range");
+            await page.EvaluateAsync("() => { window.__events = []; }");
+            await page.Keyboard.PressAsync("Shift+ArrowRight");
+            var big = await page.InputValueAsync("#range");
+            var events = await page.EvaluateAsync<string[]>("() => window.__events");
+            await page.Keyboard.PressAsync("PageDown");
+            var paged = await page.InputValueAsync("#range");
+            await page.Keyboard.PressAsync("End");
+            await page.Keyboard.PressAsync("Shift+ArrowUp");
+
+            // Flux's slider (min 0, max 1000, step 1, big-step 100) from 500: 501, 601, 501, and 1000 stays 1000.
+            Assert.Equal("501", step);
+            Assert.Equal("601", big);
+            Assert.Equal(["input", "change"], events);
+            Assert.Equal("501", paged);
+            Assert.Equal("1000", await page.InputValueAsync("#range"));
+        });
+
+        await session.StepAsync("Enter does not press a closed listbox button and its arrows do not scroll the page", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.FocusAsync("#listbox-button");
+            await page.Keyboard.PressAsync("Enter");
+            var afterEnter = await session.ShownAsync("#listbox");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.Keyboard.PressAsync("ArrowUp");
+            var scrolled = await page.EvaluateAsync<double>("() => scrollY");
+            await page.Keyboard.PressAsync("Space");
+
+            Assert.False(afterEnter, "Enter opened the list; Flux's select stays shut on it");
+            Assert.Equal(0, scrolled);
+            Assert.True(await session.ShownAsync("#listbox"));
+        });
+
+        await session.StepAsync("A typed character moves to the next cell and the arrows stop at the first empty one", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.TypeAsync("123");
+            var typed = await page.EvaluateAsync<string>(Cells);
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.TypeAsync("9");
+            var replaced = await page.EvaluateAsync<string>(Cells);
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.PressAsync("ArrowRight");
+            await page.Keyboard.TypeAsync("a");
+
+            Assert.Equal("1 2 3 _<0> _ _", typed);
+            Assert.Equal("1 9 3<1> _ _ _", replaced);
+            Assert.Equal("1 9 3 _<0> _ _", await page.EvaluateAsync<string>(Cells));
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=193");
+        });
+
+        await session.StepAsync("Backspace walks back and deleting closes the code up to the left", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.TypeAsync("1234");
+            await page.ClickAsync("#otp [aria-label] >> nth=5");
+            var pastTheEnd = await page.EvaluateAsync<string>(Cells);
+            await page.Keyboard.PressAsync("Backspace");
+            var stepped = await page.EvaluateAsync<string>(Cells);
+            await page.Keyboard.PressAsync("Backspace");
+            var deleted = await page.EvaluateAsync<string>(Cells);
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.PressAsync("Delete");
+
+            Assert.Equal("1 2 3 4 _<0> _", pastTheEnd);
+            Assert.Equal("1 2 3 4<1> _ _", stepped);
+            Assert.Equal("1 2 3<1> _ _ _", deleted);
+            Assert.Equal("2<1> 3 _ _ _ _", await page.EvaluateAsync<string>(Cells));
+        });
+
+        await session.StepAsync("A paste fills from the first cell whichever cell has focus", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.TypeAsync("123");
+            await page.ClickAsync("#otp [aria-label] >> nth=1");
+            await page.EvaluateAsync("() => navigator.clipboard.writeText('77')");
+            await page.Keyboard.PressAsync("ControlOrMeta+V");
+            var two = await page.EvaluateAsync<string>(Cells);
+            await page.EvaluateAsync("() => navigator.clipboard.writeText('98 76-5a4321')");
+            await page.Keyboard.PressAsync("ControlOrMeta+V");
+
+            Assert.Equal("7 7 _<0> _ _ _", two);
+            Assert.Equal("9 8 7 6 5 4<1>", await page.EvaluateAsync<string>(Cells));
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=987654");
+        });
+
+        await session.StepAsync("Six keys with no delay between them arrive as six characters and survive the pages renders", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.TypeAsync("123456", new() { Delay = 0 });
+            var typed = await page.EvaluateAsync<string>(Cells);
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=123456");
+            // Every late echo of "1", "12", … has been applied by now; none of them may have taken a cell back.
+            await page.WaitForTimeoutAsync(300);
+
+            Assert.Equal("1 2 3 4 5 6<1>", typed);
+            Assert.Equal("1 2 3 4 5 6<1>", await page.EvaluateAsync<string>(Cells));
+        });
+
+        await session.StepAsync("Six characters inserted inside one task each land in their own cell", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.EvaluateAsync("() => { for (const c of '123456') document.execCommand('insertText', false, c); }");
+
+            Assert.Equal("1 2 3 4 5 6<1>", await page.EvaluateAsync<string>(Cells));
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=123456");
+        });
+
+        await session.StepAsync("A late echo written twice by one render does not forget the echoes still to come", async () =>
+        {
+            await session.LoadAgainAsync();
+            var state = await page.EvaluateAsync<string>(LateEcho, false);
+
+            Assert.Equal("123|123", state);
+        });
+
+        await session.StepAsync("An echo that arrives in the same task as the next key is still an echo", async () =>
+        {
+            await session.LoadAgainAsync();
+            var state = await page.EvaluateAsync<string>(LateEcho, true);
+
+            Assert.Equal("123|123", state);
+        });
+
+        await session.StepAsync("The cells follow the page when the page clears the code", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.ClickAsync("#otp [aria-label] >> nth=0");
+            await page.Keyboard.TypeAsync("1234");
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=1234");
+            await page.ClickAsync("#reset");
+
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=");
+            await Expect(page.Locator("#otp [aria-label] >> nth=0")).ToHaveValueAsync(string.Empty);
+            Assert.Equal("_ _ _ _ _ _", (await page.EvaluateAsync<string>(Cells)).Replace("<0>", string.Empty, StringComparison.Ordinal));
+        });
     }
 
-    [Fact]
-    public async Task Six_keys_with_no_delay_between_them_arrive_as_six_characters_and_survive_the_pages_renders()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.TypeAsync("123456", new() { Delay = 0 });
-        var typed = await page.EvaluateAsync<string>(Cells);
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=123456");
-        // Every late echo of "1", "12", … has been applied by now; none of them may have taken a cell back.
-        await page.WaitForTimeoutAsync(300);
-
-        Assert.Equal("1 2 3 4 5 6<1>", typed);
-        Assert.Equal("1 2 3 4 5 6<1>", await page.EvaluateAsync<string>(Cells));
-    }
-
-    [Fact]
-    public async Task Six_characters_inserted_inside_one_task_each_land_in_their_own_cell()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.EvaluateAsync("() => { for (const c of '123456') document.execCommand('insertText', false, c); }");
-
-        Assert.Equal("1 2 3 4 5 6<1>", await page.EvaluateAsync<string>(Cells));
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=123456");
-    }
-
-    [Fact]
-    public async Task A_late_echo_written_twice_by_one_render_does_not_forget_the_echoes_still_to_come()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        var state = await page.EvaluateAsync<string>(LateEcho, false);
-
-        Assert.Equal("123|123", state);
-    }
-
-    [Fact]
-    public async Task An_echo_that_arrives_in_the_same_task_as_the_next_key_is_still_an_echo()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        var state = await page.EvaluateAsync<string>(LateEcho, true);
-
-        Assert.Equal("123|123", state);
-    }
-
-    [Fact]
-    public async Task The_cells_follow_the_page_when_the_page_clears_the_code()
-    {
-        await using var session = await HookSession.OpenAsync<FieldHookPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#otp [aria-label] >> nth=0");
-        await page.Keyboard.TypeAsync("1234");
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=1234");
-        await page.ClickAsync("#reset");
-
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=");
-        await Expect(page.Locator("#otp [aria-label] >> nth=0")).ToHaveValueAsync(string.Empty);
-        Assert.Equal("_ _ _ _ _ _", (await page.EvaluateAsync<string>(Cells)).Replace("<0>", string.Empty, StringComparison.Ordinal));
-    }
 }
 
 /// <summary>The attributes of the field hooks, around three fields the page binds.</summary>

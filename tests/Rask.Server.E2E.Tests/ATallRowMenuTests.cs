@@ -14,91 +14,104 @@ namespace Rask.Server.E2E.Tests;
 ///     viewport, held to the room there and scrolling inside, its first row in view as it opens, and every row the arrow
 ///     keys reach scrolled into view.
 /// </summary>
+/// <remarks>
+///     One journey on one host: the page with no reset at three sizes, then at a phone's size and a desktop's the menu
+///     opened by a press and by the keyboard from each of the three rows. Each menu is opened on a load of its own, as a
+///     reader meets it: one left scrolled, or focus handed back to its ⋯ with its tooltip, is not what the next one starts from.
+/// </remarks>
 public sealed class ATallRowMenuTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData(390, 600, TallMenus.Top)]
-    [InlineData(390, 600, TallMenus.Middle)]
-    [InlineData(390, 600, TallMenus.Bottom)]
-    [InlineData(1280, 800, TallMenus.Top)]
-    [InlineData(1280, 800, TallMenus.Middle)]
-    [InlineData(1280, 800, TallMenus.Bottom)]
-    public async Task A_tall_row_menu_opened_by_a_press_fits_the_viewport_and_scrolls_to_its_last_row(int width, int height, string where)
+    private static readonly string[] Wheres = [TallMenus.Top, TallMenus.Middle, TallMenus.Bottom];
+
+    [Fact]
+    public async Task A_tall_row_menu_fits_the_viewport_and_reaches_every_row_by_a_press_and_by_the_keys()
     {
-        await using var session = await OpenAsync(width, height);
+        await using var session = await HookSession.OpenAsync<TallRowMenuPage>(
+            playwright, new() { ViewportSize = new() { Width = 390, Height = 600 } }, journey: nameof(ATallRowMenuTests));
         var page = session.Page;
-        var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), where);
+        var firstLoad = true;
 
-        await trigger.ClickAsync();
-        var opened = await TallMenus.OpenedAsync(page);
-        var reach = await TallMenus.ScrolledThroughAsync(page);
-
-        TallMenus.AssertFits(opened, width, height);
-        Assert.Equal(0d, opened.ScrollTop);
-        Assert.True(opened.FirstInside, $"the first row is not in the menu's box as it opens: {opened}");
-        Assert.Equal(TallMenus.Rows, reach.Count);
-        Assert.All(reach, inside => Assert.True(inside, $"a row scrolled into view is not in the menu's box: {string.Join(",", reach)}"));
-    }
-
-    [Theory]
-    [InlineData(390, 600, TallMenus.Top)]
-    [InlineData(390, 600, TallMenus.Middle)]
-    [InlineData(390, 600, TallMenus.Bottom)]
-    [InlineData(1280, 800, TallMenus.Top)]
-    [InlineData(1280, 800, TallMenus.Middle)]
-    [InlineData(1280, 800, TallMenus.Bottom)]
-    public async Task A_tall_row_menu_opened_by_the_keyboard_focuses_its_first_row_and_the_arrows_keep_each_row_in_view(int width, int height, string where)
-    {
-        await using var session = await OpenAsync(width, height);
-        var page = session.Page;
-        var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), where);
-
-        // Focus from the keyboard shows the ⋯'s tooltip, which marks the button expanded: the menu still opens.
-        await trigger.FocusAsync();
-        await page.Keyboard.PressAsync("ArrowDown");
-        var opened = await TallMenus.OpenedAsync(page);
-        var walk = await TallMenus.WalkedAsync(page);
-
-        TallMenus.AssertFits(opened, width, height);
-        Assert.True(opened.FirstFocused, $"the first row does not have focus: {opened}");
-        Assert.True(opened.FirstInside, $"the first row is not in the menu's box as it opens: {opened}");
-        Assert.Equal(2 * TallMenus.Rows - 1, walk.Count);
-        Assert.All(walk, step => Assert.True(step.Inside, $"a focused row is out of the menu's box: {string.Join(" | ", walk)}"));
-        Assert.Equal(TallMenus.Rows, walk.Select(step => step.Key).Distinct().Count());
-    }
-
-    [Theory]
-    [InlineData(390, 600)]
-    [InlineData(390, 844)]
-    [InlineData(1280, 800)]
-    public async Task A_tall_row_menu_on_a_page_with_no_reset_keeps_its_padding_and_border_inside_the_viewport_too(int width, int height)
-    {
-        await using var session = await OpenAsync(width, height, reset: false);
-        var page = session.Page;
-        var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), TallMenus.Top);
-
-        await trigger.ClickAsync();
-        var opened = await TallMenus.OpenedAsync(page);
-
-        Assert.Equal("content-box", await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[role=menu]:popover-open')).boxSizing"));
-        Assert.True(opened.Capped, $"the menu is not held to a height: {opened}");
-        TallMenus.AssertFits(opened, width, height);
-        Assert.Equal(height - 5d, Math.Round(opened.Y + opened.Height));
-    }
-
-    private async Task<HookSession> OpenAsync(int width, int height, bool reset = true)
-    {
-        var session = await HookSession.OpenAsync<TallRowMenuPage>(playwright, new() { ViewportSize = new() { Width = width, Height = height } });
-        await session.HooksLoadedAsync();
-        if (reset)
+        // The page at `width` x `height`, loaded afresh unless the session's own load is still unused.
+        async Task LoadAsync(int width, int height, bool reset)
         {
-            // An app's own Tailwind brings its reset; this page has the kit's sheet alone, which carries it for a
-            // document that says so.
-            await session.Page.EvaluateAsync("() => document.documentElement.setAttribute('data-rask-ui-document', '')");
+            await page.SetViewportSizeAsync(width, height);
+            if (!firstLoad)
+            {
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
+
+            firstLoad = false;
+            await session.HooksLoadedAsync();
+            if (reset)
+            {
+                // An app's own Tailwind brings its reset; this page has the kit's sheet alone, which carries it for a
+                // document that says so.
+                await page.EvaluateAsync("() => document.documentElement.setAttribute('data-rask-ui-document', '')");
+            }
+
+            await Expect(page.Locator("tbody tr")).ToHaveCountAsync(TallRowMenuPage.Count);
         }
 
-        await Expect(session.Page.Locator("tbody tr")).ToHaveCountAsync(TallRowMenuPage.Count);
-        return session;
+        foreach (var (width, height) in new[] { (390, 600), (390, 844), (1280, 800) })
+        {
+            await session.StepAsync($"at {width} x {height}, on a page with no reset, a tall row menu keeps its padding and border inside the viewport", async () =>
+            {
+                await LoadAsync(width, height, reset: false);
+                var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), TallMenus.Top);
+
+                await trigger.ClickAsync();
+                var opened = await TallMenus.OpenedAsync(page);
+
+                Assert.Equal("content-box", await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[role=menu]:popover-open')).boxSizing"));
+                Assert.True(opened.Capped, $"the menu is not held to a height: {opened}");
+                TallMenus.AssertFits(opened, width, height);
+                Assert.Equal(height - 5d, Math.Round(opened.Y + opened.Height));
+            });
+        }
+
+        foreach (var (width, height) in new[] { (390, 600), (1280, 800) })
+        {
+            foreach (var where in Wheres)
+            {
+                await session.StepAsync($"at {width} x {height}, a tall row menu opened by a press at the {where} fits the viewport and scrolls to its last row", async () =>
+                {
+                    await LoadAsync(width, height, reset: true);
+                    var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), where);
+
+                    await trigger.ClickAsync();
+                    var opened = await TallMenus.OpenedAsync(page);
+                    var reach = await TallMenus.ScrolledThroughAsync(page);
+
+                    TallMenus.AssertFits(opened, width, height);
+                    Assert.Equal(0d, opened.ScrollTop);
+                    Assert.True(opened.FirstInside, $"the first row is not in the menu's box as it opens: {opened}");
+                    Assert.Equal(TallMenus.Rows, reach.Count);
+                    Assert.All(reach, inside => Assert.True(inside, $"a row scrolled into view is not in the menu's box: {string.Join(",", reach)}"));
+                });
+            }
+
+            foreach (var where in Wheres)
+            {
+                await session.StepAsync($"at {width} x {height}, a tall row menu opened by the keyboard at the {where} focuses its first row and the arrows keep each row in view", async () =>
+                {
+                    await LoadAsync(width, height, reset: true);
+                    var trigger = await TallMenus.TriggerAsync(page.Locator("tbody tr"), where);
+
+                    // Focus from the keyboard shows the ⋯'s tooltip, which marks the button expanded: the menu still opens.
+                    await trigger.FocusAsync();
+                    await page.Keyboard.PressAsync("ArrowDown");
+                    var opened = await TallMenus.OpenedAsync(page);
+                    var walk = await TallMenus.WalkedAsync(page);
+
+                    TallMenus.AssertFits(opened, width, height);
+                    Assert.True(opened.FirstFocused, $"the first row does not have focus: {opened}");
+                    Assert.True(opened.FirstInside, $"the first row is not in the menu's box as it opens: {opened}");
+                    Assert.Equal(2 * TallMenus.Rows - 1, walk.Count);
+                    Assert.All(walk, step => Assert.True(step.Inside, $"a focused row is out of the menu's box: {string.Join(" | ", walk)}"));
+                    Assert.Equal(TallMenus.Rows, walk.Select(step => step.Key).Distinct().Count());
+                });
+            }
+        }
     }
 }
 

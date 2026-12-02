@@ -17,30 +17,41 @@ namespace Rask.Server.E2E.Tests;
 ///     A pick under a search that waits for a pause empties the field. It once did so by waiting on the browser
 ///     after the page's <c>OnChange</c> had gone elsewhere — and a handler that navigated sends no frame until it
 ///     ends, so the pick, and the navigation with it, waited for an answer that never came.
+///     <para>One journey on one host: the three filters in turn, each from a load of the bare address.</para>
 /// </remarks>
 public sealed class SelectSearchGoesToTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private static ILocator Option(IPage page, string select, string name) =>
         page.Locator($"#{select} [data-ui-option]").Filter(new() { HasText = name });
 
-    [Theory]
-    [InlineData("plain")]
-    [InlineData("searched")]
-    [InlineData("heard")]
-    public async Task Rows_pressed_in_a_filter_that_goes_to_its_address_are_picked(string select)
+    [Fact]
+    public async Task Rows_pressed_in_a_filter_that_goes_to_its_address_are_picked()
     {
-        await using var session = await HookSession.OpenAsync<SelectSearchGoesToApp>(playwright, path: "/filters");
+        await using var session = await HookSession.OpenAsync<SelectSearchGoesToApp>(playwright, path: "/filters", journey: nameof(SelectSearchGoesToTests));
         var page = session.Page;
-        await page.ClickAsync($"#{select} [data-ui-select-button]");
-        await Expect(page.Locator($"#{select} [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
 
-        await Option(page, select, "Driver 05").ClickAsync();
-        await Expect(page.Locator($"#{select}-chosen")).ToHaveTextAsync("Driver 05");
-        await Option(page, select, "Driver 09").ClickAsync();
+        foreach (var select in new[] { "plain", "searched", "heard" })
+        {
+            await session.StepAsync($"rows pressed in the {select} filter that goes to its address are picked", async () =>
+            {
+                // Each filter from a fresh load of the bare address: the one before left its list open and its pick in the address.
+                if (select != "plain")
+                {
+                    await page.GotoAsync(session.BaseUrl + "/filters");
+                }
 
-        await Expect(page.Locator($"#{select}-chosen")).ToHaveTextAsync("Driver 05,Driver 09");
-        await Expect(Option(page, select, "Driver 09")).ToHaveAttributeAsync("aria-selected", "true");
-        Assert.Contains("Driver%2009", page.Url, StringComparison.Ordinal);
+                await page.ClickAsync($"#{select} [data-ui-select-button]");
+                await Expect(page.Locator($"#{select} [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
+
+                await Option(page, select, "Driver 05").ClickAsync();
+                await Expect(page.Locator($"#{select}-chosen")).ToHaveTextAsync("Driver 05");
+                await Option(page, select, "Driver 09").ClickAsync();
+
+                await Expect(page.Locator($"#{select}-chosen")).ToHaveTextAsync("Driver 05,Driver 09");
+                await Expect(Option(page, select, "Driver 09")).ToHaveAttributeAsync("aria-selected", "true");
+                Assert.Contains("Driver%2009", page.Url, StringComparison.Ordinal);
+            });
+        }
     }
 }
 

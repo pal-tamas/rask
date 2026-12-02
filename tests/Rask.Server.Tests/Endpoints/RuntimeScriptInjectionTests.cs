@@ -62,11 +62,29 @@ public sealed class RuntimeScriptInjectionTests
         Assert.DoesNotContain("data-rask-base", body, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_page_whose_only_hook_is_a_tablist_gets_the_hooks_bundle_between_the_runtime_and_its_texts()
+    {
+        using var host = RaskTestHost.Create<TablistApp>();
+
+        var body = await (await host.Http.GetAsync("/", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Matches("<script src=\"/rask/rask\\.js\\?v=([0-9a-f]+)\"></script><script src=\"/rask/rask-hooks\\.js\\?v=\\1\" data-rask-hooks data-rask-managed></script><script type=\"application/json\" id=\"rask-texts\" data-rask-managed>[^<]*</script></body>", body);
+    }
+
     // Nothing in the tree places the runtime script — the framework injects it.
     private sealed class ShellApp(RouteState routeState) : Component
     {
         protected override string? HtmlLang => null;
 
         protected override Component? Render() => Markup.H1[$"path={routeState.Path}"];
+    }
+
+    // Nothing on the page asks for a hook but the role.
+    private sealed class TablistApp : Component
+    {
+        protected override string? HtmlLang => null;
+
+        protected override Component? Render() => Markup.Div.Role("tablist")["tabs"];
     }
 }
