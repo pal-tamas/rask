@@ -29,22 +29,24 @@ internal static class OperationRules
         return false;
     }
 
-    /// <summary>The rule of <paramref name="operation" />, or a refusal naming what is known.</summary>
+    /// <summary>
+    ///     The rule of <paramref name="operation" />: nothing for an aggregate that told none — every write of it is open —
+    ///     or a refusal naming its writes when it has none of that name.
+    /// </summary>
     /// <exception cref="ArgumentException"><paramref name="aggregate" /> has no write named <paramref name="operation" />.</exception>
     public static IAuthorizeData[] Of(Type aggregate, string operation)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
-        if (TryGet(aggregate, operation, out var rule))
+        if (!Declared.TryGetValue(aggregate, out var rules))
         {
-            return rule;
+            return [];
         }
 
-        var known = Declared.TryGetValue(aggregate, out var rules) ? string.Join(", ", rules.Keys.Order(StringComparer.Ordinal)) : null;
-        throw new ArgumentException(
-            known is null
-                ? $"{aggregate.Name} is no aggregate with generated writes, so it has no operation '{operation}' to authorize."
-                : $"{aggregate.Name} has no write named '{operation}'; its writes are {known}.",
-            nameof(operation));
+        return rules.TryGetValue(operation, out var rule)
+            ? rule
+            : throw new ArgumentException(
+                $"{aggregate.Name} has no write named '{operation}'; its writes are {string.Join(", ", rules.Keys.Order(StringComparer.Ordinal))}.",
+                nameof(operation));
     }
 }

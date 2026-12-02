@@ -8,14 +8,35 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
+  (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
+  rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
+  delete, on `Creating()`/`Updating()` of a generated Create/Update; `[AllowAnonymous]` opens one; a base class's is
+  inherited, and an `AuthorizeAttribute` of the app's own that allows interfaces gives a trait's default (ASP.NET's
+  cannot go on an interface). `ISharedBy<T>` rows still default to `admin`. Every write asks it as the roles were asked
+  — the entries, `Save()`, `X.Create(x)`, `X.Update(id, x => …)`, `X.Delete(id)`, `x.Delete()`, `ShareWith` — the roles
+  before anything is read. `[Authorize(Policy = nameof(OwnsShelf))]` is resource-based authorization:
+  `IAuthorizationService.AuthorizeAsync(user, aggregate, policy)` with the aggregate as it was loaded, built or is
+  saved. Rask registers every `AuthorizationHandler<TRequirement>` / `AuthorizationHandler<TRequirement, TResource>` of
+  the app and a policy named after its requirement (a generated, trim-safe registration through `AddRaskCqrs`); a
+  policy added by hand still works, and one nothing registers is RASK216. `await Current.IsAuthorized(product,
+  nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
+  answer by the same rule; a name no write takes is RASK217. A dry run asks nothing, an entry asks once, a job with no
+  principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
+- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK215 — still
+  asked where no `[Authorize]` says otherwise, until the next release; the fix moves each onto the method, the hook or
+  the aggregate) and the generated `X.MayY` (RASK218 — the fix writes `await Current.IsAuthorized<X>(…)`).
+  `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule, and `WrittenBy(…)` is
+  `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the aggregate does not
+  have".
 - **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
   every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
   table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
   that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
   (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
   refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
-  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`: `ISharedBy<T>` says
-  `[WrittenBy("admin")]`, and `b.Writes(roles: …)` overrides it. `await product.ShareWith(tenant)` /
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`, which the aggregate's own
+  `[Authorize]` overrides. `await product.ShareWith(tenant)` /
   `StopSharingWith(tenant)` give and take a row by hand; they ask the same roles, and `StopSharingWith` is refused while
   a row of the tenant still names the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
   reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses

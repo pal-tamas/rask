@@ -8,13 +8,14 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     F-42 + F-16: every public method of a partial aggregate gets a static entry of the same name that runs it as one
-///     write, and the roles its Configure names are asked by that entry.
+///     write, and the rule its [Authorize] says is asked by that entry.
 /// </summary>
 public class OperationGeneratorTests
 {
     private const string Supply = """
         using System.Collections.Generic;
         using System.Threading.Tasks;
+        using Microsoft.AspNetCore.Authorization;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
 
@@ -30,9 +31,10 @@ public class OperationGeneratorTests
                 public void Change(string note, IReadOnlyList<int> parts) => Note = note + parts.Count;
                 public Supply Rename(string note) { Note = note; return this; }
                 public async Task Distribute(int count = 3) { await Task.Yield(); Opening = count; }
+                [Authorize(Roles = Roles.Admin)]
                 public void SetOpening(int opening) => Opening = opening;
                 public bool IsOpen() => Opening > 0;
-                public static void Configure(EntityTypeBuilder<Supply> b) => b.Operation(s => s.SetOpening, roles: Roles.Admin);
+                public static void Configure(EntityTypeBuilder<Supply> b) => b.Operation(s => s.SetOpening);
             }
         }
         """;
@@ -87,13 +89,13 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void The_roles_its_Configure_names_are_asked_by_the_entry()
+    public void The_rule_its_Authorize_says_is_asked_by_the_entry()
     {
         var run = Run(Supply);
 
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
-        Assert.Contains("Run<global::Shop.Supply>(\"SetOpening\", \"Admin\", id!, version,", generated, StringComparison.Ordinal);
+        Assert.Contains("Run<global::Shop.Supply>(\"SetOpening\", SupplyOperations.__Rule0", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,7 +175,6 @@ public class OperationGeneratorTests
                     await Supply.Update(id, version, "second");
                     await Supply.Distribute(id, version, 3);
                     await Supply.Delete(id, version);
-                    var may = Supply.MayCreate && Supply.MayUpdate && Supply.MayDistribute && Supply.MayDelete;
                     var supply = await Supply.Find(id);
                     supply!.Update("in hand");
                     await supply.Save();
@@ -465,7 +466,7 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Tag> Open(int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag>(\"Open\", \"Admin\", null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Open\", TagOperations.__Rule0, null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("Build<global::Shop.Tag>(\"Later\", null, null, () => TagOperations.__Later1(null, level), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"Open\")]", generated, StringComparison.Ordinal);
         Assert.Contains("private static extern global::Shop.Tag __Open0(global::Shop.Tag? __type, int level);", generated, StringComparison.Ordinal);
@@ -560,8 +561,8 @@ public class OperationGeneratorTests
 
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
-        Assert.Contains("public static bool MaySetOpening => global::Rask.Data.GeneratedOperations.Admits(\"Admin\");", generated, StringComparison.Ordinal);
-        Assert.Contains("public static bool MayChange => true;", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool MaySetOpening => global::Rask.Data.GeneratedOperations.Admits(SupplyOperations.__Rule0);", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool MayChange => global::Rask.Data.GeneratedOperations.Admits(null);", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -964,9 +965,9 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", \"Admin\", id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("public static bool MayDelete => global::Rask.Data.GeneratedOperations.Admits(\"Admin\");", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool MayDelete => global::Rask.Data.GeneratedOperations.Admits(TagOperations.__Rule0);", generated, StringComparison.Ordinal);
     }
 
     [Fact]

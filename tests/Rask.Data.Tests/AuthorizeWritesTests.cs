@@ -1,12 +1,15 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
-// Who may write an aggregate: every write asks — the generated entries, and the writes that are no entry (Save(),
-// X.Create(x), X.Update(id, x => …), X.Delete(id), x.Delete() then Save()) — its own roles, else the roles of every
-// write (b.Writes, [WrittenBy] on a trait), refusing with a ForbiddenException before anything is read or written.
-public sealed class WriteRolesTests : IDisposable
+// Who may write an aggregate is its [Authorize]: every write asks it — the generated entries, and the writes that are no
+// entry (Save(), X.Create(x), X.Update(id, x => …), X.Delete(id), x.Delete() then Save()) — the method's own over the
+// aggregate's, refusing with a ForbiddenException; its roles before anything is read, its policy of the aggregate itself.
+// Current.IsAuthorized answers by the same rule.
+public sealed class AuthorizeWritesTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
 
@@ -15,7 +18,7 @@ public sealed class WriteRolesTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Every_generated_entry_asks_the_roles_of_every_write_it_names_none_of_its_own()
+    public async Task Authorize_on_the_aggregate_is_asked_by_every_generated_entry()
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
@@ -26,12 +29,11 @@ public sealed class WriteRolesTests : IDisposable
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Update(lantern.Id, 0, "Pier", 1, Token));
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Polish(lantern.Id, 0, Token));
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Delete(lantern.Id, 0, Token));
-        Assert.False(Lantern.MayCreate || Lantern.MayUpdate || Lantern.MayPolish || Lantern.MayDelete);
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
     }
 
     [Fact]
-    public async Task The_writes_that_are_no_entry_ask_them_too_before_anything_is_read()
+    public async Task The_writes_that_are_no_entry_ask_it_too_before_anything_is_read()
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
@@ -42,7 +44,6 @@ public sealed class WriteRolesTests : IDisposable
         found.Polish();
 
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Update(lantern.Id, _ => { applied = true; }, cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Update(lantern.Id, _ => { applied = true; }, db: database.Context, cancellationToken: Token));
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Delete(lantern.Id, db: database.Context, cancellationToken: Token));
         await Assert.ThrowsAsync<ForbiddenException>(() => found.Save(cancellationToken: Token));
         await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.New("Pier", 1).Save(cancellationToken: Token));
@@ -54,7 +55,7 @@ public sealed class WriteRolesTests : IDisposable
     }
 
     [Fact]
-    public async Task A_holder_of_the_roles_writes_through_every_one_of_them()
+    public async Task A_holder_of_the_role_writes_through_every_one_of_them()
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
@@ -71,7 +72,7 @@ public sealed class WriteRolesTests : IDisposable
     }
 
     [Fact]
-    public async Task A_step_that_names_roles_of_its_own_runs_for_them_through_its_entry_but_not_through_a_save()
+    public async Task A_steps_own_Authorize_wins_over_the_aggregates_through_its_entry_but_not_through_a_save()
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
@@ -82,12 +83,34 @@ public sealed class WriteRolesTests : IDisposable
         found.Light(9);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => found.Save(cancellationToken: Token));
-        Assert.True(Lantern.MayLight);
         Assert.Equal(("Harbour", 6), await StoredAsync(database, lantern.Id));
     }
 
     [Fact]
-    public async Task A_dry_run_writes_nothing_so_asks_no_roles()
+    public async Task AllowAnonymous_on_a_step_opens_it_to_anyone_even_nobody_signed_in()
+    {
+        await using var database = await StartDatabaseAsync();
+        var lantern = await KeptAsync();
+
+        await Lantern.Report(lantern.Id, 0, Token);
+
+        Assert.Equal(("Harbour", 1), await StoredAsync(database, lantern.Id));
+    }
+
+    [Fact]
+    public async Task Work_with_no_principal_such_as_a_job_is_refused_every_guarded_write()
+    {
+        await using var database = await StartDatabaseAsync();
+        var lantern = await KeptAsync();
+
+        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Lantern.Polish(lantern.Id, 0, Token));
+
+        Assert.False(refused.IsAuthenticated);
+        Assert.Contains("Lantern.Polish needs one of the roles 'Keeper'", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_dry_run_writes_nothing_so_asks_nothing()
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
@@ -101,7 +124,7 @@ public sealed class WriteRolesTests : IDisposable
     }
 
     [Fact]
-    public async Task Roles_on_a_trait_close_every_write_of_an_aggregate_that_carries_it()
+    public async Task An_authorize_on_an_interface_closes_every_write_of_an_aggregate_that_carries_it()
     {
         await using var database = await StartDatabaseAsync();
 
@@ -118,7 +141,7 @@ public sealed class WriteRolesTests : IDisposable
     }
 
     [Fact]
-    public async Task The_roles_of_Update_and_Delete_are_asked_by_the_writes_of_those_names_that_are_no_entry()
+    public async Task The_rules_of_Create_Update_and_Delete_are_asked_by_the_writes_of_those_names_that_are_no_entry()
     {
         await using var database = await StartDatabaseAsync();
         Galleon galleon;
@@ -138,6 +161,84 @@ public sealed class WriteRolesTests : IDisposable
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));
     }
 
+    [Fact]
+    public async Task A_resource_policy_lets_the_ledgers_own_keeper_write_it()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var services = Policies();
+        using var ambient = Ambient.Enter(services);
+        using var signedIn = Current.UsePrincipal(Named("ann"));
+
+        var ledger = await Ledger.Create("ann", Token);
+        await Ledger.Note(ledger.Id, 0, Token);
+
+        Assert.Equal(1, (await database.Load<Ledger>(ledger.Id, Token))!.Lines);
+    }
+
+    [Fact]
+    public async Task A_resource_policy_refuses_anyone_else_the_aggregate_as_it_is_loaded_or_built()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var services = Policies();
+        using var ambient = Ambient.Enter(services);
+        Ledger ledger;
+        using (Current.UsePrincipal(Named("ann")))
+        {
+            ledger = await Ledger.Create("ann", Token);
+        }
+
+        using var signedIn = Current.UsePrincipal(Named("bob"));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Note(ledger.Id, 0, Token));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Create("ann", Token));
+        Assert.Equal(0, (await database.Load<Ledger>(ledger.Id, Token))!.Lines);
+    }
+
+    [Fact]
+    public async Task A_resource_policy_with_no_authorization_services_refuses()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Named("ann"));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Create("ann", Token));
+
+        Assert.Empty(await database.Context.Set<Ledger>().ToListAsync(Token));
+    }
+
+    [Fact]
+    public async Task IsAuthorized_answers_as_the_write_would()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var services = Policies();
+        using var ambient = Ambient.Enter(services);
+        Ledger ledger;
+        using (Current.UsePrincipal(Named("ann")))
+        {
+            ledger = await Ledger.Create("ann", Token);
+        }
+
+        using var signedIn = Current.UsePrincipal(Named("bob", "Lamplighter"));
+        var mayNote = await Current.IsAuthorized(ledger, nameof(Ledger.Note));
+        var mayLight = await Current.IsAuthorized<Lantern>(nameof(Lantern.Light));
+        var mayPolish = await Current.IsAuthorized<Lantern>(nameof(Lantern.Polish));
+        var isLamplighter = await Current.IsAuthorized("Keeper,Lamplighter");
+
+        Assert.False(mayNote);
+        Assert.True(mayLight);
+        Assert.False(mayPolish);
+        Assert.True(isLamplighter);
+    }
+
+    [Fact]
+    public async Task IsAuthorized_refuses_a_name_that_is_no_write_of_the_aggregate()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(() => Current.IsAuthorized<Lantern>("Sink"));
+
+        Assert.Contains("Lantern has no write named 'Sink'", refused.Message, StringComparison.Ordinal);
+    }
+
     // A lantern a keeper made, at version 0.
     private static async Task<Lantern> KeptAsync()
     {
@@ -151,8 +252,25 @@ public sealed class WriteRolesTests : IDisposable
         return (stored.Name, stored.Hours);
     }
 
+    // The authorization services an app registers, the ledger's policy among them.
+    private static ServiceProvider Policies() =>
+        new ServiceCollection()
+            .AddLogging()
+            .AddAuthorizationCore(o => o.AddPolicy(nameof(KeepsLedger), p => p.Requirements.Add(new KeepsLedger())))
+            .AddSingleton<IAuthorizationHandler, KeepsLedgerHandler>()
+            .BuildServiceProvider();
+
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
+
+    private static ClaimsPrincipal Named(string name, string? role = null) =>
+        new(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.Name, name),
+                .. role is null ? Array.Empty<Claim>() : [new Claim(ClaimTypes.Role, role)],
+            ],
+            "Test"));
 
     private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 }

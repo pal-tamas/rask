@@ -289,11 +289,11 @@ Restart `rask dev` and browse to `/orders`.
 ## 3. Who may change the catalog
 
 Anyone signed in can add a product right now. The rule belongs where the write is — on the operation — so it holds
-for this page, a future API and a job alike. Give `Product` a `Configure`; here is
+for this page, a future API and a job alike. Give `Product` an `[Authorize]`; here is
 `Features/Products/Product.cs` with it:
 
 ```csharp
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Shop.Features.Products;
 
@@ -305,6 +305,7 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
+[Authorize(Roles = "admin")]
 public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
@@ -329,22 +330,12 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public void Discontinue() => Discontinued = true;
 
     public void Picture(Attachment photo) => Photo = photo;
-
-    public static void Configure(EntityTypeBuilder<Product> b)
-    {
-        b.Operation(nameof(Create), roles: "admin");
-        b.Operation(p => p.Update, roles: "admin");
-        b.Operation(p => p.Discontinue, roles: "admin");
-        b.Operation(p => p.Picture, roles: "admin");
-        b.Operation("Delete", roles: "admin");
-    }
 }
 ```
 
-- **`b.Operation(…, roles: "admin")`** makes the generated entry ask the signed-in user for the role before anything
-  is read; anyone else gets a `ForbiddenException`. A factory is named with `nameof(Create)`, since its method group
-  holds the entry too, and so is the generated delete, `"Delete"`. The roles are read where the entry is
-  generated, so they are written here, as constants.
+- **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — makes every write of a product ask the
+  signed-in user for the role before anything is read: `Create`, `Update`, `Discontinue`, `Picture`, the delete, and a
+  `Save()`. Anyone else gets a `ForbiddenException`. On one step instead, it would be that step's rule alone.
 - **`Product.MayCreate`, `Product.MayUpdate`, `Product.MayDelete`** are generated beside them, so a page shows only what
   the reader may do. A form over an operation the reader may not run draws every control disabled, and the editor's
   *Delete* is not drawn at all.

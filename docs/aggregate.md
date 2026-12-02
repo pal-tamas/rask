@@ -103,7 +103,7 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | whether it may go | `DeletionRules()` |
 | what one step allows | `Refuse.When(…)` in the step, a precondition only |
 | what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `WhenMissing`, `WhenReferenced`, `LockedBy` |
-| who may | `b.Operation(…, roles: …)` per write; `b.Writes(roles: …)` for every write that names none ([who may write it](domain.md#who-may-write-it)) |
+| who may | `[Authorize]` on the aggregate for every write, on a step or a factory for that one ([who may write it](domain.md#who-may-write-it)) |
 
 ## Behaviour
 

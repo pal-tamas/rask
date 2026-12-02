@@ -14,7 +14,7 @@ A cache is only correct if it is forgotten when the data under it changes — an
 changed is the product. So it says so, with a **domain event**. Here is `Features/Products/Product.cs` raising one:
 
 ```csharp
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Shop.Features.Products;
 
@@ -28,6 +28,7 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
+[Authorize(Roles = "admin")]
 public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public ProductName Name { get; private set; }
@@ -61,15 +62,6 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     }
 
     public void Picture(Attachment photo) => Photo = photo;
-
-    public static void Configure(EntityTypeBuilder<Product> b)
-    {
-        b.Operation(nameof(Create), roles: "admin");
-        b.Operation(p => p.Update, roles: "admin");
-        b.Operation(p => p.Discontinue, roles: "admin");
-        b.Operation(p => p.Picture, roles: "admin");
-        b.Operation("Delete", roles: "admin");
-    }
 }
 ```
 
