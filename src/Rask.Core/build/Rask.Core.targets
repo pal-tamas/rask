@@ -74,6 +74,9 @@
     <!-- The oldest browsers the app supports, `safari >= 16; firefox >= 115`: RASK098 reports a web API member MDN
          says one of them lacks. Unset, nothing is checked. -->
     <CompilerVisibleProperty Include="RaskBrowserTargets"/>
+    <!-- The app's newest migration written before RASK213: it and every older one keep their hand-written
+         migrationBuilder.Sql(…) as history; a migration added after it is reported. Unset, every migration is. -->
+    <CompilerVisibleProperty Include="RaskLegacyMigrationsThrough"/>
   </ItemGroup>
 
   <!--

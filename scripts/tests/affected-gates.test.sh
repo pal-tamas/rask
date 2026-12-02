@@ -244,7 +244,8 @@ plans() {
 }
 
 named='[.[].name]'
-plans "the gate script tests are a job of their own, building nothing" 'any(.[]; .name == "gate scripts" and .part == "checks" and .when == "scripts")' push "" ""
+plans "the gate script tests are a job of their own, building nothing" 'any(.[]; .name == "gate scripts" and .part == "checks" and .when == "scripts")' push 'gate scripts' ""
+plans "...not started beside analyzer shard 1, which runs them too" 'all(.[]; .part != "checks") and any(.[]; .part == "analyzers-1")' push "" ""
 plans "only= names one job"                                "$named == [\"templates\"]" push 'templates$' ""
 plans "a NuGet bump takes the deps set"                    "($named | index(\"templates\") != null) and any(.[]; .part == \"analyzers-1\")" deps "" "$nuget_bump~1" "$nuget_bump"
 plans "...and no release-only gate"                        "$named | index(\"deploy\") == null" deps "" "$nuget_bump~1" "$nuget_bump"

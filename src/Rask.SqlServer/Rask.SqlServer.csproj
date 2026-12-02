@@ -60,11 +60,14 @@
     <!-- An optional value object whose members are all optional, held in its row's columns (RaskSqlServerModelValidator). -->
     <Compile Include="..\Rask.Data\OptionalComplexValues.cs" Link="Shared\OptionalComplexValues.cs"/>
     <Compile Include="..\Rask.Data\TenantReference.cs" Link="Shared\TenantReference.cs"/>
+    <!-- The keys and indexes of Rask's conventions, added only when the database lacks them. -->
+    <Compile Include="..\Rask.Data\IfMissing.cs" Link="Shared\IfMissing.cs"/>
     <!-- The triggers b.NoOverlap(…) is held by, which the differ adds to a migration. -->
     <Compile Include="..\Rask.Data\NoOverlapRule.cs" Link="Shared\NoOverlapRule.cs"/>
     <Compile Include="..\Rask.Data\NoOverlapSql.cs" Link="Shared\NoOverlapSql.cs"/>
     <!-- The rewrite of a column of moments from the wall clock to UTC, which the differ adds and the generator writes. -->
     <Compile Include="..\Rask.Data\MomentsInUtc.cs" Link="Shared\MomentsInUtc.cs"/>
+    <Compile Include="..\Rask.Data\SqlServerZone.cs" Link="Shared\SqlServerZone.cs"/>
     <Compile Include="..\Rask.Data\SourceSchema.cs" Link="Shared\SourceSchema.cs"/>
     <!-- SQLite's one-time lowering of its Guid columns, which the differ adds there and never on SQL Server. -->
     <Compile Include="..\Rask.Data\GuidsInLowerCase.cs" Link="Shared\GuidsInLowerCase.cs"/>

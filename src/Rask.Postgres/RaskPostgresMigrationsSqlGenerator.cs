@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.Internal;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Migrations;
 using Rask.Data;
@@ -30,6 +31,9 @@ internal sealed class RaskPostgresMigrationsSqlGenerator(
     IQuerySqlGeneratorFactory querySqlGeneratorFactory)
     : NpgsqlMigrationsSqlGenerator(dependencies, npgsqlOptions, querySqlGeneratorFactory), IFullTextSearchEnforcer
 {
+    // Npgsql's annotation of an index created with CREATE INDEX CONCURRENTLY.
+    private const string CreatedConcurrently = "Npgsql:CreatedConcurrently";
+
     public override IReadOnlyList<MigrationCommand> Generate(
         IReadOnlyList<MigrationOperation> operations,
         IModel? model = null,
@@ -65,6 +69,92 @@ internal sealed class RaskPostgresMigrationsSqlGenerator(
 
         return [.. builder.GetCommandList(), .. commands];
     }
+
+    /// <summary>
+    ///     A key Rask's conventions own (<see cref="IfMissing" />) is added only when its table has no constraint of its
+    ///     name, and a <c>RAISE NOTICE</c> says so when it has.
+    /// </summary>
+    protected override void Generate(AddForeignKeyOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!IfMissing.IsMarked(operation))
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        Guard(builder, $"NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = {Text(operation.Name)} AND conrelid = to_regclass({Text(sql.DelimitIdentifier(operation.Table, operation.Schema))}))");
+        using (builder.Indent())
+        {
+            base.Generate(operation, model, builder, terminate: false);
+            builder.AppendLine(sql.StatementTerminator);
+        }
+
+        Kept(builder, IfMissing.Kept("foreign key", operation.Name, operation.Table, operation.Schema), terminate);
+    }
+
+    /// <summary>
+    ///     An index Rask's conventions own (<see cref="IfMissing" />) is created only when its schema has no relation of its
+    ///     name, and a <c>RAISE NOTICE</c> says so when it has. One created concurrently cannot run in a <c>DO</c> block,
+    ///     and is written as Npgsql writes it.
+    /// </summary>
+    protected override void Generate(CreateIndexOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!IfMissing.IsMarked(operation) || operation[CreatedConcurrently] is true)
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        Guard(builder, $"to_regclass({Text(sql.DelimitIdentifier(operation.Name, operation.Schema))}) IS NULL");
+        using (builder.Indent())
+        {
+            base.Generate(operation, model, builder, terminate: false);
+            builder.AppendLine(sql.StatementTerminator);
+        }
+
+        Kept(builder, IfMissing.Kept("index", operation.Name, operation.Table, operation.Schema), terminate);
+    }
+
+    // The DO block's start, up to the THEN its add follows.
+    private static void Guard(MigrationCommandListBuilder builder, string condition)
+    {
+        builder.AppendLine("DO $rask$").AppendLine("BEGIN");
+        using (builder.Indent())
+        {
+            builder.Append("IF ").Append(condition).AppendLine(" THEN");
+        }
+    }
+
+    // The ELSE that notes the object the database had already, and the DO block's end.
+    private void Kept(MigrationCommandListBuilder builder, string kept, bool terminate)
+    {
+        using (builder.Indent())
+        {
+            builder.AppendLine("ELSE");
+            using (builder.Indent())
+            {
+                // RAISE reads % in its message as a placeholder.
+                builder.Append("RAISE NOTICE ").Append(Text(kept.Replace("%", "%%", StringComparison.Ordinal))).AppendLine(";");
+            }
+
+            builder.AppendLine("END IF;");
+        }
+
+        builder.Append("END $rask$");
+        if (terminate)
+        {
+            builder.AppendLine(Dependencies.SqlGenerationHelper.StatementTerminator);
+            EndStatement(builder);
+        }
+    }
+
+    private string Text(string value) => Dependencies.TypeMappingSource.GetMapping(typeof(string)).GenerateSqlLiteral(value);
 
     private static bool NeedsUnicodeConfiguration(IReadOnlyList<MigrationOperation> operations, IModel model)
     {

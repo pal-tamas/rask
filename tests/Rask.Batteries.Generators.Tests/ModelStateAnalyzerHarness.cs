@@ -15,11 +15,18 @@ internal static class ModelStateAnalyzerHarness
     /// <param name="source">The snippet, which must compile.</param>
     /// <param name="options">Changes the compilation's options — a severity an editorconfig would set, say — or null.</param>
     /// <param name="path">The file the snippet is compiled as, for a rule that reads where code is written.</param>
+    /// <param name="properties">The build properties the analyzer reads (<c>build_property.X</c>), or null for none.</param>
     public static async Task<IReadOnlyList<Diagnostic>> RunAsync(
-        DiagnosticAnalyzer analyzer, string source, Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null, string path = "Source.cs")
+        DiagnosticAnalyzer analyzer,
+        string source,
+        Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null,
+        string path = "Source.cs",
+        IReadOnlyDictionary<string, string>? properties = null)
     {
+        var analyzerOptions = new AnalyzerOptions(
+            [], new GeneratorHarness.FixedAnalyzerConfigOptionsProvider(properties ?? new Dictionary<string, string>()));
         var diagnostics = await Compile(source, options, path)
-            .WithAnalyzers(ImmutableArray.Create(analyzer))
+            .WithAnalyzers(ImmutableArray.Create(analyzer), analyzerOptions)
             .GetAnalyzerDiagnosticsAsync();
 
         return diagnostics.OrderBy(static d => d.Location.SourceSpan.Start).ToList();

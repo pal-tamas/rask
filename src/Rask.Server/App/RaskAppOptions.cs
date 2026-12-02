@@ -181,14 +181,26 @@ public sealed class RaskAppOptions
     public IList<string> Cultures { get; } = [];
 
     /// <summary>
-    /// The zone of the clock on the app's wall, as an IANA id: <c>c.TimeZone = "Europe/Budapest"</c>. Unset — the
-    /// default — the wall clock is the machine's.
+    /// The zone of the clock on the app's wall, as an IANA id: <c>c.TimeZone = "Europe/Budapest"</c>, or
+    /// <c>Rask:TimeZone</c> in appsettings.json (which a new app's scaffold sets). Unset in both, the wall clock is the
+    /// machine's.
     /// </summary>
     /// <remarks>
     /// <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c> show a
     /// UTC moment on it — the same as <c>AddRask(timeZone: …)</c> on a host wired by hand.
     /// </remarks>
     public string? TimeZone { get; set; }
+
+    /// <summary>
+    /// How the database keeps moments: the wall clock of <see cref="TimeZone" /> (<c>c.StoredTimes = StoredTimes.Local</c>,
+    /// what a new app's scaffold chooses) or the UTC instant (<see cref="StoredTimes.Utc" />). Unset here, it is read from
+    /// <c>Rask:StoredTimes</c> in appsettings.json (<c>"Local"</c> or <c>"Utc"</c>); unset in both, the UTC instant.
+    /// </summary>
+    /// <remarks>
+    /// Only the columns change: in code a moment is the UTC instant either way. <see cref="StoredTimes.Local" /> needs
+    /// <see cref="TimeZone" /> — the same as <c>AddRask(storedTimes: …)</c> on a host wired by hand.
+    /// </remarks>
+    public StoredTimes? StoredTimes { get; set; }
 
     /// <summary>The live-runtime options — diff mode, session cap, path base: <c>c.Live.Configure(o =&gt; …)</c>.</summary>
     public Configurable<RaskLiveOptions> Live { get; } = new();

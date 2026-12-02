@@ -328,6 +328,33 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
+    public void A_new_app_keeps_its_moments_on_the_wall_clock_of_the_zone_it_was_made_in()
+    {
+        var zone = TemplateMaterializer.ScaffoldZone(TimeZoneInfo.Local);
+
+        var (files, _) = Generate(data: true);
+
+        var settings = files["appsettings.json"];
+        Assert.Contains($"\"TimeZone\": \"{zone}\"", settings, StringComparison.Ordinal);
+        Assert.Contains("\"StoredTimes\": \"Local\"", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain(TemplateMaterializer.TimeZoneToken, settings, StringComparison.Ordinal);
+        Assert.True(TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _));
+    }
+
+    [Fact]
+    public void The_zone_a_new_app_starts_in_is_named_as_IANA_names_it()
+    {
+        var windows = TimeZoneInfo.CreateCustomTimeZone("Central Europe Standard Time", TimeSpan.FromHours(1), "Budapest", "Budapest");
+        var nameless = TimeZoneInfo.CreateCustomTimeZone("Nowhere", TimeSpan.Zero, "Nowhere", "Nowhere");
+
+        var fromWindows = TemplateMaterializer.ScaffoldZone(windows);
+        var fallback = TemplateMaterializer.ScaffoldZone(nameless);
+
+        Assert.Equal("Europe/Budapest", fromWindows);
+        Assert.Equal("Etc/UTC", fallback);
+    }
+
+    [Fact]
     public void Data_flag_keeps_the_database_on_and_names_its_file_in_appsettings()
     {
         var (on, _) = Generate(data: true);

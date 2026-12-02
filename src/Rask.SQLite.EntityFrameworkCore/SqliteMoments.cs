@@ -3,13 +3,14 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Rask.Data;
+using SQLitePCL;
 
 namespace Rask.SQLite;
 
 /// <summary>
 ///     What SQLite, which knows no time zone, is given to keep moments as UTC: the rewrite of a column kept as the app's
-///     wall clock (<see cref="MomentsInUtc" />), and the functions it calls — <see cref="ToUtc" /> and
-///     <see cref="WallDay" /> — registered on every connection a <c>UseRaskSqlite</c> context opens.
+///     wall clock (<see cref="MomentsInUtc" />), and the functions it calls — <see cref="ToUtc" />, <see cref="WallDay" />
+///     and <see cref="ModelSql.SqliteWallClock" /> — registered on every connection a <c>UseRaskSqlite</c> context opens.
 /// </summary>
 /// <remarks>
 ///     A moment is stored as EF Core writes a <see cref="DateTime" />: <c>yyyy-MM-dd HH:mm:ss.FFFFFFF</c>, now in UTC,
@@ -33,6 +34,12 @@ internal static class SqliteMoments
         connection.CreateFunction<string?, string?, string?>(
             ToUtc, static (wall, zone) => Convert(wall, at => WallClockInUtc.ToUtc(at, TimeZoneInfo.FindSystemTimeZoneById(zone!)), Format), isDeterministic: true);
         connection.CreateFunction<string?, string?>(WallDay, static utc => Convert(utc, WallClockInUtc.ToWall, "yyyy-MM-dd"), isDeterministic: false);
+
+        // The database's clock on the wall of a zone: a column's default where the app keeps moments as the wall clock.
+        CreateInnocuous(connection, ModelSql.SqliteWallClock, static (utc, zone) =>
+            zone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var wall)
+                ? Convert(utc, at => WallClock.ToWall(at, wall), Format)
+                : utc);
     }
 
     /// <summary><paramref name="operations" />, each rewrite of a column of moments written as the <c>UPDATE</c> that calls <see cref="ToUtc" />.</summary>
@@ -50,6 +57,34 @@ internal static class SqliteMoments
             var named = "'" + zone.Id.Replace("'", "''", StringComparison.Ordinal) + "'";
             return $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {quoted} = {ToUtc}({quoted}, {named}) WHERE {quoted} IS NOT NULL{sql.StatementTerminator}";
         });
+
+    // A column's DEFAULT may call a function of the app's only when it is marked innocuous — SQLite refuses any other under
+    // trusted_schema=OFF, Rask's default — and Microsoft.Data.Sqlite marks none, so this one is registered through SQLitePCL
+    // itself. It is: it reads its two arguments and nothing else, and a zone it does not know hands the instant back.
+    private static void CreateInnocuous(SqliteConnection connection, string name, Func<string?, string?, string?> function)
+    {
+        const int Innocuous = 0x00200000; // SQLITE_INNOCUOUS
+        var created = raw.sqlite3_create_function(
+            connection.Handle, name, 2, raw.SQLITE_UTF8 | raw.SQLITE_DETERMINISTIC | Innocuous, null,
+            (context, _, args) =>
+            {
+                if (function(Text(args[0]), Text(args[1])) is { } result)
+                {
+                    raw.sqlite3_result_text(context, result);
+                }
+                else
+                {
+                    raw.sqlite3_result_null(context);
+                }
+            });
+        if (created != raw.SQLITE_OK)
+        {
+            throw new InvalidOperationException($"SQLite refused the function {name}: {raw.sqlite3_errstr(created).utf8_to_string()}.");
+        }
+    }
+
+    private static string? Text(sqlite3_value value) =>
+        raw.sqlite3_value_type(value) == raw.SQLITE_NULL ? null : raw.sqlite3_value_text(value).utf8_to_string();
 
     // Text a function cannot read is handed back as it is: a collation or function runs inside SQLite, where a managed
     // exception cannot unwind, and the rewrite must not stop over a row it cannot read.

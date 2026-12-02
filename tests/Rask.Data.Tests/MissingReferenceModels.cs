@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
@@ -29,14 +30,17 @@ public sealed class Vase : Aggregate<VaseId>
 
     public BelongsTo<Kiln>? Backup { get; private set; }
 
+    [Display(Name = "Égető")]
+    public BelongsTo<Kiln>? Kept { get; private set; }
+
     public int Firings { get; private set; }
 
     public int Shown { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Vase> b) => b.Reference(v => v.Backup).WhenMissing("That kiln is gone.");
 
-    internal static Vase Thrown(KilnId? kiln = null, KilnId? backup = null) =>
-        new() { Id = VaseId.Create(), FiredIn = kiln, Backup = backup };
+    internal static Vase Thrown(KilnId? kiln = null, KilnId? backup = null, KilnId? kept = null) =>
+        new() { Id = VaseId.Create(), FiredIn = kiln, Backup = backup, Kept = kept };
 
     // A list of ids no column holds: only the entry can ask that they are there.
     public void Fire(IReadOnlyList<KilnId> kilns) => Firings += kilns.Count;
@@ -44,6 +48,12 @@ public sealed class Vase : Aggregate<VaseId>
     public void Show(StudioId studio, KilnId? kiln) => Shown++;
 
     public void Log(IReadOnlyList<FiringRow> rows) => Firings += rows.Count;
+
+    // Named by the property it writes: "No such égető."
+    public void Keep(KilnId kept) => Kept = kept;
+
+    // Named by its own [Display]: "No such kemence."
+    public void Rest([Display(Name = "Kemence")] KilnId oven) => Firings++;
 
     private static Vase Throw(KilnId? kiln) => new() { Id = VaseId.Create(), FiredIn = kiln };
 }

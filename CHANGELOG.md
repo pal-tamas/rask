@@ -22,6 +22,37 @@ them until tagged releases begin.
   jobs collect coverlet coverage on the test run they already make; a `coverage` job merges the shards into one figure
   per shipped package (job summary, a week's artifact) and fails when a package falls under
   `scripts/coverage-baseline.json` ([Coverage and its floor](docs/development-workflow.md#coverage-and-its-floor)).
+- **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
+  machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
+  where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
+  design-time factory, so `dotnet ef` builds the model the app runs. An app that says nothing anywhere keeps the UTC
+  instant, so upgrading never changes how an existing database is read; `StoredTimes.Utc` stays fully supported.
+- **A `<RaskStrict>` app sends the database no SQL of its own: raw SQL is an error.** Raw SQL in app code (`FromSql*`,
+  `ExecuteSql*`, `SqlQuery*`, `MigrationBuilder.Sql` outside a migration) moves out of RASK177 into its own
+  [RASK209](docs/diagnostics.md#rask209) — a suggestion by default, an ERROR under `<RaskStrict>` — whose message names
+  the Rask way: a LINQ query, a change through the aggregate (`X.UpdateWhere`/`X.DeleteWhere` for a set), `Db.Lock(name)`,
+  `X.Where(…).ForUpdate()`, a data step. RASK177 (a provider's API, `EF.Functions`, SQL in the model) stays a warning
+  under strict. **New [RASK213](docs/diagnostics.md#rask213)**: `migrationBuilder.Sql(…)` in a migration — a suggestion,
+  an ERROR under `<RaskStrict>`; a data move is a data step in C# (`b.Data(…)`). An app with migrations that already
+  send SQL names its newest one once, `<RaskLegacyMigrationsThrough>20261201093000_Initial</RaskLegacyMigrationsThrough>`:
+  it and every older migration are history and are not reported, every later one is. **Upgrading a strict app:** a
+  `#pragma warning disable RASK177` around raw SQL no longer covers it (the id is RASK209 now), and a project with
+  migrations that call `Sql(…)` sets `<RaskLegacyMigrationsThrough>` to its newest migration's id.
+- **An app chooses how its moments are stored: the UTC instant (the default) or the wall clock of its zone.**
+  `AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)`, or `c.StoredTimes = StoredTimes.Local` on a
+  RaskApp, keeps every `Moment` column as the app-zone wall clock — SQL Server `datetime2`, SQLite text, PostgreSQL
+  `timestamp without time zone` — while the code is unchanged: a moment is the UTC instant in memory, `Clock.Now` is UTC,
+  display and input go through the zone. A query's moment is converted the same way as the column, so `f.At > since`,
+  `==`, `OrderBy` and `Min`/`Max` compare on the wall clock; `f.At.Day` reads the column's own date; `f.At.Utc` works as
+  under UTC (a compared instant is sent as its wall time, a projection reads back the instant), so switching needs no code
+  change; the hour the clock shows twice in October reads back as its first occurrence.
+  No `MomentsInUtc` rewrite is ever written for such an app (the design-time factory reads `storedTimes` from the code
+  too), so turning wall-clock `DateTime` columns into moments needs no data migration. `Timestamp`s (`CreatedAt`,
+  `UpdatedAt`, `DeletedAt`, Rask's own tables) stay UTC under both; a database default of the clock is written on the
+  wall in the app's zone. `b.Property(a => a.StartedAt).StoredInUtc()` keeps a column whose values arrive as UTC from
+  outside the app (a tachograph's card times) as the instant, never rewritten; **RASK167** (a warning, an error under
+  `<RaskStrict>`) flags a moment of the app's own clock written into one
+  ([how moments are stored](docs/data.md#how-moments-are-stored-utc-or-the-wall-clock)).
 - **Guide: [An aggregate, all in one](docs/aggregate.md)** — one aggregate written whole in its current form (state,
   rules and where each lives, steps and entries, the form, events, reads, a test), then the five principles and a
   comparison with Rails and Laravel. Linked from the top of `docs/domain.md`, from `llms.txt`, and listed on rask.sh's guides.
@@ -29,8 +60,8 @@ them until tagged releases begin.
   a `BelongsTo<Vehicle>`, a typed-id foreign key, a relationship `HasOne(…).HasForeignKey(…)` maps — needs no opt-in: a
   save the database's foreign key refuses is a `RaskValidationException` under the reference (`Vehicle`,
   `Axles[1].DepotId`), every one that misses at once, with **no query before the save** (SQLite, which names no
-  constraint, is asked which keys missed once, after the refusal). The sentence is named after the referenced aggregate —
-  its `[DisplayName("Jármű")]`, else the reference's `[Display(Name = …)]`, else its type name in words — through the
+  constraint, is asked which keys missed once, after the refusal). The sentence names the reference as its member is
+  named — the reference's `[Display(Name = …)]`, else the referenced aggregate's type name in words — through the
   strings catalog's new `ValidationNoSuch` ("No such {0}.", "Nincs ilyen {0}." in the kit's Hungarian), and it replaces
   `ValidationNotFound` as the default of a tenant's reference check, so another tenant's row and no row read the same.
   `b.Reference(x => x.Vehicle).WhenMissing("…")` and the entity's `b.WhenMissing("…")` still override it. A dry run — a
@@ -627,6 +658,20 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
+  `[DisplayName]`** (Rask.Data). "Nincs ilyen jármű." reads the name off the referencing member — the
+  `BelongsTo<Vehicle>`, the typed-id key, or an entry's parameter (else the aggregate property of its name the entry
+  writes) — else the aggregate's type name in words. `System.ComponentModel.DisplayNameAttribute` is now read nowhere in
+  Rask. **Migration:** move `[DisplayName("Jármű")]` off the aggregate onto each reference that points at it as
+  `[Display(Name = "Jármű")]` (`[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle { get; private set; }`).
+- **A `[Display]` is written once and said everywhere.** A `Form.For(X.Create)` / `Form.For(X.Update, id)` field
+  carries the entry parameter's `[Display]` — else the aggregate property's of its name, which a generated Create/Update
+  is made from — so `Ui.Field.Bind(() => f.Vehicle)` is labelled, described and prompted by it with no `.Label(…)` (which
+  still wins), and the `{0}` of a DataAnnotations message says it; a row's and a value object's members carry theirs. An
+  id an entry is handed that names no row is called by the same name ("Nincs ilyen jármű." under `Vehicle`, through the
+  new hidden `GivenIds.Named` the generated entry calls), and a read face's `BelongsTo` key column (`VehicleId`) carries
+  the reference's `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` like every other column, so a
+  `Ui.TableColumn.For` over it is headed by it ([domain.md — attributes](docs/domain.md#what-a-form-over-an-entry-asks-by-itself)).
 - **CI: a verdict is given once, and a run holds only the runners its change needs.** A push to `main` of the very
   commit its `ci/<topic>` run passed, over at least the same change, takes that run's verdict and runs no gate
   again (`scripts/lib/proven_by.sh`; each run's `base` job records its scope as an annotation) — every change used
@@ -1176,6 +1221,8 @@ them until tagged releases begin.
 - **`Ui.Editor`'s engine takes `prosemirror-view` 1.44.0** (was 1.43.0; Tiptap stays 3.35.0, `prosemirror-model` still
   held at 1.25.1). `ui-editor.js` grows by 857 bytes (451,899 -> 452,756), which the tiptap follower leaves to the
   owner; approved, landed by hand (#1263).
+- **`Ui.Editor`'s engine takes Tiptap 3.35.1** (every `@tiptap/*` package, was 3.35.0). `ui-editor.js` grows by 292
+  bytes (452,756 -> 453,048); the follower's own regeneration, landed by hand on the owner's word (#1263).
 - **`Rask.Postgres` ships stable, at the version of every other package, on Npgsql's stable EF Core 11 provider.**
   `Npgsql.EntityFrameworkCore.PostgreSQL` moves from 11.0.0-rc.3 to 11.0.0, which asks for EF Core [11.0.0, 12.0.0),
   the line the rest of Rask is on. The November hold is lifted: no `x.y.z-rc.1` suffix on a stable tag, no NU1608 for a
@@ -1266,6 +1313,16 @@ them until tagged releases begin.
   value its lambdas close over, taken as it is built (a captured list by its items). A source asking another question
   is asked again for its first page, with the rows seen so far kept; an equal one — the same query built again every
   render — is not asked again. A source of the app's own opts in by returning a value of its filter.
+- **A migration no longer stops on a key or an index of Rask's own that the database has already** (Rask.Data,
+  Rask.SqlServer, Rask.Postgres, Rask.SQLite.EntityFrameworkCore). A snapshot that had lost the tenant keys
+  (`TenantId → Tenant`) while the database kept them got them back from a later Rask, and `rask db add` wrote a plain
+  `AddForeignKey` for each: SQL Server stopped on error 2714 *"There is already an object named 'FK_…'"* (Eszaf's
+  migration rehearsal, 37 keys). The differ now marks the adds Rask's conventions own on a table already there — the
+  tenant's key, a `BelongsTo`'s key and the index over either's columns — with `.Annotation("Rask:IfMissing", true)` in
+  the migration file, and each provider writes them behind a catalog check: `IF OBJECT_ID(…, N'F') IS NULL` and a `PRINT`
+  on SQL Server, a `DO` block with a `RAISE NOTICE` on PostgreSQL, `CREATE INDEX IF NOT EXISTS` on SQLite. A key or an
+  index the app wrote itself, and anything on a table the migration creates, is added as before, so a mistake of the
+  app's still fails where it is. See [`docs/data.md`](docs/data.md#keys-and-indexes-the-database-has-already).
 - **A save in a session refetches that session's queries about the type once, not twice** (Rask.Query). Since every
   query keyed by an entity watches it process-wide, the writing session heard its own save twice — refetched through
   `IDataChanges` as it saved, then again when the save's `DataChanged` reached its listener. A query read after a change
