@@ -40,7 +40,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
-- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Rules()`.
+- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Saving()` — `Creating()` for an insert only, `Updating(changed)` for a change only, `Deleting()` for a delete.
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
@@ -94,7 +94,7 @@ message; the app gives its own exceptions a status with `server.Answer<T>(status
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
-`Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
+`Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` (and a property's DataAnnotations attribute, where an app has one) are asked
 by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as a
 `RaskValidationException` with each message under its field. A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See

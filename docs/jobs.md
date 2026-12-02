@@ -225,7 +225,7 @@ app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedMail"].Keep = 60.Days));
 or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:Every` (`00:30:00`) and `…:Off`
 (`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
 are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
-deletes, what it refuses at boot (`DeletionRules()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
+deletes, what it refuses at boot (`Deleting()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
 aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
 
 ### Rask's own retention

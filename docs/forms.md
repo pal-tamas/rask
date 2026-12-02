@@ -1063,7 +1063,7 @@ Form.For(Note.Rename, id)[f => [
 - **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Refuse`, an attribute, `Rules()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
+  a `Refuse`, an attribute, the hooks (`Saving()`, `Creating()`, `Updating(changed)`), and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
   id that names no row of the tenant's (`WhenMissing`) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
@@ -1130,7 +1130,7 @@ Form.For(Note.Rename, id)[f => [
   constructor naming every member (a positional record), else a public parameterless one and setters.
 - **A value object of several values** — `Range`, `record Opening(DateOnly? Date, decimal? Quantity) : Value` — is a
   group of fields, one per member: `Ui.Field.Bind(() => f.Opening.Date)`. It is made through its `Create`, so its
-  `Rules()` refuse under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
+  `Creating()` refuses under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
   name, and a nullable one (`Opening? opening`) left wholly empty is handed over as null, nothing in it required until
   one is filled. A range is one field: `Ui.Field.Bind(() => f.Km)` draws both ends under one
   label, each told the range's kind and bounds.

@@ -8,6 +8,29 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: the rule hooks are named as the lifecycle events are — `Saving()`, `Creating()`, `Updating(changed)`,
+  `Deleting()`** (Rask.Data, Rask.Core). `-ing` is asked before the save, `-ed` (`XCreated`/`XUpdated`/`XDeleted`) is
+  announced after it. `protected override async IAsyncEnumerable<Problem> Saving()` (was `Rules()`, on `Entity` too) is
+  asked by every save; the new `Creating()` only by the save that inserts the aggregate; the new
+  `Updating(Changes changed)` only by a change of a stored one, after `Saving()`, handed what changes —
+  `changed.Has(() => Price)`, `changed.Was(() => Price)` (the old value), `changed.AnyExcept(() => HeldBy, () => FuelingId)`,
+  `changed.Members` — the same answer the `XUpdated` event's `Changes<T>` carries (`Changes` is now its non-generic base);
+  `Deleting()` (was `DeletionRules()`) by every delete. `IsNew`, `IsChanged(…)` and `IsChanged(except: …)` are gone
+  from the aggregate: the hook says which path the save is on. A value object's `Rules()` is now `Creating()` — it never
+  changes, so being made is its only moment (`Normalize` is unchanged and runs before it). Sync-or-async rules,
+  `Current.Cancellation`, `Refuse.When` for a step's precondition and the store rules in `Configure` are unchanged.
+  `UpdateWhere` is refused on an aggregate that overrides `Saving()` or `Updating(changed)`, `DeleteWhere` and a prune on
+  one that overrides `Deleting()`. **Migration:** [RASK203](docs/diagnostics.md#rask203) (an error) now reports
+  `Rules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` and a value object's `Rules()` override; its quick-fix
+  renames each to its hook, body kept (Fix all), and splits an aggregate's `Rules()` that asks `IsNew`/`IsChanged(…)`
+  where the move is mechanical — a top-level `if (IsNew …)` into `Creating()`, `if (!IsNew …)` into `Updating(changed)`,
+  `if (IsChanged(…) …)` into both (`IsChanged(a, b)` → `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` →
+  `changed.AnyExcept(a)`). What it cannot move stays in `Saving()`, where the new
+  [RASK215](docs/diagnostics.md#rask215) (an error) points at each `IsNew`/`IsChanged` left for a hand move.
+  `GeneratedDomainRules.Add` takes the four hooks (generated code only).
+- **`Text(…, SingleSpaced: true)` keeps one space between words.** The text is trimmed and each run of blanks inside it
+  (spaces, tabs, line breaks) kept as one space — `"  Kiss   Anna "` is `"Kiss Anna"` — before the record's own
+  `Normalize`, so a name or a title needs no `Normalize` override for it ([domain](docs/domain.md#declared-from-a-base-record)).
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated

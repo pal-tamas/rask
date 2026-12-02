@@ -24,7 +24,7 @@ public sealed partial record GiftNote(string Value) : Text(Value, MaxLength: 300
 
 public sealed partial record ShippingAddress(string Street, string City, string PostCode) : Value
 {
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (PostCode.Trim().Length is < 3 or > 10)
         {
@@ -79,15 +79,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
-#pragma warning disable S1144 // found by convention: every delete asks it
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped)
         {
             yield return Problem.Whole("A shipped order stays on the books.");
         }
     }
-#pragma warning restore S1144
 }
 ```
 
@@ -121,7 +119,7 @@ What is new since chapter 2:
 
 - **A value object of several values.** `ShippingAddress` is a street, a city and a post code that only mean
   something together. It derives from `Value`, its members are columns on the order's row (`ShipTo_Street`,
-  `ShipTo_City`, `ShipTo_PostCode`), and its own `Rules()` say what a valid one is. A member it may not lack is
+  `ShipTo_City`, `ShipTo_PostCode`), and its own `Creating()` says what a valid one is — a value object never changes, so being made is the one moment it is asked. A member it may not lack is
   required under its own name, and `Problem.At(PostCode, …)` puts a message under the post code's field.
 - **Kinds of text.** `CustomerEmail` derives from `Email`, a `Text` that also checks the address's form and tells a
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
@@ -135,7 +133,7 @@ What is new since chapter 2:
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
-- **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
+- **A rule about deleting: `Deleting()`.** An override of the aggregate base, asked by every delete — as `Saving()`, `Creating()` and `Updating(changed)` are asked before a save, named like the `XDeleted` it comes before. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
 - **Refusals for the whole form, or one field.** `Refuse.Unless(…, "…")` names no field, so its message stands at the
@@ -259,7 +257,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
 ```
 
 - **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
-  made through `ShippingAddress.Create` as they are filled, so its `Rules()` refuse under `ShipTo.PostCode` as the
+  made through `ShippingAddress.Create` as they are filled, so its `Creating()` refuses under `ShipTo.PostCode` as the
   field is left.
 - **Rows.** `f.Lines` is an editable list, a row per line the order holds. `rows.Add(new())` adds one and
   `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The two forms' rows are

@@ -197,7 +197,7 @@ mistake, the rule notes the ID.
   (`Product.Where(…)`) and changes through the operation's entry (`await Product.Reprice(id, version, price)`): one
   aggregate, one transaction, its rules asked by the save. Nothing injects a `DbContext` — a Server session is
   long-lived and a context is not, so Rask opens one per read and per write. A rule is a value object's or the
-  aggregate's (`Refuse`, `Rules()`), never re-checked on the page; another aggregate changes from a domain event.
+  aggregate's (`Refuse`, `Saving()`, `Updating(changed)`), never re-checked on the page; another aggregate changes from a domain event.
   See [domain modelling](domain.md).
 - **Load in a lifecycle hook, store in a field, render the field** — never query in `Render()`
   (which runs on every event the page hears). For an event-handler mutation, do the work and reload; the awaited

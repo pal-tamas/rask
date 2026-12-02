@@ -125,7 +125,7 @@ public sealed partial record GiftNote(string Value) : Text(Value, MaxLength: 300
 
 public sealed partial record ShippingAddress(string Street, string City, string PostCode) : Value
 {
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (PostCode.Trim().Length is < 3 or > 10)
         {
@@ -184,15 +184,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
-#pragma warning disable S1144 // found by convention: every delete asks it
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped)
         {
             yield return Problem.Whole("A shipped order stays on the books.");
         }
     }
-#pragma warning restore S1144
 
     public bool ReceiptSent { get; private set; }
 

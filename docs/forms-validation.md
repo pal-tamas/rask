@@ -1,7 +1,7 @@
 # Forms — validation
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
-own rule, the aggregate's `Rules()`, an operation's `Refuse` and a unique index are shown under their field by
+own rule, the aggregate's hooks (`Saving()`, `Creating()`, `Updating(changed)`), an operation's `Refuse` and a unique index are shown under their field by
 [`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)). This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
@@ -102,7 +102,7 @@ record of two members or more, is a group of fields, one per member, each bound 
 ```csharp
 public sealed partial record Opening(DateTime? Date, decimal? Quantity) : Value
 {
-    protected override IEnumerable<Problem> Rules()
+    protected override IEnumerable<Problem> Creating()
     {
         if (Date is null && Quantity is not null) yield return Problem.At(Date, Rules.Required);
         if (Quantity is null && Date is not null) yield return Problem.At(Quantity, Rules.Required);
@@ -223,7 +223,7 @@ in the framework's one sentence — *This field is required.*, in the reader's l
 A value object declared from one of Rask's [base records](domain.md#declared-from-a-base-record) —
 `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000)` — is held as its value on the
 form (`f.Driver` a `string?`) and made through its `Create` as the field is committed, every refusal under the field:
-its rules are the base's arguments and its own `Rules()`. The messages (*Enter at most 1000 characters.*, *Enter 1 or
+its rules are the base's arguments and its own `Creating()`. The messages (*Enter at most 1000 characters.*, *Enter 1 or
 more.*, *Choose a date on or before …*) come from the strings catalog in the reader's language. A nullable one left
 blank says nothing. A value object of several values — a `Range`, a `Value` record — is a group of fields, one per
 member (`f.Km.End`), made through its `Create` as a member is committed, so its rule — a range's end against the start
@@ -946,7 +946,7 @@ public sealed partial record Handle(string Value) : Text(Value, MaxLength: 30)
 ```
 
 A failure about `Value` is the value's own, and names no field — the field's label says which ("The specified condition was not met."); one about another member (`Opening(DateOnly? Date, decimal? Quantity)`)
-is under that member. A record with its own `Rules()` override and a static `Rules` is [RASK183](diagnostics.md#rask183).
+is under that member. A record with its own `Creating()` override and a static `Rules` is [RASK183](diagnostics.md#rask183).
 
 ### Three ways to say a rule
 
@@ -964,7 +964,7 @@ record from the attribute or the rule).
 | Between 1 and 5 | `[Range(1, 5)]` | `.InclusiveBetween(1, 5)` | `Integer(Value, Min: 1, Max: 5)` | `.InclusiveBetween(1, 5)` in its `Rules` |
 | Two decimals in ten digits | `[Precision(10, 2)]` | `.PrecisionScale(10, 2, false)` | `Number(Value, Precision: 10, Scale: 2)` | `Number(Value, Precision: 10, Scale: 2)` |
 | A pattern | `[RegularExpression("^[A-Z]+$")]` | `.Matches("^[A-Z]+$")` | `Text(Value, Pattern: "^[A-Z]+$")` | `.Matches(…)` in its `Rules` |
-| Anything else | `IValidatableObject` / a custom attribute | `.Must(…)` / `.MustAsync(…)` | `protected override IEnumerable<Problem> Rules()` | `.Must(…)` in its `Rules` |
+| Anything else | `IValidatableObject` / a custom attribute | `.Must(…)` / `.MustAsync(…)` | `protected override IEnumerable<Problem> Creating()` | `.Must(…)` in its `Rules` |
 
 ### A validator that needs services
 

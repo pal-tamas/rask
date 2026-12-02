@@ -262,7 +262,7 @@ The rest of this guide covers `Rask`'s own in-repo test helpers (`Rask.TestSuppo
 ## Testing the domain
 
 An aggregate's rules are tested where they live, on a database of the test's own: SQLite in memory, made from the
-app's own context, so a save runs exactly what it runs in production — the value objects' rules, `Rules()`, the
+app's own context, so a save runs exactly what it runs in production — the value objects' rules, the aggregate's hooks, the
 interceptors, the version check, the domain events. Nothing is mocked: not the context, not a read face, not
 `X.Find`, which would step around the provider's translation and the tenant and soft-delete filters.
 
@@ -286,7 +286,7 @@ public async Task A_company_that_still_has_contacts_is_not_removed()
     var company = await Company.Create(CompanyName.Create("Acme"));
     await Contact.Add(company, ContactName.Create("Ann"));
 
-    (await Test.Refuses(() => Company.Delete(company))).Whole();   // its DeletionRules() says why
+    (await Test.Refuses(() => Company.Delete(company))).Whole();   // its Deleting() says why
 }
 ```
 
@@ -435,7 +435,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
   attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and `Rules()` among
+  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and the hooks among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.

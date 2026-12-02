@@ -57,14 +57,18 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
         Raise(new OrderShipped(Id, Customer.Id));
     }
 
-    protected override async IAsyncEnumerable<Problem> Rules()      // every save, every problem at once
+    protected override async IAsyncEnumerable<Problem> Saving()      // every save, every problem at once
     {
         if (Lines.GroupBy(l => l.Sku).Any(g => g.Count() > 1)) yield return Problem.At(Lines, "One line per product.");
-        if (!IsNew && IsChanged(() => Customer) && Status == OrderStatus.Shipped)
+    }
+
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)   // only a change of a stored one
+    {
+        if (changed.Has(() => Customer) && Status == OrderStatus.Shipped)
             yield return Problem.At(Customer, "A shipped order keeps its customer.");
     }
 
-    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Deleting()
     {
         if (Status == OrderStatus.Shipped) yield return Problem.Whole("A shipped order stays.");
     }
@@ -99,8 +103,8 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | The rule | Its home |
 |---|---|
 | a value's shape — length, range, pattern | the value object |
-| across members, every save | `Rules()` — `IsNew`, `IsChanged(…)` say what the save writes |
-| whether it may go | `DeletionRules()` |
+| across members, every save | `Saving()`; only an insert `Creating()`, only a change `Updating(changed)` — told what changes (`changed.Has(() => X)`, `changed.Was(() => X)`) |
+| whether it may go | `Deleting()` |
 | what one step allows | `Refuse.When(…)` in the step, a precondition only |
 | what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `WhenMissing`, `WhenReferenced`, `LockedBy` |
 | who may | `b.Operation(…, roles: …)` per write; `b.Writes(roles: …)` for every write that names none ([who may write it](domain.md#who-may-write-it)) |
@@ -212,7 +216,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 
 ## The five principles
 
-1. **One thing, one place.** A rule has one home — the value object, `Rules()`, the step, `Configure` — and every
+1. **One thing, one place.** A rule has one home — the value object, the hooks (`Saving()`, `Creating()`, `Updating(changed)`), the step, `Configure` — and every
    write asks it there: the entry, the form, `Find → step → Save()`, a job.
 2. **One shape, one way.** One way to declare state, one to write, one form, one event handler; the build turns
    the other ways into errors with a quick-fix.
@@ -231,7 +235,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 |---|---|---|---|
 | create / update / delete | `Order.create(attrs)`, `o.update(attrs)`, `o.destroy` | `Order::create($a)`, `$o->update($a)`, `$o->delete()` | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
 | new, save later | `Order.new(attrs)` + `o.save` | `new Order($a)` + `$o->save()` | `Order.New(…)` + `await o.Save()` |
-| validation's home | model `validates` | a FormRequest, beside the model | value objects, `Rules()`, one place for form and save |
+| validation's home | model `validates` | a FormRequest, beside the model | value objects, `Saving()` / `Creating()` / `Updating(changed)`, one place for form and save |
 | uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `IsUnique(…)` — the index decides, no race |
 | event delivery | `after_commit` + a job (can be lost) | `ShouldDispatchAfterCommit` + queue (can be lost) | the outbox, in the save's transaction |
 | subscriptions | callbacks, observers | listeners, observers | `static On(E, services)` anywhere |

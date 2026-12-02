@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK214, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -54,7 +54,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
-| **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
+| **RASK203** | makes a retired rule method the hook Rask asks: an aggregate's or an entity's `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, a value object's `Rules()` → `Creating()`, the body kept; an aggregate's `Rules()` that asks `IsNew` / `IsChanged(…)` is split into `Creating()` and `Updating(Changes changed)` where the move is mechanical (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -220,7 +220,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
-| [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
+| [RASK203](#rask203) | Error | A rule method Rask no longer asks |
 | [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
@@ -232,6 +232,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
+| [RASK215](#rask215) | Error | `IsNew` and `IsChanged(…)` are retired: the save's hooks say it |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3150,7 +3151,7 @@ as `[Display(Name = "X")]`, adds `using System.ComponentModel.DataAnnotations;` 
 **A value object's `Validate` is never asked: declare it from a base record** · Warning
 
 A value object states its rules in its constructor: one [declared from a base record](domain.md#declared-from-a-base-record)
-— `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Rules()` — is checked as it is made, and a
+— `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Creating()` — is checked as it is made, and a
 form over the aggregate's entry asks the same rules
 [with nothing written on the field](domain.md#what-a-form-over-an-entry-asks-by-itself). A `public static Validate`
 beside the value it holds was the earlier way to say it, and nothing reads it any more: no form asks it, and
@@ -3168,11 +3169,11 @@ public readonly record struct DriverName(string Value)
 > 'DriverName.Validate(string)' on value object 'DriverName' is never asked: no form and no generated write runs a
 > value object's Validate, only the rules of one declared from a Rask base record — declare it 'public sealed
 > partial record DriverName(string Value) : Text(Value, …);' with its rules as the base's arguments, or ': Value'
-> with them in 'protected override IEnumerable<Problem> Rules()', and make it with 'DriverName.Create(…)'
+> with them in 'protected override IEnumerable<Problem> Creating()', and make it with 'DriverName.Create(…)'
 
 **Fix:** declare it from the base that takes what it holds — `Text` for a `string`, `Number` for a `decimal`,
 `Integer` for a `long`, `Day` for a `DateOnly` — with the rules as arguments, and move a rule no argument says into
-`Rules()`; anything else derives from `Value`. Then make it with `X.Create(…)` ([RASK127](#rask127) points at each
+`Creating()`; anything else derives from `Value`. Then make it with `X.Create(…)` ([RASK127](#rask127) points at each
 `new X(…)` left behind):
 
 ```csharp
@@ -3879,7 +3880,7 @@ static void Rules(InlineValidator<Supplier> rules)
 }
 ```
 
-**Fix:** move the rule into the value object — an argument of its base record, its `Rules()` override, or its own static
+**Fix:** move the rule into the value object — an argument of its base record, its `Creating()` override, or its own static
 `Rules(InlineValidator<SupplierName> rules)`.
 
 ## RASK182
@@ -3910,18 +3911,18 @@ public sealed partial record SupplierName(string Value) : Text(Value, MaxLength:
 **A value object declares its rules twice** · Error
 
 A value object states the rules its base record cannot in one of two ways: a hand-written
-`protected override IEnumerable<Problem> Rules()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
-whose generated half overrides `Rules()` to run them. With both, the record would override `Rules()` twice.
+`protected override IEnumerable<Problem> Creating()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
+whose generated half overrides `Creating()` to run them. With both, the record would override `Creating()` twice.
 
 ```csharp
 public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200)
 {
-    protected override IEnumerable<Problem> Rules() { … }
+    protected override IEnumerable<Problem> Creating() { … }
     static void Rules(InlineValidator<SupplierName> rules) { … }    // ⛔ RASK183
 }
 ```
 
-**Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
+**Fix:** keep one. A hand-written `Creating()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
 
 ## RASK175
 
@@ -4632,35 +4633,78 @@ only where the app raises it.
 
 ## RASK203
 
-**A `Validate()` or `ValidateDelete()` no save asks any more** · Error · quick-fix
+**A rule method Rask no longer asks** · Error · quick-fix
 
-An aggregate's and an entity's rules are overrides of Rask's bases — `protected override async IAsyncEnumerable<Problem>
-Rules()`, asked by every save, and an aggregate's `DeletionRules()`, asked by every delete
-([what every save asks](domain.md#what-every-save-asks)). The methods Rask used to find by their name are asked no more,
-so one left behind would be a rule that silently stopped holding; the build stops instead.
+The rule hooks are named as the lifecycle events are — `-ing` is asked before the save, `-ed` is what it announces after
+([what every save asks](domain.md#what-every-save-asks)):
+
+| Hook | Asked by | Was |
+|---|---|---|
+| `protected override async IAsyncEnumerable<Problem> Saving()` | every save of an aggregate or an entity | `Rules()`, `Validate()` |
+| `protected override async IAsyncEnumerable<Problem> Creating()` | only the save that inserts the aggregate | `if (IsNew)` inside `Rules()` |
+| `protected override async IAsyncEnumerable<Problem> Updating(Changes changed)` | only a change of a stored aggregate, told what changes | `if (!IsNew)`, `IsChanged(…)` inside `Rules()` |
+| `protected override async IAsyncEnumerable<Problem> Deleting()` | every delete | `DeletionRules()`, `ValidateDelete()` |
+| a value object's `protected override IEnumerable<Problem> Creating()` | as it is made — its only moment | `Rules()` |
+
+A method under an old name is asked no more, so one left behind would be a rule that silently stopped holding; the
+build stops instead.
 
 ```csharp
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    private IEnumerable<Problem> Validate() { … }                       // ⛔ RASK203
-    private async IAsyncEnumerable<Problem> ValidateDelete() { … }      // ⛔ RASK203
+    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ⛔ RASK203
+    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ⛔ RASK203
 }
 
 public sealed class Voyage : Aggregate<Guid>, IDeletable
 {
-    protected override async IAsyncEnumerable<Problem> Rules() { … }          // ✓ asked by every save
-    protected override async IAsyncEnumerable<Problem> DeletionRules() { … }  // ✓ asked by every delete
+    protected override async IAsyncEnumerable<Problem> Saving() { … }      // ✓ asked by every save
+    protected override async IAsyncEnumerable<Problem> Deleting() { … }    // ✓ asked by every delete
 }
 ```
 
-Both are async, sync body or not: an aggregate's rule may ask the store, and one that awaits nothing needs no `await`
-(the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is
-pure. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
-(`IsUnique`, `WhenMissing`, `WhenReferenced`).
+An aggregate's hooks are async, sync body or not: a rule may ask the store, and one that awaits nothing needs no
+`await` (the compiler does not ask for one). A value object's `Creating()` stays synchronous — it is pure. A rule that
+only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule (`IsUnique`,
+`WhenMissing`, `WhenReferenced`).
 
-**Fix:** make it the override (**quick-fix available**: the signature becomes `protected override async
-IAsyncEnumerable<Problem> Rules()` / `DeletionRules()`, the body kept as written; **Fix all** does a document, a project
-or the solution).
+**Fix:** make it the hook (**quick-fix available**: the method is renamed and its body kept as written — an
+aggregate's or an entity's gets the `protected override async IAsyncEnumerable<Problem>` signature, a value object's
+keeps its own; **Fix all** does a document, a project or the solution). An aggregate's `Rules()` that asks `IsNew` or
+`IsChanged(…)` is split where the move is mechanical — each top-level `if` whose condition is a chain of `&&`:
+
+```csharp
+protected override async IAsyncEnumerable<Problem> Rules()
+{
+    if (Litres < 0) yield return Problem.At(Litres, "Not below zero.");
+    if (IsNew && HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+    if (!IsNew && HeldBy is not null && IsChanged(except: () => HeldBy)) yield return Problem.Whole("Held.");
+    if (IsChanged(() => Litres) && Litres > 100) yield return Problem.At(Litres, "Too much.");
+}
+
+// becomes
+protected override async IAsyncEnumerable<Problem> Saving()
+{
+    if (Litres < 0) yield return Problem.At(Litres, "Not below zero.");
+}
+
+protected override async IAsyncEnumerable<Problem> Creating()
+{
+    if (HeldBy is not null) yield return Problem.Whole("A new fill is held by nothing.");
+    if (Litres > 100) yield return Problem.At(Litres, "Too much.");             // a new aggregate changes everything
+}
+
+protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+{
+    if (HeldBy is not null && changed.AnyExcept(() => HeldBy)) yield return Problem.Whole("Held.");
+    if (changed.Has(() => Litres) && Litres > 100) yield return Problem.At(Litres, "Too much.");
+}
+```
+
+`IsChanged(a, b)` becomes `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` `changed.AnyExcept(a)`, and an
+`if (IsNew) … else …` puts each branch in its hook. A question it cannot move — read into a local, nested in a loop,
+or next to a `return` or `yield break` — is left in `Saving()` under its old name, where [RASK215](#rask215) points at
+it.
 
 ## RASK204
 
@@ -4908,3 +4952,28 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
 
 **Fix:** name the write that is meant — a step, `Create`, `Update` or `Delete` — or close every write at once with
 `b.Writes(roles: …)` ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or `ISoftDeletes`.
+
+## RASK215
+
+**`IsNew` and `IsChanged(…)` are retired: the save's hooks say it** · Error
+
+An aggregate's rules no longer ask what the save writes: the hook says which path it is on. `Saving()` runs on every
+save, `Creating()` only when the save inserts the aggregate, `Updating(Changes changed)` only when it changes a stored
+one — handed what changes, the same answer its `XUpdated` carries after. `IsNew` and `IsChanged(…)` are gone from the
+base, so a use the [RASK203](#rask203) quick-fix could not move is reported where it stands:
+
+```csharp
+protected override async IAsyncEnumerable<Problem> Saving()
+{
+    var fresh = IsNew;                                                 // ⛔ RASK215
+    foreach (var line in Lines)
+    {
+        if (IsChanged(() => Lines) && line.Quantity > 10) yield return Problem.At(Lines, "Too many.");   // ⛔ RASK215
+    }
+}
+```
+
+**Fix:** move the rule into the hook whose path it was about — a rule only a new aggregate is asked into
+`Creating()`, one only a change is asked into `Updating(Changes changed)`, asking `changed.Has(() => Lines)`,
+`changed.Was(() => Price)` (the old value) or `changed.AnyExcept(() => HeldBy)`. No quick-fix: the move is the
+author's call.
