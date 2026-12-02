@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 // An aggregate named as Rails and Laravel name the writes: a private Create, its Update (IUpdatable), Delete
-// (IDeletable) and a step of its own; making one takes a quartermaster (CrudEntryTests).
+// (IDeletable) and a step of its own; making or updating one takes a quartermaster (CrudEntryTests).
 public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
 {
     private Galleon() { } // EF materialization
@@ -22,7 +22,11 @@ public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
 
     public void Moor() => Moored = true;
 
-    public static void Configure(EntityTypeBuilder<Galleon> b) => b.Operation(nameof(Create), roles: "Quartermaster");
+    public static void Configure(EntityTypeBuilder<Galleon> b)
+    {
+        b.Operation(nameof(Create), roles: "Quartermaster");
+        b.Operation(g => g.Update, roles: "Quartermaster");
+    }
 
     private static Galleon Create(string name, int guns) => new() { Id = Guid.CreateVersion7(), Name = name, Guns = guns };
 }

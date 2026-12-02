@@ -113,6 +113,7 @@ public static class GeneratedOperations
 
             await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            WriteRoles.Admit(aggregate);
             await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
@@ -158,6 +159,7 @@ public static class GeneratedOperations
         {
             await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await build().ConfigureAwait(false);
+            WriteRoles.Admit(aggregate);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken).ConfigureAwait(false);
@@ -213,6 +215,7 @@ public static class GeneratedOperations
         return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            WriteRoles.Admit(aggregate);
             await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
@@ -420,47 +423,28 @@ public static class GeneratedOperations
     public static bool Admits(string? roles) =>
         RolesOf(roles) is not { Length: > 0 } named || named.Any(static role => Current.IsInRole(role));
 
-    // The roles each aggregate's Create names (b.Operation(nameof(Create), roles: …)), told by its generated entries.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, string> CreateRoles = new();
-
     /// <summary>
-    ///     Tells Rask the roles <typeparamref name="TAggregate" />'s <c>Create</c> names, so a save that inserts one built
-    ///     by <c>Supply.New(…)</c> asks them as <c>Supply.Create(…)</c> does. Written by generated code only.
+    ///     Tells Rask the roles <typeparamref name="TAggregate" />'s writes ask, so the writes that are no entry ask them as
+    ///     the entries do: a save that inserts one (<c>X.New(…)</c> then <c>Save()</c>, <c>X.Create(x)</c>) asks
+    ///     <paramref name="create" />, <c>X.Update(id, x =&gt; …)</c> asks <paramref name="update" />, a delete
+    ///     <paramref name="delete" />, and a save over a stored one <paramref name="writes" />. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>
-    /// <param name="roles">The roles that admit, comma-separated.</param>
+    /// <param name="create">The roles of <c>Create</c> — or of every write — or <see langword="null" /> for none.</param>
+    /// <param name="update">The roles of <c>Update</c> — or of every write — or <see langword="null" /> for none.</param>
+    /// <param name="delete">The roles of <c>Delete</c> — or of every write — or <see langword="null" /> for none.</param>
+    /// <param name="writes">The roles of every write (<c>b.Writes(roles: …)</c>), or <see langword="null" /> for none.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void CreatedBy<TAggregate>(string roles)
-        where TAggregate : class, IAggregate
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(roles);
-        CreateRoles[typeof(TAggregate)] = roles;
-    }
-
-    // A save that inserts the aggregate: refused, as its Create entry would be, unless the principal holds one of its roles.
-    internal static void DemandCreate(Type aggregate)
-    {
-        if (CreateRoles.TryGetValue(aggregate, out var roles) && !Admits(roles))
-        {
-            throw Forbidden(aggregate, "Create", roles);
-        }
-    }
+    public static void WrittenBy<TAggregate>(string? create, string? update, string? delete, string? writes)
+        where TAggregate : class, IAggregate =>
+        WriteRoles.Declare(typeof(TAggregate), new WriteRoles.Named(create, update, delete, writes));
 
     private static void Demand<TAggregate>(string operation, string? roles)
     {
         if (!Admits(roles))
         {
-            throw Forbidden(typeof(TAggregate), operation, roles);
+            throw WriteRoles.Forbidden(typeof(TAggregate), operation, roles);
         }
-    }
-
-    private static ForbiddenException Forbidden(Type aggregate, string operation, string? roles)
-    {
-        var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
-        return new ForbiddenException(
-            $"{aggregate.Name}.{operation} needs one of the roles '{roles}', which " +
-            (signedIn ? "the signed-in user does not hold." : "nobody signed in holds."),
-            signedIn);
     }
 
     private static string[]? RolesOf(string? roles) =>
