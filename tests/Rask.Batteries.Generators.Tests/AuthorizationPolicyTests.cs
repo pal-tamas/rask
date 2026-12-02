@@ -108,7 +108,7 @@ public class AuthorizationPolicyTests
     [Fact]
     public async Task An_authorization_check_naming_a_write_of_the_aggregate_is_not_RASK217()
     {
-        var source = Handlers.Replace("{{SHELF}}", Shelf("") + Check("nameof(Shelf.Empty)") , StringComparison.Ordinal);
+        var source = Handlers.Replace("{{SHELF}}", Shelf("") + Check("nameof(Shelf.Empty)"), StringComparison.Ordinal);
 
         var diagnostics = await Analyze(source);
 

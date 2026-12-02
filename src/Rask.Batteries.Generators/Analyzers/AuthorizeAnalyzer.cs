@@ -140,9 +140,13 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
         if (method.Name is not ("Authorize" or "IsAuthorized") ||
             method.TypeArguments.Length != 1 ||
             method.TypeArguments[0] is not INamedTypeSymbol aggregate ||
-            !AggregateShape.IsAggregate(aggregate) ||
-            call.Arguments.FirstOrDefault(static a => string.Equals(a.Parameter?.Name, OperationParameter, StringComparison.Ordinal)) is not
-                { Value.ConstantValue: { HasValue: true, Value: string operation } } argument)
+            !AggregateShape.IsAggregate(aggregate))
+        {
+            return;
+        }
+
+        var argument = call.Arguments.FirstOrDefault(static a => string.Equals(a.Parameter?.Name, OperationParameter, StringComparison.Ordinal));
+        if (argument?.Value.ConstantValue is not { HasValue: true, Value: string operation })
         {
             return;
         }
