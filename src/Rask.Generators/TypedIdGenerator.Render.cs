@@ -25,7 +25,7 @@ public sealed partial class TypedIdGenerator
             sb.AppendLine();
         }
 
-        if (id.Declares is { } access)
+        if (id.DeclaredAs is { } access)
         {
             AppendDeclaration(sb, name, access);
         }

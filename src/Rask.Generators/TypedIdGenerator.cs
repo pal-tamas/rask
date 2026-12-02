@@ -181,7 +181,7 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
         bool HasToString,
         bool HasCompareTo,
         bool HasJsonConverter,
-        string? Declares)
+        string? DeclaredAs)
     {
         public string HintName => FullName.Replace("global::", "") + ".TypedId.g.cs";
     }

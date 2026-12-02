@@ -41,11 +41,18 @@ internal static class ImpliedTypedId
     ///     <c>AuditedAggregate&lt;VehicleId&gt;</c>) places it: a <c>Vehicle : VehicleBase</c> in another namespace
     ///     inherits that id, it does not get a second one.
     /// </remarks>
-    public static (string Namespace, string Name)? Of(INamedTypeSymbol entity) =>
-        AggregateShape.TryGetIdType(entity, out var id) && TypedIdShape.IsImplied(id) &&
-        entity.BaseType is { } direct && direct.TypeArguments.Any(argument => argument.TypeKind == TypeKind.Error && string.Equals(argument.Name, id!.Name, StringComparison.Ordinal))
-            ? (entity.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "", id!.Name)
-            : null;
+    public static (string Namespace, string Name)? Of(INamedTypeSymbol entity)
+    {
+        if (!AggregateShape.TryGetIdType(entity, out var id) || !TypedIdShape.IsImplied(id) || id is null ||
+            entity.BaseType is not { } direct ||
+            !direct.TypeArguments.Any(argument => argument.TypeKind == TypeKind.Error && string.Equals(argument.Name, id.Name, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var ns = entity.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : "";
+        return (ns, id.Name);
+    }
 
     // Name -> namespace ("" for the global one), or null where two namespaces each get an id of that name.
     private static Dictionary<string, string?> Walk(Compilation compilation)
