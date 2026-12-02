@@ -53,15 +53,19 @@ internal static class WireShape
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
         {
             var underlying = Classify(nullable.TypeArguments[0], false, stack, compilation, unwrapValues);
-            return underlying.Kind == WireKind.Unsupported
-                ? underlying
-                : new WireType
-                {
-                    Kind = WireKind.Nullable,
-                    // Nullable<T> of an implied id displays as Nullable`1<…>: it is the id's own `?`.
-                    Fqn = TypedIdShape.IsImplied(nullable.TypeArguments[0]) ? underlying.Fqn + "?" : Fqn(type, compilation),
-                    Inner = underlying,
-                };
+            if (underlying.Kind == WireKind.Unsupported)
+            {
+                return underlying;
+            }
+
+            // Nullable<T> of an implied id displays as Nullable`1<…>: it is the id's own `?`.
+            var name = TypedIdShape.IsImplied(nullable.TypeArguments[0]) ? underlying.Fqn + "?" : Fqn(type, compilation);
+            return new WireType
+            {
+                Kind = WireKind.Nullable,
+                Fqn = name,
+                Inner = underlying,
+            };
         }
 
         // An id nobody declared is generated as VehicleId(Guid Value), which this generator cannot see: it is the
