@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A wide list of twelve columns whose headings are long labels: every heading's words stay inside its own column,
 ///     short of the next heading, on a desk and on a phone, with the columns sized by the kit's widths or left to the
-///     browser.
+///     browser. One journey: a load for each sizing, resized from a desk's width to a phone's.
 /// </summary>
 /// <remarks>
 ///     An app's own suite measured this after a long compound word ran over into its neighbour's heading. The words
@@ -41,24 +41,38 @@ public sealed class LongHeadingsTests(PlaywrightFixture playwright) : IClassFixt
         }
         """;
 
-    [Theory]
-    [InlineData(1280, "widths")]
-    [InlineData(390, "widths")]
-    [InlineData(1280, "browser")]
-    [InlineData(390, "browser")]
-    public async Task No_long_heading_of_a_twelve_column_table_runs_into_the_next_one(int width, string sized)
+    [Fact]
+    public async Task No_long_heading_of_a_twelve_column_table_runs_into_the_next_one()
     {
-        LongHeadingsPage.Sized = sized;
+        LongHeadingsPage.Sized = "widths";
         await using var session = await HookSession.OpenAsync<LongHeadingsPage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = 800 } });
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, journey: nameof(LongHeadingsTests));
         var page = session.Page;
-        await Expect(page.Locator("#long thead th")).ToHaveCountAsync(12);
 
-        var overruns = await page.EvaluateAsync<string[]>(Overruns);
+        foreach (var sized in new[] { "widths", "browser" })
+        {
+            foreach (var width in new[] { 1280, 390 })
+            {
+                await session.StepAsync($"columns sized by the {sized}, at {width} px, keep every heading's words short of the next", async () =>
+                {
+                    // The columns are sized as the page is drawn: a new sizing is a new load, a new width only a resize.
+                    if (LongHeadingsPage.Sized != sized)
+                    {
+                        LongHeadingsPage.Sized = sized;
+                        await page.GotoAsync(session.BaseUrl + "/");
+                    }
 
-        var over = overruns.Where(o => double.Parse(o.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture) > 0.5).ToArray();
-        Assert.True(over.Length == 0, "a heading's words run into the next heading: " + string.Join(" | ", over));
-        Assert.Empty(session.PageErrors);
+                    await page.SetViewportSizeAsync(width, 800);
+                    await Expect(page.Locator("#long thead th")).ToHaveCountAsync(12);
+
+                    var overruns = await page.EvaluateAsync<string[]>(Overruns);
+
+                    var over = overruns.Where(o => double.Parse(o.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture) > 0.5).ToArray();
+                    Assert.True(over.Length == 0, "a heading's words run into the next heading: " + string.Join(" | ", over));
+                    Assert.Empty(session.PageErrors);
+                });
+            }
+        }
     }
 }
 

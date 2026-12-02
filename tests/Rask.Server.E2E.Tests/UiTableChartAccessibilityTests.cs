@@ -13,91 +13,98 @@ namespace Rask.Server.E2E.Tests;
 ///     The kit's table and chart on a page a session drives (the Server host), in a real browser, at a desktop's width
 ///     in the light and a phone's in the dark: the sorted heading's <c>aria-sort</c> follows a sort pressed from the
 ///     keyboard, a sticky column's scroll area is marked for the sides that hide columns, and a chart's drawing is an
-///     image named and described by its rows (owner, 2026-11-10). The WASM site's twin is <c>UiKitAccessibilityTests</c>.
+///     image described by rows no one sees (owner, 2026-11-10). The WASM site's twin is <c>UiKitAccessibilityTests</c>.
 /// </summary>
+/// <remarks>
+///     One journey over one host: the chart, the keyboard sort and the sticky column at 1280 × 720 in the light, then
+///     the same three on a fresh load at 390 × 844 in the dark. What the chart's label and rows say, and that only the
+///     sorted heading carries <c>aria-sort</c>, is markup: <c>UiChartTests</c> and <c>UiTableTests</c> prove it.
+/// </remarks>
 public sealed class UiTableChartAccessibilityTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    public static TheoryData<int, int, string> Screens() => new() { { 1280, 720, "light" }, { 390, 844, "dark" } };
+    private static readonly (int Width, int Height, ColorScheme Scheme)[] Screens = [(1280, 720, ColorScheme.Light), (390, 844, ColorScheme.Dark)];
 
-    [Theory]
-    [MemberData(nameof(Screens))]
-    public async Task The_sorted_heading_says_which_way_and_moves_with_a_keyboard_sort(int width, int height, string scheme)
+    [Fact]
+    public async Task A_chart_a_keyboard_sort_and_a_sticky_column_say_what_they_are_on_a_desktop_in_the_light_and_a_phone_in_the_dark()
     {
-        await using var session = await OpenAsync(width, height, scheme);
-        var page = session.Page;
-        var (name, amount) = (page.Locator("#by-name"), page.Locator("#by-amount"));
-
-        await Expect(name).ToHaveAttributeAsync("aria-sort", "ascending");
-        await amount.Locator("button").FocusAsync();
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(amount).ToHaveAttributeAsync("aria-sort", "ascending");
-        await page.Keyboard.PressAsync("Enter");
-
-        await Expect(amount).ToHaveAttributeAsync("aria-sort", "descending");
-        Assert.Null(await name.GetAttributeAsync("aria-sort"));
-        Assert.Equal(1, await page.Locator("#orders th[aria-sort]").CountAsync());
-        Assert.Null(await page.Locator("#orders th").First.GetAttributeAsync("aria-sort"));
-    }
-
-    [Theory]
-    [MemberData(nameof(Screens))]
-    public async Task A_sticky_columns_scroll_area_is_marked_for_the_sides_that_hide_columns(int width, int height, string scheme)
-    {
-        await using var session = await OpenAsync(width, height, scheme);
-        var page = session.Page;
-        await session.HooksLoadedAsync();
-        var area = page.Locator("#wide").Locator("xpath=..");
-        var first = page.Locator("#wide tbody td").First;
-        const string shadow = "el => getComputedStyle(el, '::after').boxShadow";
-
-        await Expect(area).ToHaveAttributeAsync("data-rask-scroll-edges", "");
-        await Expect(area).ToHaveAttributeAsync("data-scrolled-left", "");
-        await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-right", "");
-        Assert.Equal("none", await first.EvaluateAsync<string>(shadow));
-        await area.EvaluateAsync("el => el.scrollTo(40, 0)");
-        await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
-        await Expect(area).ToHaveAttributeAsync("data-scrolled-left", "");
-        await page.WaitForFunctionAsync("el => getComputedStyle(el, '::after').boxShadow !== 'none'", await first.ElementHandleAsync());
-        await area.EvaluateAsync("el => el.scrollTo(el.scrollWidth, 0)");
-
-        await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
-        await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-left", "");
-        // A render of the page keeps the marks the runtime wrote: the morph leaves them alone.
-        await page.Locator("#by-name button").ClickAsync();
-        await Expect(page.Locator("#by-name")).ToHaveAttributeAsync("aria-sort", "descending");
-        await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
-        // The box made wide enough for every column: nothing is hidden, and the shadow goes.
-        await area.EvaluateAsync("el => { el.parentElement.style.maxWidth = 'none'; el.parentElement.style.width = '6000px'; }");
-        await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-right", "");
-        await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-left", "");
-        Assert.Equal("none", await first.EvaluateAsync<string>(shadow));
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Theory]
-    [MemberData(nameof(Screens))]
-    public async Task A_charts_drawing_is_an_image_named_and_described_by_its_rows(int width, int height, string scheme)
-    {
-        await using var session = await OpenAsync(width, height, scheme);
-        var page = session.Page;
-        var svg = page.Locator("#visits svg[role='img']");
-
-        await Expect(svg).ToHaveAttributeAsync("aria-label", "Line chart: Visitors. 4 data points, Mon to Thu. Values from 3 to 9.", new() { Timeout = 15_000 });
-        var table = page.Locator("table#" + await svg.GetAttributeAsync("aria-describedby"));
-        await Expect(table.Locator("thead th")).ToHaveTextAsync(["Label", "Visitors"]);
-        await Expect(table.Locator("tbody tr")).ToHaveCountAsync(4);
-        var box = (await table.Locator("xpath=..").BoundingBoxAsync())!;
-
-        Assert.True(box.Width <= 1 && box.Height <= 1, $"the rows' table shows: {box.Width}x{box.Height}.");
-        Assert.Equal("Tue 9", string.Join(' ', await table.Locator("tbody tr").Nth(1).Locator("th, td").AllTextContentsAsync()));
-    }
-
-    private Task<HookSession> OpenAsync(int width, int height, string scheme) =>
-        HookSession.OpenAsync<TableChartAccessibilityPage>(playwright, new BrowserNewContextOptions
+        await using var session = await HookSession.OpenAsync<TableChartAccessibilityPage>(playwright, new BrowserNewContextOptions
         {
-            ViewportSize = new() { Width = width, Height = height },
-            ColorScheme = scheme == "dark" ? ColorScheme.Dark : ColorScheme.Light,
-        });
+            ViewportSize = new() { Width = Screens[0].Width, Height = Screens[0].Height },
+            ColorScheme = Screens[0].Scheme,
+        }, journey: nameof(UiTableChartAccessibilityTests));
+        var page = session.Page;
+
+        foreach (var (width, height, scheme) in Screens)
+        {
+            var screen = $"{width}x{height} {scheme}";
+
+            await session.StepAsync($"{screen}: a chart's drawing is an image described by rows no one sees", async () =>
+            {
+                if (width != Screens[0].Width)
+                {
+                    // The previous screen's last step widened the table's box: a fresh load at this screen's size.
+                    await page.SetViewportSizeAsync(width, height);
+                    await page.EmulateMediaAsync(new() { ColorScheme = scheme });
+                    await page.GotoAsync(session.BaseUrl + "/");
+                }
+
+                var svg = page.Locator("#visits svg[role='img']");
+
+                await Expect(svg).ToHaveAttributeAsync("aria-describedby", new System.Text.RegularExpressions.Regex("."), new() { Timeout = 15_000 });
+                var table = page.Locator("table#" + await svg.GetAttributeAsync("aria-describedby"));
+                await Expect(table.Locator("tbody tr")).Not.ToHaveCountAsync(0);
+                var box = (await table.Locator("xpath=..").BoundingBoxAsync())!;
+
+                Assert.True(box.Width <= 1 && box.Height <= 1, $"the rows' table shows: {box.Width}x{box.Height}.");
+            });
+
+            await session.StepAsync($"{screen}: the sorted heading says which way and moves with a keyboard sort", async () =>
+            {
+                var (name, amount) = (page.Locator("#by-name"), page.Locator("#by-amount"));
+
+                await Expect(name).ToHaveAttributeAsync("aria-sort", "ascending");
+                await amount.Locator("button").FocusAsync();
+                await page.Keyboard.PressAsync("Enter");
+                await Expect(amount).ToHaveAttributeAsync("aria-sort", "ascending");
+                await page.Keyboard.PressAsync("Enter");
+
+                await Expect(amount).ToHaveAttributeAsync("aria-sort", "descending");
+                Assert.Null(await name.GetAttributeAsync("aria-sort"));
+            });
+
+            await session.StepAsync($"{screen}: a sticky column's scroll area is marked for the sides that hide columns", async () =>
+            {
+                await session.HooksLoadedAsync();
+                var area = page.Locator("#wide").Locator("xpath=..");
+                var first = page.Locator("#wide tbody td").First;
+                const string shadow = "el => getComputedStyle(el, '::after').boxShadow";
+
+                await Expect(area).ToHaveAttributeAsync("data-rask-scroll-edges", "");
+                await Expect(area).ToHaveAttributeAsync("data-scrolled-left", "");
+                await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-right", "");
+                Assert.Equal("none", await first.EvaluateAsync<string>(shadow));
+                await area.EvaluateAsync("el => el.scrollTo(40, 0)");
+                await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
+                await Expect(area).ToHaveAttributeAsync("data-scrolled-left", "");
+                await page.WaitForFunctionAsync("el => getComputedStyle(el, '::after').boxShadow !== 'none'", await first.ElementHandleAsync());
+                await area.EvaluateAsync("el => el.scrollTo(el.scrollWidth, 0)");
+
+                await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
+                await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-left", "");
+                // A render of the page keeps the marks the runtime wrote: the morph leaves them alone. (The previous
+                // step left the rows sorted by amount, so the name sorts from the top.)
+                await page.Locator("#by-name button").ClickAsync();
+                await Expect(page.Locator("#by-name")).ToHaveAttributeAsync("aria-sort", "ascending");
+                await Expect(area).ToHaveAttributeAsync("data-scrolled-right", "");
+                // The box made wide enough for every column: nothing is hidden, and the shadow goes.
+                await area.EvaluateAsync("el => { el.parentElement.style.maxWidth = 'none'; el.parentElement.style.width = '6000px'; }");
+                await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-right", "");
+                await Expect(area).Not.ToHaveAttributeAsync("data-scrolled-left", "");
+                Assert.Equal("none", await first.EvaluateAsync<string>(shadow));
+                Assert.Empty(session.PageErrors);
+            });
+        }
+    }
 }
 
 /// <summary>A sortable table, a wide table with a sticky first column, and a line chart with its tooltip.</summary>

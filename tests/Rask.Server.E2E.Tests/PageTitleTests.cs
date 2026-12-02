@@ -9,83 +9,84 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A page's title in its layout's breadcrumb and in the tab, in a real browser (#1239): the last crumb is
-///     never missing — not in the document as served, not across a navigation, not after a rename.
+///     never missing — not across a navigation, not after a rename. One journey: from the list to a record and a
+///     rename, then a record opened by its address whose presses after the title settled are all small diffs.
 /// </summary>
 /// <remarks>
 ///     <see cref="WatchCrumbsAsync" /> records the crumb and the tab title after every change to the document,
-///     so a frame that showed the layout without its page's name would be in the list.
+///     so a frame that showed the layout without its page's name would be in the list. The document as served, with
+///     the crumb and the tab title in it before any script runs, is Rask.Server.Tests' <c>PageTitleTests</c>.
 /// </remarks>
 public sealed class PageTitleTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Seen = "() => window.__seen.filter((s, i, all) => i === 0 || all[i - 1] !== s)";
 
     [Fact]
-    public async Task The_document_as_served_shows_the_crumb_and_the_tab_title_with_no_script_at_all()
+    public async Task The_last_crumb_and_the_tab_title_follow_the_page_and_a_press_after_them_is_a_small_diff()
     {
         await using var session = await HookSession.OpenAsync<CrumbApp>(
-            playwright, new() { JavaScriptEnabled = false }, path: "/crumbs/3");
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, beforeLoad: WatchCrumbsAsync, path: "/crumbs",
+            journey: nameof(PageTitleTests));
         var page = session.Page;
 
-        var crumb = await page.Locator("#crumb").InnerTextAsync();
-        var title = await page.TitleAsync();
+        await session.StepAsync("going from the list to a record and renaming it never shows the layout without a crumb", async () =>
+        {
+            await Expect(page.Locator("#crumb")).ToHaveTextAsync("Viszonylatok");
+            await page.EvaluateAsync("() => { window.__stayed = true; }");
 
-        Assert.Equal("Third módosítása", crumb);
-        Assert.Equal("Third módosítása | ESZAF", title);
+            await page.ClickAsync("#edit-3");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Third módosítása");
+            await page.ClickAsync("#rename");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Renamed módosítása");
+
+            await Expect(page).ToHaveTitleAsync("Renamed módosítása | ESZAF");
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__stayed === true"), "the navigation reloaded the document");
+            Assert.Equal(
+                [
+                    "Third módosítása ~ Third módosítása | ESZAF",
+                    "Renamed módosítása ~ Renamed módosítása | ESZAF",
+                ],
+                await page.EvaluateAsync<string[]>(Seen));
+            Assert.Empty(session.PageErrors);
+        });
+
+        // The layout's own state is what the first press after the title settles changes (#1303).
+        var frames = SocketFrames.Of(page);
+
+        await session.StepAsync("every press after the title settled is answered with a small diff, the first one too", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/crumbs/3");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Third módosítása");
+            await frames.OpenedAsync();
+            frames.Clear();
+
+            await PressAsync(page, first: 1, last: 3);
+
+            Assert.Empty(frames.FullPages);
+            Assert.True(frames.LargestReply < 600, $"a press sent {frames.LargestReply} bytes:\n{frames.Trace()}");
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("at a phone's width the presses are still small diffs", async () =>
+        {
+            await page.SetViewportSizeAsync(390, 844);
+            frames.Clear();
+
+            await PressAsync(page, first: 4, last: 6);
+
+            Assert.Empty(frames.FullPages);
+            Assert.True(frames.LargestReply < 600, $"a press sent {frames.LargestReply} bytes:\n{frames.Trace()}");
+            Assert.Empty(session.PageErrors);
+        });
     }
 
-    [Fact]
-    public async Task Going_from_the_list_to_a_record_and_renaming_it_never_shows_the_layout_without_a_crumb()
+    private static async Task PressAsync(IPage page, int first, int last)
     {
-        await using var session = await HookSession.OpenAsync<CrumbApp>(
-            playwright, beforeLoad: WatchCrumbsAsync, path: "/crumbs");
-        var page = session.Page;
-        await Expect(page.Locator("#crumb")).ToHaveTextAsync("Viszonylatok");
-        await page.EvaluateAsync("() => { window.__stayed = true; }");
-
-        await page.ClickAsync("#edit-3");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Third módosítása");
-        await page.ClickAsync("#rename");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Renamed módosítása");
-
-        await Expect(page).ToHaveTitleAsync("Renamed módosítása | ESZAF");
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__stayed === true"), "the navigation reloaded the document");
-        Assert.Equal(
-            [
-                "Third módosítása ~ Third módosítása | ESZAF",
-                "Renamed módosítása ~ Renamed módosítása | ESZAF",
-            ],
-            await page.EvaluateAsync<string[]>(Seen));
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task Every_press_after_the_title_settled_is_answered_with_a_small_diff_the_first_one_too(int width, int height)
-    {
-        SocketFrames? frames = null;
-        await using var session = await HookSession.OpenAsync<CrumbApp>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = height } },
-            beforeLoad: page =>
-            {
-                frames = SocketFrames.Of(page);
-                return Task.CompletedTask;
-            },
-            path: "/crumbs/3");
-        var page = session.Page;
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Third módosítása");
-        await frames!.OpenedAsync();
-        frames.Clear();
-
-        for (var press = 1; press <= 3; press++)
+        for (var press = first; press <= last; press++)
         {
             await page.ClickAsync("#count");
             await Expect(page.Locator("#count")).ToHaveTextAsync($"pressed {press}");
         }
-
-        Assert.Empty(frames.FullPages);
-        Assert.True(frames.LargestReply < 600, $"a press sent {frames.LargestReply} bytes:\n{frames.Trace()}");
-        Assert.Empty(session.PageErrors);
     }
 
     // The crumb and the tab title, noted after every mutation of the page once the served document has been

@@ -14,6 +14,11 @@ namespace Rask.Server.E2E.Tests;
 ///     saved as the value the row already had. The field says so, the first key of a correction takes the
 ///     sentence away, and a picker with every part emptied is nothing chosen.
 /// </summary>
+/// <remarks>
+///     Two journeys: a Hungarian reader's date with its day erased and typed again; and, in English, a time, a range
+///     and a date each erased in part or whole, then a picker nobody touched. Each step of the second loads the form
+///     again, so it starts from the stored trip with nothing saved.
+/// </remarks>
 public sealed class PickerUnreadTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Stored = "saved=";
@@ -32,81 +37,82 @@ public sealed class PickerUnreadTests(PlaywrightFixture playwright) : IClassFixt
     {
         await using var session = await HookSession.OpenAsync<PickerEditPage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            cultures: o => o.SupportedCultures.Add("hu"));
+            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(PickerUnreadTests) + "-hu");
         var page = session.Page;
 
-        await EraseAsync(page, "#leaves", "day");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("Érvényes dátumot adjon meg.");
-        var savedWhileHalf = await page.Locator("#saved").TextContentAsync();
-        await Part(page, "#leaves", "day").ClickAsync();
-        await page.Keyboard.PressAsync("2");
-        await Expect(page.Locator("#leaves-error")).ToBeHiddenAsync();
-        await Expect(Part(page, "#leaves", "month")).ToHaveValueAsync("03");
-        await page.Keyboard.PressAsync("0");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a date with its day erased is told in Hungarian and the stored day is not saved", async () =>
+        {
+            await EraseAsync(page, "#leaves", "day");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("Érvényes dátumot adjon meg.");
+            var savedWhileHalf = await page.Locator("#saved").TextContentAsync();
 
-        await Expect(page.Locator("#saved")).ToContainTextAsync("saved=2026-03-20|");
-        Assert.Equal(Stored, savedWhileHalf);
+            Assert.Equal(Stored, savedWhileHalf);
+        });
+        await session.StepAsync("the first key of the correction takes the sentence away and the typed day saves", async () =>
+        {
+            await Part(page, "#leaves", "day").ClickAsync();
+            await page.Keyboard.PressAsync("2");
+            await Expect(page.Locator("#leaves-error")).ToBeHiddenAsync();
+            await Expect(Part(page, "#leaves", "month")).ToHaveValueAsync("03");
+            await page.Keyboard.PressAsync("0");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToContainTextAsync("saved=2026-03-20|");
+        });
     }
 
     [Fact]
-    public async Task A_time_with_its_minute_erased_says_so_and_a_typed_minute_saves()
+    public async Task Parts_erased_in_a_time_a_range_or_a_date_are_told_and_a_picker_nobody_touched_saves_what_it_held()
     {
-        await using var session = await HookSession.OpenAsync<PickerEditPage>(playwright);
+        await using var session = await HookSession.OpenAsync<PickerEditPage>(playwright, journey: nameof(PickerUnreadTests));
         var page = session.Page;
 
-        await EraseAsync(page, "[data-ui-time-picker]", "minute");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#at-error")).ToHaveTextAsync("Enter a valid time.");
-        var savedWhileHalf = await page.Locator("#saved").TextContentAsync();
-        await Part(page, "[data-ui-time-picker]", "minute").ClickAsync();
-        await page.Keyboard.TypeAsync("45");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a time with its minute erased says so and a typed minute saves", async () =>
+        {
+            await EraseAsync(page, "[data-ui-time-picker]", "minute");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#at-error")).ToHaveTextAsync("Enter a valid time.");
+            var savedWhileHalf = await page.Locator("#saved").TextContentAsync();
+            await Part(page, "[data-ui-time-picker]", "minute").ClickAsync();
+            await page.Keyboard.TypeAsync("45");
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToContainTextAsync("|09:45|");
-        await Expect(page.Locator("#at-error")).ToBeHiddenAsync();
-        Assert.Equal(Stored, savedWhileHalf);
-    }
+            await Expect(page.Locator("#saved")).ToContainTextAsync("|09:45|");
+            await Expect(page.Locator("#at-error")).ToBeHiddenAsync();
+            Assert.Equal(Stored, savedWhileHalf);
+        });
+        await session.StepAsync("a range with a part of its end erased says so and saves nothing", async () =>
+        {
+            await page.ReloadAsync();
 
-    [Fact]
-    public async Task A_range_with_a_part_of_its_end_erased_says_so_and_saves_nothing()
-    {
-        await using var session = await HookSession.OpenAsync<PickerEditPage>(playwright);
-        var page = session.Page;
+            await EraseAsync(page, "#f-end", "month");
+            await page.ClickAsync("#save");
 
-        await EraseAsync(page, "#f-end", "month");
-        await page.ClickAsync("#save");
+            await Expect(page.Locator("#stay-error")).ToHaveTextAsync("Enter a valid date.");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync(Stored);
+        });
+        await session.StepAsync("a date with every part erased is nothing chosen and a required one says required", async () =>
+        {
+            await page.ReloadAsync();
 
-        await Expect(page.Locator("#stay-error")).ToHaveTextAsync("Enter a valid date.");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync(Stored);
-    }
+            await EraseAsync(page, "#leaves", "month");
+            await EraseAsync(page, "#leaves", "day");
+            await EraseAsync(page, "#leaves", "year");
+            await page.ClickAsync("#save");
 
-    [Fact]
-    public async Task A_date_with_every_part_erased_is_nothing_chosen_and_a_required_one_says_required()
-    {
-        await using var session = await HookSession.OpenAsync<PickerEditPage>(playwright);
-        var page = session.Page;
+            await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("The Leaves field is required.");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync(Stored);
+        });
+        await session.StepAsync("a picker nobody touched saves what it held", async () =>
+        {
+            await page.ReloadAsync();
 
-        await EraseAsync(page, "#leaves", "month");
-        await EraseAsync(page, "#leaves", "day");
-        await EraseAsync(page, "#leaves", "year");
-        await page.ClickAsync("#save");
+            await Part(page, "#leaves", "day").ClickAsync();
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#leaves-error")).ToHaveTextAsync("The Leaves field is required.");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync(Stored);
-    }
-
-    [Fact]
-    public async Task A_picker_nobody_touched_saves_what_it_held()
-    {
-        await using var session = await HookSession.OpenAsync<PickerEditPage>(playwright);
-        var page = session.Page;
-
-        await Part(page, "#leaves", "day").ClickAsync();
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2026-03-15|09:30|2026-01-04..2026-01-06");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2026-03-15|09:30|2026-01-04..2026-01-06");
+        });
     }
 }
 

@@ -10,48 +10,53 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     TA's list on the Server host: the ⋯ of <c>Ui.RowActions</c> wears the tooltip "Actions", and its menu hands focus
 ///     back to it when it closes. That focus is no keyboard navigation, so the tooltip stays shut; a Tab onto the ⋯ shows
-///     it, inside the viewport, over the scroller and the sticky cell it sits in.
+///     it, inside the viewport, over the scroller and the sticky cell it sits in. One journey over one load of the page,
+///     at a desktop's width and then a phone's: the three closes, then the Tab.
 /// </summary>
 public sealed class RowActionsTooltipTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Trigger = "tbody tr:first-child [data-ui-row-actions] [data-ui-tooltip] > button";
 
-    [Theory]
-    [MemberData(nameof(TooltipWalk.Closes), MemberType = typeof(TooltipWalk))]
-    public async Task A_menu_the_mouse_closed_hands_focus_back_to_its_button_without_its_tooltip(int width, string close)
+    [Fact]
+    public async Task The_row_menu_button_shows_its_tooltip_by_Tab_and_not_after_a_mouse_closed_menu_hands_focus_back()
     {
-        await using var session = await HookSession.OpenAsync<RowActionsTooltipPage>(playwright);
+        await using var session = await HookSession.OpenAsync<RowActionsTooltipPage>(playwright, journey: nameof(RowActionsTooltipTests));
         var page = session.Page;
-        await page.SetViewportSizeAsync(width, 800);
         await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
         await session.HooksLoadedAsync();
-        var row = page.Locator("tbody tr").First;
-        var menu = row.Locator("[role=menu]");
+        var picks = 0;
 
-        await TooltipWalk.CloseByMouseShowsNoTooltipAsync(page, page.Locator(Trigger), menu, menu.Locator("[role=menuitem]").First, page.Locator("#edited"), close);
-
-        if (close == "pick")
+        foreach (var width in new[] { 1280, 390 })
         {
-            await Expect(page.Locator("#edited")).ToHaveTextAsync("Edited 1");
+            // The menu and the tooltip are placed each time they open, so a resize needs no reload.
+            await page.SetViewportSizeAsync(width, 800);
+            foreach (var close in new[] { "pick", "outside", "escape" })
+            {
+                await session.StepAsync($"at {width} px, a menu the mouse opened and a {close} closed hands focus back to its button without its tooltip", async () =>
+                {
+                    var menu = page.Locator("tbody tr").First.Locator("[role=menu]");
+
+                    await TooltipWalk.CloseByMouseShowsNoTooltipAsync(page, page.Locator(Trigger), menu, menu.Locator("[role=menuitem]").First, page.Locator("#edited"), close);
+
+                    if (close == "pick")
+                    {
+                        picks++;
+                        await Expect(page.Locator("#edited")).ToHaveTextAsync("Edited " + picks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    }
+
+                    Assert.Empty(session.PageErrors);
+                });
+            }
+
+            // Last at each width: it leaves the tooltip open and focus on the button, which the next width's first walk
+            // takes away again with its own Tab from outside the tooltip.
+            await session.StepAsync($"at {width} px, a Tab onto the button shows its tooltip inside the viewport over the scroller", async () =>
+            {
+                await TooltipWalk.TabShowsTooltipInViewAsync(page, page.Locator(Trigger));
+
+                Assert.Empty(session.PageErrors);
+            });
         }
-
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task A_Tab_onto_the_button_shows_its_tooltip_inside_the_viewport_over_the_scroller(int width)
-    {
-        await using var session = await HookSession.OpenAsync<RowActionsTooltipPage>(playwright);
-        var page = session.Page;
-        await page.SetViewportSizeAsync(width, 800);
-        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
-        await session.HooksLoadedAsync();
-
-        await TooltipWalk.TabShowsTooltipInViewAsync(page, page.Locator(Trigger));
-
-        Assert.Empty(session.PageErrors);
     }
 }
 

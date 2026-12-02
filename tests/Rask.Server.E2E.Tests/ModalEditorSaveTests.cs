@@ -21,17 +21,20 @@ public sealed class ModalEditorSaveTests(PlaywrightFixture playwright) : IClassF
     [Fact]
     public async Task Saving_in_a_modal_editor_closes_it_and_the_list_reloads_with_the_new_row()
     {
-        await using var session = await HookSession.OpenAsync<ModalEditorJourneyPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ModalEditorJourneyPage>(playwright, journey: nameof(ModalEditorSaveTests));
         var page = session.Page;
 
-        await page.ClickAsync("#add");
-        await page.FillAsync("#name", "Lisbon");
-        await page.ClickAsync("#save");
+        await session.StepAsync("saving in a modal editor closes it and the list reloads with the new row", async () =>
+        {
+            await page.ClickAsync("#add");
+            await page.FillAsync("#name", "Lisbon");
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#rows li")).ToHaveTextAsync(["Porto", "Lisbon"]);
-        await Expect(page.Locator("#count")).ToHaveTextAsync("total:2");
-        await Expect(page.Locator("dialog")).ToBeHiddenAsync();
-        await Expect(page.Locator("#name")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#rows li")).ToHaveTextAsync(["Porto", "Lisbon"]);
+            await Expect(page.Locator("#count")).ToHaveTextAsync("total:2");
+            await Expect(page.Locator("dialog")).ToBeHiddenAsync();
+            await Expect(page.Locator("#name")).ToHaveCountAsync(0);
+        });
     }
 }
 

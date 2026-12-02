@@ -1,8 +1,6 @@
-using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
-using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
 
@@ -18,145 +16,132 @@ namespace Rask.Server.E2E.Tests;
 ///     page. This is the seam between them: a render that says <c>data-rask-measure</c>, the size coming back as
 ///     an <c>input</c> a round trip later, and the chart drawn again for it — as Flux's is, measured on its live
 ///     page on 2026-10-09 (drawn for its box, again in the frame its box changes, never while it has none).
+///     <para>
+///         One journey over one load: what the first load sends, the pointer over the line and the pie, then the
+///         line's box changed under it, hidden and shown again.
+///     </para>
 /// </remarks>
 public sealed class UiChartHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string ViewBox = "() => document.querySelector('#fluid svg').getAttribute('viewBox')";
 
     [Fact]
-    public async Task A_chart_is_drawn_for_the_box_the_browser_measured_and_again_when_that_box_changes()
+    public async Task A_chart_is_drawn_for_its_measured_box_follows_the_pointer_in_the_browser_and_is_drawn_again_for_a_new_box()
     {
-        await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright);
-        var page = session.Page;
-
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
-        var widthAtFirst = await page.EvaluateAsync<double>("() => document.querySelector('#fluid svg').getBoundingClientRect().width");
-        await page.EvaluateAsync("() => { document.getElementById('fluid').style.width = '300px'; }");
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 300 100'");
-        var area = await page.EvaluateAsync<string>("() => { const a = document.querySelector('#fluid [data-rask-plot-area]').getBoundingClientRect(), s = document.querySelector('#fluid svg').getBoundingClientRect(); return [a.left - s.left, a.top - s.top, a.right - s.left, a.bottom - s.top].map(Math.round).join(' '); }");
-
-        // A drawing in the box's own units, so nothing in it is scaled; and the plot area is the plot's, gutters in.
-        Assert.Equal(400, widthAtFirst);
-        Assert.Equal("8 8 292 92", area);
-    }
-
-    [Fact]
-    public async Task A_hidden_chart_keeps_its_drawing_and_is_drawn_for_its_new_box_when_it_is_shown_again()
-    {
-        await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
-
-        await page.EvaluateAsync("() => { const f = document.getElementById('fluid'); f.style.display = 'none'; f.style.width = '240px'; }");
-        await page.WaitForTimeoutAsync(400);
-        var whileHidden = await page.EvaluateAsync<string>(ViewBox);
-        await page.EvaluateAsync("() => { document.getElementById('fluid').style.display = ''; }");
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 240 80'");
-
-        Assert.Equal("0 0 400 133.33", whileHidden);
-    }
-
-    [Fact]
-    public async Task Every_chart_tells_the_page_its_box_once_and_all_of_them_in_one_frame()
-    {
-        var heard = new List<string>();
-        var frames = 0;
-        await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright, beforeLoad: page =>
-        {
-            page.WebSocket += (_, socket) => socket.FrameSent += (_, frame) => frames += frame.Text?.Contains("\"input\"", StringComparison.Ordinal) == true ? 1 : 0;
-            return page.AddInitScriptAsync("window.sized = []; document.addEventListener('input', e => window.sized.push(e.target.closest('[id]').id + ':' + e.target.value), true);");
-        });
-        var page = session.Page;
-
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
-        heard.AddRange(await page.EvaluateAsync<string[]>("() => window.sized"));
-
-        // No chart is drawn before it is measured, so each says its box — once, and the three of them together.
-        Assert.Equal(["fluid:400 133.33", "boxed:200 100", "pie:200 200"], heard);
-        Assert.Equal("0 0 200 100", await page.EvaluateAsync<string>("() => document.querySelector('#boxed svg').getAttribute('viewBox')"));
-        Assert.Equal(1, frames);
-    }
-
-    [Fact]
-    public async Task The_tooltip_the_cursor_and_the_summary_follow_the_pointer_with_nothing_sent_to_the_server()
-    {
+        var inputs = 0;
         var sent = 0;
         SocketHello? hello = null;
         await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright, beforeLoad: page =>
         {
-            page.WebSocket += (_, socket) => socket.FrameSent += (_, _) => Interlocked.Increment(ref sent);
+            page.WebSocket += (_, socket) => socket.FrameSent += (_, frame) =>
+            {
+                Interlocked.Increment(ref sent);
+                if (frame.Text?.Contains("\"input\"", StringComparison.Ordinal) == true)
+                {
+                    Interlocked.Increment(ref inputs);
+                }
+            };
             hello = SocketHello.Watch(page);
-            return Task.CompletedTask;
+            return page.AddInitScriptAsync("window.sized = []; document.addEventListener('input', e => window.sized.push(e.target.closest('[id]').id + ':' + e.target.value), true);");
+        }, journey: nameof(UiChartHookTests));
+        var page = session.Page;
+
+        await session.StepAsync("every chart tells the page its box once and all of them in one frame", async () =>
+        {
+            await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
+            var heard = await page.EvaluateAsync<string[]>("() => window.sized");
+
+            // No chart is drawn before it is measured, so each says its box — once, and the three of them together.
+            Assert.Equal(["fluid:400 133.33", "boxed:200 100", "pie:200 200"], heard);
+            Assert.Equal("0 0 200 100", await page.EvaluateAsync<string>("() => document.querySelector('#boxed svg').getAttribute('viewBox')"));
+            Assert.Equal(1, Volatile.Read(ref inputs));
         });
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
-        await session.HooksLoadedAsync();
-        // The page's hello is in the count before the count is read (SocketHello).
-        await hello!.SentAsync();
-        const string read = "() => { const c = document.querySelector('#fluid [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'), f = c.getBoundingClientRect(), b = t.getBoundingClientRect(); return [c.hasAttribute('data-active') ? 'on' : 'off', t.hasAttribute('data-active') ? t.innerText.replace(/\\s+/g, ' ').trim() : '-', Math.round(b.left - f.left) + ',' + Math.round(b.top - f.top), c.querySelector('slot').textContent, c.style.getPropertyValue('--rask-plot-at'), [...c.querySelectorAll('circle')].map(p => p.hasAttribute('data-active') ? 'A' : '.').join('')].join(' | '); }";
-        var before = Volatile.Read(ref sent);
 
-        // The chart is at (20, 20), 400 by 133.33; its plot runs from 8 to 392 across and its three rows sit at 8, 200 and 392.
-        // Below the corner where the tooltip rests unseen, which takes the pointer (the next test).
-        await page.Mouse.MoveAsync(40, 110);
-        var first = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(230, 70);
-        var middle = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(230, 160);
-        var below = await page.EvaluateAsync<string>(read);
+        await session.StepAsync("the tooltip, the cursor and the summary follow the pointer with nothing sent to the server", async () =>
+        {
+            await session.HooksLoadedAsync();
+            // The page's hello is in the count before the count is read (SocketHello).
+            await hello!.SentAsync();
+            const string read = "() => { const c = document.querySelector('#fluid [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'), f = c.getBoundingClientRect(), b = t.getBoundingClientRect(); return [c.hasAttribute('data-active') ? 'on' : 'off', t.hasAttribute('data-active') ? t.innerText.replace(/\\s+/g, ' ').trim() : '-', Math.round(b.left - f.left) + ',' + Math.round(b.top - f.top), c.querySelector('slot').textContent, c.style.getPropertyValue('--rask-plot-at'), [...c.querySelectorAll('circle')].map(p => p.hasAttribute('data-active') ? 'A' : '.').join('')].join(' | '); }";
+            var before = Volatile.Read(ref sent);
 
-        Assert.Equal("on | Mon 10 | 23,105 | 10 | 0 | A..", first);
-        Assert.Equal("on | Tue 30 | 215,65 | 30 | 0.5 | .A.", middle);
-        Assert.StartsWith("off | - | 215,65 | 20 | ", below, StringComparison.Ordinal);
-        Assert.Equal(before, Volatile.Read(ref sent));
-    }
+            // The chart is at (20, 20), 400 by 133.33; its plot runs from 8 to 392 across and its three rows sit at 8, 200 and 392.
+            // Below the corner where the tooltip rests unseen, which takes the pointer (the next step).
+            await page.Mouse.MoveAsync(40, 110);
+            var first = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(230, 70);
+            var middle = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(230, 160);
+            var below = await page.EvaluateAsync<string>(read);
 
-    [Fact]
-    public async Task Over_the_tooltip_resting_unseen_the_pointer_is_off_the_plot_as_on_Flux()
-    {
-        await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 400 133.33'");
-        await session.HooksLoadedAsync();
-        const string read = "() => { const c = document.querySelector('#fluid [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'), b = t.getBoundingClientRect(); return [c.hasAttribute('data-active') ? 'on' : 'off', t.hasAttribute('data-active') ? 'shown' : 'unseen', Math.round(b.left) + ',' + Math.round(b.top)].join(' | '); }";
+            Assert.Equal("on | Mon 10 | 23,105 | 10 | 0 | A..", first);
+            Assert.Equal("on | Tue 30 | 215,65 | 30 | 0.5 | .A.", middle);
+            Assert.StartsWith("off | - | 215,65 | 20 | ", below, StringComparison.Ordinal);
+            Assert.Equal(before, Volatile.Read(ref sent));
+        });
 
-        // Shown beside a row, then left where it was when the pointer went: unseen there, it still takes the pointer.
-        await page.Mouse.MoveAsync(230, 110);
-        var shown = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(700, 400);
-        const string tooltip = "document.querySelector('#fluid [data-rask-plot-tooltip]')";
-        var box = await page.EvaluateAsync<double[]>($"() => {{ const b = {tooltip}.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }}");
-        var says = await page.EvaluateAsync<string>($"() => {tooltip}.innerText.replace(/\\s+/g, ' ').trim()");
-        await page.Mouse.MoveAsync((float)box[0], (float)box[1]);
-        var resting = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(100, 110);
-        var back = await page.EvaluateAsync<string>(read);
+        await session.StepAsync("over the tooltip resting unseen the pointer is off the plot, as on Flux", async () =>
+        {
+            const string read = "() => { const c = document.querySelector('#fluid [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'), b = t.getBoundingClientRect(); return [c.hasAttribute('data-active') ? 'on' : 'off', t.hasAttribute('data-active') ? 'shown' : 'unseen', Math.round(b.left) + ',' + Math.round(b.top)].join(' | '); }";
 
-        Assert.StartsWith("on | shown | ", shown, StringComparison.Ordinal);
-        Assert.Equal("Tue 30", says);
-        Assert.Equal($"off | unseen | {shown.Split(" | ")[2]}", resting);
-        Assert.StartsWith("on | shown | ", back, StringComparison.Ordinal);
-    }
+            // Shown beside a row, then left where it was when the pointer went: unseen there, it still takes the pointer.
+            await page.Mouse.MoveAsync(230, 110);
+            var shown = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(700, 400);
+            const string tooltip = "document.querySelector('#fluid [data-rask-plot-tooltip]')";
+            var box = await page.EvaluateAsync<double[]>($"() => {{ const b = {tooltip}.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }}");
+            var says = await page.EvaluateAsync<string>($"() => {tooltip}.innerText.replace(/\\s+/g, ' ').trim()");
+            await page.Mouse.MoveAsync((float)box[0], (float)box[1]);
+            var resting = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(100, 110);
+            var back = await page.EvaluateAsync<string>(read);
 
-    [Fact]
-    public async Task A_pies_slice_under_the_pointer_is_active_the_others_inactive_and_the_tooltip_is_its_colour()
-    {
-        await using var session = await HookSession.OpenAsync<ChartHookPage>(playwright);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.querySelector('#pie svg')?.getAttribute('viewBox') === '0 0 200 200'");
-        await session.HooksLoadedAsync();
-        const string read = "() => { const c = document.querySelector('#pie [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'); return [[...c.querySelectorAll('svg path')].map(p => p.hasAttribute('data-active') ? 'A' : p.hasAttribute('data-inactive') ? 'i' : '.').join(''), t.hasAttribute('data-active') ? t.innerText.replace(/\\s+/g, ' ').trim() : '-', [...t.querySelectorAll('[data-rask-plot-row]')].map(d => d.hasAttribute('data-active') ? 'A' : '.').join('')].join(' | '); }";
+            Assert.StartsWith("on | shown | ", shown, StringComparison.Ordinal);
+            Assert.Equal("Tue 30", says);
+            Assert.Equal($"off | unseen | {shown.Split(" | ")[2]}", resting);
+            Assert.StartsWith("on | shown | ", back, StringComparison.Ordinal);
+        });
 
-        // The pie is 200 by 200 at (20, 300): Mon is its first sixth, clockwise from twelve, and Wed its last third.
-        await page.Mouse.MoveAsync(150, 350);
-        var first = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(70, 400);
-        var last = await page.EvaluateAsync<string>(read);
-        await page.Mouse.MoveAsync(22, 302);
+        await session.StepAsync("a pie's slice under the pointer is active, the others inactive, and the tooltip is its colour", async () =>
+        {
+            await page.WaitForFunctionAsync("() => document.querySelector('#pie svg')?.getAttribute('viewBox') === '0 0 200 200'");
+            const string read = "() => { const c = document.querySelector('#pie [data-ui-chart]'), t = c.querySelector('[data-rask-plot-tooltip]'); return [[...c.querySelectorAll('svg path')].map(p => p.hasAttribute('data-active') ? 'A' : p.hasAttribute('data-inactive') ? 'i' : '.').join(''), t.hasAttribute('data-active') ? t.innerText.replace(/\\s+/g, ' ').trim() : '-', [...t.querySelectorAll('[data-rask-plot-row]')].map(d => d.hasAttribute('data-active') ? 'A' : '.').join('')].join(' | '); }";
 
-        Assert.Equal("Aii | Mon 10 | A..", first);
-        Assert.Equal("iiA | Wed 20 | ..A", last);
-        Assert.Equal("... | - | ...", await page.EvaluateAsync<string>(read));
+            // The pie is 200 by 200 at (20, 300): Mon is its first sixth, clockwise from twelve, and Wed its last third.
+            await page.Mouse.MoveAsync(150, 350);
+            var first = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(70, 400);
+            var last = await page.EvaluateAsync<string>(read);
+            await page.Mouse.MoveAsync(22, 302);
+
+            Assert.Equal("Aii | Mon 10 | A..", first);
+            Assert.Equal("iiA | Wed 20 | ..A", last);
+            Assert.Equal("... | - | ...", await page.EvaluateAsync<string>(read));
+        });
+
+        await session.StepAsync("a chart is drawn for the box the browser measured and again when that box changes", async () =>
+        {
+            var widthAtFirst = await page.EvaluateAsync<double>("() => document.querySelector('#fluid svg').getBoundingClientRect().width");
+            await page.EvaluateAsync("() => { document.getElementById('fluid').style.width = '300px'; }");
+            await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 300 100'");
+            var area = await page.EvaluateAsync<string>("() => { const a = document.querySelector('#fluid [data-rask-plot-area]').getBoundingClientRect(), s = document.querySelector('#fluid svg').getBoundingClientRect(); return [a.left - s.left, a.top - s.top, a.right - s.left, a.bottom - s.top].map(Math.round).join(' '); }");
+
+            // A drawing in the box's own units, so nothing in it is scaled; and the plot area is the plot's, gutters in.
+            Assert.Equal(400, widthAtFirst);
+            Assert.Equal("8 8 292 92", area);
+        });
+
+        await session.StepAsync("a hidden chart keeps its drawing and is drawn for its new box when it is shown again", async () =>
+        {
+            await page.EvaluateAsync("() => { const f = document.getElementById('fluid'); f.style.display = 'none'; f.style.width = '240px'; }");
+            await page.WaitForTimeoutAsync(400);
+            var whileHidden = await page.EvaluateAsync<string>(ViewBox);
+            await page.EvaluateAsync("() => { document.getElementById('fluid').style.display = ''; }");
+            await page.WaitForFunctionAsync("() => document.querySelector('#fluid svg')?.getAttribute('viewBox') === '0 0 240 80'");
+
+            // The drawing the previous step left, 300 wide.
+            Assert.Equal("0 0 300 100", whileHidden);
+        });
     }
 }
 

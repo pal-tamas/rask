@@ -10,61 +10,45 @@ namespace Rask.Server.E2E.Tests;
 ///     bare box, a log anchored to its end follows its tail until scrolled up, and a table's rows are held by the runtime
 ///     (#1326). The browser host's half is <c>VirtualListTests</c> in <c>Rask.Wasm.E2E.Tests</c>.
 /// </summary>
+/// <remarks>
+///     One journey: a load of the page at each width, and the five walks on it in turn. Each walks a box of its own, and
+///     the one list two of them share is opened at its row before <c>ScrollTo</c> moves it.
+/// </remarks>
 public sealed class VirtualListTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    public static TheoryData<int> Widths => [1280, 390];
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_list_opens_with_its_initial_item_at_the_top_of_its_box(int width)
+    [Fact]
+    public async Task Measured_lists_open_at_their_row_scroll_true_follow_a_tail_and_hold_a_tables_rows_at_either_width()
     {
-        await using var session = await OpenAsync(width);
+        await using var session = await HookSession.OpenAsync<VirtualListPage>(
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } }, journey: nameof(VirtualListTests));
+        var page = session.Page;
 
-        await VirtualListJourneys.OpensAtAsync(session.Page, "#mixed-box", VirtualListPage.Initial);
-    }
+        foreach (var width in new[] { 1280, 390 })
+        {
+            // A list is measured as it is drawn, so each width is a load of its own.
+            if (width != 1280)
+            {
+                await page.SetViewportSizeAsync(width, 900);
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
 
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task Scroll_to_lands_its_row_at_the_top_and_finishes_once_it_is_there(int width)
-    {
-        await using var session = await OpenAsync(width);
+            await session.HooksLoadedAsync();
 
-        await VirtualListJourneys.ScrollsToAsync(session.Page, "#mixed-box", "#go", "#landed", VirtualListPage.Target);
-    }
+            await session.StepAsync($"at {width} px a list opens with its initial item at the top of its box", () =>
+                VirtualListJourneys.OpensAtAsync(page, "#mixed-box", VirtualListPage.Initial));
 
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task Rows_of_mixed_heights_scroll_true_to_either_end_with_no_bare_box_and_no_drift(int width)
-    {
-        await using var session = await OpenAsync(width);
+            await session.StepAsync($"at {width} px scroll to lands its row at the top and finishes once it is there", () =>
+                VirtualListJourneys.ScrollsToAsync(page, "#mixed-box", "#go", "#landed", VirtualListPage.Target));
 
-        await VirtualListJourneys.ScrollsTrueAsync(session.Page, "#mixed-box", VirtualListPage.Rows);
-    }
+            await session.StepAsync($"at {width} px rows of mixed heights scroll true to either end with no bare box and no drift", () =>
+                VirtualListJourneys.ScrollsTrueAsync(page, "#mixed-box", VirtualListPage.Rows));
 
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_log_anchored_to_its_end_follows_its_tail_and_stops_once_scrolled_up(int width)
-    {
-        await using var session = await OpenAsync(width);
+            await session.StepAsync($"at {width} px a log anchored to its end follows its tail and stops once scrolled up", () =>
+                VirtualListJourneys.FollowsTheTailAsync(
+                    page, "#log-box", "#append", "#log-count", VirtualListPage.FirstLog, VirtualListPage.Added));
 
-        await VirtualListJourneys.FollowsTheTailAsync(
-            session.Page, "#log-box", "#append", "#log-count", VirtualListPage.FirstLog, VirtualListPage.Added);
-    }
-
-    [Theory]
-    [MemberData(nameof(Widths))]
-    public async Task A_table_s_rows_are_held_by_the_runtime_and_scroll_true(int width)
-    {
-        await using var session = await OpenAsync(width);
-
-        await VirtualListJourneys.HoldsATableAsync(session.Page, "#table-box", VirtualListPage.Rows);
-    }
-
-    private async Task<HookSession> OpenAsync(int width)
-    {
-        var session = await HookSession.OpenAsync<VirtualListPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = 900 } });
-        await session.HooksLoadedAsync();
-        return session;
+            await session.StepAsync($"at {width} px a table's rows are held by the runtime and scroll true", () =>
+                VirtualListJourneys.HoldsATableAsync(page, "#table-box", VirtualListPage.Rows));
+        }
     }
 }

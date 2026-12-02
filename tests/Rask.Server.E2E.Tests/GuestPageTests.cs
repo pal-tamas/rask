@@ -10,52 +10,36 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     <c>[Guest(Then = "/gg/home")]</c> on a sign-in page, in a real browser: a reader already signed in never sees
-///     it — opened by its address or by a link, they land on Then, and Back does not return to the sign-in page.
+///     it — opened by its address or by a link, they land on Then, and Back does not return to the sign-in page. One
+///     journey: signing in, then a link to the sign-in page; one more under a path base, opening it by its address.
 /// </summary>
+/// <remarks>
+///     A first request for the page — the <c>302</c> to Then for a reader signed in, the page itself for one who is
+///     not — is pinned without a browser by Rask.Server.Tests' <c>GuestPageTests</c>.
+/// </remarks>
 public sealed class GuestPageTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Fact]
-    public async Task A_reader_who_is_not_signed_in_sees_the_guest_page()
-    {
-        await using var session = await HookSession.OpenAsync<GuestApp>(playwright, path: "/gg/login", cookieSignIn: true);
-        var page = session.Page;
-
-        await Expect(page.Locator("#login")).ToHaveTextAsync("sign in here");
-
-        Assert.Equal(session.BaseUrl + "/gg/login", page.Url);
-        Assert.Empty(session.PageErrors);
-    }
-
     [Fact]
     public async Task A_signed_in_reader_who_follows_a_link_to_the_guest_page_lands_on_its_then_in_place_of_it()
     {
         await using var session = await HookSession.OpenAsync<GuestApp>(
-            playwright, beforeLoad: WatchAsync, path: "/gg/start", cookieSignIn: true);
+            playwright, beforeLoad: WatchAsync, path: "/gg/start", cookieSignIn: true, journey: nameof(GuestPageTests));
         var page = session.Page;
-        await SignInAsync(page);
-        var entries = await page.EvaluateAsync<int>("() => history.length");
 
-        await page.ClickAsync("#to-login");
+        await session.StepAsync("the reader signs in", () => SignInAsync(page));
 
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home for alice");
-        Assert.Equal(session.BaseUrl + "/gg/home", page.Url);
-        Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
-        Assert.DoesNotContain("login", await page.EvaluateAsync<string[]>("() => window.__seen"));
-        Assert.Empty(session.PageErrors);
-    }
+        await session.StepAsync("a link to the guest page lands on its then in place of it and never shows it", async () =>
+        {
+            var entries = await page.EvaluateAsync<int>("() => history.length");
 
-    [Fact]
-    public async Task A_signed_in_reader_who_opens_the_guest_page_by_its_address_is_redirected_to_its_then()
-    {
-        await using var session = await HookSession.OpenAsync<GuestApp>(playwright, path: "/gg/start", cookieSignIn: true);
-        var page = session.Page;
-        await SignInAsync(page);
+            await page.ClickAsync("#to-login");
 
-        var response = await page.GotoAsync(session.BaseUrl + "/gg/login");
-
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home for alice");
-        Assert.Equal(session.BaseUrl + "/gg/home", page.Url);
-        Assert.Equal(session.BaseUrl + "/gg/login", (await response!.Request.RedirectedFrom!.ResponseAsync())!.Url);
+            await Expect(page.Locator("#home")).ToHaveTextAsync("home for alice");
+            Assert.Equal(session.BaseUrl + "/gg/home", page.Url);
+            Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
+            Assert.DoesNotContain("login", await page.EvaluateAsync<string[]>("() => window.__seen"));
+            Assert.Empty(session.PageErrors);
+        });
     }
 
     internal static async Task SignInAsync(Microsoft.Playwright.IPage page)
@@ -85,14 +69,18 @@ public sealed class GuestPageUnderAPathBaseTests(PlaywrightFixture playwright) :
     public async Task A_signed_in_reader_under_a_path_base_lands_on_the_apps_own_page()
     {
         await using var session = await HookSession.OpenAsync<GuestApp>(
-            playwright, path: "/uj/gg/start", cookieSignIn: true, pathBase: "/uj");
+            playwright, path: "/uj/gg/start", cookieSignIn: true, pathBase: "/uj", journey: nameof(GuestPageUnderAPathBaseTests));
         var page = session.Page;
-        await GuestPageTests.SignInAsync(page);
 
-        await page.GotoAsync(session.BaseUrl + "/uj/gg/login");
+        await session.StepAsync("the reader signs in under the path base", () => GuestPageTests.SignInAsync(page));
 
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home for alice");
-        Assert.Equal(session.BaseUrl + "/uj/gg/home", page.Url);
+        await session.StepAsync("opening the guest page by its address lands on the app's own then", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/uj/gg/login");
+
+            await Expect(page.Locator("#home")).ToHaveTextAsync("home for alice");
+            Assert.Equal(session.BaseUrl + "/uj/gg/home", page.Url);
+        });
     }
 }
 

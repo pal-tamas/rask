@@ -15,70 +15,79 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What was sent is read off the socket, because a refused action and a lost one look the same from the page.
-///     The WebAssembly host's half is <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.
+///     The WebAssembly host's half is <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>. One journey over one load:
+///     a dismissed confirm, an accepted one, the prompt and the form that asks, in turn.
 /// </remarks>
 public sealed class ConfirmTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_dismissed_confirm_sends_neither_the_click_nor_the_field_waiting_to_go_with_it()
+    public async Task The_browser_asks_before_a_press_or_a_submit_goes_and_what_the_reader_refused_sends_nothing()
     {
         var sent = new ConcurrentQueue<string>();
-        await using var session = await HookSession.OpenAsync<ConfirmPage>(playwright, beforeLoad: Listen(sent));
+        await using var session = await HookSession.OpenAsync<ConfirmPage>(playwright, beforeLoad: Listen(sent), journey: nameof(ConfirmTests));
         var page = session.Page;
-        var asked = Answer(page, _ => null);
-        await page.FillAsync("#name", "Ada");
-        sent.Clear();
+        // One listener for the journey, answering each dialog with what the step's `reply` says — null dismisses it, a
+        // string accepts it (typed into a prompt) — and recording it as "<type>:<message>" for the step to read.
+        List<string> asked = [];
+        Func<IDialog, string?> reply = _ => null;
+        page.Dialog += (_, dialog) =>
+        {
+            asked.Add(dialog.Type + ":" + dialog.Message);
+            _ = reply(dialog) is { } text ? dialog.AcceptAsync(text) : dialog.DismissAsync();
+        };
 
-        await page.ClickAsync("#delete");
-        await page.WaitForTimeoutAsync(300);
+        await session.StepAsync("a dismissed confirm sends neither the click nor the field waiting to go with it", async () =>
+        {
+            asked.Clear();
+            reply = _ => null;
+            await page.FillAsync("#name", "Ada");
+            sent.Clear();
 
-        Assert.Equal(["confirm:Delete it?"], asked);
-        Assert.DoesNotContain(sent, frame => frame.Contains("Ada", StringComparison.Ordinal) || frame.Contains("click", StringComparison.Ordinal));
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
-    }
+            await page.ClickAsync("#delete");
+            await page.WaitForTimeoutAsync(300);
 
-    [Fact]
-    public async Task An_accepted_confirm_sends_the_click_and_the_field_ahead_of_it()
-    {
-        await using var session = await HookSession.OpenAsync<ConfirmPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, _ => "");
-        await page.FillAsync("#name", "Ada");
+            Assert.Equal(["confirm:Delete it?"], asked);
+            Assert.DoesNotContain(sent, frame => frame.Contains("Ada", StringComparison.Ordinal) || frame.Contains("click", StringComparison.Ordinal));
+            await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
+        });
 
-        await page.ClickAsync("#delete");
+        await session.StepAsync("an accepted confirm sends the click and the field ahead of it", async () =>
+        {
+            asked.Clear();
+            reply = _ => "";
+            await page.FillAsync("#name", "Ada");
 
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1 name=Ada");
-        Assert.Equal(["confirm:Delete it?"], asked);
-    }
+            await page.ClickAsync("#delete");
 
-    [Fact]
-    public async Task The_prompt_goes_only_when_the_answer_is_typed_exactly()
-    {
-        await using var session = await HookSession.OpenAsync<ConfirmPage>(playwright);
-        var page = session.Page;
-        var typed = new Queue<string>(["delete", "DELETE"]);
-        var asked = Answer(page, _ => typed.Dequeue());
+            await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1 name=Ada");
+            Assert.Equal(["confirm:Delete it?"], asked);
+        });
 
-        await page.ClickAsync("#wipe");
-        await page.ClickAsync("#wipe");
+        await session.StepAsync("the prompt goes only when the answer is typed exactly", async () =>
+        {
+            asked.Clear();
+            var typed = new Queue<string>(["delete", "DELETE"]);
+            reply = _ => typed.Dequeue();
 
-        await Expect(page.Locator("#wiped")).ToHaveTextAsync("wiped=1");
-        Assert.Equal(["prompt:Type DELETE to wipe it", "prompt:Type DELETE to wipe it"], asked);
-    }
+            await page.ClickAsync("#wipe");
+            await page.ClickAsync("#wipe");
 
-    [Fact]
-    public async Task A_form_that_asks_submits_only_once_the_reader_said_yes()
-    {
-        await using var session = await HookSession.OpenAsync<ConfirmPage>(playwright);
-        var page = session.Page;
-        var answers = new Queue<string?>([null, ""]);
-        var asked = Answer(page, _ => answers.Dequeue());
+            await Expect(page.Locator("#wiped")).ToHaveTextAsync("wiped=1");
+            Assert.Equal(["prompt:Type DELETE to wipe it", "prompt:Type DELETE to wipe it"], asked);
+        });
 
-        await page.ClickAsync("#send");
-        await page.ClickAsync("#send");
+        await session.StepAsync("a form that asks submits only once the reader said yes", async () =>
+        {
+            asked.Clear();
+            var answers = new Queue<string?>([null, ""]);
+            reply = _ => answers.Dequeue();
 
-        await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=1");
-        Assert.Equal(["confirm:Send the order?", "confirm:Send the order?"], asked);
+            await page.ClickAsync("#send");
+            await page.ClickAsync("#send");
+
+            await Expect(page.Locator("#sent")).ToHaveTextAsync("sent=1");
+            Assert.Equal(["confirm:Send the order?", "confirm:Send the order?"], asked);
+        });
     }
 
     // Every frame the page sends over its socket, from the first.
@@ -87,19 +96,6 @@ public sealed class ConfirmTests(PlaywrightFixture playwright) : IClassFixture<P
         page.WebSocket += (_, socket) => socket.FrameSent += (_, frame) => sent.Enqueue(frame.Text ?? "");
         return Task.CompletedTask;
     };
-
-    // Answers each dialog with what `reply` says — null dismisses it, a string accepts it (typed into a prompt) — and
-    // records it as "<type>:<message>".
-    private static List<string> Answer(IPage page, Func<IDialog, string?> reply)
-    {
-        List<string> asked = [];
-        page.Dialog += (_, dialog) =>
-        {
-            asked.Add(dialog.Type + ":" + dialog.Message);
-            _ = reply(dialog) is { } text ? dialog.AcceptAsync(text) : dialog.DismissAsync();
-        };
-        return asked;
-    }
 }
 
 internal sealed class ConfirmOrder

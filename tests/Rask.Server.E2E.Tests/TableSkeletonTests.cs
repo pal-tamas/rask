@@ -23,90 +23,105 @@ namespace Rask.Server.E2E.Tests;
 ///     Every paint is a <c>requestAnimationFrame</c> sample of the table: what a reader can see, frame by frame. The
 ///     read is held by the test (<see cref="HeldRead" />) for as long as it takes to see the skeleton, so a slow link
 ///     is the case under test whatever the machine. The table is the drivers list the TA app reported: 1200 drivers,
-///     15 a page.
+///     15 a page. One journey on one host: each press on a load of its own, as each starts from the first page's rows.
 /// </remarks>
 public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Pager = "[data-ui-pagination]";
 
     [Fact]
-    public async Task A_page_change_shows_rows_then_skeleton_rows_of_their_size_then_the_next_rows()
+    public async Task A_page_change_a_sort_a_filter_and_a_tab_show_skeleton_rows_of_the_rows_size_until_the_new_rows()
     {
         var sent = new List<string>();
-        await using var session = await OpenAsync("/", sent: sent);
-        Forget(sent);
-
-        var paints = await PressAsync(session.Page, () => session.Page.Locator($"{Pager} button:visible", new() { HasTextString = "2" }).First.ClickAsync(), "driver 16");
-
-        AssertRowsSkeletonRows(paints, "driver 1 ", "driver 16");
-        Assert.Equal(1, Pressed(sent, "\"type\":\"click\""));
-    }
-
-    [Fact]
-    public async Task A_page_change_by_link_shows_the_skeleton_at_the_press_and_keeps_the_headings()
-    {
-        var sent = new List<string>();
-        await using var session = await OpenAsync("/?links=1", sent: sent);
-        Forget(sent);
-
-        var paints = await PressAsync(session.Page, () => session.Page.Locator($"{Pager} a:visible", new() { HasTextString = "2" }).First.ClickAsync(), "driver 16");
-
-        AssertRowsSkeletonRows(paints, "driver 1 ", "driver 16");
-        Assert.Equal(1, Pressed(sent, "\"type\":\"navigate\""));
-    }
-
-    [Fact]
-    public async Task A_sort_shows_rows_then_skeleton_rows_of_their_size_then_the_sorted_rows()
-    {
-        await using var session = await OpenAsync("/");
-
-        var paints = await PressAsync(session.Page, () => session.Page.ClickAsync("#by-name button"), "driver 1200");
-
-        AssertRowsSkeletonRows(paints, "driver 1 ", "driver 1200");
-    }
-
-    [Fact]
-    public async Task A_filter_naming_the_table_shows_rows_then_skeleton_rows_of_their_size_then_the_filtered_rows()
-    {
-        await using var session = await OpenAsync("/");
-
-        var paints = await PressAsync(session.Page, () => session.Page.SelectOptionAsync("#fuel", "adblue"), "adblue driver 1 ");
-
-        AssertRowsSkeletonRows(paints, "driver 1 ", "adblue driver 1 ");
-    }
-
-    [Fact]
-    public async Task A_tab_above_the_table_shows_rows_then_skeleton_rows_of_their_size_then_the_tabs_rows()
-    {
-        await using var session = await OpenAsync("/");
-
-        var paints = await PressAsync(session.Page, () => session.Page.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Inaktív (552)" }).ClickAsync(), "inactive driver 1 ");
-
-        AssertRowsSkeletonRows(paints, "driver 1 ", "inactive driver 1 ");
-    }
-
-    [Fact]
-    public async Task A_tab_panel_whose_table_mounts_shows_its_headings_and_skeleton_rows_at_once_and_its_rows_after()
-    {
-        await using var session = await OpenAsync("/", record: false);
-        var page = session.Page;
-        await page.EvaluateAsync(Recorder, "#vehicles");
-        TableSkeletonPage.Gate.Hold();
-
-        await page.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Járművek" }).ClickAsync();
-        await TableSkeletonPage.Gate.ReadStarted();
-        await Expect(page.Locator("#vehicles [data-ui-skeleton-line]").First).ToBeVisibleAsync();
-        await page.WaitForTimeoutAsync(300);
         TableSkeletonPage.Gate.Release();
-        await Expect(page.Locator("#vehicles tbody tr").First).ToContainTextAsync("vehicle 1 ");
-        await SettledAsync(page, "#vehicles");
-        var paints = await PaintsAsync(page);
+        await using var session = await OpenAsync(sent);
+        var page = session.Page;
+        var firstLoad = true;
 
-        var shown = paints.All.Where(paint => paint.Rows > 0).ToList();
-        Assert.All(shown, paint => Assert.True(paint.Head, "a paint of the vehicles table had no headings"));
-        Assert.True(shown[0].Skeleton, "the vehicles table's first paint was not its skeleton");
-        Assert.Equal(TableSkeletonPage.PerPage, shown[0].Rows);
-        Assert.Equal(["skeleton", "rows"], Kinds(shown, "vehicle 1 "));
+        // The list at `path`, on a load of its own (the session's own load is the first step's), sampled from then on
+        // unless `record` says the step samples a table of its own.
+        async Task LoadAsync(string path, bool record = true)
+        {
+            TableSkeletonPage.Gate.Release();
+            if (!firstLoad)
+            {
+                await page.GotoAsync(session.BaseUrl + path);
+            }
+
+            firstLoad = false;
+            await ReadyAsync(page, record);
+        }
+
+        await session.StepAsync("a page change shows rows, skeleton rows of their size, then the next rows", async () =>
+        {
+            await LoadAsync("/");
+            Forget(sent);
+
+            var paints = await PressAsync(page, () => page.Locator($"{Pager} button:visible", new() { HasTextString = "2" }).First.ClickAsync(), "driver 16");
+
+            AssertRowsSkeletonRows(paints, "driver 1 ", "driver 16");
+            Assert.Equal(1, Pressed(sent, "\"type\":\"click\""));
+        });
+
+        await session.StepAsync("a page change by link shows the skeleton at the press and keeps the headings", async () =>
+        {
+            await LoadAsync("/?links=1");
+            Forget(sent);
+
+            var paints = await PressAsync(page, () => page.Locator($"{Pager} a:visible", new() { HasTextString = "2" }).First.ClickAsync(), "driver 16");
+
+            AssertRowsSkeletonRows(paints, "driver 1 ", "driver 16");
+            Assert.Equal(1, Pressed(sent, "\"type\":\"navigate\""));
+        });
+
+        await session.StepAsync("a sort shows rows, skeleton rows of their size, then the sorted rows", async () =>
+        {
+            await LoadAsync("/");
+
+            var paints = await PressAsync(page, () => page.ClickAsync("#by-name button"), "driver 1200");
+
+            AssertRowsSkeletonRows(paints, "driver 1 ", "driver 1200");
+        });
+
+        await session.StepAsync("a filter naming the table shows rows, skeleton rows of their size, then the filtered rows", async () =>
+        {
+            await LoadAsync("/");
+
+            var paints = await PressAsync(page, () => page.SelectOptionAsync("#fuel", "adblue"), "adblue driver 1 ");
+
+            AssertRowsSkeletonRows(paints, "driver 1 ", "adblue driver 1 ");
+        });
+
+        await session.StepAsync("a tab above the table shows rows, skeleton rows of their size, then the tab's rows", async () =>
+        {
+            await LoadAsync("/");
+
+            var paints = await PressAsync(page, () => page.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Inaktív (552)" }).ClickAsync(), "inactive driver 1 ");
+
+            AssertRowsSkeletonRows(paints, "driver 1 ", "inactive driver 1 ");
+        });
+
+        await session.StepAsync("a tab panel whose table mounts shows its headings and skeleton rows at once and its rows after", async () =>
+        {
+            await LoadAsync("/", record: false);
+            await page.EvaluateAsync(Recorder, "#vehicles");
+            TableSkeletonPage.Gate.Hold();
+
+            await page.GetByRole(Microsoft.Playwright.AriaRole.Tab, new() { Name = "Járművek" }).ClickAsync();
+            await TableSkeletonPage.Gate.ReadStarted();
+            await Expect(page.Locator("#vehicles [data-ui-skeleton-line]").First).ToBeVisibleAsync();
+            await page.WaitForTimeoutAsync(300);
+            TableSkeletonPage.Gate.Release();
+            await Expect(page.Locator("#vehicles tbody tr").First).ToContainTextAsync("vehicle 1 ");
+            await SettledAsync(page, "#vehicles");
+            var paints = await PaintsAsync(page);
+
+            var shown = paints.All.Where(paint => paint.Rows > 0).ToList();
+            Assert.All(shown, paint => Assert.True(paint.Head, "a paint of the vehicles table had no headings"));
+            Assert.True(shown[0].Skeleton, "the vehicles table's first paint was not its skeleton");
+            Assert.Equal(TableSkeletonPage.PerPage, shown[0].Rows);
+            Assert.Equal(["skeleton", "rows"], Kinds(shown, "vehicle 1 "));
+        });
     }
 
     // rows → skeleton → rows, each paint the same row count and height, the headings there throughout, nothing
@@ -184,20 +199,15 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
         }
     }
 
-    // Opens the page, and from the first frame keeps what it sends in `sent`.
-    private async Task<HookSession> OpenAsync(string path, bool record = true, List<string>? sent = null)
-    {
-        TableSkeletonPage.Gate.Release();
-        var session = await HookSession.OpenAsync<TableSkeletonPage>(playwright, path: path, beforeLoad: page =>
+    // Opens the page at `/`, and from the first frame of every load keeps what it sends in `sent`.
+    private Task<HookSession> OpenAsync(List<string> sent) =>
+        HookSession.OpenAsync<TableSkeletonPage>(playwright, beforeLoad: page =>
         {
             page.WebSocket += (_, socket) => socket.FrameSent += (_, frame) =>
             {
-                if (sent is not null)
+                lock (sent)
                 {
-                    lock (sent)
-                    {
-                        sent.Add(frame.Text ?? string.Empty);
-                    }
+                    sent.Add(frame.Text ?? string.Empty);
                 }
             };
             return Task.CompletedTask;
@@ -205,16 +215,17 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
         {
             services.AddRaskQuery();
             services.AddSingleton<IDispatcher, NothingToAsk>();
-        });
-        var page = session.Page;
+        }, journey: nameof(TableSkeletonTests));
+
+    // The list's first rows are in, the hooks are quiet, and (unless `record` is false) the drivers table is sampled.
+    private static async Task ReadyAsync(IPage page, bool record)
+    {
         await Expect(page.Locator("#drivers tbody tr").First).ToContainTextAsync("driver 1 ");
         await page.WaitForFunctionAsync("() => (window.__raskHookSeam?.quiet?.length ?? 0) > 0");
         if (record)
         {
             await page.EvaluateAsync(Recorder, "#drivers");
         }
-
-        return session;
     }
 
     // Samples the table at every paint, and once more in the task of a press, after every listener of the page's.
