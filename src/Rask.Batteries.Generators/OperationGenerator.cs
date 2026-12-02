@@ -164,7 +164,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         var delete = DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
-        if (operations.Count == 0 && problems.Count == 0 && delete is null)
+        // An aggregate with no entry still tells its write roles — a [WrittenBy] trait's — to the saves that are no entry.
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && roles.Told() is null)
         {
             return null;
         }
@@ -468,7 +469,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
-            if (aggregate.Operations.Count == 0 && aggregate.Delete is null)
+            if (aggregate.Operations.Count == 0 && aggregate.Delete is null && aggregate.Told is null)
             {
                 continue;
             }

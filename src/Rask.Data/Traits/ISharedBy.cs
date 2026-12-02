@@ -1,0 +1,31 @@
+namespace Rask.Data;
+
+/// <summary>
+///     The aggregate's rows are shared by the tenants: one row for all of them, which each tenant reads once it uses it —
+///     <c>Product : Aggregate&lt;ProductId&gt;, ISharedBy&lt;Tenant&gt;</c>, the counterpart of
+///     <see cref="IBelongsTo{TTenant}" />.
+/// </summary>
+/// <remarks>
+///     <para>
+///         The table keeps no tenant. Rask keeps a table beside it — <c>ProductSharing (TenantId, ProductId)</c> — with a
+///         row for each tenant that uses each product, written by the save that first makes a row of the tenant's name
+///         it (a <see cref="BelongsTo{TAggregate}" />), in the same transaction. Read in a tenant, the aggregate is the
+///         rows that tenant uses; inside <see cref="Tenant.Across" />, or with no tenant at all, every row.
+///     </para>
+///     <para>
+///         A reference to a shared row crosses no tenant boundary, so a tenant may name any of them: that is how it comes
+///         to use one. A row a tenant uses is not deleted: the sharing table's foreign key refuses it.
+///     </para>
+///     <para>
+///         A shared row changes every tenant's, so its writes ask the role <c>admin</c> (<see cref="WrittenByAttribute" />)
+///         unless its <c>Configure</c> says <c>b.Writes(roles: …)</c>; so do <c>ShareWith</c> and <c>StopSharingWith</c>.
+///     </para>
+/// </remarks>
+/// <typeparam name="TTenant">The app's tenant aggregate.</typeparam>
+#pragma warning disable CA1040 // a marker: the interface IS the declaration, read by the generator
+#pragma warning disable S2326 // the type argument IS the declaration, read by the generator
+[WrittenBy("admin")]
+public interface ISharedBy<TTenant>
+    where TTenant : class, IAggregate;
+#pragma warning restore S2326
+#pragma warning restore CA1040
