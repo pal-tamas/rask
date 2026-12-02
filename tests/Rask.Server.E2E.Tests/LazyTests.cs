@@ -11,58 +11,47 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     <c>Lazy.Placeholder(…)[Widget]</c> on a live Server page: the first response carries the placeholder, the
 ///     widget is mounted only once it is scrolled into view — one frame, nobody's action — and a lazy inside it
-///     waits for its own turn. Livewire's lazy component.
+///     waits for its own turn. Livewire's lazy component. One journey down the page: the widget, then the lazy inside it.
 /// </summary>
+/// <remarks>
+///     That the first response carries the placeholder and nothing of the widget is the render alone: Rask.Core.Tests'
+///     <c>LazyTests</c> pins it without a browser.
+/// </remarks>
 public sealed class LazyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task The_first_response_carries_the_placeholder_and_nothing_of_the_widget()
+    public async Task A_lazy_widget_and_the_lazy_inside_it_each_mount_once_they_are_scrolled_into_view()
     {
-        await using var session = await HookSession.OpenAsync<LazyPage>(playwright);
-        using var http = new HttpClient();
-
-        var html = await http.GetStringAsync(session.BaseUrl + "/", TestContext.Current.CancellationToken);
-
-        Assert.Contains("data-rask-lazy", html, StringComparison.Ordinal);
-        Assert.Contains("Loading sales", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("mounted=", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_widget_mounts_once_when_scrolled_into_view_for_one_frame()
-    {
-        await using var session = await HookSession.OpenAsync<LazyPage>(playwright, beforeLoad: CountFrames);
+        await using var session = await HookSession.OpenAsync<LazyPage>(playwright, beforeLoad: CountFrames, journey: nameof(LazyTests));
         var page = session.Page;
-        await Ready(page);
-        await page.WaitForTimeoutAsync(400);
-        var beforeScrolling = await page.Locator("#sales").CountAsync();
-        var sent = await SentAsync(page);
-        var mounts = LazySalesWidget.Mounts;
 
-        await page.Locator("#sales-placeholder").ScrollIntoViewIfNeededAsync();
-        await Expect(page.Locator("#sales")).ToHaveTextAsync("mounted=1");
-        await page.WaitForTimeoutAsync(400);
+        await session.StepAsync("the widget mounts once when scrolled into view, for one frame", async () =>
+        {
+            await Ready(page);
+            await page.WaitForTimeoutAsync(400);
+            var beforeScrolling = await page.Locator("#sales").CountAsync();
+            var sent = await SentAsync(page);
+            var mounts = LazySalesWidget.Mounts;
 
-        Assert.Equal(0, beforeScrolling);
-        Assert.Equal(1, await SentAsync(page) - sent);
-        Assert.Equal(1, LazySalesWidget.Mounts - mounts);
-        await Expect(page.Locator("#sales")).ToHaveTextAsync("mounted=1");
-    }
+            await page.Locator("#sales-placeholder").ScrollIntoViewIfNeededAsync();
+            await Expect(page.Locator("#sales")).ToHaveTextAsync("mounted=1");
+            await page.WaitForTimeoutAsync(400);
 
-    [Fact]
-    public async Task A_lazy_inside_a_loaded_one_waits_until_it_is_in_view_itself()
-    {
-        await using var session = await HookSession.OpenAsync<LazyPage>(playwright);
-        var page = session.Page;
-        await Ready(page);
+            Assert.Equal(0, beforeScrolling);
+            Assert.Equal(1, await SentAsync(page) - sent);
+            Assert.Equal(1, LazySalesWidget.Mounts - mounts);
+            await Expect(page.Locator("#sales")).ToHaveTextAsync("mounted=1");
+        });
 
-        await page.Locator("#sales-placeholder").ScrollIntoViewIfNeededAsync();
-        await Expect(page.Locator("#sales")).ToHaveTextAsync("mounted=1");
-        var innerBeforeScrolling = await page.Locator("#details").CountAsync();
-        await page.Locator("#details-placeholder").ScrollIntoViewIfNeededAsync();
+        await session.StepAsync("a lazy inside the loaded one waits until it is in view itself", async () =>
+        {
+            var innerBeforeScrolling = await page.Locator("#details").CountAsync();
 
-        await Expect(page.Locator("#details")).ToHaveTextAsync("details");
-        Assert.Equal(0, innerBeforeScrolling);
+            await page.Locator("#details-placeholder").ScrollIntoViewIfNeededAsync();
+
+            await Expect(page.Locator("#details")).ToHaveTextAsync("details");
+            Assert.Equal(0, innerBeforeScrolling);
+        });
     }
 
     private static Task CountFrames(IPage page) => page.AddInitScriptAsync(

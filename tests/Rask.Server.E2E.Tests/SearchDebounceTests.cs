@@ -15,6 +15,11 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     The pause is counted by the page's own timers, so the page's clock is the test's (<see cref="PageClock" />).
+///     <para>
+///         One journey on one host: every step on a load of its own, as each counts the searches the page has heard
+///         from none. The clock is set going for the load and stopped again once the step has the page where it wants
+///         it, for the nth time in the context, so later than it has reached.
+///     </para>
 /// </remarks>
 public sealed class SearchDebounceTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -26,39 +31,24 @@ public sealed class SearchDebounceTests(PlaywrightFixture playwright) : IClassFi
     private static ILocator Row(IPage page, string control, string name) =>
         page.Locator($"#{control} [role=option]:not([data-hidden])").Filter(new() { HasText = name });
 
-    private async Task<HookSession> OpenAsync()
-    {
-        var session = await HookSession.OpenAsync<SearchDebouncePage>(playwright, beforeLoad: async page =>
-        {
-            await SentFrames.Count(page);
-            await PageClock.Install(page);
-        });
-        // A press the page answers: the socket is up before the page's time is stopped. The button's text is the
-        // server's first response and says nothing of that; a socket still opening when the clock stops has its
-        // open deadline run out by the journey's own RunFor, and what it then sends goes over HTTP, uncounted.
-        await RoundTripAsync(session.Page);
-
-        return session;
-    }
-
-    // The control's list open and its field focused, with the page's time stopped from then on.
-    private static async Task<ILocator> OpenListAsync(IPage page, string control, string press, string field)
+    // The control's list open and its field focused, with the page's time stopped (for the `nth` time) from then on.
+    private static async Task<ILocator> OpenListAsync(IPage page, string control, string press, string field, int nth)
     {
         await page.ClickAsync($"#{control} {press}");
         await Expect(page.Locator($"#{control} [popover]")).ToBeVisibleAsync();
         await Expect(page.Locator($"#{control} {field}")).ToBeFocusedAsync();
-        await PageClock.StopAsync(page);
+        await PageClock.StopAsync(page, nth);
         // What the open list still owed the page — its place, the lock behind it — is a frame or a timer of none.
         await page.Clock.RunForAsync(Settle);
 
         return page.Locator($"#{control} {field}");
     }
 
-    private static Task<ILocator> OpenComboboxAsync(IPage page) => OpenListAsync(page, "combo", "input[role=combobox]", "input[role=combobox]");
+    private static Task<ILocator> OpenComboboxAsync(IPage page, int nth) => OpenListAsync(page, "combo", "input[role=combobox]", "input[role=combobox]", nth);
 
-    private static Task<ILocator> OpenSearchedPillsAsync(IPage page) => OpenListAsync(page, "pills", "[data-ui-pillbox-trigger]", "[data-ui-pillbox-search] input");
+    private static Task<ILocator> OpenSearchedPillsAsync(IPage page, int nth) => OpenListAsync(page, "pills", "[data-ui-pillbox-trigger]", "[data-ui-pillbox-search] input", nth);
 
-    private static Task<ILocator> OpenTypedPillsAsync(IPage page) => OpenListAsync(page, "typed", "[data-ui-pillbox-trigger]", "[data-ui-pillbox-input]");
+    private static Task<ILocator> OpenTypedPillsAsync(IPage page, int nth) => OpenListAsync(page, "typed", "[data-ui-pillbox-trigger]", "[data-ui-pillbox-input]", nth);
 
     // What the page was asked, once the round trip a late pause could have made is back.
     private static async Task<ILocator> SearchesAfterAsync(IPage page, string control)
@@ -78,300 +68,288 @@ public sealed class SearchDebounceTests(PlaywrightFixture playwright) : IClassFi
         await Expect(page.Locator("#presses")).Not.ToHaveTextAsync(presses!);
     }
 
-    // ----- Ui.SelectInput ---------------------------------------------------------------------------------
-
     [Fact]
-    public async Task Typing_into_an_open_combobox_sends_nothing_until_the_pause_and_then_the_final_text_once()
+    public async Task Fields_that_ask_a_store_search_once_at_the_pause_and_a_pick_during_it_is_the_row_pressed()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<SearchDebouncePage>(playwright, beforeLoad: async page =>
+        {
+            await SentFrames.Count(page);
+            await PageClock.Install(page);
+        }, journey: nameof(SearchDebounceTests));
         var page = session.Page;
-        var field = await OpenComboboxAsync(page);
-        var before = await SentFrames.SoFarAsync(page);
+        var loads = 0;
 
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause - 1);
-        var whileTyping = await SentFrames.SoFarAsync(page) - before;
-        await page.Clock.RunForAsync(1);
-        await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[ber]");
-        await page.Clock.RunForAsync(Pause * 3);
-        var afterPause = await SentFrames.SoFarAsync(page) - before;
+        // A load of the page with its time running, and a press the page answers: the socket is up before the page's
+        // time is stopped. The button's text is the server's first response and says nothing of that; a socket still
+        // opening when the clock stops has its open deadline run out by the journey's own RunFor, and what it then
+        // sends goes over HTTP, uncounted. The session's own load is the first step's. Hands back how many times the
+        // page's time will have been stopped in this context once the step stops it.
+        async Task<int> LoadAsync()
+        {
+            if (loads > 0)
+            {
+                await page.Clock.ResumeAsync();
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
 
-        Assert.Equal(0, whileTyping);
-        Assert.Equal(1, afterPause);
-        await Expect(page.Locator("#combo [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-    }
+            await RoundTripAsync(page);
+            return ++loads;
+        }
 
-    [Fact]
-    public async Task The_first_key_in_a_closed_combobox_opens_its_list_and_the_store_is_asked_once_at_the_pause()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.Locator("#combo input[role=combobox]").FocusAsync();
-        await PageClock.StopAsync(page);
+        // ----- Ui.SelectInput ---------------------------------------------------------------------------------
 
-        await page.Keyboard.TypeAsync("ber");
-        // The keys are heard a frame after they are typed, and open the list. The pause has not begun to end.
-        await page.Clock.RunForAsync(Settle);
-        await Expect(page.Locator("#combo [popover]")).ToBeVisibleAsync();
-        var askedBeforeThePause = await page.Locator("#combo-searches").TextContentAsync();
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[ber]");
-        Assert.Equal(string.Empty, askedBeforeThePause);
+        await session.StepAsync("typing into an open combobox sends nothing until the pause and then the final text once", async () =>
+        {
+            var field = await OpenComboboxAsync(page, await LoadAsync());
+            var before = await SentFrames.SoFarAsync(page);
 
-        await Expect(page.Locator("#combo [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-        await Expect(page.Locator("#combo input[role=combobox]")).ToHaveValueAsync("ber");
-    }
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause - 1);
+            var whileTyping = await SentFrames.SoFarAsync(page) - before;
+            await page.Clock.RunForAsync(1);
+            await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[ber]");
+            await page.Clock.RunForAsync(Pause * 3);
+            var afterPause = await SentFrames.SoFarAsync(page) - before;
 
-    [Fact]
-    public async Task A_row_pressed_during_a_comboboxs_pause_is_the_row_picked_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenComboboxAsync(page);
-        await field.PressSequentiallyAsync("ber");
-        await Row(page, "combo", "Walther").ClickAsync();
-        await Expect(page.Locator("#combo-picked")).ToHaveTextAsync("Walther");
-        var searches = await SearchesAfterAsync(page, "combo");
+            Assert.Equal(0, whileTyping);
+            Assert.Equal(1, afterPause);
+            await Expect(page.Locator("#combo [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        });
 
-        // The input says its answer, and the page's search follows the input, as Flux's does.
-        await Expect(searches).ToHaveTextAsync("[Walther]");
-        await Expect(field).ToHaveValueAsync("Walther");
-        await Expect(page.Locator("#combo [popover]")).ToBeHiddenAsync();
-    }
+        await session.StepAsync("the first key in a closed combobox opens its list and the store is asked once at the pause", async () =>
+        {
+            var nth = await LoadAsync();
+            await page.Locator("#combo input[role=combobox]").FocusAsync();
+            await PageClock.StopAsync(page, nth);
 
-    [Fact]
-    public async Task Escape_during_a_comboboxs_pause_puts_its_answer_back_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenComboboxAsync(page);
-        await field.PressSequentiallyAsync("ber");
+            await page.Keyboard.TypeAsync("ber");
+            // The keys are heard a frame after they are typed, and open the list. The pause has not begun to end.
+            await page.Clock.RunForAsync(Settle);
+            await Expect(page.Locator("#combo [popover]")).ToBeVisibleAsync();
+            var askedBeforeThePause = await page.Locator("#combo-searches").TextContentAsync();
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[ber]");
+            Assert.Equal(string.Empty, askedBeforeThePause);
 
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#combo [popover]")).ToBeHiddenAsync();
-        var searches = await SearchesAfterAsync(page, "combo");
+            await Expect(page.Locator("#combo [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+            await Expect(page.Locator("#combo input[role=combobox]")).ToHaveValueAsync("ber");
+        });
 
-        await Expect(searches).ToHaveTextAsync(string.Empty);
-        await Expect(field).ToHaveValueAsync(string.Empty);
-    }
+        await session.StepAsync("a row pressed during a combobox's pause is the row picked and the text is never searched for", async () =>
+        {
+            var field = await OpenComboboxAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
+            await Row(page, "combo", "Walther").ClickAsync();
+            await Expect(page.Locator("#combo-picked")).ToHaveTextAsync("Walther");
+            var searches = await SearchesAfterAsync(page, "combo");
 
-    [Fact]
-    public async Task The_create_row_is_handed_what_the_field_holds_when_it_is_pressed_not_what_the_page_last_heard()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenComboboxAsync(page);
-        await field.PressSequentiallyAsync("lug");
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[lug]");
-        await field.PressSequentiallyAsync("er");
+            // The input says its answer, and the page's search follows the input, as Flux's does.
+            await Expect(searches).ToHaveTextAsync("[Walther]");
+            await Expect(field).ToHaveValueAsync("Walther");
+            await Expect(page.Locator("#combo [popover]")).ToBeHiddenAsync();
+        });
 
-        await page.Locator("#combo [data-ui-option-create]").ClickAsync();
-        await page.Clock.RunForAsync(Settle);
+        await session.StepAsync("Escape during a combobox's pause puts its answer back and the text is never searched for", async () =>
+        {
+            var field = await OpenComboboxAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
 
-        await Expect(page.Locator("#combo-picked")).ToHaveTextAsync("luger");
-    }
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#combo [popover]")).ToBeHiddenAsync();
+            var searches = await SearchesAfterAsync(page, "combo");
 
-    // ----- Ui.PillboxSearch ---------------------------------------------------------------------------------
+            await Expect(searches).ToHaveTextAsync(string.Empty);
+            await Expect(field).ToHaveValueAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task Typing_into_a_pillboxs_search_sends_nothing_until_the_pause_and_then_the_final_text_once()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenSearchedPillsAsync(page);
-        var before = await SentFrames.SoFarAsync(page);
+        await session.StepAsync("the create row is handed what the field holds when it is pressed, not what the page last heard", async () =>
+        {
+            var field = await OpenComboboxAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("lug");
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#combo-searches")).ToHaveTextAsync("[lug]");
+            await field.PressSequentiallyAsync("er");
 
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause - 1);
-        var whileTyping = await SentFrames.SoFarAsync(page) - before;
-        await page.Clock.RunForAsync(1);
-        await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber]");
-        await page.Clock.RunForAsync(Pause * 3);
-        var afterPause = await SentFrames.SoFarAsync(page) - before;
+            await page.Locator("#combo [data-ui-option-create]").ClickAsync();
+            await page.Clock.RunForAsync(Settle);
 
-        Assert.Equal(0, whileTyping);
-        Assert.Equal(1, afterPause);
-        await Expect(page.Locator("#pills [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-    }
+            await Expect(page.Locator("#combo-picked")).ToHaveTextAsync("luger");
+        });
 
-    [Fact]
-    public async Task A_row_pressed_during_a_pillbox_searchs_pause_is_the_pill_added_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenSearchedPillsAsync(page);
-        await field.PressSequentiallyAsync("ber");
+        // ----- Ui.PillboxSearch ---------------------------------------------------------------------------------
 
-        await Row(page, "pills", "Walther").ClickAsync();
-        await Expect(page.Locator("#pills-picked")).ToHaveTextAsync("Walther");
-        var searches = await SearchesAfterAsync(page, "pills");
+        await session.StepAsync("typing into a pillbox's search sends nothing until the pause and then the final text once", async () =>
+        {
+            var field = await OpenSearchedPillsAsync(page, await LoadAsync());
+            var before = await SentFrames.SoFarAsync(page);
 
-        await Expect(searches).ToHaveTextAsync(string.Empty);
-        await Expect(field).ToHaveValueAsync(string.Empty);
-        await Expect(page.Locator("#pills [role=option]")).ToHaveCountAsync(5);
-    }
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause - 1);
+            var whileTyping = await SentFrames.SoFarAsync(page) - before;
+            await page.Clock.RunForAsync(1);
+            await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber]");
+            await page.Clock.RunForAsync(Pause * 3);
+            var afterPause = await SentFrames.SoFarAsync(page) - before;
 
-    [Fact]
-    public async Task Escape_and_the_clear_button_empty_a_pillboxs_search_and_only_a_heard_search_is_taken_back()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenSearchedPillsAsync(page);
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber]");
-        await field.PressSequentiallyAsync("s");
+            Assert.Equal(0, whileTyping);
+            Assert.Equal(1, afterPause);
+            await Expect(page.Locator("#pills [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        });
 
-        await page.Locator("#pills [data-ui-pillbox-search] button").ClickAsync();
-        await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber][]");
-        await field.PressSequentiallyAsync("col");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#pills [popover]")).ToBeHiddenAsync();
-        var searches = await SearchesAfterAsync(page, "pills");
+        await session.StepAsync("a row pressed during a pillbox search's pause is the pill added and the text is never searched for", async () =>
+        {
+            var field = await OpenSearchedPillsAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
 
-        await Expect(searches).ToHaveTextAsync("[ber][]");
-        await Expect(field).ToHaveValueAsync(string.Empty);
-    }
+            await Row(page, "pills", "Walther").ClickAsync();
+            await Expect(page.Locator("#pills-picked")).ToHaveTextAsync("Walther");
+            var searches = await SearchesAfterAsync(page, "pills");
 
-    // ----- Ui.PillboxInput ----------------------------------------------------------------------------------
+            await Expect(searches).ToHaveTextAsync(string.Empty);
+            await Expect(field).ToHaveValueAsync(string.Empty);
+            await Expect(page.Locator("#pills [role=option]")).ToHaveCountAsync(5);
+        });
 
-    [Fact]
-    public async Task Typing_into_a_pillboxs_input_sends_nothing_until_the_pause_and_then_the_final_text_once()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenTypedPillsAsync(page);
-        var before = await SentFrames.SoFarAsync(page);
+        await session.StepAsync("Escape and the clear button empty a pillbox's search and only a heard search is taken back", async () =>
+        {
+            var field = await OpenSearchedPillsAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber]");
+            await field.PressSequentiallyAsync("s");
 
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause - 1);
-        var whileTyping = await SentFrames.SoFarAsync(page) - before;
-        await page.Clock.RunForAsync(1);
-        await Expect(page.Locator("#typed-searches")).ToHaveTextAsync("[ber]");
-        await page.Clock.RunForAsync(Pause * 3);
-        var afterPause = await SentFrames.SoFarAsync(page) - before;
+            await page.Locator("#pills [data-ui-pillbox-search] button").ClickAsync();
+            await Expect(page.Locator("#pills-searches")).ToHaveTextAsync("[ber][]");
+            await field.PressSequentiallyAsync("col");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#pills [popover]")).ToBeHiddenAsync();
+            var searches = await SearchesAfterAsync(page, "pills");
 
-        Assert.Equal(0, whileTyping);
-        Assert.Equal(1, afterPause);
-        await Expect(page.Locator("#typed [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-    }
+            await Expect(searches).ToHaveTextAsync("[ber][]");
+            await Expect(field).ToHaveValueAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task Enter_during_a_pillbox_inputs_pause_adds_the_lit_row_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenTypedPillsAsync(page);
-        await field.PressSequentiallyAsync("ber");
+        // ----- Ui.PillboxInput ----------------------------------------------------------------------------------
 
-        await field.PressAsync("Enter");
-        await Expect(page.Locator("#typed-picked")).ToHaveTextAsync("Glock");
-        var searches = await SearchesAfterAsync(page, "typed");
+        await session.StepAsync("typing into a pillbox's input sends nothing until the pause and then the final text once", async () =>
+        {
+            var field = await OpenTypedPillsAsync(page, await LoadAsync());
+            var before = await SentFrames.SoFarAsync(page);
 
-        await Expect(searches).ToHaveTextAsync(string.Empty);
-        await Expect(field).ToHaveValueAsync(string.Empty);
-    }
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause - 1);
+            var whileTyping = await SentFrames.SoFarAsync(page) - before;
+            await page.Clock.RunForAsync(1);
+            await Expect(page.Locator("#typed-searches")).ToHaveTextAsync("[ber]");
+            await page.Clock.RunForAsync(Pause * 3);
+            var afterPause = await SentFrames.SoFarAsync(page) - before;
 
-    [Fact]
-    public async Task Backspace_takes_a_letter_off_what_is_typed_and_a_pill_off_only_from_an_empty_input()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenTypedPillsAsync(page);
-        await field.PressAsync("Enter");
-        await Expect(page.Locator("#typed-picked")).ToHaveTextAsync("Glock");
-        await field.PressSequentiallyAsync("be");
+            Assert.Equal(0, whileTyping);
+            Assert.Equal(1, afterPause);
+            await Expect(page.Locator("#typed [role=option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        });
 
-        await field.PressAsync("Backspace");
-        await field.PressAsync("Backspace");
-        await RoundTripAsync(page);
-        var afterTheLetters = await page.Locator("#typed-picked").TextContentAsync();
-        await field.FocusAsync();
-        await field.PressAsync("Backspace");
+        await session.StepAsync("Enter during a pillbox input's pause adds the lit row and the text is never searched for", async () =>
+        {
+            var field = await OpenTypedPillsAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
 
-        Assert.Equal("Glock", afterTheLetters);
-        await Expect(page.Locator("#typed-picked")).ToHaveTextAsync(string.Empty);
-    }
+            await field.PressAsync("Enter");
+            await Expect(page.Locator("#typed-picked")).ToHaveTextAsync("Glock");
+            var searches = await SearchesAfterAsync(page, "typed");
 
-    [Fact]
-    public async Task Escape_during_a_pillbox_inputs_pause_empties_it_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = await OpenTypedPillsAsync(page);
-        await field.PressSequentiallyAsync("ber");
+            await Expect(searches).ToHaveTextAsync(string.Empty);
+            await Expect(field).ToHaveValueAsync(string.Empty);
+        });
 
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#typed [popover]")).ToBeHiddenAsync();
-        var searches = await SearchesAfterAsync(page, "typed");
+        await session.StepAsync("Backspace takes a letter off what is typed and a pill off only from an empty input", async () =>
+        {
+            var field = await OpenTypedPillsAsync(page, await LoadAsync());
+            await field.PressAsync("Enter");
+            await Expect(page.Locator("#typed-picked")).ToHaveTextAsync("Glock");
+            await field.PressSequentiallyAsync("be");
 
-        await Expect(searches).ToHaveTextAsync(string.Empty);
-        await Expect(field).ToHaveValueAsync(string.Empty);
-    }
+            await field.PressAsync("Backspace");
+            await field.PressAsync("Backspace");
+            await RoundTripAsync(page);
+            var afterTheLetters = await page.Locator("#typed-picked").TextContentAsync();
+            await field.FocusAsync();
+            await field.PressAsync("Backspace");
 
-    // ----- Ui.Autocomplete ----------------------------------------------------------------------------------
+            Assert.Equal("Glock", afterTheLetters);
+            await Expect(page.Locator("#typed-picked")).ToHaveTextAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task An_autocomplete_filters_as_the_reader_types_and_hands_the_page_the_text_once_at_the_pause()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = page.Locator("#auto input[role=combobox]");
-        await field.FocusAsync();
-        await PageClock.StopAsync(page);
+        await session.StepAsync("Escape during a pillbox input's pause empties it and the text is never searched for", async () =>
+        {
+            var field = await OpenTypedPillsAsync(page, await LoadAsync());
+            await field.PressSequentiallyAsync("ber");
 
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause / 4);
-        await Expect(page.Locator("#auto [role=option]:not([data-hidden])")).ToHaveTextAsync(["Beretta", "Bersa"]);
-        var heardWhileTyping = await page.Locator("#auto-searches").TextContentAsync();
-        await page.Clock.RunForAsync(Pause);
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#typed [popover]")).ToBeHiddenAsync();
+            var searches = await SearchesAfterAsync(page, "typed");
 
-        Assert.Equal(string.Empty, heardWhileTyping);
-        await Expect(page.Locator("#auto-searches")).ToHaveTextAsync("[ber]");
-    }
+            await Expect(searches).ToHaveTextAsync(string.Empty);
+            await Expect(field).ToHaveValueAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task An_item_pressed_during_an_autocompletes_pause_is_the_text_and_what_was_typed_is_never_handed_over()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = page.Locator("#auto input[role=combobox]");
-        await field.FocusAsync();
-        await PageClock.StopAsync(page);
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause / 4);
+        // ----- Ui.Autocomplete ----------------------------------------------------------------------------------
 
-        await Row(page, "auto", "Bersa").ClickAsync();
-        await Expect(page.Locator("#auto-text")).ToHaveTextAsync("Bersa");
-        var searches = await SearchesAfterAsync(page, "auto");
+        await session.StepAsync("an autocomplete filters as the reader types and hands the page the text once at the pause", async () =>
+        {
+            var nth = await LoadAsync();
+            var field = page.Locator("#auto input[role=combobox]");
+            await field.FocusAsync();
+            await PageClock.StopAsync(page, nth);
 
-        await Expect(searches).ToHaveTextAsync("[Bersa]");
-        await Expect(field).ToHaveValueAsync("Bersa");
-    }
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause / 4);
+            await Expect(page.Locator("#auto [role=option]:not([data-hidden])")).ToHaveTextAsync(["Beretta", "Bersa"]);
+            var heardWhileTyping = await page.Locator("#auto-searches").TextContentAsync();
+            await page.Clock.RunForAsync(Pause);
 
-    [Fact]
-    public async Task Escape_and_the_clear_button_empty_an_autocomplete_and_the_page_holds_nothing_typed_before_them()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var field = page.Locator("#auto input[role=combobox]");
-        await field.FocusAsync();
-        await PageClock.StopAsync(page);
-        await field.PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause / 4);
+            Assert.Equal(string.Empty, heardWhileTyping);
+            await Expect(page.Locator("#auto-searches")).ToHaveTextAsync("[ber]");
+        });
 
-        await page.Keyboard.PressAsync("Escape");
-        await page.Clock.RunForAsync(Pause * 3);
-        await field.PressSequentiallyAsync("col");
-        await page.Clock.RunForAsync(Pause * 2);
-        await Expect(page.Locator("#auto-searches")).ToHaveTextAsync("[col]");
-        // Dispatched, not pressed: the open list keeps the pointer from everything behind it.
-        await page.Locator("#auto [data-ui-clear-button]").DispatchEventAsync("click");
-        var searches = await SearchesAfterAsync(page, "auto");
+        await session.StepAsync("an item pressed during an autocomplete's pause is the text and what was typed is never handed over", async () =>
+        {
+            var nth = await LoadAsync();
+            var field = page.Locator("#auto input[role=combobox]");
+            await field.FocusAsync();
+            await PageClock.StopAsync(page, nth);
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause / 4);
 
-        await Expect(searches).ToHaveTextAsync("[col][]");
-        await Expect(field).ToHaveValueAsync(string.Empty);
+            await Row(page, "auto", "Bersa").ClickAsync();
+            await Expect(page.Locator("#auto-text")).ToHaveTextAsync("Bersa");
+            var searches = await SearchesAfterAsync(page, "auto");
+
+            await Expect(searches).ToHaveTextAsync("[Bersa]");
+            await Expect(field).ToHaveValueAsync("Bersa");
+        });
+
+        await session.StepAsync("Escape and the clear button empty an autocomplete and the page holds nothing typed before them", async () =>
+        {
+            var nth = await LoadAsync();
+            var field = page.Locator("#auto input[role=combobox]");
+            await field.FocusAsync();
+            await PageClock.StopAsync(page, nth);
+            await field.PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause / 4);
+
+            await page.Keyboard.PressAsync("Escape");
+            await page.Clock.RunForAsync(Pause * 3);
+            await field.PressSequentiallyAsync("col");
+            await page.Clock.RunForAsync(Pause * 2);
+            await Expect(page.Locator("#auto-searches")).ToHaveTextAsync("[col]");
+            // Dispatched, not pressed: the open list keeps the pointer from everything behind it.
+            await page.Locator("#auto [data-ui-clear-button]").DispatchEventAsync("click");
+            var searches = await SearchesAfterAsync(page, "auto");
+
+            await Expect(searches).ToHaveTextAsync("[col][]");
+            await Expect(field).ToHaveValueAsync(string.Empty);
+        });
     }
 }
 

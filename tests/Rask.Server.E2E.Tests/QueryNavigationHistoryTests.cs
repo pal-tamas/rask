@@ -1,4 +1,4 @@
-using Microsoft.Playwright;
+using System.Text.RegularExpressions;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Server.E2E.Tests.Infrastructure;
@@ -11,7 +11,8 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A move that changes only the query string takes the current history entry's place, as Livewire's
-///     <c>#[Url]</c> does, so a live search leaves no Back stop at every pause; <c>.Pushing()</c> adds one.
+///     <c>#[Url]</c> does, so a live search leaves no Back stop at every pause; <c>.Pushing()</c> adds one. One
+///     journey: a live search, a pushed page, then a change of path.
 /// </summary>
 /// <remarks>
 ///     <c>history.length</c> is what a reader's Back button walks, so it is what is counted. The WebAssembly host
@@ -23,48 +24,49 @@ public sealed class QueryNavigationHistoryTests(PlaywrightFixture playwright) : 
     private const string Length = "() => history.length";
 
     [Fact]
-    public async Task A_live_search_pause_changes_the_address_and_adds_no_history_entry()
+    public async Task A_query_move_replaces_the_entry_unless_it_pushes_and_a_change_of_path_adds_one()
     {
-        await using var session = await HookSession.OpenAsync<QueryHistoryPage>(playwright);
+        await using var session = await HookSession.OpenAsync<QueryHistoryPage>(playwright, journey: nameof(QueryNavigationHistoryTests));
         var page = session.Page;
-        var before = await page.EvaluateAsync<int>(Length);
 
-        await page.FillAsync("#search", "ada");
-        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"\?q=ada$"));
-        await page.FillAsync("#search", "adam");
-        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"\?q=adam$"));
+        await session.StepAsync("a live search pause changes the address and adds no history entry", async () =>
+        {
+            var before = await page.EvaluateAsync<int>(Length);
 
-        Assert.Equal(before, await page.EvaluateAsync<int>(Length));
+            await page.FillAsync("#search", "ada");
+            await Expect(page).ToHaveURLAsync(Ending(@"\?q=ada"));
+            await page.FillAsync("#search", "adam");
+            await Expect(page).ToHaveURLAsync(Ending(@"\?q=adam"));
+
+            Assert.Equal(before, await page.EvaluateAsync<int>(Length));
+        });
+
+        await session.StepAsync("Pushing adds the entry and Back returns to the page before it", async () =>
+        {
+            var before = await page.EvaluateAsync<int>(Length);
+
+            await page.ClickAsync("#next");
+            await Expect(page.Locator("#page")).ToHaveTextAsync("page=2");
+            var after = await page.EvaluateAsync<int>(Length);
+            await page.GoBackAsync();
+
+            Assert.Equal(before + 1, after);
+            await Expect(page.Locator("#page")).ToHaveTextAsync("page=");
+        });
+
+        await session.StepAsync("a change of path still adds an entry", async () =>
+        {
+            // The step before went Back, so the pushed page is still a forward entry that this move takes the
+            // place of: history.length cannot grow here. Back is what shows an entry was added.
+            await page.ClickAsync("#other");
+            await Expect(page.Locator("#where")).ToHaveTextAsync("path=/other");
+            await page.GoBackAsync();
+
+            await Expect(page.Locator("#where")).Not.ToHaveTextAsync("path=/other");
+        });
     }
 
-    [Fact]
-    public async Task Pushing_adds_the_entry_and_Back_returns_to_the_page_before_it()
-    {
-        await using var session = await HookSession.OpenAsync<QueryHistoryPage>(playwright);
-        var page = session.Page;
-        var before = await page.EvaluateAsync<int>(Length);
-
-        await page.ClickAsync("#next");
-        await Expect(page.Locator("#page")).ToHaveTextAsync("page=2");
-        var after = await page.EvaluateAsync<int>(Length);
-        await page.GoBackAsync();
-
-        Assert.Equal(before + 1, after);
-        await Expect(page.Locator("#page")).ToHaveTextAsync("page=");
-    }
-
-    [Fact]
-    public async Task A_change_of_path_still_adds_an_entry()
-    {
-        await using var session = await HookSession.OpenAsync<QueryHistoryPage>(playwright);
-        var page = session.Page;
-        var before = await page.EvaluateAsync<int>(Length);
-
-        await page.ClickAsync("#other");
-        await Expect(page.Locator("#where")).ToHaveTextAsync("path=/other");
-
-        Assert.Equal(before + 1, await page.EvaluateAsync<int>(Length));
-    }
+    private static Regex Ending(string pattern) => new(pattern + "$", RegexOptions.None, TimeSpan.FromSeconds(1));
 }
 
 internal sealed class Search

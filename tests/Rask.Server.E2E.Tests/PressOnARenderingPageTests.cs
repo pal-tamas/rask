@@ -16,92 +16,113 @@ namespace Rask.Server.E2E.Tests;
 ///     layout itself, in a table beside the header, or in the notices through an event they handle.
 /// </summary>
 /// <remarks>
-///     Every row moves a handler, so every push is a new page. The race is forced with held replies, not timed: a
-///     press read four pushed pages behind the server, a press made on the first response before any live page
-///     landed, and a press made while the answer to the Escape that closed the flyout is still on its way.
+///     One journey, a step for each shape and race below, each on a page loaded afresh in its shape.
+///     <para>
+///         Every row moves a handler, so every push is a new page. The race is forced with held replies, not timed: a
+///         press read four pushed pages behind the server, a press made on the first response before any live page
+///         landed, and a press made while the answer to the Escape that closed the flyout is still on its way.
+///     </para>
 /// </remarks>
 public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private static ILocator NoticesButton(IPage page) =>
         page.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { Name = "Értesítés központ" });
 
-    [Theory]
-    [InlineData(PumpShape.Parent)]
-    [InlineData(PumpShape.Sibling)]
-    [InlineData(PumpShape.Itself)]
-    public async Task A_press_sent_four_pushed_pages_behind_the_server_opens_the_flyout(PumpShape shape)
+    [Fact]
+    public async Task A_press_on_a_page_that_renders_on_its_own_opens_the_flyout_however_far_behind_it_is_read()
     {
-        PumpScene.Shape = shape;
-        await using var session = await OpenAsync(HeldReplies.Install);
+        // The page opened first is the first step's: the shape is read as the page mounts.
+        PumpScene.Shape = PumpShape.Parent;
+        await using var session = await HookSession.OpenAsync<PumpLayoutPage>(
+            playwright, beforeLoad: InstallHolds, services: Cqrs, journey: nameof(PressOnARenderingPageTests));
         var page = session.Page;
-        await page.WaitForTimeoutAsync(500);
-        await HeldReplies.HoldAsync(page);
-        await page.WaitForFunctionAsync("() => window.__held().length >= 4");
+        var opened = false;
 
-        await NoticesButton(page).ClickAsync();
-        await page.WaitForTimeoutAsync(300);
-        await HeldReplies.ReleaseAsync(page);
+        foreach (var shape in new[] { PumpShape.Parent, PumpShape.Sibling, PumpShape.Itself })
+        {
+            await session.StepAsync($"a press sent four pushed pages behind the server opens the flyout ({shape})", async () =>
+            {
+                await LoadAsync(session, shape, holdFromTheStart: false, again: opened);
+                opened = true;
+                await page.WaitForTimeoutAsync(500);
+                await HeldReplies.HoldAsync(page);
+                await page.WaitForFunctionAsync("() => window.__held().length >= 4");
 
-        await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=1");
-        await Expect(page.Locator("#notices-body")).ToBeVisibleAsync();
-    }
+                await NoticesButton(page).ClickAsync();
+                await page.WaitForTimeoutAsync(300);
+                await HeldReplies.ReleaseAsync(page);
 
-    [Theory]
-    [InlineData(PumpShape.Parent, 0)]
-    [InlineData(PumpShape.Itself, 3)]
-    public async Task A_press_made_on_the_first_response_before_the_live_pages_land_opens_the_flyout(
-        PumpShape shape, int behind)
-    {
-        PumpScene.Shape = shape;
-        await using var session = await HookSession.OpenAsync<PumpLayoutPage>(playwright, beforeLoad: HoldFromTheStart, services: Cqrs);
-        var page = session.Page;
-        await page.WaitForFunctionAsync("n => window.__held().length >= n", behind);
+                await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=1");
+                await Expect(page.Locator("#notices-body")).ToBeVisibleAsync();
+            });
+        }
 
-        await NoticesButton(page).ClickAsync();
-        await page.WaitForTimeoutAsync(300);
-        await HeldReplies.ReleaseAsync(page);
+        foreach (var (shape, behind) in new[] { (PumpShape.Parent, 0), (PumpShape.Itself, 3) })
+        {
+            await session.StepAsync($"a press made on the first response {behind} live pages behind opens the flyout ({shape})", async () =>
+            {
+                await LoadAsync(session, shape, holdFromTheStart: true, again: true);
+                await page.WaitForFunctionAsync("n => window.__held().length >= n", behind);
 
-        await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=1");
-        await Expect(page.Locator("#notices-body")).ToBeVisibleAsync();
-    }
+                await NoticesButton(page).ClickAsync();
+                await page.WaitForTimeoutAsync(300);
+                await HeldReplies.ReleaseAsync(page);
 
-    [Theory]
-    [InlineData(PumpShape.Itself, false)]
-    [InlineData(PumpShape.Itself, true)]
-    public async Task The_bell_pressed_while_the_answer_to_escape_is_on_its_way_opens_the_notices(
-        PumpShape shape, bool closeAnswerFirst)
-    {
-        PumpScene.Shape = shape;
-        await using var session = await OpenAsync(HeldReplies.Install);
-        var page = session.Page;
-        await NoticesButton(page).ClickAsync();
-        await Expect(page.Locator("dialog[open]")).ToContainTextAsync("chips sent");
-        await HeldReplies.HoldAsync(page);
+                await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=1");
+                await Expect(page.Locator("#notices-body")).ToBeVisibleAsync();
+            });
+        }
 
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
-        if (closeAnswerFirst) await HeldReplies.UntilHeldAsync(page, "\"false\"");
-        await NoticesButton(page).ClickAsync();
-        await page.WaitForTimeoutAsync(400);
-        await HeldReplies.ReleaseAsync(page);
+        foreach (var closeAnswerFirst in new[] { false, true })
+        {
+            var when = closeAnswerFirst ? "after" : "before";
+            await session.StepAsync($"the bell pressed while the answer to escape is on its way opens the notices ({when} the close is answered)", async () =>
+            {
+                await LoadAsync(session, PumpShape.Itself, holdFromTheStart: false, again: true);
+                await NoticesButton(page).ClickAsync();
+                await Expect(page.Locator("dialog[open]")).ToContainTextAsync("chips sent");
+                await HeldReplies.HoldAsync(page);
 
-        await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=2");
-        await Expect(page.Locator("dialog[open]")).ToContainTextAsync("chips sent", new() { Timeout = 5000 });
+                await page.Keyboard.PressAsync("Escape");
+                await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
+                if (closeAnswerFirst)
+                {
+                    await HeldReplies.UntilHeldAsync(page, "\"false\"");
+                }
+
+                await NoticesButton(page).ClickAsync();
+                await page.WaitForTimeoutAsync(400);
+                await HeldReplies.ReleaseAsync(page);
+
+                await Expect(page.Locator("#opened")).ToHaveTextAsync("opened=2");
+                await Expect(page.Locator("dialog[open]")).ToContainTextAsync("chips sent", new() { Timeout = 5000 });
+            });
+        }
     }
 
     private static void Cqrs(IServiceCollection services) => services.AddRaskCqrs();
 
-    private static async Task HoldFromTheStart(IPage page)
+    // The hold in every page the journey loads; one loaded with "?hold" holds what the server says from its start.
+    private static async Task InstallHolds(IPage page)
     {
         await HeldReplies.Install(page);
-        await page.AddInitScriptAsync("window.__holding = true;");
+        await page.AddInitScriptAsync("if (new URLSearchParams(location.search).has('hold')) window.__holding = true;");
     }
 
-    private async Task<HookSession> OpenAsync(Func<IPage, Task>? beforeLoad)
+    // The page in this shape: loaded afresh unless it is the one the session opened, and waited on as the old tests
+    // waited — for the hooks, or not at all when what the server says is held from the start.
+    private static async Task LoadAsync(HookSession session, PumpShape shape, bool holdFromTheStart, bool again)
     {
-        var session = await HookSession.OpenAsync<PumpLayoutPage>(playwright, beforeLoad: beforeLoad, services: Cqrs);
-        await session.HooksLoadedAsync();
-        return session;
+        PumpScene.Shape = shape;
+        if (again)
+        {
+            await session.Page.GotoAsync(session.BaseUrl + (holdFromTheStart ? "/?hold" : "/"));
+        }
+
+        if (!holdFromTheStart)
+        {
+            await session.HooksLoadedAsync();
+        }
     }
 }
 

@@ -18,6 +18,12 @@ namespace Rask.Server.E2E.Tests;
 ///     open; measured on its live pages (2026-10-13), a pointer swept over every row, the arrows, type-ahead,
 ///     a search, Escape and Tab send its server nothing. Frames are counted in the page
 ///     (<see cref="SentFrames" />) and the page's time is the test's (<see cref="PageClock" />).
+///     <para>
+///         Two journeys. At a desktop's width, over one host: every list swept and walked on one load, then the
+///         arrows, the pointer, the letters, the combobox's filter and its answer, a render meanwhile, each on a
+///         fresh load, then the autocomplete's pick and a select's on one more, and the other two picks on one each. On
+///         a phone: a finger's pick and the render after it.
+///     </para>
 /// </remarks>
 public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -53,252 +59,236 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
 
     private static readonly BrowserNewContextOptions Phone = new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true };
 
-    private async Task<HookSession> OpenAsync(BrowserNewContextOptions? options = null)
-    {
-        var session = await HookSession.OpenAsync<ListHookPage>(playwright, options, beforeLoad: async page =>
-        {
-            await SentFrames.Count(page);
-            await PageClock.Install(page);
-        });
-        // A press the page answers: the socket is up, and every handler on the page is wired.
-        await session.Page.ClickAsync("#ready");
-        await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
-        // The page came with the hooks' bundle (it has lists), and the bundle has run: asked of the page itself,
-        // since its clock is the test's and a wait that polls by that clock would never come round.
-        Assert.True(await session.Page.EvaluateAsync<bool>("() => !!document.querySelector('script[data-rask-hooks]') && !window.__raskHookSeam.missed"));
-
-        return session;
-    }
-
-    [Theory]
-    [InlineData("room", "le")]
-    [InlineData("found", "co")]
-    [InlineData("typed", "co")]
-    [InlineData("tags", "s")]
-    [InlineData("skills", "p")]
-    [InlineData("state", "ne")]
-    public async Task Opening_a_list_sweeping_the_pointer_over_it_walking_it_typing_and_leaving_send_the_server_nothing(string list, string typed)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var trigger = page.Locator($"#{list} [data-trigger], #{list} [role=combobox]").First;
-        var popup = page.Locator($"#{list} [popover]");
-        var before = await SentFrames.SoFarAsync(page);
-
-        await trigger.ClickAsync();
-        await Expect(popup).ToBeVisibleAsync();
-        await SweepAsync(page, list);
-        foreach (var key in (string[])["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "End", "Home", "PageDown", "PageUp"])
-        {
-            await page.Keyboard.PressAsync(key);
-        }
-
-        await page.Keyboard.TypeAsync(typed);
-        await page.Keyboard.PressAsync("ArrowDown");
-        await page.Keyboard.PressAsync("Backspace");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(popup).ToBeHiddenAsync();
-        await trigger.FocusAsync();
-        await page.Keyboard.PressAsync("ArrowDown");
-        await Expect(popup).ToBeVisibleAsync();
-        await SweepAsync(page, list);
-        await page.Keyboard.PressAsync("Tab");
-        await Expect(popup).ToBeHiddenAsync();
-        await page.Clock.RunForAsync(2_000);
-
-        Assert.Equal(0, await SentFrames.SoFarAsync(page) - before);
-    }
-
-    [Fact]
-    public async Task The_arrows_stop_at_either_end_step_over_a_disabled_row_and_start_from_an_end_when_no_row_is_lit()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var walked = new List<string>();
-
-        await page.ClickAsync("#room [role=combobox]");
-        walked.Add(await SeeAsync(page, "room"));
-        foreach (var key in (string[])["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown", "Home", "End", "PageDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"])
-        {
-            await page.Keyboard.PressAsync(key);
-            walked.Add(Lit(await SeeAsync(page, "room")));
-        }
-
-        await OverAsync(page, "room", "Design services");
-        await LeaveAsync(page);
-        var left = await SeeAsync(page, "room");
-        await page.Keyboard.PressAsync("ArrowUp");
-
-        // Flux, key for key: "Accounting" is disabled and stepped over; Home, End and the page keys are nobody's.
-        Assert.Equal(
-            ["open | Photography | Photography | 7", "Photography", "Design services", "Web development", "Legal services", "Legal services",
-                "Legal services", "Legal services", "Consulting", "Other", "Other", "Other"],
-            walked);
-        Assert.Equal("open |  |  | 7", left);
-        Assert.Equal("open | Other | Other | 7", await SeeAsync(page, "room"));
-    }
-
-    [Fact]
-    public async Task A_row_the_pointer_lit_goes_dark_when_the_pointer_leaves_and_one_the_keys_lit_stays()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.ClickAsync("#room [role=combobox]");
-
-        await OverAsync(page, "room", "Web development");
-        var pointed = await SeeAsync(page, "room");
-        await page.Keyboard.PressAsync("ArrowDown");
-        await LeaveAsync(page);
-        var keyed = await SeeAsync(page, "room");
-        await OverAsync(page, "room", "Other");
-        await LeaveAsync(page);
-        var dark = await SeeAsync(page, "room");
-        await page.Keyboard.PressAsync("Enter");
-
-        Assert.Equal("open | Web development | Web development | 7", pointed);
-        // The arrow went on from the pointer's row, over the disabled one, and the keys' row outlives the pointer.
-        Assert.Equal("open | Legal services | Legal services | 7", keyed);
-        Assert.Equal("open |  |  | 7", dark);
-        // Enter with no row lit picks nothing and leaves the list open.
-        Assert.Equal("open |  |  | 7", await SeeAsync(page, "room"));
-        Assert.Equal("button", await page.EvaluateAsync<string>("() => document.activeElement.localName"));
-    }
-
-    [Fact]
-    public async Task Letters_move_the_cursor_of_an_open_listbox_and_pick_on_a_shut_one_and_a_reopened_list_starts_on_the_pick()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.ClickAsync("#room [role=combobox]");
-
-        await page.Keyboard.TypeAsync("le");
-        var jumped = await SeeAsync(page, "room");
-        await page.Keyboard.PressAsync("Escape");
-        var shut = await SeeAsync(page, "room");
-        // Letters typed within half a second are one prefix: "leo" is nobody's.
-        await page.Clock.RunForAsync(600);
-        await page.Keyboard.TypeAsync("o");
-        await Expect(page.Locator("#room [role=combobox]")).ToHaveTextAsync("Other");
-        var picked = await SeeAsync(page, "room");
-        await page.Keyboard.PressAsync("ArrowDown");
-
-        Assert.Equal("open | Legal services | Legal services | 7", jumped);
-        Assert.Equal("shut |  |  | 7", shut);
-        Assert.Equal("shut |  |  | 7", picked);
-        Assert.Equal("open | Other | Other | 7", await SeeAsync(page, "room"));
-    }
-
-    [Fact]
-    public async Task Typing_hides_the_rows_that_do_not_hold_it_lights_the_first_left_and_shows_the_empty_row_when_none_is()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var typed = new List<string>();
-        await page.ClickAsync("#typed [role=combobox]");
-
-        foreach (var text in (string[])["c", "o", "z"])
-        {
-            await page.Keyboard.TypeAsync(text);
-            typed.Add(await SeeAsync(page, "typed"));
-        }
-
-        var empty = await page.Locator("#typed [data-rask-list-empty]").IsVisibleAsync();
-        await page.Keyboard.PressAsync("Backspace");
-        await page.Keyboard.PressAsync("ArrowDown");
-        await page.Keyboard.PressAsync("Enter");
-
-        Assert.Equal(["open | Design services | Design services | 4", "open | Accounting | Accounting | 2", "open |  |  | 0"], typed);
-        Assert.True(empty);
-        await Expect(page.Locator("#typed [role=combobox]")).ToHaveValueAsync("Consulting");
-        Assert.Equal("shut |  |  | 7", await SeeAsync(page, "typed"));
-    }
-
-    [Fact]
-    public async Task A_combobox_left_with_words_that_name_nothing_says_its_answer_again()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var input = page.Locator("#typed [role=combobox]");
-        await input.ClickAsync();
-        await page.Keyboard.TypeAsync("de");
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(input).ToHaveValueAsync("Design services");
-
-        await page.Keyboard.TypeAsync("xyz");
-        var typing = await input.InputValueAsync();
-        await page.Keyboard.PressAsync("Escape");
-        var escaped = await input.InputValueAsync();
-        await page.Keyboard.PressAsync("Escape");
-        var emptied = await input.InputValueAsync();
-        await page.Keyboard.PressAsync("Tab");
-
-        Assert.Equal("Design servicesxyz", typing);
-        // Flux's `strict`: Escape shuts the list and the answer is back; a second Escape takes the words, not the answer.
-        Assert.Equal("Design services", escaped);
-        Assert.Equal(string.Empty, emptied);
-        await Expect(input).ToHaveValueAsync("Design services");
-    }
-
-    [Fact]
-    public async Task What_the_pointer_and_the_keys_wrote_survives_a_render_the_server_sends_meanwhile()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.ClickAsync("#typed [role=combobox]");
-        await page.Keyboard.TypeAsync("e");
-        await page.Keyboard.PressAsync("ArrowDown");
-        var before = await SeeAsync(page, "typed");
-
-        // A press the page hears, from script so the list stays open: it renders the whole page again.
-        await page.EvaluateAsync("() => document.getElementById('ready').click()");
-        await Expect(page.Locator("#renders")).ToHaveTextAsync("renders=2");
-
-        Assert.Equal("open | Web development | Web development | 4", before);
-        Assert.Equal(before, await SeeAsync(page, "typed"));
-        await Expect(page.Locator("#typed [role=combobox]")).ToHaveAttributeAsync("aria-expanded", "true");
-    }
+    // Each list, and what is typed into it while it is open.
+    private static readonly (string List, string Typed)[] Swept =
+        [("room", "le"), ("found", "co"), ("typed", "co"), ("tags", "s"), ("skills", "p"), ("state", "ne")];
 
     // A bound select and a bound pillbox hold their picks in the browser until the next action, as Flux's
     // `wire:model` (rask-list-held.ts): a pick sends nothing.
-    [Theory]
-    [InlineData("room", "Legal services", 0)]
-    [InlineData("found", "Legal services", 0)]
-    [InlineData("tags", "Ruby", 0)]
-    public async Task A_pick_is_at_most_the_one_press_the_page_hears_and_the_row_pressed_is_the_row_picked(string list, string row, int sent)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.Locator($"#{list} [role=combobox]").First.ClickAsync();
-        await OverAsync(page, list, row);
-        var before = await SentFrames.SoFarAsync(page);
-
-        await page.Locator($"#{list} [role=option]").Filter(new() { HasText = row }).ClickAsync();
-        await Expect(page.Locator($"#{list} [role=option][aria-selected=true]")).ToHaveTextAsync(row);
-        await page.Clock.RunForAsync(1_000);
-
-        Assert.Equal(sent, await SentFrames.SoFarAsync(page) - before);
-    }
+    private static readonly (string List, string Row)[] Picked = [("room", "Legal services"), ("found", "Legal services"), ("tags", "Ruby")];
 
     [Fact]
-    public async Task An_autocomplete_bound_to_a_member_that_waits_sends_nothing_at_a_pick_and_its_text_with_the_next_action()
+    public async Task Moving_about_every_kind_of_list_is_the_browsers_and_the_page_hears_only_a_pick_at_its_next_action()
     {
-        await using var session = await OpenAsync();
+        await using var session = await OpenAsync(nameof(UiListHookTests));
         var page = session.Page;
-        var input = page.Locator("#state [role=combobox]");
-        var before = await SentFrames.SoFarAsync(page);
 
-        await input.ClickAsync();
-        await page.Keyboard.TypeAsync("ne");
-        await page.Keyboard.PressAsync("ArrowDown");
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(input).ToHaveValueAsync("Nevada");
-        await Expect(input).ToBeFocusedAsync();
-        await page.Clock.RunForAsync(1_000);
-        var atPick = await SentFrames.SoFarAsync(page) - before;
-        await page.ClickAsync("#save");
+        await session.StepAsync("the page answers a press and its hooks have run", () => ReadyAsync(page));
 
-        Assert.Equal(0, atPick);
-        await Expect(page.Locator("#model")).ToContainTextAsync("|Nevada");
+        foreach (var (list, typed) in Swept)
+        {
+            await session.StepAsync($"opening {list}, sweeping the pointer over it, walking it, typing \"{typed}\" and leaving send the server nothing", async () =>
+            {
+                var trigger = page.Locator($"#{list} [data-trigger], #{list} [role=combobox]").First;
+                var popup = page.Locator($"#{list} [popover]");
+                var before = await SentFrames.SoFarAsync(page);
+
+                await trigger.ClickAsync();
+                await Expect(popup).ToBeVisibleAsync();
+                await SweepAsync(page, list);
+                foreach (var key in (string[])["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "End", "Home", "PageDown", "PageUp"])
+                {
+                    await page.Keyboard.PressAsync(key);
+                }
+
+                await page.Keyboard.TypeAsync(typed);
+                await page.Keyboard.PressAsync("ArrowDown");
+                await page.Keyboard.PressAsync("Backspace");
+                await page.Keyboard.PressAsync("Escape");
+                await Expect(popup).ToBeHiddenAsync();
+                await trigger.FocusAsync();
+                await page.Keyboard.PressAsync("ArrowDown");
+                await Expect(popup).ToBeVisibleAsync();
+                await SweepAsync(page, list);
+                await page.Keyboard.PressAsync("Tab");
+                await Expect(popup).ToBeHiddenAsync();
+                await page.Clock.RunForAsync(2_000);
+
+                Assert.Equal(0, await SentFrames.SoFarAsync(page) - before);
+            });
+        }
+
+        await session.StepAsync("on a fresh load the arrows stop at either end, step over a disabled row and start from an end when no row is lit", async () =>
+        {
+            await FreshAsync(session);
+            var walked = new List<string>();
+
+            await page.ClickAsync("#room [role=combobox]");
+            walked.Add(await SeeAsync(page, "room"));
+            foreach (var key in (string[])["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown", "Home", "End", "PageDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"])
+            {
+                await page.Keyboard.PressAsync(key);
+                walked.Add(Lit(await SeeAsync(page, "room")));
+            }
+
+            await OverAsync(page, "room", "Design services");
+            await LeaveAsync(page);
+            var left = await SeeAsync(page, "room");
+            await page.Keyboard.PressAsync("ArrowUp");
+
+            // Flux, key for key: "Accounting" is disabled and stepped over; Home, End and the page keys are nobody's.
+            Assert.Equal(
+                ["open | Photography | Photography | 7", "Photography", "Design services", "Web development", "Legal services", "Legal services",
+                    "Legal services", "Legal services", "Consulting", "Other", "Other", "Other"],
+                walked);
+            Assert.Equal("open |  |  | 7", left);
+            Assert.Equal("open | Other | Other | 7", await SeeAsync(page, "room"));
+        });
+
+        await session.StepAsync("on a fresh load a row the pointer lit goes dark when the pointer leaves and one the keys lit stays", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#room [role=combobox]");
+
+            await OverAsync(page, "room", "Web development");
+            var pointed = await SeeAsync(page, "room");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await LeaveAsync(page);
+            var keyed = await SeeAsync(page, "room");
+            await OverAsync(page, "room", "Other");
+            await LeaveAsync(page);
+            var dark = await SeeAsync(page, "room");
+            await page.Keyboard.PressAsync("Enter");
+
+            Assert.Equal("open | Web development | Web development | 7", pointed);
+            // The arrow went on from the pointer's row, over the disabled one, and the keys' row outlives the pointer.
+            Assert.Equal("open | Legal services | Legal services | 7", keyed);
+            Assert.Equal("open |  |  | 7", dark);
+            // Enter with no row lit picks nothing and leaves the list open.
+            Assert.Equal("open |  |  | 7", await SeeAsync(page, "room"));
+            Assert.Equal("button", await page.EvaluateAsync<string>("() => document.activeElement.localName"));
+        });
+
+        await session.StepAsync("on a fresh load letters move the cursor of an open listbox and pick on a shut one, and a reopened list starts on the pick", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#room [role=combobox]");
+
+            await page.Keyboard.TypeAsync("le");
+            var jumped = await SeeAsync(page, "room");
+            await page.Keyboard.PressAsync("Escape");
+            var shut = await SeeAsync(page, "room");
+            // Letters typed within half a second are one prefix: "leo" is nobody's.
+            await page.Clock.RunForAsync(600);
+            await page.Keyboard.TypeAsync("o");
+            await Expect(page.Locator("#room [role=combobox]")).ToHaveTextAsync("Other");
+            var picked = await SeeAsync(page, "room");
+            await page.Keyboard.PressAsync("ArrowDown");
+
+            Assert.Equal("open | Legal services | Legal services | 7", jumped);
+            Assert.Equal("shut |  |  | 7", shut);
+            Assert.Equal("shut |  |  | 7", picked);
+            Assert.Equal("open | Other | Other | 7", await SeeAsync(page, "room"));
+        });
+
+        await session.StepAsync("on a fresh load typing hides the rows that do not hold it, lights the first left and shows the empty row when none is", async () =>
+        {
+            await FreshAsync(session);
+            var typed = new List<string>();
+            await page.ClickAsync("#typed [role=combobox]");
+
+            foreach (var text in (string[])["c", "o", "z"])
+            {
+                await page.Keyboard.TypeAsync(text);
+                typed.Add(await SeeAsync(page, "typed"));
+            }
+
+            var empty = await page.Locator("#typed [data-rask-list-empty]").IsVisibleAsync();
+            await page.Keyboard.PressAsync("Backspace");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.Keyboard.PressAsync("Enter");
+
+            Assert.Equal(["open | Design services | Design services | 4", "open | Accounting | Accounting | 2", "open |  |  | 0"], typed);
+            Assert.True(empty);
+            await Expect(page.Locator("#typed [role=combobox]")).ToHaveValueAsync("Consulting");
+            Assert.Equal("shut |  |  | 7", await SeeAsync(page, "typed"));
+        });
+
+        await session.StepAsync("on a fresh load a combobox left with words that name nothing says its answer again", async () =>
+        {
+            await FreshAsync(session);
+            var input = page.Locator("#typed [role=combobox]");
+            await input.ClickAsync();
+            await page.Keyboard.TypeAsync("de");
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(input).ToHaveValueAsync("Design services");
+
+            await page.Keyboard.TypeAsync("xyz");
+            var typing = await input.InputValueAsync();
+            await page.Keyboard.PressAsync("Escape");
+            var escaped = await input.InputValueAsync();
+            await page.Keyboard.PressAsync("Escape");
+            var emptied = await input.InputValueAsync();
+            await page.Keyboard.PressAsync("Tab");
+
+            Assert.Equal("Design servicesxyz", typing);
+            // Flux's `strict`: Escape shuts the list and the answer is back; a second Escape takes the words, not the answer.
+            Assert.Equal("Design services", escaped);
+            Assert.Equal(string.Empty, emptied);
+            await Expect(input).ToHaveValueAsync("Design services");
+        });
+
+        await session.StepAsync("on a fresh load what the pointer and the keys wrote survives a render the server sends meanwhile", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#typed [role=combobox]");
+            await page.Keyboard.TypeAsync("e");
+            await page.Keyboard.PressAsync("ArrowDown");
+            var before = await SeeAsync(page, "typed");
+
+            // A press the page hears, from script so the list stays open: it renders the whole page again.
+            await page.EvaluateAsync("() => document.getElementById('ready').click()");
+            await Expect(page.Locator("#renders")).ToHaveTextAsync("renders=2");
+
+            Assert.Equal("open | Web development | Web development | 4", before);
+            Assert.Equal(before, await SeeAsync(page, "typed"));
+            await Expect(page.Locator("#typed [role=combobox]")).ToHaveAttributeAsync("aria-expanded", "true");
+        });
+
+        await session.StepAsync("on a fresh load an autocomplete bound to a member that waits sends nothing at a pick and its text with the next action", async () =>
+        {
+            await FreshAsync(session);
+            var input = page.Locator("#state [role=combobox]");
+            var before = await SentFrames.SoFarAsync(page);
+
+            await input.ClickAsync();
+            await page.Keyboard.TypeAsync("ne");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(input).ToHaveValueAsync("Nevada");
+            await Expect(input).ToBeFocusedAsync();
+            await page.Clock.RunForAsync(1_000);
+            var atPick = await SentFrames.SoFarAsync(page) - before;
+            await page.ClickAsync("#save");
+
+            Assert.Equal(0, atPick);
+            await Expect(page.Locator("#model")).ToContainTextAsync("|Nevada");
+        });
+
+        // The first pick follows the save above, which left nothing held; each of the others is held until a next
+        // action that never comes, so it gets a load of its own.
+        for (var at = 0; at < Picked.Length; at++)
+        {
+            var (list, row) = Picked[at];
+            var fresh = at > 0;
+            await session.StepAsync($"{(fresh ? "on a fresh load " : "")}a pick of {row} in {list} sends nothing and the row pressed is the row picked", async () =>
+            {
+                if (fresh)
+                {
+                    await FreshAsync(session);
+                }
+
+                await page.Locator($"#{list} [role=combobox]").First.ClickAsync();
+                await OverAsync(page, list, row);
+                var before = await SentFrames.SoFarAsync(page);
+
+                await page.Locator($"#{list} [role=option]").Filter(new() { HasText = row }).ClickAsync();
+                await Expect(page.Locator($"#{list} [role=option][aria-selected=true]")).ToHaveTextAsync(row);
+                await page.Clock.RunForAsync(1_000);
+
+                Assert.Equal(0, await SentFrames.SoFarAsync(page) - before);
+            });
+        }
     }
 
     // A finger's pick leaves no pointer at rest: what is under it after the render a pick brings is the browser's to
@@ -307,19 +297,49 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
     [Fact]
     public async Task A_row_a_finger_picked_is_not_lit_again_from_where_the_finger_lifted_once_the_page_has_rendered()
     {
-        await using var session = await OpenAsync(Phone);
+        await using var session = await OpenAsync(nameof(UiListHookTests) + ".Phone", Phone);
         var page = session.Page;
-        await page.Locator("#tags [role=combobox]").First.TapAsync();
-        await page.Locator("#tags [role=option]").Filter(new() { HasText = "Ruby" }).TapAsync();
 
-        await page.EvaluateAsync(LeftForTheCorner, "Ruby");
-        await page.EvaluateAsync("() => document.getElementById('ready').click()");
-        await Expect(page.Locator("#renders")).ToHaveTextAsync("renders=2");
-        await page.Clock.RunForAsync(1_000);
+        await session.StepAsync("the page answers a press and its hooks have run", () => ReadyAsync(page));
 
-        Assert.Equal(string.Empty, Lit(await SeeAsync(page, "tags")));
-        await Expect(page.Locator("#tags [role=option][aria-selected=true]")).ToHaveTextAsync("Ruby");
-        await Expect(page.Locator("#tags [popover]")).ToBeVisibleAsync();
+        await session.StepAsync("a row a finger picked is not lit again from where the finger lifted once the page has rendered", async () =>
+        {
+            await page.Locator("#tags [role=combobox]").First.TapAsync();
+            await page.Locator("#tags [role=option]").Filter(new() { HasText = "Ruby" }).TapAsync();
+
+            await page.EvaluateAsync(LeftForTheCorner, "Ruby");
+            await page.EvaluateAsync("() => document.getElementById('ready').click()");
+            await Expect(page.Locator("#renders")).ToHaveTextAsync("renders=2");
+            await page.Clock.RunForAsync(1_000);
+
+            Assert.Equal(string.Empty, Lit(await SeeAsync(page, "tags")));
+            await Expect(page.Locator("#tags [role=option][aria-selected=true]")).ToHaveTextAsync("Ruby");
+            await Expect(page.Locator("#tags [popover]")).ToBeVisibleAsync();
+        });
+    }
+
+    private Task<HookSession> OpenAsync(string journey, BrowserNewContextOptions? options = null) =>
+        HookSession.OpenAsync<ListHookPage>(playwright, options, beforeLoad: async page =>
+        {
+            await SentFrames.Count(page);
+            await PageClock.Install(page);
+        }, journey: journey);
+
+    // The page loaded afresh, ready as the first load was.
+    private static async Task FreshAsync(HookSession session)
+    {
+        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await ReadyAsync(session.Page);
+    }
+
+    private static async Task ReadyAsync(IPage page)
+    {
+        // A press the page answers: the socket is up, and every handler on the page is wired.
+        await page.ClickAsync("#ready");
+        await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
+        // The page came with the hooks' bundle (it has lists), and the bundle has run: asked of the page itself,
+        // since its clock is the test's and a wait that polls by that clock would never come round.
+        Assert.True(await page.EvaluateAsync<bool>("() => !!document.querySelector('script[data-rask-hooks]') && !window.__raskHookSeam.missed"));
     }
 
     private static string Lit(string state) => state.Split(" | ")[1];

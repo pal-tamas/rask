@@ -17,28 +17,37 @@ public sealed class UiInputViewTests(PlaywrightFixture playwright) : IClassFixtu
     [Fact]
     public async Task The_reveal_button_shows_the_password_keeps_it_shown_through_a_render_and_hides_it_again()
     {
-        await using var session = await HookSession.OpenAsync<InputViewPage>(playwright);
+        await using var session = await HookSession.OpenAsync<InputViewPage>(playwright, journey: nameof(UiInputViewTests));
         var page = session.Page;
-        await session.HooksLoadedAsync();
         var toggle = page.GetByLabel("Toggle password visibility");
-        // The reader types it: a page never starts a password field with one.
-        await page.Locator("#secret").PressSequentiallyAsync("hunter2");
 
-        await toggle.ClickAsync();
-        await Expect(page.Locator("#secret")).ToHaveAttributeAsync("type", "text");
-        await Expect(toggle).ToHaveAttributeAsync("data-viewable-open", "");
-        // The page draws itself again, and what it draws says type="password" and a button that says nothing.
-        await page.ClickAsync("#again");
-        await Expect(page.Locator("#again")).ToHaveTextAsync("drawn 1");
-        var typeAfterRender = await page.GetAttributeAsync("#secret", "type");
-        var markAfterRender = await toggle.GetAttributeAsync("data-viewable-open");
-        await toggle.ClickAsync();
+        await session.StepAsync("the reveal button shows the password the reader typed", async () =>
+        {
+            await session.HooksLoadedAsync();
+            // The reader types it: a page never starts a password field with one.
+            await page.Locator("#secret").PressSequentiallyAsync("hunter2");
 
-        Assert.Equal("text", typeAfterRender);
-        Assert.Equal(string.Empty, markAfterRender);
-        await Expect(page.Locator("#secret")).ToHaveAttributeAsync("type", "password");
-        await Expect(toggle).Not.ToHaveAttributeAsync("data-viewable-open", "");
-        Assert.Equal("hunter2", await page.InputValueAsync("#secret"));
+            await toggle.ClickAsync();
+
+            await Expect(page.Locator("#secret")).ToHaveAttributeAsync("type", "text");
+            await Expect(toggle).ToHaveAttributeAsync("data-viewable-open", "");
+        });
+
+        await session.StepAsync("what it shows is kept through a render the page makes, and a second press hides it again", async () =>
+        {
+            // The page draws itself again, and what it draws says type="password" and a button that says nothing.
+            await page.ClickAsync("#again");
+            await Expect(page.Locator("#again")).ToHaveTextAsync("drawn 1");
+            var typeAfterRender = await page.GetAttributeAsync("#secret", "type");
+            var markAfterRender = await toggle.GetAttributeAsync("data-viewable-open");
+            await toggle.ClickAsync();
+
+            Assert.Equal("text", typeAfterRender);
+            Assert.Equal(string.Empty, markAfterRender);
+            await Expect(page.Locator("#secret")).ToHaveAttributeAsync("type", "password");
+            await Expect(toggle).Not.ToHaveAttributeAsync("data-viewable-open", "");
+            Assert.Equal("hunter2", await page.InputValueAsync("#secret"));
+        });
     }
 }
 

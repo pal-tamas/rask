@@ -16,6 +16,11 @@ namespace Rask.Server.E2E.Tests;
 ///     The pause is counted by the page's own timers, so the page's clock is the test's (<see cref="PageClock" />):
 ///     it stands still while the browser types and moves only by what the test runs it for. "Nothing was sent" is
 ///     counted on the socket itself.
+///     <para>
+///         One journey on one host: every step on a load of its own, as each counts the searches the page has heard
+///         from none. The clock is set going for the load and stopped again once the list is open, for the nth time
+///         in the context, so later than it has reached.
+///     </para>
 /// </remarks>
 public sealed class SelectSearchDebounceTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -26,25 +31,11 @@ public sealed class SelectSearchDebounceTests(PlaywrightFixture playwright) : IC
     private static ILocator Option(IPage page, string select, string name) =>
         page.Locator($"#{select} [data-ui-option]:not([data-hidden])").Filter(new() { HasText = name });
 
-    private async Task<HookSession> OpenAsync()
-    {
-        var session = await HookSession.OpenAsync<SelectSearchDebouncePage>(playwright, beforeLoad: async page =>
-        {
-            await SentFrames.Count(page);
-            await PageClock.Install(page);
-        });
-        // A press the page answers: the socket is up before the page's time is stopped (SearchDebounceTests says why).
-        await session.Page.ClickAsync("#ready");
-        await Expect(session.Page.Locator("#presses")).ToHaveTextAsync("1");
-
-        return session;
-    }
-
-    // The list open and its search field focused, with the page's time stopped from then on.
-    private static async Task OpenListAsync(IPage page, string select)
+    // The list open and its search field focused, with the page's time stopped (for the `nth` time) from then on.
+    private static async Task OpenListAsync(IPage page, string select, int nth)
     {
         await OpenWhileTimeRunsAsync(page, select);
-        await PageClock.StopAsync(page);
+        await PageClock.StopAsync(page, nth);
     }
 
     private static async Task OpenWhileTimeRunsAsync(IPage page, string select)
@@ -55,178 +46,180 @@ public sealed class SelectSearchDebounceTests(PlaywrightFixture playwright) : IC
     }
 
     [Fact]
-    public async Task Typing_a_search_the_page_answers_sends_nothing_until_the_pause_and_then_the_final_text_once()
+    public async Task A_searched_select_hears_one_text_at_the_pause_and_a_pick_during_it_is_the_row_pressed()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<SelectSearchDebouncePage>(playwright, beforeLoad: async page =>
+        {
+            await SentFrames.Count(page);
+            await PageClock.Install(page);
+        }, journey: nameof(SelectSearchDebounceTests));
         var page = session.Page;
-        await OpenListAsync(page, "store");
-        var before = await SentFrames.SoFarAsync(page);
+        var loads = 0;
 
-        await Field(page, "store").PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause - 1);
-        var whileTyping = await SentFrames.SoFarAsync(page) - before;
-        await page.Clock.RunForAsync(1);
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
-        await page.Clock.RunForAsync(Pause * 3);
-        var afterPause = await SentFrames.SoFarAsync(page) - before;
+        // A load of the page with its time running, and a press the page answers: the socket is up before the page's
+        // time is stopped (SearchDebounceTests says why). The session's own load is the first step's. Hands back how
+        // many times the page's time will have been stopped in this context once the step stops it.
+        async Task<int> LoadAsync()
+        {
+            if (loads > 0)
+            {
+                await page.Clock.ResumeAsync();
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
 
-        Assert.Equal(0, whileTyping);
-        Assert.Equal(1, afterPause);
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-    }
+            await page.ClickAsync("#ready");
+            await Expect(page.Locator("#presses")).ToHaveTextAsync("1");
+            return ++loads;
+        }
 
-    // The pointer coming over the row is a render of its own, and the press that follows it at once was read
-    // from the page before that render: the row is found again among the few the store answered with.
-    [Fact]
-    public async Task A_row_of_the_stores_answer_pressed_as_the_pointer_arrives_is_the_row_picked()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        await session.StepAsync("typing a search the page answers sends nothing until the pause and then the final text once", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            var before = await SentFrames.SoFarAsync(page);
 
-        await Option(page, "store", "Bersa").ClickAsync();
+            await Field(page, "store").PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause - 1);
+            var whileTyping = await SentFrames.SoFarAsync(page) - before;
+            await page.Clock.RunForAsync(1);
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
+            await page.Clock.RunForAsync(Pause * 3);
+            var afterPause = await SentFrames.SoFarAsync(page) - before;
 
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("Bersa");
-        await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-        // The list shut and its field emptied: the page's search follows the field, as Flux's does.
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
-    }
+            Assert.Equal(0, whileTyping);
+            Assert.Equal(1, afterPause);
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        });
 
-    [Fact]
-    public async Task A_row_pressed_during_the_pause_is_the_row_picked_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("ber");
+        // The pointer coming over the row is a render of its own, and the press that follows it at once was read
+        // from the page before that render: the row is found again among the few the store answered with.
+        await session.StepAsync("a row of the store's answer pressed as the pointer arrives is the row picked", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
 
-        await Option(page, "store", "Walther").ClickAsync();
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("Walther");
-        await page.Clock.RunForAsync(Pause * 3);
-        await page.ClickAsync("#ready");
+            await Option(page, "store", "Bersa").ClickAsync();
 
-        // The list never changed under the press, and the pause that ended after it found the list shut.
-        await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
-        await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-        await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveCountAsync(5);
-    }
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("Bersa");
+            await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+            // The list shut and its field emptied: the page's search follows the field, as Flux's does.
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
+        });
 
-    [Fact]
-    public async Task Enter_during_the_pause_picks_the_row_the_reader_sees_lit_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("col");
+        await session.StepAsync("a row pressed during the pause is the row picked and the text is never searched for", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("ber");
 
-        await Field(page, "store").PressAsync("Enter");
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("Glock");
-        await page.Clock.RunForAsync(Pause * 3);
-        await page.ClickAsync("#ready");
+            await Option(page, "store", "Walther").ClickAsync();
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("Walther");
+            await page.Clock.RunForAsync(Pause * 3);
+            await page.ClickAsync("#ready");
 
-        await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
-        await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-        await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
-    }
+            // The list never changed under the press, and the pause that ended after it found the list shut.
+            await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
+            await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+            await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveCountAsync(5);
+        });
 
-    [Fact]
-    public async Task Escape_during_the_pause_empties_the_field_and_the_text_is_never_searched_for()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("ber");
+        await session.StepAsync("Enter during the pause picks the row the reader sees lit and the text is never searched for", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("col");
 
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-        await page.Clock.RunForAsync(Pause * 3);
-        await page.ClickAsync("#ready");
+            await Field(page, "store").PressAsync("Enter");
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("Glock");
+            await page.Clock.RunForAsync(Pause * 3);
+            await page.ClickAsync("#ready");
 
-        await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
-        await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
-    }
+            await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
+            await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+            await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task The_clear_button_empties_the_field_and_tells_the_page_at_once_when_it_had_heard_a_search()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
-        await Field(page, "store").PressSequentiallyAsync("s");
+        await session.StepAsync("Escape during the pause empties the field and the text is never searched for", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("ber");
 
-        await page.Locator("#store [data-ui-select-search] button").ClickAsync();
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
-        await page.Clock.RunForAsync(Pause * 3);
-        // The list is still open, and locks the page behind it: a key in it is the round trip that follows.
-        await Field(page, "store").PressAsync("ArrowDown");
-        await Expect(page.Locator("#store [data-ui-option][data-active]")).ToHaveTextAsync("Beretta");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#store [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+            await page.Clock.RunForAsync(Pause * 3);
+            await page.ClickAsync("#ready");
 
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
-        await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveCountAsync(5);
-    }
+            await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
+            await Expect(page.Locator("#searches")).ToHaveTextAsync(string.Empty);
+        });
 
-    [Fact]
-    public async Task The_arrows_walk_the_list_as_drawn_during_the_pause_and_the_search_still_arrives_at_its_end()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "store");
-        await Field(page, "store").PressSequentiallyAsync("ber");
+        await session.StepAsync("the clear button empties the field and tells the page at once when it had heard a search", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
+            await Field(page, "store").PressSequentiallyAsync("s");
 
-        await Field(page, "store").PressAsync("ArrowDown");
-        await Expect(page.Locator("#store [data-ui-option][data-active]")).ToHaveTextAsync("Beretta");
-        var searchesAtTheArrow = await page.Locator("#searches").TextContentAsync();
-        await page.Clock.RunForAsync(Pause);
+            await page.Locator("#store [data-ui-select-search] button").ClickAsync();
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
+            await page.Clock.RunForAsync(Pause * 3);
+            // The list is still open, and locks the page behind it: a key in it is the round trip that follows.
+            await Field(page, "store").PressAsync("ArrowDown");
+            await Expect(page.Locator("#store [data-ui-option][data-active]")).ToHaveTextAsync("Beretta");
 
-        Assert.Equal(string.Empty, searchesAtTheArrow);
-        await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-    }
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber][]");
+            await Expect(Field(page, "store")).ToHaveValueAsync(string.Empty);
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveCountAsync(5);
+        });
 
-    [Fact]
-    public async Task The_button_goes_on_saying_the_answer_when_the_store_answers_a_search_with_other_rows()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var button = page.Locator("#store [data-ui-select-button]");
-        await OpenWhileTimeRunsAsync(page, "store");
-        await Option(page, "store", "Walther").ClickAsync();
-        await Expect(button).ToHaveTextAsync("Walther");
-        await OpenListAsync(page, "store");
+        await session.StepAsync("the arrows walk the list as drawn during the pause and the search still arrives at its end", async () =>
+        {
+            await OpenListAsync(page, "store", await LoadAsync());
+            await Field(page, "store").PressSequentiallyAsync("ber");
 
-        await Field(page, "store").PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause);
-        await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
-        await page.Keyboard.PressAsync("Escape");
+            await Field(page, "store").PressAsync("ArrowDown");
+            await Expect(page.Locator("#store [data-ui-option][data-active]")).ToHaveTextAsync("Beretta");
+            var searchesAtTheArrow = await page.Locator("#searches").TextContentAsync();
+            await page.Clock.RunForAsync(Pause);
 
-        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
-        await Expect(button).ToHaveTextAsync("Walther");
-        await Expect(page.Locator("#picked")).ToHaveTextAsync("Walther");
-    }
+            Assert.Equal(string.Empty, searchesAtTheArrow);
+            await Expect(page.Locator("#searches")).ToHaveTextAsync("[ber]");
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+        });
 
-    [Fact]
-    public async Task A_list_the_select_filters_hides_rows_as_the_reader_types_and_tells_the_page_at_the_pause()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenListAsync(page, "kit");
+        await session.StepAsync("the button goes on saying the answer when the store answers a search with other rows", async () =>
+        {
+            var nth = await LoadAsync();
+            var button = page.Locator("#store [data-ui-select-button]");
+            await OpenWhileTimeRunsAsync(page, "store");
+            await Option(page, "store", "Walther").ClickAsync();
+            await Expect(button).ToHaveTextAsync("Walther");
+            await OpenListAsync(page, "store", nth);
 
-        await Field(page, "kit").PressSequentiallyAsync("ber");
-        await page.Clock.RunForAsync(Pause / 4);
-        await Expect(page.Locator("#kit [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Beretta", "Bersa"]);
-        var heardWhileTyping = await page.Locator("#heard").TextContentAsync();
-        await page.Clock.RunForAsync(Pause);
+            await Field(page, "store").PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause);
+            await Expect(page.Locator("#store [data-ui-option]")).ToHaveTextAsync(["Beretta", "Bersa"]);
+            await page.Keyboard.PressAsync("Escape");
 
-        Assert.Equal(string.Empty, heardWhileTyping);
-        await Expect(page.Locator("#heard")).ToHaveTextAsync("[ber]");
+            await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+            await Expect(button).ToHaveTextAsync("Walther");
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("Walther");
+        });
+
+        await session.StepAsync("a list the select filters hides rows as the reader types and tells the page at the pause", async () =>
+        {
+            await OpenListAsync(page, "kit", await LoadAsync());
+
+            await Field(page, "kit").PressSequentiallyAsync("ber");
+            await page.Clock.RunForAsync(Pause / 4);
+            await Expect(page.Locator("#kit [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Beretta", "Bersa"]);
+            var heardWhileTyping = await page.Locator("#heard").TextContentAsync();
+            await page.Clock.RunForAsync(Pause);
+
+            Assert.Equal(string.Empty, heardWhileTyping);
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("[ber]");
+        });
     }
 }
 

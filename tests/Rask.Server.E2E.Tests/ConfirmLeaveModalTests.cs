@@ -12,7 +12,9 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A guarded form inside a <c>Ui.Modal</c> in a real browser: closing the modal is leaving the form, so every
 ///     way the reader closes it asks first in <c>Ui.ConfirmLeave</c>, staying keeps the modal and what was typed,
-///     and letting it go closes it once — the page hears the close — and asks nothing more.
+///     and letting it go closes it once — the page hears the close — and asks nothing more. One journey: every way
+///     of staying in the one modal; then every way of letting it go and an Escape unasked, each from a fresh load; and
+///     a save.
 /// </summary>
 public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -20,78 +22,82 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
 
     private const string Edit = "#edit";
 
-    [Theory]
-    [InlineData("x")]
-    [InlineData("escape")]
-    [InlineData("outside")]
-    [InlineData("cancel")]
-    public async Task Every_way_the_reader_closes_the_modal_asks_and_staying_keeps_it_and_what_was_typed(string way)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-
-        await CloseAsync(page, way);
-        await Expect(page.Locator(Leave)).ToBeVisibleAsync();
-        await Expect(page.Locator(Leave + " h2")).ToHaveTextAsync("Discard the minutes?");
-        await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
-        await Expect(page.Locator(Leave)).ToBeHiddenAsync();
-
-        Assert.True(await page.Locator(Edit).EvaluateAsync<bool>("d => d.matches(':modal')"));
-        await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
-        await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=0");
-        Assert.Empty(session.BrowserDialogs);
-    }
-
-    [Theory]
-    [InlineData("x")]
-    [InlineData("escape")]
-    [InlineData("outside")]
-    [InlineData("cancel")]
-    public async Task Letting_the_modal_go_closes_it_once_and_the_page_hears_it(string way)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await page.FillAsync("#title", "Minutes");
-
-        await CloseAsync(page, way);
-        await page.ClickAsync(Leave + " [data-rask-leave=go]");
-
-        await Expect(page.Locator(Edit)).ToBeHiddenAsync();
-        await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=1");
-        await page.ClickAsync("#to-other");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
-        Assert.Empty(session.BrowserDialogs);
-    }
-
     [Fact]
-    public async Task A_modal_nobody_typed_into_closes_on_Escape_unasked()
+    public async Task Every_way_the_reader_closes_the_modal_asks_first_and_only_letting_it_go_closes_it()
     {
         await using var session = await OpenAsync();
         var page = session.Page;
 
-        await page.FocusAsync("#title");
-        await page.Keyboard.PressAsync("Escape");
+        foreach (var way in new[] { "x", "escape", "outside", "cancel" })
+        {
+            await session.StepAsync($"closing the modal by {way} asks, and staying keeps it and what was typed", async () =>
+            {
+                await page.FillAsync("#title", "Minutes");
 
-        await Expect(page.Locator(Edit)).ToBeHiddenAsync();
-        await Expect(page.Locator(Leave)).ToBeHiddenAsync();
-        await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=1");
-        Assert.Empty(session.BrowserDialogs);
-    }
+                await CloseAsync(page, way);
+                await Expect(page.Locator(Leave)).ToBeVisibleAsync();
+                await Expect(page.Locator(Leave + " h2")).ToHaveTextAsync("Discard the minutes?");
+                await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
+                await Expect(page.Locator(Leave)).ToBeHiddenAsync();
 
-    [Fact]
-    public async Task A_save_that_closes_the_modal_from_the_page_is_never_asked_about()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
+                Assert.True(await page.Locator(Edit).EvaluateAsync<bool>("d => d.matches(':modal')"));
+                await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
+                await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=0");
+                Assert.Empty(session.BrowserDialogs);
+            });
+        }
 
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#save");
+        // The first goes on from the modal the reader stayed in; every other from a fresh load with the modal open,
+        // so the page has heard no close and the nav link leads somewhere new.
+        var stayedIn = true;
+        foreach (var way in new[] { "x", "escape", "outside", "cancel" })
+        {
+            await session.StepAsync($"letting the modal go after {way} closes it once and the page hears it", async () =>
+            {
+                if (!stayedIn)
+                {
+                    await FreshAsync(session.Session);
+                }
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Minutes");
-        await Expect(page.Locator(Edit)).ToBeHiddenAsync();
-        await Expect(page.Locator(Leave)).ToBeHiddenAsync();
-        Assert.Empty(session.BrowserDialogs);
+                stayedIn = false;
+                await page.FillAsync("#title", "Minutes");
+
+                await CloseAsync(page, way);
+                await page.ClickAsync(Leave + " [data-rask-leave=go]");
+
+                await Expect(page.Locator(Edit)).ToBeHiddenAsync();
+                await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=1");
+                await page.ClickAsync("#to-other");
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
+                Assert.Empty(session.BrowserDialogs);
+            });
+        }
+
+        await session.StepAsync("a modal nobody typed into closes on Escape unasked", async () =>
+        {
+            await FreshAsync(session.Session);
+
+            await page.FocusAsync("#title");
+            await page.Keyboard.PressAsync("Escape");
+
+            await Expect(page.Locator(Edit)).ToBeHiddenAsync();
+            await Expect(page.Locator(Leave)).ToBeHiddenAsync();
+            await Expect(page.Locator("#closed")).ToHaveTextAsync("closed=1");
+            Assert.Empty(session.BrowserDialogs);
+        });
+
+        await session.StepAsync("a save that closes the modal from the page is never asked about", async () =>
+        {
+            await OpenTheModalAsync(page);
+
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Minutes");
+            await Expect(page.Locator(Edit)).ToBeHiddenAsync();
+            await Expect(page.Locator(Leave)).ToBeHiddenAsync();
+            Assert.Empty(session.BrowserDialogs);
+        });
     }
 
     private static async Task CloseAsync(IPage page, string way)
@@ -117,7 +123,7 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
 
     private async Task<ModalSession> OpenAsync()
     {
-        var session = await HookSession.OpenAsync<LeaveModalPage>(playwright);
+        var session = await HookSession.OpenAsync<LeaveModalPage>(playwright, journey: nameof(ConfirmLeaveModalTests));
         List<string> browserDialogs = [];
         session.Page.Dialog += (_, dialog) =>
         {
@@ -125,14 +131,29 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
             _ = dialog.DismissAsync();
         };
         await session.HooksLoadedAsync();
-        await session.Page.ClickAsync("#open");
-        await Expect(session.Page.Locator(Edit)).ToBeVisibleAsync();
+        await OpenTheModalAsync(session.Page);
         return new ModalSession(session, browserDialogs);
+    }
+
+    // A fresh load with the modal open, from a page whose modal is closed, so the browser is never asked about it.
+    private static async Task FreshAsync(HookSession session)
+    {
+        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await session.HooksLoadedAsync();
+        await OpenTheModalAsync(session.Page);
+    }
+
+    private static async Task OpenTheModalAsync(IPage page)
+    {
+        await page.ClickAsync("#open");
+        await Expect(page.Locator(Edit)).ToBeVisibleAsync();
     }
 
     private sealed record ModalSession(HookSession Session, List<string> BrowserDialogs) : IAsyncDisposable
     {
         public IPage Page => Session.Page;
+
+        public Task StepAsync(string step, Func<Task> body) => Session.StepAsync(step, body);
 
         public ValueTask DisposeAsync() => Session.DisposeAsync();
     }

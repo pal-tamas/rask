@@ -14,7 +14,8 @@ namespace Rask.Server.E2E.Tests;
 ///     #1242: the client parsed every inserted subtree in a <c>&lt;template&gt;</c>, which parses HTML, so a
 ///     <c>&lt;circle&gt;</c> inserted on its own under an <c>&lt;svg&gt;</c> became an <c>HTMLUnknownElement</c> and
 ///     never drew. Only a browser's own parser shows which namespace the node landed in, so this is where it is pinned:
-///     once through the trusted tail append, once through a keyed insert ahead of the existing children.
+///     once through the trusted tail append, once through a keyed insert ahead of the existing children. One journey:
+///     a click that grows both charts, then each chart checked.
 /// </remarks>
 public sealed class SvgInsertNamespaceTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -22,35 +23,37 @@ public sealed class SvgInsertNamespaceTests(PlaywrightFixture playwright) : ICla
         "svg => [...svg.children].map(c => c.namespaceURI === 'http://www.w3.org/2000/svg' && c instanceof SVGCircleElement)";
 
     [Fact]
-    public async Task A_circle_appended_to_an_svg_after_a_click_lands_in_the_svg_namespace_and_draws()
+    public async Task A_circle_inserted_into_an_svg_after_a_click_lands_in_the_svg_namespace()
     {
-        await using var session = await HookSession.OpenAsync<SvgGrowsPage>(playwright);
+        await using var session = await HookSession.OpenAsync<SvgGrowsPage>(playwright, journey: nameof(SvgInsertNamespaceTests));
         var page = session.Page;
-        var chart = page.Locator("#tail");
-        await Expect(chart.Locator("circle")).ToHaveCountAsync(2);
+        var tail = page.Locator("#tail");
+        var keyed = page.Locator("#keyed");
 
-        await page.ClickAsync("#add");
+        await session.StepAsync("a click adds a circle to each chart", async () =>
+        {
+            await Expect(tail.Locator("circle")).ToHaveCountAsync(2);
+            await Expect(keyed.Locator("circle")).ToHaveCountAsync(2);
 
-        await Expect(chart.Locator("circle")).ToHaveCountAsync(3);
-        Assert.Equal(new[] { true, true, true }, await chart.EvaluateAsync<bool[]>(CirclesInSvgNamespace));
-        var width = await chart.EvaluateAsync<double>("svg => svg.lastElementChild.getBBox().width");
-        Assert.True(width > 0, $"the appended circle must draw; its box was {width} wide");
-    }
+            await page.ClickAsync("#add");
 
-    [Fact]
-    public async Task A_keyed_circle_inserted_ahead_of_its_siblings_in_an_svg_lands_in_the_svg_namespace()
-    {
-        await using var session = await HookSession.OpenAsync<SvgGrowsPage>(playwright);
-        var page = session.Page;
-        var chart = page.Locator("#keyed");
-        await Expect(chart.Locator("circle")).ToHaveCountAsync(2);
+            await Expect(tail.Locator("circle")).ToHaveCountAsync(3);
+            await Expect(keyed.Locator("circle")).ToHaveCountAsync(3);
+        });
 
-        await page.ClickAsync("#add");
+        await session.StepAsync("a circle appended to an svg lands in the svg namespace and draws", async () =>
+        {
+            Assert.Equal(new[] { true, true, true }, await tail.EvaluateAsync<bool[]>(CirclesInSvgNamespace));
+            var width = await tail.EvaluateAsync<double>("svg => svg.lastElementChild.getBBox().width");
+            Assert.True(width > 0, $"the appended circle must draw; its box was {width} wide");
+        });
 
-        await Expect(chart.Locator("circle")).ToHaveCountAsync(3);
-        Assert.Equal(new[] { true, true, true }, await chart.EvaluateAsync<bool[]>(CirclesInSvgNamespace));
-        Assert.Equal("c3", await chart.EvaluateAsync<string>("svg => svg.firstElementChild.id"));
-        Assert.Empty(session.PageErrors);
+        await session.StepAsync("a keyed circle inserted ahead of its siblings in an svg lands in the svg namespace", async () =>
+        {
+            Assert.Equal(new[] { true, true, true }, await keyed.EvaluateAsync<bool[]>(CirclesInSvgNamespace));
+            Assert.Equal("c3", await keyed.EvaluateAsync<string>("svg => svg.firstElementChild.id"));
+            Assert.Empty(session.PageErrors);
+        });
     }
 }
 

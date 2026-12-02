@@ -15,216 +15,213 @@ namespace Rask.Server.E2E.Tests;
 ///     any way out of the page, staying keeps the page exactly as it was, and a save ends the guard.
 /// </summary>
 /// <remarks>
-///     Every test counts the dialogs it was shown, because the two failures look the same from the page: a
+///     Every step counts the dialogs it was shown, because the two failures look the same from the page: a
 ///     guard that never asked and a guard that asked and was answered. The browser's own leave prompt
 ///     (<c>beforeunload</c>) is driven through a reload, which is the one exit a test can both start and refuse.
+///     <para>
+///         One journey: each step from a fresh load of the form (the reload between steps lets the browser's leave
+///         prompt through unrecorded, since it is the journey's and not the reader's), the browser's prompt last.
+///     </para>
 /// </remarks>
 public sealed class ConfirmLeaveHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Message = "Leave without saving?";
 
-    [Fact]
-    public async Task A_form_nobody_typed_into_lets_a_nav_link_through_without_asking()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var asked = Answer(session.Page, stay: true);
-
-        await session.HooksLoadedAsync();
-        await session.Page.ClickAsync("#to-list");
-
-        await Expect(session.Page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Empty(asked);
-    }
-
-    [Fact]
-    public async Task Staying_after_a_press_on_a_nav_link_keeps_the_page_and_what_was_typed_and_sends_nothing()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#to-list");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
-        Assert.Equal(["confirm:" + Message], asked);
-        Assert.EndsWith("/", page.Url, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Leaving_after_a_press_on_a_nav_link_navigates_and_the_form_that_left_guards_nothing()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: false);
-
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await page.ClickAsync("#to-other");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
-        Assert.Equal(["confirm:" + Message], asked);
-    }
-
-    [Fact]
-    public async Task A_navigation_from_front_end_code_asks_like_a_link_does()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#title", "Minutes");
-        await page.EvaluateAsync("() => window.__raskHost.navigate('/list')");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Equal(["confirm:" + Message], asked);
-    }
-
-    [Fact]
-    public async Task A_save_that_goes_elsewhere_from_its_handler_is_never_asked_about()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#title", "go");
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=go");
-        Assert.Empty(asked);
-    }
-
-    [Fact]
-    public async Task A_save_that_stays_on_the_page_ends_the_guard_until_the_next_edit()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#title", "Minutes");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Minutes");
-        var unsavedAfterTheSave = await UnsavedAsync(page);
-        await page.FillAsync("#title", "Minutes, again");
-        await page.ClickAsync("#to-list");
-
-        Assert.False(unsavedAfterTheSave);
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Equal(["confirm:" + Message], asked);
-    }
-
-    [Fact]
-    public async Task A_submit_validation_refuses_leaves_the_form_guarded()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#body", "No title yet");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#refused")).ToHaveTextAsync("refused=1");
-        await page.ClickAsync("#to-list");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        Assert.Equal(["confirm:" + Message], asked);
-    }
-
-    [Fact]
-    public async Task Staying_after_Back_puts_the_address_and_the_history_where_they_were()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        await page.ClickAsync("#to-form");
-        await Expect(page.Locator("#title")).ToBeVisibleAsync();
-        var stay = true;
-        var asked = Answer(page, () => stay);
-
-        await page.FillAsync("#title", "Minutes");
-        await page.EvaluateAsync("() => history.back()");
-        await AskedAsync(asked, times: 1);
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        var addressAfterStaying = new Uri(page.Url).AbsolutePath;
-        var pathAfterStaying = await page.TextContentAsync("#path");
-        var typedAfterStaying = await page.InputValueAsync("#title");
-        stay = false;
-        await page.EvaluateAsync("() => history.back()");
-
-        // One entry back from where the reader stayed is the list: the refused Back moved nothing.
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-        Assert.Equal("/", addressAfterStaying);
-        Assert.Equal("path=/", pathAfterStaying);
-        Assert.Equal("Minutes", typedAfterStaying);
-        Assert.Equal(["confirm:" + Message, "confirm:" + Message], asked);
-    }
-
-    [Fact]
-    public async Task Of_two_guarded_forms_the_one_that_was_typed_into_asks_with_its_own_message()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await page.FillAsync("#tag", "urgent");
-        await page.ClickAsync("#to-list");
-        await page.ClickAsync("#count");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        Assert.Equal(["confirm:Drop the tag?"], asked);
-    }
-
-    [Fact]
-    public async Task A_reload_shows_the_browsers_own_prompt_only_while_a_form_holds_unsaved_edits()
-    {
-        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright);
-        var page = session.Page;
-        var asked = Answer(page, stay: true);
-
-        await session.HooksLoadedAsync();
-        var promptedUntouched = await page.EvaluateAsync<bool>(Unloads);
-        await page.FillAsync("#title", "Minutes");
-        var promptedUnsaved = await page.EvaluateAsync<bool>(Unloads);
-        await page.EvaluateAsync("() => { location.reload(); }");
-        await AskedAsync(asked, times: 1);
-
-        Assert.False(promptedUntouched);
-        Assert.True(promptedUnsaved);
-        Assert.Equal(["beforeunload:"], asked);
-        await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
-    }
-
     // Whether a `beforeunload` raised now would be cancelled, which is what makes a browser show its prompt.
     private const string Unloads = "() => !window.dispatchEvent(new Event('beforeunload', {cancelable: true}))";
+
+    [Fact]
+    public async Task A_form_typed_into_asks_before_every_way_out_staying_keeps_the_page_and_a_save_ends_the_guard()
+    {
+        await using var session = await HookSession.OpenAsync<LeaveGuardPage>(playwright, journey: nameof(ConfirmLeaveHookTests));
+        var page = session.Page;
+        // One listener for the journey: it answers every dialog the page raises — staying or leaving, as `stay` says
+        // when it is raised — and records each as "<type>:<message>"; a step starts with none recorded.
+        List<string> asked = [];
+        var stay = true;
+        var reloading = false;
+        page.Dialog += (_, dialog) =>
+        {
+            if (reloading && dialog.Type == "beforeunload")
+            {
+                _ = dialog.AcceptAsync();
+                return;
+            }
+
+            asked.Add(dialog.Type + ":" + dialog.Message);
+            _ = stay ? dialog.DismissAsync() : dialog.AcceptAsync();
+        };
+
+        async Task FreshAsync()
+        {
+            reloading = true;
+            try
+            {
+                await page.GotoAsync(session.BaseUrl + "/");
+            }
+            finally
+            {
+                reloading = false;
+            }
+
+            await session.HooksLoadedAsync();
+            asked.Clear();
+            stay = true;
+        }
+
+        await session.StepAsync("a form nobody typed into lets a nav link through without asking", async () =>
+        {
+            await session.HooksLoadedAsync();
+            await page.ClickAsync("#to-list");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Empty(asked);
+        });
+
+        await session.StepAsync("staying after a press on a nav link keeps the page and what was typed and sends nothing", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#to-list");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
+            Assert.Equal(["confirm:" + Message], asked);
+            Assert.EndsWith("/", page.Url, StringComparison.Ordinal);
+        });
+
+        await session.StepAsync("leaving after a press on a nav link navigates and the form that left guards nothing", async () =>
+        {
+            await FreshAsync();
+            stay = false;
+
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await page.ClickAsync("#to-other");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/other");
+            Assert.Equal(["confirm:" + Message], asked);
+        });
+
+        await session.StepAsync("a navigation from front-end code asks like a link does", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#title", "Minutes");
+            await page.EvaluateAsync("() => window.__raskHost.navigate('/list')");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            Assert.Equal(["confirm:" + Message], asked);
+        });
+
+        await session.StepAsync("a save that goes elsewhere from its handler is never asked about", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#title", "go");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=go");
+            Assert.Empty(asked);
+        });
+
+        await session.StepAsync("a save that stays on the page ends the guard until the next edit", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#title", "Minutes");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Minutes");
+            var unsavedAfterTheSave = await UnsavedAsync(page);
+            await page.FillAsync("#title", "Minutes, again");
+            await page.ClickAsync("#to-list");
+
+            Assert.False(unsavedAfterTheSave);
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            Assert.Equal(["confirm:" + Message], asked);
+        });
+
+        await session.StepAsync("a submit validation refuses leaves the form guarded", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#body", "No title yet");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#refused")).ToHaveTextAsync("refused=1");
+            await page.ClickAsync("#to-list");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            Assert.Equal(["confirm:" + Message], asked);
+        });
+
+        await session.StepAsync("staying after Back puts the address and the history where they were", async () =>
+        {
+            await FreshAsync();
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            await page.ClickAsync("#to-form");
+            await Expect(page.Locator("#title")).ToBeVisibleAsync();
+
+            await page.FillAsync("#title", "Minutes");
+            await page.EvaluateAsync("() => history.back()");
+            await AskedAsync(asked, times: 1);
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            var addressAfterStaying = new Uri(page.Url).AbsolutePath;
+            var pathAfterStaying = await page.TextContentAsync("#path");
+            var typedAfterStaying = await page.InputValueAsync("#title");
+            stay = false;
+            await page.EvaluateAsync("() => history.back()");
+
+            // One entry back from where the reader stayed is the list: the refused Back moved nothing.
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+            Assert.Equal("/", addressAfterStaying);
+            Assert.Equal("path=/", pathAfterStaying);
+            Assert.Equal("Minutes", typedAfterStaying);
+            Assert.Equal(["confirm:" + Message, "confirm:" + Message], asked);
+        });
+
+        await session.StepAsync("of two guarded forms the one that was typed into asks with its own message", async () =>
+        {
+            await FreshAsync();
+
+            await page.FillAsync("#tag", "urgent");
+            await page.ClickAsync("#to-list");
+            await page.ClickAsync("#count");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            Assert.Equal(["confirm:Drop the tag?"], asked);
+        });
+
+        await session.StepAsync("a reload shows the browser's own prompt only while a form holds unsaved edits", async () =>
+        {
+            await FreshAsync();
+
+            var promptedUntouched = await page.EvaluateAsync<bool>(Unloads);
+            await page.FillAsync("#title", "Minutes");
+            var promptedUnsaved = await page.EvaluateAsync<bool>(Unloads);
+            await page.EvaluateAsync("() => { location.reload(); }");
+            await AskedAsync(asked, times: 1);
+
+            Assert.False(promptedUntouched);
+            Assert.True(promptedUnsaved);
+            Assert.Equal(["beforeunload:"], asked);
+            await Expect(page.Locator("#title")).ToHaveValueAsync("Minutes");
+        });
+    }
 
     // Whether the page's guard would ask right now, read from the answer it gives the hosts.
     private static Task<bool> UnsavedAsync(IPage page) =>
         page.EvaluateAsync<bool>("() => { const ask = window.confirm; let asked = false; window.confirm = () => { asked = true; return true; }; window.__raskHookSeam.leave(); window.confirm = ask; return asked; }");
-
-    // Answers every dialog the page raises — staying or leaving, as `stay` says when it is raised — and
-    // records each as "<type>:<message>".
-    private static List<string> Answer(IPage page, bool stay) => Answer(page, () => stay);
-
-    private static List<string> Answer(IPage page, Func<bool> stay)
-    {
-        List<string> asked = [];
-        page.Dialog += (_, dialog) =>
-        {
-            asked.Add(dialog.Type + ":" + dialog.Message);
-            _ = stay() ? dialog.DismissAsync() : dialog.AcceptAsync();
-        };
-        return asked;
-    }
 
     private static async Task AskedAsync(List<string> asked, int times)
     {

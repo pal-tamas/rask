@@ -10,6 +10,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A field the page calls wrong while its submit is still in flight takes the reader's correction at once.
+///     One journey: the correction typed while the lookup is held, then the lookup let go.
 /// </summary>
 /// <remarks>
 ///     A submit holds its form's fields readonly until it is answered (<c>FormSubmitInFlightTests</c>). A rule that
@@ -23,23 +24,31 @@ public sealed class FormSubmitCorrectionTests(PlaywrightFixture playwright) : IC
     public async Task A_field_shown_wrong_while_the_submit_awaits_a_lookup_takes_the_first_key_of_its_correction()
     {
         CorrectionFormPage.Lookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var session = await HookSession.OpenAsync<CorrectionFormPage>(playwright);
+        await using var session = await HookSession.OpenAsync<CorrectionFormPage>(playwright, journey: nameof(FormSubmitCorrectionTests));
         var page = session.Page;
-        await page.ClickAsync("#ready");
-        await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
-        await page.Locator("#travellers").PressSequentiallyAsync("1.5");
 
-        await page.Locator("#travellers").PressAsync("Enter");
-        await Expect(page.Locator("#travellers-error")).ToHaveTextAsync("Enter a whole number.");
-        await page.Locator("#travellers").PressAsync("Backspace");
+        await session.StepAsync("the field shown wrong while the lookup is held takes the first key of its correction", async () =>
+        {
+            await page.ClickAsync("#ready");
+            await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
+            await page.Locator("#travellers").PressSequentiallyAsync("1.5");
 
-        await Expect(page.Locator("#travellers")).ToBeEditableAsync();
-        await Expect(page.Locator("#travellers")).Not.ToHaveValueAsync("1.5");
-        await Expect(page.Locator("#save")).ToBeDisabledAsync();
-        CorrectionFormPage.Lookup.SetResult();
-        await Expect(page.Locator("#travellers-error")).ToBeHiddenAsync();
-        await Expect(page.Locator("#save")).ToBeEnabledAsync();
-        await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=0");
+            await page.Locator("#travellers").PressAsync("Enter");
+            await Expect(page.Locator("#travellers-error")).ToHaveTextAsync("Enter a whole number.");
+            await page.Locator("#travellers").PressAsync("Backspace");
+
+            await Expect(page.Locator("#travellers")).ToBeEditableAsync();
+            await Expect(page.Locator("#travellers")).Not.ToHaveValueAsync("1.5");
+            await Expect(page.Locator("#save")).ToBeDisabledAsync();
+        });
+        await session.StepAsync("the lookup answered, the message goes and the button is free with nothing saved", async () =>
+        {
+            CorrectionFormPage.Lookup.SetResult();
+
+            await Expect(page.Locator("#travellers-error")).ToBeHiddenAsync();
+            await Expect(page.Locator("#save")).ToBeEnabledAsync();
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=0");
+        });
     }
 }
 

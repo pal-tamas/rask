@@ -21,8 +21,12 @@ namespace Rask.Server.E2E.Tests;
 ///     </para>
 ///     <para>
 ///         The fields here are deliberately NOT bound: nothing sends what is typed into them, so nothing but
-///         the node itself holds it. Each journey marks the node before the change and asks for the same one
+///         the node itself holds it. Each step marks the node before the change and asks for the same one
 ///         after it.
+///     </para>
+///     <para>
+///         One journey over one page: the callout arrives while the reader types, then leaves; an error comes and
+///         goes under a field; a row arrives above unkeyed rows. Each step starts where the one before it left off.
 ///     </para>
 /// </remarks>
 public sealed class OneRunDiffKeepsTypingTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -30,121 +34,112 @@ public sealed class OneRunDiffKeepsTypingTests(PlaywrightFixture playwright) : I
     private const string Mark = "id => { window.__kept = document.getElementById(id); }";
     private const string Kept = "id => window.__kept === document.getElementById(id) && window.__kept.isConnected";
 
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync()
+    [Fact]
+    public async Task A_callout_an_error_and_a_row_coming_and_going_around_fields_leave_every_field_the_node_it_was()
     {
-        SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<OneRunPage>(playwright, beforeLoad: page =>
+        SocketFrames? watched = null;
+        await using var session = await HookSession.OpenAsync<OneRunPage>(
+            playwright,
+            beforeLoad: opened =>
+            {
+                watched = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            },
+            journey: nameof(OneRunDiffKeepsTypingTests));
+        var page = session.Page;
+        var frames = watched!;
+        await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
+
+        await session.StepAsync("a callout arriving above the field being typed in leaves its focus caret and text, and the buttons below run their own handlers", async () =>
         {
-            frames = SocketFrames.Of(page);
-            return Task.CompletedTask;
+            frames.Clear();
+            await page.EvaluateAsync(Mark, "name");
+
+            await page.ClickAsync("#note-slowly");
+            await page.ClickAsync("#name");
+            await page.Keyboard.TypeAsync("Range one");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await Expect(page.Locator("#note")).ToBeVisibleAsync();
+            var focus = await session.FocusAsync();
+            var caret = await page.EvaluateAsync<int>("() => document.getElementById('name').selectionStart");
+            var kept = await page.EvaluateAsync<bool>(Kept, "name");
+            await page.Keyboard.TypeAsync("number ");
+            await page.ClickAsync("#archive");
+            await page.ClickAsync("#delete");
+            await page.ClickAsync("#archive");
+
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Range number one");
+            await Expect(page.Locator("#pressed")).ToHaveTextAsync("archive=2 delete=1");
+            Assert.Equal("name", focus);
+            Assert.Equal(6, caret);
+            Assert.True(kept, "the field is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
         });
-        await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
-        frames!.Clear();
 
-        return (session, frames);
-    }
+        await session.StepAsync("the callout leaving from above the fields leaves them as they were, and the buttons below run their own handlers", async () =>
+        {
+            frames.Clear();
+            await Expect(page.Locator("#note")).ToBeVisibleAsync();
+            await page.FillAsync("#email", "ada@example.com");
+            await page.EvaluateAsync(Mark, "email");
 
-    [Fact]
-    public async Task A_callout_arriving_above_the_field_being_typed_in_leaves_its_focus_caret_and_text_and_the_buttons_below_run_their_own_handlers()
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.EvaluateAsync(Mark, "name");
+            await page.ClickAsync("#dismiss");
+            await Expect(page.Locator("#note")).ToHaveCountAsync(0);
+            var kept = await page.EvaluateAsync<bool>(Kept, "email");
+            await page.ClickAsync("#delete");
+            await page.ClickAsync("#archive");
 
-        await page.ClickAsync("#note-slowly");
-        await page.ClickAsync("#name");
-        await page.Keyboard.TypeAsync("Range one");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await Expect(page.Locator("#note")).ToBeVisibleAsync();
-        var focus = await session.FocusAsync();
-        var caret = await page.EvaluateAsync<int>("() => document.getElementById('name').selectionStart");
-        var kept = await page.EvaluateAsync<bool>(Kept, "name");
-        await page.Keyboard.TypeAsync("number ");
-        await page.ClickAsync("#archive");
-        await page.ClickAsync("#delete");
-        await page.ClickAsync("#archive");
+            // One press of each more than the step before left.
+            await Expect(page.Locator("#email")).ToHaveValueAsync("ada@example.com");
+            await Expect(page.Locator("#pressed")).ToHaveTextAsync("archive=3 delete=2");
+            Assert.True(kept, "the field is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+        });
 
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Range number one");
-        await Expect(page.Locator("#pressed")).ToHaveTextAsync("archive=2 delete=1");
-        Assert.Equal("name", focus);
-        Assert.Equal(6, caret);
-        Assert.True(kept, "the field is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-    }
+        await session.StepAsync("an error text arriving under a field and leaving again leaves what was typed in it", async () =>
+        {
+            frames.Clear();
+            await page.FillAsync("#email", "ada@");
+            await page.EvaluateAsync(Mark, "email");
+            await page.EvaluateAsync("() => { window.__hint = document.getElementById('email-hint'); }");
 
-    [Fact]
-    public async Task A_callout_leaving_from_above_the_fields_leaves_them_as_they_were_and_the_buttons_below_run_their_own_handlers()
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.ClickAsync("#note-slowly");
-        await Expect(page.Locator("#note")).ToBeVisibleAsync();
-        await page.FillAsync("#email", "ada@example.com");
-        await page.EvaluateAsync(Mark, "email");
+            await page.ClickAsync("#refuse");
+            await Expect(page.Locator("#email-error")).ToHaveTextAsync("Enter an email address.");
+            var keptWithTheError = await page.EvaluateAsync<bool>(Kept, "email");
+            var hintKept = await page.EvaluateAsync<bool>("() => window.__hint === document.getElementById('email-hint')");
+            await page.ClickAsync("#accept");
+            await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
+            var keptWithoutIt = await page.EvaluateAsync<bool>(Kept, "email");
 
-        await page.ClickAsync("#dismiss");
-        await Expect(page.Locator("#note")).ToHaveCountAsync(0);
-        var kept = await page.EvaluateAsync<bool>(Kept, "email");
-        await page.ClickAsync("#delete");
-        await page.ClickAsync("#archive");
+            await Expect(page.Locator("#email")).ToHaveValueAsync("ada@");
+            await Expect(page.Locator("#email-hint")).ToHaveTextAsync("Never shared.");
+            Assert.True(keptWithTheError, "the field is not the node it was once the error arrived");
+            Assert.True(hintKept, "the hint below the error was turned into the error, and a new hint built after it");
+            Assert.True(keptWithoutIt, "the field is not the node it was once the error left");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+        });
 
-        await Expect(page.Locator("#email")).ToHaveValueAsync("ada@example.com");
-        await Expect(page.Locator("#pressed")).ToHaveTextAsync("archive=1 delete=1");
-        Assert.True(kept, "the field is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-    }
+        await session.StepAsync("a row arriving at the top of an unkeyed list leaves the rows below the nodes they were", async () =>
+        {
+            frames.Clear();
+            await page.FillAsync("#rows li:nth-child(1) input", "first note");
+            await page.FillAsync("#rows li:nth-child(2) input", "second note");
+            await page.EvaluateAsync("() => { window.__rows = [...document.querySelectorAll('#rows li')]; }");
 
-    [Fact]
-    public async Task An_error_text_arriving_under_a_field_and_leaving_again_leaves_what_was_typed_in_it()
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.FillAsync("#email", "ada@");
-        await page.EvaluateAsync(Mark, "email");
-        await page.EvaluateAsync("() => { window.__hint = document.getElementById('email-hint'); }");
+            await page.ClickAsync("#add-row");
+            await Expect(page.Locator("#rows li")).ToHaveCountAsync(3);
+            var kept = await page.EvaluateAsync<bool>(
+                "() => { const now = [...document.querySelectorAll('#rows li')]; return now[1] === window.__rows[0] && now[2] === window.__rows[1]; }");
 
-        await page.ClickAsync("#refuse");
-        await Expect(page.Locator("#email-error")).ToHaveTextAsync("Enter an email address.");
-        var keptWithTheError = await page.EvaluateAsync<bool>(Kept, "email");
-        var hintKept = await page.EvaluateAsync<bool>("() => window.__hint === document.getElementById('email-hint')");
-        await page.ClickAsync("#accept");
-        await Expect(page.Locator("#email-error")).ToHaveCountAsync(0);
-        var keptWithoutIt = await page.EvaluateAsync<bool>(Kept, "email");
-
-        await Expect(page.Locator("#email")).ToHaveValueAsync("ada@");
-        await Expect(page.Locator("#email-hint")).ToHaveTextAsync("Never shared.");
-        Assert.True(keptWithTheError, "the field is not the node it was once the error arrived");
-        Assert.True(hintKept, "the hint below the error was turned into the error, and a new hint built after it");
-        Assert.True(keptWithoutIt, "the field is not the node it was once the error left");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-    }
-
-    [Fact]
-    public async Task A_row_arriving_at_the_top_of_an_unkeyed_list_leaves_the_rows_below_the_nodes_they_were()
-    {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.FillAsync("#rows li:nth-child(1) input", "first note");
-        await page.FillAsync("#rows li:nth-child(2) input", "second note");
-        await page.EvaluateAsync("() => { window.__rows = [...document.querySelectorAll('#rows li')]; }");
-
-        await page.ClickAsync("#add-row");
-        await Expect(page.Locator("#rows li")).ToHaveCountAsync(3);
-        var kept = await page.EvaluateAsync<bool>(
-            "() => { const now = [...document.querySelectorAll('#rows li')]; return now[1] === window.__rows[0] && now[2] === window.__rows[1]; }");
-
-        await Expect(page.Locator("#rows li:nth-child(1) span")).ToHaveTextAsync("row 3");
-        await Expect(page.Locator("#rows li:nth-child(1) input")).ToHaveValueAsync(string.Empty);
-        await Expect(page.Locator("#rows li:nth-child(2) input")).ToHaveValueAsync("first note");
-        await Expect(page.Locator("#rows li:nth-child(3) input")).ToHaveValueAsync("second note");
-        Assert.True(kept, "the rows below are not the nodes they were");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            await Expect(page.Locator("#rows li:nth-child(1) span")).ToHaveTextAsync("row 3");
+            await Expect(page.Locator("#rows li:nth-child(1) input")).ToHaveValueAsync(string.Empty);
+            await Expect(page.Locator("#rows li:nth-child(2) input")).ToHaveValueAsync("first note");
+            await Expect(page.Locator("#rows li:nth-child(3) input")).ToHaveValueAsync("second note");
+            Assert.True(kept, "the rows below are not the nodes they were");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+        });
     }
 }
 

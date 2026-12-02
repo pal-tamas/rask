@@ -12,51 +12,70 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     The app that reported a whole page a pick, rebuilt from its sources: a sidebar layout, a page that reads
 ///     what it edits, the editor as its keyed child, a listbox over a table of rows with mixed keyed cells.
+///     One journey, signed in once: a step for each page of the app the listbox is picked from.
 /// </summary>
 [Collection(PathBaseCollection.Name)]
 public sealed class ReportedTankFormTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Trigger = "[data-ui-select-button]";
 
+    // The new tank, a stored one, and the page that asks why a tank is in.
+    private static readonly string[] Paths = ["tanks/new", "tanks/7", "why-in"];
+
     private static ILocator Option(IPage page, string name) =>
         page.Locator("[data-ui-option]").Filter(new() { HasText = name });
 
-    [Theory]
-    [InlineData("tanks/new")]
-    [InlineData("tanks/7")]
-    [InlineData("why-in")]
-    public async Task Every_pick_in_the_reported_tank_form_is_answered_with_a_diff(string path)
+    [Fact]
+    public async Task Every_pick_in_the_reported_tank_form_is_answered_with_a_diff()
     {
         SocketFrames? frames = null;
         await using var session = await HookSession.OpenAsync<TankApp>(
-            playwright, path: "/signin?to=/uj/tank/" + path, pathBase: "/uj", environment: "Development", cookieSignIn: true, beside: SignsIn,
+            playwright, path: "/signin?to=/uj/tank/" + Paths[0], pathBase: "/uj", environment: "Development", cookieSignIn: true, beside: SignsIn,
+            journey: nameof(ReportedTankFormTests),
             beforeLoad: opened =>
             {
                 frames = SocketFrames.Of(opened);
                 return Task.CompletedTask;
             });
         var page = session.Page;
-        await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
-        frames!.Clear();
+        // The next step's page is loaded over a form the last one typed into: the browser asks before it unloads
+        // (beforeunload), and the reader leaves.
+        page.Dialog += (_, dialog) => _ = string.Equals(dialog.Type, "beforeunload", StringComparison.Ordinal)
+            ? dialog.AcceptAsync()
+            : dialog.DismissAsync();
 
-        if (path.StartsWith("tanks", StringComparison.Ordinal))
+        foreach (var path in Paths)
         {
-            await page.GetByLabel("Megnevezés").FillAsync("Keleti");
-            await page.GetByLabel("Méret (L)").FillAsync("600");
+            await session.StepAsync($"every pick on {path} is answered with a diff", async () =>
+            {
+                if (!page.Url.EndsWith("/uj/tank/" + path, StringComparison.Ordinal))
+                {
+                    await page.GotoAsync(session.BaseUrl + "/signin?to=/uj/tank/" + path);
+                }
+
+                await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
+                frames!.Clear();
+
+                if (path.StartsWith("tanks", StringComparison.Ordinal))
+                {
+                    await page.GetByLabel("Megnevezés").FillAsync("Keleti");
+                    await page.GetByLabel("Méret (L)").FillAsync("600");
+                }
+
+                await page.ClickAsync(Trigger);
+                await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "true");
+                await Option(page, "Glock").ClickAsync();
+                await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
+                await Option(page, "Beretta").ClickAsync();
+                await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
+                await page.Keyboard.PressAsync("Escape");
+                await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "false");
+
+                Assert.True(
+                    frames.FullPages.Count == 0,
+                    "A step was answered with the whole document:" + Environment.NewLine + frames.Trace());
+            });
         }
-
-        await page.ClickAsync(Trigger);
-        await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "true");
-        await Option(page, "Glock").ClickAsync();
-        await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
-        await Option(page, "Beretta").ClickAsync();
-        await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "false");
-
-        Assert.True(
-            frames.FullPages.Count == 0,
-            "A step was answered with the whole document:" + Environment.NewLine + frames.Trace());
     }
 
     // The older application's sign-in beside the app: a cookie for an administrator, then on to the page asked for.

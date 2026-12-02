@@ -14,125 +14,121 @@ namespace Rask.Server.E2E.Tests;
 ///     forty vehicles, a badge of one long route — and the list under it, a sortable column of numbers kept at the end.
 ///     No badge widens the page, the three buttons are one height, and the heading of numbers stands over them.
 /// </summary>
+/// <remarks>
+///     One journey at a desktop's width and one at a phone's, with touch: the heights, the column and the long badge on
+///     the first load; the vehicles' tooltip on a load of its own, as nothing else may be open under it; and at the
+///     desktop's width the tooltip again, opened from the keyboard on a load of its own. What the badges say (the
+///     route whole in its title, the forty names in the tooltip) is the kit's markup, proven in <c>UiFiltersTests</c>.
+/// </remarks>
 public sealed class AListHeaderHoldsItsFiltersTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string RouteBadge = "[data-ui-filters-badges] [data-ui-badge][title]";
 
     private const string VehiclesTooltip = "[data-ui-filters-badges] > [data-ui-tooltip]";
 
-    private Task<HookSession> OpenAsync(int width) =>
-        HookSession.OpenAsync<ListHeaderPage>(playwright, new() { ViewportSize = new() { Width = width, Height = 800 }, HasTouch = width < 640 });
-
     [Theory]
     [InlineData(1280)]
     [InlineData(390)]
-    public async Task A_long_badge_ends_in_an_ellipsis_never_widens_the_page_and_its_cross_still_takes_it_off(int width)
+    public async Task A_list_header_keeps_its_buttons_one_height_its_badges_inside_the_page_and_its_numbers_under_their_heading(int width)
     {
-        await using var session = await OpenAsync(width);
+        await using var session = await HookSession.OpenAsync<ListHeaderPage>(
+            playwright, new() { ViewportSize = new() { Width = width, Height = 800 }, HasTouch = width < 640 },
+            journey: nameof(AListHeaderHoldsItsFiltersTests) + "-" + width.ToString(CultureInfo.InvariantCulture));
         var page = session.Page;
-        await Expect(page.Locator(RouteBadge)).ToHaveCountAsync(1);
 
-        var overflow = await page.EvaluateAsync<double>("() => document.documentElement.scrollWidth - innerWidth");
-        var cut = await page.Locator(RouteBadge + " > span").EvaluateAsync<bool>("s => s.scrollWidth > s.clientWidth");
-        var title = await page.Locator(RouteBadge).GetAttributeAsync("title");
-        var crossOnTop = await page.Locator(RouteBadge + " > [data-ui-badge-close]").EvaluateAsync<bool>(
-            "b => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 0 && r.right <= innerWidth && b.contains(hit); }");
+        await session.StepAsync("the filters button, the export button and the toggle are one height", async () =>
+        {
+            await Expect(page.Locator("[data-ui-filters] [data-ui-modal-trigger] button")).ToBeVisibleAsync();
 
-        Assert.True(overflow <= 0, $"the page scrolls {overflow}px sideways");
-        Assert.True(cut, "the route's words are not cut off");
-        Assert.Equal("Útvonal: " + ListHeaderPage.Route, title);
-        Assert.True(crossOnTop, "the cross is out of view or covered");
+            var heights = await page.EvaluateAsync<double[]>(
+                "() => ['[data-ui-filters] [data-ui-modal-trigger] button', '#export', '#archived'].map(s => document.querySelector(s).getBoundingClientRect().height)");
 
-        await page.Locator(RouteBadge + " > [data-ui-badge-close]").ClickAsync();
+            Assert.Equal([40d, 40d, 40d], heights);
+        });
 
-        await Expect(page.Locator(RouteBadge)).ToHaveCountAsync(0);
-        await Expect(page.Locator(VehiclesTooltip)).ToHaveCountAsync(1);
-    }
+        await session.StepAsync("a sortable column kept at the end stands its heading over its numbers", async () =>
+        {
+            await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task The_filters_button_the_export_button_and_the_toggle_are_one_height(int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        await Expect(page.Locator("[data-ui-filters] [data-ui-modal-trigger] button")).ToBeVisibleAsync();
+            var edges = await page.EvaluateAsync<double[][]>(
+                """
+                () => [2, 3].map(n => {
+                    const right = node => { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().right; };
+                    const heading = document.querySelector(`thead th:nth-child(${n}) [data-ui-table-sortable] > div:first-child`);
+                    return [right(heading), ...[...document.querySelectorAll(`tbody td:nth-child(${n})`)].map(right)];
+                })
+                """);
 
-        var heights = await page.EvaluateAsync<double[]>(
-            "() => ['[data-ui-filters] [data-ui-modal-trigger] button', '#export', '#archived'].map(s => document.querySelector(s).getBoundingClientRect().height)");
+            var parts = await page.EvaluateAsync<string>(
+                """
+                () => [...document.querySelectorAll('thead th:nth-child(2) *')].concat([document.querySelector('thead th:nth-child(2)')]).map(e => {
+                    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+                    return `${e.tagName}.${e.className}: ${r.left}..${r.right} pad ${s.paddingLeft}/${s.paddingRight} margin ${s.marginLeft}/${s.marginRight} jc ${s.justifyContent}`;
+                }).join(' | ')
+                """);
 
-        Assert.Equal([40d, 40d, 40d], heights);
-    }
+            Assert.All(edges, column => Assert.All(column.Skip(1), cell => Assert.True(Math.Abs(column[0] - cell) <= 1, $"heading ends at {column[0]}, its numbers at {cell}: {parts}")));
+        });
 
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task Forty_vehicles_are_counted_on_the_badge_and_listed_in_a_tooltip_kept_on_the_screen(int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        var badge = page.Locator(VehiclesTooltip + " > [data-ui-badge]");
-        var tooltip = page.Locator(VehiclesTooltip + " > [data-ui-tooltip-content]");
-        await Expect(badge).ToHaveTextAsync("Járművek: 40 selected");
+        // Last on this load: the cross takes the route's badge off.
+        await session.StepAsync("a long badge ends in an ellipsis, never widens the page, and its cross still takes it off", async () =>
+        {
+            await Expect(page.Locator(RouteBadge)).ToHaveCountAsync(1);
+
+            var overflow = await page.EvaluateAsync<double>("() => document.documentElement.scrollWidth - innerWidth");
+            var cut = await page.Locator(RouteBadge + " > span").EvaluateAsync<bool>("s => s.scrollWidth > s.clientWidth");
+            var crossOnTop = await page.Locator(RouteBadge + " > [data-ui-badge-close]").EvaluateAsync<bool>(
+                "b => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 0 && r.right <= innerWidth && b.contains(hit); }");
+
+            Assert.True(overflow <= 0, $"the page scrolls {overflow}px sideways");
+            Assert.True(cut, "the route's words are not cut off");
+            Assert.True(crossOnTop, "the cross is out of view or covered");
+
+            await page.Locator(RouteBadge + " > [data-ui-badge-close]").ClickAsync();
+
+            await Expect(page.Locator(RouteBadge)).ToHaveCountAsync(0);
+            await Expect(page.Locator(VehiclesTooltip)).ToHaveCountAsync(1);
+        });
+
+        await session.StepAsync("forty vehicles are counted on the badge and listed in a tooltip kept on the screen", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/");
+            var badge = page.Locator(VehiclesTooltip + " > [data-ui-badge]");
+            var tooltip = page.Locator(VehiclesTooltip + " > [data-ui-tooltip-content]");
+            await Expect(badge).ToBeVisibleAsync();
+
+            if (width < 640)
+            {
+                await badge.Locator("span").TapAsync();
+            }
+            else
+            {
+                await badge.Locator("span").HoverAsync();
+            }
+
+            await Expect(tooltip).ToBeVisibleAsync();
+            var box = await tooltip.EvaluateAsync<double[]>("t => { const r = t.getBoundingClientRect(); return [r.left, r.right, r.width, innerWidth, r.height]; }");
+
+            Assert.True(box[0] >= 0 && box[1] <= box[3], $"the tooltip runs off the screen: {box[0]}..{box[1]} of {box[3]}");
+            Assert.True(box[2] < box[3] - 20 && box[4] > 40, $"the tooltip is {box[2]} x {box[4]}px, not wrapped");
+            Assert.Empty(session.PageErrors);
+        });
 
         if (width < 640)
         {
-            await badge.Locator("span").TapAsync();
+            return;
         }
-        else
+
+        await session.StepAsync("the vehicles tooltip opens on keyboard focus", async () =>
         {
-            await badge.Locator("span").HoverAsync();
-        }
+            // A load of its own: the pointer's tooltip from the step before must not be the one seen here.
+            await page.GotoAsync(session.BaseUrl + "/");
+            await Expect(page.Locator(VehiclesTooltip)).ToHaveCountAsync(1);
 
-        await Expect(tooltip).ToBeVisibleAsync();
-        var box = await tooltip.EvaluateAsync<double[]>("t => { const r = t.getBoundingClientRect(); return [r.left, r.right, r.width, innerWidth, r.height]; }");
+            await session.TabToAsync(VehiclesTooltip + " [data-ui-badge-close]");
 
-        await Expect(tooltip).ToHaveTextAsync(string.Join(", ", ListHeaderPage.Vehicles));
-        Assert.Null(await badge.GetAttributeAsync("title"));
-        Assert.True(box[0] >= 0 && box[1] <= box[3], $"the tooltip runs off the screen: {box[0]}..{box[1]} of {box[3]}");
-        Assert.True(box[2] < box[3] - 20 && box[4] > 40, $"the tooltip is {box[2]} x {box[4]}px, not wrapped");
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task The_vehicles_tooltip_opens_on_keyboard_focus()
-    {
-        await using var session = await OpenAsync(1280);
-        var page = session.Page;
-        await Expect(page.Locator(VehiclesTooltip)).ToHaveCountAsync(1);
-
-        await session.TabToAsync(VehiclesTooltip + " [data-ui-badge-close]");
-
-        await Expect(page.Locator(VehiclesTooltip + " > [data-ui-tooltip-content]")).ToBeVisibleAsync();
-    }
-
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task A_sortable_column_kept_at_the_end_stands_its_heading_over_its_numbers(int width)
-    {
-        await using var session = await OpenAsync(width);
-        var page = session.Page;
-        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
-
-        var edges = await page.EvaluateAsync<double[][]>(
-            """
-            () => [2, 3].map(n => {
-                const right = node => { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().right; };
-                const heading = document.querySelector(`thead th:nth-child(${n}) [data-ui-table-sortable] > div:first-child`);
-                return [right(heading), ...[...document.querySelectorAll(`tbody td:nth-child(${n})`)].map(right)];
-            })
-            """);
-
-        var parts = await page.EvaluateAsync<string>(
-            """
-            () => [...document.querySelectorAll('thead th:nth-child(2) *')].concat([document.querySelector('thead th:nth-child(2)')]).map(e => {
-                const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-                return `${e.tagName}.${e.className}: ${r.left}..${r.right} pad ${s.paddingLeft}/${s.paddingRight} margin ${s.marginLeft}/${s.marginRight} jc ${s.justifyContent}`;
-            }).join(' | ')
-            """);
-
-        Assert.All(edges, column => Assert.All(column.Skip(1), cell => Assert.True(Math.Abs(column[0] - cell) <= 1, $"heading ends at {column[0]}, its numbers at {cell}: {parts}")));
+            await Expect(page.Locator(VehiclesTooltip + " > [data-ui-tooltip-content]")).ToBeVisibleAsync();
+        });
     }
 }
 

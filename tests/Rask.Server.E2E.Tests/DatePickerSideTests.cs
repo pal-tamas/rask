@@ -15,6 +15,9 @@ namespace Rask.Server.E2E.Tests;
 ///     (<c>flux date-flip</c>, 2026-10-21): under it at 621 on the months of five weeks, over it at 213 on
 ///     August — the owner chose Flux's behaviour over keeping the side.
 /// </summary>
+/// <remarks>
+///     One journey: the calendar paged from October to July, then shut and opened again on the month it was left on.
+/// </remarks>
 public sealed class DatePickerSideTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Popup = "[data-ui-date-picker] [popover]";
@@ -33,18 +36,6 @@ public sealed class DatePickerSideTests(PlaywrightFixture playwright) : IClassFi
         }
         """;
 
-    private async Task<HookSession> OpenAsync()
-    {
-        var session = await HookSession.OpenAsync<DateFormPage>(
-            playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1440, Height = 950 } },
-            cultures: o => o.SupportedCultures.Add("hu"));
-        await session.HooksLoadedAsync();
-
-        // Scrolled as the form was: the trigger's bottom 616 px down the window.
-        await session.Page.EvaluateAsync("() => window.scrollBy(0, document.querySelector('[data-ui-date-picker-button]').getBoundingClientRect().bottom - 616)");
-        return session;
-    }
-
     private static async Task<string> OpenedAsync(IPage page)
     {
         await page.ClickAsync("[data-ui-date-picker-button]");
@@ -62,38 +53,39 @@ public sealed class DatePickerSideTests(PlaywrightFixture playwright) : IClassFi
     }
 
     [Fact]
-    public async Task Paged_from_october_to_july_the_calendar_is_on_the_side_flux_puts_it_each_month()
+    public async Task Paged_from_october_to_july_the_calendar_is_on_the_side_flux_puts_it_and_reopens_where_it_was_left()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<DateFormPage>(
+            playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1440, Height = 950 } },
+            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(DatePickerSideTests));
+        await session.HooksLoadedAsync();
         var page = session.Page;
 
-        var october = await OpenedAsync(page);
-        var september = await PagedAsync(page, "2026-09-15");
-        var august = await PagedAsync(page, "2026-08-15");
-        var july = await PagedAsync(page, "2026-07-15");
+        // Scrolled as the form was: the trigger's bottom 616 px down the window.
+        await page.EvaluateAsync("() => window.scrollBy(0, document.querySelector('[data-ui-date-picker-button]').getBoundingClientRect().bottom - 616)");
 
-        // Five weeks fit under the trigger (576..616); six do not, and go over it, 5 px clear of it, as Flux's.
-        Assert.StartsWith("621,", october, StringComparison.Ordinal);
-        Assert.StartsWith("621,", september, StringComparison.Ordinal);
-        Assert.Equal("571", august.Split(',')[1]);
-        Assert.StartsWith("621,", july, StringComparison.Ordinal);
-    }
+        await session.StepAsync("paged from October to July, the calendar is on the side Flux puts it each month", async () =>
+        {
+            var october = await OpenedAsync(page);
+            var september = await PagedAsync(page, "2026-09-15");
+            var august = await PagedAsync(page, "2026-08-15");
+            var july = await PagedAsync(page, "2026-07-15");
 
-    [Fact]
-    public async Task The_calendar_reopens_on_the_month_it_was_left_on_as_fluxs_does()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        await OpenedAsync(page);
-        await PagedAsync(page, "2026-09-15");
-        await PagedAsync(page, "2026-08-15");
+            // Five weeks fit under the trigger (576..616); six do not, and go over it, 5 px clear of it, as Flux's.
+            Assert.StartsWith("621,", october, StringComparison.Ordinal);
+            Assert.StartsWith("621,", september, StringComparison.Ordinal);
+            Assert.Equal("571", august.Split(',')[1]);
+            Assert.StartsWith("621,", july, StringComparison.Ordinal);
+        });
+        await session.StepAsync("the calendar reopens on the month it was left on, as Flux's does", async () =>
+        {
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator(Popup)).ToBeHiddenAsync();
+            await OpenedAsync(page);
+            var month = await page.EvaluateAsync<string>("s => document.querySelector(s + ' td[data-date$=\"-15\"]:not([data-outside])').dataset.date", Popup);
 
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator(Popup)).ToBeHiddenAsync();
-        await OpenedAsync(page);
-        var month = await page.EvaluateAsync<string>("s => document.querySelector(s + ' td[data-date$=\"-15\"]:not([data-outside])').dataset.date", Popup);
-
-        Assert.Equal("2026-08-15", month);
+            Assert.Equal("2026-07-15", month);
+        });
     }
 }
 
