@@ -336,7 +336,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate) =>
-        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value.Name, value.Type));
+        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value, aggregate));
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -464,7 +464,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                var descriptor = string.Equals(problem.Id, Rask213.Id, StringComparison.Ordinal) ? Rask213 : Rask171;
+                var descriptor = string.Equals(problem.Id, Rask214.Id, StringComparison.Ordinal) ? Rask214 : Rask171;
                 context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
@@ -989,7 +989,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 
-    /// <summary>What <c>b.Operation(…)</c> says of one write, and where it says it (RASK213 points there).</summary>
+    /// <summary>What <c>b.Operation(…)</c> says of one write, and where it says it (RASK214 points there).</summary>
     private sealed record NamedRoles(
         bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null, SymbolLocation? Location = null);
 }

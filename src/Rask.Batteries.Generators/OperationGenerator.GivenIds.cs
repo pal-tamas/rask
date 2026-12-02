@@ -15,15 +15,19 @@ public sealed partial class OperationGenerator
     private const string GivenIdsFqn = "global::Rask.Data.GivenIds";
 
     // `.One("Vehicle", vehicle)`, `.Many("Products", products)`, `.Rows("Parts", parts, static (ids, row, at) => ids…)`:
-    // what the parameter adds to the entry's GivenIds, or null for one that holds no typed id.
-    private static string? GivenOf(string parameter, ITypeSymbol type)
+    // what the parameter adds to the entry's GivenIds, or null for one that holds no typed id. One named by a [Display] —
+    // its own, or the aggregate property's it writes — says that name when it misses: `.Named("Vehicle", "Jármű")`.
+    private static string? GivenOf(EntryValue value, INamedTypeSymbol aggregate)
     {
-        var field = Capitalised(parameter);
-        var name = Identifier(parameter);
+        var field = Capitalised(value.Name);
+        var name = Identifier(value.Name);
+        var type = value.Type;
+        var said = ValidationAttributeSource.DisplayNameOf(value.Annotated) ?? ValidationAttributeSource.DisplayNameOf(PropertyNamed(aggregate, field));
+        var named = said is null ? "" : ".Named(" + Literal(field) + ", " + said + ")";
 
         if (IsTypedId(type))
         {
-            return ".One(" + Literal(field) + ", " + name + ")";
+            return ".One(" + Literal(field) + ", " + name + ")" + named;
         }
 
         if (ListElementOf(type) is not { } element)
@@ -33,17 +37,18 @@ public sealed partial class OperationGenerator
 
         if (IsTypedId(element))
         {
-            return ".Many(" + Literal(field) + ", " + name + ")";
+            return ".Many(" + Literal(field) + ", " + name + ")" + named;
         }
 
-        var held = RowIdsOf(element);
+        var held = RowIdsOf(element, ChildrenOf(aggregate, field));
         return held.Count == 0
             ? null
             : ".Rows(" + Literal(field) + ", " + name + ", static (ids, row, at) => ids" + string.Concat(held) + ")";
     }
 
-    // The typed ids one row of a list holds, a call each: `.One(at + "Tank", row.Tank)`.
-    private static List<string> RowIdsOf(ITypeSymbol row)
+    // The typed ids one row of a list holds, a call each: `.One(at + "Tank", row.Tank)`, each named by the row member's
+    // [Display], else by that of the child's member of its name.
+    private static List<string> RowIdsOf(ITypeSymbol row, INamedTypeSymbol? child)
     {
         var held = new List<string>();
         if (row is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named || named.SpecialType != SpecialType.None)
@@ -55,13 +60,16 @@ public sealed partial class OperationGenerator
                      .Where(static p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null }))
         {
             var member = "row." + Identifier(property.Name);
+            var said = ValidationAttributeSource.DisplayNameOf(property)
+                       ?? (child is null ? null : ValidationAttributeSource.DisplayNameOf(PropertyNamed(child, property.Name)));
+            var naming = said is null ? "" : ".Named(at + " + Literal(property.Name) + ", " + said + ")";
             if (IsTypedId(property.Type))
             {
-                held.Add(".One(at + " + Literal(property.Name) + ", " + member + ")");
+                held.Add(".One(at + " + Literal(property.Name) + ", " + member + ")" + naming);
             }
             else if (ListElementOf(property.Type) is { } element && IsTypedId(element))
             {
-                held.Add(".Many(at + " + Literal(property.Name) + ", " + member + ")");
+                held.Add(".Many(at + " + Literal(property.Name) + ", " + member + ")" + naming);
             }
         }
 

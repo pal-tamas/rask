@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     Who may write an aggregate: every generated entry asks its own roles or, naming none, the ones every write asks
 ///     (<c>b.Writes(roles: …)</c>, <c>[WrittenBy(…)]</c> on a type it inherits); the writes that are no entry are told
-///     them at start-up; roles named for a write the aggregate does not have are RASK213.
+///     them at start-up; roles named for a write the aggregate does not have are RASK214.
 /// </summary>
 public class WriteRolesGeneratorTests
 {
@@ -160,13 +160,13 @@ public class WriteRolesGeneratorTests
     [InlineData("Save", "a name Rask's own writes and conventions take")]
     [InlineData("IsFull", "'IsFull' gets no entry")]
     [InlineData("Restock", "it declares no method named 'Restock'")]
-    public void Roles_named_for_a_write_the_aggregate_does_not_have_are_RASK213(string name, string why)
+    public void Roles_named_for_a_write_the_aggregate_does_not_have_are_RASK214(string name, string why)
     {
         var run = Run(Shelf($$"""
             public static void Configure(EntityTypeBuilder<Shelf> b) => b.Operation("{{name}}", roles: "Admin");
             """));
 
-        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK213");
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK214");
 
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains($"'Shelf' names roles for '{name}'", diagnostic.GetMessage(), StringComparison.Ordinal);
@@ -174,7 +174,7 @@ public class WriteRolesGeneratorTests
     }
 
     [Fact]
-    public void Roles_for_the_delete_of_an_aggregate_that_cannot_be_deleted_are_RASK213()
+    public void Roles_for_the_delete_of_an_aggregate_that_cannot_be_deleted_are_RASK214()
     {
         var run = Run("""
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -189,13 +189,13 @@ public class WriteRolesGeneratorTests
             }
             """);
 
-        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK213");
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK214");
 
         Assert.Contains("neither IDeletable nor ISoftDeletes", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Roles_named_for_Create_Update_Delete_and_a_step_are_not_reported_as_RASK213()
+    public void Roles_named_for_Create_Update_Delete_and_a_step_are_not_reported_as_RASK214()
     {
         var run = Run(Shelf("""
             public static void Configure(EntityTypeBuilder<Shelf> b)
@@ -207,11 +207,11 @@ public class WriteRolesGeneratorTests
             }
             """));
 
-        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK213");
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK214");
     }
 
     [Fact]
-    public void Roles_that_are_no_constant_are_left_to_RASK172_and_not_reported_as_RASK213()
+    public void Roles_that_are_no_constant_are_left_to_RASK172_and_not_reported_as_RASK214()
     {
         var run = Run(Shelf("""
             private static readonly string Admins = "Admin";
@@ -220,7 +220,7 @@ public class WriteRolesGeneratorTests
 
         var generated = run.GeneratedSource("Shop.Shelf.Operations");
 
-        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK213");
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK214");
         Assert.DoesNotContain(" Empty(", generated, StringComparison.Ordinal);
     }
 

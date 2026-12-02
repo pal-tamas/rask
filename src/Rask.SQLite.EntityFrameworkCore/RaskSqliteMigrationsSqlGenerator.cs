@@ -67,6 +67,43 @@ public class RaskSqliteMigrationsSqlGenerator(
         base.Generate(operation, model, builder, terminate);
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    ///     An index Rask's conventions own on a table already there (<see cref="IfMissing" />) is created
+    ///     <c>IF NOT EXISTS</c>, so a migration snapshot that lost one the database kept does not stop on its name.
+    /// </remarks>
+    protected override void Generate(
+        CreateIndexOperation operation,
+        IModel? model,
+        MigrationCommandListBuilder builder,
+        bool terminate = true)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!IfMissing.IsMarked(operation))
+        {
+            base.Generate(operation, model, builder, terminate);
+            return;
+        }
+
+        var sql = Dependencies.SqlGenerationHelper;
+        builder
+            .Append(operation.IsUnique ? "CREATE UNIQUE INDEX IF NOT EXISTS " : "CREATE INDEX IF NOT EXISTS ")
+            .Append(sql.DelimitIdentifier(operation.Name))
+            .Append(" ON ")
+            .Append(sql.DelimitIdentifier(operation.Table, operation.Schema))
+            .Append(" (");
+        GenerateIndexColumnList(operation, model, builder);
+        builder.Append(")");
+        IndexOptions(operation, model, builder);
+
+        if (terminate)
+        {
+            builder.AppendLine(sql.StatementTerminator);
+            EndStatement(builder);
+        }
+    }
+
     // The name EF Core's SQLite provider gives the table it rebuilds into.
     private const string RebuiltPrefix = "ef_temp_";
 }

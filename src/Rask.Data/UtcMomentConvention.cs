@@ -28,10 +28,24 @@ namespace Rask.Data;
 ///         <see cref="DateTime" /> drops it; no migration rewrites a document, so one written before still holds the wall
 ///         clock, read as a wall-clock time of <see cref="Clock.Zone" /> until its row is saved again.
 ///     </para>
+///     <para>
+///         An app that keeps its moments as the wall clock (<see cref="StoredTimes.Local" />, read from
+///         <c>AddRask(storedTimes: …)</c> as the model is built) has each moment column stored through
+///         <see cref="InstantOnTheWall" /> instead — on PostgreSQL in a <c>timestamp without time zone</c> — and marked for
+///         no rewrite: its rows already hold the wall clock.
+///         A <see cref="Timestamp" /> and a column the app marks <c>b.StoredInUtc(…)</c> keep the instant, unmarked too.
+///     </para>
 /// </remarks>
 /// <param name="rewritesWallClock">Whether the provider kept moments as the wall clock before, so a migration rewrites them.</param>
-internal sealed class UtcMomentConvention(bool rewritesWallClock) : IModelFinalizingConvention
+/// <param name="wallColumnType">
+///     The column type a moment kept as the wall clock takes, where the provider's own for a <see cref="DateTime" /> holds
+///     an instant — PostgreSQL's <c>timestamp without time zone</c>, as its <c>timestamptz</c> refuses a wall-clock time —
+///     or null where the provider's own holds the time as it is given.
+/// </param>
+internal sealed class UtcMomentConvention(bool rewritesWallClock, string? wallColumnType = null) : IModelFinalizingConvention
 {
+    /// <summary>PostgreSQL's column of a wall-clock time: its <c>timestamptz</c> holds an instant, and refuses anything else.</summary>
+    internal const string PostgresWallColumn = "timestamp without time zone";
 
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
@@ -64,10 +78,24 @@ internal sealed class UtcMomentConvention(bool rewritesWallClock) : IModelFinali
                 continue;
             }
 
+            // A timestamp Rask writes was always the UTC instant, and a column the app marks StoredInUtc already holds it:
+            // neither is kept as the wall clock, nor has anything to rewrite.
+            var asWritten = held == typeof(Timestamp) || property.FindAnnotation(MomentsInUtc.StoredInUtc)?.Value is true;
+            if (!asWritten && AmbientClock.StoredTimes == StoredTimes.Local)
+            {
+                var onTheWall = OneValueConverters.StoringWallClock(converter) ?? converter.ComposeWith(InstantOnTheWall.Converter);
+                ((IMutableProperty)property).SetValueConverter(onTheWall);
+                if (wallColumnType is not null && property.GetColumnType() is null)
+                {
+                    property.Builder.HasColumnType(wallColumnType);
+                }
+
+                continue;
+            }
+
             var instant = OneValueConverters.StoringInstant(converter) ?? converter.ComposeWith(WallClockInUtc.Converter);
             ((IMutableProperty)property).SetValueConverter(instant);
-            // A timestamp Rask writes was always the UTC instant: its column has nothing to rewrite.
-            if (rewritesWallClock && held != typeof(Timestamp))
+            if (rewritesWallClock && !asWritten)
             {
                 property.Builder.HasAnnotation(MomentsInUtc.Annotation, true);
             }

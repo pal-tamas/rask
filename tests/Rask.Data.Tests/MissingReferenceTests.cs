@@ -146,13 +146,36 @@ public sealed class MissingReferenceTests : IDisposable
         Assert.Null(nothing.FiredIn);
     }
 
+    [Fact]
+    public async Task A_reference_is_named_by_its_own_Display_never_by_the_aggregate()
+    {
+        await using var database = await Start();
+
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Thrown(kept: KilnId.Create()).Save(cancellationToken: Token));
+
+        Assert.Equal(["No such égető."], refused.Errors["Kept"]);
+    }
+
+    [Fact]
+    public async Task An_id_an_entry_is_handed_is_named_by_its_parameters_Display_else_by_the_property_it_writes()
+    {
+        await using var database = await Start();
+        var vase = await Thrown();
+
+        var rested = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Rest(vase, KilnId.Create(), Token));
+        var kept = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Keep(vase, KilnId.Create(), Token));
+
+        Assert.Equal(["No such kemence."], rested.Errors["Oven"]);
+        Assert.Equal(["No such égető."], kept.Errors["Kept"]);
+    }
+
     [Theory]
     [InlineData(typeof(Kiln), null, "kiln")]
-    [InlineData(typeof(NamedKiln), null, "kemence")]
+    [InlineData(typeof(NamedKiln), null, "named kiln")]
     [InlineData(typeof(Kiln), nameof(LabelledHolder.Oven), "cég")]
     [InlineData(typeof(FuelingStationCategory), null, "fueling station category")]
     [InlineData(typeof(VINRecord), null, "VIN record")]
-    public void A_missing_rows_name_is_the_aggregates_then_the_members_label_then_its_type_name(Type aggregate, string? member, string expected)
+    public void A_missing_rows_name_is_the_members_label_then_the_type_name_never_a_DisplayName(Type aggregate, string? member, string expected)
     {
         var labelled = member is null ? null : typeof(LabelledHolder).GetProperty(member);
 
@@ -198,6 +221,7 @@ public sealed class MissingReferenceTests : IDisposable
     private Task<TestDatabase> Start() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(_commands));
 
+    // The aggregate's own [DisplayName] names nothing: one aggregate is referenced under many names.
     [System.ComponentModel.DisplayName("Kemence")]
     private sealed class NamedKiln;
 

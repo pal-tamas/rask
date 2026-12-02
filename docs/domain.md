@@ -1828,7 +1828,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
 - **A job has no principal**, so it is refused a write that names roles: run it as the user it acts for
   (`Current.UsePrincipal(…)`), or give the write it needs `roles: ""`.
 - **A name no write takes is an error.** Roles for `Save`, `Find`, a question, a method that does not exist, or the
-  `Delete` of an aggregate that cannot be deleted would be asked by nothing ([RASK213](diagnostics.md#rask213)).
+  `Delete` of an aggregate that cannot be deleted would be asked by nothing ([RASK214](diagnostics.md#rask214)).
 
 ### Refusing an operation: `Refuse`
 
@@ -2560,7 +2560,15 @@ property a [generated `Create` or `Update`](#a-generated-create-and-update) made
 | `[DataType]` | the input's `type`: `Password`, `EmailAddress`, `PhoneNumber`, `Url`; `Date` on a `DateTime` or a `Moment` (a day alone); `MultilineText` a textarea | – | – |
 | `[Editable(false)]` | a read-only input, which wires no write | – | – |
 | `[UIHint]` | the kit control `Ui.Field.Bind` draws where one fits (`FieldHints.Switch`, `FieldHints.RadioGroup`, `FieldHints.MultilineText`) | – | – |
-| `[Display]` | – (the label is the page's markup) | the `{0}` of its messages | – |
+| `[Display]` | the label (`Name`), help text (`Description`) and placeholder (`Prompt`) `Ui.Field.Bind` and a `Ui.Field` holding a bound control draw — a `.Label(…)` still wins | the `{0}` of its messages, and the name a [missing reference](data.md#what-a-missing-reference-says) is called by | – |
+
+**One name, written once.** `[Display(Name = "Jármű")]` on the parameter — else on the aggregate property of its name,
+which the entry writes (`VehicleId vehicle` → `Vehicle`) — is copied onto the form's field, so
+`Ui.Field.Bind(() => f.Vehicle)` is labelled "Jármű" with no `.Label(…)`, a DataAnnotations message's `{0}` says it, an id
+that names no row says "Nincs ilyen jármű.", and the read face's column (`VehicleId` for a `BelongsTo<Vehicle>`) is
+headed by it. A row's member and a value object's member are named by their own `[Display]` the same way. Rask's own
+field messages ("This field is required.", a value object's refusals, a store rule's sentence) name no field: they are
+shown under it.
 
 A rule on the aggregate's property is asked by the dry run whether or not the entry's parameter carries it; the
 control is told only what the parameter (or, for a generated entry, the property) says. FluentValidation rules — the
@@ -2572,7 +2580,7 @@ column what their attribute twin gives. The value object stays the recommended w
 
 `[Editable(false)]` keeps the reader from changing the field; it does not stop the aggregate's own method from changing
 the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat]` and `[ScaffoldColumn]` from the
-aggregate's property, so a list's columns are named, written and shown as the property says
+aggregate's property — a `BelongsTo`'s onto its key column — so a list's columns are named, written and shown as the property says
 ([ui-kit — columns from the row's members](ui-kit.md#columns-from-the-rows-members)).
 
 ### Moving off `IHasForm`

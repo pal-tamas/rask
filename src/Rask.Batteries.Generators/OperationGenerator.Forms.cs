@@ -81,6 +81,12 @@ public sealed partial class OperationGenerator
 
         /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
         public bool Values { get; init; }
+
+        /// <summary>
+        ///     The <c>[Display]</c> the field's property carries, written out — the parameter's, else the aggregate
+        ///     property's it writes — so its label, its help and every message about it say what the domain named it.
+        /// </summary>
+        public string? Naming { get; init; }
     }
 
     private static FormField? FieldOf(EntryValue value, INamedTypeSymbol aggregate)
@@ -100,8 +106,19 @@ public sealed partial class OperationGenerator
             field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input) ?? RowsFieldOf(value, aggregate, input);
         }
 
+        if (field is not null && DisplayedBy(value, aggregate) is { } display)
+        {
+            field = field with { Naming = ValidationAttributeSource.Written(display) };
+        }
+
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
+
+    // The [Display] a value is named by: its own — the parameter's, or the property a default entry is made from — else
+    // that of the aggregate's property of its name, which the entry writes (`VehicleId vehicle` → `Vehicle`).
+    private static AttributeData? DisplayedBy(EntryValue value, INamedTypeSymbol aggregate) =>
+        ValidationAttributeSource.DisplayOf(value.Annotated)
+        ?? ValidationAttributeSource.DisplayOf(PropertyNamed(aggregate, Capitalised(value.Name)));
 
     // A list of links as the ids each names: a field that holds a list of ids (a multiple select), filled from the links.
     private static FormField IdsFieldOf(EntryValue value, IdList ids) =>
@@ -661,6 +678,11 @@ public sealed partial class OperationGenerator
     private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary)
     {
         s.Append(indent).Append("/// <summary>").Append(summary).AppendLine("</summary>");
+        if (field.Naming is { } naming)
+        {
+            s.Append(indent).AppendLine(naming);
+        }
+
         s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property).Append(" { get; set; }");
         if (field.Default is { } start)
         {

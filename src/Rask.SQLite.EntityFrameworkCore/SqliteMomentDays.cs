@@ -17,4 +17,9 @@ internal sealed class SqliteMomentDays(ISqlExpressionFactory sql, IRelationalTyp
     public SqlExpression WallDay(SqlExpression utc, TimeZoneInfo zone) =>
         sql.Function(SqliteMoments.WallDay, [utc], nullable: true, argumentsPropagateNullability: [true], typeof(DateOnly),
             typeMappings.FindMapping(typeof(DateOnly)));
+
+    // date(column): the wall clock's date, written as SQLite keeps a DateOnly — what EF Core's DateOnly.FromDateTime is.
+    public SqlExpression DayOfWall(SqlExpression wall) =>
+        sql.Function("date", [wall], nullable: true, argumentsPropagateNullability: [true], typeof(DateOnly),
+            typeMappings.FindMapping(typeof(DateOnly)));
 }

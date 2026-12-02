@@ -45,6 +45,14 @@ public class DesignTimeFactoryGeneratorTests
             public sealed class RaskAppOptions
             {
                 public string? TimeZone { get; set; }
+
+                public StoredTimes? StoredTimes { get; set; }
+            }
+
+            public enum StoredTimes
+            {
+                Utc,
+                Local,
             }
 
             public class RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<RaskAppDbContext> options)
@@ -66,7 +74,8 @@ public class DesignTimeFactoryGeneratorTests
                 public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddRask(
                     this Microsoft.Extensions.DependencyInjection.IServiceCollection services,
                     string? culture = null,
-                    string? timeZone = null) => services;
+                    string? timeZone = null,
+                    Rask.StoredTimes? storedTimes = null) => services;
             }
         }
 
@@ -282,7 +291,7 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\", storedTimes: ", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -301,14 +310,14 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(NamesTheZone + "\"Europe/Budapest\");", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(NamesTheZone + "\"Europe/Budapest\", storedTimes: ", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("services.AddRask(culture: \"hu\")")]
     [InlineData("services.AddRask(timeZone: System.Environment.GetEnvironmentVariable(\"ZONE\"))")]
     [InlineData("services.AddRask(timeZone: \"Europe/Budapest\").AddRask(timeZone: \"Europe/London\")")]
-    public void An_app_naming_no_one_zone_the_code_says_gets_none_guessed_for_it(string call)
+    public void An_app_naming_no_one_zone_the_code_says_has_it_read_from_its_configuration_not_guessed(string call)
     {
         var source = ShopDb + """
             namespace Shop
@@ -326,6 +335,108 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("AddRask(", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        var factory = run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb");
+        Assert.Contains("timeZone: configuration[\"Rask:TimeZone\"]", factory, StringComparison.Ordinal);
+        Assert.Contains("storedTimes: configuration[\"Rask:StoredTimes\"]", factory, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hand_wired_app_keeping_the_wall_clock_tells_dotnet_ef_so_beside_its_zone()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        services.AddRask(timeZone: "Europe/Budapest", storedTimes: Rask.StoredTimes.Local);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            NamesTheZone + "\"Europe/Budapest\", storedTimes: global::Rask.StoredTimes.Local);",
+            run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_RaskApp_keeping_the_wall_clock_tells_dotnet_ef_so_from_its_StoredTimes_setting()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                public static class Wiring
+                {
+                    public static System.Action<Rask.RaskAppOptions> Configure => c =>
+                    {
+                        c.TimeZone = "Europe/Budapest";
+                        c.StoredTimes = Rask.StoredTimes.Local;
+                    };
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            NamesTheZone + "\"Europe/Budapest\", storedTimes: global::Rask.StoredTimes.Local);",
+            run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_app_storing_UTC_tells_dotnet_ef_so()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        services.AddRask(timeZone: "Europe/Budapest", storedTimes: Rask.StoredTimes.Utc);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            NamesTheZone + "\"Europe/Budapest\", storedTimes: global::Rask.StoredTimes.Utc);",
+            run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_StoredTimes_only_the_running_app_can_evaluate_stops_dotnet_ef_rather_than_guessing()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Rask.StoredTimes stored) =>
+                        services.AddRask(timeZone: "Europe/Budapest", storedTimes: stored);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        var factory = run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb");
+        Assert.Contains("throw new global::System.InvalidOperationException(", factory, StringComparison.Ordinal);
+        Assert.DoesNotContain("UseRaskDatabase(", factory, StringComparison.Ordinal);
     }
 }

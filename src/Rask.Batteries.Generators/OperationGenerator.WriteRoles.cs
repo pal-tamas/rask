@@ -13,15 +13,15 @@ namespace Rask.Batteries.Generators;
 // falling back to the roles every write asks — `b.Writes(roles: …)` in its Configure, or `[WrittenBy(…)]` on a type it
 // inherits. Every entry is generated asking them; the writes that are no entry (Save(), X.Create(x), X.Update(id, x =>
 // …), X.Delete(id)) are told them at start-up (GeneratedOperations.WrittenBy). A name Configure gives roles that no write
-// takes is RASK213, as roles nobody asks are a door left open.
+// takes is RASK214, as roles nobody asks are a door left open.
 public sealed partial class OperationGenerator
 {
     private const string WritesCall = "Writes";
     private const string BuilderExtensions = "Rask.Data.OperationBuilderExtensions";
     private const string WrittenByAttribute = "Rask.Data.WrittenByAttribute";
 
-    internal static readonly DiagnosticDescriptor Rask213 = new(
-        "RASK213",
+    internal static readonly DiagnosticDescriptor Rask214 = new(
+        "RASK214",
         "Roles are named for a write the aggregate does not have, so nothing asks them",
         "'{0}' names roles for '{1}', which no write of it takes, so nothing asks them: {2}",
         DiagnosticHelp.Category,
@@ -32,7 +32,7 @@ public sealed partial class OperationGenerator
                      + "else — a convention such as Find or Save, a method that gets no entry, a Delete the aggregate cannot have, "
                      + "a name it does not declare — the roles are asked by nothing, and what they meant to close stays open. "
                      + "b.Writes(roles: …) names the roles of every write.",
-        helpLinkUri: DiagnosticHelp.Link("RASK213"));
+        helpLinkUri: DiagnosticHelp.Link("RASK214"));
 
     /// <summary>The roles the writes that are no entry ask, told to Rask at start-up; null fields ask none.</summary>
     private sealed record WrittenBy(string? Create, string? Update, string? Delete, string? Writes);
@@ -142,7 +142,7 @@ public sealed partial class OperationGenerator
             ? roles
             : null;
 
-    // RASK213: each name Configure gives roles that no write of the aggregate takes, and why.
+    // RASK214: each name Configure gives roles that no write of the aggregate takes, and why.
     private static IEnumerable<OperationProblem> UnaskedRoles(
         INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations, List<OperationProblem> problems)
     {
@@ -161,7 +161,7 @@ public sealed partial class OperationGenerator
                 continue;
             }
 
-            yield return new OperationProblem(Rask213.Id, name, WhyUnasked(symbol, name), said.Value.Location);
+            yield return new OperationProblem(Rask214.Id, name, WhyUnasked(symbol, name), said.Value.Location);
         }
     }
 
