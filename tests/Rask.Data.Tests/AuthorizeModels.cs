@@ -44,11 +44,11 @@ public sealed class Buoy : Aggregate<Guid>, IHarbourOwned
     public string Name { get; private set; } = "";
 }
 
-// A ship's ledger: written only by its own keeper, a resource policy asked of the ledger itself.
-[Authorize(Policy = nameof(KeepsLedger))]
-public sealed class Ledger : Aggregate<Guid>, IVersioned
+// A ship's log: written only by its own keeper, a resource policy asked of the log itself.
+[Authorize(Policy = nameof(KeepsCaptainsLog))]
+public sealed class CaptainsLog : Aggregate<Guid>, IVersioned
 {
-    private Ledger() { } // EF materialization
+    private CaptainsLog() { } // EF materialization
 
     [Required, StringLength(20)]
     public string Keeper { get; private set; } = "";
@@ -57,15 +57,15 @@ public sealed class Ledger : Aggregate<Guid>, IVersioned
 
     public void Note() => Lines++;
 
-    private static Ledger Create(string keeper) => new() { Id = Guid.CreateVersion7(), Keeper = keeper };
+    private static CaptainsLog Create(string keeper) => new() { Id = Guid.CreateVersion7(), Keeper = keeper };
 }
 
-public sealed record KeepsLedger : IAuthorizationRequirement;
+public sealed record KeepsCaptainsLog : IAuthorizationRequirement;
 
-// Met when the signed-in user's name is the ledger's keeper.
-public sealed class KeepsLedgerHandler : AuthorizationHandler<KeepsLedger, Ledger>
+// Met when the signed-in user's name is the log's keeper.
+public sealed class KeepsCaptainsLogHandler : AuthorizationHandler<KeepsCaptainsLog, CaptainsLog>
 {
-    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, KeepsLedger requirement, Ledger resource)
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, KeepsCaptainsLog requirement, CaptainsLog resource)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(resource);

@@ -162,17 +162,17 @@ public sealed class AuthorizeWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task A_resource_policy_lets_the_ledgers_own_keeper_write_it()
+    public async Task A_resource_policy_lets_the_logs_own_keeper_write_it()
     {
         await using var database = await StartDatabaseAsync();
         using var services = Policies();
         using var ambient = Ambient.Enter(services);
         using var signedIn = Current.UsePrincipal(Named("ann"));
 
-        var ledger = await Ledger.Create("ann", Token);
-        await Ledger.Note(ledger.Id, 0, Token);
+        var log = await CaptainsLog.Create("ann", Token);
+        await CaptainsLog.Note(log.Id, 0, Token);
 
-        Assert.Equal(1, (await database.Load<Ledger>(ledger.Id, Token))!.Lines);
+        Assert.Equal(1, (await database.Load<CaptainsLog>(log.Id, Token))!.Lines);
     }
 
     [Fact]
@@ -181,17 +181,17 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var services = Policies();
         using var ambient = Ambient.Enter(services);
-        Ledger ledger;
+        CaptainsLog log;
         using (Current.UsePrincipal(Named("ann")))
         {
-            ledger = await Ledger.Create("ann", Token);
+            log = await CaptainsLog.Create("ann", Token);
         }
 
         using var signedIn = Current.UsePrincipal(Named("bob"));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Note(ledger.Id, 0, Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Create("ann", Token));
-        Assert.Equal(0, (await database.Load<Ledger>(ledger.Id, Token))!.Lines);
+        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Note(log.Id, 0, Token));
+        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Create("ann", Token));
+        Assert.Equal(0, (await database.Load<CaptainsLog>(log.Id, Token))!.Lines);
     }
 
     [Fact]
@@ -200,9 +200,9 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Named("ann"));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Ledger.Create("ann", Token));
+        await Assert.ThrowsAsync<ForbiddenException>(() => CaptainsLog.Create("ann", Token));
 
-        Assert.Empty(await database.Context.Set<Ledger>().ToListAsync(Token));
+        Assert.Empty(await database.Context.Set<CaptainsLog>().ToListAsync(Token));
     }
 
     [Fact]
@@ -211,14 +211,14 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var services = Policies();
         using var ambient = Ambient.Enter(services);
-        Ledger ledger;
+        CaptainsLog log;
         using (Current.UsePrincipal(Named("ann")))
         {
-            ledger = await Ledger.Create("ann", Token);
+            log = await CaptainsLog.Create("ann", Token);
         }
 
         using var signedIn = Current.UsePrincipal(Named("bob", "Lamplighter"));
-        var mayNote = await Current.IsAuthorized(ledger, nameof(Ledger.Note));
+        var mayNote = await Current.IsAuthorized(log, nameof(CaptainsLog.Note));
         var mayLight = await Current.IsAuthorized<Lantern>(nameof(Lantern.Light));
         var mayPolish = await Current.IsAuthorized<Lantern>(nameof(Lantern.Polish));
         var isLamplighter = await Current.IsAuthorized("Keeper,Lamplighter");
@@ -252,12 +252,12 @@ public sealed class AuthorizeWritesTests : IDisposable
         return (stored.Name, stored.Hours);
     }
 
-    // The authorization services an app registers, the ledger's policy among them.
+    // The authorization services an app registers, the log's policy among them.
     private static ServiceProvider Policies() =>
         new ServiceCollection()
             .AddLogging()
-            .AddAuthorizationCore(o => o.AddPolicy(nameof(KeepsLedger), p => p.Requirements.Add(new KeepsLedger())))
-            .AddSingleton<IAuthorizationHandler, KeepsLedgerHandler>()
+            .AddAuthorizationCore(o => o.AddPolicy(nameof(KeepsCaptainsLog), p => p.Requirements.Add(new KeepsCaptainsLog())))
+            .AddSingleton<IAuthorizationHandler, KeepsCaptainsLogHandler>()
             .BuildServiceProvider();
 
     private static ClaimsPrincipal Signed(string role) =>
