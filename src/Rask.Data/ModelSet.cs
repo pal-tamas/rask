@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -82,5 +83,45 @@ public static class ModelSet
             CancellationToken cancellationToken = default) =>
             GeneratedModelWrites.Create(entity, db, cancellationToken);
 #pragma warning restore CA1000
+    }
+
+    extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(TEntity entity)
+        where TEntity : class, IAggregate
+    {
+        /// <summary>
+        ///     Saves this aggregate as it now stands: inserted when it has no row yet, otherwise written over it — only
+        ///     what changed, children synced by id.
+        /// </summary>
+        /// <param name="db">
+        ///     The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it —
+        ///     and is not disposed.
+        /// </param>
+        /// <param name="cancellationToken">Cancels the load and the save.</param>
+        /// <returns>A task that completes once the save has.</returns>
+        /// <exception cref="KeyNotFoundException">Its row has been soft-deleted since it was read.</exception>
+        /// <exception cref="RaskValidationException">
+        ///     Its row was saved by someone else since it was read (a versioned aggregate): a failure about the whole form.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">Its assembly is given read faces only, so it has no generated writes.</exception>
+        public Task Save(DbContext? db = null, CancellationToken cancellationToken = default)
+        {
+            ReadFacesOnlyWrites.Refuse(entity, "Save()");
+            return GeneratedModelWrites.Save(entity, db, cancellationToken);
+        }
+    }
+
+    extension<TEntity>(TEntity entity)
+        where TEntity : class, IAggregate, IDeletes
+    {
+        /// <summary>
+        ///     Marks this aggregate deleted: its next <c>Save()</c> deletes it from what was read, its delete's rules asked
+        ///     then. Only an aggregate that says <see cref="IDeletable" /> or <see cref="ISoftDeletes" /> has it.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Its assembly is given read faces only, so it has no generated writes.</exception>
+        public void Delete()
+        {
+            ReadFacesOnlyWrites.Refuse(entity, "Delete()");
+            GeneratedOperations.MarkDeleted(entity);
+        }
     }
 }

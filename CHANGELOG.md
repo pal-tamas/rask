@@ -658,6 +658,14 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
+  Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
+  they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
+  `ISoftDeletes`, which now share the marker `IDeletes`, so one saying both is not ambiguous). Call sites are unchanged.
+  An assembly built with `RaskReadFacesOnly` (Rask.Auth.Api, Rask.Outbox, Rask.Mail, Rask.Cache, Rask.WebPush) is marked
+  `[assembly: ReadFacesOnly]`, and `Save()`/`Delete()` on one of its aggregates throws `InvalidOperationException`
+  naming the package instead of writing its table through the app's model. The typed-id writes (`X.Find(id)`,
+  `X.Update(id, …)`, `X.Delete(id)`) stay generated: they take the aggregate's own id type.
 - **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
   analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
   is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet
