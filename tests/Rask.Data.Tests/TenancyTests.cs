@@ -435,6 +435,30 @@ public sealed class TenancyTests : IDisposable
     }
 
     [Fact]
+    public async Task A_set_write_cannot_move_rows_to_another_tenant()
+    {
+        await using var database = await StartDatabaseAsync();
+        using (Tenant.Use(_acme))
+        {
+            database.Context.Add(Vault.For("V-1"));
+            await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        InvalidOperationException refused;
+        using (Tenant.Use(_acme))
+        {
+            refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Vault.UpdateWhere(v => v.Code == "V-1", s => s.SetProperty(v => v.TenantId, _globex), TestContext.Current.CancellationToken));
+        }
+
+        Assert.Contains("would move rows to another tenant", refused.Message, StringComparison.Ordinal);
+        using (Tenant.Use(_acme))
+        {
+            Assert.Equal(["V-1"], await Vault.Select(v => v.Code));
+        }
+    }
+
+    [Fact]
     public async Task A_row_whose_tenant_is_a_shadow_guid_is_not_saved_from_another_tenant_either()
     {
         await using var database = await StartDatabaseAsync();

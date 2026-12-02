@@ -13,9 +13,13 @@ namespace Rask.Server.E2E.Tests;
 ///     the page cannot reach its app — Livewire's <c>wire:offline</c>, as a variant a page can style.
 /// </summary>
 /// <remarks>
-///     A drop is staged the way a lost network looks from the page: the browser goes offline and the open socket
-///     closes, so the reconnect that follows fails. The browser-offline half on WebAssembly is
-///     <c>OfflineMarkWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.
+///     One journey on a Hungarian page: connected with no mark, offline in Hungarian with the mark, back online with
+///     the mark gone. The English words the runtime carries are <c>ConnectionTextsTests</c>' in <c>Rask.Server.Tests</c>.
+///     <para>
+///         A drop is staged the way a lost network looks from the page: the browser goes offline and the open socket
+///         closes, so the reconnect that follows fails. The browser-offline half on WebAssembly is
+///         <c>OfflineMarkWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.
+///     </para>
 /// </remarks>
 public sealed class OfflineAndReconnectTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -29,47 +33,34 @@ public sealed class OfflineAndReconnectTests(PlaywrightFixture playwright) : ICl
     {
         await using var session = await HookSession.OpenAsync<OfflinePage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            beforeLoad: page => page.AddInitScriptAsync("(" + Remember + ")()"), cultures: o => o.SupportedCultures.Add("hu"));
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.body.inert === false && window.__sockets.length > 0");
-
-        await page.Context.SetOfflineAsync(true);
-        await page.EvaluateAsync("() => window.__sockets.forEach(s => s.close())");
-
-        await Expect(page.Locator(".rask-overlay__msg")).ToHaveTextAsync(
-            "Nincs internetkapcsolat — várakozás az újracsatlakozásra…", new() { Timeout = 15_000 });
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-rask-offline", "");
-        await Expect(page.Locator(".rask-overlay__retry")).ToHaveTextAsync("Újrapróbálás most");
-    }
-
-    [Fact]
-    public async Task The_mark_goes_when_the_connection_is_back()
-    {
-        await using var session = await HookSession.OpenAsync<OfflinePage>(
-            playwright, beforeLoad: page => page.AddInitScriptAsync("(" + Remember + ")()"));
-        var page = session.Page;
-        await page.WaitForFunctionAsync("() => document.body.inert === false && window.__sockets.length > 0");
-
-        await page.Context.SetOfflineAsync(true);
-        await page.EvaluateAsync("() => window.__sockets.forEach(s => s.close())");
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-rask-offline", "");
-        await page.Context.SetOfflineAsync(false);
-
-        await Expect(page.Locator("html")).Not.ToHaveAttributeAsync("data-rask-offline", new System.Text.RegularExpressions.Regex(".*"), new() { Timeout = 20_000 });
-        await Expect(page.Locator("#hello")).ToHaveTextAsync("hello");
-    }
-
-    [Fact]
-    public async Task An_english_page_keeps_the_english_words_and_an_online_page_carries_no_mark()
-    {
-        await using var session = await HookSession.OpenAsync<OfflinePage>(playwright);
+            beforeLoad: page => page.AddInitScriptAsync("(" + Remember + ")()"), cultures: o => o.SupportedCultures.Add("hu"),
+            journey: nameof(OfflineAndReconnectTests));
         var page = session.Page;
 
-        var texts = await page.EvaluateAsync<string[]>("() => JSON.parse(document.getElementById('rask-texts').textContent)");
+        await session.StepAsync("a connected page carries no offline mark", async () =>
+        {
+            await page.WaitForFunctionAsync("() => document.body.inert === false && window.__sockets.length > 0");
 
-        Assert.Equal("Reconnecting…", texts[0]);
-        Assert.Equal("Your session timed out. Reload to continue.", texts[7]);
-        Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.hasAttribute('data-rask-offline')"));
+            Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.hasAttribute('data-rask-offline')"));
+        });
+        await session.StepAsync("a lost network says so in hungarian and marks html", async () =>
+        {
+            await page.Context.SetOfflineAsync(true);
+
+            await page.EvaluateAsync("() => window.__sockets.forEach(s => s.close())");
+
+            await Expect(page.Locator(".rask-overlay__msg")).ToHaveTextAsync(
+                "Nincs internetkapcsolat — várakozás az újracsatlakozásra…", new() { Timeout = 15_000 });
+            await Expect(page.Locator("html")).ToHaveAttributeAsync("data-rask-offline", "");
+            await Expect(page.Locator(".rask-overlay__retry")).ToHaveTextAsync("Újrapróbálás most");
+        });
+        await session.StepAsync("the mark goes when the connection is back", async () =>
+        {
+            await page.Context.SetOfflineAsync(false);
+
+            await Expect(page.Locator("html")).Not.ToHaveAttributeAsync("data-rask-offline", new System.Text.RegularExpressions.Regex(".*"), new() { Timeout = 20_000 });
+            await Expect(page.Locator("#hello")).ToHaveTextAsync("hello");
+        });
     }
 }
 

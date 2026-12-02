@@ -23,6 +23,11 @@
 # stack take to print — nobody waits for the rest of a run that is already red. RASK_TEST_FAIL_FAST=0
 # runs everything, to see every failure at once.
 #
+# COVERAGE (RASK_COVERAGE=1, the unit shards in CI): coverlet's collector instruments the Rask assemblies in each
+# test project's output and writes coverage.cobertura.xml beside its TRX (tests/coverage.runsettings says what is
+# measured; scripts/lib/coverage.py folds the files into one figure per package). It rides on the run the gate
+# makes anyway — no test runs twice for it.
+#
 # NOT for an E2E gate that runs a built DLL: `-p:` reaches MSBuild only, and those gates name their
 # filter explicitly, which the discovery count does not see.
 
@@ -44,6 +49,9 @@ rask_dotnet_test() {
   local watch=(--deadline "$((${RASK_TEST_RUN_TIMEOUT:-22} * 60))")
   [ "${RASK_TEST_FAIL_FAST:-1}" = "0" ] || watch+=(--fail-fast)
 
+  local coverage=()
+  [ "${RASK_COVERAGE:-}" != "1" ] || coverage=(--collect "XPlat Code Coverage" --settings "$(python3 "$lib/coverage.py" settings "$results" "$@")")
+
   local status=0
   # The inline RunSettings after `--` must stay LAST: everything after it is a RunSettings key=value,
   # which is also why `-- --filter-class X` is silently ignored. xUnit.DiagnosticMessages makes the
@@ -56,6 +64,7 @@ rask_dotnet_test() {
     -p:RaskTestResults="$results" \
     --logger "console;verbosity=normal" \
     --logger "trx;LogFileName=results.trx" \
+    ${coverage[@]+"${coverage[@]}"} \
     -- xUnit.DiagnosticMessages=true xUnit.LongRunningTestSeconds=60 || status=$?
 
   if [ -n "$exempt" ]; then

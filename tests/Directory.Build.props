@@ -10,9 +10,10 @@
     <!--
       Microsoft.CodeCoverage (which arrives with Microsoft.NET.Test.Sdk, NOT with coverlet) hangs a
       target off CoreCompile that calls back into EVERY project reference to build a deterministic
-      source-root mapping. It exists to make a COLLECTED coverage run attribute lines to the right
-      source file, and nothing in this repository collects coverage: no `collect` switch appears in
-      scripts/, in .githooks/ or in any workflow.
+      source-root mapping. It exists to make a COLLECTED Microsoft coverage run attribute lines to the
+      right source file. The coverage this repository does collect is coverlet's (the unit shards,
+      scripts/lib/dotnet-test.sh at RASK_COVERAGE), which reads the real source paths the coverage
+      build compiles in instead (-p:DeterministicSourcePaths=false, scripts/run-unit-local.sh).
 
       Measured with -clp:PerformanceSummary on a warm no-op solution build: MsCoverageReferencedPathMaps
       was 22.4 s across 51 calls — the single most expensive target in the build after project-reference
@@ -72,6 +73,17 @@
     <OutputType>Exe</OutputType>
     <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
   </PropertyGroup>
+
+  <!-- coverlet's VSTest collector, in every unit/integration suite and nowhere else: the unit shards measure line and
+       branch coverage of the shipped packages from their own test runs (scripts/lib/coverage.py). Once here, so a
+       new suite is measured without anybody remembering to add it; the end-to-end suites run published apps,
+       which coverlet cannot see into. It does nothing unless a run asks for it (`collect XPlat Code Coverage`). -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And !$(MSBuildProjectName.EndsWith('.E2E.Tests'))">
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
 
   <!-- Where a gate's run writes this project's TRX and blame files: a directory per project, so the
        projects one `dotnet test Rask.slnx` runs side by side never write the same file. The gate passes

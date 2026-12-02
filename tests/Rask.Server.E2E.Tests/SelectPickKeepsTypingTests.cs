@@ -13,9 +13,15 @@ namespace Rask.Server.E2E.Tests;
 ///     once a number in the next field.
 /// </summary>
 /// <remarks>
-///     Reported from an app: every pick was answered with the whole document (85 KB where a diff is a few hundred
-///     bytes), and the number typed straight after it was empty on the server at save. The unit suites hold the
-///     ops; what only a browser holds is that the reply IS a diff on the socket and that what was typed arrives.
+///     <para>
+///         Reported from an app: every pick was answered with the whole document (85 KB where a diff is a few hundred
+///         bytes), and the number typed straight after it was empty on the server at save. The unit suites hold the
+///         ops; what only a browser holds is that the reply IS a diff on the socket and that what was typed arrives.
+///     </para>
+///     <para>
+///         Two journeys: the form with its toasts last (picks, a refused save, and a second refusal on the page's own
+///         clock), and the form whose layout places its toasts before the footer (the second refusal again).
+///     </para>
 /// </remarks>
 public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -33,17 +39,18 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
         await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "true");
     }
 
-    private Task<(HookSession Session, SocketFrames Frames)> OpenAsync() => OpenAsync<PistolFormPage>();
-
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync<TPage>(Func<IPage, Task>? beforeLoad = null)
+    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync<TPage>(string journey, Func<IPage, Task>? beforeLoad = null)
         where TPage : Component
     {
         SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<TPage>(playwright, beforeLoad: page =>
-        {
-            frames = SocketFrames.Of(page);
-            return beforeLoad?.Invoke(page) ?? Task.CompletedTask;
-        });
+        var session = await HookSession.OpenAsync<TPage>(
+            playwright,
+            beforeLoad: page =>
+            {
+                frames = SocketFrames.Of(page);
+                return beforeLoad?.Invoke(page) ?? Task.CompletedTask;
+            },
+            journey: journey);
         await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
         // That text is the first page's, and says nothing of the socket: it is up before a journey counts or stops
         // the page's clock (SocketHello).
@@ -53,61 +60,74 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
     }
 
     [Fact]
-    public async Task Every_pick_is_answered_with_a_diff_and_the_number_typed_straight_after_reaches_the_save()
+    public async Task Picks_and_refusals_are_answered_with_diffs_what_was_typed_reaches_the_save_and_each_toast_keeps_its_own_time()
     {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
+        var (session, frames) = await OpenAsync<PistolFormPage>(nameof(SelectPickKeepsTypingTests));
+        await using var closing = session;
         var page = session.Page;
-        await page.GetByLabel("Name").FillAsync("Range one");
-        frames.Clear();
 
-        await OpenListAsync(page);
-        await Option(page, "Glock").ClickAsync();
-        await Option(page, "Beretta").ClickAsync();
-        await Option(page, "Beretta").ClickAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await page.GetByLabel("Size").FillAsync("600");
-        await page.ClickAsync("#save");
+        await session.StepAsync("every pick is answered with a diff and the number typed straight after reaches the save", async () =>
+        {
+            await page.GetByLabel("Name").FillAsync("Range one");
+            frames.Clear();
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one|Glock|600");
-        Assert.True(frames.FullPages.Count == 0, "A pick was answered with the whole document:" + Environment.NewLine + frames.Trace());
-        Assert.InRange(frames.LargestReply, 1, 4_000);
+            await OpenListAsync(page);
+            await Option(page, "Glock").ClickAsync();
+            await Option(page, "Beretta").ClickAsync();
+            await Option(page, "Beretta").ClickAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await page.GetByLabel("Size").FillAsync("600");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one|Glock|600");
+            Assert.True(frames.FullPages.Count == 0, "A pick was answered with the whole document:" + Environment.NewLine + frames.Trace());
+            Assert.InRange(frames.LargestReply, 1, 4_000);
+        });
+
+        await session.StepAsync("a refused save is answered with a diff and its toast shows", async () =>
+        {
+            // Glock and 600 are still in the form from the step before: only the name changes, to one the save refuses.
+            await page.GetByLabel("Name").FillAsync("taken");
+            frames.Clear();
+
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("[data-ui-toast]")).ToContainTextAsync("That name is taken.");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one|Glock|600");
+            Assert.True(frames.FullPages.Count == 0, "The refusal was answered with the whole document:" + Environment.NewLine + frames.Trace());
+        });
+
+        await session.StepAsync("a second refusal while the first toast is up shows for its own five seconds", async () =>
+        {
+            // Loaded again with the page's clock the test's and its frames counted. The form holds an edit, so the
+            // browser asks before it lets the page go: the step lets it.
+            page.Dialog += (_, dialog) => { _ = dialog.AcceptAsync(); };
+            var hello = SocketHello.Watch(page);
+            await CountFramesOnATestClock(page);
+            await page.GotoAsync(session.BaseUrl + "/");
+            await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
+            await hello.SentAsync();
+
+            await SecondRefusalShowsForItsOwnTimeAsync(page);
+        });
     }
 
     [Fact]
-    public async Task A_refused_save_is_answered_with_a_diff_and_its_toast_shows()
+    public async Task A_second_refusal_shows_for_its_own_five_seconds_when_the_toasts_stand_before_the_footer()
     {
-        var (session, frames) = await OpenAsync();
-        await using var _ = session;
-        var page = session.Page;
-        await page.GetByLabel("Name").FillAsync("taken");
-        await OpenListAsync(page);
-        await Option(page, "Glock").ClickAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await page.GetByLabel("Size").FillAsync("600");
-        frames.Clear();
+        var (session, _) = await OpenAsync<PistolFormToastBeforeFooterPage>(
+            nameof(SelectPickKeepsTypingTests) + "-toast-before-footer", CountFramesOnATestClock);
+        await using var closing = session;
 
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("[data-ui-toast]")).ToContainTextAsync("That name is taken.");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("");
-        Assert.True(frames.FullPages.Count == 0, "The refusal was answered with the whole document:" + Environment.NewLine + frames.Trace());
+        await session.StepAsync("a second refusal while the first toast is up shows for its own five seconds", () => SecondRefusalShowsForItsOwnTimeAsync(session.Page));
     }
 
     // The five seconds are counted by the page's own timers, so the page's clock is the test's here: it stands
     // still while the browser is driven and moves only by what the test runs it for. On the wall clock the second
     // save had 1.5 s to land after a 3.5 s sleep, and the last look 2 s after a 3 s one — which a busy machine
     // does not have.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_second_refusal_while_the_first_toast_is_up_shows_for_its_own_five_seconds(bool toastLast)
+    private static async Task SecondRefusalShowsForItsOwnTimeAsync(IPage page)
     {
-        var (session, _) = toastLast
-            ? await OpenAsync<PistolFormPage>(CountFramesOnATestClock)
-            : await OpenAsync<PistolFormToastBeforeFooterPage>(CountFramesOnATestClock);
-        await using var closing = session;
-        var page = session.Page;
         var toasts = page.Locator("[data-ui-toast-dialog]");
         await page.GetByLabel("Name").FillAsync("taken");
         await OpenListAsync(page);

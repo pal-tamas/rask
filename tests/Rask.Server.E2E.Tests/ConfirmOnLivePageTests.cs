@@ -14,6 +14,10 @@ namespace Rask.Server.E2E.Tests;
 ///     and its id moves as a control before it comes and goes. Yes still runs the delete the reader pressed, exactly
 ///     once, however many pages were drawn while the question was open; no, a delete gone, or another action drawn
 ///     where it was runs nothing. Asked in <c>Ui.Confirm</c> and in the browser's own dialog.
+///     <para>
+///         Two journeys, one per page: the kit dialog (each scene, then a yes that reaches the server pages later) and
+///         the browser's own dialog (each scene, then a yes whose pages land long after it), each step on a fresh load.
+///     </para>
 /// </summary>
 public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -30,99 +34,105 @@ public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClas
     // few dozen ms while a long sending reports its progress, however fast the line.
     private const int SlowLine = 1200;
 
-    [Theory]
-    [InlineData(LiveScene.Delete, true, 1)]
-    [InlineData(LiveScene.Delete, false, 0)]
-    [InlineData(LiveScene.Gone, true, 0)]
-    [InlineData(LiveScene.Archive, true, 0)]
-    public async Task The_kit_dialog_runs_the_pressed_delete_only_on_yes(LiveScene meanwhile, bool yes, int deleted)
+    [Fact]
+    public async Task The_kit_dialog_runs_the_pressed_delete_only_on_yes_however_the_page_renders_and_however_late_the_yes_arrives()
     {
-        await using var session = await OpenAsync<ConfirmLiveDialogPage>();
+        // The slow line is put in the page before it loads and does nothing until a step says so.
+        await using var session = await HookSession.OpenAsync<ConfirmLiveDialogPage>(
+            playwright, beforeLoad: SlowUplink.Install, journey: nameof(ConfirmOnLivePageTests) + ".KitDialog");
         var page = session.Page;
-        await OpenFlyoutAsync(page);
 
-        await page.ClickAsync(Delete);
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        ConfirmLiveScene.Now = meanwhile;
-        await RendersAsync(page);
-        await page.ClickAsync(yes ? Yes : No);
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-
-        await SettledAsync(page, deleted);
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Theory]
-    [InlineData(LiveScene.Delete, true, 1)]
-    [InlineData(LiveScene.Delete, false, 0)]
-    [InlineData(LiveScene.Gone, true, 0)]
-    [InlineData(LiveScene.Archive, true, 0)]
-    public async Task The_browsers_own_dialog_runs_the_pressed_delete_only_on_yes(
-        LiveScene meanwhile, bool yes, int deleted)
-    {
-        await using var session = await OpenAsync<ConfirmLiveFallbackPage>();
-        var page = session.Page;
-        await OpenFlyoutAsync(page);
-        var asked = 0;
-        page.Dialog += (_, dialog) =>
+        foreach (var (meanwhile, yes, deleted) in new[] { (LiveScene.Delete, true, 1), (LiveScene.Delete, false, 0), (LiveScene.Gone, true, 0), (LiveScene.Archive, true, 0) })
         {
-            asked++;
-            _ = AnswerAsync(dialog, meanwhile, yes);
-        };
+            await session.StepAsync($"the kit dialog, with {meanwhile} drawn while asked and {(yes ? "yes" : "no")} pressed, runs {deleted} delete(s)", async () =>
+            {
+                await FreshAsync(session);
+                await OpenFlyoutAsync(page);
 
-        await page.ClickAsync(Delete);
-        await page.WaitForTimeoutAsync(Asked + 300);
+                await page.ClickAsync(Delete);
+                await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+                ConfirmLiveScene.Now = meanwhile;
+                await RendersAsync(page);
+                await page.ClickAsync(yes ? Yes : No);
+                await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
 
-        await SettledAsync(page, deleted);
-        Assert.Equal(1, asked);
+                await SettledAsync(page, deleted);
+                Assert.Empty(session.PageErrors);
+            });
+        }
+
+        foreach (var (meanwhile, deleted) in new[] { (LiveScene.Delete, 1), (LiveScene.Gone, 0), (LiveScene.Archive, 0) })
+        {
+            await session.StepAsync($"a yes that reaches the server pages later, with {meanwhile} drawn while asked, runs {deleted} delete(s) and nothing else", async () =>
+            {
+                await FreshAsync(session);
+                await OpenFlyoutAsync(page);
+                await page.ClickAsync(Delete);
+                await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+                ConfirmLiveScene.Now = meanwhile;
+                await RendersAsync(page);
+
+                // The press is made again on the page the server said the browser holds, and arrives six renders later.
+                await SlowUplink.SlowAsync(page, SlowLine);
+                await page.ClickAsync(Yes);
+                await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+
+                await SettledAsync(page, deleted);
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 
     [Fact]
-    public async Task A_yes_whose_pages_land_long_after_the_answer_still_runs_the_delete()
+    public async Task The_browsers_own_dialog_runs_the_pressed_delete_only_on_yes_even_when_the_pages_land_long_after_the_answer()
     {
+        // The hold on the server's replies is put in the page before it loads and holds nothing until a step says so.
         await using var session = await HookSession.OpenAsync<ConfirmLiveFallbackPage>(
-            playwright, beforeLoad: HeldReplies.Install);
-        await session.HooksLoadedAsync();
+            playwright, beforeLoad: HeldReplies.Install, journey: nameof(ConfirmOnLivePageTests) + ".BrowserDialog");
         var page = session.Page;
-        await OpenFlyoutAsync(page);
-        var answered = new TaskCompletionSource();
-        page.Dialog += (_, dialog) => _ = AnswerThenSayAsync(dialog, answered);
-        await HeldReplies.HoldAsync(page);
+        // One listener for the journey: each step says how the browser's dialog is answered and counts it afresh.
+        var asked = 0;
+        Func<IDialog, Task> answer = dialog => dialog.DismissAsync();
+        page.Dialog += (_, dialog) =>
+        {
+            asked++;
+            _ = answer(dialog);
+        };
 
-        // The pages drawn while the browser asked are still on the line well past the answer: the press must
-        // wait for them, not go from the page the question was asked on, ten renders behind the server's.
-        await page.ClickAsync(Delete);
-        await answered.Task;
-        await page.WaitForTimeoutAsync(1000);
-        await HeldReplies.ReleaseAsync(page);
+        foreach (var (meanwhile, yes, deleted) in new[] { (LiveScene.Delete, true, 1), (LiveScene.Delete, false, 0), (LiveScene.Gone, true, 0), (LiveScene.Archive, true, 0) })
+        {
+            await session.StepAsync($"the browser's own dialog, with {meanwhile} drawn while asked and {(yes ? "yes" : "no")} answered, runs {deleted} delete(s)", async () =>
+            {
+                await FreshAsync(session);
+                await OpenFlyoutAsync(page);
+                asked = 0;
+                answer = dialog => AnswerAsync(dialog, meanwhile, yes);
 
-        await SettledAsync(page, 1);
-    }
+                await page.ClickAsync(Delete);
+                await page.WaitForTimeoutAsync(Asked + 300);
 
-    [Theory]
-    [InlineData(LiveScene.Delete, 1)]
-    [InlineData(LiveScene.Gone, 0)]
-    [InlineData(LiveScene.Archive, 0)]
-    public async Task A_yes_that_reaches_the_server_pages_later_runs_the_pressed_delete_and_nothing_else(
-        LiveScene meanwhile, int deleted)
-    {
-        await using var session = await HookSession.OpenAsync<ConfirmLiveDialogPage>(
-            playwright, beforeLoad: SlowUplink.Install);
-        await session.HooksLoadedAsync();
-        var page = session.Page;
-        await OpenFlyoutAsync(page);
-        await page.ClickAsync(Delete);
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        ConfirmLiveScene.Now = meanwhile;
-        await RendersAsync(page);
+                await SettledAsync(page, deleted);
+                Assert.Equal(1, asked);
+            });
+        }
 
-        // The press is made again on the page the server said the browser holds, and arrives six renders later.
-        await SlowUplink.SlowAsync(page, SlowLine);
-        await page.ClickAsync(Yes);
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+        await session.StepAsync("a yes whose pages land long after the answer still runs the delete", async () =>
+        {
+            await FreshAsync(session);
+            await OpenFlyoutAsync(page);
+            var answered = new TaskCompletionSource();
+            answer = dialog => AnswerThenSayAsync(dialog, answered);
+            await HeldReplies.HoldAsync(page);
 
-        await SettledAsync(page, deleted);
-        Assert.Empty(session.PageErrors);
+            // The pages drawn while the browser asked are still on the line well past the answer: the press must
+            // wait for them, not go from the page the question was asked on, ten renders behind the server's.
+            await page.ClickAsync(Delete);
+            await answered.Task;
+            await page.WaitForTimeoutAsync(1000);
+            await HeldReplies.ReleaseAsync(page);
+
+            await SettledAsync(page, 1);
+        });
     }
 
     private static async Task AnswerThenSayAsync(IDialog dialog, TaskCompletionSource answered)
@@ -167,12 +177,11 @@ public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClas
         await Expect(page.Locator(Delete)).ToBeVisibleAsync();
     }
 
-    private async Task<HookSession> OpenAsync<TPage>()
-        where TPage : Component
+    // A fresh load of the board: each step's question is asked over a sheet nobody has answered from yet.
+    private static async Task FreshAsync(HookSession session)
     {
-        var session = await HookSession.OpenAsync<TPage>(playwright);
+        await session.Page.GotoAsync(session.BaseUrl + "/");
         await session.HooksLoadedAsync();
-        return session;
     }
 }
 

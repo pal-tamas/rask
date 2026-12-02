@@ -17,10 +17,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <!-- RefusedDeleteSentenceTests saves and deletes a Rask.Data aggregate against real SQLite. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
     <!-- Security: pulls the patched SQLitePCLRaw 3.x bundle over the 2.1.11 one

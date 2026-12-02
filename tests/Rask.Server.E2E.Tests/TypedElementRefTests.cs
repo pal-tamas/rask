@@ -10,27 +10,31 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A ref typed to its element's MDN interface calls that element's own members from a server handler, over the
-///     socket, and reads its live state back.
+///     socket, and reads its live state back. One journey: the dialog opened as a modal, then closed.
 /// </summary>
 public sealed class TypedElementRefTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_server_handler_opens_a_dialog_as_a_modal_and_reads_its_open_state_back()
+    public async Task A_server_handler_opens_a_dialog_as_a_modal_and_closes_it_reading_its_open_state_back()
     {
-        await using var host = await LiveServerHost.StartAsync<DialogRefPage>(blockWebSockets: false);
-        await using var context = await playwright.Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(host.BaseUrl + "/");
+        await using var session = await HookSession.OpenAsync<DialogRefPage>(playwright, journey: nameof(TypedElementRefTests));
+        var page = session.Page;
         await Expect(page.Locator("#state")).ToHaveTextAsync("open=?", new() { Timeout = 15_000 });
 
-        await page.Locator("#open").ClickAsync();
+        await session.StepAsync("a server handler opens the dialog as a modal and reads that it is open", async () =>
+        {
+            await page.Locator("#open").ClickAsync();
 
-        await Expect(page.Locator("#state")).ToHaveTextAsync("open=True", new() { Timeout = 15_000 });
-        Assert.True(await page.Locator("#dlg").EvaluateAsync<bool>("d => d.matches(':modal')"), "showModal() did not open a modal");
+            await Expect(page.Locator("#state")).ToHaveTextAsync("open=True", new() { Timeout = 15_000 });
+            Assert.True(await page.Locator("#dlg").EvaluateAsync<bool>("d => d.matches(':modal')"), "showModal() did not open a modal");
+        });
 
-        await page.Locator("#close").ClickAsync();
+        await session.StepAsync("a server handler closes the dialog and reads that it is closed", async () =>
+        {
+            await page.Locator("#close").ClickAsync();
 
-        await Expect(page.Locator("#state")).ToHaveTextAsync("open=False", new() { Timeout = 15_000 });
+            await Expect(page.Locator("#state")).ToHaveTextAsync("open=False", new() { Timeout = 15_000 });
+        });
     }
 }
 

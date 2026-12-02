@@ -28,38 +28,47 @@ public sealed class ToastLeavesTypingAloneTests(PlaywrightFixture playwright) : 
     [Fact]
     public async Task A_toast_leaving_by_itself_sends_nothing_the_reader_typed_and_Save_then_carries_it_once()
     {
-        await using var session = await HookSession.OpenAsync<SaveThenNewPage>(playwright, beforeLoad: KeepFramesOnATestClock);
+        await using var session = await HookSession.OpenAsync<SaveThenNewPage>(
+            playwright, beforeLoad: KeepFramesOnATestClock, journey: nameof(ToastLeavesTypingAloneTests));
         var page = session.Page;
         await page.ClickAsync("#ready");
         await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
-        await page.Locator("#name").PressSequentiallyAsync("Graz");
-        await PageClock.StopAsync(page);
-        await page.ClickAsync("#save");
-        await Expect(page.Locator(ToastDialog)).ToHaveCountAsync(1);
-        await page.ClickAsync("#new");
-        await Expect(page.Locator("#name")).ToHaveValueAsync("");
 
-        var before = (await SentAsync(page)).Length;
-        await page.Locator("#name").ClickAsync();
-        await page.Locator("#name").PressSequentiallyAsync("Graz");
-        await page.Clock.RunForAsync(SaveThenNewPage.ToastMilliseconds + 2_000);
-        await Expect(page.Locator(ToastDialog)).ToHaveCountAsync(0);
-        var whileTheToastLeft = (await SentAsync(page))[before..];
-        var messagesWhileTyping = await page.Locator("#name-error").CountAsync();
-        var modelWhileTyping = await page.Locator("#model").TextContentAsync();
-        var focused = await page.EvaluateAsync<string>("() => document.activeElement.id");
-        var typed = await page.Locator("#name").InputValueAsync();
-        var beforeSave = (await SentAsync(page)).Length;
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#name-error")).ToHaveTextAsync("That name is taken.");
-        var withSave = (await SentAsync(page))[beforeSave..];
+        await session.StepAsync("a save says so in a toast and the next one opens in place", async () =>
+        {
+            await page.Locator("#name").PressSequentiallyAsync("Graz");
+            await PageClock.StopAsync(page);
+            await page.ClickAsync("#save");
+            await Expect(page.Locator(ToastDialog)).ToHaveCountAsync(1);
+            await page.ClickAsync("#new");
 
-        // The toast's own press, alone and saying whose doing it was: no `change` rode ahead of it.
-        Assert.Equal(["click~"], whileTheToastLeft);
-        Assert.Equal(0, messagesWhileTyping);
-        Assert.Equal("name=", modelWhileTyping);
-        Assert.Equal(("name", "Graz"), (focused, typed));
-        Assert.Equal(["change:Graz+submit"], withSave);
+            await Expect(page.Locator("#name")).ToHaveValueAsync("");
+        });
+
+        await session.StepAsync("the toast leaving by itself sends nothing the reader typed, and Save then carries it once", async () =>
+        {
+            var before = (await SentAsync(page)).Length;
+            await page.Locator("#name").ClickAsync();
+            await page.Locator("#name").PressSequentiallyAsync("Graz");
+            await page.Clock.RunForAsync(SaveThenNewPage.ToastMilliseconds + 2_000);
+            await Expect(page.Locator(ToastDialog)).ToHaveCountAsync(0);
+            var whileTheToastLeft = (await SentAsync(page))[before..];
+            var messagesWhileTyping = await page.Locator("#name-error").CountAsync();
+            var modelWhileTyping = await page.Locator("#model").TextContentAsync();
+            var focused = await page.EvaluateAsync<string>("() => document.activeElement.id");
+            var typed = await page.Locator("#name").InputValueAsync();
+            var beforeSave = (await SentAsync(page)).Length;
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#name-error")).ToHaveTextAsync("That name is taken.");
+            var withSave = (await SentAsync(page))[beforeSave..];
+
+            // The toast's own press, alone and saying whose doing it was: no `change` rode ahead of it.
+            Assert.Equal(["click~"], whileTheToastLeft);
+            Assert.Equal(0, messagesWhileTyping);
+            Assert.Equal("name=", modelWhileTyping);
+            Assert.Equal(("name", "Graz"), (focused, typed));
+            Assert.Equal(["change:Graz+submit"], withSave);
+        });
     }
 
     // Every frame the socket carries, as its event types joined with `+`: a `change` with its value, and an

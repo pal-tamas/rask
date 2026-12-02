@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK214, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -232,6 +232,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
+| [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3424,9 +3425,11 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
 - `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
+- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
+  tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -4908,3 +4911,41 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
 
 **Fix:** name the write that is meant — a step, `Create`, `Update` or `Delete` — or close every write at once with
 `b.Writes(roles: …)` ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or `ISoftDeletes`.
+
+## RASK215
+
+**A call to an `[Uninterruptible]` method is not waited for at shutdown** · Warning
+
+A stopping host waits for every call to a method marked
+[`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible): the build writes an interceptor around
+each call where it is written — the one inside `.OnClick(() => pumps.Reset(id))` too — that counts the call as running
+until it has returned. A way in that no interceptor sees runs the method unheld, and a shutdown then cuts it in the
+middle:
+
+```csharp
+public interface IPumps { Task Reset(string id); }
+
+public sealed class PumpWork : IPumps
+{
+    [Uninterruptible]
+    public Task Reset(string id) => …;   // ⚠ RASK215 — a call through 'IPumps.Reset', which it implements, is not held
+
+    [Uninterruptible]
+    public void Send<T>(T rows) { … }
+}
+
+Ui.Button.OnClick(pumps.Reset)           // ⚠ RASK215 — it is taken as a delegate, which no interceptor reaches
+pumps.Send(rows);                        // ⚠ RASK215 — no interceptor can be written for this call because it is generic
+```
+
+The calls no interceptor can be written for: a generic method or a method of a generic type, a call through `base`, a
+method that returns by reference, a method of a struct, an extension method called as one, a method whose signature
+names a private type, a call inside an expression tree, a method that takes a `ref`/`out`/`in` parameter beside its
+task, and one that hands back an awaitable other than `Task` or `ValueTask` (an `IAsyncEnumerable`, a custom
+awaitable), whose end the shutdown cannot see. A component method that also carries `[Authorize]` is intercepted by
+its check already, and a call takes one interceptor: mark a method it calls instead. A call through reflection is not
+seen at all, and not reported.
+
+**Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
+method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
+[`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).

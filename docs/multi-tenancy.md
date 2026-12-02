@@ -790,6 +790,146 @@ public void Change(int? companyId, …) => CompanyId = companyId;
 - `Tenant.Across()` is the deliberate way round. `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do not
   pass through the save, so they are not checked.
 
+## Rows every tenant shares: `ISharedBy<Tenant>`
+
+Some rows belong to nobody and everybody: the products a fuel card can buy, the providers that sell them, the
+countries a toll is paid in. One row per product is right, because two customers who buy diesel at the same provider
+buy the same diesel. A customer's picker, though, should offer the products **it** buys, not the thousands every
+customer ever has. A plain table (no trait) shows every row to every tenant, and an `IBelongsTo<Tenant>` table copies
+the row into each one. `ISharedBy<Tenant>` is the third answer: one row, shared, and each tenant reads the rows it
+uses.
+
+```csharp
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>, IUpdatable, IDeletable
+{
+    public ProductName Name { get; private set; }
+    public BelongsTo<Provider> Provider { get; private set; }
+    public bool GasRefund { get; private set; }
+}
+
+public sealed class Transaction : Aggregate<TransactionId>, IBelongsTo<Tenant>
+{
+    public BelongsTo<Product> Product { get; private set; }
+}
+```
+
+The trait is the counterpart of `IBelongsTo<Tenant>`. It goes on an aggregate root beside any other trait
+(`IUpdatable`, `IDeletable`, `IVersioned`, …), and the table gets **no tenant column**. Rask keeps a second table beside it,
+the **sharing**, with one row per tenant and shared row the tenant uses:
+`ProductSharing (TenantId, ProductId)`. Its key is both columns. It has a foreign key to the product and one to the
+tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)), and neither cascades. The table belongs to
+the framework, so the app never maps, reads or writes it; the migration that adds the trait creates it. Its `TenantId`
+holds the tenant key's value: a `Guid`, an `int`, a `long`, or the number a typed id holds. A tenant keyed by text keeps
+a `Guid` there, with no foreign key to the text.
+
+### A row is used by being named
+
+A save that writes a tenant's row naming a shared row records that the tenant uses that row, **in the same
+transaction**. The tenant's row can be an `IBelongsTo<Tenant>` aggregate, one of its children, or an
+`IBelongsToTenantThrough<T>` aggregate, and the reference a `BelongsTo<Product>` or any foreign key to the product.
+Nothing is recorded for a reference the save leaves as it was. The uses go in after the save's own commands and before
+its commit, as one statement per sharing table: `INSERT … ON CONFLICT DO NOTHING` on SQLite and PostgreSQL,
+`MERGE … WITH (HOLDLOCK)` on SQL Server. A use recorded already writes nothing. Two saves racing to record the same use
+both commit. A save that rolls back takes its uses with it, and inside a retrying execution strategy a retried save
+records them again. A shared row created while a tenant is in flight (an administrator
+[acting in a tenant](#acting-in-a-tenant) adding a product) is that tenant's at once.
+
+A reference to a shared row crosses no tenant boundary. So [the reference check](#a-reference-names-a-row-of-the-same-tenant),
+a form's dry run and an operation's typed ids ask only that the row exists (with the soft delete still standing), never
+that the tenant used it before. That is how a tenant comes to use a row at all.
+
+### What a tenant reads
+
+| The work | `Product.Where(…)`, `Find`, `Count`, `Choices(…)`, an `Include` or navigation to it, `db.Set<Product>()` |
+|---|---|
+| in a tenant: its own user, or an administrator acting in it | the rows the tenant uses |
+| inside `Tenant.Across()`, or with no tenant at all | every row |
+| with a [resolver](#from-the-request-a-resolver) that named no tenant | none, as for a tenant's table |
+
+The filter is an `EXISTS` on the sharing table's key `(TenantId, ProductId)`, one index seek per row. It is the tenant
+filter by name, so whatever lifts that filter lifts this one too (`Tenant.Across()`, `X.Across(reason)`), and
+`IgnoreQueryFilters()` leaves it in place. Unlike a tenant's table, a shared one read with no tenant is not refused: its
+rows are nobody's to keep apart. A transaction a tenant reads always finds its product, because the save that named the
+product recorded the use.
+
+**A use is never removed by itself.** A transaction deleted leaves its product used, so history stays readable. A
+shared row some tenant uses **cannot be deleted**: the sharing table's foreign key refuses it, with the aggregate's
+[`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence.
+
+### A shared row naming a shared row
+
+A product can name a provider that is shared too. Recording a tenant's use of the product also records its use of the
+provider, in the same statement batch, and so on down the chain, up to eight references deep. So a tenant's
+`Product.Include(p => p.Provider)` never loses a row to the provider's filter. The uses are written by the database
+(`INSERT … SELECT DISTINCT @tenant, ProviderId FROM Product WHERE Id IN (…)`), so nothing is read back into the
+process.
+
+### Writing the shared rows
+
+A shared row changes every tenant's row, so its writes ask the role **`admin`**: `ISharedBy<T>` says
+`[WrittenBy("admin")]`, which applies to every write that names no roles of its own
+([who may write it](domain.md#who-may-write-it)). That covers its `Create` (and a `Save()` that inserts one), every
+operation, `Update`, `Delete`, a `Save()` after `Find`, and `ShareWith`/`StopSharingWith` (below). `Product.May…`
+answers the same. Name other roles in the aggregate's `Configure`:
+
+```csharp
+public static void Configure(EntityTypeBuilder<Product> b)
+{
+    b.Writes(roles: Roles.Buyer);                            // every write, sharing by hand included
+    b.Operation(nameof(Create), roles: Roles.Admin);         // but only an administrator adds a product
+}
+```
+
+### Sharing by hand: `ShareWith` and `StopSharingWith`
+
+An administrator can give a tenant a row before any of its rows names it, so the picker offers it on the first form.
+The administrator can also take a row back:
+
+```csharp
+await product.ShareWith(tenant);         // writes nothing when the tenant uses it already
+await product.StopSharingWith(tenant);   // refused while a row of the tenant still names the product
+```
+
+Both ask the roles of every write of the aggregate: `admin`, unless `b.Writes(roles: …)` names others. Anybody else is
+refused with a `ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
+filter, and refuses with a `RaskValidationException` while any row still names it.
+
+### Loading: `FindOrCreate`
+
+A loader reads a provider's file and meets a product by its natural key, which another tenant's file may have brought
+in first. [`Product.FindOrCreate`](data-writes.md) searches **every** row for a shared aggregate, not only the ones the
+tenant uses (the soft delete still stands), and hands back the one it finds, or creates one:
+
+```csharp
+public static void Configure(EntityTypeBuilder<Product> b) =>
+    b.HasIndex(p => new { p.Provider, p.Code }).IsUnique("A provider has one product of a code.");
+
+var product = await Product.FindOrCreate(
+    p => p.Provider == provider && p.Code == code,
+    () => Product.New(provider, code, name));
+```
+
+Its create asks **no role**, because a loader runs as the tenant's own user or job; its rules, unique indexes and events
+are asked as for any create. Two loaders creating the same product at once both get the one row: the unique index
+refuses the second insert, and that caller is handed the row that won. A found row is not used by the tenant until a
+row of the tenant names it. A created one is used at once by the tenant in flight.
+
+### `BulkInsert` and existing rows
+
+`BulkInsert` with `SkipChangeTracking` runs no interceptor, so the writer records the uses itself, in each batch's
+transaction, for the tenant it stamps. Without `SkipChangeTracking`, the save records them.
+
+**An aggregate turned shared.** Its sharing table starts empty, which would hide every row the tenants already name. So
+the migration that creates the table also fills it, after its other operations, with one `INSERT … SELECT DISTINCT` per
+table that refers to the aggregate. A tenant's root gives its own `TenantId`, and a child gives its parent's. A tenant
+kept as text is left out; fill its sharing table by hand.
+
+### What the build refuses
+
+A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>` or
+`IBelongsToTenantThrough<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
+class cannot carry.
+
 ## The batteries
 
 Rask's own tables carry a tenant without being partitioned by one. A partitioned table takes a query filter,

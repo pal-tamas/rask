@@ -20669,3 +20669,9 @@ override sealed Rask.Values.FileValue.Equals(Rask.Values.Value? other) -> bool
 static Rask.Values.FileValue.operator !=(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 static Rask.Values.FileValue.operator ==(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 virtual Rask.Values.FileValue.Equals(Rask.Values.FileValue? other) -> bool
+Rask.Core.UninterruptibleAttribute
+Rask.Core.UninterruptibleAttribute.UninterruptibleAttribute() -> void
+Rask.Core.Shutdown.UninterruptibleCall
+Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
+Rask.Core.Shutdown.UninterruptibleCalls
+static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!

@@ -9,30 +9,38 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     An edit form in a real browser: a number the browser accepts and the bound member cannot hold must not be
-///     "saved" as the value the row already had. The field says so, the save does not run, a correction saves.
+///     "saved" as the value the row already had. The field says so, keeps what was typed, the save does not run, a
+///     correction saves.
 /// </summary>
+/// <remarks>
+///     One journey, over the whole number. The decimal's text past its range is the same browser path, and what the
+///     server makes of each over the socket is <c>UnreadValueSubmitTests</c>' (Rask.Server.Tests).
+/// </remarks>
 public sealed class EditFormUnreadValueTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData("weight", "99999999999")]
-    [InlineData("share", "1e30")]
-    public async Task A_number_too_large_for_the_stored_field_is_refused_and_the_old_value_is_not_saved_in_its_place(
-        string field, string typed)
+    [Fact]
+    public async Task A_number_too_large_for_the_stored_field_is_refused_and_the_old_value_is_not_saved_in_its_place()
     {
-        await using var session = await HookSession.OpenAsync<StoredTankPage>(playwright);
+        await using var session = await HookSession.OpenAsync<StoredTankPage>(playwright, journey: nameof(EditFormUnreadValueTests));
         var page = session.Page;
 
-        await page.FillAsync("#" + field, typed);
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#" + field + "-error")).ToHaveTextAsync("The number is out of range.");
-        await Expect(page.Locator("#" + field)).ToHaveValueAsync(typed);
-        var savedWhileRefused = await page.Locator("#saved").TextContentAsync();
-        await page.FillAsync("#" + field, "70");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a number too large for the stored field is refused, kept in the field, and not saved", async () =>
+        {
+            await page.FillAsync("#weight", "99999999999");
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync(field == "weight" ? "saved=70|27.5" : "saved=6500|70");
-        await Expect(page.Locator("#" + field + "-error")).ToBeHiddenAsync();
-        Assert.Equal("saved=", savedWhileRefused);
+            await Expect(page.Locator("#weight-error")).ToHaveTextAsync("The number is out of range.");
+            await Expect(page.Locator("#weight")).ToHaveValueAsync("99999999999");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+        });
+        await session.StepAsync("a correction the field can hold saves it and takes the sentence away", async () =>
+        {
+            await page.FillAsync("#weight", "70");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=70|27.5");
+            await Expect(page.Locator("#weight-error")).ToBeHiddenAsync();
+        });
     }
 }
 

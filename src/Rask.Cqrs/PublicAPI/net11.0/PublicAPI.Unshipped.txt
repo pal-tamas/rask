@@ -363,3 +363,9 @@ override Rask.Cqrs.EventSubscriber.ToString() -> string!
 static Rask.Cqrs.CqrsRegistry.Subscribers() -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.EventSubscriber!>!
 static Rask.Cqrs.EventSubscriber.operator !=(Rask.Cqrs.EventSubscriber? left, Rask.Cqrs.EventSubscriber? right) -> bool
 static Rask.Cqrs.EventSubscriber.operator ==(Rask.Cqrs.EventSubscriber? left, Rask.Cqrs.EventSubscriber? right) -> bool
+Rask.Cqrs.GeneratedDispatch
+static Rask.Cqrs.GeneratedDispatch.Command<TCommand, TResult>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.GeneratedDispatch.Command<TCommand>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.GeneratedDispatch.Durable<TEvent, THandler>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.GeneratedDispatch.Publish<TEvent>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Cqrs.GeneratedDispatch.Query<TQuery, TResult>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

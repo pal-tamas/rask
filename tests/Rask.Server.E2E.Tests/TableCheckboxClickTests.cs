@@ -11,50 +11,51 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A row's checkbox in a kit table takes a real click (TA's stock list, nightly .2537): with every cell made
 ///     <c>relative</c>, the cell after a narrow checkbox column painted over the box and took the click instead.
-/// </summary>
+/// <remarks>
+///     One journey over one load: the real clicks first, on the column as TA leaves it with no width, then that column
+///     given one.
+/// </remarks>
 public sealed class TableCheckboxClickTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_rows_checkbox_and_the_headings_take_a_real_click()
+    public async Task A_rows_checkbox_and_the_headings_take_a_real_click_and_a_ticking_column_with_a_width_draws_clear_of_the_next_cell()
     {
-        await using var session = await HookSession.OpenAsync<StockListPage>(playwright);
+        await using var session = await HookSession.OpenAsync<StockListPage>(playwright, journey: nameof(TableCheckboxClickTests));
         var page = session.Page;
         await page.SetViewportSizeAsync(1440, 1000);
         await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
 
-        await Box(page.Locator("tbody tr").Nth(1)).ClickAsync();
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("1 kijelölve");
-        await Box(page.Locator("thead")).ClickAsync();
+        await session.StepAsync("a row's checkbox and the headings' take a real click", async () =>
+        {
+            await Box(page.Locator("tbody tr").Nth(1)).ClickAsync();
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("1 kijelölve");
+            await Box(page.Locator("thead")).ClickAsync();
 
-        await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("3 kijelölve");
-        await Expect(page.Locator("tbody input[type=checkbox]:checked")).ToHaveCountAsync(3);
-        Assert.Empty(session.PageErrors);
-    }
+            await Expect(page.Locator("[data-rask-key=count]")).ToHaveTextAsync("3 kijelölve");
+            await Expect(page.Locator("tbody input[type=checkbox]:checked")).ToHaveCountAsync(3);
+            Assert.Empty(session.PageErrors);
+        });
 
-    // A `table-fixed` table gives a column with no width what the others leave, and TA's leave nothing: the ticking
-    // column shrank to its padding and the box reached 6px over the date. That is the table's own layout, as Flux's:
-    // the column takes a width that holds its box and badges, as every column but one does.
-    [Fact]
-    public async Task A_ticking_column_given_a_width_draws_each_box_clear_of_the_next_cells_text()
-    {
-        await using var session = await HookSession.OpenAsync<StockListPage>(playwright);
-        var page = session.Page;
-        await page.SetViewportSizeAsync(1440, 1000);
-        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(3);
-        await page.Locator("thead th").First.EvaluateAsync("th => th.style.width = '8rem'");
+        // A `table-fixed` table gives a column with no width what the others leave, and TA's leave nothing: the ticking
+        // column shrank to its padding and the box reached 6px over the date. That is the table's own layout, as Flux's:
+        // the column takes a width that holds its box and badges, as every column but one does.
+        await session.StepAsync("a ticking column given a width draws each box clear of the next cell's text", async () =>
+        {
+            await page.Locator("thead th").First.EvaluateAsync("th => th.style.width = '8rem'");
 
-        var gaps = await page.Locator("[data-ui-table]").EvaluateAsync<double[]>(
-            """
-            t => [...t.querySelectorAll('tr')].map(row => {
-              const box = row.querySelector('[data-ui-checkbox]').getBoundingClientRect();
-              const range = document.createRange();
-              range.selectNodeContents(row.children[1]);
-              return range.getBoundingClientRect().left - box.right;
-            })
-            """);
+            var gaps = await page.Locator("[data-ui-table]").EvaluateAsync<double[]>(
+                """
+                t => [...t.querySelectorAll('tr')].map(row => {
+                  const box = row.querySelector('[data-ui-checkbox]').getBoundingClientRect();
+                  const range = document.createRange();
+                  range.selectNodeContents(row.children[1]);
+                  return range.getBoundingClientRect().left - box.right;
+                })
+                """);
 
-        Assert.All(gaps, gap => Assert.True(gap >= 0, "A checkbox reached over the next cell's text by " + -gap + "px."));
-        Assert.Empty(session.PageErrors);
+            Assert.All(gaps, gap => Assert.True(gap >= 0, "A checkbox reached over the next cell's text by " + -gap + "px."));
+            Assert.Empty(session.PageErrors);
+        });
     }
 
     private static ILocator Box(ILocator within) => within.Locator("[data-ui-checkbox]").First;

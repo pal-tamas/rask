@@ -37,6 +37,12 @@ internal static class WriteRoles
     /// <summary>A delete, of the aggregate in hand or by its id: the roles of <c>Delete</c>.</summary>
     internal static void DemandDelete(Type type, object? aggregate) => Demand(type, aggregate, "Delete", static n => n.Delete);
 
+    /// <summary>
+    ///     <c>ShareWith</c> or <c>StopSharingWith</c> on a shared aggregate: the roles every write of it asks — <c>admin</c>
+    ///     from <see cref="ISharedBy{TTenant}" />, or its <c>b.Writes(roles: …)</c>.
+    /// </summary>
+    internal static void DemandShare(Type type, string operation) => Demand(type, aggregate: null, operation, static n => n.Writes);
+
     /// <summary>The refusal of <paramref name="operation" /> to a principal holding none of <paramref name="roles" />.</summary>
     internal static ForbiddenException Forbidden(Type aggregate, string operation, string? roles)
     {

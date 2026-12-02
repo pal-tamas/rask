@@ -16,18 +16,19 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     The browser would refuse these submits itself, with a bubble in its own language, and reports a number
-///     field holding a lone minus as empty. The session fails any journey whose page raised an error nothing caught.
+///     field holding a lone minus as empty. Two journeys: a Hungarian reader's fraction and its correction; and,
+///     in English, text each kind of input holds back from the page, Enter, a live and a blur-bound field, and a
+///     required field beside one. Which sentence the server says for which text, and that the field is marked
+///     invalid, is <c>UnreadValueTests</c>' (Rask.Core.Tests) and <c>UiUnreadValueTests</c>' (Rask.Ui.Tests).
+///     The session fails any journey whose page raised an error nothing caught.
 /// </remarks>
 public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Whole = "Enter a whole number.";
     private const string Number = "Enter a number.";
-    private const string Range = "The number is out of range.";
     private const string Date = "Enter a valid date.";
     private const string Time = "Enter a valid time.";
     private const string Untouched = "weight= count=0 price= ratio=0 day= at= when= live= blur=";
-
-    private Task<HookSession> OpenAsync() => HookSession.OpenAsync<NumberReadPage>(playwright);
 
     // Typed a key at a time over whatever the field held: `fill` refuses text a number input cannot read.
     private static async Task TypeAsync(IPage page, string field, string text)
@@ -42,102 +43,97 @@ public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassF
         await input.PressSequentiallyAsync(text);
     }
 
+    // The page loaded again on the same host, for a step that needs an untouched form.
+    private static Task FreshAsync(HookSession session) => session.Page.GotoAsync(session.BaseUrl + "/");
+
     [Fact]
     public async Task A_fraction_in_a_whole_number_field_is_told_in_hungarian_and_goes_at_the_first_key_of_the_correction()
     {
         await using var session = await HookSession.OpenAsync<NumberReadPage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            cultures: o => o.SupportedCultures.Add("hu"));
+            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(NumberInputReadTests) + "-hu");
         var page = session.Page;
 
-        await TypeAsync(page, "weight", "1.5");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#weight-error")).ToHaveTextAsync("Egész számot adjon meg.");
-        await Expect(page.Locator("#weight")).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(page.Locator("#weight")).ToHaveValueAsync("1.5");
-        var savedWhileUnread = await page.Locator("#saved").TextContentAsync();
-        await page.Locator("#weight").PressAsync("Backspace");
-        await Expect(page.Locator("#weight-error")).ToBeHiddenAsync();
-        await page.Locator("#weight").PressAsync("Backspace");
-        await page.Locator("#weight").PressSequentiallyAsync("2");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a fraction is told in Hungarian, goes at the first key of the correction, and the correction saves", async () =>
+        {
+            await TypeAsync(page, "weight", "1.5");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#weight-error")).ToHaveTextAsync("Egész számot adjon meg.");
+            await Expect(page.Locator("#weight")).ToHaveValueAsync("1.5");
+            var savedWhileUnread = await page.Locator("#saved").TextContentAsync();
+            await page.Locator("#weight").PressAsync("Backspace");
+            await Expect(page.Locator("#weight-error")).ToBeHiddenAsync();
+            await page.Locator("#weight").PressAsync("Backspace");
+            await page.Locator("#weight").PressSequentiallyAsync("2");
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToContainTextAsync("saved=weight=12 ");
-        await Expect(page.Locator("#weight")).Not.ToHaveAttributeAsync("aria-invalid", "true");
-        Assert.Equal("saved=", savedWhileUnread);
-    }
-
-    [Theory]
-    [InlineData("weight", "-", Whole)]
-    [InlineData("weight", "1e400", Whole)]
-    [InlineData("weight", "1.5", Whole)]
-    [InlineData("weight", "99999999999", Range)]
-    [InlineData("count", "1.5", Whole)]
-    [InlineData("count", "99999999999999999999", Range)]
-    [InlineData("price", "-", Number)]
-    [InlineData("ratio", "1e400", Number)]
-    [InlineData("day", "12", Date)]
-    [InlineData("when", "12", Date)]
-    [InlineData("at", "1", Time)]
-    public async Task Save_over_text_a_field_cannot_hold_says_so_under_it_and_saves_nothing(string field, string typed, string sentence)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-
-        await TypeAsync(page, field, typed);
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#" + field + "-error")).ToHaveTextAsync(sentence);
-        await Expect(page.Locator("#" + field)).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-        await Expect(page.Locator("#model")).ToHaveTextAsync(Untouched);
+            await Expect(page.Locator("#saved")).ToContainTextAsync("saved=weight=12 ");
+            await Expect(page.Locator("#weight")).Not.ToHaveAttributeAsync("aria-invalid", "true");
+            Assert.Equal("saved=", savedWhileUnread);
+        });
     }
 
     [Fact]
-    public async Task Enter_in_the_field_says_it_as_Save_does_and_a_number_written_with_an_exponent_is_read()
+    public async Task Text_each_kind_of_input_cannot_hold_is_said_under_it_and_saves_nothing()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<NumberReadPage>(playwright, journey: nameof(NumberInputReadTests));
         var page = session.Page;
 
-        await TypeAsync(page, "weight", "1.5");
-        await page.Keyboard.PressAsync("Enter");
-        await Expect(page.Locator("#weight-error")).ToHaveTextAsync(Whole);
-        await TypeAsync(page, "weight", "1e3");
-        await page.Keyboard.PressAsync("Enter");
+        // Text the browser holds back from the page — a number input's lone minus and a number past a double, a
+        // date, a date and time and a time left half typed — each kind of input once.
+        (string Field, string Typed, string Sentence)[] heldBack =
+        [
+            ("weight", "-", Whole), ("weight", "1e400", Whole), ("day", "12", Date), ("when", "12", Date), ("at", "1", Time),
+        ];
+        foreach (var (field, typed, sentence) in heldBack)
+        {
+            await session.StepAsync($"Save over \"{typed}\" in {field} says so under it and saves nothing", async () =>
+            {
+                await FreshAsync(session);
+                await TypeAsync(page, field, typed);
+                await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToContainTextAsync("saved=weight=1000 ");
-        await Expect(page.Locator("#weight-error")).ToBeHiddenAsync();
-    }
+                await Expect(page.Locator("#" + field + "-error")).ToHaveTextAsync(sentence);
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+                await Expect(page.Locator("#model")).ToHaveTextAsync(Untouched);
+            });
+        }
 
-    [Theory]
-    [InlineData("live", "-")]
-    [InlineData("live", "1.5")]
-    [InlineData("blur", "-")]
-    [InlineData("blur", "1.5")]
-    public async Task A_live_field_says_it_at_its_pause_and_one_bound_on_blur_as_it_is_left(string field, string typed)
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
+        await session.StepAsync("Enter in the field says it as Save does, and a number written with an exponent is read", async () =>
+        {
+            await FreshAsync(session);
+            await TypeAsync(page, "weight", "1.5");
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator("#weight-error")).ToHaveTextAsync(Whole);
+            await TypeAsync(page, "weight", "1e3");
+            await page.Keyboard.PressAsync("Enter");
 
-        await TypeAsync(page, field, typed);
-        await page.Keyboard.PressAsync("Tab");
+            await Expect(page.Locator("#saved")).ToContainTextAsync("saved=weight=1000 ");
+            await Expect(page.Locator("#weight-error")).ToBeHiddenAsync();
+        });
+        foreach (var field in new[] { "live", "blur" })
+        {
+            await session.StepAsync($"a lone minus in the {field} field is said as the field sends, at its pause or as it is left", async () =>
+            {
+                await FreshAsync(session);
+                await TypeAsync(page, field, "-");
+                await page.Keyboard.PressAsync("Tab");
 
-        await Expect(page.Locator("#" + field + "-error")).ToHaveTextAsync(Whole);
-        await Expect(page.Locator("#model")).ToHaveTextAsync(Untouched);
-    }
+                await Expect(page.Locator("#" + field + "-error")).ToHaveTextAsync(Whole);
+                await Expect(page.Locator("#model")).ToHaveTextAsync(Untouched);
+            });
+        }
 
-    [Fact]
-    public async Task A_required_field_left_empty_still_says_required_and_what_was_typed_elsewhere_is_kept()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
+        await session.StepAsync("a required field left empty still says required and what was typed elsewhere is kept", async () =>
+        {
+            await FreshAsync(session);
+            await TypeAsync(page, "price", "-");
+            await page.ClickAsync("#save");
 
-        await TypeAsync(page, "price", "-");
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#weight-error")).ToHaveTextAsync("The Weight field is required.");
-        await Expect(page.Locator("#price-error")).ToHaveTextAsync(Number);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+            await Expect(page.Locator("#weight-error")).ToHaveTextAsync("The Weight field is required.");
+            await Expect(page.Locator("#price-error")).ToHaveTextAsync(Number);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+        });
     }
 }
 

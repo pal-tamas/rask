@@ -16,32 +16,50 @@ namespace Rask.Server.E2E.Tests;
 /// <remarks>
 ///     An app's own suite checked this of its form after the input left behind showed the removed row's text. The rows
 ///     are keyed by their place, as the generated form's rows are written, and by an identity of their own.
+///     <para>
+///         One journey: a step for each way of keying the rows, the second over the page reloaded with its rows keyed
+///         by identity.
+///     </para>
 /// </remarks>
 public sealed class OperationFormRowRemoveTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData("place")]
-    [InlineData("identity")]
-    public async Task Removing_the_first_of_two_typed_rows_leaves_the_second_rows_text_in_the_input_that_stays(string keyed)
+    // By its place, as the generated form keys its rows, and by an identity of its own.
+    private static readonly string[] Keyings = ["place", "identity"];
+
+    [Fact]
+    public async Task Removing_the_first_of_two_typed_rows_leaves_the_second_rows_text_in_the_input_that_stays()
     {
-        OperationFormRowRemovePage.Keyed = keyed;
-        await using var session = await HookSession.OpenAsync<OperationFormRowRemovePage>(playwright);
+        OperationFormRowRemovePage.Keyed = "place";
+        await using var session = await HookSession.OpenAsync<OperationFormRowRemovePage>(playwright, journey: nameof(OperationFormRowRemoveTests));
         var page = session.Page;
-        var plates = page.Locator("input.plate");
-        await page.ClickAsync("#add-truck");
-        await Expect(plates).ToHaveCountAsync(1);
-        await page.ClickAsync("#add-truck");
-        await Expect(plates).ToHaveCountAsync(2);
-        await plates.Nth(0).FillAsync("AAA-111");
-        await plates.Nth(1).FillAsync("BBB-222");
-        await page.Keyboard.PressAsync("Tab");
 
-        await page.Locator("[data-remove]").First.ClickAsync();
+        foreach (var keyed in Keyings)
+        {
+            await session.StepAsync($"rows keyed by {keyed}: the row that stays keeps its own text", async () =>
+            {
+                if (!string.Equals(keyed, OperationFormRowRemovePage.Keyed, StringComparison.Ordinal))
+                {
+                    OperationFormRowRemovePage.Keyed = keyed;
+                    await page.ReloadAsync();
+                }
 
-        await Expect(page.Locator("#said")).ToHaveTextAsync("BBB-222");
-        await Expect(plates).ToHaveCountAsync(1);
-        await Expect(plates.First).ToHaveValueAsync("BBB-222");
-        Assert.Empty(session.PageErrors);
+                var plates = page.Locator("input.plate");
+                await page.ClickAsync("#add-truck");
+                await Expect(plates).ToHaveCountAsync(1);
+                await page.ClickAsync("#add-truck");
+                await Expect(plates).ToHaveCountAsync(2);
+                await plates.Nth(0).FillAsync("AAA-111");
+                await plates.Nth(1).FillAsync("BBB-222");
+                await page.Keyboard.PressAsync("Tab");
+
+                await page.Locator("[data-remove]").First.ClickAsync();
+
+                await Expect(page.Locator("#said")).ToHaveTextAsync("BBB-222");
+                await Expect(plates).ToHaveCountAsync(1);
+                await Expect(plates.First).ToHaveValueAsync("BBB-222");
+                Assert.Empty(session.PageErrors);
+            });
+        }
     }
 }
 

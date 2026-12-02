@@ -28,7 +28,7 @@ public sealed class JobHandlerDispatchTests
         var source = run.GeneratedSource("__RaskCqrsRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("(typeof(global::Demo.SendReceipt), __Request_", source, StringComparison.Ordinal);
+        Assert.Contains("(typeof(global::Demo.SendReceipt), global::Rask.Cqrs.GeneratedDispatch.Command<global::Demo.SendReceipt>)", source, StringComparison.Ordinal);
         Assert.Contains("typeof(global::Demo.SendReceiptHandler)", source, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Cqrs.ICommandHandler<global::Demo.SendReceipt>", source, StringComparison.Ordinal);
     }

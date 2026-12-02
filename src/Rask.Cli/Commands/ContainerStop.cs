@@ -77,15 +77,15 @@ internal sealed class ContainerStop(IConsole console, IProcessRunner process, st
 
             if (!wait.Announced)
             {
-                console.WriteLine($"Stopping {wait.Container}: it claims no new job and finishes the ones it is running (up to {BudgetText})…", ConsoleStyle.Dim);
+                console.WriteLine($"Stopping {wait.Container}: it claims no new job and finishes the jobs and uninterruptible calls it is running (up to {BudgetText})…", ConsoleStyle.Dim);
                 wait.Announced = true;
             }
 
             var logs = await Capture(BuildLogsArguments(host, wait.Container), cancellationToken).ConfigureAwait(false);
-            var jobs = StopProgress.RunningJobs(logs.StandardOutput + "\n" + logs.StandardError);
-            wait.LastSeen = jobs ?? wait.LastSeen;
+            var finishing = StopProgress.Finishing(logs.StandardOutput + "\n" + logs.StandardError);
+            wait.LastSeen = finishing ?? wait.LastSeen;
             var waited = $"waited {StopTimeout.Format(TimeSpan.FromSeconds((int)Clock.GetElapsedTime(started).TotalSeconds))} of {BudgetText}";
-            await console.Out.WriteLineAsync(jobs is null ? $"  {wait.Container} is still stopping — {waited}" : $"  {wait.Container} is finishing {jobs} — {waited}", cancellationToken).ConfigureAwait(false);
+            await console.Out.WriteLineAsync(finishing is null ? $"  {wait.Container} is still stopping — {waited}" : $"  {wait.Container} is finishing {finishing} — {waited}", cancellationToken).ConfigureAwait(false);
         }
 
         return await stopping.ConfigureAwait(false);

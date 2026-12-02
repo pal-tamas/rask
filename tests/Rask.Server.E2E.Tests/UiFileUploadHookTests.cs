@@ -39,41 +39,48 @@ public sealed class UiFileUploadHookTests(PlaywrightFixture playwright) : IClass
     [Fact]
     public async Task The_bar_fills_as_the_request_goes_and_the_upload_rests_once_the_page_has_its_files()
     {
-        await using var session = await HookSession.OpenAsync<FileUploadHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<FileUploadHookPage>(playwright, journey: nameof(UiFileUploadHookTests));
         var page = session.Page;
         var upload = page.Locator("[data-ui-file-upload]");
-        var cdp = await page.Context.NewCDPSessionAsync(page);
-        // 600 kB at 150 kB a second: some four seconds of request, and a progress event every few tens of ms.
-        await cdp.SendAsync("Network.enable");
-        await cdp.SendAsync("Network.emulateNetworkConditions", new Dictionary<string, object>
-        {
-            ["offline"] = false,
-            ["latency"] = 0,
-            ["downloadThroughput"] = -1,
-            ["uploadThroughput"] = 150_000,
-        });
-        await page.EvaluateAsync(Watch);
 
-        await upload.Locator("input[type=file]").SetInputFilesAsync(
-            new Microsoft.Playwright.FilePayload { Name = "film.bin", MimeType = "application/octet-stream", Buffer = new byte[600_000] });
-        await Expect(upload).ToHaveAttributeAsync("data-loading", string.Empty);
-        await Expect(page.Locator("#received")).ToHaveTextAsync("received=600000", new() { Timeout = 30_000 });
-        await Expect(upload).Not.ToHaveAttributeAsync("data-loading", string.Empty);
-        var seen = await page.EvaluateAsync<string[]>("() => window.seen");
-        var percents = seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)).Select(Percent).ToList();
-
-        // Each note: the mark, the runtime's variable, the kit's variable on the bar, the bar's width in percent.
-        Assert.Contains("loading 0% 0% 0", seen);
-        Assert.Contains("loading 100% 100% 100", seen);
-        Assert.True(percents.Count(p => p is > 0 and < 100) >= 3, "no progress between nothing and everything: " + string.Join(" | ", seen));
-        Assert.Equal(percents.Order(), percents);
-        Assert.All(seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)), s =>
+        await session.StepAsync("the request is slowed to 150 kB a second", async () =>
         {
-            var parts = s.Split(' ');
-            Assert.Equal(parts[1], parts[2]);
-            Assert.InRange(int.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture), Percent(s) - 1, Percent(s) + 1);
+            var cdp = await page.Context.NewCDPSessionAsync(page);
+            // 600 kB at 150 kB a second: some four seconds of request, and a progress event every few tens of ms.
+            await cdp.SendAsync("Network.enable");
+            await cdp.SendAsync("Network.emulateNetworkConditions", new Dictionary<string, object>
+            {
+                ["offline"] = false,
+                ["latency"] = 0,
+                ["downloadThroughput"] = -1,
+                ["uploadThroughput"] = 150_000,
+            });
+            await page.EvaluateAsync(Watch);
         });
-        Assert.Equal("0%", await upload.EvaluateAsync<string>("u => getComputedStyle(u).getPropertyValue('--ui-file-upload-progress').trim()"));
+
+        await session.StepAsync("the bar fills as the request goes and the upload rests once the page has its files", async () =>
+        {
+            await upload.Locator("input[type=file]").SetInputFilesAsync(
+                new Microsoft.Playwright.FilePayload { Name = "film.bin", MimeType = "application/octet-stream", Buffer = new byte[600_000] });
+            await Expect(upload).ToHaveAttributeAsync("data-loading", string.Empty);
+            await Expect(page.Locator("#received")).ToHaveTextAsync("received=600000", new() { Timeout = 30_000 });
+            await Expect(upload).Not.ToHaveAttributeAsync("data-loading", string.Empty);
+            var seen = await page.EvaluateAsync<string[]>("() => window.seen");
+            var percents = seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)).Select(Percent).ToList();
+
+            // Each note: the mark, the runtime's variable, the kit's variable on the bar, the bar's width in percent.
+            Assert.Contains("loading 0% 0% 0", seen);
+            Assert.Contains("loading 100% 100% 100", seen);
+            Assert.True(percents.Count(p => p is > 0 and < 100) >= 3, "no progress between nothing and everything: " + string.Join(" | ", seen));
+            Assert.Equal(percents.Order(), percents);
+            Assert.All(seen.Where(s => s.StartsWith("loading", StringComparison.Ordinal)), s =>
+            {
+                var parts = s.Split(' ');
+                Assert.Equal(parts[1], parts[2]);
+                Assert.InRange(int.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture), Percent(s) - 1, Percent(s) + 1);
+            });
+            Assert.Equal("0%", await upload.EvaluateAsync<string>("u => getComputedStyle(u).getPropertyValue('--ui-file-upload-progress').trim()"));
+        });
     }
 
     private static int Percent(string note) =>

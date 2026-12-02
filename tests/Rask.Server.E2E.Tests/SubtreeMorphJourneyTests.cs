@@ -28,215 +28,214 @@ namespace Rask.Server.E2E.Tests;
 ///         child that changes element: what a script drew, a node a script added, a modal dialog
 ///         and a popover the reader opened, a checkbox whose state is the reader's, an inline script, a drawing.
 ///     </para>
+///     <para>
+///         One journey: the layout's pages (a navigation, Back and Forward, the buttons that came with a page,
+///         typing beside a morph), then <see cref="MorphGuardsPage" /> (a drawing reshaped, everything a morph steps
+///         around).
+///     </para>
 /// </remarks>
 public sealed class SubtreeMorphJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string SvgNamespace = "http://www.w3.org/2000/svg";
 
-    private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync(string path, string ready)
+    [Fact]
+    public async Task Moving_between_the_layouts_pages_and_morphing_inside_one_leaves_alone_everything_the_render_does_not_change()
     {
-        SocketFrames? frames = null;
-        var session = await HookSession.OpenAsync<MorphJourneyApp>(playwright, path: path, beforeLoad: page =>
+        SocketFrames? watched = null;
+        await using var session = await HookSession.OpenAsync<MorphJourneyApp>(
+            playwright,
+            path: "/shop/orders",
+            beforeLoad: opened =>
+            {
+                watched = SocketFrames.Of(opened);
+                return Task.CompletedTask;
+            },
+            journey: nameof(SubtreeMorphJourneyTests));
+        var page = session.Page;
+        var frames = watched!;
+        await ReadyAsync(page, frames, "Orders");
+
+        await session.StepAsync("going to another page of the layout keeps what was typed in the header, the menu's scroll and its open group", async () =>
         {
-            frames = SocketFrames.Of(page);
-            return Task.CompletedTask;
+            await page.ClickAsync("#group-summary");
+            await page.EvaluateAsync("() => { document.getElementById('menu').scrollTop = 300; window.__search = document.getElementById('search'); }");
+            await page.ClickAsync("#search");
+            await page.Keyboard.TypeAsync("glock");
+
+            await page.EvaluateAsync("() => document.getElementById('to-new').click()");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
+
+            // Focus is not asserted: a navigation that arrives moves it to the page's content on purpose, for a
+            // reader who cannot see that the page changed (focusAndAnnounceRoute), whatever the reply was.
+            await Expect(page).ToHaveTitleAsync("New order | Shop");
+            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/shop/orders/new$"));
+            await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
+            await Expect(page.Locator("#crumb-list a")).ToHaveTextAsync("Orders");
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__search === document.getElementById('search')"), "the header's field is not the node it was");
+            Assert.Equal(300, await page.EvaluateAsync<int>("() => document.getElementById('menu').scrollTop"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('group').open"), "the group the reader opened was closed");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Equal(2, frames.Morphs.Count);
+            Assert.True(frames.LargestReply < 3_000, frames.Trace());
+            Assert.Empty(session.PageErrors);
         });
-        await Expect(session.Page.Locator("#heading")).ToHaveTextAsync(ready);
-        await session.Page.WaitForFunctionAsync("() => window.__rask !== undefined || document.querySelector('[data-rask-root]') !== null");
-        frames!.Clear();
 
-        return (session, frames);
+        await session.StepAsync("back and forward bring each page and its title again and still leave the header and the menu alone", async () =>
+        {
+            // From where the step before left the reader: on the form, the group open, "glock" in the header.
+            frames.Clear();
+
+            await page.GoBackAsync();
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Orders");
+            var titleBack = await page.TitleAsync();
+            var crumbBack = await page.Locator("#crumb-list").InnerHTMLAsync();
+            await page.GoForwardAsync();
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
+
+            await Expect(page).ToHaveTitleAsync("New order | Shop");
+            await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
+            await Expect(page.Locator("#name")).ToHaveValueAsync(string.Empty);
+            Assert.Equal("Orders | Shop", titleBack);
+            Assert.StartsWith("<div>Orders</div>", crumbBack, StringComparison.Ordinal);
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('group').open"), "the group the reader opened was closed");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("a button that arrived with the page runs its own handler, and the one after the outlet still runs its own", async () =>
+        {
+            await page.ClickAsync("#crumb-list a");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("Orders");
+            frames.Clear();
+
+            await page.ClickAsync("#to-new");
+            await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
+            await page.ClickAsync("#save");
+            await page.ClickAsync("#after-outlet");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2");
+            await Expect(page.Locator("#after-count")).ToHaveTextAsync("after=1");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("one element in place of another beside the field being typed in leaves its focus, caret and text", async () =>
+        {
+            // The form the step before arrived at: its status still "free", its field empty.
+            frames.Clear();
+            await page.EvaluateAsync("() => { window.__name = document.getElementById('name'); }");
+
+            await page.ClickAsync("#check-slowly");
+            await page.ClickAsync("#name");
+            await page.Keyboard.TypeAsync("Range one");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("taken");
+            var caret = await page.EvaluateAsync<int>("() => document.getElementById('name').selectionStart");
+            await page.Keyboard.TypeAsync("number ");
+
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Range number one");
+            Assert.Equal("EM", await page.Locator("#status").EvaluateAsync<string>("status => status.tagName"));
+            Assert.Equal("name", await session.FocusAsync());
+            Assert.Equal(6, caret);
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__name === document.getElementById('name')"), "the field is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Single(frames.Morphs);
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("a morph elsewhere on the page leaves the field being typed in with its focus, its caret and its text", async () =>
+        {
+            // The status has changed already: the form is loaded again, its status "free" and the header's field empty.
+            await page.GotoAsync(session.BaseUrl + "/shop/orders/new");
+            await ReadyAsync(page, frames, "New order");
+            await page.EvaluateAsync("() => { window.__search = document.getElementById('search'); }");
+
+            await page.ClickAsync("#check-slowly");
+            await page.ClickAsync("#search");
+            await page.Keyboard.TypeAsync("Range one");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await page.Keyboard.PressAsync("ArrowLeft");
+            await Expect(page.Locator("#status")).ToHaveTextAsync("taken");
+            var caret = await page.EvaluateAsync<int>("() => document.getElementById('search').selectionStart");
+            await page.Keyboard.TypeAsync("number ");
+
+            await Expect(page.Locator("#search")).ToHaveValueAsync("Range number one");
+            Assert.Equal("search", await session.FocusAsync());
+            Assert.Equal(6, caret);
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__search === document.getElementById('search')"), "the field is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Single(frames.Morphs);
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("a shape in place of another inside an svg is a morph of the svg and arrives as a shape", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/shop/guards");
+            await ReadyAsync(page, frames, "Guards");
+            await page.EvaluateAsync("() => { window.__group = document.getElementById('group-in-drawing'); }");
+
+            await page.ClickAsync("#reshape");
+            await Expect(page.Locator("#drawing > rect")).ToHaveCountAsync(1);
+
+            Assert.Equal(SvgNamespace, await page.EvaluateAsync<string>("() => document.querySelector('#drawing > rect').namespaceURI"));
+            Assert.Equal("SVGRectElement", await page.EvaluateAsync<string>("() => document.querySelector('#drawing > rect').constructor.name"));
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__group === document.getElementById('group-in-drawing')"), "the group after the shape is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Single(frames.Morphs);
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("a morph steps around everything in its parent that is not the render's to change", async () =>
+        {
+            // The page loaded again: the inline script's count is the load's alone.
+            await page.GotoAsync(session.BaseUrl + "/shop/guards");
+            await ReadyAsync(page, frames, "Guards");
+            await page.EvaluateAsync(
+                """
+                () => {
+                    document.getElementById('drawn').appendChild(Object.assign(document.createElement('b'), { id: 'mounted', textContent: 'mounted' }));
+                    const managed = Object.assign(document.createElement('i'), { id: 'managed', textContent: 'managed' });
+                    managed.setAttribute('data-rask-managed', '');
+                    document.getElementById('guards').insertBefore(managed, document.getElementById('drawn'));
+                    document.getElementById('kept').click();
+                    document.getElementById('dialog').showModal();
+                    document.getElementById('tip').showPopover();
+                    window.__after = document.getElementById('after');
+                }
+                """);
+            var runsBefore = await page.EvaluateAsync<int>("() => window.__inline");
+
+            await page.EvaluateAsync("() => document.getElementById('swap').click()");
+            await Expect(page.Locator("#shape")).ToHaveTextAsync("div");
+            await page.EvaluateAsync("() => document.getElementById('count').click()");
+
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("counted=1");
+            await Expect(page.Locator("#mounted")).ToHaveTextAsync("mounted");
+            await Expect(page.Locator("#managed")).ToHaveTextAsync("managed");
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('dialog').matches(':modal')"), "the modal dialog was closed");
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('tip').matches(':popover-open')"), "the popover was closed");
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('kept').checked"), "the reader's checkbox was reset");
+            Assert.Equal(SvgNamespace, await page.EvaluateAsync<string>("() => document.getElementById('square').namespaceURI"));
+            Assert.Equal(1, runsBefore);
+            Assert.Equal(1, await page.EvaluateAsync<int>("() => window.__inline"));
+            Assert.Equal(1, await page.EvaluateAsync<int>("() => window.__arrived"));
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__after === document.getElementById('after')"), "the node after the morphed parent is not the node it was");
+            Assert.True(frames.FullPages.Count == 0, frames.Trace());
+            Assert.Equal(["1,1,0,2,1"], frames.Morphs);
+            Assert.Empty(session.PageErrors);
+        });
     }
 
-    [Fact]
-    public async Task Going_to_another_page_of_the_layout_keeps_what_was_typed_in_the_header_the_menus_scroll_and_its_open_group()
+    // The page's heading is there and the runtime is on it; what the load carried is forgotten.
+    private static async Task ReadyAsync(IPage page, SocketFrames frames, string heading)
     {
-        var (session, frames) = await OpenAsync("/shop/orders", "Orders");
-        await using var _ = session;
-        var page = session.Page;
-        await page.ClickAsync("#group-summary");
-        await page.EvaluateAsync("() => { document.getElementById('menu').scrollTop = 300; window.__search = document.getElementById('search'); }");
-        await page.ClickAsync("#search");
-        await page.Keyboard.TypeAsync("glock");
-
-        await page.EvaluateAsync("() => document.getElementById('to-new').click()");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
-
-        // Focus is not asserted: a navigation that arrives moves it to the page's content on purpose, for a
-        // reader who cannot see that the page changed (focusAndAnnounceRoute), whatever the reply was.
-        await Expect(page).ToHaveTitleAsync("New order | Shop");
-        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/shop/orders/new$"));
-        await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
-        await Expect(page.Locator("#crumb-list a")).ToHaveTextAsync("Orders");
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__search === document.getElementById('search')"), "the header's field is not the node it was");
-        Assert.Equal(300, await page.EvaluateAsync<int>("() => document.getElementById('menu').scrollTop"));
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('group').open"), "the group the reader opened was closed");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Equal(2, frames.Morphs.Count);
-        Assert.True(frames.LargestReply < 3_000, frames.Trace());
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task Back_and_forward_bring_each_page_and_its_title_again_and_still_leave_the_header_and_the_menu_alone()
-    {
-        var (session, frames) = await OpenAsync("/shop/orders", "Orders");
-        await using var _ = session;
-        var page = session.Page;
-        await page.ClickAsync("#group-summary");
-        await page.FillAsync("#search", "glock");
-        await page.ClickAsync("#to-new");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
-
-        await page.GoBackAsync();
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("Orders");
-        var titleBack = await page.TitleAsync();
-        var crumbBack = await page.Locator("#crumb-list").InnerHTMLAsync();
-        await page.GoForwardAsync();
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
-
-        await Expect(page).ToHaveTitleAsync("New order | Shop");
-        await Expect(page.Locator("#search")).ToHaveValueAsync("glock");
-        await Expect(page.Locator("#name")).ToHaveValueAsync(string.Empty);
-        Assert.Equal("Orders | Shop", titleBack);
-        Assert.StartsWith("<div>Orders</div>", crumbBack, StringComparison.Ordinal);
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('group').open"), "the group the reader opened was closed");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task A_button_that_arrived_with_the_page_runs_its_own_handler_and_the_one_after_the_outlet_still_runs_its_own()
-    {
-        var (session, frames) = await OpenAsync("/shop/orders", "Orders");
-        await using var _ = session;
-        var page = session.Page;
-
-        await page.ClickAsync("#to-new");
-        await Expect(page.Locator("#heading")).ToHaveTextAsync("New order");
-        await page.ClickAsync("#save");
-        await page.ClickAsync("#after-outlet");
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2");
-        await Expect(page.Locator("#after-count")).ToHaveTextAsync("after=1");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task One_element_in_place_of_another_beside_the_field_being_typed_in_leaves_its_focus_caret_and_text()
-    {
-        var (session, frames) = await OpenAsync("/shop/orders/new", "New order");
-        await using var _ = session;
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.__name = document.getElementById('name'); }");
-
-        await page.ClickAsync("#check-slowly");
-        await page.ClickAsync("#name");
-        await page.Keyboard.TypeAsync("Range one");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await Expect(page.Locator("#status")).ToHaveTextAsync("taken");
-        var caret = await page.EvaluateAsync<int>("() => document.getElementById('name').selectionStart");
-        await page.Keyboard.TypeAsync("number ");
-
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Range number one");
-        Assert.Equal("EM", await page.Locator("#status").EvaluateAsync<string>("status => status.tagName"));
-        Assert.Equal("name", await session.FocusAsync());
-        Assert.Equal(6, caret);
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__name === document.getElementById('name')"), "the field is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Single(frames.Morphs);
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task A_morph_elsewhere_on_the_page_leaves_the_field_being_typed_in_with_its_focus_its_caret_and_its_text()
-    {
-        var (session, frames) = await OpenAsync("/shop/orders/new", "New order");
-        await using var _ = session;
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.__search = document.getElementById('search'); }");
-
-        await page.ClickAsync("#check-slowly");
-        await page.ClickAsync("#search");
-        await page.Keyboard.TypeAsync("Range one");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await page.Keyboard.PressAsync("ArrowLeft");
-        await Expect(page.Locator("#status")).ToHaveTextAsync("taken");
-        var caret = await page.EvaluateAsync<int>("() => document.getElementById('search').selectionStart");
-        await page.Keyboard.TypeAsync("number ");
-
-        await Expect(page.Locator("#search")).ToHaveValueAsync("Range number one");
-        Assert.Equal("search", await session.FocusAsync());
-        Assert.Equal(6, caret);
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__search === document.getElementById('search')"), "the field is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Single(frames.Morphs);
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task A_shape_in_place_of_another_inside_an_svg_is_a_morph_of_the_svg_and_arrives_as_a_shape()
-    {
-        var (session, frames) = await OpenAsync("/shop/guards", "Guards");
-        await using var _ = session;
-        var page = session.Page;
-        await page.EvaluateAsync("() => { window.__group = document.getElementById('group-in-drawing'); }");
-
-        await page.ClickAsync("#reshape");
-        await Expect(page.Locator("#drawing > rect")).ToHaveCountAsync(1);
-
-        Assert.Equal(SvgNamespace, await page.EvaluateAsync<string>("() => document.querySelector('#drawing > rect').namespaceURI"));
-        Assert.Equal("SVGRectElement", await page.EvaluateAsync<string>("() => document.querySelector('#drawing > rect').constructor.name"));
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__group === document.getElementById('group-in-drawing')"), "the group after the shape is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Single(frames.Morphs);
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Fact]
-    public async Task A_morph_steps_around_everything_in_its_parent_that_is_not_the_renders_to_change()
-    {
-        var (session, frames) = await OpenAsync("/shop/guards", "Guards");
-        await using var _ = session;
-        var page = session.Page;
-        await page.EvaluateAsync(
-            """
-            () => {
-                document.getElementById('drawn').appendChild(Object.assign(document.createElement('b'), { id: 'mounted', textContent: 'mounted' }));
-                const managed = Object.assign(document.createElement('i'), { id: 'managed', textContent: 'managed' });
-                managed.setAttribute('data-rask-managed', '');
-                document.getElementById('guards').insertBefore(managed, document.getElementById('drawn'));
-                document.getElementById('kept').click();
-                document.getElementById('dialog').showModal();
-                document.getElementById('tip').showPopover();
-                window.__after = document.getElementById('after');
-            }
-            """);
-        var runsBefore = await page.EvaluateAsync<int>("() => window.__inline");
-
-        await page.EvaluateAsync("() => document.getElementById('swap').click()");
-        await Expect(page.Locator("#shape")).ToHaveTextAsync("div");
-        await page.EvaluateAsync("() => document.getElementById('count').click()");
-
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("counted=1");
-        await Expect(page.Locator("#mounted")).ToHaveTextAsync("mounted");
-        await Expect(page.Locator("#managed")).ToHaveTextAsync("managed");
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('dialog').matches(':modal')"), "the modal dialog was closed");
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('tip').matches(':popover-open')"), "the popover was closed");
-        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('kept').checked"), "the reader's checkbox was reset");
-        Assert.Equal(SvgNamespace, await page.EvaluateAsync<string>("() => document.getElementById('square').namespaceURI"));
-        Assert.Equal(1, runsBefore);
-        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.__inline"));
-        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.__arrived"));
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__after === document.getElementById('after')"), "the node after the morphed parent is not the node it was");
-        Assert.True(frames.FullPages.Count == 0, frames.Trace());
-        Assert.Equal(["1,1,0,2,1"], frames.Morphs);
-        Assert.Empty(session.PageErrors);
+        await Expect(page.Locator("#heading")).ToHaveTextAsync(heading);
+        await page.WaitForFunctionAsync("() => window.__rask !== undefined || document.querySelector('[data-rask-root]') !== null");
+        frames.Clear();
     }
 }
 

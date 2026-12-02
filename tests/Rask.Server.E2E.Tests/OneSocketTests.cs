@@ -14,8 +14,11 @@ namespace Rask.Server.E2E.Tests;
 ///     overlay drawn over the page while the reader looks at it.
 /// </summary>
 /// <remarks>
-///     An app's own suite checked this of its pages after a socket that closed and reopened every few seconds drew the
-///     overlay over an idle page. It is the runtime's behaviour, so it is proven here, on a page of Rask's own.
+///     One journey on one page, left alone at a desktop's width and then at a phone's, the socket counted throughout.
+///     <para>
+///         An app's own suite checked this of its pages after a socket that closed and reopened every few seconds drew
+///         the overlay over an idle page. It is the runtime's behaviour, so it is proven here, on a page of Rask's own.
+///     </para>
 /// </remarks>
 public sealed class OneSocketTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -29,16 +32,14 @@ public sealed class OneSocketTests(PlaywrightFixture playwright) : IClassFixture
         }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-show'] });
         """;
 
-    [Theory]
-    [InlineData(1280)]
-    [InlineData(390)]
-    public async Task A_live_page_left_alone_keeps_its_one_socket_open_and_shows_no_reconnect_overlay(int width)
+    [Fact]
+    public async Task A_live_page_left_alone_keeps_its_one_socket_open_and_shows_no_reconnect_overlay()
     {
         var opened = 0;
         var closed = 0;
         await using var session = await HookSession.OpenAsync<OneSocketPage>(
             playwright,
-            new() { ViewportSize = new() { Width = width, Height = 800 } },
+            new() { ViewportSize = new() { Width = 1280, Height = 800 } },
             beforeLoad: async page =>
             {
                 page.WebSocket += (_, socket) =>
@@ -47,19 +48,31 @@ public sealed class OneSocketTests(PlaywrightFixture playwright) : IClassFixture
                     socket.Close += (_, _) => Interlocked.Increment(ref closed);
                 };
                 await page.AddInitScriptAsync(WatchOverlay);
-            });
+            },
+            journey: nameof(OneSocketTests));
         var page = session.Page;
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("1");
+        var counted = 0;
 
-        await page.WaitForTimeoutAsync(4000);
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("2");
+        foreach (var width in new[] { 1280, 390 })
+        {
+            await session.StepAsync($"left alone at {width} px, the page keeps its one socket and draws no overlay", async () =>
+            {
+                await page.SetViewportSizeAsync(width, 800);
+                await page.ClickAsync("#count");
+                counted++;
+                await Expect(page.Locator("#counted")).ToHaveTextAsync(counted.ToString(CultureInfo.InvariantCulture));
 
-        Assert.Equal(1, Volatile.Read(ref opened));
-        Assert.Equal(0, Volatile.Read(ref closed));
-        Assert.False(await page.EvaluateAsync<bool>("() => window.__overlayShown"), "the reconnect overlay was drawn over an idle page");
-        await Expect(page.Locator(".rask-overlay[data-show]")).ToHaveCountAsync(0);
+                await page.WaitForTimeoutAsync(4000);
+                await page.ClickAsync("#count");
+
+                counted++;
+                await Expect(page.Locator("#counted")).ToHaveTextAsync(counted.ToString(CultureInfo.InvariantCulture));
+                Assert.Equal(1, Volatile.Read(ref opened));
+                Assert.Equal(0, Volatile.Read(ref closed));
+                Assert.False(await page.EvaluateAsync<bool>("() => window.__overlayShown"), "the reconnect overlay was drawn over an idle page");
+                await Expect(page.Locator(".rask-overlay[data-show]")).ToHaveCountAsync(0);
+            });
+        }
     }
 }
 

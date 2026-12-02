@@ -15,237 +15,116 @@ namespace Rask.Server.E2E.Tests;
 ///     reader types, chooses or leaves, and everything they entered goes ahead of the next action.
 /// </summary>
 /// <remarks>
-///     Every journey runs against a form of plain Core controls and against the kit's, which only forward to
-///     them. "Nothing was sent" is counted on the socket itself. The session fails any journey whose page
-///     raised an error nothing caught.
+///     Six journeys, each over a host of its own: (1) the form of plain Core controls — typing, Enter, a refused
+///     submit, a live field, the leave guard, a tick, a pick and a date, a live select; (2) the same form drawn with
+///     the kit's controls, which only forward to Core's — the typing steps of the first; (3) the Core form with every
+///     render sent whole — a render from the server over typed text, and over a tick, a pick and a date; (4) the kit
+///     form with every render sent whole — a render over typed text; (5) the form reported from downstream, every
+///     render sent whole — filled in without a pause, and a reply landing mid-number; (6) the kit's chosen controls —
+///     a checkbox and a switch, a group and two listboxes, presses ahead of the page, live picks, a refused Save,
+///     the leave guard.
+///     Every step that needs an untouched form loads the page again, on the same host. "Nothing was sent" is counted
+///     on the socket itself. The session fails any journey whose page raised an error nothing caught.
 /// </remarks>
 public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     // Longer than Livewire's 150 ms and any debounce the page counts.
     private const int Wait = 400;
 
-    private Task<HookSession> OpenAsync(bool kit, Func<IPage, Task>? beforeLoad = null, Action<RaskLiveOptions>? live = null) =>
-        kit
-            ? HookSession.OpenAsync<DeferredKitPage>(playwright, beforeLoad: beforeLoad, live: live)
-            : HookSession.OpenAsync<DeferredCorePage>(playwright, beforeLoad: beforeLoad, live: live);
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Typing_into_three_fields_and_leaving_them_sends_nothing_and_Save_carries_all_three(bool kit)
+    [Fact]
+    public async Task The_core_form_holds_what_is_typed_and_chosen_until_the_next_action()
     {
-        await using var session = await OpenAsync(kit, CountFrames);
+        await using var session = await HookSession.OpenAsync<DeferredCorePage>(
+            playwright, beforeLoad: CountFrames, journey: nameof(DeferredBindTests) + "-core");
+        AcceptLeaving(session);
         var page = session.Page;
-        await Ready(page);
 
-        var before = await SentAsync(page);
-        var framesBefore = await FramesAsync(page);
-        await page.Locator("#name").PressSequentiallyAsync("Ada");
-        await page.Locator("#notes").PressSequentiallyAsync("Two lines");
-        await page.Locator("#age").PressSequentiallyAsync("36");
-        await page.Locator("#age").PressAsync("Tab");
-        await page.WaitForTimeoutAsync(Wait);
-        var whileTyping = await SentAsync(page) - before;
-        var modelWhileTyping = await page.Locator("#model").TextContentAsync();
-        await page.ClickAsync("#save");
+        await TypingStepsAsync(session);
+        await session.StepAsync("a checkbox, a select and a date say nothing when chosen and travel with Save", async () =>
+        {
+            await FreshAsync(session);
+            var before = await SentAsync(page);
+            await page.Locator("#agree").CheckAsync();
+            await page.Locator("#plan").SelectOptionAsync("pro");
+            await page.Locator("#day").FillAsync("2026-10-09");
+            await page.Locator("#day").PressAsync("Tab");
+            await page.WaitForTimeoutAsync(Wait);
+            var whileChoosing = await SentAsync(page) - before;
+            var choicesBeforeSave = await page.Locator("#choices").TextContentAsync();
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Ada|Two lines|36");
-        Assert.Equal(0, whileTyping);
-        Assert.Equal("name=|notes=|age=", modelWhileTyping);
-        // One change a field, in the order they were typed into, then the submit: four things said, in one frame.
-        Assert.Equal(4, await SentAsync(page) - before);
-        Assert.Equal(1, await FramesAsync(page) - framesBefore);
+            await Expect(page.Locator("#choices")).ToHaveTextAsync("agree=True|plan=pro|day=2026-10-09");
+            Assert.Equal(0, whileChoosing);
+            Assert.Equal("agree=False|plan=free|day=", choicesBeforeSave);
+        });
+        await session.StepAsync("a live select is one round trip a pick and carries the text typed before it", async () =>
+        {
+            await FreshAsync(session);
+            await page.Locator("#name").PressSequentiallyAsync("Barbara");
+
+            var before = await SentAsync(page);
+            await page.Locator("#topic").SelectOptionAsync("billing");
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=billing by Barbara");
+            var forThePickAndTheName = await SentAsync(page) - before;
+            await page.Locator("#topic").SelectOptionAsync("sales");
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=sales by Barbara");
+
+            // The name that waited, then the pick. The second pick is alone.
+            Assert.Equal(2, forThePickAndTheName);
+            Assert.Equal(3, await SentAsync(page) - before);
+        });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Enter_in_a_field_submits_what_was_typed_into_it(bool kit)
+    [Fact]
+    public async Task The_kit_form_holds_what_is_typed_until_the_next_action()
     {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
+        await using var session = await HookSession.OpenAsync<DeferredKitPage>(
+            playwright, beforeLoad: CountFrames, journey: nameof(DeferredBindTests) + "-kit");
+        AcceptLeaving(session);
 
-        await page.Locator("#notes").PressSequentiallyAsync("Kept");
-        await page.Locator("#name").PressSequentiallyAsync("Grace");
-        await page.Locator("#name").PressAsync("Enter");
-
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Grace|Kept|");
+        await TypingStepsAsync(session);
     }
 
     // A render the reader did not ask for — a handler that finishes later, a push from the server. Nothing
     // flushed the fields first, and every render is sent whole here, so each one is a morph over fields that
     // hold text the server has never heard, none of them focused by then.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_render_from_the_server_leaves_what_was_typed_and_left_and_Save_still_carries_it(bool kit)
+    [Fact]
+    public async Task A_render_from_the_server_leaves_what_the_reader_entered_in_the_core_form()
     {
-        await using var session = await OpenAsync(kit, live: o => o.DiffMode = LiveDiffMode.DisabledFull);
+        await using var session = await HookSession.OpenAsync<DeferredCorePage>(
+            playwright, live: o => o.DiffMode = LiveDiffMode.DisabledFull, journey: nameof(DeferredBindTests) + "-core-whole");
+        AcceptLeaving(session);
         var page = session.Page;
-        await Ready(page);
 
-        await page.ClickAsync("#later");
-        await page.Locator("#name").PressSequentiallyAsync("Linus");
-        await page.Locator("#notes").PressSequentiallyAsync("Unsent");
-        await page.Locator("#age").PressSequentiallyAsync("55");
-        await page.Locator("#count").FocusAsync();
-        await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
-        var modelAfterThePush = await page.Locator("#model").TextContentAsync();
+        await RenderOverTypedTextStepAsync(session);
+        await session.StepAsync("a render from the server leaves a tick, a pick and a date the reader made", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#later");
+            await page.Locator("#agree").CheckAsync();
+            await page.Locator("#plan").SelectOptionAsync("pro");
+            await page.Locator("#day").FillAsync("2026-10-09");
+            await page.Locator("#count").FocusAsync();
+            await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
+            var choicesAfterThePush = await page.Locator("#choices").TextContentAsync();
 
-        await Expect(page.Locator("#name")).ToHaveValueAsync("Linus");
-        await Expect(page.Locator("#notes")).ToHaveValueAsync("Unsent");
-        await Expect(page.Locator("#age")).ToHaveValueAsync("55");
-        Assert.Equal("name=|notes=|age=", modelAfterThePush);
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Linus|Unsent|55");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_refused_submit_shows_its_message_which_goes_at_the_first_key_of_the_correction(bool kit)
-    {
-        await using var session = await OpenAsync(kit, CountFrames);
-        var page = session.Page;
-        await Ready(page);
-        await page.Locator("#name").PressSequentiallyAsync("Al");
-        var messagesWhileTyping = await page.Locator("#name-error").CountAsync();
-        await page.Locator("#name").PressAsync("Enter");
-        await Expect(page.Locator("#name-error")).ToHaveTextAsync("Name is too short.");
-
-        var before = await SentAsync(page);
-        await page.Locator("#name").PressSequentiallyAsync("a");
-        await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
-        await page.Locator("#name").PressSequentiallyAsync("n", new() { Delay = 30 });
-        await page.WaitForTimeoutAsync(Wait);
-        var sentByTheCorrection = await SentAsync(page) - before;
-
-        Assert.Equal(0, messagesWhileTyping);
-        // The first key said the message was stale. No value went with it, and none after it.
-        Assert.Equal(1, sentByTheCorrection);
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-        await page.Locator("#name").PressAsync("Enter");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Alan||");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_live_field_is_read_back_once_typing_has_paused(bool kit)
-    {
-        await using var session = await OpenAsync(kit, CountFrames);
-        var page = session.Page;
-        await Ready(page);
-
-        var before = await SentAsync(page);
-        await page.Locator("#title").PressSequentiallyAsync("Hello", new() { Delay = 20 });
-        await Expect(page.Locator("#title-out")).ToHaveTextAsync("title=Hello");
-        await page.WaitForTimeoutAsync(Wait);
-
-        Assert.Equal(1, await SentAsync(page) - before);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_live_field_carries_what_was_typed_into_the_fields_before_it(bool kit)
-    {
-        await using var session = await OpenAsync(kit);
-        var page = session.Page;
-        await Ready(page);
-
-        await page.Locator("#name").PressSequentiallyAsync("Margaret");
-        await page.Locator("#title").PressSequentiallyAsync("Dr");
-
-        await Expect(page.Locator("#title-out")).ToHaveTextAsync("title=Dr");
-        await Expect(page.Locator("#model")).ToHaveTextAsync("name=Margaret|notes=|age=");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task The_first_keystroke_in_a_field_is_an_unsaved_change_to_the_leave_guard_and_sends_nothing(bool kit)
-    {
-        await using var session = await OpenAsync(kit, CountFrames);
-        var page = session.Page;
-        await Ready(page);
-        await session.HooksLoadedAsync();
-        var cleanBefore = !await UnsavedAsync(page);
-
-        var before = await SentAsync(page);
-        await page.Locator("#name").PressSequentiallyAsync("P");
-        var unsaved = await UnsavedAsync(page);
-        var sent = await SentAsync(page) - before;
-
-        Assert.True(cleanBefore);
-        Assert.True(unsaved);
-        Assert.Equal(0, sent);
+            await Expect(page.Locator("#agree")).ToBeCheckedAsync();
+            await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
+            await Expect(page.Locator("#day")).ToHaveValueAsync("2026-10-09");
+            Assert.Equal("agree=False|plan=free|day=", choicesAfterThePush);
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#choices")).ToHaveTextAsync("agree=True|plan=pro|day=2026-10-09");
+        });
     }
 
     [Fact]
-    public async Task A_checkbox_a_select_and_a_date_say_nothing_when_chosen_and_travel_with_Save()
+    public async Task A_render_from_the_server_leaves_what_the_reader_typed_in_the_kit_form()
     {
-        await using var session = await OpenAsync(kit: false, CountFrames);
-        var page = session.Page;
-        await Ready(page);
+        await using var session = await HookSession.OpenAsync<DeferredKitPage>(
+            playwright, live: o => o.DiffMode = LiveDiffMode.DisabledFull, journey: nameof(DeferredBindTests) + "-kit-whole");
+        AcceptLeaving(session);
 
-        var before = await SentAsync(page);
-        await page.Locator("#agree").CheckAsync();
-        await page.Locator("#plan").SelectOptionAsync("pro");
-        await page.Locator("#day").FillAsync("2026-10-09");
-        await page.Locator("#day").PressAsync("Tab");
-        await page.WaitForTimeoutAsync(Wait);
-        var whileChoosing = await SentAsync(page) - before;
-        var choicesBeforeSave = await page.Locator("#choices").TextContentAsync();
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#choices")).ToHaveTextAsync("agree=True|plan=pro|day=2026-10-09");
-        Assert.Equal(0, whileChoosing);
-        Assert.Equal("agree=False|plan=free|day=", choicesBeforeSave);
-    }
-
-    [Fact]
-    public async Task A_render_from_the_server_leaves_a_tick_a_pick_and_a_date_the_reader_made()
-    {
-        await using var session = await OpenAsync(kit: false, live: o => o.DiffMode = LiveDiffMode.DisabledFull);
-        var page = session.Page;
-        await Ready(page);
-
-        await page.ClickAsync("#later");
-        await page.Locator("#agree").CheckAsync();
-        await page.Locator("#plan").SelectOptionAsync("pro");
-        await page.Locator("#day").FillAsync("2026-10-09");
-        await page.Locator("#count").FocusAsync();
-        await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
-        var choicesAfterThePush = await page.Locator("#choices").TextContentAsync();
-
-        await Expect(page.Locator("#agree")).ToBeCheckedAsync();
-        await Expect(page.Locator("#plan")).ToHaveValueAsync("pro");
-        await Expect(page.Locator("#day")).ToHaveValueAsync("2026-10-09");
-        Assert.Equal("agree=False|plan=free|day=", choicesAfterThePush);
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#choices")).ToHaveTextAsync("agree=True|plan=pro|day=2026-10-09");
-    }
-
-    [Fact]
-    public async Task A_live_select_is_one_round_trip_a_pick_and_carries_the_text_typed_before_it()
-    {
-        await using var session = await OpenAsync(kit: false, CountFrames);
-        var page = session.Page;
-        await Ready(page);
-        await page.Locator("#name").PressSequentiallyAsync("Barbara");
-
-        var before = await SentAsync(page);
-        await page.Locator("#topic").SelectOptionAsync("billing");
-        await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=billing by Barbara");
-        var forThePickAndTheName = await SentAsync(page) - before;
-        await page.Locator("#topic").SelectOptionAsync("sales");
-        await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=sales by Barbara");
-
-        // The name that waited, then the pick. The second pick is alone.
-        Assert.Equal(2, forThePickAndTheName);
-        Assert.Equal(3, await SentAsync(page) - before);
+        await RenderOverTypedTextStepAsync(session);
     }
 
     // The form two apps downstream lost values in: a text field, a multiple listbox over a list, two numbers,
@@ -253,179 +132,275 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
     // the worst case: each pick in the listbox, each tick and each choice is answered with one, over fields
     // that hold text the server has not heard — left behind, or still being typed into.
     [Fact]
-    public async Task A_form_filled_in_without_a_pause_reaches_the_handler_whole_though_every_reply_is_a_whole_page()
+    public async Task The_reported_form_reaches_the_handler_whole_though_every_reply_is_a_whole_page()
     {
         await using var session = await HookSession.OpenAsync<DeferredRangeFormPage>(
-            playwright, live: o => o.DiffMode = LiveDiffMode.DisabledFull);
+            playwright, live: o => o.DiffMode = LiveDiffMode.DisabledFull, journey: nameof(DeferredBindTests) + "-reported");
+        AcceptLeaving(session);
         var page = session.Page;
-        await Ready(page);
 
-        await page.GetByLabel("Name").FillAsync("Range one");
-        await OpenListAsync(page, "form");
-        await page.Locator("[data-ui-option]").Filter(new() { HasText = "Glock" }).ClickAsync();
-        await page.Locator("[data-ui-option]").Filter(new() { HasText = "Beretta" }).ClickAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await page.GetByLabel("Lanes").FillAsync("12");
-        await page.GetByLabel("Size").FillAsync("600");
-        await page.GetByLabel("Kind").SelectOptionAsync("outdoor");
-        await page.GetByLabel("Open to visitors").CheckAsync();
-        await page.ClickAsync("#save");
+        await session.StepAsync("a form filled in without a pause reaches the handler whole", async () =>
+        {
+            await Ready(page);
+            await page.GetByLabel("Name").FillAsync("Range one");
+            await OpenListAsync(page, "form");
+            await page.Locator("[data-ui-option]").Filter(new() { HasText = "Glock" }).ClickAsync();
+            await page.Locator("[data-ui-option]").Filter(new() { HasText = "Beretta" }).ClickAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await page.GetByLabel("Lanes").FillAsync("12");
+            await page.GetByLabel("Size").FillAsync("600");
+            await page.GetByLabel("Kind").SelectOptionAsync("outdoor");
+            await page.GetByLabel("Open to visitors").CheckAsync();
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Range one|Glock,Beretta|12|600|outdoor|True");
-        // The two picks drew themselves; the list was written once, by the frame of the Save.
-        await Expect(page.Locator("#list-writes")).ToHaveTextAsync("list-writes=1");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Range one|Glock,Beretta|12|600|outdoor|True");
+            // The two picks drew themselves; the list was written once, by the frame of the Save.
+            await Expect(page.Locator("#list-writes")).ToHaveTextAsync("list-writes=1");
+        });
+        await session.StepAsync("a whole page reply that lands while a number is being typed leaves it and the fields already left", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#later");
+            await page.GetByLabel("Name").FillAsync("Range two");
+            await page.GetByLabel("Lanes").FillAsync("8");
+            await page.GetByLabel("Size").PressSequentiallyAsync("45");
+            await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
+            var focused = await page.EvaluateAsync<string>("() => document.activeElement.getAttribute('name')");
+            await page.GetByLabel("Size").PressSequentiallyAsync("0");
+
+            Assert.Equal("Size", focused);
+            await Expect(page.GetByLabel("Name")).ToHaveValueAsync("Range two");
+            await Expect(page.GetByLabel("Lanes")).ToHaveValueAsync("8");
+            await Expect(page.GetByLabel("Size")).ToHaveValueAsync("450");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Range two||8|450|indoor|False");
+        });
     }
 
     [Fact]
-    public async Task A_whole_page_reply_that_lands_while_a_number_is_being_typed_leaves_it_and_the_fields_already_left()
+    public async Task The_kits_chosen_controls_draw_each_pick_and_write_the_model_with_the_next_action()
     {
-        await using var session = await HookSession.OpenAsync<DeferredRangeFormPage>(
-            playwright, live: o => o.DiffMode = LiveDiffMode.DisabledFull);
+        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(
+            playwright, beforeLoad: CountFramesAndHoldReplies, journey: nameof(DeferredBindTests) + "-chosen");
+        AcceptLeaving(session);
         var page = session.Page;
-        await Ready(page);
 
-        await page.ClickAsync("#later");
-        await page.GetByLabel("Name").FillAsync("Range two");
-        await page.GetByLabel("Lanes").FillAsync("8");
-        await page.GetByLabel("Size").PressSequentiallyAsync("45");
-        await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
-        var focused = await page.EvaluateAsync<string>("() => document.activeElement.getAttribute('name')");
-        await page.GetByLabel("Size").PressSequentiallyAsync("0");
+        await session.StepAsync("a kit checkbox and switch say nothing when flipped and travel with Save in its frame", async () =>
+        {
+            await Ready(page);
+            var (before, framesBefore) = (await SentAsync(page), await FramesAsync(page));
+            await page.GetByLabel("Agreed").CheckAsync();
+            await page.GetByLabel("Notify").CheckAsync();
+            await page.WaitForTimeoutAsync(Wait);
+            var whileChoosing = await SentAsync(page) - before;
+            await page.ClickAsync("#save");
 
-        Assert.Equal("Size", focused);
-        await Expect(page.GetByLabel("Name")).ToHaveValueAsync("Range two");
-        await Expect(page.GetByLabel("Lanes")).ToHaveValueAsync("8");
-        await Expect(page.GetByLabel("Size")).ToHaveValueAsync("450");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Range two||8|450|indoor|False");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=True|True|||");
+            Assert.Equal(0, whileChoosing);
+            // The two changes and the submit, in one frame.
+            Assert.Equal(3, await SentAsync(page) - before);
+            Assert.Equal(1, await FramesAsync(page) - framesBefore);
+        });
+        await session.StepAsync("a group and two listboxes draw each pick and write the model once each with Save", async () =>
+        {
+            await FreshAsync(session);
+            await page.GetByLabel("Pro").CheckAsync();
+            await page.GetByLabel("Team").CheckAsync();
+            await PickAsync(page, "#room-field", "Attic");
+            await PickAsync(page, "#extras", "Breakfast");
+            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
+            var heardBeforeSave = await page.Locator("#heard").TextContentAsync();
+            var modelBeforeSave = await page.Locator("#model").TextContentAsync();
+            var (before, framesBefore) = (await SentAsync(page), await FramesAsync(page));
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|team|Attic|Breakfast,Parking");
+            // Six picks drew themselves; nothing the page wrote ran for any of them, and the page was not drawn.
+            Assert.Equal("writes=0|after=0|handlers=0", heardBeforeSave);
+            Assert.Equal("model=||", modelBeforeSave);
+            // Each member written once, by the frame that carried the submit and nothing else: the room and the extras the
+            // browser held go in it as their bound fields' changes, ahead of the press (rask-list-held.ts).
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=3|after=3|handlers=1");
+            Assert.Equal(3, await SentAsync(page) - before);
+            Assert.Equal(1, await FramesAsync(page) - framesBefore);
+        });
+        // A reader ahead of the line: the list is opened and two rows are pressed before the page has answered any
+        // of it. The opening, the first pick and the second row lighting up are each a render of the list, so the
+        // second press was read from a page three renders old by the time it is heard.
+        await session.StepAsync("two rows pressed before the page answered the opening of the list are both picked", async () =>
+        {
+            await FreshAsync(session);
+            await HeldReplies.HoldAsync(page);
+
+            await page.ClickAsync("#extras [data-ui-select-button]");
+            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Breakfast" }).ClickAsync();
+            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
+            var drawnWhileHeld = await page.Locator("#extras [data-ui-select-button]").TextContentAsync();
+            await HeldReplies.ReleaseAsync(page);
+
+            await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
+            // The browser holds the picks and draws them at once, whatever the page has not answered yet (rask-list-held.ts).
+            Assert.Contains("2 selected", drawnWhileHeld, StringComparison.Ordinal);
+            await page.Keyboard.PressAsync("Escape");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|||Breakfast,Parking");
+        });
+        await session.StepAsync("a live group and listbox write at the pick and the page reads them back", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#go-live");
+            await Expect(page.Locator("#mode")).ToHaveTextAsync("live");
+
+            await page.GetByLabel("Pro").CheckAsync();
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro||");
+            await PickAsync(page, "#room-field", "Attic");
+
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic|");
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=2|after=2|handlers=1");
+        });
+        await session.StepAsync("a refused Save keeps the picks and puts the message under the control it is about", async () =>
+        {
+            await FreshAsync(session);
+            await PickAsync(page, "#room-field", "Basement");
+            var messageAtThePick = await page.Locator("#room-field [data-ui-error]").TextContentAsync();
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("Not the basement.");
+            await Expect(page.Locator("#room-field [data-ui-select-button]")).ToContainTextAsync("Basement");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+            Assert.Equal("", messageAtThePick?.Trim() ?? "");
+            await PickAsync(page, "#room-field", "Attic");
+            await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("");
+        });
+        await session.StepAsync("a pick in a guarded form is an unsaved change before the model hears it", async () =>
+        {
+            await FreshAsync(session);
+            var clean = await UnsavedAsync(page);
+
+            await page.GetByLabel("Pro").CheckAsync();
+
+            Assert.False(clean);
+            Assert.True(await UnsavedAsync(page));
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=||");
+        });
     }
 
-    [Fact]
-    public async Task A_kit_checkbox_and_switch_say_nothing_when_flipped_and_travel_with_Save_in_its_frame()
+    // What the Core form and the kit's, which only forwards to it, both walk: each step on an untouched form.
+    private static async Task TypingStepsAsync(HookSession session)
     {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright, beforeLoad: CountFrames);
         var page = session.Page;
-        await Ready(page);
 
-        var (before, framesBefore) = (await SentAsync(page), await FramesAsync(page));
-        await page.GetByLabel("Agreed").CheckAsync();
-        await page.GetByLabel("Notify").CheckAsync();
-        await page.WaitForTimeoutAsync(Wait);
-        var whileChoosing = await SentAsync(page) - before;
-        await page.ClickAsync("#save");
+        await session.StepAsync("typing into three fields and leaving them sends nothing and Save carries all three", async () =>
+        {
+            await Ready(page);
+            var before = await SentAsync(page);
+            var framesBefore = await FramesAsync(page);
+            await page.Locator("#name").PressSequentiallyAsync("Ada");
+            await page.Locator("#notes").PressSequentiallyAsync("Two lines");
+            await page.Locator("#age").PressSequentiallyAsync("36");
+            await page.Locator("#age").PressAsync("Tab");
+            await page.WaitForTimeoutAsync(Wait);
+            var whileTyping = await SentAsync(page) - before;
+            var modelWhileTyping = await page.Locator("#model").TextContentAsync();
+            await page.ClickAsync("#save");
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=True|True|||");
-        Assert.Equal(0, whileChoosing);
-        // The two changes and the submit, in one frame.
-        Assert.Equal(3, await SentAsync(page) - before);
-        Assert.Equal(1, await FramesAsync(page) - framesBefore);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Ada|Two lines|36");
+            Assert.Equal(0, whileTyping);
+            Assert.Equal("name=|notes=|age=", modelWhileTyping);
+            // One change a field, in the order they were typed into, then the submit: four things said, in one frame.
+            Assert.Equal(4, await SentAsync(page) - before);
+            Assert.Equal(1, await FramesAsync(page) - framesBefore);
+        });
+        await session.StepAsync("Enter in a field submits what was typed into it", async () =>
+        {
+            await FreshAsync(session);
+            await page.Locator("#notes").PressSequentiallyAsync("Kept");
+            await page.Locator("#name").PressSequentiallyAsync("Grace");
+            await page.Locator("#name").PressAsync("Enter");
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Grace|Kept|");
+        });
+        await session.StepAsync("a refused submit shows its message, which goes at the first key of the correction", async () =>
+        {
+            await FreshAsync(session);
+            await page.Locator("#name").PressSequentiallyAsync("Al");
+            var messagesWhileTyping = await page.Locator("#name-error").CountAsync();
+            await page.Locator("#name").PressAsync("Enter");
+            await Expect(page.Locator("#name-error")).ToHaveTextAsync("Name is too short.");
+
+            var before = await SentAsync(page);
+            await page.Locator("#name").PressSequentiallyAsync("a");
+            await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
+            await page.Locator("#name").PressSequentiallyAsync("n", new() { Delay = 30 });
+            await page.WaitForTimeoutAsync(Wait);
+            var sentByTheCorrection = await SentAsync(page) - before;
+
+            Assert.Equal(0, messagesWhileTyping);
+            // The first key said the message was stale. No value went with it, and none after it.
+            Assert.Equal(1, sentByTheCorrection);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
+            await page.Locator("#name").PressAsync("Enter");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Alan||");
+        });
+        await session.StepAsync("a live field is read back once typing has paused", async () =>
+        {
+            await FreshAsync(session);
+            var before = await SentAsync(page);
+            await page.Locator("#title").PressSequentiallyAsync("Hello", new() { Delay = 20 });
+            await Expect(page.Locator("#title-out")).ToHaveTextAsync("title=Hello");
+            await page.WaitForTimeoutAsync(Wait);
+
+            Assert.Equal(1, await SentAsync(page) - before);
+        });
+        await session.StepAsync("a live field carries what was typed into the fields before it", async () =>
+        {
+            await FreshAsync(session);
+            await page.Locator("#name").PressSequentiallyAsync("Margaret");
+            await page.Locator("#title").PressSequentiallyAsync("Dr");
+
+            await Expect(page.Locator("#title-out")).ToHaveTextAsync("title=Dr");
+            await Expect(page.Locator("#model")).ToHaveTextAsync("name=Margaret|notes=|age=");
+        });
+        await session.StepAsync("the first keystroke in a field is an unsaved change to the leave guard and sends nothing", async () =>
+        {
+            await FreshAsync(session);
+            await session.HooksLoadedAsync();
+            var cleanBefore = !await UnsavedAsync(page);
+
+            var before = await SentAsync(page);
+            await page.Locator("#name").PressSequentiallyAsync("P");
+            var unsaved = await UnsavedAsync(page);
+            var sent = await SentAsync(page) - before;
+
+            Assert.True(cleanBefore);
+            Assert.True(unsaved);
+            Assert.Equal(0, sent);
+        });
     }
 
-    [Fact]
-    public async Task A_group_and_two_listboxes_draw_each_pick_and_write_the_model_once_each_with_Save()
-    {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright, beforeLoad: CountFrames);
-        var page = session.Page;
-        await Ready(page);
+    private static Task RenderOverTypedTextStepAsync(HookSession session) =>
+        session.StepAsync("a render from the server leaves what was typed and left, and Save still carries it", async () =>
+        {
+            var page = session.Page;
+            await Ready(page);
 
-        await page.GetByLabel("Pro").CheckAsync();
-        await page.GetByLabel("Team").CheckAsync();
-        await PickAsync(page, "#room-field", "Attic");
-        await PickAsync(page, "#extras", "Breakfast");
-        await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
-        var heardBeforeSave = await page.Locator("#heard").TextContentAsync();
-        var modelBeforeSave = await page.Locator("#model").TextContentAsync();
-        var (before, framesBefore) = (await SentAsync(page), await FramesAsync(page));
-        await page.ClickAsync("#save");
+            await page.ClickAsync("#later");
+            await page.Locator("#name").PressSequentiallyAsync("Linus");
+            await page.Locator("#notes").PressSequentiallyAsync("Unsent");
+            await page.Locator("#age").PressSequentiallyAsync("55");
+            await page.Locator("#count").FocusAsync();
+            await Expect(page.Locator("#ticked")).ToHaveTextAsync("ticks=1");
+            var modelAfterThePush = await page.Locator("#model").TextContentAsync();
 
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|team|Attic|Breakfast,Parking");
-        // Six picks drew themselves; nothing the page wrote ran for any of them, and the page was not drawn.
-        Assert.Equal("writes=0|after=0|handlers=0", heardBeforeSave);
-        Assert.Equal("model=||", modelBeforeSave);
-        // Each member written once, by the frame that carried the submit and nothing else: the room and the extras the
-        // browser held go in it as their bound fields' changes, ahead of the press (rask-list-held.ts).
-        await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=3|after=3|handlers=1");
-        Assert.Equal(3, await SentAsync(page) - before);
-        Assert.Equal(1, await FramesAsync(page) - framesBefore);
-    }
-
-    // A reader ahead of the line: the list is opened and two rows are pressed before the page has answered any
-    // of it. The opening, the first pick and the second row lighting up are each a render of the list, so the
-    // second press was read from a page three renders old by the time it is heard.
-    [Fact]
-    public async Task Two_rows_pressed_before_the_page_answered_the_opening_of_the_list_are_both_picked()
-    {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright, beforeLoad: HeldReplies.Install);
-        var page = session.Page;
-        await Ready(page);
-        await HeldReplies.HoldAsync(page);
-
-        await page.ClickAsync("#extras [data-ui-select-button]");
-        await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Breakfast" }).ClickAsync();
-        await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
-        var drawnWhileHeld = await page.Locator("#extras [data-ui-select-button]").TextContentAsync();
-        await HeldReplies.ReleaseAsync(page);
-
-        await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
-        // The browser holds the picks and draws them at once, whatever the page has not answered yet (rask-list-held.ts).
-        Assert.Contains("2 selected", drawnWhileHeld, StringComparison.Ordinal);
-        await page.Keyboard.PressAsync("Escape");
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|||Breakfast,Parking");
-    }
-
-    [Fact]
-    public async Task A_live_group_and_listbox_write_at_the_pick_and_the_page_reads_them_back()
-    {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright);
-        var page = session.Page;
-        await Ready(page);
-        await page.ClickAsync("#go-live");
-        await Expect(page.Locator("#mode")).ToHaveTextAsync("live");
-
-        await page.GetByLabel("Pro").CheckAsync();
-        await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro||");
-        await PickAsync(page, "#room-field", "Attic");
-
-        await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic|");
-        await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=2|after=2|handlers=1");
-    }
-
-    [Fact]
-    public async Task A_refused_Save_keeps_the_picks_and_puts_the_message_under_the_control_it_is_about()
-    {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright);
-        var page = session.Page;
-        await Ready(page);
-
-        await PickAsync(page, "#room-field", "Basement");
-        var messageAtThePick = await page.Locator("#room-field [data-ui-error]").TextContentAsync();
-        await page.ClickAsync("#save");
-
-        await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("Not the basement.");
-        await Expect(page.Locator("#room-field [data-ui-select-button]")).ToContainTextAsync("Basement");
-        await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-        Assert.Equal("", messageAtThePick?.Trim() ?? "");
-        await PickAsync(page, "#room-field", "Attic");
-        await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("");
-    }
-
-    [Fact]
-    public async Task A_pick_in_a_guarded_form_is_an_unsaved_change_before_the_model_hears_it()
-    {
-        await using var session = await HookSession.OpenAsync<DeferredChosenPage>(playwright);
-        var page = session.Page;
-        await Ready(page);
-        var clean = await UnsavedAsync(page);
-
-        await page.GetByLabel("Pro").CheckAsync();
-
-        Assert.False(clean);
-        Assert.True(await UnsavedAsync(page));
-        await Expect(page.Locator("#model")).ToHaveTextAsync("model=||");
-    }
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Linus");
+            await Expect(page.Locator("#notes")).ToHaveValueAsync("Unsent");
+            await Expect(page.Locator("#age")).ToHaveValueAsync("55");
+            Assert.Equal("name=|notes=|age=", modelAfterThePush);
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Linus|Unsent|55");
+        });
 
     private static async Task PickAsync(IPage page, string select, string option)
     {
@@ -457,6 +432,14 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         };
         """);
 
+    // The count wraps what the page sends and the hold what it hears, so the two sit side by side; nothing is
+    // held until a step says so.
+    private static async Task CountFramesAndHoldReplies(IPage page)
+    {
+        await CountFrames(page);
+        await HeldReplies.Install(page);
+    }
+
     private static Task<int> SentAsync(IPage page) => page.EvaluateAsync<int>("() => window.__sent");
 
     private static Task<int> FramesAsync(IPage page) => page.EvaluateAsync<int>("() => window.__frames");
@@ -467,6 +450,19 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         await page.ClickAsync("#ready");
         await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
     }
+
+    // The page loaded again on the same host, for a step that needs an untouched form: a new instance, a new
+    // socket and the page's own counts from nothing.
+    private static async Task FreshAsync(HookSession session)
+    {
+        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await Ready(session.Page);
+    }
+
+    // Loading the page again over a form with unsaved changes asks `beforeunload` (rask-leave.ts): the journey
+    // leaves. Once a journey, as it opens.
+    private static void AcceptLeaving(HookSession session) =>
+        session.Page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
 
     private static Task<bool> UnsavedAsync(IPage page) =>
         page.EvaluateAsync<bool>("() => { const ask = window.confirm; let asked = false; window.confirm = () => { asked = true; return true; }; window.__raskHookSeam.leave(); window.confirm = ask; return asked; }");

@@ -93,7 +93,7 @@ public sealed class StopTimeoutTests
         const string logs = "info: Rask.Background.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m2s)\n"
             + "info: Rask.Background.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n";
 
-        var running = StopProgress.RunningJobs(logs);
+        var running = StopProgress.Finishing(logs);
 
         Assert.Equal("1 job: AtPump (3m12s)", running);
     }
@@ -103,15 +103,37 @@ public sealed class StopTimeoutTests
     {
         const string logs = """{"EventId":0,"LogLevel":"Information","Category":"Rask.Background.JobProcessor","Message":"Stopping: no new job is claimed; waiting for 2 running job(s) to finish: AtPump (3m12s), Backup (4s)","State":{}}""";
 
-        var running = StopProgress.RunningJobs(logs);
+        var running = StopProgress.Finishing(logs);
 
         Assert.Equal("2 jobs: AtPump (3m12s), Backup (4s)", running);
     }
 
     [Fact]
+    public void The_uninterruptible_calls_a_stopping_app_waits_for_are_read_from_its_log()
+    {
+        const string logs = "info: Rask.Shutdown[0]\n      Stopping: waiting for 1 uninterruptible call(s) to finish: PumpWork.Reset (2s)\n"
+            + "info: Rask.Shutdown[0]\n      Stopping: waiting for 1 uninterruptible call(s) to finish: PumpWork.Reset (7s)\n";
+
+        var finishing = StopProgress.Finishing(logs);
+
+        Assert.Equal("1 call: PumpWork.Reset (7s)", finishing);
+    }
+
+    [Fact]
+    public void Jobs_and_uninterruptible_calls_are_said_together()
+    {
+        const string logs = "Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n"
+            + "Stopping: waiting for 2 uninterruptible call(s) to finish: PumpWork.Reset (7s), PumpWork.Settings (1s)\n";
+
+        var finishing = StopProgress.Finishing(logs);
+
+        Assert.Equal("1 job: AtPump (3m12s); 2 calls: PumpWork.Reset (7s), PumpWork.Settings (1s)", finishing);
+    }
+
+    [Fact]
     public void A_log_without_the_line_says_nothing_about_jobs()
     {
-        var running = StopProgress.RunningJobs("info: Microsoft.Hosting.Lifetime[0]\n      Application is shutting down...\n");
+        var running = StopProgress.Finishing("info: Microsoft.Hosting.Lifetime[0]\n      Application is shutting down...\n");
 
         Assert.Null(running);
     }

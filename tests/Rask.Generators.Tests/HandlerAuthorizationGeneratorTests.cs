@@ -110,6 +110,36 @@ public class HandlerAuthorizationGeneratorTests
     }
 
     [Fact]
+    public void A_call_through_base_to_a_method_with_authorize_is_reported_as_unchecked()
+    {
+        var source = """
+            using Microsoft.AspNetCore.Authorization;
+            using Rask.Core;
+
+            namespace App;
+
+            public class ListPage : Component
+            {
+                protected override Component? Render() => null;
+
+                [Authorize(Roles = "admin")]
+                protected void Remove(int id) { }
+            }
+
+            public sealed class TrailersPage : ListPage
+            {
+                public void Clicked() => base.Remove(3);
+            }
+            """;
+
+        var run = GeneratorDriverFixture.Run([("Page.cs", source)], [new HandlerAuthorizationGenerator()]);
+
+        var reported = Assert.Single(run.RunResult.Diagnostics);
+        Assert.Equal("RASK109", reported.Id);
+        Assert.Contains("it is called through base", reported.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_read_face_parameter_is_named_by_its_full_name_and_the_lambda_call_is_intercepted()
     {
         var source = """

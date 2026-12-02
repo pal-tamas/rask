@@ -31,6 +31,7 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenantParents = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
+    private static readonly ConcurrentDictionary<Type, Type> DeclaredSharers = new();
 
     /// <summary>Records the traits <paramref name="entity" /> named. Called by generated code.</summary>
     /// <param name="entity">The entity type.</param>
@@ -159,6 +160,31 @@ public static class ConventionRegistry
         ArgumentNullException.ThrowIfNull(parent);
         DeclaredTenantParents[entity] = parent;
     }
+
+    /// <summary>
+    ///     Records the tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names: <paramref name="entity" />'s rows are shared by
+    ///     the tenants, each reading the ones it uses. Called by generated code.
+    /// </summary>
+    /// <param name="entity">The shared aggregate.</param>
+    /// <param name="tenant">The tenant aggregate.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareSharedBy(Type entity, Type tenant)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(tenant);
+        DeclaredSharers[entity] = tenant;
+    }
+
+    /// <summary>The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names for <paramref name="entity" />, or null.</summary>
+    /// <param name="entity">The entity type.</param>
+    internal static Type? SharerOf(Type entity) => DeclaredSharers.GetValueOrDefault(entity);
+
+    /// <summary>Whether <paramref name="entity" /> says <c>ISharedBy&lt;TTenant&gt;</c>.</summary>
+    /// <param name="entity">The entity type.</param>
+    internal static bool IsShared(Type entity) => !DeclaredSharers.IsEmpty && DeclaredSharers.ContainsKey(entity);
+
+    /// <summary>Whether any aggregate says <c>ISharedBy&lt;TTenant&gt;</c>, so a save has sharing to record.</summary>
+    internal static bool AnyShared => !DeclaredSharers.IsEmpty;
 
     /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names for <paramref name="entity" />, or null.</summary>
     /// <param name="entity">The entity type.</param>

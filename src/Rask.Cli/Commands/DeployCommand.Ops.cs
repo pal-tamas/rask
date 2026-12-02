@@ -35,6 +35,12 @@ internal sealed partial class DeployCommand
             return false;
         }
 
+        if (parsed.HasFlag("accept-rewritten-data") && !string.Equals(action, "rollback", StringComparison.Ordinal))
+        {
+            error = "--accept-rewritten-data only applies to `rask deploy rollback`.";
+            return false;
+        }
+
         if (action is null)
         {
             return true;
@@ -231,8 +237,14 @@ internal sealed partial class DeployCommand
     /// </summary>
     private async Task<int> RollbackAsync(
         string host, string slug, string? domain, int port, int containerPort,
-        IReadOnlyList<string> env, bool healthEnabled, string healthPath, CancellationToken cancellationToken, string redirects = "")
+        IReadOnlyList<string> env, bool healthEnabled, string healthPath, CancellationToken cancellationToken, string redirects = "",
+        bool acceptRewrittenData = false)
     {
+        if (await RefuseOverRewrittenDataAsync(host, slug, acceptRewrittenData, cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return refused;
+        }
+
         var lookup = await ResolveRollbackImageAsync(host, slug, cancellationToken).ConfigureAwait(false);
         if (lookup.Failure is { } failure)
         {
@@ -272,6 +284,59 @@ internal sealed partial class DeployCommand
 
         Console.WriteLine("Rolled back. `rask deploy rollback` again to undo this.", ConsoleStyle.Dim);
         return 0;
+    }
+
+    /// <summary>
+    /// Before anything moves: the serving version's deploy may have rewritten what the rows hold, and the version before
+    /// it would misread them. Stable by default — the exit code of a refusal (said why, the safe way back named), or null
+    /// to go on (nothing rewritten, or <c>--accept-rewritten-data</c>, said).
+    /// </summary>
+    private async Task<int?> RefuseOverRewrittenDataAsync(string host, string slug, bool acceptRewrittenData, CancellationToken cancellationToken)
+    {
+        var listing = await Capture(BuildListArguments(host), cancellationToken).ConfigureAwait(false);
+        if (listing.ExitCode != 0)
+        {
+            return Unread(host, "what runs there", listing);
+        }
+
+        if (RewroteBy(listing, slug) is not { } rewrote)
+        {
+            return null;
+        }
+
+        if (!acceptRewrittenData)
+        {
+            SayRewrittenData(slug, rewrote);
+            return 1;
+        }
+
+        Console.WriteErrorLine(
+            $"  ! Rolling {slug} back over the rows {rewrote} rewrote, as --accept-rewritten-data asks: {slug}:{PreviousTag} predates it.",
+            ConsoleStyle.Warning);
+        return null;
+    }
+
+    /// <summary>The migrations the serving container's deploy ran that rewrote the rows (its <c>rask.rewrote</c>), or null.</summary>
+    private static string? RewroteBy(ProcessResult listing, string slug) =>
+        ParseDeployedApps(listing.StandardOutput)
+            .Where(a => string.Equals(a.App, slug, StringComparison.Ordinal) && a.Rewrote.Length > 0)
+            .Select(static a => a.Rewrote)
+            .FirstOrDefault();
+
+    /// <summary>Why a rollback is refused after a data-rewriting deploy, and the way back that keeps the data whole.</summary>
+    private void SayRewrittenData(string slug, string rewrote)
+    {
+        Console.WriteErrorLine(
+            $"Not rolling back {slug}: the version serving now was deployed with {rewrote.Replace(",", ", ", StringComparison.Ordinal)}, "
+            + $"which rewrote what the rows hold, and {slug}:{PreviousTag} predates it — it would misread the rewritten rows.",
+            ConsoleStyle.Error);
+        Console.WriteErrorLine(
+            "The safe way back is the database as it was before that deploy: restore the backup taken before it "
+            + "(`rask db restore <file> --remote`), then roll back with `rask deploy rollback --accept-rewritten-data`.",
+            ConsoleStyle.Error);
+        Console.WriteErrorLine(
+            "To roll back over the rewritten rows anyway, pass --accept-rewritten-data.",
+            ConsoleStyle.Error);
     }
 
     /// <summary>

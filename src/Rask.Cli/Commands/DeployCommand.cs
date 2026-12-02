@@ -162,6 +162,7 @@ internal sealed partial class DeployCommand : CliCommand
         "rask deploy status",
         "rask deploy logs --follow",
         "rask deploy rollback",
+        "rask deploy rollback --accept-rewritten-data",
     ];
 
     /// <summary>Options that only matter the first time a box is deployed to — grouped so --help stays readable.</summary>
@@ -192,6 +193,7 @@ internal sealed partial class DeployCommand : CliCommand
             .Flag("no-health-check", description: "Skip the post-deploy HTTP health check.")
             .Option("ready-path", valueHint: "path", description: "A deeper readiness path probed after the health path before traffic moves, e.g. /health/ready opening the database (remembered).")
             .Option("wait-for-work", valueHint: "minutes", description: "How long to wait for the running version's uninterruptible jobs to end before stopping it (default: 30; '1h' works too; remembered).")
+            .Flag("accept-rewritten-data", description: "Roll back even though the serving version's deploy ran a migration that rewrote the rows (rollback only; restore the backup taken before it first).")
             .Flag("force", description: "Deploy even while uninterruptible jobs run, cutting them, instead of waiting for them.")
             .Flag("no-prune", description: "Skip this deploy's clean-up of old images and build cache (`rask host clean` runs it on demand).")
             .Flag("github-actions", description: "Write a .github/workflows/deploy.yml that runs this deploy once CI passes on main, and print how to set its deploy-only key.")

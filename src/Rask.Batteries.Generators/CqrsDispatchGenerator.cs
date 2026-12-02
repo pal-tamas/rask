@@ -520,21 +520,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         AppendInit(sb, handlerImpls, policies);
         AppendRefreshAll(sb, requests, eventTypes, durables, subscriptions, listeners);
 
-        for (var i = 0; i < requests.Count; i++)
-        {
-            EmitRequestInvoker(sb, requests[i], i);
-        }
-
-        for (var i = 0; i < eventTypes.Count; i++)
-        {
-            EmitEventInvoker(sb, eventTypes[i], i);
-        }
-
-        for (var i = 0; i < durables.Count; i++)
-        {
-            EmitDurableInvoker(sb, durables[i], i);
-        }
-
         sb.AppendLine("}");
         return sb.ToString();
     }
@@ -611,7 +596,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         for (var i = 0; i < requests.Count; i++)
         {
             sb.Append("            (typeof(")
-                .Append(requests[i].RequestTypeFqn).Append("), __Request_").Append(i).AppendLine("),");
+                .Append(requests[i].RequestTypeFqn).Append("), ").Append(RequestInvoker(requests[i])).AppendLine("),");
         }
 
         sb.AppendLine("        });");
@@ -624,7 +609,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         for (var i = 0; i < eventTypes.Count; i++)
         {
             sb.Append("            (typeof(")
-                .Append(eventTypes[i]).Append("), __Notify_").Append(i).AppendLine("),");
+                .Append(eventTypes[i]).Append("), ").Append(Dispatch).Append("Publish<").Append(eventTypes[i]).AppendLine(">),");
         }
 
         sb.AppendLine("        });");
@@ -715,45 +700,17 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         sb.AppendLine("        });");
     }
 
-    private static void EmitRequestInvoker(StringBuilder sb, HandlerModel model, int index)
-    {
-        var request = model.RequestTypeFqn;
-        var result = model.ResultTypeFqn;
-        var service = model.ServiceInterfaceFqn;
-        var behavior = $"global::Rask.Cqrs.IPipelineBehavior<{request}, {result}>";
+    // The invokers are the library's (Rask.Cqrs.GeneratedDispatch), closed over the message's types: the table names a
+    // method group, so nothing per handler is written here but the one line that registers it.
+    private const string Dispatch = "global::Rask.Cqrs.GeneratedDispatch.";
 
-        sb.Append("    private static global::System.Threading.Tasks.Task __Request_").Append(index)
-            .AppendLine("(global::System.IServiceProvider provider, object request, global::System.Threading.CancellationToken ct)");
-        sb.AppendLine("    {");
-        sb.Append("        var typed = (").Append(request).AppendLine(")request;");
-        sb.Append("        var handler = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<")
-            .Append(service).AppendLine(">(provider);");
-        sb.Append("        var behaviors = global::System.Linq.Enumerable.ToArray(")
-            .Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetServices<")
-            .Append(behavior).AppendLine(">(provider));");
-
-        if (model.Kind == HandlerKind.CommandVoid)
+    private static string RequestInvoker(HandlerModel model) =>
+        model.Kind switch
         {
-            sb.Append("        global::Rask.Cqrs.RequestHandler<").Append(result)
-                .AppendLine("> next = async () => { await handler.Handle(typed).ConfigureAwait(false); return default; };");
-        }
-        else
-        {
-            sb.Append("        global::Rask.Cqrs.RequestHandler<").Append(result)
-                .AppendLine("> next = () => handler.Handle(typed);");
-        }
-
-        sb.AppendLine("        for (int i = behaviors.Length - 1; i >= 0; i--)");
-        sb.AppendLine("        {");
-        sb.AppendLine("            var behavior = behaviors[i];");
-        sb.AppendLine("            var prev = next;");
-        sb.AppendLine("            next = () => behavior.Handle(typed, prev);");
-        sb.AppendLine("        }");
-        sb.AppendLine();
-        sb.AppendLine("        return next();");
-        sb.AppendLine("    }");
-        sb.AppendLine();
-    }
+            HandlerKind.Query => Dispatch + "Query<" + model.RequestTypeFqn + ", " + model.ResultTypeFqn + ">",
+            HandlerKind.CommandVoid => Dispatch + "Command<" + model.RequestTypeFqn + ">",
+            _ => Dispatch + "Command<" + model.RequestTypeFqn + ", " + model.ResultTypeFqn + ">",
+        };
 
     private static void AppendDurableHandlers(StringBuilder sb, List<(string EventFqn, string HandlerFqn)> durables)
     {
@@ -766,35 +723,11 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         {
             sb.Append("            (typeof(").Append(durables[i].EventFqn)
                 .Append("), typeof(").Append(durables[i].HandlerFqn)
-                .Append("), __Durable_").Append(i).AppendLine("),");
+                .Append("), ").Append(Dispatch).Append("Durable<").Append(durables[i].EventFqn)
+                .Append(", ").Append(durables[i].HandlerFqn).AppendLine(">),");
         }
 
         sb.AppendLine("        });");
-    }
-
-    // Runs ONE durable handler: the outbox stores a row per handler, so a failure retries that handler alone.
-    private static void EmitDurableInvoker(StringBuilder sb, (string EventFqn, string HandlerFqn) durable, int index)
-    {
-        sb.Append("    private static global::System.Threading.Tasks.Task __Durable_").Append(index)
-            .AppendLine("(global::System.IServiceProvider provider, object e, global::System.Threading.CancellationToken ct) =>");
-        sb.Append("        ((global::Rask.Cqrs.IDurableHandler<").Append(durable.EventFqn).Append(">)")
-            .Append("global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<")
-            .Append(durable.HandlerFqn).Append(">(provider)).Handle((").Append(durable.EventFqn).AppendLine(")e);");
-        sb.AppendLine();
-    }
-
-    private static void EmitEventInvoker(StringBuilder sb, string eventType, int index)
-    {
-        sb.Append("    private static global::System.Threading.Tasks.Task __Notify_").Append(index)
-            .AppendLine("(global::System.IServiceProvider provider, object e, global::System.Threading.CancellationToken ct)");
-        sb.AppendLine("    {");
-        sb.Append("        var typed = (").Append(eventType).AppendLine(")e;");
-        sb.Append("        var handlers = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetServices<")
-            .Append("global::Rask.Cqrs.IEventHandler<").Append(eventType).AppendLine(">>(provider);");
-        sb.Append("        return global::Rask.Cqrs.EventDispatch.PublishAll<").Append(eventType)
-            .AppendLine(">(provider, typed, handlers, ct);");
-        sb.AppendLine("    }");
-        sb.AppendLine();
     }
 
     // FullyQualifiedFormat drops nullable reference annotations, so a handler for IQuery<string?>
