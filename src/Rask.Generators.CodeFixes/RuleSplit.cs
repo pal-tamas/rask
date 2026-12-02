@@ -63,7 +63,7 @@ internal sealed class RuleSplit
         var members = new List<MemberDeclarationSyntax>();
         if (_saving.Count > 0)
         {
-            members.Add(RuleOverrideCodeFixProvider.Hook(method, "Saving").WithBody(SyntaxFactory.Block(_saving)));
+            members.Add(RuleOverrideCodeFixProvider.Hook(method, "Saving").WithBody(SyntaxFactory.Block(SyntaxFactory.List(_saving))));
         }
 
         if (_creating.Count > 0)
@@ -91,7 +91,7 @@ internal sealed class RuleSplit
     private static MethodDeclarationSyntax Method(string signature, List<StatementSyntax> statements) =>
         ((MethodDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
             "protected override async IAsyncEnumerable<Problem> " + signature + "\n{\n}\n")!)
-        .WithBody(SyntaxFactory.Block(statements));
+        .WithBody(SyntaxFactory.Block(SyntaxFactory.List(statements)));
 
     // One top-level `if` that asks the save: where it goes, or false when it cannot be moved as it is.
     private bool Place(IfStatementSyntax rule)
@@ -178,9 +178,9 @@ internal sealed class RuleSplit
     private static IEnumerable<ExpressionSyntax> Conjuncts(ExpressionSyntax condition)
     {
         var inner = Unparenthesized(condition);
-        if (inner is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalAndExpression } and)
+        if (inner is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalAndExpression } both)
         {
-            return Conjuncts(and.Left).Concat(Conjuncts(and.Right));
+            return Conjuncts(both.Left).Concat(Conjuncts(both.Right));
         }
 
         return [condition];
@@ -199,7 +199,7 @@ internal sealed class RuleSplit
     private static bool IsNew(ExpressionSyntax condition) => Reads(Unparenthesized(condition), "IsNew");
 
     private static bool IsStored(ExpressionSyntax condition) =>
-        Unparenthesized(condition) is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalNotExpression } not && IsNew(not.Operand);
+        Unparenthesized(condition) is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalNotExpression } negated && IsNew(negated.Operand);
 
     private static bool IsChangedCall(ExpressionSyntax expression) =>
         Unparenthesized(expression) is InvocationExpressionSyntax invocation && Reads(invocation.Expression, "IsChanged");

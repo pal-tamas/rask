@@ -59,7 +59,7 @@ public class RuleOverrideCodeFixTests
     }
 
     [Fact]
-    public async Task A_Rules_and_a_DeletionRules_override_become_Saving_and_Deleting()
+    public async Task A_DeletionRules_override_becomes_Deleting()
     {
         var source = Source("""
                 protected override async IAsyncEnumerable<Problem> DeletionRules()
