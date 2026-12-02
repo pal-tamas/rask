@@ -15,7 +15,8 @@ namespace Rask.Server.E2E.Tests;
 ///     The unit suites hold the two halves apart — the client's batch frame (<c>EventBatchFixture.ts</c>) and the
 ///     session's one render for it (<c>Rask.Server.Tests</c>' <c>EventBatchTests</c>). This is the seam: a real
 ///     <c>ResizeObserver</c> callback, the real socket, and the page drawn again once. Sent a frame each, the
-///     same page was sixty round trips and sixty patches of a page that needed one.
+///     same page was sixty round trips and sixty patches of a page that needed one. One journey, of one step: the
+///     load is the whole of it.
 /// </remarks>
 public sealed class EventBatchTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -37,23 +38,27 @@ public sealed class EventBatchTests(PlaywrightFixture playwright) : IClassFixtur
             return page.AddInitScriptAsync(
                 "new MutationObserver(() => { if (!window.plottedAt && (" + AllPlotted + ")()) window.plottedAt = performance.now(); })"
                 + ".observe(document, {subtree: true, childList: true, attributes: true});");
-        });
+        }, journey: nameof(EventBatchTests));
         var page = session.Page;
 
-        await page.WaitForFunctionAsync(AllPlotted);
-        await page.WaitForFunctionAsync("() => window.plottedAt > 0");
-        var plottedAt = await page.EvaluateAsync<double>("() => window.plottedAt");
-        // The ack follows the render, so once it is here every frame the batch caused has been counted.
-        await WaitFor.True(() => received.Any(IsAck));
+        await session.StepAsync("sixty measured boxes go out as one frame and come back as one render", async () =>
+        {
+            await page.WaitForFunctionAsync(AllPlotted);
+            await page.WaitForFunctionAsync("() => window.plottedAt > 0");
+            var plottedAt = await page.EvaluateAsync<double>("() => window.plottedAt");
+            // The ack follows the render, so once it is here every frame the batch caused has been counted.
+            await WaitFor.True(() => received.Any(IsAck));
 
-        var events = sent.Where(frame => !IsOfType(frame, "hello")).ToArray();
-        var renders = received.Where(frame => !IsAck(frame)).ToArray();
-        TestContext.Current.TestOutputHelper?.WriteLine(
-            $"60 charts: plotted {plottedAt:F0} ms after navigation; {events.Length} frame(s) out, {renders.Length} render(s) back, {renders.Sum(r => r.Length)} chars");
-        Assert.Equal(60, BatchedEvents(Assert.Single(events)));
-        Assert.Single(renders);
-        Assert.Empty(session.PageErrors);
+            var events = sent.Where(frame => !IsOfType(frame, "hello")).ToArray();
+            var renders = received.Where(frame => !IsAck(frame)).ToArray();
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"60 charts: plotted {plottedAt:F0} ms after navigation; {events.Length} frame(s) out, {renders.Length} render(s) back, {renders.Sum(r => r.Length)} chars");
+            Assert.Equal(60, BatchedEvents(Assert.Single(events)));
+            Assert.Single(renders);
+            Assert.Empty(session.PageErrors);
+        });
     }
+
     private static bool IsAck(string frame) => IsOfType(frame, "ack");
 
     private static bool IsOfType(string frame, string type)
