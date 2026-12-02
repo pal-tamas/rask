@@ -56,7 +56,7 @@ public partial class UiDrawsTests
         var a = new Answers();
 
         var page = Page.Render(() => bound
-            ? Ui.Select.Bind(() => a.One).Live().Listbox.Searchable()[Options()]
+            ? (Component)Ui.Select.Bind(() => a.One).Live().Listbox.Searchable()[Options()]
             : Ui.Select.Value(a.One).OnChange(one => a.One = one).Listbox.Searchable()[Options()]);
 
         Assert.NotNull(page.FindAll("[data-ui-option]")[0].Attribute("data-rask-on-click"));
