@@ -17,6 +17,29 @@ public sealed class RefuseTests
     }
 
     [Fact]
+    public void A_step_refuses_with_every_problem_it_finds_together_each_under_its_field()
+    {
+        var period = new Period(From: 5, To: 3);
+
+        var refused = Assert.Throws<RaskValidationException>(() => Refuse.When(period.Problems()));
+
+        Assert.Equal(
+            [("The last month is before the first.", "To"), ("A period is a year at most.", "From"), ("Not this one.", "")],
+            refused.Failures.Select(static f => (f.Message, string.Join(",", f.Fields))));
+    }
+
+    [Fact]
+    public void A_step_given_no_problem_goes_on_and_problems_already_known_are_told_as_they_are_given()
+    {
+        var fine = new Period(From: 1, To: 2);
+
+        Refuse.When(fine.Problems());
+        var refused = Assert.Throws<RaskValidationException>(() => Refuse.When(Problem.At(() => fine.To, "Too late."), Problem.Whole("No.")));
+
+        Assert.Equal(["Too late.", "No."], refused.Failures.Select(static f => f.Message));
+    }
+
+    [Fact]
     public void A_condition_that_does_not_hold_refuses_nothing_and_never_reads_the_lambda()
     {
         var form = new FuelForm();
@@ -140,5 +163,27 @@ public sealed class RefuseTests
         public void RefuseStart() => Refuse.When(Km.Start > Km.End, () => this.Km.Start, "Start after end.");
 
         public void RefusePart(int index) => Refuse.At(() => Parts[index].Quantity, "Locked.");
+    }
+}
+
+// A step's own rules, yielded as a Saving() yields them: every problem at once.
+internal sealed record Period(int From, int To)
+{
+    internal IEnumerable<Problem> Problems()
+    {
+        if (To < From)
+        {
+            yield return Problem.At(() => To, "The last month is before the first.");
+        }
+
+        if (From > 4)
+        {
+            yield return Problem.At(From, "A period is a year at most.");
+        }
+
+        if (From == 5)
+        {
+            yield return Problem.Whole("Not this one.");
+        }
     }
 }

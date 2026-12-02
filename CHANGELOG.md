@@ -28,6 +28,11 @@ them until tagged releases begin.
   `changed.AnyExcept(a)`). What it cannot move stays in `Saving()`, where the new
   [RASK215](docs/diagnostics.md#rask215) (an error) points at each `IsNew`/`IsChanged` left for a hand move.
   `GeneratedDomainRules.Add` takes the four hooks (generated code only).
+- **A step refuses with every problem at once: `Refuse.When(problems)`.** A step yields its `Problem`s from a method
+  of its own — `Problem.At(() => last, "…")`, `Problem.Whole("…")`, as `Saving()` yields them — and
+  `Refuse.When(CoverProblems(first, last))` refuses with all of them together, each under its field, or lets the step go
+  on when there are none; `Refuse.When(first, second)` takes problems already known. `Refuse.When(condition, …)` still
+  stops at the first ([domain](docs/domain.md#refusing-an-operation-refuse)).
 - **`Text(…, SingleSpaced: true)` keeps one space between words.** The text is trimmed and each run of blanks inside it
   (spaces, tabs, line breaks) kept as one space — `"  Kiss   Anna "` is `"Kiss Anna"` — before the record's own
   `Normalize`, so a name or a title needs no `Normalize` override for it ([domain](docs/domain.md#declared-from-a-base-record)).

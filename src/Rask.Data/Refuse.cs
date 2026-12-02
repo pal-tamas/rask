@@ -56,6 +56,35 @@ public static class Refuse
         }
     }
 
+    /// <summary>
+    ///     Refuses the operation with every problem it is given, together — as a <c>Saving()</c> tells them — and lets it
+    ///     go on when it is given none: <c>Refuse.When(Problems(from, to));</c> over a step's own
+    ///     <c>IEnumerable&lt;Problem&gt; Problems(…)</c> that yields <c>Problem.At(() =&gt; To, "…")</c> and
+    ///     <c>Problem.Whole("…")</c>, or <c>Refuse.When(first, second)</c> for problems already known.
+    /// </summary>
+    /// <param name="problems">What the operation breaks, each under the field it names or the form as a whole.</param>
+    /// <exception cref="RaskValidationException">When <paramref name="problems" /> holds any.</exception>
+    /// <remarks>
+    ///     A <c>Refuse.When(condition, …)</c> stops at the first refusal; this tells them all at once, as a value object's
+    ///     <c>Creating()</c> and an aggregate's <c>Saving()</c> do — the same <see cref="Problem" />, so a rule reads the
+    ///     same wherever it is written.
+    /// </remarks>
+    public static void When(params IEnumerable<Problem> problems)
+    {
+        ArgumentNullException.ThrowIfNull(problems);
+        List<FieldFailure>? failures = null;
+        foreach (var problem in problems)
+        {
+            string[] fields = problem.Field is { } field ? [field] : [];
+            (failures ??= []).Add(new FieldFailure(problem.Message, fields));
+        }
+
+        if (failures is not null)
+        {
+            throw new RaskValidationException(failures);
+        }
+    }
+
     /// <summary>Refuses the operation as a whole unless <paramref name="condition" /> holds.</summary>
     /// <param name="condition">What the operation needs.</param>
     /// <param name="message">What the person is told, above the form.</param>

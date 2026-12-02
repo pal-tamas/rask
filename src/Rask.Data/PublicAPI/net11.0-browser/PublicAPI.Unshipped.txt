@@ -425,6 +425,7 @@ static Rask.Data.Refuse.At<T>(System.Linq.Expressions.Expression<System.Func<T>!
 static Rask.Data.Refuse.Unless(bool condition, string! message) -> void
 static Rask.Data.Refuse.Unless<T>(bool condition, System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
 static Rask.Data.Refuse.When(bool condition, string! message) -> void
+static Rask.Data.Refuse.When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
 static Rask.Data.Refuse.When<T>(bool condition, System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
 Rask.Data.KeepEmptyBuilderExtensions
 static Rask.Data.KeepEmptyBuilderExtensions.KeepEmpty<TEntity, TValue>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!

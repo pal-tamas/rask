@@ -1684,7 +1684,8 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
-`Refuse.When(…)` is for a step that cannot run at all — a precondition, the first refusal ends it; the hooks —
+`Refuse.When(condition, …)` is for a step that cannot run at all — a precondition, the first refusal ends it;
+`Refuse.When(Problems(…))` refuses a step with every problem it finds at once; the hooks —
 `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` — tell every problem at once, as a value object's
 `Creating()` does.
 
@@ -1864,6 +1865,24 @@ for (var i = 0; i < Parts.Count; i++)
 - `Refuse.When(condition, …)` refuses when the condition holds, `Refuse.Unless(condition, …)` when it does not,
   and `Refuse.At(() => field, message)` always — the branch that already knows. Each takes the field as a lambda,
   or no field for the form as a whole.
+- **Several problems at once** — a step whose arguments can be wrong in more than one way tells them together, as
+  `Saving()` does: it yields each `Problem` from a method of its own and hands them to `Refuse.When(problems)`, which
+  refuses with all of them and lets the step go on when there are none. `Refuse.When(first, second)` takes problems
+  already known.
+
+```csharp
+public void Cover(Month first, Month last)
+{
+    Refuse.When(CoverProblems(first, last));       // "The last month is before the first." under Last, and the rest
+    (First, Last) = (first, last);
+}
+
+private IEnumerable<Problem> CoverProblems(Month first, Month last)
+{
+    if (last < first) yield return Problem.At(() => last, "The last month is before the first.");
+    if (Closed) yield return Problem.Whole("A closed parcel keeps its months.");
+}
+```
 - **The field path is read from the lambda**, as the form names it: `() => Km.Start` is `Km.Start`; an index is
   evaluated, so `() => Parts[i].Quantity` is `Parts[2].Quantity`; a captured local or parameter takes its form
   field's name (`() => parts[i].Quantity` is `Parts[2].Quantity`); `this.` is dropped. A lambda that is not a chain
