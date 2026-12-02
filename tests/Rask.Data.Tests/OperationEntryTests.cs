@@ -138,9 +138,9 @@ public sealed class OperationEntryTests : IDisposable
     }
 
     [Fact]
-    public void An_operation_that_names_no_roles_may_be_run_by_anyone()
+    public async Task An_operation_that_names_no_roles_may_be_run_by_anyone()
     {
-        var anyone = Expedition.MayBook;
+        var anyone = await Current.IsAuthorized<Expedition>(nameof(Expedition.Book));
 
         Assert.True(anyone);
     }
@@ -170,7 +170,7 @@ public sealed class OperationEntryTests : IDisposable
 
         var stored = await database.Load<Expedition>(planned.Id, Token);
         Assert.Equal("North", stored!.Title);
-        Assert.True(Expedition.MayPlan);
+        Assert.True(await Current.IsAuthorized<Expedition>("Plan"));
         Assert.Equal(0, planned.Version);
     }
 
@@ -197,7 +197,7 @@ public sealed class OperationEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
         await Expedition.Delete(expedition.Id, 0, Token);
 
-        Assert.True(Expedition.MayDelete);
+        Assert.True(await Current.IsAuthorized<Expedition>("Delete"));
         Assert.Null(await database.Load<Expedition>(expedition.Id, Token));
     }
 

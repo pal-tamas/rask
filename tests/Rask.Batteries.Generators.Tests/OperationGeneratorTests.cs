@@ -655,7 +655,7 @@ public class OperationGeneratorTests
         Assert.Contains("property is \"Name\" or \"Seats\";", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Nickname.CreateOptional(input.Nick, \"Nick\")", forms, StringComparison.Ordinal);
         Assert.Contains("DryRunChange(input.Id, input.Version, __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("static () => global::Shop.Driver.MayChange", forms, StringComparison.Ordinal);
+        Assert.Contains("static () => global::Rask.Data.GeneratedOperations.Admits(null)", forms, StringComparison.Ordinal);
     }
 
     // Every name the generated entry, form, reader and rules declare for themselves — none a parameter may shadow.
