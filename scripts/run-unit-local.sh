@@ -528,8 +528,14 @@ rask_phase "build (Release)"
 if [ -n "$analyzer_binlog" ] && [ -f "$analyzer_binlog" ]; then
   echo "==> Analyzer seconds per project, shard $analyzer_shard of $shard_count (re-deal scripts/lib/analyzer-shards.txt by these)"
   analyzer_log="${analyzer_binlog%.binlog}.log"
-  if dotnet msbuild "$analyzer_binlog" -noconlog "-flp:logfile=$analyzer_log;verbosity=detailed" >/dev/null; then
+  if dotnet msbuild "$analyzer_binlog" -noconlog "-flp:logfile=$analyzer_log;verbosity=detailed;performancesummary" >/dev/null; then
     python3 "$root/scripts/lib/analyzer_report.py" "$analyzer_log" || true
+    # Where the build's own time went, by target and task: a compile that is long for reasons no analyzer or
+    # generator explains (Rask.Data.Tests: 6.7 s of generators, ten minutes of build) shows up here.
+    echo "==> The build's slowest targets and tasks, summed over projects (MSBuild performance summary)"
+    awk '/Target Performance Summary:/ { kind = "target"; next } /Task Performance Summary:/ { kind = "task"; next }
+         kind != "" && $2 == "ms" { printf "%10d ms  %-6s %s\n", $1, kind, $3 }' "$analyzer_log" \
+      | sort -rn | head -12 || true
   else
     echo "    (the binary log did not replay; no report)"
   fi

@@ -329,17 +329,23 @@ jobs:
           workloads: wasm-tools
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 
+      # A browser shard drives the site the `site` job published, put back exactly where the publish
+      # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
+      # wait for that job (needs: site) rather than starting beside it: tried on 2026-12-01, four shards held
+      # four of the account's twenty runners idle for half an hour while the publish itself waited for one.
+      - name: The published site
+        if: matrix.gate.site
+        uses: actions/download-artifact@v8
+        with:
+          name: site-wwwroot
+          path: src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+
       # The gate scripts install Chromium themselves; the system libraries it links are the runner's.
       - name: ${{ matrix.gate.name }}
         env:
           RASK_E2E_FILTER: ${{ matrix.gate.filter }}
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
-          # A browser shard drives the site the `site` job publishes. It starts beside that job, builds its own
-          # project and installs the browser meanwhile, and fetches the site just before the journeys
-          # (scripts/lib/fetch_site.sh); scripts/run-e2e-local.sh skips its own publish (prebuilt).
-          RASK_E2E_SITE_FETCH: ${{ matrix.gate.site && 'scripts/lib/fetch_site.sh' || '' }}
-          GH_TOKEN: ${{ github.token }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
@@ -392,12 +398,10 @@ jobs:
           dotnet build-server shutdown >/dev/null 2>&1 || true
           pkill -KILL -f 'testhost|VBCSCompiler|MSBuild\.dll|vstest\.console' 2>/dev/null || true
 
-  # The browser shards: the same steps as every gate (one YAML anchor, so the two cannot drift), started beside
-  # the site they drive; each fetches it when its journeys are about to start (until 2026-12-01 they waited
-  # for the publish to end before even checking out).
+  # The browser shards: the same steps as every gate (one YAML anchor, so the two cannot drift), started
+  # once the site they drive is published.
   site-gate:
-    needs: plan
-    if: needs.plan.outputs.site_gates != '[]'
+    needs: [plan, site]
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40

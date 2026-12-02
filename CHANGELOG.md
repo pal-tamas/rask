@@ -641,8 +641,7 @@ them until tagged releases begin.
 ### Changed
 - **CI: the longest gates shortened.** Rask.Data.Tests, whose compile is the run's longest (9.5 minutes with the
   analyzers off), is compiled once: its analyzer shard (now shard 2 with Rask.Data alone; the rest of the old shard 2
-  is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The browser shards start
-  beside the site publish and fetch the site just before their journeys (`scripts/lib/fetch_site.sh`). The NuGet
+  is shard 5) also runs its tests, as unit shard 0, instead of unit 2 compiling it again. The NuGet
   cache is one exact restore of the solution per set of pins, saved by `ci.yml`'s prune job on main, instead of a
   copy that grew with every pin move (2.5 GB, 50 s per job). The analyzer report prints source generator seconds.
 - **BREAKING: a missing reference is named by the reference's `[Display]` alone, never by the aggregate's
