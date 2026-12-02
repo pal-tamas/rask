@@ -105,8 +105,12 @@ public sealed class BookEntry : Aggregate<Guid>, IDeletable
 
     public static BookEntry In(EntryBook ledger) => new() { Id = Guid.CreateVersion7(), Ledger = ledger };
 
+    // Every time a delete asked, and whether it was only tried: what the test says when the batches do not behave.
+    internal static List<bool> Asked { get; } = [];
+
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
+        Asked.Add(DryRun.IsRunning);
         if (DryRun.IsRunning)
         {
             yield break;

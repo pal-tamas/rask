@@ -13,6 +13,7 @@ public sealed class DependentsTests : IDisposable
     public void Dispose()
     {
         BookEntry.Deleting.Clear();
+        BookEntry.Asked.Clear();
         BookEntry.RefuseAfter = null;
         _sqlite.Dispose();
     }
@@ -181,7 +182,7 @@ public sealed class DependentsTests : IDisposable
         await EntryBook.Delete(ledger.Id, cancellationToken: Token);
 
         Assert.Equal(BookEntry.Interrupted, Assert.Single(interrupted.Failures).Message);
-        Assert.Equal(1, left);
+        Assert.True(left == 1, $"{left} left; asked {BookEntry.Asked.Count(static d => d)} times tried, {BookEntry.Asked.Count(static d => !d)} times deleting");
         Assert.Equal(0, await database.Context.Set<BookEntry>().CountAsync(Token));
         Assert.Equal(0, await database.Context.Set<EntryBook>().CountAsync(Token));
     }
