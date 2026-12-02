@@ -13,19 +13,84 @@ namespace Rask.Server.E2E.Tests;
 ///     press, the layout's dialog opens with the question, and the handler goes on with the answer — true for Yes,
 ///     false for No, the close button and Escape — with focus moved in and handed back.
 /// </summary>
-/// <remarks>The WebAssembly host's half is <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.</remarks>
+/// <remarks>
+///     The WebAssembly host's half is <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>. One journey: every way of
+///     answering, a question in words of its own and two questions at once at a desk's width; then, reloaded at a
+///     phone's, the ways of answering the phone was asked about before.
+/// </remarks>
 public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Dialog = "#ui-confirm";
     private const string Yes = Dialog + " [data-rask-confirm-dialog=go]";
     private const string Message = Dialog + " [data-rask-confirm-dialog=message]";
 
-    [Theory]
-    [InlineData(1280, 800)]
-    [InlineData(390, 844)]
-    public async Task Yes_after_a_press_answers_true_and_focus_goes_back_to_the_button(int width, int height)
+    // The steps are ordered so that every answer differs from the one before it, so waiting for it waits for this
+    // step's answer: a close that answered nothing cannot pass on what the step before left on the page.
+    [Fact]
+    public async Task A_question_asked_from_code_answers_with_what_the_reader_pressed_at_a_desks_width_and_a_phones()
     {
-        await using var session = await OpenAsync(width, height);
+        await using var session = await HookSession.OpenAsync<ConfirmAskPage>(
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 800 } }, journey: nameof(ConfirmAskTests));
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+
+        await session.StepAsync("at 1280 px, No answers false", () => ClosingAnswersFalseAsync(session, "no"));
+        await session.StepAsync("at 1280 px, Yes after a press answers true and focus goes back to the button", () => YesAnswersTrueAsync(session));
+        await session.StepAsync("at 1280 px, Escape answers false", () => ClosingAnswersFalseAsync(session, "escape"));
+
+        await session.StepAsync("two questions at once are asked one after the other", async () =>
+        {
+            await page.ClickAsync("#ask-twice");
+            await Expect(page.Locator(Message)).ToHaveTextAsync("First?");
+            await page.ClickAsync(Yes);
+            await Expect(page.Locator(Message)).ToHaveTextAsync("Second?");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await page.Keyboard.PressAsync("Escape");
+
+            await Expect(page.Locator("#answer")).ToHaveTextAsync("yes,no");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+        });
+
+        await session.StepAsync("a question with words of its own and a primary Yes leaves the layout's for the next", async () =>
+        {
+            var heading = page.Locator(Dialog + " [data-rask-confirm-dialog=heading]");
+
+            await page.ClickAsync("#ask-own");
+            await Expect(heading).ToHaveTextAsync("Km");
+            var own = await WordsAsync(page);
+            var ownLook = await page.Locator(Yes).GetAttributeAsync("class");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#answer")).ToHaveTextAsync("no");
+            await page.ClickAsync("#ask");
+            await Expect(heading).ToHaveTextAsync("Confirm");
+            var layouts = await WordsAsync(page);
+            var layoutsLook = await page.Locator(Yes).GetAttributeAsync("class");
+            await page.ClickAsync(Yes);
+
+            await Expect(page.Locator("#answer")).ToHaveTextAsync("yes");
+            Assert.Equal(("Nem", "Igen"), own);
+            Assert.Equal(("No", "Yes"), layouts);
+            Assert.Contains("bg-accent", ownLook, StringComparison.Ordinal);
+            Assert.DoesNotContain("bg-red-500", ownLook, StringComparison.Ordinal);
+            Assert.Contains("bg-red-500", layoutsLook, StringComparison.Ordinal);
+        });
+
+        await session.StepAsync("at 1280 px, the close button answers false", () => ClosingAnswersFalseAsync(session, "x"));
+
+        await session.StepAsync("reloaded at a phone's 390 px, No answers false", async () =>
+        {
+            await page.SetViewportSizeAsync(390, 844);
+            await page.ReloadAsync();
+            await session.HooksLoadedAsync();
+
+            await ClosingAnswersFalseAsync(session, "no");
+        });
+        await session.StepAsync("at 390 px, Yes after a press answers true and focus goes back to the button", () => YesAnswersTrueAsync(session));
+        await session.StepAsync("at 390 px, Escape answers false", () => ClosingAnswersFalseAsync(session, "escape"));
+    }
+
+    private static async Task YesAnswersTrueAsync(HookSession session)
+    {
         var page = session.Page;
 
         await page.ClickAsync("#ask");
@@ -43,15 +108,8 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
         Assert.Equal("ask", await session.FocusAsync());
     }
 
-    [Theory]
-    [InlineData("no", 1280, 800)]
-    [InlineData("escape", 1280, 800)]
-    [InlineData("x", 1280, 800)]
-    [InlineData("no", 390, 844)]
-    [InlineData("escape", 390, 844)]
-    public async Task Every_way_of_closing_it_but_Yes_answers_false(string way, int width, int height)
+    private static async Task ClosingAnswersFalseAsync(HookSession session, string way)
     {
-        await using var session = await OpenAsync(width, height);
         var page = session.Page;
 
         await page.ClickAsync("#ask");
@@ -61,50 +119,6 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
         await Expect(page.Locator("#answer")).ToHaveTextAsync("no");
         await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
         Assert.Equal("ask", await session.FocusAsync());
-    }
-
-    [Fact]
-    public async Task A_question_with_words_of_its_own_and_a_primary_Yes_leaves_the_layouts_for_the_next()
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
-        var heading = page.Locator(Dialog + " [data-rask-confirm-dialog=heading]");
-
-        await page.ClickAsync("#ask-own");
-        await Expect(heading).ToHaveTextAsync("Km");
-        var own = await WordsAsync(page);
-        var ownLook = await page.Locator(Yes).GetAttributeAsync("class");
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#answer")).ToHaveTextAsync("no");
-        await page.ClickAsync("#ask");
-        await Expect(heading).ToHaveTextAsync("Confirm");
-        var layouts = await WordsAsync(page);
-        var layoutsLook = await page.Locator(Yes).GetAttributeAsync("class");
-        await page.ClickAsync(Yes);
-
-        await Expect(page.Locator("#answer")).ToHaveTextAsync("yes");
-        Assert.Equal(("Nem", "Igen"), own);
-        Assert.Equal(("No", "Yes"), layouts);
-        Assert.Contains("bg-accent", ownLook, StringComparison.Ordinal);
-        Assert.DoesNotContain("bg-red-500", ownLook, StringComparison.Ordinal);
-        Assert.Contains("bg-red-500", layoutsLook, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Two_questions_at_once_are_asked_one_after_the_other()
-    {
-        await using var session = await OpenAsync(1280, 800);
-        var page = session.Page;
-
-        await page.ClickAsync("#ask-twice");
-        await Expect(page.Locator(Message)).ToHaveTextAsync("First?");
-        await page.ClickAsync(Yes);
-        await Expect(page.Locator(Message)).ToHaveTextAsync("Second?");
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        await page.Keyboard.PressAsync("Escape");
-
-        await Expect(page.Locator("#answer")).ToHaveTextAsync("yes,no");
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
     }
 
     private static async Task<(string No, string Yes)> WordsAsync(IPage page) =>
@@ -125,14 +139,6 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
                 await page.Keyboard.PressAsync("Escape");
                 break;
         }
-    }
-
-    private async Task<HookSession> OpenAsync(int width, int height)
-    {
-        var session = await HookSession.OpenAsync<ConfirmAskPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height } });
-        await session.HooksLoadedAsync();
-        return session;
     }
 }
 
