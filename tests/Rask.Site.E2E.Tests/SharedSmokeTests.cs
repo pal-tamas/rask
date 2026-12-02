@@ -79,7 +79,7 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
         // is worse than a gate that fails: the page really was unstable (see the font routing below), and
         // the harness was hiding it. Turning them off is what made the failure reproducible enough to fix.
         //
-        // Nothing is lost. TestArtifacts already writes a full-page PNG for every test, and what a stuck
+        // Nothing is lost. TestArtifacts writes a full-page PNG for every failing test, and what a stuck
         // journey needs is the DOM, which is what a snapshot is. Sources are off too: the C# stack is
         // already in the test output.
         await _ctx.Tracing.StartAsync(new TracingStartOptions
@@ -254,6 +254,27 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
         }
     }
 
+    private int _step;
+
+    /// <summary>
+    ///     One step of a journey (docs/development-workflow.md, "Browser journeys"): run inside <see cref="RunAsync" />, a
+    ///     step that throws ends the journey there, its failure names the step, and the steps after it do not run.
+    /// </summary>
+    protected async Task StepAsync(string name, Func<Task> body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        _step++;
+        try
+        {
+            await body();
+        }
+        catch (Exception error)
+        {
+            throw new JourneyStepFailedException(
+                $"{GetType().Name} failed at step {_step}, \"{name}\"; the steps after it did not run.", error);
+        }
+    }
+
     protected async Task RunAsync(Func<Task> body, [CallerMemberName] string testName = "")
     {
         var traced = false;
@@ -266,6 +287,16 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
             traced = true;
             await SaveTraceAsync(testName);
             await DumpDiagnosticsAsync(testName);
+
+            // The screenshot, HTML, console and server log, for a failing test only: a full-page screenshot of every
+            // green one cost each test a render and a file, and was never read.
+            string[] console;
+            lock (_console)
+            {
+                console = _console.ToArray();
+            }
+
+            await TestArtifacts.DumpAsync(Page, FixtureName, testName, ServerLog, console);
             throw;
         }
         finally
@@ -279,14 +310,6 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
                     /* context may already be gone */
                 }
             }
-
-            string[] console;
-            lock (_console)
-            {
-                console = _console.ToArray();
-            }
-
-            await TestArtifacts.DumpAsync(Page, FixtureName, testName, ServerLog, console);
         }
     }
 
