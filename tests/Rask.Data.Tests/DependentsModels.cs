@@ -80,29 +80,29 @@ public sealed class StatementNote : Aggregate<Guid>, IDeletable
 }
 
 // A ledger whose many entries are deleted a batch to a transaction: an entry counts the deletes its rules are asked for.
-public sealed class EntryLedger : Aggregate<Guid>, IDeletable
+public sealed class EntryBook : Aggregate<Guid>, IDeletable
 {
-    private EntryLedger() { } // EF materialization
+    private EntryBook() { } // EF materialization
 
-    public HasMany<LedgerEntry> Entries { get; } = [];
+    public HasMany<BookEntry> Entries { get; } = [];
 
-    public static EntryLedger Open() => new() { Id = Guid.CreateVersion7() };
+    public static EntryBook Open() => new() { Id = Guid.CreateVersion7() };
 }
 
-public sealed class LedgerEntry : Aggregate<Guid>, IDeletable
+public sealed class BookEntry : Aggregate<Guid>, IDeletable
 {
     public const string Interrupted = "The delete was interrupted.";
 
-    private LedgerEntry() { } // EF materialization
+    private BookEntry() { } // EF materialization
 
-    public BelongsTo<EntryLedger> Ledger { get; private set; }
+    public BelongsTo<EntryBook> Ledger { get; private set; }
 
     // How many times a delete asked an entry's rules, and from which time on they refuse: what interrupts a delete.
     internal static int Asked { get; set; }
 
     internal static int? RefuseFrom { get; set; }
 
-    public static LedgerEntry In(EntryLedger ledger) => new() { Id = Guid.CreateVersion7(), Ledger = ledger };
+    public static BookEntry In(EntryBook ledger) => new() { Id = Guid.CreateVersion7(), Ledger = ledger };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {

@@ -12,8 +12,8 @@ public sealed class DependentsTests : IDisposable
 
     public void Dispose()
     {
-        LedgerEntry.Asked = 0;
-        LedgerEntry.RefuseFrom = null;
+        BookEntry.Asked = 0;
+        BookEntry.RefuseFrom = null;
         _sqlite.Dispose();
     }
 
@@ -152,38 +152,38 @@ public sealed class DependentsTests : IDisposable
     public async Task A_set_delete_of_a_parent_with_dependents_is_refused_and_names_the_delete_that_asks()
     {
         await using var database = await StartDatabaseAsync();
-        var ledger = EntryLedger.Open();
-        database.Context.AddRange(ledger, LedgerEntry.In(ledger));
+        var ledger = EntryBook.Open();
+        database.Context.AddRange(ledger, BookEntry.In(ledger));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => EntryLedger.DeleteWhere(l => l.Id != Guid.Empty, Token));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => EntryBook.DeleteWhere(l => l.Id != Guid.Empty, Token));
 
-        Assert.Contains("holds its LedgerEntry rows as dependents (Entries)", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("EntryLedger.Delete(id)", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(1, await database.Context.Set<LedgerEntry>().CountAsync(Token));
+        Assert.Contains("holds its BookEntry rows as dependents (Entries)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("EntryBook.Delete(id)", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(1, await database.Context.Set<BookEntry>().CountAsync(Token));
     }
 
     [Fact]
     public async Task Dependents_go_500_to_a_transaction_and_a_delete_interrupted_between_them_continues_when_run_again()
     {
         await using var database = await StartDatabaseAsync();
-        var ledger = EntryLedger.Open();
+        var ledger = EntryBook.Open();
         database.Context.Add(ledger);
-        database.Context.AddRange(Enumerable.Range(0, 501).Select(_ => LedgerEntry.In(ledger)));
+        database.Context.AddRange(Enumerable.Range(0, 501).Select(_ => BookEntry.In(ledger)));
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
 
         // The read pass asks all 501 once, the first batch 500 more: the second batch's one is refused.
-        LedgerEntry.RefuseFrom = 501 + 500 + 1;
-        var interrupted = await Assert.ThrowsAsync<RaskValidationException>(() => EntryLedger.Delete(ledger.Id, cancellationToken: Token));
-        var left = await database.Context.Set<LedgerEntry>().CountAsync(Token);
-        LedgerEntry.RefuseFrom = null;
-        await EntryLedger.Delete(ledger.Id, cancellationToken: Token);
+        BookEntry.RefuseFrom = 501 + 500 + 1;
+        var interrupted = await Assert.ThrowsAsync<RaskValidationException>(() => EntryBook.Delete(ledger.Id, cancellationToken: Token));
+        var left = await database.Context.Set<BookEntry>().CountAsync(Token);
+        BookEntry.RefuseFrom = null;
+        await EntryBook.Delete(ledger.Id, cancellationToken: Token);
 
-        Assert.Equal(LedgerEntry.Interrupted, Assert.Single(interrupted.Failures).Message);
+        Assert.Equal(BookEntry.Interrupted, Assert.Single(interrupted.Failures).Message);
         Assert.Equal(1, left);
-        Assert.Equal(0, await database.Context.Set<LedgerEntry>().CountAsync(Token));
-        Assert.Equal(0, await database.Context.Set<EntryLedger>().CountAsync(Token));
+        Assert.Equal(0, await database.Context.Set<BookEntry>().CountAsync(Token));
+        Assert.Equal(0, await database.Context.Set<EntryBook>().CountAsync(Token));
     }
 
     [Fact]
