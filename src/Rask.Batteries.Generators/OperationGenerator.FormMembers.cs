@@ -49,7 +49,9 @@ public sealed partial class OperationGenerator
         }
 
         // A bool is never empty — an unticked box is false — so it is held as it is.
-        var lifted = lift && !optional && type.IsValueType && type.SpecialType != SpecialType.System_Boolean && type.TypeKind != TypeKind.Error;
+        // An implied id is held lifted as a declared one is: it is a struct the error type cannot say it is.
+        var lifted = lift && !optional && type.SpecialType != SpecialType.System_Boolean &&
+                     ((type.IsValueType && type.TypeKind != TypeKind.Error) || TypedIdShape.IsImplied(type));
         var declared = type.ToDisplayString(TypeFormat);
         var fieldType = lifted ? declared + "?" : declared;
         // A plain value is the domain's to refuse (its Refuse, its attributes), told by the dry run: no required rule of
@@ -102,7 +104,7 @@ public sealed partial class OperationGenerator
         if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || (inner is not null && Same(Bare(held.Type), bare)))
         {
             // A field that may not be empty, read off a member that may be: a text starts empty, anything else unread.
-            if (optional && !nullable && !type.IsValueType)
+            if (optional && !nullable && !TypedIdShape.IsValueType(type))
             {
                 return type.SpecialType == SpecialType.System_String ? path + " ?? \"\"" : null;
             }

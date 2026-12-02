@@ -730,7 +730,7 @@ internal static class ReadModelShape
             AggregateShape.IsEntity(i.TypeArguments[0]));
 
     private static bool IsReferenceType(ITypeSymbol type) =>
-        NullableShape.Underlying(type).IsReferenceType;
+        NullableShape.Underlying(type) is var underlying && underlying.IsReferenceType && !TypedIdShape.IsImplied(underlying);
 
     private static string TypeOf(ITypeSymbol type) =>
         NullableShape.Underlying(type)

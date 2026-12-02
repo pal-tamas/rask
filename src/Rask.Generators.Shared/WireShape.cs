@@ -63,6 +63,13 @@ internal static class WireShape
                 };
         }
 
+        // An id nobody declared is generated as VehicleId(Guid Value), which this generator cannot see: it is the
+        // unresolved name, and travels as the Guid it will hold — a `VehicleId?` as Nullable<VehicleId>, since it is a struct.
+        if (TypedIdShape.IsImplied(type))
+        {
+            return ImpliedId(type, compilation);
+        }
+
         if (TryClassifyLeaf(type, allowFile, compilation) is { } leaf)
         {
             return leaf;
@@ -136,6 +143,31 @@ internal static class WireShape
         };
         result.Members.Add(new WireMember(held.Name, WireName(held), inner));
         return result;
+    }
+
+    private static WireType ImpliedId(ITypeSymbol type, Compilation? compilation)
+    {
+        var name = (compilation is null ? null : ImpliedTypedId.FqnOf(type, compilation)) ?? type.Name;
+        var (read, write) = WireScalars.Guid;
+        var inner = new WireType
+        {
+            Kind = WireKind.Scalar,
+            Fqn = WireScalars.GuidName,
+            ReadExpression = read,
+            WriteExpression = write,
+        };
+        var id = new WireType
+        {
+            Kind = WireKind.OneValue,
+            Fqn = name,
+            IsReference = false,
+            Inner = inner,
+        };
+        id.Members.Add(new WireMember("Value", "value", inner));
+
+        return type.NullableAnnotation == NullableAnnotation.Annotated
+            ? new WireType { Kind = WireKind.Nullable, Fqn = name + "?", Inner = id }
+            : id;
     }
 
     private static bool IsMoment(INamedTypeSymbol type) =>

@@ -73,7 +73,11 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         var entity = property.ContainingType;
         var key = BelongsToShape.KeyTypeOf(property);
         var optional = BelongsToShape.IsOptional(property);
-        var keyName = key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
+        // An id nobody declared is a struct this generator sees only as the unresolved name: named and nulled as one.
+        var implied = TypedIdShape.IsImplied(key);
+        var keyName = implied
+            ? ImpliedTypedId.FqnOf(key!, ctx.SemanticModel.Compilation) ?? key!.Name
+            : key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
 
         return new Reference(
             entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -81,7 +85,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             property.Name,
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             keyName,
-            optional && key is { IsValueType: true } ? keyName + "?" : keyName,
+            optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
             new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
@@ -311,6 +315,20 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                                                                          record.Modifiers.Any(static m => m.IsKind(SyntaxKind.PartialKeyword)))
                 ? key.Name
                 : null;
+
+            // An id nobody declared is generated into its aggregate's namespace: unresolved here, but as much a partial of
+            // this compilation as a declared one.
+            if (TypedIdShape.IsImplied(key))
+            {
+                return new Target(
+                    target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                    target.Name,
+                    PartialPropertySource.NamespaceOf(target),
+                    target.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
+                    ImpliedTypedId.FqnOf(key, compilation) ?? key.Name,
+                    PartialPropertySource.NamespaceOf(target),
+                    key.Name);
+            }
 
             return new Target(
                 target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),

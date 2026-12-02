@@ -26,6 +26,11 @@ namespace Rask.Generators.Shared;
 ///         Shared because generators cannot see each other's output: the routes generator has to know a typed id
 ///         parses before the generated <c>IParsable</c> exists.
 ///     </para>
+///     <para>
+///         An id nobody declared is one too: <c>Aggregate&lt;VehicleId&gt;</c> with no <c>VehicleId</c> anywhere makes
+///         TypedIdGenerator write <c>VehicleId(Guid Value)</c> itself. Every other generator sees that one as the
+///         unresolved name the author wrote — an error type — so <see cref="IsImplied" /> is how they know it.
+///     </para>
 /// </remarks>
 internal static class TypedIdShape
 {
@@ -46,9 +51,36 @@ internal static class TypedIdShape
         record.Modifiers.Any(SyntaxKind.PartialKeyword) &&
         record.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
 
+    /// <summary>
+    ///     Whether <paramref name="type" /> is an id the author never declared — the unresolved <c>VehicleId</c> of an
+    ///     <c>Aggregate&lt;VehicleId&gt;</c>, which TypedIdGenerator writes as <c>VehicleId(Guid Value)</c>.
+    /// </summary>
+    /// <remarks>
+    ///     Read off the error type alone: a bare, non-generic name ending in <c>Id</c> that binds to nothing. If no entity
+    ///     names it as its key, nothing generates it and the author's own reference already fails to compile (CS0246), so
+    ///     taking it for an id cannot make a program that compiled stop compiling.
+    /// </remarks>
+    public static bool IsImplied(ITypeSymbol? type) =>
+        type is IErrorTypeSymbol { Arity: 0, ContainingType: null, CandidateSymbols.IsEmpty: true } error &&
+        error.ContainingNamespace is null or { IsGlobalNamespace: true } &&
+        error.Name.Length > Suffix.Length &&
+        error.Name.EndsWith(Suffix, StringComparison.Ordinal);
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is a value type — an implied id included, which is a record struct the error
+    ///     type standing in for it cannot say it is (an error type answers <c>IsReferenceType</c>).
+    /// </summary>
+    public static bool IsValueType(ITypeSymbol type) => type.IsValueType || IsImplied(type);
+
     /// <summary>What the typed id <paramref name="type" /> declared in this compilation holds, or <see cref="TypedIdValue.None" />.</summary>
+    /// <remarks>An implied id (<see cref="IsImplied" />) holds a <see cref="Guid" />: that is the one it is generated with.</remarks>
     public static TypedIdValue Of(ITypeSymbol? type)
     {
+        if (IsImplied(type))
+        {
+            return TypedIdValue.Guid;
+        }
+
         if (type is not INamedTypeSymbol { IsRecord: true, TypeKind: TypeKind.Struct, IsGenericType: false } named ||
             named.ContainingType is not null)
         {

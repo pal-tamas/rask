@@ -12,6 +12,9 @@ namespace Rask.Generators.Shared;
 /// </summary>
 internal static class WireScalars
 {
+    /// <summary>The fully qualified name of <see cref="System.Guid" />, as the codecs write it.</summary>
+    public const string GuidName = "global::System.Guid";
+
     private static readonly Dictionary<SpecialType, (string Read, string Write)> Scalars = new()
     {
         [SpecialType.System_Boolean] = ("global::Rask.Wire.WireJson.ReadBoolean", "writer.WriteBooleanValue({0})"),
@@ -33,13 +36,16 @@ internal static class WireScalars
 
     private static readonly Dictionary<string, (string Read, string Write)> NamedScalars = new(StringComparer.Ordinal)
     {
-        ["global::System.Guid"] = ("global::Rask.Wire.WireJson.ReadGuid", "writer.WriteStringValue({0})"),
+        [GuidName] = ("global::Rask.Wire.WireJson.ReadGuid", "writer.WriteStringValue({0})"),
         ["global::System.DateTimeOffset"] = ("global::Rask.Wire.WireJson.ReadDateTimeOffset", "writer.WriteStringValue({0})"),
         ["global::System.DateOnly"] = ("global::Rask.Wire.WireJson.ReadDateOnly", "global::Rask.Wire.WireJson.WriteDateOnlyValue(writer, {0})"),
         ["global::System.TimeOnly"] = ("global::Rask.Wire.WireJson.ReadTimeOnly", "global::Rask.Wire.WireJson.WriteTimeOnlyValue(writer, {0})"),
         ["global::System.TimeSpan"] = ("global::Rask.Wire.WireJson.ReadTimeSpan", "global::Rask.Wire.WireJson.WriteTimeSpanValue(writer, {0})"),
         ["global::System.Uri"] = ("global::Rask.Wire.WireJson.ReadUri", "global::Rask.Wire.WireJson.WriteUriValue(writer, {0})"),
     };
+
+    /// <summary>The read and the write of a <see cref="System.Guid" />: what an id nobody declared holds.</summary>
+    public static (string Read, string Write) Guid => NamedScalars[GuidName];
 
     /// <summary>The read and the write of <paramref name="type" />, or null when the wire carries it as no scalar.</summary>
     /// <param name="type">The type.</param>
