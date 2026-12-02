@@ -116,13 +116,18 @@ internal static class AccessRule
     /// <summary>The rule as a sentence for a refusal: <c>the roles 'Admin'</c>, <c>the policy 'OwnsIt'</c>.</summary>
     public static string Describe(IReadOnlyList<IAuthorizeData> rule)
     {
-        var said = rule.Select(static data =>
-            RolesOf(data.Roles) is { Length: > 0 }
-                ? "one of the roles '" + data.Roles + "'"
-                : !string.IsNullOrWhiteSpace(data.Policy)
-                    ? "the policy '" + data.Policy + "'"
-                    : "a signed-in user").Distinct(StringComparer.Ordinal);
-        return string.Join(" and ", said);
+        return string.Join(" and ", rule.Select(Said).Distinct(StringComparer.Ordinal));
+    }
+
+    // One attribute as words: its roles, else its policy, else a bare sign-in.
+    private static string Said(IAuthorizeData data)
+    {
+        if (RolesOf(data.Roles) is { Length: > 0 })
+        {
+            return "one of the roles '" + data.Roles + "'";
+        }
+
+        return string.IsNullOrWhiteSpace(data.Policy) ? "a signed-in user" : "the policy '" + data.Policy + "'";
     }
 
     private static string[] RolesOf(string? roles) =>
