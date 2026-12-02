@@ -242,7 +242,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
     // The lines of an order, a row each: the same table for the new order's form and the edit's, whose rows are
     // their own types (OrderCreateInput.LinesRow, OrderUpdateInput.LinesRow), so each form says how a row's two
     // controls bind.
-    private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
+    private static HTMLDivElement Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
         where TRow : new() =>
         Div[
             Ui.Table[
