@@ -751,3 +751,10 @@ static Rask.Data.CurrentAuthorization.IsAuthorized<TAggregate>(TAggregate! resou
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized(string! roles) -> System.Threading.Tasks.Task<bool>!
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized<TAggregate>(string! operation) -> System.Threading.Tasks.Task<bool>!
 static Rask.Data.CurrentAuthorization.extension(Rask.Current!).IsAuthorized<TAggregate>(TAggregate! resource, string! operation) -> System.Threading.Tasks.Task<bool>!
+Rask.Data.IDeletes
+Rask.Data.ModelSet.extension<TEntity>(TEntity!).Delete() -> void
+Rask.Data.ModelSet.extension<TEntity>(TEntity!).Save(Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Data.ReadFacesOnlyAttribute
+Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
+static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
+static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

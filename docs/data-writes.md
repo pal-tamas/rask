@@ -440,12 +440,15 @@ public partial class TankPistols : Migration
   after `rask db update` (which runs `dotnet ef database update`, then the app's `rask db migrate`). Every tenant's
   rows are in reach: the step runs inside `Tenant.Across()`. The rules and events of every save it makes run as
   they do anywhere else.
-- **It runs once.** Each migration whose steps have run is recorded in a `__RaskDataSteps` table beside EF Core's
-  history, made by the first run that has a step to record — a database whose migrations declare none never gets it.
-  A migration applied by plain `dotnet ef database update` (which runs no C#) has its steps run the next time the app
-  migrates.
-- **Write it so a second run is harmless.** The schema step and its data step are not one transaction: a step that
-  fails stops the start with its error, the schema stays migrated, and the step runs again on the next start.
+- **It runs once, whole or not at all.** Each migration whose steps have run is recorded in a `__RaskDataSteps` table
+  beside EF Core's history, made by the first run that has a step to record — a database whose migrations declare none
+  never gets it. A migration's steps run in **one transaction with the row that records them**, under the lock EF Core
+  migrates under: a step that fails rolls back what it wrote and stops the start with its error (the schema stays
+  migrated, and the step runs again on the next start), a crash can never leave a finished step unrecorded, and a
+  second instance starting beside the first waits for it and finds the step done. A migration applied by plain
+  `dotnet ef database update` (which runs no C#) has its steps run the next time the app migrates.
+- **Still write it so a second run is harmless.** The schema step and its data step are not one transaction, and a
+  step that reaches outside the database (a file, a mail, another service) is not rolled back with it.
 - **The model is today's.** A step names only what the model still has; the change that drops a column a step reads
   deletes the step from its migration (the migration itself stays, as history).
 - In the SQL of `dotnet ef migrations script` a step is a comment — it is C#, and the app runs it.

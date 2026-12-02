@@ -118,6 +118,7 @@
   <ItemGroup>
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\Tenants\TenantChoosing.cs" Link="Shared\Tenants\TenantChoosing.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>

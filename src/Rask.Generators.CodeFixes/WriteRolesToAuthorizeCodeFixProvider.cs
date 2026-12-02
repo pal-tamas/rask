@@ -14,7 +14,7 @@ using Microsoft.CodeAnalysis.Editing;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK215 — moves the obsolete roles an aggregate names in its <c>Configure</c> to ASP.NET's own <c>[Authorize]</c>:
+///     RASK216 — moves the obsolete roles an aggregate names in its <c>Configure</c> to ASP.NET's own <c>[Authorize]</c>:
 ///     <c>b.Operation(p =&gt; p.Mark, roles: Roles.Admin)</c> becomes <c>[Authorize(Roles = Roles.Admin)]</c> on
 ///     <c>Mark</c>, <c>b.Operation(nameof(Create), roles: …)</c> the same on the factory, <c>b.Operation("Delete",
 ///     roles: …)</c> on <c>Deleting()</c> (or <c>DeletionRules()</c>), <c>b.Writes(roles: …)</c> on the aggregate, and
@@ -30,7 +30,7 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
 {
-    private const string Id = "RASK215";
+    private const string Id = "RASK216";
     private const string Title = "Say who may write it with [Authorize]";
     private const string Namespace = "Microsoft.AspNetCore.Authorization";
 

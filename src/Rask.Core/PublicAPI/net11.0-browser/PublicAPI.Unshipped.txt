@@ -20674,3 +20674,9 @@ Rask.Core.Components.AuthorizeSlot
 Rask.Core.Components.AuthorizeSlot.AuthorizeSlot() -> void
 Rask.Core.Components.AuthorizeSlot.this[params Rask.Core.Component?[]! content].get -> Rask.Core.Components.Authorize!
 Rask.Core.Components.AuthorizeSlot.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! content].get -> Rask.Core.Components.Authorize!
+Rask.Core.UninterruptibleAttribute
+Rask.Core.UninterruptibleAttribute.UninterruptibleAttribute() -> void
+Rask.Core.Shutdown.UninterruptibleCall
+Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
+Rask.Core.Shutdown.UninterruptibleCalls
+static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!

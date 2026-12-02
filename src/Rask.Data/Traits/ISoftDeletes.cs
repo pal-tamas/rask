@@ -16,5 +16,5 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 #pragma warning disable CA1040 // a marker: the interface IS the declaration, read by the generator
-public interface ISoftDeletes;
+public interface ISoftDeletes : IDeletes;
 #pragma warning restore CA1040

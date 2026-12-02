@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Hosting.Shared;
 using Rask.Values;
 
 namespace Rask.Background;
@@ -355,17 +356,7 @@ public sealed partial class JobProcessor<TContext>(
 
     // "AtPump (3m12s), Backup (4s)": each job's short type name and how long it has been running.
     private string DescribeInFlight() =>
-        string.Join(", ", _inFlight.Values.Select(j => $"{JobSerializerRegistry.ShortName(j.Type)} ({Compact(timeProvider.GetElapsedTime(j.StartedTimestamp))})"));
-
-    private static string Compact(TimeSpan elapsed)
-    {
-        if (elapsed.TotalHours >= 1)
-        {
-            return $"{(int)elapsed.TotalHours}h{elapsed.Minutes}m";
-        }
-
-        return elapsed.TotalMinutes >= 1 ? $"{elapsed.Minutes}m{elapsed.Seconds}s" : $"{elapsed.Seconds}s";
-    }
+        string.Join(", ", _inFlight.Values.Select(j => $"{JobSerializerRegistry.ShortName(j.Type)} ({StopElapsed.Compact(timeProvider.GetElapsedTime(j.StartedTimestamp))})"));
 
     private async Task RunCycleAsync(CancellationToken cancellationToken)
     {

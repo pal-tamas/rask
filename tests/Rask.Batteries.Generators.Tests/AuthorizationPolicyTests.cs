@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     Every authorization handler of the app is registered with a policy named after its requirement, so an aggregate's
 ///     <c>[Authorize(Policy = nameof(OwnsShelf))]</c> is met with nothing registered by hand; a policy nothing registers
-///     is RASK216, and an authorization check naming no write of the aggregate RASK217.
+///     is RASK217, and an authorization check naming no write of the aggregate RASK218.
 /// </summary>
 public class AuthorizationPolicyTests
 {
@@ -67,17 +67,17 @@ public class AuthorizationPolicyTests
     }
 
     [Fact]
-    public async Task A_policy_met_by_a_handler_of_the_app_is_not_RASK216()
+    public async Task A_policy_met_by_a_handler_of_the_app_is_not_RASK217()
     {
         var source = Handlers.Replace("{{SHELF}}", Shelf("[Authorize(Policy = nameof(OwnsShelf))]"), StringComparison.Ordinal);
 
         var diagnostics = await Analyze(source);
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK216");
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK217");
     }
 
     [Fact]
-    public async Task A_policy_added_by_hand_is_not_RASK216()
+    public async Task A_policy_added_by_hand_is_not_RASK217()
     {
         var source = Handlers.Replace("{{SHELF}}", Shelf("[Authorize(Policy = \"Curators\")]") + """
             public static class Policies
@@ -88,43 +88,43 @@ public class AuthorizationPolicyTests
 
         var diagnostics = await Analyze(source);
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK216");
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK217");
     }
 
     [Theory]
     [InlineData("[Authorize(Policy = \"Nobody\")]", "'Shelf' asks the policy 'Nobody'")]
     [InlineData("[Authorize(Policy = nameof(Opening))]", "'Shelf' asks the policy 'Opening'")]
-    public async Task A_policy_nothing_registers_is_RASK216(string attribute, string message)
+    public async Task A_policy_nothing_registers_is_RASK217(string attribute, string message)
     {
         var source = Handlers.Replace("{{SHELF}}", Shelf(attribute), StringComparison.Ordinal);
 
         var diagnostics = await Analyze(source);
 
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK216");
+        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK217");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains(message, diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task An_authorization_check_naming_a_write_of_the_aggregate_is_not_RASK217()
+    public async Task An_authorization_check_naming_a_write_of_the_aggregate_is_not_RASK218()
     {
         var source = Handlers.Replace("{{SHELF}}", Shelf("") + Check("nameof(Shelf.Empty)"), StringComparison.Ordinal);
 
         var diagnostics = await Analyze(source);
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK217");
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK218");
     }
 
     [Theory]
     [InlineData("\"Sink\"")]
     [InlineData("nameof(Shelf.IsFull)")]
-    public async Task An_authorization_check_naming_no_write_of_the_aggregate_is_RASK217(string operation)
+    public async Task An_authorization_check_naming_no_write_of_the_aggregate_is_RASK218(string operation)
     {
         var source = Handlers.Replace("{{SHELF}}", Shelf("") + Check(operation), StringComparison.Ordinal);
 
         var diagnostics = await Analyze(source);
 
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK217");
+        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK218");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("'Shelf' has no write named", diagnostic.GetMessage(), StringComparison.Ordinal);
     }

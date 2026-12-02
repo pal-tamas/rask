@@ -1726,7 +1726,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
 - **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
   asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)). The generated
-  `Supply.May…` is obsolete ([RASK218](diagnostics.md#rask218)).
+  `Supply.May…` is obsolete ([RASK219](diagnostics.md#rask219)).
 - **What the entry does**, in order: the roles of its `[Authorize]` are asked of the signed-in principal — any one of
   them admits, comma-separated — and anyone else is a `ForbiddenException` before anything is read; then
   `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
@@ -1823,7 +1823,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
   `Update`, a delete), as it was built (a factory), or as it is saved. Rask registers every
   `AuthorizationHandler<TRequirement>` and `AuthorizationHandler<TRequirement, TResource>` of the app, and a policy
   named after its requirement (made by its parameterless constructor), so nothing is registered by hand; a policy
-  added by hand with `AddPolicy` still works, and one nothing registers is [RASK216](diagnostics.md#rask216).
+  added by hand with `AddPolicy` still works, and one nothing registers is [RASK217](diagnostics.md#rask217).
 
 ```csharp
 public sealed record OwnsSupplier : IAuthorizationRequirement;
@@ -1843,7 +1843,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn[…]`, `.Forbidden[…]` and `.Checking[…]` for the
   other outcomes; in code, `await Current.IsAuthorized(supplier, nameof(Supplier.Rate))`, or
   `principal.IsAuthorized(…)` for a principal in hand. They ask the very rule the write asks. A name no write of the
-  aggregate takes is [RASK217](diagnostics.md#rask217).
+  aggregate takes is [RASK218](diagnostics.md#rask218).
 - **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
   other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks the
   aggregate's rule, as a save cannot tell which steps ran.
@@ -1857,7 +1857,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
 - **The roles `Configure` named are obsolete.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` are
-  still asked where no `[Authorize]` says otherwise, until the next release; [RASK215](diagnostics.md#rask215)'s
+  still asked where no `[Authorize]` says otherwise, until the next release; [RASK216](diagnostics.md#rask216)'s
   quick-fix moves them.
 
 ### Refusing an operation: `Refuse`

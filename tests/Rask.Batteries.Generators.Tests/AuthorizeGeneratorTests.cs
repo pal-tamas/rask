@@ -143,13 +143,13 @@ public class AuthorizeGeneratorTests
     {
         var source = Shelf(
             configure: """
-                       #pragma warning disable RASK215
+                       #pragma warning disable RASK216
                        public static void Configure(EntityTypeBuilder<Shelf> b)
                        {
                            b.Writes(roles: "Admin");
                            b.Operation(s => s.Rate, roles: "Customer");
                        }
-                       #pragma warning restore RASK215
+                       #pragma warning restore RASK216
                        """,
             rate: "[Authorize(Roles = \"Critic\")]");
 
@@ -165,7 +165,7 @@ public class AuthorizeGeneratorTests
     {
         var generated = Run(Shelf(classAttributes: "[Authorize(Roles = \"Admin\")]")).GeneratedSource("Shop.Shelf.Operations");
 
-        Assert.Contains("DiagnosticId = \"RASK218\"", generated, StringComparison.Ordinal);
+        Assert.Contains("DiagnosticId = \"RASK219\"", generated, StringComparison.Ordinal);
         Assert.Contains("public static bool MayEmpty => global::Rask.Data.GeneratedOperations.Admits(ShelfOperations.__Rule0);", generated, StringComparison.Ordinal);
     }
 
@@ -174,9 +174,9 @@ public class AuthorizeGeneratorTests
     {
         var source = Shelf(configure: """
             private static readonly string Admins = "Admin";
-            #pragma warning disable RASK215
+            #pragma warning disable RASK216
             public static void Configure(EntityTypeBuilder<Shelf> b) => b.Writes(roles: Admins);
-            #pragma warning restore RASK215
+            #pragma warning restore RASK216
             """);
 
         var run = Run(source);

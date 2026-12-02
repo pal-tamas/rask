@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators;
 ///     A per-assembly <c>[ModuleInitializer]</c> hands the registrations to <c>CqrsRegistry.RegisterServices</c>, which
 ///     <c>AddRaskCqrs()</c> applies — every Rask app's host calls it — so nothing is scanned and a trimmed publish keeps
 ///     each handler. A policy of the same name the app adds itself wins: the generated one is added only where there is
-///     none. A requirement with no parameterless constructor is not made by Rask; a policy naming it is RASK216.
+///     none. A requirement with no parameterless constructor is not made by Rask; a policy naming it is RASK217.
 /// </remarks>
 [Generator]
 public sealed class AuthorizationPolicyGenerator : IIncrementalGenerator

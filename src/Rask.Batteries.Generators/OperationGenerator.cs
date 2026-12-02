@@ -40,7 +40,7 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at
 /// start-up for the writes that are no entry and for <c>Authorize(supply, nameof(Supply.Update))[…]</c> and
-/// <c>Current.IsAuthorized(…)</c>. The obsolete <c>Supply.MayUpdate</c> still answers the roles (RASK218).
+/// <c>Current.IsAuthorized(…)</c>. The obsolete <c>Supply.MayUpdate</c> still answers the roles (RASK219).
 /// </para>
 /// <para>
 /// The entries are C# 14 extension members in <c>SupplyOperations</c>, beside the aggregate, so it needs no
@@ -370,7 +370,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // `b.Operation(x => x.M, manyAggregates: …, forUpdate: …)` in the aggregate's own static Configure, read as KeepEmpty and
-    // IsUnique are — and the obsolete roles: it may still name (RASK215).
+    // IsUnique are — and the obsolete roles: it may still name (RASK216).
     private static Dictionary<string, NamedRoles> RolesOf(
         INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
@@ -906,7 +906,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // Obsolete: `Supply.MayChange` answers the roles of the write; `await Current.IsAuthorized(supply, nameof(Supply.Change))`
-    // and `Authorize(supply, nameof(Supply.Change))[…]` ask its whole rule, policy included (RASK218's quick-fix moves it).
+    // and `Authorize(supply, nameof(Supply.Change))[…]` ask its whole rule, policy included (RASK219's quick-fix moves it).
     private static void AppendMay(StringBuilder s, OperatedAggregate aggregate, string name, WriteRule? rule)
     {
         var message = "Ask the write's whole [Authorize]: await Current.IsAuthorized<" + aggregate.Name + ">(\"" + name
@@ -923,7 +923,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     /// <summary>The id of the warning a use of a generated <c>MayX</c> raises, whose quick-fix asks <c>Current.IsAuthorized</c>.</summary>
-    internal const string MayObsoleteId = "RASK218";
+    internal const string MayObsoleteId = "RASK219";
 
     // What locks the rows before the load: the aggregate's own, or one child collection's (GeneratedLocks).
     private static string LockLambda(OperatedAggregate aggregate, RowLock? rowLock) => rowLock switch

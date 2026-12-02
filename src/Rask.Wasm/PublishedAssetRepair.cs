@@ -204,6 +204,18 @@ internal static class PublishedAssetRepair
         }
     }
 
+    // Each file is read and hashed once, however many endpoints describe it.
+    private static AssetFacts Described(Dictionary<string, AssetFacts> described, string asset, string path)
+    {
+        if (!described.TryGetValue(asset, out var facts))
+        {
+            facts = AssetFacts.Of(path);
+            described[asset] = facts;
+        }
+
+        return facts;
+    }
+
     private static int PatchManifest(string manifest, Dictionary<string, string> refreshed)
     {
         var document = JsonNode.Parse(File.ReadAllText(manifest));
@@ -223,11 +235,7 @@ internal static class PublishedAssetRepair
                 continue;
             }
 
-            if (!described.TryGetValue(asset, out var facts))
-            {
-                facts = AssetFacts.Of(path);
-                described[asset] = facts;
-            }
+            var facts = Described(described, asset, path);
 
             if (endpoint?["ResponseHeaders"] is JsonArray headers)
             {
@@ -235,11 +243,12 @@ internal static class PublishedAssetRepair
             }
 
             // The integrity an endpoint advertises is the UNCOMPRESSED asset's, so a compressed variant
-            // carries the hash of the file it decompresses to rather than its own bytes.
-            if (endpoint?["EndpointProperties"] is JsonArray properties
-                && described.TryGetValue(UncompressedName(asset), out var origin))
+            // carries the hash of the file it decompresses to rather than its own bytes — whichever of the two
+            // the manifest happens to list first.
+            var origin = UncompressedName(asset);
+            if (endpoint?["EndpointProperties"] is JsonArray properties && refreshed.TryGetValue(origin, out var originPath))
             {
-                PatchIntegrity(properties, origin.Integrity);
+                PatchIntegrity(properties, Described(described, origin, originPath).Integrity);
             }
 
             patched++;

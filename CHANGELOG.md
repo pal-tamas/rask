@@ -19,13 +19,13 @@ them until tagged releases begin.
   `IAuthorizationService.AuthorizeAsync(user, aggregate, policy)` with the aggregate as it was loaded, built or is
   saved. Rask registers every `AuthorizationHandler<TRequirement>` / `AuthorizationHandler<TRequirement, TResource>` of
   the app and a policy named after its requirement (a generated, trim-safe registration through `AddRaskCqrs`); a
-  policy added by hand still works, and one nothing registers is RASK216. `await Current.IsAuthorized(product,
+  policy added by hand still works, and one nothing registers is RASK217. `await Current.IsAuthorized(product,
   nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
-  answer by the same rule; a name no write takes is RASK217. A dry run asks nothing, an entry asks once, a job with no
+  answer by the same rule; a name no write takes is RASK218. A dry run asks nothing, an entry asks once, a job with no
   principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
-- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK215 — still
+- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK216 — still
   asked where no `[Authorize]` says otherwise, until the next release; the fix moves each onto the method, the hook or
-  the aggregate) and the generated `X.MayY` (RASK218 — the fix writes `await Current.IsAuthorized<X>(…)`).
+  the aggregate) and the generated `X.MayY` (RASK219 — the fix writes `await Current.IsAuthorized<X>(…)`).
   `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule, and `WrittenBy(…)` is
   `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the aggregate does not
   have".
@@ -43,6 +43,32 @@ them until tagged releases begin.
   `Authorize.Roles("a", "b")` are `Authorize("x")` / `Authorize("a,b")`, a bare `Authorize.…` / `Authorize[…]` opens
   with `Authorize()`, and `.Authorizing(…)` is `.Checking[…]`; the IDE quick-fix on the compiler error (CS0119, CS0117,
   CS0021, CS1061) rewrites each.
+- **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
+  finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
+  `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
+  that clicked keeps its socket, scope and services, and its token stays live, until the method has returned or its
+  task has ended, within `HostOptions.ShutdownTimeout` (`"stopTimeout"` less 5s under `rask deploy`). A call that begins
+  after the stop began still runs and is waited for. Every call the project compiles is held by a C# interceptor the
+  build writes — from a click, a request, a job alike — and the stopping app logs `Stopping: waiting for 1
+  uninterruptible call(s) to finish: PumpWork.Reset (12s)`, which `rask deploy` repeats while it stops the old
+  version (`is finishing 1 call: …`). The method taken as a delegate, a call through an unmarked interface member or
+  base method, or a call no interceptor can be written for (generic, through `base`, an awaitable other than
+  Task/ValueTask) is RASK215. `rask jobs busy` does not list these calls; long work stays an `.Uninterruptible()` job
+  ([uninterruptible work in a call](docs/jobs.md#uninterruptible-work-in-a-call-uninterruptible)).
+- **A migration's data steps run in one transaction with the row that records them, under the migration lock**
+  (Rask.Data). A step that failed half-way left what it had written, and a crash between a step and its record ran it
+  again on the next start; two instances starting together could both run it. Now the steps' own writes and the
+  `__RaskDataSteps` row commit together (a `Db.Transaction` the steps join), under EF Core's migration lock, so a
+  finished step is never run twice and a failed one leaves nothing behind
+  ([moving data in C#](docs/data-writes.md#moving-data-in-c-with-bdata)).
+- **`rask deploy rollback` refuses to go back past a migration that rewrote the rows.** A deploy that runs an exclusive
+  migration labels its container with it (`rask.rewrote`); a rollback reads the label first and stops before anything
+  moves, naming the migration and the safe way back (restore the backup taken before that deploy, then roll back).
+  `--accept-rewritten-data` rolls back anyway ([rollback](docs/cli.md)).
+- **Line and branch coverage per package, measured in CI, with a floor that only rises** (maintainers). The `unit K/N`
+  jobs collect coverlet coverage on the test run they already make; a `coverage` job merges the shards into one figure
+  per shipped package (job summary, a week's artifact) and fails when a package falls under
+  `scripts/coverage-baseline.json` ([Coverage and its floor](docs/development-workflow.md#coverage-and-its-floor)).
 - **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
   every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
   table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
@@ -693,6 +719,14 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
+  Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
+  they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
+  `ISoftDeletes`, which now share the marker `IDeletes`, so one saying both is not ambiguous). Call sites are unchanged.
+  An assembly built with `RaskReadFacesOnly` (Rask.Auth.Api, Rask.Outbox, Rask.Mail, Rask.Cache, Rask.WebPush) is marked
+  `[assembly: ReadFacesOnly]`, and `Save()`/`Delete()` on one of its aggregates throws `InvalidOperationException`
+  naming the package instead of writing its table through the app's model. The typed-id writes (`X.Find(id)`,
+  `X.Update(id, …)`, `X.Delete(id)`) stay generated: they take the aggregate's own id type.
 - **The generated CQRS dispatch table names library invokers instead of writing one per handler** (Rask.Cqrs,
   Rask.Batteries.Generators). Each query, command, event and durable handler was a ~5–25-line generated method that differed
   only in its type arguments; the table now registers a closed method group of the new `Rask.Cqrs.GeneratedDispatch`
@@ -1337,6 +1371,25 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
+  storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
+  clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the
+  test hook now adopt the app's zone and `StoredTimes` the way the design-time factory reads them: the constants its
+  code names (written into the app's assembly as `AssemblyMetadata` by the build), else `Rask:TimeZone`/`Rask:StoredTimes`
+  from the environment, `appsettings.Test.json` and `appsettings.json`. An app that says nothing still stores UTC. A
+  test of the other mode says so itself: `using var utc = Test.StoredTimes(StoredTimes.Utc);` (or
+  `(StoredTimes.Local, zone)`), over a context type of its own.
+- **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
+  (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
+  `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.
+- **`UpdateWhere` cannot move rows to another tenant** (Rask.Data). The tenant filter scoped the statement to the tenant
+  in flight, but a setter of the tenant-scoped aggregate's own `TenantId` (`s.SetProperty(v => v.TenantId, other)`) went
+  straight to SQL; it is now refused before the statement, as a save refuses it of a single row.
+- **`rask db restore` proves the backup a whole SQLite database before it touches anything.** A truncated or non-SQLite
+  file used to be found only after the live database's `-wal` sidecar had been deleted — losing every write not yet
+  checkpointed — and after the stored files had already been restored beside the old database. The backup now passes
+  SQLite's `quick_check` first; a bad one restores nothing and says so. `--remote` too: the host checks the upload
+  before it removes the live WAL (it moved any file over `/data/app.db` before).
 - **A store sentence names its row on SQL Server inside `Db.Transaction` too.** Under `XACT_ABORT ON` a refused insert
   rolls the whole transaction back; the read that names the colliding or referencing row now runs on a connection of
   its own instead of failing to enlist in the ended transaction and falling back to the neutral sentence.

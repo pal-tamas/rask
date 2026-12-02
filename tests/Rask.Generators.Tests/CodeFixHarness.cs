@@ -79,7 +79,7 @@ internal static class CodeFixHarness
     }
 
     // Applies the fix for a diagnostic the COMPILER reports over the code a generator writes beside the source — an
-    // [Obsolete] on a generated member (RASK218 on a generated MayX) is one.
+    // [Obsolete] on a generated member (RASK219 on a generated MayX) is one.
     public static async Task<string> ApplyCompilerFixOverGeneratedAsync(
         IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
     {

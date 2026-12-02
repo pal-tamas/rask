@@ -13,7 +13,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK218 — turns the obsolete generated <c>Product.MayMark</c> into <c>await
+///     RASK219 — turns the obsolete generated <c>Product.MayMark</c> into <c>await
 ///     Current.IsAuthorized&lt;Product&gt;(nameof(Product.Mark))</c>: the write's whole <c>[Authorize]</c> asked, its
 ///     policy included, as the write itself asks it.
 /// </summary>
@@ -27,7 +27,7 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class MayToIsAuthorizedCodeFixProvider : CodeFixProvider
 {
-    private const string Id = "RASK218";
+    private const string Id = "RASK219";
     private const string Title = "Ask the write's whole [Authorize] with Current.IsAuthorized";
     private const string May = "May";
 

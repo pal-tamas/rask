@@ -126,6 +126,7 @@ static Rask.Testing.CapturingDiagnostics.Install() -> Rask.Testing.CapturingDiag
 static Rask.Testing.JSCall.operator !=(Rask.Testing.JSCall left, Rask.Testing.JSCall right) -> bool
 static Rask.Testing.JSCall.operator ==(Rask.Testing.JSCall left, Rask.Testing.JSCall right) -> bool
 static Rask.Testing.Test.EditContextProbe(System.Action<Rask.Core.Forms.EditContext!>! capture) -> Rask.Core.Component!
+static Rask.Testing.Test.StoredTimes(Rask.StoredTimes stored, System.TimeZoneInfo? zone = null) -> System.IDisposable!
 static Rask.Testing.Page.Render(System.Func<Rask.Core.Component?>! factory, System.IServiceProvider? services = null) -> Rask.Testing.Page!
 static Rask.Testing.Page.Render<T>(T! component, System.IServiceProvider? services = null) -> Rask.Testing.Page<T!>!
 static Rask.Testing.Page.RenderDocument<T>(T! app, System.IServiceProvider? services = null) -> Rask.Testing.Page<T!>!

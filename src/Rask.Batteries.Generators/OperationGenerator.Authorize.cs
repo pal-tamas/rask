@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators;
 // aggregate says otherwise. Every entry is generated asking its rule; the writes that are no entry (Save(), X.Create(x),
 // X.Update(id, x => …), X.Delete(id)) and Authorize(…)/IsAuthorized(…) read the table told at start-up
 // (GeneratedOperations.Authorized). The roles Configure still names (b.Operation(…, roles:), b.Writes) and [WrittenBy] are
-// obsolete (RASK215) and asked where no [Authorize] says otherwise. A name given a rule that no write takes is RASK214.
+// obsolete (RASK216) and asked where no [Authorize] says otherwise. A name given a rule that no write takes is RASK214.
 public sealed partial class OperationGenerator
 {
     private const string WritesCall = "Writes";
@@ -251,7 +251,7 @@ public sealed partial class OperationGenerator
     /// <summary>
     ///     The names of the writes of <paramref name="symbol" /> a rule can be asked by — its steps and factories,
     ///     <c>Create</c>, <c>Update</c>, <c>Save</c>, and <c>Delete</c> for one that can be deleted: what
-    ///     <c>Authorize(x, nameof(X.M))</c> may name (RASK217), and what the table told at start-up holds.
+    ///     <c>Authorize(x, nameof(X.M))</c> may name (RASK218), and what the table told at start-up holds.
     /// </summary>
     internal static IEnumerable<string> WriteNames(INamedTypeSymbol symbol)
     {

@@ -967,10 +967,18 @@ that starts, answers, and is simply **wrong**. Each deploy therefore moves the i
 gates a deploy uses (running → healthy → under the deploy lock: reload the proxy → check through it → retire the old container). It then swaps the
 two tags, so running it again undoes the rollback rather than repeating it.
 
+**A rollback past a migration that rewrote the rows is refused.** A deploy that ran an exclusive migration (one that
+rewrites what the rows hold, such as `RaskMomentsInUtc`) labels its container with it (`rask.rewrote`), and
+`rask deploy rollback` reads that label first: `<app>:previous` predates the rewrite and would misread the rows, so it
+stops before anything moves, names the migration, and points at the way back that keeps the data whole — restore the
+backup taken before that deploy (`rask db restore <file> --remote`), then `rask deploy rollback --accept-rewritten-data`.
+The flag alone rolls back over the rewritten rows.
+
 | Option | Applies to | Purpose |
 | --- | --- | --- |
 | `--tail <n\|all>` | `logs` | Lines to show (default `100`). |
 | `--follow` | `logs` | Stream new lines until interrupted. |
+| `--accept-rewritten-data` | `rollback` | Roll back even though the serving version's deploy rewrote the rows. |
 
 Options that describe *what to deploy* (`--domain`, `--container-port`, `--dockerfile`, `--dry-run`, `--no-prune`, …)
 are rejected on these verbs rather than silently ignored — they operate on what is already deployed.
