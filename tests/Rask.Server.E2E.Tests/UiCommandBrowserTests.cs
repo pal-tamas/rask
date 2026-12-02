@@ -30,10 +30,10 @@ public sealed class UiCommandBrowserTests(PlaywrightFixture playwright) : IClass
     [Fact]
     public async Task A_palette_is_narrowed_walked_and_left_in_the_browser_and_the_server_hears_only_the_command_pressed()
     {
-        Socket? watch = null;
+        SocketCount? watch = null;
         await using var session = await HookSession.OpenAsync<CommandBrowserPage>(playwright, beforeLoad: page =>
         {
-            watch = new Socket(page);
+            watch = new SocketCount(page);
             return Task.CompletedTask;
         }, journey: nameof(UiCommandBrowserTests));
         var page = session.Page;
@@ -123,46 +123,6 @@ public sealed class UiCommandBrowserTests(PlaywrightFixture playwright) : IClass
     }
 
     // The page's socket, counted from the moment the page and its hooks are in, across the loads of a journey.
-    private sealed class Socket
-    {
-        private readonly int[] _counts = new int[2];
-        private SocketHello _hello;
-        private (int Sent, int Received) _before;
-
-        // Before the page loads anything: the counter first, so a hello is in the count once it is said to have gone.
-        public Socket(IPage page)
-        {
-            page.WebSocket += (_, socket) =>
-            {
-                socket.FrameSent += (_, _) => Interlocked.Increment(ref _counts[0]);
-                socket.FrameReceived += (_, _) => Interlocked.Increment(ref _counts[1]);
-            };
-            _hello = SocketHello.Watch(page);
-        }
-
-        /// <summary>Waits for the hooks and the socket's hello, and counts from there.</summary>
-        public async Task SettledAsync(HookSession session)
-        {
-            await session.HooksLoadedAsync();
-            await _hello.SentAsync();
-            Mark();
-        }
-
-        /// <summary>Loads the page afresh, on a socket of its own, and counts from once it has settled.</summary>
-        public async Task LoadAsync(HookSession session)
-        {
-            _hello = SocketHello.Watch(session.Page);
-            await session.Page.GotoAsync(session.BaseUrl + "/");
-            await SettledAsync(session);
-        }
-
-        /// <summary>Counts from here.</summary>
-        public void Mark() => _before = (Volatile.Read(ref _counts[0]), Volatile.Read(ref _counts[1]));
-
-        /// <summary>Frames sent and received since the count was last started.</summary>
-        public (int Sent, int Received) Frames() =>
-            (Volatile.Read(ref _counts[0]) - _before.Sent, Volatile.Read(ref _counts[1]) - _before.Received);
-    }
 }
 
 /// <summary>A palette of four commands on a Server page.</summary>

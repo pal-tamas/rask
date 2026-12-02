@@ -26,10 +26,10 @@ public sealed class UiDrawnInTheBrowserTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task What_only_changes_the_drawing_is_the_browsers_and_stands_through_a_render_while_a_listened_toggle_tells_the_page()
     {
-        Socket? watch = null;
+        SocketCount? watch = null;
         await using var session = await HookSession.OpenAsync<DrawnInTheBrowserPage>(playwright, beforeLoad: page =>
         {
-            watch = new Socket(page);
+            watch = new SocketCount(page);
             return Task.CompletedTask;
         }, journey: nameof(UiDrawnInTheBrowserTests));
         var page = session.Page;
@@ -106,38 +106,6 @@ public sealed class UiDrawnInTheBrowserTests(PlaywrightFixture playwright) : ICl
             new() { Timeout = timeout });
 
     // The page's socket, counted from the moment the page and its hooks are in.
-    private sealed class Socket
-    {
-        private readonly int[] _counts = new int[2];
-        private readonly SocketHello _hello;
-        private (int Sent, int Received) _before;
-
-        // Before the page loads anything: the counter first, so the hello is in the count once it is said to have gone.
-        public Socket(IPage page)
-        {
-            page.WebSocket += (_, socket) =>
-            {
-                socket.FrameSent += (_, _) => Interlocked.Increment(ref _counts[0]);
-                socket.FrameReceived += (_, _) => Interlocked.Increment(ref _counts[1]);
-            };
-            _hello = SocketHello.Watch(page);
-        }
-
-        /// <summary>Waits for the hooks and the socket's hello, and counts from there.</summary>
-        public async Task SettledAsync(HookSession session)
-        {
-            await session.HooksLoadedAsync();
-            await _hello.SentAsync();
-            Mark();
-        }
-
-        /// <summary>Counts from here.</summary>
-        public void Mark() => _before = (Volatile.Read(ref _counts[0]), Volatile.Read(ref _counts[1]));
-
-        /// <summary>Frames sent and received since the count was last started.</summary>
-        public (int Sent, int Received) Frames() =>
-            (Volatile.Read(ref _counts[0]) - _before.Sent, Volatile.Read(ref _counts[1]) - _before.Received);
-    }
 }
 
 /// <summary>Three carousels and three toggles, drawn by the kit on a Server page.</summary>

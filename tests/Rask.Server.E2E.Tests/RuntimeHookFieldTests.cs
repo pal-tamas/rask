@@ -29,7 +29,7 @@ namespace Rask.Server.E2E.Tests;
 ///     <para>
 ///         One journey over <see cref="FieldHookPage" />, in a context that may read and write the clipboard (the copy
 ///         button and the code's paste need it). Each step starts from a document of its own
-///         (<see cref="FreshAsync" />), so the fields, the cells and what the page heard are the first render's again.
+///         (<see cref="HookSession.LoadAgainAsync" />), so the fields, the cells and what the page heard are the first render's again.
 ///     </para>
 /// </remarks>
 public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -86,7 +86,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("A clear button empties the bound field tells the page and leaves focus in it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.FillAsync("#name", "hello");
             await Expect(page.Locator("#echo")).ToHaveTextAsync("name=hello");
             await page.ClickAsync("#clear");
@@ -100,7 +100,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
         // own, ahead of the `input` that says what the letter did.
         await session.StepAsync("A field that lists its keys sends the page no other", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.FocusAsync("#listed");
             await page.Keyboard.TypeAsync("ab");
             await page.Keyboard.PressAsync("Enter");
@@ -112,7 +112,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
         // them. Emptied from that handler instead, a round trip later, the field lost what was typed since.
         await session.StepAsync("A key a field names to clear it empties it at the key and what is typed next stays", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.FocusAsync("#listed");
             await page.Keyboard.TypeAsync("Tex");
             await Expect(page.Locator("#keys")).ToHaveTextAsync("keys= listed=Tex");
@@ -128,7 +128,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("A masked field shapes what is typed and the page receives the shaped value", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.Locator("#phone").PressSequentiallyAsync("7a16x1234567890");
             var typed = await page.InputValueAsync("#phone");
             await page.Locator("#phone").EvaluateAsync("i => i.setSelectionRange(3, 3)");
@@ -147,7 +147,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("An amount is grouped while it is typed", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.Locator("#amount").PressSequentiallyAsync("1234567.891");
 
             Assert.Equal("1,234,567.89", await page.InputValueAsync("#amount"));
@@ -155,7 +155,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Enter toggles a switch and leaves a plain checkbox alone", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.FocusAsync("#switch");
             await page.Keyboard.PressAsync("Enter");
             var on = await page.IsCheckedAsync("#switch");
@@ -170,7 +170,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Shift and an arrow move a range by its big step and say so with input then change", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.EvaluateAsync("() => { window.__events = []; for (const n of ['input', 'change']) document.getElementById('range').addEventListener(n, () => window.__events.push(n)); }");
 
             await page.FocusAsync("#range");
@@ -195,7 +195,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Enter does not press a closed listbox button and its arrows do not scroll the page", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.FocusAsync("#listbox-button");
             await page.Keyboard.PressAsync("Enter");
             var afterEnter = await session.ShownAsync("#listbox");
@@ -211,7 +211,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("A typed character moves to the next cell and the arrows stop at the first empty one", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.Keyboard.TypeAsync("123");
             var typed = await page.EvaluateAsync<string>(Cells);
@@ -231,7 +231,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Backspace walks back and deleting closes the code up to the left", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.Keyboard.TypeAsync("1234");
             await page.ClickAsync("#otp [aria-label] >> nth=5");
@@ -251,7 +251,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("A paste fills from the first cell whichever cell has focus", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.Keyboard.TypeAsync("123");
             await page.ClickAsync("#otp [aria-label] >> nth=1");
@@ -268,7 +268,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Six keys with no delay between them arrive as six characters and survive the pages renders", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.Keyboard.TypeAsync("123456", new() { Delay = 0 });
             var typed = await page.EvaluateAsync<string>(Cells);
@@ -282,7 +282,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("Six characters inserted inside one task each land in their own cell", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.EvaluateAsync("() => { for (const c of '123456') document.execCommand('insertText', false, c); }");
 
@@ -292,7 +292,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("A late echo written twice by one render does not forget the echoes still to come", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var state = await page.EvaluateAsync<string>(LateEcho, false);
 
             Assert.Equal("123|123", state);
@@ -300,7 +300,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("An echo that arrives in the same task as the next key is still an echo", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var state = await page.EvaluateAsync<string>(LateEcho, true);
 
             Assert.Equal("123|123", state);
@@ -308,7 +308,7 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
 
         await session.StepAsync("The cells follow the page when the page clears the code", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#otp [aria-label] >> nth=0");
             await page.Keyboard.TypeAsync("1234");
             await Expect(page.Locator("#code")).ToHaveTextAsync("code=1234");
@@ -320,14 +320,6 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
         });
     }
 
-    // A document of its own for the next step: about:blank first, so nothing the last step left on `window` or in the
-    // scroll position reaches it, and the page's fields are the first render's again.
-    private static async Task FreshAsync(HookSession session)
-    {
-        await session.Page.Mouse.MoveAsync(0, 0);
-        await session.Page.GotoAsync("about:blank");
-        await session.Page.GotoAsync(session.BaseUrl + "/");
-    }
 }
 
 /// <summary>The attributes of the field hooks, around three fields the page binds.</summary>

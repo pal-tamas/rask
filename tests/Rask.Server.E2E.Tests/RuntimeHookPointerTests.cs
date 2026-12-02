@@ -18,7 +18,7 @@ namespace Rask.Server.E2E.Tests;
 ///     <para>
 ///         Two journeys over <see cref="PointerHookPage" />: a mouse and a keyboard (tooltips, hover panels, a menu's
 ///         lit row and its submenu's safe area), and a finger on a touch screen (a tooltip under a resting finger, a
-///         tap on a hover trigger). Each step starts from a document of its own (<see cref="FreshAsync" />): the
+///         tap on a hover trigger). Each step starts from a document of its own (<see cref="HookSession.LoadAgainAsync" />): the
 ///         hooks keep what a gesture left — a dismissed tooltip, the last move looked at, a finger seen — and a step
 ///         proves what a fresh page does.
 ///     </para>
@@ -49,7 +49,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A tooltip on an element that is no button reaches the top layer", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#plain-trigger");
 
             // The clipping card around it is 40px tall and the bubble sits below that: only the top layer shows it.
@@ -59,7 +59,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A press dismisses a tooltip until the pointer has left and come back", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#tip-trigger");
             await page.Mouse.DownAsync();
             var whilePressed = await session.ShownAsync("#bubble");
@@ -76,7 +76,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Keyboard focus shows a tooltip keeps it when the pointer leaves and Escape hides it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await session.TabToAsync("#tip-trigger");
             var onFocus = await session.ShownAsync("#bubble");
             await page.HoverAsync("#tip-trigger");
@@ -95,7 +95,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("An interactive tooltip stays when focus drops to nothing until a press outside and a plain one closes", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await session.TabToAsync("#tip-trigger");
             await page.EvaluateAsync("() => document.activeElement.blur()");
             var interactive = await session.ShownAsync("#bubble");
@@ -114,7 +114,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Focus that a click gave does not keep a tooltip when the pointer leaves", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#tip-trigger");
             await page.Mouse.MoveAsync(900, 600);
             await page.HoverAsync("#tip-trigger");
@@ -129,7 +129,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A pointer moving off a tooltips trigger crosses the gap unseen and may rest on the tooltip", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#tip-trigger");
 
             // Leaving the trigger for the gap, in one task: the move before it was looked at, the one after it is not.
@@ -157,7 +157,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A pointer that came to rest closes a tooltip with its first move into the gap", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#tip-trigger");
             var box = await page.Locator("#tip-trigger").BoundingBoxAsync();
             await page.Mouse.MoveAsync(box!.X + 5, box.Y + box.Height + 5);
@@ -167,7 +167,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A hover panel opens at once over its trigger stays over itself and closes over neither", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#hover-trigger");
             var overTrigger = await session.ShownAsync("#panel");
             var locked = await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).overflow");
@@ -187,7 +187,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A pointer that came to rest closes a hover panel with its first move into the gap", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#hover-trigger");
             var box = await page.Locator("#hover-trigger").BoundingBoxAsync();
             await page.Mouse.MoveAsync(box!.X + 10, box.Y + box.Height + 5);
@@ -198,7 +198,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A panel the pointer left hands focus to nobody where one shut any other way hands it to its button", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             const string Active = "() => document.activeElement.id || document.activeElement.tagName";
             // What the kit's dropdown trigger says, and what the hand-back finds a panel's button by.
             await page.EvaluateAsync("() => document.querySelector('#hover-trigger').setAttribute('aria-haspopup', 'true')");
@@ -218,7 +218,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A moving pointer is looked at once in 100 ms so it crosses the gap unseen", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#hover-trigger");
 
             // Moves made in one task are as close together as moves get: the first is looked at, the second is not.
@@ -246,7 +246,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A press on a hover trigger keeps its panel and Enter opens it where focus alone does not", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#hover-trigger");
             var afterPress = await session.ShownAsync("#panel");
             await page.Mouse.MoveAsync(900, 600);
@@ -261,7 +261,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A hover panel with a condition opens only while its root matches it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.HoverAsync("#rail-trigger");
             var expanded = await session.ShownAsync("#rail-menu");
             await page.Mouse.MoveAsync(900, 600);
@@ -274,7 +274,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A menu the pointer opens takes no focus though it asks for it and one Enter opens does", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             // The checkbox is pressed, so it has focus: what the reader was on before the pointer wandered.
             await page.CheckAsync("#collapsed");
             await page.HoverAsync("#rail-trigger");
@@ -293,7 +293,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("The pointer leaving a menu darkens the row it lit and not the row that has focus", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             const string lit = "() => [...document.querySelectorAll('#menu > [data-active]')].map(r => r.id).join(',')";
 
             await page.HoverAsync("#row-c");
@@ -311,7 +311,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A pointer moving about inside its row does not take the light back from the keyboard", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var row = (await page.Locator("#row-d").BoundingBoxAsync())!;
 
             await page.Mouse.MoveAsync(row.X + 100, row.Y + (row.Height / 2));
@@ -327,7 +327,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Focus follows the row given the tab stop and leaves a lit row that says it is the pointers", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await session.HooksLoadedAsync();
             const string settle = "() => new Promise(done => requestAnimationFrame(() => done()))";
 
@@ -353,7 +353,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("The row under the pointer is the only lit row and none is when the pointer leaves the menu", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             const string lit = "() => [...document.querySelectorAll('#menu > [data-active], #menu > span > [data-active]')].map(r => r.id).join(',')";
 
             await page.HoverAsync("#row-c");
@@ -370,7 +370,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("The diagonal towards an open submenu does not touch the rows it crosses", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var row = (await page.Locator("#row-sub").BoundingBoxAsync())!;
             var flyout = (await page.Locator("#flyout").BoundingBoxAsync())!;
             await page.EvaluateAsync("() => { window.__over = []; document.addEventListener('pointerover', e => { const r = e.target.closest('[role=menuitem]'); if (r) window.__over.push(r.id); }, true); }");
@@ -393,7 +393,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A move that is not towards the submenu reaches the next row at once", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var row = (await page.Locator("#row-sub").BoundingBoxAsync())!;
 
             await page.Mouse.MoveAsync(row.X + 12, row.Y + (row.Height / 2));
@@ -428,7 +428,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A tap that outlasts a few frames still leaves the tooltip shown", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var cdp = await page.Context.NewCDPSessionAsync(page);
 
             await FingerDownAsync(cdp, page, "#tip-trigger", held: 80);
@@ -440,7 +440,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Once a finger has shown a tooltip no finger shows one again until a mouse moves", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var cdp = await page.Context.NewCDPSessionAsync(page);
 
             await FingerDownAsync(cdp, page, "#tip-trigger");
@@ -462,7 +462,7 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
         // finger never hovers, so nothing opened it before the tap.
         await session.StepAsync("On a touch screen each tap on a hover trigger toggles its panel and so does Enter", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.TapAsync("#hover-trigger");
             var first = await session.ShownAsync("#panel");
             await page.TapAsync("#hover-trigger");
@@ -474,15 +474,6 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
             Assert.False(second, "a second tap kept the hover panel open, as a mouse press over it does");
             Assert.False(await session.ShownAsync("#panel"), "Enter kept a panel a tap opened, as it keeps one the pointer opened");
         });
-    }
-
-    // A document of its own for the next step: about:blank first, so nothing the last step left on `window` or in the
-    // hooks' state reaches it, and the pointer back at the corner where a new page has it.
-    private static async Task FreshAsync(HookSession session)
-    {
-        await session.Page.Mouse.MoveAsync(0, 0);
-        await session.Page.GotoAsync("about:blank");
-        await session.Page.GotoAsync(session.BaseUrl + "/");
     }
 
     // A finger put down on the middle of `selector` and held there, longer than a tap (rask-hover.ts's TAP_MS).

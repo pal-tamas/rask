@@ -28,7 +28,7 @@ namespace Rask.Server.E2E.Tests;
 ///         Four journeys, one per page and way of loading it: <see cref="LazyHookPage" /> as it comes, the same with
 ///         the bundle held back, <see cref="ModalAtLoadPage" /> watched from before its first script, and
 ///         <see cref="OtpAtLoadPage" />. In the first two, each step after the first starts from a document of its
-///         own (<see cref="FreshAsync" />). That the first response names the bundle, and how the bundle is served, are
+///         own (<see cref="HookSession.LoadAgainAsync" />). That the first response names the bundle, and how the bundle is served, are
 ///         the server's alone: <c>HookBundleEndpointTests</c> in Rask.Server.Tests.
 ///     </para>
 /// </remarks>
@@ -54,7 +54,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("a hooked attribute that arrives in a render loads the bundle exactly once", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#show-tip");
             await session.HooksLoadedAsync();
             await page.ClickAsync("#show-otp");
@@ -68,7 +68,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("a hooked attribute that arrives with a navigation loads the bundle exactly once", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#go");
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/hooked");
             await session.HooksLoadedAsync();
@@ -105,7 +105,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("a tooltip the pointer left before its hook arrived stays hidden", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#show-tip");
             await page.HoverAsync("#tip-trigger");
             await page.Mouse.MoveAsync(900, 600);
@@ -116,7 +116,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("a dialog that a render opens on a page with no hooks becomes a modal when the bundle arrives", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#show-dialog");
             await session.HooksLoadedAsync();
 
@@ -127,7 +127,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
         // Last: the slowed processor stays with the page for the rest of the journey.
         await session.StepAsync("the first character typed into a code before its hook arrived is kept and moves on under a slow cpu", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var cdp = await page.Context.NewCDPSessionAsync(page);
             await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 8 });
 
@@ -199,15 +199,6 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
             Assert.Equal("3 of 3", await page.EvaluateAsync<string>("() => document.activeElement.getAttribute('aria-label')"));
             Assert.Equal(1, await session.HookBundleRequestsAsync());
         });
-    }
-
-    // A document of its own for the next step: about:blank first, so nothing the last step left on `window` reaches
-    // it, and the pointer back at the corner where a new page has it.
-    private static async Task FreshAsync(HookSession session)
-    {
-        await session.Page.Mouse.MoveAsync(0, 0);
-        await session.Page.GotoAsync("about:blank");
-        await session.Page.GotoAsync(session.BaseUrl + "/");
     }
 
     // The bundle, a slow line's worth late.

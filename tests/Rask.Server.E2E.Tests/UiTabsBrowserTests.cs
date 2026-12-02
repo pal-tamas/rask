@@ -47,10 +47,10 @@ public sealed class UiTabsBrowserTests(PlaywrightFixture playwright) : IClassFix
     [Fact]
     public async Task A_tab_is_chosen_in_the_browser_and_the_server_hears_only_what_its_row_and_its_form_ask_for()
     {
-        Socket? watch = null;
+        SocketCount? watch = null;
         await using var session = await HookSession.OpenAsync<TabsBrowserPage>(playwright, beforeLoad: page =>
         {
-            watch = new Socket(page);
+            watch = new SocketCount(page);
             return Task.CompletedTask;
         }, journey: nameof(UiTabsBrowserTests));
         var page = session.Page;
@@ -222,68 +222,6 @@ public sealed class UiTabsBrowserTests(PlaywrightFixture playwright) : IClassFix
     }
 
     // The page's socket, counted from the moment the page and its hooks are in, across the loads of a journey.
-    private sealed class Socket
-    {
-        private readonly int[] _counts = new int[2];
-        private SocketHello _hello;
-        private (int Sent, int Received) _before;
-
-        // Before the page loads anything: the counter first, so a hello is in the count once it is said to have gone.
-        public Socket(IPage page)
-        {
-            page.WebSocket += (_, socket) =>
-            {
-                socket.FrameSent += (_, _) => Interlocked.Increment(ref _counts[0]);
-                socket.FrameReceived += (_, _) => Interlocked.Increment(ref _counts[1]);
-            };
-            _hello = SocketHello.Watch(page);
-        }
-
-        /// <summary>Waits for the hooks and the socket's hello, and counts from there.</summary>
-        public async Task SettledAsync(HookSession session)
-        {
-            await session.HooksLoadedAsync();
-            await _hello.SentAsync();
-            Mark();
-        }
-
-        /// <summary>Loads the page afresh, on a socket of its own, and counts from once it has settled.</summary>
-        public async Task LoadAsync(HookSession session)
-        {
-            _hello = SocketHello.Watch(session.Page);
-            await session.Page.GotoAsync(session.BaseUrl + "/");
-            await SettledAsync(session);
-        }
-
-        /// <summary>Counts from here.</summary>
-        public void Mark() => _before = Counts();
-
-        /// <summary>
-        ///     Counts from once the socket has been quiet for a moment: what answers the step before, an
-        ///     acknowledgement a beat behind its render, is not this step's.
-        /// </summary>
-        public async Task MarkWhenQuietAsync(IPage page)
-        {
-            (int Sent, int Received) seen;
-            do
-            {
-                seen = Counts();
-                await page.WaitForTimeoutAsync(300);
-            }
-            while (seen != Counts());
-
-            _before = seen;
-        }
-
-        /// <summary>Frames sent and received since the count was last started.</summary>
-        public (int Sent, int Received) Frames()
-        {
-            var now = Counts();
-            return (now.Sent - _before.Sent, now.Received - _before.Received);
-        }
-
-        private (int Sent, int Received) Counts() => (Volatile.Read(ref _counts[0]), Volatile.Read(ref _counts[1]));
-    }
 }
 
 /// <summary>Tab rows held each way a page can hold one, and a form whose fields are spread over three tabs.</summary>

@@ -115,6 +115,18 @@ internal sealed class HookSession : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    ///     Loads the page again from nothing, for a step that needs it as drawn: the pointer moved off it and the
+    ///     document left for a blank one first, so no hover, scroll position or typed value the browser would put
+    ///     back on a reload carries over from the step before.
+    /// </summary>
+    public async Task LoadAgainAsync()
+    {
+        await Page.Mouse.MoveAsync(0, 0);
+        await Page.GotoAsync("about:blank");
+        await Page.GotoAsync(BaseUrl + "/");
+    }
+
     /// <summary>How many times this page has asked the network for the behaviour hooks' bundle.</summary>
     public Task<int> HookBundleRequestsAsync() =>
         Page.EvaluateAsync<int>("() => performance.getEntriesByType('resource').filter(e => e.name.includes('/rask/rask-hooks.js')).length");

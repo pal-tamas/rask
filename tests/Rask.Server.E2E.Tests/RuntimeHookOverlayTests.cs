@@ -20,7 +20,7 @@ namespace Rask.Server.E2E.Tests;
 ///     browser here — scrollbars hidden, as in every headless run — never has: <c>RuntimeHookLockTests</c>.
 ///     <para>
 ///         Two journeys over <see cref="OverlayHookPage" />: popovers, dialogs and the lock under a mouse and a keyboard,
-///         and a tap on a touch screen. Each step starts from a document of its own (<see cref="FreshAsync" />), so no
+///         and a tap on a touch screen. Each step starts from a document of its own (<see cref="HookSession.LoadAgainAsync" />), so no
 ///         overlay a step left open and nothing it left on <c>window</c> reaches the next.
 ///     </para>
 /// </remarks>
@@ -50,7 +50,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Focus leaving the button of an open popover for anything but the popover closes it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#pop-open");
             await page.Keyboard.PressAsync("Tab");
             var insideFromTheButton = await session.ShownAsync("#pop");
@@ -65,7 +65,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A popover closed by a press outside hands focus to the button that opens it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#pop-open");
             await page.FocusAsync("#pop-first");
             await page.Mouse.ClickAsync(900, 650);
@@ -76,7 +76,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A manual popover is left open when focus leaves it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.EvaluateAsync("() => document.getElementById('manual').showPopover()");
             await page.FocusAsync("#manual-button");
             await page.Keyboard.PressAsync("Tab");
@@ -86,7 +86,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A dialog the page says is open is a real modal and closes when the page stops saying so", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var dialog = page.Locator("#state");
 
             await page.ClickAsync("#state-open");
@@ -105,7 +105,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Escape on a state driven modal reaches the pages own close handler", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#state-open");
             await Expect(page.Locator("#state")).ToBeVisibleAsync();
             await page.Keyboard.PressAsync("Escape");
@@ -116,7 +116,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A modal dismissed by press closes on a press outside and stays through Escape", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var dialog = page.Locator("#press");
 
             await dialog.EvaluateAsync("d => { window.__events = []; for (const n of ['cancel', 'close']) d.addEventListener(n, () => window.__events.push(n)); d.showModal(); }");
@@ -133,7 +133,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A modal dismissed by escape stays through a press outside and one inside never closes it", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var dialog = page.Locator("#escape");
 
             await dialog.EvaluateAsync("d => d.showModal()");
@@ -151,7 +151,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("An invoker command opens and closes a modal in an engine without invoker commands", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             // Take the feature away, as an older engine has it: the attributes stay, the behaviour does not.
             await page.EvaluateAsync("() => { delete HTMLButtonElement.prototype.commandForElement; for (const b of document.querySelectorAll('[commandfor]')) { const c = b.cloneNode(true); c.removeAttribute('command'); c.setAttribute('data-command', b.getAttribute('command')); b.replaceWith(c); } for (const b of document.querySelectorAll('[data-command]')) { Object.defineProperty(b, 'getAttribute', { value: function (n) { return n === 'command' ? Element.prototype.getAttribute.call(this, 'data-command') : Element.prototype.getAttribute.call(this, n); } }); } }");
             await page.ClickAsync("#command-open");
@@ -164,7 +164,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("An open overlay that asks holds the page still and lets go when it closes", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             var before = await page.EvaluateAsync<string>(Lock);
             await page.ClickAsync("#lock-open");
             var open = await page.EvaluateAsync<string>(Lock);
@@ -183,7 +183,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("A dialog shown as a popover holds the page still as any popover does", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.ClickAsync("#lock-dialog-open");
             var open = await page.EvaluateAsync<string>(Lock);
             var asDialog = await page.EvaluateAsync<bool>("() => document.getElementById('lock-dialog').open");
@@ -197,7 +197,7 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("Two locking overlays are counted and one removed while open lets go too", async () =>
         {
-            await FreshAsync(session);
+            await session.LoadAgainAsync();
             await page.EvaluateAsync("() => { document.getElementById('lock-scroll').showModal(); document.getElementById('lock').showPopover(); }");
             await page.WaitForTimeoutAsync(50);
             var both = await page.EvaluateAsync<string>(Lock);
@@ -238,14 +238,6 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
         });
     }
 
-    // A document of its own for the next step: about:blank first, so nothing the last step left on `window` reaches
-    // it, and the page's values are the first render's again.
-    private static async Task FreshAsync(HookSession session)
-    {
-        await session.Page.Mouse.MoveAsync(0, 0);
-        await session.Page.GotoAsync("about:blank");
-        await session.Page.GotoAsync(session.BaseUrl + "/");
-    }
 }
 
 /// <summary>The attributes of the overlay hooks, written out by hand, around one dialog the page's state opens.</summary>

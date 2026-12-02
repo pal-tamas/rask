@@ -268,9 +268,7 @@ public sealed class RuntimeHookColorTests(PlaywrightFixture playwright) : IClass
     // it, and the page's values are the first render's again.
     private static async Task FreshAsync(HookSession session)
     {
-        await session.Page.Mouse.MoveAsync(0, 0);
-        await session.Page.GotoAsync("about:blank");
-        await session.Page.GotoAsync(session.BaseUrl + "/");
+        await session.LoadAgainAsync();
         await session.HooksLoadedAsync();
     }
 }
