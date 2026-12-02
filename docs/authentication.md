@@ -88,7 +88,7 @@ public sealed partial class Header(IUserProvider users) : Component
 {
     protected override Component? Render() =>
         Authorize()
-            .NotSignedIn(NavLink.Href(Routes.LoginPage())["Sign in"])
+            .NotSignedIn[NavLink.Href(Routes.LoginPage())["Sign in"]]
             .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
 }
 ```
@@ -1213,9 +1213,9 @@ Every outcome is a step; an omitted one renders nothing:
 ```csharp
 Authorize(Roles.Admin)
     .Authorized(user => Div.Class("panel")[ $"Welcome, {user.Identity!.Name}" ])  // or the content in [ … ]
-    .NotSignedIn(A.Href("/login")[ "Please sign in" ])                            // anonymous, refused
-    .Forbidden(P[ "Admins only." ])                                                // signed in, refused
-    .Checking(Spinner)                                                             // the user or a policy is resolving
+    .NotSignedIn[A.Href("/login")[ "Please sign in" ]]                            // anonymous, refused
+    .Forbidden[P[ "Admins only." ]]                                                // signed in, refused
+    .Checking[Spinner]                                                             // the user or a policy is resolving
 ```
 
 - **`Authorized`** is `Func<ClaimsPrincipal, Component>` — it receives the signed-in principal and re-runs

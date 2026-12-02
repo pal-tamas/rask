@@ -57,6 +57,11 @@ public sealed class Authorize : Component
     private IUserProvider? _provider;
     private IServiceProvider? _services;
 
+    // The outcomes' content, said by the chain's slots this render (NotSignedIn[…], Forbidden[…], Checking[…]).
+    private Component? _notSignedIn;
+    private Component? _forbidden;
+    private Component? _checking;
+
     // The current principal from the resolved provider; never null.
     private ClaimsPrincipal CurrentUser =>
         _provider?.Current ?? new ClaimsPrincipal(new ClaimsIdentity());
@@ -78,11 +83,19 @@ public sealed class Authorize : Component
     /// </summary>
     public Fn<ClaimsPrincipal, Component>? Authorized { get; set; }
 
-    /// <summary>Rendered for an anonymous visitor the rule refuses — a sign-in link, say. Defaults to nothing.</summary>
-    public Component? NotSignedIn { get; set; }
+    /// <summary>
+    ///     What an anonymous visitor the rule refuses sees — a sign-in link, say: <c>Authorize(Roles.Admin)
+    ///     .NotSignedIn[Ui.Link.Href("/login")["Sign in"]][adminPanel]</c>. Nothing by default.
+    /// </summary>
+    [SkipFactory]
+    public AuthorizeSlot NotSignedIn => new(this, AuthorizeOutcome.NotSignedIn);
 
-    /// <summary>Rendered for a signed-in user the rule refuses. Defaults to nothing.</summary>
-    public Component? Forbidden { get; set; }
+    /// <summary>
+    ///     What a signed-in user the rule refuses sees: <c>Authorize(Roles.Admin).Forbidden[Ui.Text["Admins only."]][…]</c>.
+    ///     Nothing by default.
+    /// </summary>
+    [SkipFactory]
+    public AuthorizeSlot Forbidden => new(this, AuthorizeOutcome.Forbidden);
 
     /// <summary>
     ///     Rendered for either refusal whose own slot (<see cref="NotSignedIn" />, <see cref="Forbidden" />) is not given.
@@ -90,8 +103,33 @@ public sealed class Authorize : Component
     /// </summary>
     public Component? NotAuthorized { get; set; }
 
-    /// <summary>Rendered while the user provider is loading or a policy is being asked. Defaults to nothing.</summary>
-    public Component? Checking { get; set; }
+    /// <summary>
+    ///     What shows while the user provider is loading or a policy is being asked:
+    ///     <c>Authorize(product, nameof(Product.Mark)).Checking[Ui.Skeleton][…]</c>. Nothing by default.
+    /// </summary>
+    [SkipFactory]
+    public AuthorizeSlot Checking => new(this, AuthorizeOutcome.Checking);
+
+    /// <summary>Fills one outcome's slot, for the render in hand; <see cref="AuthorizeSlot" />'s indexer calls it.</summary>
+    internal Authorize Show(AuthorizeOutcome outcome, IReadOnlyCollection<Component?> content)
+    {
+        var shown = new Fragment { Children = [.. content] };
+        switch (outcome)
+        {
+            case AuthorizeOutcome.NotSignedIn:
+                _notSignedIn = shown;
+                break;
+            case AuthorizeOutcome.Forbidden:
+                _forbidden = shown;
+                break;
+            default:
+                _checking = shown;
+                break;
+        }
+
+        BuilderRuntime.MarkChanged(this);
+        return this;
+    }
 
     /// <summary>What the roles entry asks: one of <paramref name="roles" />, or, for none, anyone signed in.</summary>
     internal Authorize AskRoles(string? roles)
@@ -138,6 +176,9 @@ public sealed class Authorize : Component
 
     private Authorize Ask(IAuthorizeData[] rule, object? resource)
     {
+        // Each render's chain says its slots again; one it no longer says shows nothing.
+        (_notSignedIn, _forbidden, _checking) = (null, null, null);
+
         // A rule or a resource that moved is a new question: the last verdict answered another, so it is dropped, and
         // the gate counts as changed so OnUpdated asks again.
         if (!ReferenceEquals(rule, _asked) || !object.Equals(resource, _resource))
@@ -189,7 +230,7 @@ public sealed class Authorize : Component
         var rule = RuleNow();
         if ((_provider?.IsLoading ?? false) || (AccessRule.AsksPolicy(rule) && _policyAllowed is null))
         {
-            return Checking;
+            return _checking;
         }
 
         var user = CurrentUser;
@@ -202,8 +243,8 @@ public sealed class Authorize : Component
         }
 
         return user.Identity?.IsAuthenticated == true
-            ? Forbidden ?? NotAuthorized
-            : NotSignedIn ?? NotAuthorized;
+            ? _forbidden ?? NotAuthorized
+            : _notSignedIn ?? NotAuthorized;
     }
 
     // Re-render on sign-in/out. A policy's verdict answered the old principal, so it is dropped and asked again —

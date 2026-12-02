@@ -36,7 +36,7 @@ public class RetiredAuthorizeEntryCodeFixTests
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixForAnyAsync(new RetiredAuthorizeEntryCodeFixProvider(), OldEntryErrors, source);
 
-        Assert.Contains("""Authorize("admin,editor").Authorized(_ => Span["tools"]).Checking(Span["…"])""", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("""Authorize("admin,editor").Authorized(_ => Span["tools"]).Checking[Span["…"]]""", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("Authorizing", fixedSource, StringComparison.Ordinal);
     }
 
@@ -85,7 +85,7 @@ public class RetiredAuthorizeEntryCodeFixTests
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RetiredAuthorizeEntryCodeFixProvider(), "CS1061", source);
 
-        Assert.Contains("""Authorize().Checking(Span["…"])[Span["members"]]""", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("""Authorize().Checking[Span["…"]][Span["members"]]""", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]

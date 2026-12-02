@@ -350,7 +350,7 @@ Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorD
 not edit:
 
 ```csharp
-Authorize<Product>(nameof(Product.Update)).Forbidden(Ui.TableCell)[Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
+Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no

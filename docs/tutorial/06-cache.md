@@ -174,7 +174,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Authorize<Product>(nameof(Product.Update)).Forbidden(Ui.TableCell)[Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
+                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
                     ])
                 ]
             ],

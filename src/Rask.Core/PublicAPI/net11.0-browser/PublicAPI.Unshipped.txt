@@ -588,12 +588,6 @@ Rask.Core.Components.Authorize.Authorize() -> void
 Rask.Core.Components.Authorize.Authorized.get -> Rask.Core.Fn<System.Security.Claims.ClaimsPrincipal!, Rask.Core.Component!>?
 Rask.Core.Components.Authorize.Authorized.set -> void
 Rask.Core.Components.Authorize.NotAuthorized.get -> Rask.Core.Component?
-Rask.Core.Components.Authorize.Checking.get -> Rask.Core.Component?
-Rask.Core.Components.Authorize.Checking.set -> void
-Rask.Core.Components.Authorize.Forbidden.get -> Rask.Core.Component?
-Rask.Core.Components.Authorize.Forbidden.set -> void
-Rask.Core.Components.Authorize.NotSignedIn.get -> Rask.Core.Component?
-Rask.Core.Components.Authorize.NotSignedIn.set -> void
 Rask.Core.Components.Authorize.NotAuthorized.set -> void
 Rask.Core.Components.Authorize.Policy.get -> string?
 Rask.Core.Components.Authorize.Policy.set -> void
@@ -8063,9 +8057,6 @@ static RaskBuilderSettersRask_Core.Key<T>(this T! __b, object? value) -> T!
 static RaskBuilderSettersRask_Core.Lang<T>(this T! __b, string? value) -> T!
 static RaskBuilderSettersRask_Core.Match(this Rask.Core.Components.NavLink! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.Core.Components.NavLink!
 static RaskBuilderSettersRask_Core.NotAuthorized(this Rask.Core.Components.Authorize! __b, Rask.Core.Component? value) -> Rask.Core.Components.Authorize!
-static RaskBuilderSettersRask_Core.Checking(this Rask.Core.Components.Authorize! __b, Rask.Core.Component? value) -> Rask.Core.Components.Authorize!
-static RaskBuilderSettersRask_Core.Forbidden(this Rask.Core.Components.Authorize! __b, Rask.Core.Component? value) -> Rask.Core.Components.Authorize!
-static RaskBuilderSettersRask_Core.NotSignedIn(this Rask.Core.Components.Authorize! __b, Rask.Core.Component? value) -> Rask.Core.Components.Authorize!
 static RaskBuilderSettersRask_Core.OnBlur<T>(this T! __b, System.Action? value) -> T!
 static RaskBuilderSettersRask_Core.OnBlur<T>(this T! __b, System.Func<System.Threading.Tasks.Task!>? value) -> T!
 static RaskBuilderSettersRask_Core.OnClick<T>(this T! __b, System.Action? value) -> T!
@@ -20676,3 +20667,10 @@ Rask.PrincipalAccess.extension(System.Security.Claims.ClaimsPrincipal!).IsAuthor
 static Rask.PrincipalAccess.IsAuthorized(this System.Security.Claims.ClaimsPrincipal! principal, string! roles) -> System.Threading.Tasks.Task<bool>!
 static Rask.PrincipalAccess.IsAuthorized<T>(this System.Security.Claims.ClaimsPrincipal! principal, T! resource, string! operation) -> System.Threading.Tasks.Task<bool>!
 static Rask.PrincipalAccess.IsAuthorized<T>(this System.Security.Claims.ClaimsPrincipal! principal, string! operation) -> System.Threading.Tasks.Task<bool>!
+Rask.Core.Components.Authorize.Checking.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.Authorize.Forbidden.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.Authorize.NotSignedIn.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.AuthorizeSlot.AuthorizeSlot() -> void
+Rask.Core.Components.AuthorizeSlot.this[params Rask.Core.Component?[]! content].get -> Rask.Core.Components.Authorize!
+Rask.Core.Components.AuthorizeSlot.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! content].get -> Rask.Core.Components.Authorize!

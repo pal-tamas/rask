@@ -23,8 +23,8 @@ public sealed partial class AuthorizeDemo : Component
             // The Authorized delegates greet the signed-in user by name straight off the principal.
             Authorize("admin")
                 .Authorized(user => Ui.Callout.Warning.Heading($"🔑 Admin-only content — welcome, {user.Identity!.Name}."))
-                .Forbidden(Authorize()
-                    .Authorized(user => Ui.Callout.Success.Heading($"✅ Signed in as {user.Identity!.Name} — standard access.")))
-                .NotSignedIn(Ui.Callout.Secondary.Heading("🔒 Sign in to see member content."))
+                .Forbidden[Authorize()
+                    .Authorized(user => Ui.Callout.Success.Heading($"✅ Signed in as {user.Identity!.Name} — standard access."))]
+                .NotSignedIn[Ui.Callout.Secondary.Heading("🔒 Sign in to see member content.")]
         ];
 }

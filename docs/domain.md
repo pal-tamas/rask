@@ -1840,7 +1840,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 
 - **Shown only to who may.** `Authorize(supplier, nameof(Supplier.Rate))[Ui.Button["Rate"]]` draws what is inside only
   for someone the write would let through — `Authorize<Supplier>(nameof(Supplier.Create))[…]` with no supplier yet,
-  `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn(…)`, `.Forbidden(…)` and `.Checking(…)` for the
+  `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn[…]`, `.Forbidden[…]` and `.Checking[…]` for the
   other outcomes; in code, `await Current.IsAuthorized(supplier, nameof(Supplier.Rate))`, or
   `principal.IsAuthorized(…)` for a principal in hand. They ask the very rule the write asks. A name no write of the
   aggregate takes is [RASK217](diagnostics.md#rask217).

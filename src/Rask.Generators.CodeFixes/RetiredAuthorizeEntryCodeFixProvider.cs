@@ -17,7 +17,7 @@ namespace Rask.Generators.CodeFixes;
 ///     The gate's entry became a method: <c>Authorize.Role("admin")</c> is <c>Authorize("admin")</c>,
 ///     <c>Authorize.Roles("admin", "editor")</c> is <c>Authorize("admin,editor")</c>, and a bare <c>Authorize.Policy(…)</c>,
 ///     <c>Authorize.Authorized(…)</c> or <c>Authorize[…]</c> opens with <c>Authorize()</c>. The renamed slot moves with it:
-///     <c>.Authorizing(…)</c> is <c>.Checking(…)</c>.
+///     <c>.Authorizing(…)</c> is <c>.Checking[…]</c>.
 /// </summary>
 /// <remarks>
 ///     There is no RASK id to hang this on: the old property cannot survive beside the methods that took its name, so what
@@ -52,10 +52,10 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
         var node = root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
         if (string.Equals(diagnostic.Id, "CS1061", StringComparison.Ordinal))
         {
-            if (OldSlotStep(node, model, context.CancellationToken) is { } step)
+            if (OldSlotStep(node, model, context.CancellationToken) is { Parent: InvocationExpressionSyntax step } access && step.Expression == access)
             {
                 context.RegisterCodeFix(
-                    CodeAction.Create("Use .Checking(…)", ct => RenameAsync(context.Document, [step.Name], ct), "RetiredAuthorizeEntry_Checking"),
+                    CodeAction.Create("Use .Checking[…]", ct => RenameAsync(context.Document, [step], ct), "RetiredAuthorizeEntry_Checking"),
                     diagnostic);
             }
 
@@ -135,17 +135,26 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
         var renamed = OldSlotsAbove((ExpressionSyntax)opening);
         var rewritten = root.ReplaceNodes(
             renamed.Cast<SyntaxNode>().Append(opening),
-            (original, _) => original == opening ? opened : NewSlotName((SimpleNameSyntax)original));
+            (original, rewrittenNode) => original == opening ? opened : Slotted((InvocationExpressionSyntax)rewrittenNode));
         return document.WithSyntaxRoot(rewritten);
     }
 
-    private static async Task<Document> RenameAsync(Document document, IReadOnlyList<SimpleNameSyntax> names, CancellationToken cancellationToken)
+    private static async Task<Document> RenameAsync(Document document, IReadOnlyList<InvocationExpressionSyntax> steps, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         return root is null
             ? document
-            : document.WithSyntaxRoot(root.ReplaceNodes(names, (original, _) => NewSlotName(original)));
+            : document.WithSyntaxRoot(root.ReplaceNodes(steps, static (_, rewritten) => Slotted(rewritten)));
     }
+
+    // `.Authorizing(x)` → `.Checking[x]`: the outcome is a slot filled by its indexer now.
+    private static ExpressionSyntax Slotted(InvocationExpressionSyntax step) =>
+        step.Expression is MemberAccessExpressionSyntax access
+            ? SyntaxFactory.ElementAccessExpression(
+                    access.WithName(NewSlotName(access.Name)),
+                    SyntaxFactory.BracketedArgumentList(step.ArgumentList.Arguments))
+                .WithTriviaFrom(step)
+            : step;
 
     // One role is the argument as written; several literals join into one; anything else is joined at run time.
     private static ExpressionSyntax Roles(ArgumentListSyntax arguments)
@@ -165,20 +174,21 @@ public sealed class RetiredAuthorizeEntryCodeFixProvider : CodeFixProvider
         return SyntaxFactory.ParseExpression("string.Join(\",\", " + string.Join(", ", values.Select(static v => v.WithoutTrivia().ToString())) + ")");
     }
 
-    // The `.Authorizing` steps of the chain the entry opens, walked up from it.
-    private static List<SimpleNameSyntax> OldSlotsAbove(ExpressionSyntax opening)
+    // The `.Authorizing(…)` steps of the chain the entry opens, walked up from it.
+    private static List<InvocationExpressionSyntax> OldSlotsAbove(ExpressionSyntax opening)
     {
-        var names = new List<SimpleNameSyntax>();
+        var steps = new List<InvocationExpressionSyntax>();
         for (var next = Outer(opening); next is not null; next = Outer(next))
         {
             if (next is MemberAccessExpressionSyntax access
-                && string.Equals(access.Name.Identifier.ValueText, OldSlot, StringComparison.Ordinal))
+                && string.Equals(access.Name.Identifier.ValueText, OldSlot, StringComparison.Ordinal)
+                && access.Parent is InvocationExpressionSyntax step && step.Expression == access)
             {
-                names.Add(access.Name);
+                steps.Add(step);
             }
         }
 
-        return names;
+        return steps;
     }
 
     // The next link of the chain: the step, call or indexer `current` is the receiver of.

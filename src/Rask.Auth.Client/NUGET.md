@@ -23,7 +23,7 @@ public sealed class Header(IUserProvider users) : Component
 {
     protected override Component Render() =>
         Authorize()
-            .NotSignedIn(NavLink.Href("/login")["Sign in"])
+            .NotSignedIn[NavLink.Href("/login")["Sign in"]]
             .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
 }
 ```

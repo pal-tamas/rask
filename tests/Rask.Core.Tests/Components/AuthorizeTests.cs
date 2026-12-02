@@ -47,7 +47,7 @@ public partial class AuthorizeTests
     [Fact]
     public void An_anonymous_visitor_sees_the_NotSignedIn_slot()
     {
-        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn(Span["SIGN IN"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(Anonymous(), gate);
 
@@ -59,7 +59,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_signed_in_user_sees_the_authorized_slot()
     {
-        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn(Span["SIGN IN"]);
+        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]];
 
         var html = Render(User("alice"), gate);
 
@@ -92,7 +92,7 @@ public partial class AuthorizeTests
     {
         var gate = () => Authorize()
             .Authorized(user => Span[user.Identity!.Name!.ToUpperInvariant()])
-            .NotSignedIn(Span["DENIED"]);
+            .NotSignedIn[Span["DENIED"]];
 
         var html = Render(Anonymous(), gate);
 
@@ -100,9 +100,23 @@ public partial class AuthorizeTests
     }
 
     [Fact]
+    public void A_slots_indexer_hands_the_gate_back_so_its_own_content_follows()
+    {
+        Func<Component> gate = () => Authorize("admin").Forbidden[Span["FORBIDDEN"]][Span["ADMIN PANEL"]];
+
+        var admin = Render(User("root", "admin"), gate);
+        var user = Render(User("ann", "user"), gate);
+
+        Assert.Contains("ADMIN PANEL", admin);
+        Assert.DoesNotContain("FORBIDDEN", admin);
+        Assert.Contains("FORBIDDEN", user);
+        Assert.DoesNotContain("ADMIN PANEL", user);
+    }
+
+    [Fact]
     public void A_user_in_the_role_is_admitted()
     {
-        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("root", "admin"), gate);
 
@@ -112,7 +126,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_signed_in_user_outside_the_role_sees_the_Forbidden_slot()
     {
-        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).NotSignedIn(Span["SIGN IN"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("alice", "user"), gate);
 
@@ -124,7 +138,7 @@ public partial class AuthorizeTests
     [Fact]
     public void An_anonymous_visitor_of_a_role_gate_sees_the_NotSignedIn_slot()
     {
-        var gate = () => Authorize("admin").NotSignedIn(Span["SIGN IN"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize("admin").NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(Anonymous(), gate);
 
@@ -147,7 +161,7 @@ public partial class AuthorizeTests
     [Fact]
     public void Any_one_of_comma_separated_roles_admits()
     {
-        var gate = () => Authorize("admin, editor").Authorized(_ => Span["AUTHED"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize("admin, editor").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("alice", "editor"), gate);
 
@@ -184,7 +198,7 @@ public partial class AuthorizeTests
     [Fact]
     public void An_operation_with_no_resource_asks_the_writes_own_roles()
     {
-        var gate = () => Authorize<Supplier>(nameof(Supplier.Create)).Authorized(_ => Span["NEW"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize<Supplier>(nameof(Supplier.Create)).Authorized(_ => Span["NEW"]).Forbidden[Span["FORBIDDEN"]];
 
         var buyer = Render(User("bea", "buyer"), gate);
         var clerk = Render(User("carl", "clerk"), gate);
@@ -207,7 +221,7 @@ public partial class AuthorizeTests
     public void An_operation_on_a_resource_whose_policy_succeeds_shows_the_content()
     {
         var product = new Product("alice");
-        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("alice"), gate, WithOwnerPolicy);
 
@@ -219,7 +233,7 @@ public partial class AuthorizeTests
     public void An_operation_on_a_resource_whose_policy_fails_shows_the_Forbidden_slot()
     {
         var product = new Product("alice");
-        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]];
 
         var html = Render(User("bob"), gate, WithOwnerPolicy);
 
@@ -231,7 +245,7 @@ public partial class AuthorizeTests
     public void An_operation_on_a_resource_asks_the_roles_its_write_names()
     {
         var product = new Product("alice");
-        var gate = () => Authorize(product, nameof(Product.Delete)).Authorized(_ => Span["DELETE"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize(product, nameof(Product.Delete)).Authorized(_ => Span["DELETE"]).Forbidden[Span["FORBIDDEN"]];
 
         var owner = Render(User("alice"), gate);
         var admin = Render(User("root", "admin"), gate);
@@ -246,8 +260,8 @@ public partial class AuthorizeTests
         var product = new Product("alice");
         var gate = () => Authorize(product, nameof(Product.Mark))
             .Authorized(_ => Span["MARK"])
-            .Forbidden(Span["FORBIDDEN"])
-            .Checking(Span["CHECKING"]);
+            .Forbidden[Span["FORBIDDEN"]]
+            .Checking[Span["CHECKING"]];
 
         var html = Render(User("alice"), gate, WithPendingPolicy);
 
@@ -261,8 +275,8 @@ public partial class AuthorizeTests
     {
         var gate = () => Authorize()
             .Authorized(_ => Span["AUTHED"])
-            .NotSignedIn(Span["SIGN IN"])
-            .Checking(Span["CHECKING"]);
+            .NotSignedIn[Span["SIGN IN"]]
+            .Checking[Span["CHECKING"]];
 
         var html = Render(new LoadingUser(), gate);
 
@@ -274,7 +288,7 @@ public partial class AuthorizeTests
     [Fact]
     public void A_named_policy_step_is_asked_on_top_of_the_sign_in()
     {
-        var gate = () => Authorize().Policy("admins-only").Authorized(_ => Span["AUTHED"]).Forbidden(Span["FORBIDDEN"]);
+        var gate = () => Authorize().Policy("admins-only").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
 
         var admin = Render(User("root", "admin"), gate, WithAdminsPolicy);
         var user = Render(User("alice", "user"), gate, WithAdminsPolicy);
@@ -298,7 +312,7 @@ public partial class AuthorizeTests
     {
         var provider = new SwitchableUser(new ClaimsPrincipal(new ClaimsIdentity()));
         var sp = new ServiceCollection().AddSingleton<IUserProvider>(provider).BuildServiceProvider();
-        var host = new UserSwitchHost { Gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn(Span["SIGN IN"]) };
+        var host = new UserSwitchHost { Gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]] };
         Assert.Contains("SIGN IN", RenderAgain(host, sp), StringComparison.Ordinal);
 
         provider.Become(Principal("alice"));
@@ -316,7 +330,7 @@ public partial class AuthorizeTests
         WithOwnerPolicy(services);
         var sp = services.BuildServiceProvider();
         var product = new Product("alice");
-        var host = new UserSwitchHost { Gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden(Span["FORBIDDEN"]) };
+        var host = new UserSwitchHost { Gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]] };
         Assert.Contains("MARK", RenderAgain(host, sp), StringComparison.Ordinal);
 
         provider.Become(Principal("bob"));
