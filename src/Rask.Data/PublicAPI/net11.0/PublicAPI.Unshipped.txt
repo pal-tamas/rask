@@ -739,5 +739,5 @@ Rask.Data.HasManyLookup
 Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!)
 Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!).Find(TId id) -> TChild?
 Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!).this[TId id].get -> TChild!
-static Rask.Data.HasManyLookup.Find<TChild, TId>(Rask.Data.HasMany<TChild!>! children, TId id) -> TChild?
+static Rask.Data.HasManyLookup.Find<TChild, TId>(this Rask.Data.HasMany<TChild!>! children, TId id) -> TChild?
 static Rask.Data.HasManyLookup.get_Item<TChild, TId>(Rask.Data.HasMany<TChild!>! children, TId id) -> TChild!

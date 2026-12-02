@@ -38,16 +38,7 @@ public static class HasManyLookup
         {
             ArgumentNullException.ThrowIfNull(children);
 
-            var same = EqualityComparer<TId>.Default;
-            foreach (var child in children)
-            {
-                if (same.Equals(child.Id, id))
-                {
-                    return child;
-                }
-            }
-
-            return null;
+            return children.FirstOrDefault(child => EqualityComparer<TId>.Default.Equals(child.Id, id));
         }
     }
 }
