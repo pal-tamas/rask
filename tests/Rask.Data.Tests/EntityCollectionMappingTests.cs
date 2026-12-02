@@ -86,7 +86,9 @@ public sealed class EntityCollectionMappingTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // The model surface opens a context of its own, so this reads what was saved, not what is tracked.
-        var loaded = await Cart.Query((q, ct) => q.Include(c => c.Lines).SingleAsync(ct), TestContext.Current.CancellationToken);
+        // The type argument is written: inferring it would bind the lambda once per model of the namespace
+        // (https://github.com/dotnet/roslyn/issues/86684).
+        var loaded = await Cart.Query<CartRead>((q, ct) => q.Include(c => c.Lines).SingleAsync(ct), TestContext.Current.CancellationToken);
 
         Assert.Equal("ada", loaded.Owner);
         Assert.Equal(

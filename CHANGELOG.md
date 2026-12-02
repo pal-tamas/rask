@@ -1289,6 +1289,14 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**
+  A static call on a model type (`Silo.Query(…)`, `Silo.OrderBy(…)`) has the C# compiler infer the generic member of
+  every model's read-access block in scope before it drops the ones whose receiver is not `Silo`, and every LINQ lambda
+  nested in another multiplies that by the models again ([dotnet/roslyn#86684](https://github.com/dotnet/roslyn/issues/86684)).
+  In Rask.Data.Tests, whose ~270 test models shared one namespace, 12 methods took 380 of its 443 seconds of binding
+  (one took 130 s); they now sit in namespaces of their own, write the type argument of a static `Query<T>`, or keep
+  their inner LINQ in a method of its own. `docs/data.md` gives the rule, and a generator test holds the namespace a
+  read-access block is emitted into.
 - **What a loader's batch and `BulkInsert` ask, side by side.** `Supply.New(row)` + `Save()` inside one
   `Db.Transaction` (and `Supply.Import`) asks exactly what `Supply.Create(row)` asks — the tenant, `Create`'s roles, the
   value objects' rules, `Validate()`, the events after the commit — and a refusal of any row rolls the whole load back
@@ -1347,6 +1355,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save refetches its own session's queries once, whichever way the session hears of it first** (Rask.Query,
+  Rask.Data). The writing session hears its save twice: announced to the process (`DataChanged`) and told by its own
+  `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's
+  own notice fetched again. Each save now carries a number of its own both ways, and a query acts on it once; a change
+  from another process, which has none, is still matched by when it committed.
 - **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
   storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
   clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the

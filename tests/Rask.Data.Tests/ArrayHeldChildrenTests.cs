@@ -145,8 +145,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
 
         Assert.Equal(
             ["bolt:new,steel", "screw:new", "washer:new"],
-            stored!.Items.Select(static i => i.Name + ":" + string.Join(',', i.Tags.Select(static t => t.Text).Order(StringComparer.Ordinal)))
-                .Order(StringComparer.Ordinal));
+            stored!.Items.Select(Tagged).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -194,12 +193,14 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         }
     }
 
-    private static List<string> Describe(Tanker tanker) =>
-    [
-        .. tanker.Fuellings.OrderBy(static f => f.PumpNo).Select(static f =>
-            FormattableString.Invariant($"{f.PumpNo}:{f.Quantity:0.###}:") +
-            string.Join(',', f.Readings.Select(static r => r.Litres).Order())),
-    ];
+    private static List<string> Describe(Tanker tanker) => [.. tanker.Fuellings.OrderBy(static f => f.PumpNo).Select(Described)];
+
+    // Methods of their own, so no LINQ lambda nests in another (a LINQ lambda nested in another costs the square of the models in scope: https://github.com/dotnet/roslyn/issues/86684).
+    private static string Described(TankerFill fill) =>
+        FormattableString.Invariant($"{fill.PumpNo}:{fill.Quantity:0.###}:") + string.Join(',', fill.Readings.Select(static r => r.Litres).Order());
+
+    private static string Tagged(ToteItem item) =>
+        item.Name + ":" + string.Join(',', item.Tags.Select(static t => t.Text).Order(StringComparer.Ordinal));
 
     private async Task<RaskDbContext> OpenAsync() =>
         await _app.GetRequiredService<IDbContextFactory<RaskDbContext>>()
