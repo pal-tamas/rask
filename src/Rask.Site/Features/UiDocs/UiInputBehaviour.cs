@@ -46,7 +46,7 @@ internal sealed partial class UiInputBehaviour : Component
             + "outline by carrying `data-ui-group-target`, which the kit's button and select already do.",
         ]);
 
-    private static Component FromFlux() =>
+    private static UiDocsTopic FromFlux() =>
         UiDocsTopic.Key("flux").Heading("From Flux").Paragraphs([
             "Flux's attributes, as steps:",
         ])[

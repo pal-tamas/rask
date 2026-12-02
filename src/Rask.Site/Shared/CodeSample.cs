@@ -59,9 +59,9 @@ public sealed partial class CodeSample : Component
         await Copy(source, _copyButton);
     }
 
-    private Component? TitleLine() => Title is null ? null : H5.Class("mb-0 font-semibold")[Title];
+    private HTMLHeadingElement? TitleLine() => Title is null ? null : H5.Class("mb-0 font-semibold")[Title];
 
-    private Component? NotesLine()
+    private HTMLParagraphElement? NotesLine()
     {
         if (Notes is null)
         {
@@ -74,7 +74,7 @@ public sealed partial class CodeSample : Component
 
     // The header is a strip above the code: the file name, or Flux's small segmented tabs when there are several
     // files, and a ghost button that copies the file shown.
-    private Component Header()
+    private HTMLDivElement Header()
     {
         Component files = Files.Count == 1
             ? Span.Class("sample-code-label truncate font-mono text-xs text-zinc-500 dark:text-white/70")[Files[0]]

@@ -32,7 +32,7 @@ public sealed partial class GestureBridgeDemo : Component
                     Code["MediaStream.From(stream).GetTracks()"], " — releasing the device and its hardware indicator."]
             ];
 
-    private Component DisplayTriggers() =>
+    private HTMLDivElement DisplayTriggers() =>
         Div.Class("flex gap-2 items-center flex-wrap mb-3")[
             // Headless: we render our own buttons; the triggers just supply the gesture attribute.
             Trigger.Fullscreen
@@ -61,7 +61,7 @@ public sealed partial class GestureBridgeDemo : Component
                 : Span.Class("text-sm")["install: ", Code.Id("install-outcome")[_install]]
         ];
 
-    private Component EyeDropperRow() =>
+    private HTMLDivElement EyeDropperRow() =>
         Div.Class("flex gap-2 items-center flex-wrap mb-2")[
             Trigger.EyeDropper
                 .Template(g =>
@@ -85,7 +85,7 @@ public sealed partial class GestureBridgeDemo : Component
 
     // Trigger.MediaCapture fills this <video> from the camera; Trigger.PictureInPicture then pops
     // that same element out — both resolve the element from its ElementRef.
-    private Component CameraRow() =>
+    private HTMLDivElement CameraRow() =>
         Div.Class("flex gap-2 items-center flex-wrap items-center")[
             // For and Template are the required steps, so they come first: until both are named
             // the receiver is still a pending-required wrapper and has no optional setters on it.

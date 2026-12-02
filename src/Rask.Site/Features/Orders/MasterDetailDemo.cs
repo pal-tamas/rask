@@ -99,7 +99,7 @@ public sealed partial class MasterDetailDemo : Component
         return rows;
     }
 
-    private Component InnerGrid(Order order)
+    private UiTable InnerGrid(Order order)
     {
         var sort = _itemSort.GetValueOrDefault(order.Id, ("", true));
         var items = SortItems(order.Items, sort);
@@ -201,7 +201,7 @@ public sealed partial class MasterDetailDemo : Component
     // Shared sort-aware header: a link button that toggles the column's sort, with a chevron reflecting
     // its current direction. Used by both the outer and the inner grid.
     // The table draws the sort button and its chevron; the page keeps which column is sorted and which way.
-    private static Component SortHeader(string columnId, string header, string? width, (string Col, bool Asc) sort,
+    private static UiTableColumn SortHeader(string columnId, string header, string? width, (string Col, bool Asc) sort,
         Action<string> toggle) =>
         Ui.TableColumn
             .Key(columnId)

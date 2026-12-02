@@ -75,7 +75,7 @@ internal sealed partial class UiDatePickerBehaviour : Component
             + "cross, 30 px from the trigger's end.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "As measured on Flux. Inside the popup the calendar's own keys apply.",
         ])[

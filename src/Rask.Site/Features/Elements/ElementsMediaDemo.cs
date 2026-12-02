@@ -14,7 +14,7 @@ public sealed partial class ElementsMediaDemo : Component
         AudioVideo()
     ];
 
-    private static Component PictureCanvasIframe() =>
+    private static HTMLDivElement PictureCanvasIframe() =>
         Div.Class("flex gap-3 items-start flex-wrap items-center")[
             Figure.Class("m-0")[
                 // <picture> picks a <source> by media query, else falls back to <img>.
@@ -44,7 +44,7 @@ public sealed partial class ElementsMediaDemo : Component
             ]
         ];
 
-    private static Component EmbedObjectMap() =>
+    private static HTMLDivElement EmbedObjectMap() =>
         Div.Class("flex gap-3 items-start flex-wrap items-center")[
             Figure.Class("m-0")[
                 Embed.Src(Asset("rask-placeholder.svg")).Type("image/svg+xml").Width("96").Height("96"),
@@ -68,7 +68,7 @@ public sealed partial class ElementsMediaDemo : Component
             ]
         ];
 
-    private static Component AudioVideo() =>
+    private static HTMLDivElement AudioVideo() =>
         Div.Class("grid grid-cols-12 gap-4")[
             Div.Class("col-span-12 md:col-span-6")[
                 P.Class("text-sm mb-1 text-zinc-500 dark:text-white/70")["audio (controls)"],

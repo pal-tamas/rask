@@ -8,7 +8,7 @@ public sealed partial class UiFiltersPage
 
     [QueryParam("labels")] public string? Tagged { get; set; }
 
-    private Component FilterExample()
+    private HTMLDivElement FilterExample()
     {
         List<string> tagged = [.. (Tagged ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries)];
 

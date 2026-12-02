@@ -37,7 +37,7 @@ internal sealed partial class UiApiReference : Component
                 : null
         ];
 
-    private static Component Steps(IReadOnlyList<UiApiStep> steps) =>
+    private static UiTable Steps(IReadOnlyList<UiApiStep> steps) =>
         Ui.Table[
             Ui.TableColumns[
                 Ui.TableColumn["Step"],

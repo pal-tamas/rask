@@ -30,7 +30,7 @@ internal sealed partial class UiToastBehaviour : Component
             + "each toast's own classes, to clear a nav bar at the top.",
         ]);
 
-    private static Component Flux() =>
+    private static UiDocsTopic Flux() =>
         UiDocsTopic.Key("flux").Heading("Flux's calls in C#").Paragraphs([])[
             UiDocsKeys.Column("Flux").Rows([
                 ("`<flux:toast />` in the layout", "`Ui.Toast` in the layout, or nothing: the host places one."),
@@ -95,7 +95,7 @@ internal sealed partial class UiToastBehaviour : Component
             + "as its colour: a check, a triangle, a circle with a mark.",
         ]);
 
-    private static Component Strings() =>
+    private static UiDocsTopic Strings() =>
         UiDocsTopic.Key("strings").Heading("The toasts Rask raises itself").Paragraphs([
             "A handler that throws, and a form save that fails, raise an error toast with a sentence of Rask's own, "
             + "followed by the reference the failure is logged under. Each is a `RaskString`, in English and in "

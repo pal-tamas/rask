@@ -19,7 +19,7 @@ public sealed partial class ComponentTiersDemo : Component
         ];
 
     // A Tier-0 static helper itself — the pattern the first card describes — reused for each column.
-    private static Component Tier(string title, string blurb, Component body) =>
+    private static HTMLDivElement Tier(string title, string blurb, Component body) =>
         Div.Class("col-span-12 md:col-span-4")[
             Ui.Card.Class("h-full")[
                     H6.Class("font-semibold mb-1")[title],

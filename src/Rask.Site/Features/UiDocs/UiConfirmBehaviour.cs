@@ -33,7 +33,7 @@ internal sealed partial class UiConfirmBehaviour : Component
             + "`expect:`, and `heading:` is not shown.",
         ]);
 
-    private static Component Answering() =>
+    private static UiDocsTopic Answering() =>
         UiDocsTopic.Key("answering").Heading("No, and yes").Paragraphs([
             "Only Yes lets the action go: the same press, or the same submit by the same button. The page may render "
             + "while the reader is asked; Yes presses the button as the page stands then, and one that is gone runs "

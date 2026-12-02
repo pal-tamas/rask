@@ -77,7 +77,7 @@ public sealed partial class HomePage : Component
     ];
 
     // ---- hero ----
-    private static Component Hero() =>
+    private static HTMLElement Hero() =>
         Section.Class("pt-14 pb-16 sm:pt-20 sm:pb-24")[
             Div.Class(Wrap)[
                 // The code track is SIZED FOR ITS CODE, not half the row. At an even split the code
@@ -124,7 +124,7 @@ public sealed partial class HomePage : Component
             ]
         ];
 
-    private static Component CodeWindow() =>
+    private static HTMLDivElement CodeWindow() =>
         Div.Class($"{Card} min-w-0 overflow-hidden")[
             Div.Class("flex items-center gap-2 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-zinc-900 px-4 py-2.5")[
                 Dot("#ff5f57"), Dot("#febc2e"), Dot("#28c840"),
@@ -140,7 +140,7 @@ public sealed partial class HomePage : Component
     private static Rask.Core.HTMLSpanElement Dot(string color) =>
         Span.Class("size-2.5 shrink-0 rounded-full").Style($"background:{color}");
 
-    private static Component SecHead(string eyebrow, string heading, params Component?[] body) =>
+    private static HTMLDivElement SecHead(string eyebrow, string heading, params Component?[] body) =>
         Div.Class("mb-10 max-w-3xl")[
             P.Class(Eyebrow)[eyebrow],
             H2.Class(H2Class)[heading],
@@ -148,7 +148,7 @@ public sealed partial class HomePage : Component
         ];
 
     // ---- hosts ----
-    private static Component LaneCard(
+    private static Rask.Core.Components.NavLink LaneCard(
         Ui.IconName icon, string tag, string title, string guide, string prev, params Component?[] body) =>
         NavLink
             .Href(PageMeta.LinkTo(Routes.GuidePage(guide)))
@@ -177,7 +177,7 @@ public sealed partial class HomePage : Component
     /// </remarks>
     internal const string HostsSectionId = "hosts";
 
-    private static Component HostsSection() =>
+    private static HTMLElement HostsSection() =>
         Section.Id(HostsSectionId).Class(SectionPad)[
             Div.Class(Wrap)[
                 SecHead("One component model · every host",
@@ -212,7 +212,7 @@ public sealed partial class HomePage : Component
     /// would report.
     /// </para>
     /// </remarks>
-    private static Component Feature(Ui.IconName icon, string title, string guide, params Component?[] desc) =>
+    private static Rask.Core.Components.NavLink Feature(Ui.IconName icon, string title, string guide, params Component?[] desc) =>
         NavLink
             .Href(PageMeta.LinkTo(Routes.GuidePage(guide)))
             .ActiveClass("")
@@ -246,7 +246,7 @@ public sealed partial class HomePage : Component
     //
     // One card per shipped piece, each the way into its guide. No card for anything that is not in the
     // box: a front door that promises a package nobody can reference is worse than a shorter list.
-    private static Component WholeStackSection() =>
+    private static HTMLElement WholeStackSection() =>
         Section.Id(WholeStackSectionId).Class(SectionPad)[
             Div.Class(Wrap)[
                 SecHead("The whole stack · one codebase",
@@ -279,7 +279,7 @@ public sealed partial class HomePage : Component
     // The page's own proof leads it: a component's whole source beside the component, running. It sat in
     // the hero while the page was about UI; the hero is the stack now, and the counter is still the
     // shortest honest answer to "what is a Rask component".
-    private static Component FrontendSection() =>
+    private static HTMLElement FrontendSection() =>
         Section.Id(FrontendSectionId).Class(SectionPad)[
             Div.Class(Wrap)[
                 SecHead("Frontend · C# components",
@@ -334,7 +334,7 @@ public sealed partial class HomePage : Component
     }
 
     // ---- install ----
-    private static Component InstallSection() =>
+    private static HTMLElement InstallSection() =>
         Section.Class(SectionPad)[
             Div.Class(Wrap)[
                 Div.Class("mx-auto mb-10 max-w-2xl text-center")[
@@ -346,7 +346,7 @@ public sealed partial class HomePage : Component
         ];
 
     // ---- footer ----
-    private static Component FooterSection() =>
+    private static HTMLElement FooterSection() =>
         Footer.Class("border-t border-zinc-200 dark:border-white/10 py-16 sm:py-20")[
             Div.Class(Wrap)[
                 Div.Class("mx-auto max-w-2xl text-center")[

@@ -27,7 +27,7 @@ public sealed partial class DragDropKanbanDemo : Component
     private Component KanbanBody(DragDropContext ctx) =>
         Div.Class("grid grid-cols-12 gap-4 dd-board")[_columns.Select(zone => KanbanColumn(ctx, zone))];
 
-    private Component KanbanColumn(DragDropContext ctx, string zone)
+    private HTMLDivElement KanbanColumn(DragDropContext ctx, string zone)
     {
         var cards = _board[zone];
         var cardChildren = new List<Component>(cards.Count);
@@ -62,7 +62,7 @@ public sealed partial class DragDropKanbanDemo : Component
         ];
     }
 
-    private static Component KanbanCard(DragDropContext ctx, string zone, int index, Card card)
+    private static HTMLDivElement KanbanCard(DragDropContext ctx, string zone, int index, Card card)
     {
         var cls = "card dd-card";
         if (ctx.IsSource(zone, index))

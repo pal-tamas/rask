@@ -66,7 +66,7 @@ public sealed partial class InstallTabs : Component
     ///         and a visitor who lands on the WASM tab still needs the CLI first.
     ///     </para>
     /// </remarks>
-    private Component Terminal() =>
+    private UiCard Terminal() =>
         Ui.Card.Sm.Filled.Class("term overflow-x-auto bg-zinc-900! text-left font-mono text-sm leading-7 text-zinc-100 dark:bg-zinc-800!")[
             (string.Equals(_template, "wasm", StringComparison.Ordinal) ? WasmLines : ServerLines).Select((line, index) =>
                 Pre

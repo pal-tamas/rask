@@ -33,7 +33,7 @@ internal sealed partial class UiAutocompleteBehaviour : Component
             + "`AfterBind` is where the search goes.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "Recorded on fluxui.dev and matched. The cursor, the filter and the pick are the browser's, and nothing is "
             + "sent to the page until the input's text is.",

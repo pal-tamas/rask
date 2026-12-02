@@ -111,7 +111,7 @@ public sealed partial class NestedAsyncWithLiveTotalsDemo : Component
         ];
     }
 
-    private Component ItemsPanel() =>
+    private HTMLDivElement ItemsPanel() =>
         Div.Class("border rounded p-3")[
             Div.Class("font-semibold text-sm mb-2")["Items"],
             Div.Class("grid grid-cols-12 gap-4 mb-2 items-center")[
@@ -158,7 +158,7 @@ public sealed partial class NestedAsyncWithLiveTotalsDemo : Component
             ]
         ];
 
-    private static Component Totals(decimal subtotal, decimal discountPct, decimal discount, decimal tax, decimal total) =>
+    private static HTMLDivElement Totals(decimal subtotal, decimal discountPct, decimal discount, decimal tax, decimal total) =>
         Div.Id("v-nlive-totals").Class("bg-zinc-50 dark:bg-zinc-900 rounded p-3 text-sm")[
             Div.Class("flex justify-between flex-wrap items-center")[
                 Span["Subtotal"],

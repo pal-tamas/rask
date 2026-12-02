@@ -14,7 +14,7 @@ public sealed partial class SidebarLayoutExample : Component
             ]
         ];
 
-    private static Component Navigation() =>
+    private static UiSidebar Navigation() =>
         Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
             .Class("border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
             Ui.SidebarHeader[
@@ -45,7 +45,7 @@ public sealed partial class SidebarLayoutExample : Component
         ];
 
     // A phone's bar: the toggle that slides the sidebar in, and the account.
-    private static Component Bar() =>
+    private static UiHeader Bar() =>
         Ui.Header.Class("lg:hidden")[
             Ui.SidebarToggle.Icon(Ui.IconName.Bars2).Inset(Ui.Position.Left),
             Ui.Spacer,
@@ -55,7 +55,7 @@ public sealed partial class SidebarLayoutExample : Component
             ]
         ];
 
-    private static Component Account() =>
+    private static UiMenu Account() =>
         Ui.Menu[
             Ui.MenuRadioGroup.Value("Mara Lind")[
                 Ui.MenuRadio.Value("Mara Lind")["Mara Lind"],

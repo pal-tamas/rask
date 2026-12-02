@@ -11,7 +11,7 @@ public sealed partial class PillboxIconsExample : Component
             Platform("bitbucket", Ui.IconName.Cloud, "Bitbucket")
         ];
 
-    private static Component Platform(string value, Ui.IconName icon, string name) =>
+    private static UiPillboxOption Platform(string value, Ui.IconName icon, string name) =>
         Ui.PillboxOption.Key(value).Value(value)[
             Div.Class("flex items-center gap-2")[Ui.Icon.Name(icon).Mini.Class("text-zinc-400"), name]
         ];

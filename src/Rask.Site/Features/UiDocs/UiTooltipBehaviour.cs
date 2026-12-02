@@ -30,7 +30,7 @@ internal sealed partial class UiTooltipBehaviour : Component
             + "toolbar does.",
         ]);
 
-    private static Component Opening() =>
+    private static UiDocsTopic Opening() =>
         UiDocsTopic.Key("opening").Heading("What opens it").Paragraphs([
             "The kit ships no script; the runtime shows it. The wrapper carries `data-rask-tooltip=\"<content id>\"`, "
             + "one of the runtime's generic hooks, so every tooltip, whatever its trigger (a button, a link, a `Span`, "

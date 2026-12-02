@@ -14,7 +14,7 @@ public sealed partial class UiFiltersPage
     private List<string> _vans = [.. Fleet];
     private string? _route = LongRoute;
 
-    private Component LongFilterExample()
+    private HTMLDivElement LongFilterExample()
     {
         var filters = Ui.Filters[
             Ui.Filter.Label("Vehicles").Shown(_vans).OnRemove(() => { _vans = []; }),

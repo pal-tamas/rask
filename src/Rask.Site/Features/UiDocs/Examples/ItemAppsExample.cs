@@ -9,7 +9,7 @@ public sealed partial class ItemAppsExample : Component
             App("Docs search", "Never used")
         ];
 
-    private static Component App(string name, string used) =>
+    private static UiItem App(string name, string used) =>
         Ui.Item[
             Ui.ItemHeading[name],
             Ui.ItemActions[

@@ -32,7 +32,7 @@ internal sealed partial class UiCalendarBehaviour : Component
             + "chosen. Flux's `DateRange` presets are `UiDateRange.Of(preset, today, …)`, shown on the date picker's page.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "One day is in the Tab order: the chosen one, else today, else the 1st. The keys and the focus are the "
             + "runtime's (`data-rask-contain-keys` and `data-rask-focus-follows` on the grid, `data-rask-focus-target` on "

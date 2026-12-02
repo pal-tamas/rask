@@ -12,7 +12,7 @@ internal sealed partial class UiTimelineBehaviour : Component
             Spacing()
         ];
 
-    private static Component Indicators() =>
+    private static UiDocsTopic Indicators() =>
         UiDocsTopic.Key("indicators").Heading("Indicators and status").Paragraphs([])[
             UiDocsKeys.Column("Step").Rows([
                 ("`Ui.Timeline.Horizontal()`", "Across the page: indicators in a row, the content under each."),

@@ -46,7 +46,7 @@ public sealed partial class TableSortableExample : Component
             ]
         ];
 
-    private Component Column(string column, string label, Ui.Align? align = null) =>
+    private UiTableColumn Column(string column, string label, Ui.Align? align = null) =>
         Ui.TableColumn
             .Sortable()
             .Sorted(IsSortedBy(column))

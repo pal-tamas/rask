@@ -20,7 +20,7 @@ internal sealed partial class UiColorPickerBehaviour : Component
             + "every change is the page's at once. `Name` adds a hidden input for a plain form post.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "The swatch button, the button trigger or ArrowDown in the input opens the popover and focuses the area; "
             + "Escape and a press outside close it and the focus returns.",

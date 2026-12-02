@@ -11,7 +11,7 @@ internal sealed partial class UiOtpBehaviour : Component
             Semantics()
         ];
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keys are Flux's").Paragraphs([
             "The cells are the browser's while they are typed into: the group carries `data-rask-otp` and the runtime "
             + "moves between them inside the key's own event, so typing as fast as a keyboard allows loses nothing and "

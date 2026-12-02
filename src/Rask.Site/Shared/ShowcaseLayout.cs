@@ -166,7 +166,7 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
 
     // One expandable group of the kit's sidebar: a native <details>, so it folds with no round trip, and its
     // state is mirrored here so the group holding the page being read can be opened from C#.
-    private Component GroupBlock(
+    private UiSidebarGroup GroupBlock(
         string key, string group, bool open,
         IReadOnlyList<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> items) =>
         Ui.SidebarGroup

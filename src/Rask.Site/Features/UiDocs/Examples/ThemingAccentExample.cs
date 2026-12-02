@@ -13,7 +13,7 @@ public sealed partial class ThemingAccentExample : Component
                            + "dark:[--color-accent-content:var(--color-rose-400)]")
         ];
 
-    private static Component Swatch(string name, string accent) =>
+    private static UiCard Swatch(string name, string accent) =>
         Ui.Card.Key(name).Class(accent + " [--color-accent-foreground:var(--color-white)]")[
             Ui.Heading.Accent()[name],
             Ui.Text.Class("mt-1 mb-4")["A ", Ui.Link.Href("#")["link"], " and a primary button."],

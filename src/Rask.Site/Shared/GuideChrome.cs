@@ -101,7 +101,7 @@ public sealed partial class GuideChrome : Component
         ];
     }
 
-    private static Component BackLink() =>
+    private static Rask.Core.Components.NavLink BackLink() =>
         NavLink
             .Href(PageMeta.LinkTo(Routes.GuidesIndexPage()))
             .ActiveClass("")
@@ -109,7 +109,7 @@ public sealed partial class GuideChrome : Component
             Ui.Icon.Name(Ui.IconName.ArrowLeft).Class("size-5 me-1"), "All guides"
         ];
 
-    private Component Banner() =>
+    private HTMLDivElement Banner() =>
         Div.Class("guide-banner")[
             Ui.Icon.Name(Ui.IconName.InformationCircle).Class("size-5 me-2"),
             Span[$"You're reading the Rask v{RaskVersion.Current} guides.", Updated()],
@@ -140,7 +140,7 @@ public sealed partial class GuideChrome : Component
 
     // The numbered Chapters TOC: each ## is a chapter; the ### under it become a nested sub-list. Mirrors
     // the "Chapters" box at the top of each guide.
-    private static Component? Chapters(IReadOnlyList<Markdown.Heading> headings)
+    private static HTMLElement? Chapters(IReadOnlyList<Markdown.Heading> headings)
     {
         if (headings.Count == 0)
         {
@@ -179,7 +179,7 @@ public sealed partial class GuideChrome : Component
 
     // The sticky secondary rail; the client scroll-spy toggles .active on the link whose section is in
     // view. data-spy carries the target id so the JS can match without parsing the href.
-    private static Component? OnThisPage(IReadOnlyList<Markdown.Heading> headings)
+    private static HTMLElement? OnThisPage(IReadOnlyList<Markdown.Heading> headings)
     {
         if (headings.Count == 0)
         {
@@ -203,10 +203,10 @@ public sealed partial class GuideChrome : Component
     }
 
     // A fragment anchor into the guide body; the scroll-spy matches rail links by their "#id" href.
-    private static Component Anchor(Markdown.Heading h, string cssClass) =>
+    private static HTMLAnchorElement Anchor(Markdown.Heading h, string cssClass) =>
         A.Href($"#{h.Id}").Class(cssClass)[h.Text];
 
-    private static Component? PrevNext(GuideEntry? prev, GuideEntry? next)
+    private static HTMLElement? PrevNext(GuideEntry? prev, GuideEntry? next)
     {
         if (prev is null && next is null)
         {

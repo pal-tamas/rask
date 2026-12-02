@@ -12,7 +12,7 @@ public sealed partial class CardBodyExample : Component
             Preferences(Ui.Card.Separated, "Separated")
         ];
 
-    private static Component Preferences(UiCard card, string body) =>
+    private static UiCard Preferences(UiCard card, string body) =>
         card.Key(body)[
             Ui.CardHeader[Ui.CardHeading[body], Ui.CardSubheading["Choose what you hear about"]],
             Ui.CardBody[Ui.Text["Product updates"], Ui.Text.Class("mt-4")["Weekly digest"], Ui.Text.Class("mt-4")["Security alerts"]],

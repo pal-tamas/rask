@@ -19,7 +19,7 @@ internal sealed partial class UiTimePickerBehaviour : Component
             + "while a time is chosen.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "The button is the combobox and keeps the focus. The open list holds the page still (`data-rask-lock`), and "
             + "scrolls itself to keep the active time in view while the page stays.",

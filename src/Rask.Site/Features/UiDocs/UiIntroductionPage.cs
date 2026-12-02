@@ -77,6 +77,6 @@ public sealed partial class UiIntroductionPage : Component
             ]]
     ];
 
-    private static Component Mapping(string flux, string rask) =>
+    private static UiTableRow Mapping(string flux, string rask) =>
         Ui.TableRow.Key(flux)[Ui.TableCell[Code[flux]], Ui.TableCell.Variant(Ui.TableCellVariant.Strong)[Code[rask]]];
 }

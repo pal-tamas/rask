@@ -44,7 +44,7 @@ internal sealed partial class UiTableBehaviour : Component
             + "table without `Of` keeps the dimming below.",
         ]);
 
-    private static Component Waiting() =>
+    private static UiDocsTopic Waiting() =>
         UiDocsTopic.Key("waiting").Heading("A slow page change dims the rows").Paragraphs([
             "Nothing on the table changes until the next page has its rows: a page change, a sort or a filter that is "
             + "back within 150ms is one paint, pager and rows together. When the read is slower the rows the reader has "

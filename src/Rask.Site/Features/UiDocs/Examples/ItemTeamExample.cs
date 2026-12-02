@@ -38,7 +38,7 @@ public sealed partial class ItemTeamExample : Component
             ]
         ];
 
-    private static Component Role(string role, Action<string> choose) =>
+    private static UiDropdown Role(string role, Action<string> choose) =>
         Ui.Dropdown.End[
             Ui.Button.Sm.Ghost.IconTrailing(Ui.IconName.ChevronDown).Inset(Ui.Inset.Right)[role],
             Ui.Menu[

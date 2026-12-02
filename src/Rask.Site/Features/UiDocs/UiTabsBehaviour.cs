@@ -58,7 +58,7 @@ internal sealed partial class UiTabsBehaviour : Component
             + "data the reader would lose.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "The keys are the runtime's, for every `role=\"tablist\"`. The arrows select as they go, as Flux's do, "
             + "and only the selected tab is a tab stop. Home and End are not handled, as Flux does not handle them.",
@@ -78,7 +78,7 @@ internal sealed partial class UiTabsBehaviour : Component
             + "`Ui.Tabs.Value(view).OnChange(v => Go.To(Routes.LogsPage(View: v)))`.",
         ]);
 
-    private static Component FromFlux() =>
+    private static UiDocsTopic FromFlux() =>
         UiDocsTopic.Key("flux").Heading("From Flux").Paragraphs([
             "Flux's attributes, as steps:",
         ])[

@@ -22,7 +22,7 @@ internal sealed partial class UiSliderBehaviour : Component
             + "press on the track moves the nearer one.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The browser does the moving").Paragraphs([
             "Each thumb holds a real `<input type=\"range\">`, invisible and laid over the stretch of track that thumb "
             + "can reach. A range's two inputs say `aria-valuetext=\"200 start range\"` and `\"800 end range\"`, and "

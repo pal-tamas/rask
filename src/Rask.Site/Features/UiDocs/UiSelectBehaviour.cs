@@ -67,7 +67,7 @@ internal sealed partial class UiSelectBehaviour : Component
             + "`Multiple()` over one value, or a collection on the native variant, throws and says so.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "The keys are the runtime's (`data-rask-list`), recorded on fluxui.dev and matched, and an open list sends the "
             + "page nothing until a row is picked.",

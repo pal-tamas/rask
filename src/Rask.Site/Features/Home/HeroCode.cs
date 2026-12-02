@@ -46,7 +46,7 @@ public sealed partial class HeroCode : Component
             ]
         ];
 
-    private Component Tab(string file, int index) =>
+    private HTMLButtonElement Tab(string file, int index) =>
         Button
             .Key(file)
             .Type(ButtonType.Button)

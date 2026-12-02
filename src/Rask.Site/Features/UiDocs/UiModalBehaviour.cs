@@ -29,7 +29,7 @@ internal sealed partial class UiModalBehaviour : Component
             + "scrollbar is showing, so it neither shifts sideways nor moves from where it was scrolled to.",
         ]);
 
-    private static Component Closing() =>
+    private static UiDocsTopic Closing() =>
         UiDocsTopic.Key("closing").Heading("Closing, and dismissing").Paragraphs([
             "A modal draws the panel and the close button in its corner; what it holds (a heading, fields, a row of "
             + "buttons) is yours, as in Flux.",
@@ -80,7 +80,7 @@ internal sealed partial class UiModalBehaviour : Component
             + "page.",
         ]);
 
-    private static Component Shapes() =>
+    private static UiDocsTopic Shapes() =>
         UiDocsTopic.Key("shapes").Heading("Shapes").Paragraphs([
             "Each is a step on the same modal. `Ui.Drawer` is gone: a panel that slides in from an edge is a flyout.",
         ])[

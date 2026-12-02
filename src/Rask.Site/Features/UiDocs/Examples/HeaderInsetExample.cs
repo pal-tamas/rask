@@ -14,7 +14,7 @@ public sealed partial class HeaderInsetExample : Component
             ]
         ];
 
-    private static Component Bar() =>
+    private static UiHeader Bar() =>
         Ui.Header.Class("bg-zinc-50 dark:bg-zinc-900")[
             Ui.SidebarToggle.Icon(Ui.IconName.Bars2).Inset(Ui.Position.Left),
             Ui.Brand.Href("#").Logo("/img/rask-mark.svg").Name("Acme Inc.").Class("max-lg:hidden"),
@@ -46,7 +46,7 @@ public sealed partial class HeaderInsetExample : Component
         ];
 
     // The header's links again, for a phone: lg:hidden keeps it off a desktop.
-    private static Component Navigation() =>
+    private static UiSidebar Navigation() =>
         Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
             .Class("bg-zinc-50 lg:hidden dark:bg-zinc-900")[
             Ui.SidebarHeader[
@@ -71,7 +71,7 @@ public sealed partial class HeaderInsetExample : Component
             ]
         ];
 
-    private static Component Account() =>
+    private static UiMenu Account() =>
         Ui.Menu[
             Ui.MenuRadioGroup.Value("Mara Lind")[
                 Ui.MenuRadio.Value("Mara Lind")["Mara Lind"],

@@ -27,7 +27,7 @@ internal sealed partial class UiConfirmLeaveBehaviour : Component
             + "several guarded forms on a page, the first unsaved one asks, in its own words.",
         ]);
 
-    private static Component Asking() =>
+    private static UiDocsTopic Asking() =>
         UiDocsTopic.Key("asking").Heading("What asks").Paragraphs([
             "Every way out of the page asks first, while the form is unsaved:",
         ])[

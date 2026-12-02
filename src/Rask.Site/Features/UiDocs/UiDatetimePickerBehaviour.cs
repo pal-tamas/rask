@@ -49,7 +49,7 @@ internal sealed partial class UiDatetimePickerBehaviour : Component
             + "Cancel and Select at its foot. Nothing is written until Select.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "The calendar's keys are the date picker's. Tab goes from the month steps to the day, then to the time "
             + "the column opens on.",

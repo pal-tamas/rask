@@ -89,7 +89,7 @@ public sealed partial class LifecycleProbe : Component
     // Every row is the same shape, so the skeleton is a constant of this component rather than a
     // function of its state. `data-hook` gives a test something stable to select on — a data-* attribute
     // is explicitly one of the places the golden contract allows a value to move.
-    private static Component Row(string hook, string status) =>
+    private static UiTableRow Row(string hook, string status) =>
         Ui.TableRow.Data("hook", hook)[
             Ui.TableCell.Variant(Ui.TableCellVariant.Strong)[hook],
             Ui.TableCell[status]

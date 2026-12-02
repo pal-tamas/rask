@@ -34,7 +34,7 @@ internal sealed partial class UiEditorBehaviour : Component
             + "ProseMirror, MIT; eleven Lucide icons, ISC) are `rask-ui-editor.LICENSES.txt`, written beside it.",
         ]);
 
-    private static Component Items() =>
+    private static UiDocsTopic Items() =>
         UiDocsTopic.Key("items").Heading("The toolbar and its keys").Paragraphs([
             "The default is `heading | bold italic strike | bullet ordered blockquote | link | align`. The toolbar is one "
             + "tab stop and the arrow keys walk its controls. `Cmd` on a Mac. Markdown works while typing: `#`, `##`, "

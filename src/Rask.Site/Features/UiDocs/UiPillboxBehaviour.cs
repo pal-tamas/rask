@@ -43,7 +43,7 @@ internal sealed partial class UiPillboxBehaviour : Component
             + "answers with, as the backend example does.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "It is the list a select's listbox draws, under another trigger, so its keys are the runtime's too. Where "
             + "they differ from the select's, as recorded on Flux's page:",

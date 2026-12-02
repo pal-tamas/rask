@@ -75,7 +75,7 @@ public sealed partial class VirtualizeProviderDemo : Component
         yield return Spacer(ctx.OffsetAfter, "spacer-after");
     }
 
-    private static Component Spacer(int height, string key) =>
+    private static HTMLTableRowElement Spacer(int height, string key) =>
         Tr
             .Style($"height:{height}px;")
             .Key(key)[

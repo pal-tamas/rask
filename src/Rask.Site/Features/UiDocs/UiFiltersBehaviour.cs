@@ -44,7 +44,7 @@ internal sealed partial class UiFiltersBehaviour : Component
             + "Flux's full-bleed table, with the Filters button where Flux puts \"Add customer\".",
         ]);
 
-    private static Component Badges() =>
+    private static UiDocsTopic Badges() =>
         UiDocsTopic.Key("badges").Heading("Badges, and what counts").Paragraphs([
             "`filters.Badges` is a badge for each filter in force, in the words its control shows — \"Driver: Ada "
             + "Lovelace\", a range as the picker writes it or the name of the preset that made it — each with a cross "

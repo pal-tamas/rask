@@ -11,7 +11,7 @@ public sealed partial class UiFiltersPage
 
     [QueryParam("weightTo")] public int? WeightTo { get; set; }
 
-    private Component RangeExample()
+    private HTMLDivElement RangeExample()
     {
         var filters = Ui.Filters[Ui.Filter.Range(() => WeightFrom, () => WeightTo).Label("Weight")];
         var shown = Trucks.Where(truck => truck.Weight >= (WeightFrom ?? int.MinValue) && truck.Weight <= (WeightTo ?? int.MaxValue));

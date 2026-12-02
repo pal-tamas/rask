@@ -19,7 +19,7 @@ internal sealed partial class UiRadioBehaviour : Component
             + "`Segmented` (with `Sm`), `Cards` (with `Indicator(false)`), `Pills` and `Buttons` draw the same radios.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("The keyboard").Paragraphs([
             "Each radio is a `<label>` around a real `<input type=\"radio\">` that shares the group's name, so the keys "
             + "are the browser's in every variant, and so are a click on the label and the form post.",

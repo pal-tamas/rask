@@ -97,7 +97,7 @@ public sealed partial class PwaPage : Component
     }
 
     /// <summary>The on-this-page rail, generated from the section list.</summary>
-    private static Component Rail(IReadOnlyList<Section> sections) =>
+    private static HTMLElement Rail(IReadOnlyList<Section> sections) =>
         Nav
             .Class("mt-6 mb-8 rounded-xl bg-white dark:bg-zinc-800 ring-1 ring-zinc-200 dark:ring-white/10 p-4")
             .Aria("label", "On this page")[
@@ -125,7 +125,7 @@ public sealed partial class PwaPage : Component
     ///     stylesheet) that names one of those classes without a section around it now matches all thirteen
     ///     — which is exactly how the browser suite failed the first time this page existed.
     /// </remarks>
-    private static Component Section_(string slug, string title, Component body) =>
+    private static HTMLDivElement Section_(string slug, string title, Component body) =>
         Div.Key(slug).Class("mt-10").Attributes(("data-section", slug))[
             H2.Id(slug).Class("scroll-mt-24 text-2xl font-semibold mb-1")[title],
             body

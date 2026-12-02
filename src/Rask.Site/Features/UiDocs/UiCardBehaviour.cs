@@ -15,7 +15,7 @@ internal sealed partial class UiCardBehaviour : Component
             Link()
         ];
 
-    private static Component Steps() =>
+    private static UiDocsTopic Steps() =>
         UiDocsTopic.Key("steps").Heading("What each step decides").Paragraphs([
             "Each value is a chain step, `Ui.Card.Divided.Sm`; `Inset` is the body treatment, so the divider is "
             + "`.Divider(Ui.CardDivider.Inset)`. A card needs none of its parts: "

@@ -20,7 +20,7 @@ public sealed partial class AppFrameDriverDemoPage : Component
     protected override Component? Render() =>
         Driver is { } driver ? Details(driver) : Ui.NotFound.Home(Routes.AppFrameHomeDemoPage());
 
-    private static Component Details(AppFrameDemoDriver driver) =>
+    private static HTMLDivElement Details(AppFrameDemoDriver driver) =>
         Div.Key("driver").Class("space-y-4")[
             Ui.Heading.Level(1).Xl[driver.Name],
             Ui.Text["Licence " + driver.Licence],

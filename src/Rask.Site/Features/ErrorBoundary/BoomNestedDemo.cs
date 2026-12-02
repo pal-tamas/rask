@@ -24,7 +24,7 @@ public sealed partial class BoomNestedDemo : Component
             ]
         ];
 
-    private static Component InnerFallback(Action recover) =>
+    private static UiCallout InnerFallback(Action recover) =>
         Ui.Callout.Warning.Icon(Ui.IconName.ShieldExclamation).Id("boom-nested-inner-fallback").Role("alert")
             .Actions(Ui.Button.Icon(Ui.IconName.ArrowUturnLeft)
                 .Id("boom-nested-inner-recover")

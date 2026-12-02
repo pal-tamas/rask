@@ -48,7 +48,7 @@ public sealed partial class GuidesIndexPage : Component
     /// llms.txt, three docs pages and the site's own copy.
     /// </para>
     /// </remarks>
-    private static Component Install() =>
+    private static HTMLDivElement Install() =>
         Div.Class("install-block mb-6 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-800 p-4 sm:p-5")[
             Div.Class("flex items-center gap-2")[
                 Ui.Icon.Name(Ui.IconName.CommandLine).Class("size-5 shrink-0 text-accent-content"),
@@ -74,5 +74,5 @@ public sealed partial class GuidesIndexPage : Component
             ]
         ];
 
-    private static Component Prompt() => Span.Class("select-none text-accent-content")["$"];
+    private static HTMLSpanElement Prompt() => Span.Class("select-none text-accent-content")["$"];
 }

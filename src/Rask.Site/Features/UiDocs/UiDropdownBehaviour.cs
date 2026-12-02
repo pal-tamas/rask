@@ -63,7 +63,7 @@ internal sealed partial class UiDropdownBehaviour : Component
             + "trigger and an open submenu.",
         ]);
 
-    private static Component Keyboard() =>
+    private static UiDocsTopic Keyboard() =>
         UiDocsTopic.Key("keyboard").Heading("Keyboard").Paragraphs([
             "Flux's, key for key. The menu opens with focus on it and no row chosen. The row under the cursor has "
             + "focus (roving focus, not `aria-activedescendant`), `tabindex=\"0\"` and `data-active`, all three "

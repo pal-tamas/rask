@@ -59,7 +59,7 @@ public sealed partial class PopoverEventExample : Component
         ];
 
     // One block of the event: an icon, and beside it a heading with a quiet link at its far edge, over a detail.
-    private static Component Detail(Ui.IconName icon, Component heading, string link, Component detail) =>
+    private static HTMLDivElement Detail(Ui.IconName icon, Component heading, string link, Component detail) =>
         Div.Class("flex gap-2 p-4")[
             Ui.Icon.Name(icon).Micro.Class("text-zinc-400"),
             Div.Class("flex-1")[

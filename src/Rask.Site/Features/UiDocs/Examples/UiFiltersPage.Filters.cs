@@ -32,7 +32,7 @@ public sealed partial class UiFiltersPage
     private Query<Order[]> Filtered => field ??= QueryClient.Query(
         QueryKey.Of("ui-filters"), () => (Driver, Period, Status, ByDay), (asked, ct) => Read(asked, ct));
 
-    private Component FiltersExample()
+    private UiCard FiltersExample()
     {
         var filters = Ui.Filters[
             Ui.Select.Bind(() => Driver).Label("Driver").Listbox.Searchable().Clearable().Placeholder("Anyone")[

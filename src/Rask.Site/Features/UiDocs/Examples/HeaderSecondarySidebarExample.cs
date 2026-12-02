@@ -31,7 +31,7 @@ public sealed partial class HeaderSecondarySidebarExample : Component
             ]
         ];
 
-    private static Component Bar() =>
+    private static UiHeader Bar() =>
         Ui.Header.Container(true).Class("border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
             Ui.SidebarToggle.Icon(Ui.IconName.Bars2),
             Ui.Brand.Href("#").Logo("/img/rask-mark.svg").Name("Acme Inc.").Class("max-lg:hidden"),
@@ -63,7 +63,7 @@ public sealed partial class HeaderSecondarySidebarExample : Component
         ];
 
     // The header's links again, for a phone: lg:hidden keeps it off a desktop.
-    private static Component Navigation() =>
+    private static UiSidebar Navigation() =>
         Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
             .Class("border-r border-zinc-200 bg-zinc-50 lg:hidden dark:border-zinc-700 dark:bg-zinc-900")[
             Ui.SidebarHeader[
@@ -88,7 +88,7 @@ public sealed partial class HeaderSecondarySidebarExample : Component
             ]
         ];
 
-    private static Component Account() =>
+    private static UiMenu Account() =>
         Ui.Menu[
             Ui.MenuRadioGroup.Value("Mara Lind")[
                 Ui.MenuRadio.Value("Mara Lind")["Mara Lind"],

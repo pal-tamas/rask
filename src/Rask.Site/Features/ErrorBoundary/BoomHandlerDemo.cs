@@ -18,7 +18,7 @@ public sealed partial class BoomHandlerDemo : Component
             ]
         ];
 
-    private static Component BoundaryFallback(Action recover) =>
+    private static UiCallout BoundaryFallback(Action recover) =>
         Ui.Callout.Danger.Icon(Ui.IconName.ExclamationTriangle).Id("boom-fallback").Role("alert")
             .Actions(Ui.Button.Icon(Ui.IconName.ArrowUturnLeft).Id("boom-recover").OnClick(recover)["Recover"])[
             Ui.CalloutHeading["This part stopped working."],
