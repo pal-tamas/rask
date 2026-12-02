@@ -203,7 +203,11 @@ public static class GeneratedModelWrites
     /// <exception cref="KeyNotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
     /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException">The aggregate says neither <see cref="IDeletable" /> nor <see cref="ISoftDeletes" />.</exception>
-    public static Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+    /// <remarks>
+    ///     An aggregate holding dependents — a <c>HasMany</c> of another aggregate's rows — has their delete asked and done
+    ///     first (<see cref="DependentDeletion" />); on a given context they are staged beside it.
+    /// </remarks>
+    public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
         DbContext? db = null,
@@ -215,16 +219,26 @@ public static class GeneratedModelWrites
 
         RefuseUndeletable<TEntity>();
         WriteRoles.DemandDelete(typeof(TEntity), aggregate: null);
+        var dependents = DependentDeletion.Has(typeof(TEntity));
+        if (dependents && db is null)
+        {
+            await DependentDeletion.Clear<TEntity>(key, version, cancellationToken).ConfigureAwait(false);
+        }
 
-        return StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
+        await StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
         {
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
             ExpectVersion(context, entity, version);
+            if (dependents && db is not null)
+            {
+                await DependentDeletion.Stage(context, typeof(TEntity), key, cancellationToken).ConfigureAwait(false);
+            }
+
             TrackedReferenceRefusal.Remove(context, entity);
 
             return entity;
-        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
+        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -250,12 +264,24 @@ public static class GeneratedModelWrites
         ArgumentNullException.ThrowIfNull(entity);
         RefuseUndeletable<TEntity>();
         WriteRoles.DemandDelete(typeof(TEntity), entity);
+        var key = DependentDeletion.Has(typeof(TEntity)) ? ((IKeyedEntity)entity).Key : null;
 
         if (db is not null)
         {
             AmbientTransaction.Admit(db);
+            if (key is not null)
+            {
+                await DependentDeletion.Stage(db, typeof(TEntity), key, cancellationToken).ConfigureAwait(false);
+            }
+
             await AggregateSave.StageDeleteAsync(db, entity, cancellationToken).ConfigureAwait(false);
             return;
+        }
+
+        // The version it was read at: a delete refused as stale deletes none of its dependents either.
+        if (key is not null)
+        {
+            await DependentDeletion.Clear<TEntity>(key, ReadVersion(entity), cancellationToken).ConfigureAwait(false);
         }
 
         var context = Db.CreateContext();
@@ -369,6 +395,10 @@ public static class GeneratedModelWrites
                    : await Find<TEntity>(key, cancellationToken).ConfigureAwait(false))
                ?? throw Missing<TEntity>(key);
     }
+
+    private static int? ReadVersion<TEntity>(TEntity entity)
+        where TEntity : class, IAggregate =>
+        ConventionRegistry.Has(typeof(TEntity), TraitSet.Versioned) && entity is IAttemptState state ? state.Before().Version : null;
 
     // The generated Product.Delete is not emitted for such an aggregate; this closes the direct call.
     private static void RefuseUndeletable<TEntity>()

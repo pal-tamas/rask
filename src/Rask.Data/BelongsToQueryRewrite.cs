@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -26,8 +27,26 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         ((MethodCallExpression)((Expression<Func<object, object?>>)(e => EF.Property<object?>(e, ""))).Body)
         .Method.GetGenericMethodDefinition();
 
+    private static readonly FieldInfo BoxedValue = typeof(StrongBox<object?>).GetField(nameof(StrongBox<object?>.Value))!;
+
     private BelongsToQueryRewrite()
     {
+    }
+
+    /// <summary>
+    ///     <c>row =&gt; row.Vehicle == key</c>, as the column compared with a parameter: the rows of <typeparamref name="T" /> whose
+    ///     reference <paramref name="declaration" /> names the row <paramref name="key" /> is.
+    /// </summary>
+    /// <typeparam name="T">The entity declaring the reference.</typeparam>
+    /// <param name="declaration">The reference.</param>
+    /// <param name="key">The key of the row named, read as a parameter so every key shares one query plan.</param>
+    /// <returns>The predicate.</returns>
+    internal static Expression<Func<T, bool>> Naming<T>(BelongsToDeclaration declaration, object key)
+    {
+        var row = Expression.Parameter(typeof(T), "row");
+        var type = Nullable(declaration.Key);
+        var id = Expression.Convert(Expression.Field(Expression.Constant(new StrongBox<object?>(key)), BoxedValue), type);
+        return Expression.Lambda<Func<T, bool>>(Expression.Equal(Lift(Key(row, declaration), type), id), row);
     }
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData) =>

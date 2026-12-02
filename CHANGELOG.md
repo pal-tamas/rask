@@ -8,6 +8,17 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
+  the transactions read from it — each an aggregate of its own, each naming the file by its
+  `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`
+  (Rails' `has_many :transactions, dependent: :destroy`). It is a query, never a list: `await Transactions.Count(t =>
+  t.HeldBy != null)`, `Any(…)` and `Where(…)` run one statement under the tenant in flight, and nothing is loaded into
+  the file. `await TransactionFile.Delete(id)` asks the file's `DeletionRules()`, then every transaction's — roles, rules
+  and their own dependents', before anything is deleted, so one refusal deletes nothing and says which in its own words —
+  then deletes the transactions 500 to a transaction, each as itself, and the file last; the foreign key never cascades.
+  An interrupted delete continues when it is run again. A dependent that names the parent no time or twice, cannot be
+  deleted, or soft-deletes under a parent deleted for real is RASK222
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
 - **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
   finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
   `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session

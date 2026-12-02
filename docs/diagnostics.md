@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -233,6 +233,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
+| [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1738,6 +1739,12 @@ public sealed class Shipment : Aggregate<Guid>
     public Guid OrderId { get; private set; }      // ✓ many shipments: the id lives there
 }
 ```
+
+**Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
+(`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
+`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order, each
+as itself ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
+cannot be).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -4949,3 +4956,35 @@ seen at all, and not reported.
 **Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
 [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
+
+## RASK222
+
+**A `HasMany` of another aggregate cannot hold its dependents** · Error
+
+`public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
+holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
+(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it, each as itself
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
+dependent the delete can delete, and a property Rask's generated code can read:
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+{
+    public HasMany<Transaction> Transactions { get; } = [];   // ⛔ RASK222 — 'Transaction' names no TransactionFile
+}
+
+public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — never deleted, and the file's delete deletes it
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }
+    public BelongsTo<TransactionFile>? Origin { get; private set; }   // ⛔ RASK222 — two references: which one is the file's?
+}
+```
+
+Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
+neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
+real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
+cannot name.
+
+**Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
+its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
+is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.

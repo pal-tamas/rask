@@ -797,6 +797,7 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
+| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + deleting them first | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it, each as itself ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
@@ -925,6 +926,86 @@ object. A required reference (`BelongsTo<Driver> FilledBy`) is a required field 
 create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
+
+### Dependents: another aggregate's rows, deleted with it
+
+A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version,
+its own rules, written on its own — and yet it **belongs to** the file and goes when the file goes. The transaction says
+which file it belongs to, as any reference does; the file says the transactions are its **dependents**, with the same
+word a child list takes:
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+{
+    public HasMany<Transaction> Transactions { get; } = [];
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        var held = await Transactions.Count(t => t.HeldBy != null);
+        if (held > 0) yield return Problem.Whole($"{held} transactions of the file are in a filed return: it stays.");
+    }
+}
+
+public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+}
+
+await TransactionFile.Delete(id);   // the transactions first, each as itself, then the file
+```
+
+**It is a query, never a list.** A `HasMany` of children is loaded with its root; a `HasMany` of another aggregate is
+not — a file with a hundred thousand transactions loads as one row. It answers as the read face does, one statement in
+SQL, under the tenant in flight: `await Transactions.Count()`, `Count(t => …)`, `Any()`, `Any(t => …)`, and
+`Where(t => …)`, which hands back the query to `await`, `Select`, `OrderBy` or `First` (the rows come back untracked and
+without their children, as a list of any aggregate does). It holds no rows: `Add`, `Sync`, a `foreach` or the `Count`
+property throw and say so, and a file never saved has no transactions. A transaction is made, changed and deleted through
+its own writes, naming the file by its `BelongsTo` — the file never adds one.
+
+**Deleting the parent deletes its dependents, each as itself**, never by a cascade the database runs past their rules:
+
+1. **The parent's own rules first** — its `DeletionRules()` and the version it was read at. A refusal deletes nothing.
+2. **Every dependent's, before anything is deleted** — a read pass: each is loaded whole, the roles of its `Delete`
+   asked, and its own `DeletionRules()` (and a `WhenReferenced` of a row still pointing at it) tried as `DryRunDelete`
+   tries them. The first dependent that refuses stops the delete, and its words are the refusal — nothing is deleted.
+3. **Then the dependents go, 500 to a transaction**, each batch one save that asks their rules again — a dependent's own
+   dependents go before it, the same way.
+4. **Last, the parent.**
+
+The foreign key from the dependent to the parent never cascades (`NoAction`, as every `BelongsTo`'s): the framework
+deletes the dependents itself, and the database still refuses a parent a row names.
+
+**Interrupted, it continues.** A delete stopped between two batches — the process stopped, a dependent changed between the
+read pass and its batch and now refuses — leaves the parent and the dependents not yet deleted, the batches before it
+committed. Deleting the parent again asks the rules of what is left and continues where it stopped. Inside a
+`Db.Transaction` the batches join it, and the whole delete is that one transaction; on a context of yours (`db:`) every
+dependent is staged beside the parent, and your save asks every rule at once.
+
+**A large set is a job.** The delete runs where it is called; tens of thousands of dependents are better deleted by a job
+the deploy waits for ([`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible)), so a restart never
+cuts it in the middle — and one that is cut anyway continues when the job is run again:
+
+```csharp
+public sealed record DeleteFile(TransactionFileId File) : IJob;
+
+public sealed class DeleteFileHandler : IJobHandler<DeleteFile>
+{
+    public Task Handle(DeleteFile job) => TransactionFile.Delete(job.File);
+}
+
+await Jobs.Enqueue(new DeleteFile(file.Id)).Uninterruptible();   // returns once it is enqueued
+```
+
+`TransactionFile.DryRunDelete(id)` asks the same two passes and deletes nothing, so a refusal can be shown before the
+delete is confirmed. `TransactionFile.DeleteWhere(…)` and a prune, which one statement would run past the dependents'
+rules, are refused and name `Delete(id)`.
+
+**What it cannot be**, each [RASK222](diagnostics.md#rask222), an error: a dependent that names the parent **no** time —
+the fix is its `BelongsTo<TransactionFile>`, the column it is found by — or **twice**; one that is never deleted while the
+parent is deletable; one that soft-deletes while the parent is deleted for real, which would leave its row naming a parent
+that is gone. A collection of another aggregate that does not belong to this one is no dependents: hold the id on the
+other side ([RASK087](diagnostics.md#rask087)).
 
 ## Children
 
