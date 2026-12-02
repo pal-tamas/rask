@@ -172,11 +172,11 @@ public partial class BuilderChildrenShapesTests
 
         HTMLDivElement literal = Div["a"];
         HTMLDivElement listed = Div[sequence];
-        HTMLDivElement mixed = Div["a", new[] { "b" }.Select(s => Span[s])];
+        HTMLDivElement mixed = Div["a", new[] { "b" }.Select(s => s.ToUpperInvariant())];
 
         Assert.Equal("<div>a</div>", literal.ToHtml());
         Assert.Equal("<div><span>b</span></div>", listed.ToHtml());
-        Assert.Equal("<div>a<span>b</span></div>", mixed.ToHtml());
+        Assert.Equal("<div>aB</div>", mixed.ToHtml());
     }
 
     [Fact]
