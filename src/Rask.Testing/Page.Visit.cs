@@ -63,7 +63,7 @@ public partial class Page
 
     /// <summary>
     ///     This page again, visited by <paramref name="user" /> — signed in the way the app signs people in, so
-    ///     <c>[Authorize]</c>, <c>Authorize.Roles(…)</c> and <c>Current.UserId</c> all see them.
+    ///     <c>[Authorize]</c>, <c>Authorize(roles)</c> and <c>Current.UserId</c> all see them.
     /// </summary>
     /// <typeparam name="TUser">The app's user type, or a <see cref="ClaimsPrincipal" />.</typeparam>
     /// <param name="user">Who is visiting — a row of the app's user table, created by the test.</param>

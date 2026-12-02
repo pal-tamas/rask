@@ -8,6 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: the `Authorize` gate is a method, and it can ask an aggregate's own write.** `Authorize()[…]` (anyone
+  signed in), `Authorize(Roles.Admin)[…]` (a comma-separated roles string, any one admits),
+  `Authorize(product, nameof(Product.Mark))[…]` and `Authorize<Supplier>(nameof(Supplier.Create))[…]` — the last two read
+  the write's own `[Authorize]`, its resource policy asked about `product`, through the one evaluation the write itself
+  runs, so a hidden button and a refused write can never disagree. Bare in every component and under
+  `using static Rask.Markup` (and a project's own `Markup`). The outcomes are steps: the content (or
+  `.Authorized(user => …)`), `.NotSignedIn(…)` for an anonymous visitor, `.Forbidden(…)` for a signed-in user it
+  refuses, `.Checking(…)` while the user or a policy resolves; `.NotAuthorized(…)` stays, answering either refusal
+  whose own slot is not given, and `.Policy("x")` still adds a named policy. The same question in code is
+  `await user.IsAuthorized(…)` on a `ClaimsPrincipal`, with the same overloads
+  ([declarative gating](docs/authentication.md#declarative-gating)). **Upgrading:** `Authorize.Role("x")` /
+  `Authorize.Roles("a", "b")` are `Authorize("x")` / `Authorize("a,b")`, a bare `Authorize.…` / `Authorize[…]` opens
+  with `Authorize()`, and `.Authorizing(…)` is `.Checking(…)`; the IDE quick-fix on the compiler error (CS0119, CS0117,
+  CS0021, CS1061) rewrites each.
 - **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
   every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
   table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save

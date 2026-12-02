@@ -87,8 +87,8 @@ public sealed partial class SignIn(IAuth auth) : Component
 public sealed partial class Header(IUserProvider users) : Component
 {
     protected override Component? Render() =>
-        Authorize
-            .NotAuthorized(NavLink.Href(Routes.LoginPage())["Sign in"])
+        Authorize()
+            .NotSignedIn(NavLink.Href(Routes.LoginPage())["Sign in"])
             .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
 }
 ```
@@ -913,7 +913,8 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
 | `Current` (Rask.Data) | The signed-in user with nothing injected — `Current.UserId` / `RequiredUserId` / `Principal` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)), `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole("Admin")` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — and `Current.User` / `RequiredUser`, the user's own row (its read face, `UserRead`), which `Authenticatable` gives your `User` with no line of its own — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
-| `Authorize` component | Headless declarative gate with `Authorized` / `NotAuthorized` / `Authorizing` slots (see below). |
+| `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
+| `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
 | `IAuthSignIn` | Event-handler-only `SignIn(principal, returnUrl, scheme, persistent)` / `SignInWithToken(token, returnUrl)` / `SignOut(returnUrl, scheme)`. Server drives the cookie handshake; WASM signs out via `/auth/logout`. |
 | `[Authorize]` / `[AllowAnonymous]` | Route-level gating evaluated by `RouteAuthorizationGuard` → redirect to the auth scheme's `LoginPath` (401); a signed-in user it refuses gets [the forbidden sentence in the layout](#a-page-the-user-may-not-open) (403). |
@@ -1193,28 +1194,42 @@ app.Configure(c => c.Auth.Configure(o =>
 
 ## Declarative gating
 
-The headless `Authorize` component renders exactly one of three slots — no markup of its own — off
-the current user (`IUserProvider`):
+The headless `Authorize(…)` gate shows its content to the user its rule admits — no markup of its own — off the
+current user (`IUserProvider`). The rule is one of three:
 
 ```csharp
-// Shorthand: children are the "authorized" branch (static content, no principal needed).
-Authorize.Role("admin")[ AdminPanel ]
+Authorize()[ AccountMenu ]                                   // anyone signed in
+Authorize(Roles.Admin)[ AdminPanel ]                         // a roles string, comma-separated: any one admits
+Authorize(product, nameof(Product.Mark))[ MarkButton ]       // what the aggregate's own write asks, of this product
+Authorize<Supplier>(nameof(Supplier.Create))[ NewSupplier ]  // the same, with no instance (a create)
+```
 
-// Full three-slot form. `Authorized` is a delegate handed the current principal (Blazor's
-// @context.User), so a greeting reads the name with no injected IUserProvider and no subscription.
-Authorize.Roles("admin", "editor")// ANY-of; omit for "any authenticated user"
-.Authorized(user => Div.Class("panel")[ $"Welcome, {user.Identity!.Name}" ]).NotAuthorized(A.Href("/login")[ "Please sign in" ]).Authorizing(Spinner)                     // shown while the principal/policy resolves
+The last two read the write's own `[Authorize]` — on the aggregate or on its method — so the button shows exactly
+when the write would run: hiding and refusing cannot disagree. A resource policy is asked about `product`. A name the
+aggregate has no write for throws `ArgumentException` listing the writes it has.
+
+Every outcome is a step; an omitted one renders nothing:
+
+```csharp
+Authorize(Roles.Admin)
+    .Authorized(user => Div.Class("panel")[ $"Welcome, {user.Identity!.Name}" ])  // or the content in [ … ]
+    .NotSignedIn(A.Href("/login")[ "Please sign in" ])                            // anonymous, refused
+    .Forbidden(P[ "Admins only." ])                                                // signed in, refused
+    .Checking(Spinner)                                                             // the user or a policy is resolving
 ```
 
 - **`Authorized`** is `Func<ClaimsPrincipal, Component>` — it receives the signed-in principal and re-runs
   whenever the gate re-renders (i.e. on `IUserProvider.Changed`), so user-dependent markup stays fresh
-  on its own. For static authorized content that ignores the user, use the children-indexer shorthand
-  `Authorize.Role(...)[ content ]`.
-- **`Roles`** and the authenticated check are synchronous → no flicker.
-- **`Policy`** (e.g. `Authorize.Policy("over-18")`) resolves via `IAuthorizationService` in the background;
-  the `Authorizing` slot shows until it lands.
-- **`Authorizing`** also covers the WASM bootstrap window: while a provider's `EnsureLoaded`/`Refresh`
+  on its own. For static content that ignores the user, use the indexer: `Authorize(Roles.Admin)[ content ]`.
+- **`NotAuthorized(…)`** answers both refusals at once, where `NotSignedIn` / `Forbidden` is not given.
+- Roles and the sign-in are answered synchronously → no flicker.
+- A **policy** — the write's own, or one added with `.Policy("over-18")` — resolves via `IAuthorizationService`
+  in the background; the `Checking` slot shows until it lands, and it is asked again when the user changes.
+- **`Checking`** also covers the WASM bootstrap window: while a provider's `EnsureLoaded`/`Refresh`
   is in flight (`IUserProvider.IsLoading == true`), the slot bridges the anonymous→authenticated flash.
+
+The same question in code is `await user.IsAuthorized(…)` on any `ClaimsPrincipal`, with the same three overloads
+(`Current.IsAuthorized(…)` in Rask.Data asks it of the user in flight).
 
 Use `Authorize` for *content* gating; use `[Authorize]` on a page for *route* gating; inject `IUserProvider`
 and read `.Current` directly when you need imperative logic.
@@ -1223,8 +1238,8 @@ The imperative form, live — gate in `Render()` on the current user (sign in / 
 
 <!-- demo:auth-user-gate -->
 
-And the declarative `Authorize` component, live — sign in as *user* or *admin* to switch between the
-`NotAuthorized`, `Authorized`, and role-gated slots:
+And the declarative `Authorize(…)` gate, live — sign in as *user* or *admin* to switch between the
+`NotSignedIn`, `Forbidden` and `Authorized` slots:
 
 <!-- demo:auth-authorize -->
 
