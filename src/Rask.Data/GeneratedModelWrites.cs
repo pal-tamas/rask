@@ -50,6 +50,7 @@ public static class GeneratedModelWrites
     {
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
+        WriteRoles.DemandCreate(typeof(TEntity), entity);
 
         return InContextAsync(db, context =>
         {
@@ -165,6 +166,7 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
+        WriteRoles.DemandUpdate(typeof(TEntity));
 
         // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
         // the caller's context, the caller's save throws EF's exception, which is theirs.
@@ -212,6 +214,7 @@ public static class GeneratedModelWrites
         ArgumentNullException.ThrowIfNull(key);
 
         RefuseUndeletable<TEntity>();
+        WriteRoles.DemandDelete(typeof(TEntity), aggregate: null);
 
         return StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
         {
@@ -246,6 +249,7 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
         RefuseUndeletable<TEntity>();
+        WriteRoles.DemandDelete(typeof(TEntity), entity);
 
         if (db is not null)
         {

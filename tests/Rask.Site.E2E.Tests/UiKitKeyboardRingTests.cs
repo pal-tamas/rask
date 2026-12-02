@@ -7,7 +7,11 @@ namespace Rask.Site.E2E.Tests;
 ///     and a phone, light and dark, and every ring is the app's accent and none of it is cut by a box around it — TA's ⋯
 ///     in a table's sticky last cell drew Safari's blue ring, cut by the table's scroll frame.
 /// </summary>
-public sealed class UiKitKeyboardRingTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+/// <remarks>
+///     One class per screen and scheme, so the four walks — each minutes long — run side by side rather than one after
+///     another in one class.
+/// </remarks>
+public abstract class UiKitKeyboardRingTests(WasmExampleAppFixture app, PlaywrightFixture pw, int width, bool dark)
     : SharedSmokeTests(pw)
 {
     // Every page whose controls take the keyboard: buttons, links, tabs, boxes, fields and triggers, a table with its
@@ -25,12 +29,7 @@ public sealed class UiKitKeyboardRingTests(WasmExampleAppFixture app, Playwright
     protected override string FixtureName => "Wasm";
     protected override string ServerLog => app.ServerLog;
 
-    [Theory]
-    [InlineData(1280, false)]
-    [InlineData(1280, true)]
-    [InlineData(390, false)]
-    [InlineData(390, true)]
-    public Task Every_control_the_keyboard_reaches_is_ringed_in_the_accent_and_nothing_cuts_the_ring(int width, bool dark) => RunAsync(async () =>
+    protected Task WalkEveryPageAsync(string testName) => RunAsync(async () =>
     {
         await Page.SetViewportSizeAsync(width, width > 400 ? 900 : 844);
         var faults = new List<string>();
@@ -47,5 +46,37 @@ public sealed class UiKitKeyboardRingTests(WasmExampleAppFixture app, Playwright
 
         Assert.True(walked > 100, $"only {walked} stops were walked");
         Assert.True(faults.Count == 0, string.Join('\n', faults));
-    });
+    }, testName);
+}
+
+public sealed class UiKitKeyboardRingDesktopLightTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: false)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_light_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingDesktopDarkTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 1280, dark: true)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_dark_desktop_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneLightTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: false)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_light_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
+}
+
+public sealed class UiKitKeyboardRingPhoneDarkTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+    : UiKitKeyboardRingTests(app, pw, 390, dark: true)
+{
+    [Fact]
+    public Task Every_control_the_keyboard_reaches_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring() =>
+        WalkEveryPageAsync(nameof(Every_control_the_keyboard_reaches_on_a_dark_phone_is_ringed_in_the_accent_and_nothing_cuts_the_ring));
 }

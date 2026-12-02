@@ -2236,6 +2236,22 @@ them until tagged releases begin.
   auditing interceptor stay.
 
 ### Security
+- **Every write of an aggregate asks its roles, not only the generated entries — and `b.Writes(roles: …)` closes them
+  all at once** (Rask.Data). Before: the roles `Configure` named for `Create`, `Update` or `Delete` were asked by the
+  entries alone, so the writes beside them ran for anyone: `X.Update(id, x => …)`, `X.Delete(id)` (and with a `db:`),
+  `x.Delete()` then `Save()`, `X.Create(x)`, and `Save()` of an aggregate loaded by `Find` — an aggregate meant to be
+  written by an administrator only (a shared catalog row, a supplier) was writable by any signed-in user through them.
+  After: each asks the roles of its write — `Create`'s for every insert, `Update`'s for `X.Update(id, x => …)`,
+  `Delete`'s for every delete — before anything is read, and refuses with a `ForbiddenException`; an entry asks once,
+  so the save it ends in does not ask again, and a dry run asks none. `b.Writes(roles: Roles.Admin)` names the roles of
+  every write that names none of its own (the entries, `X.May…` and the `Form.For`s over them included), and
+  `[WrittenBy("admin")]` on a base class or an interface gives every aggregate that carries it the same default — for
+  a trait such as a shared catalog — which its own `b.Writes` overrides; `roles: ""` opens one write to anyone. A
+  `Save()` after `Find` and steps asks every write's roles (it cannot tell which steps ran). Roles named for a write
+  the aggregate does not have — `Save`, `Find`, a question, a method it does not declare, the `Delete` of one that
+  cannot be deleted — were silently asked by nothing; they are now [RASK214](docs/diagnostics.md#rask214), an error,
+  and a `b.Writes` whose roles are no constant is RASK172. `GeneratedOperations.CreatedBy` (generated code's) is now
+  `WrittenBy(create, update, delete, writes)` ([who may write it](docs/domain.md#who-may-write-it)).
 - **A value object a browser sends is checked on the server, so no handler is given one its rules refuse.** Before:
   the generated CQRS codec rebuilt every value object it read inside the loading scope a row is read in, on BOTH
   ends — so a command whose `DriverName` broke its `MaxLength` (or any rule) reached the server's handler exactly as
