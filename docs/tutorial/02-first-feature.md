@@ -219,7 +219,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
     ];
 
     // A heading the reader can sort by. A second click on the sorted one turns it round.
-    private Component Sortable(string column, string label, string? width = null) =>
+    private UiTableColumn Sortable(string column, string label, string? width = null) =>
         Ui.TableColumn
             .Class(width)
             .Sortable()

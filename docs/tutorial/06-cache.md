@@ -223,7 +223,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
         ]],
     ];
 
-    private Component Sortable(string column, string label, string? width = null) =>
+    private UiTableColumn Sortable(string column, string label, string? width = null) =>
         Ui.TableColumn
             .Class(width)
             .Sortable()

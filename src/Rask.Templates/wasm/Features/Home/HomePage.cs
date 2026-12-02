@@ -32,6 +32,6 @@ public sealed partial class HomePage : Component
         ];
 
     // A file name or a command, set apart from the sentence around it.
-    private static Component Chip(string text) =>
+    private static HTMLElement Chip(string text) =>
         Code.Class("rounded-md bg-zinc-800/5 px-1.5 py-0.5 font-mono text-xs dark:bg-white/10")[text];
 }
