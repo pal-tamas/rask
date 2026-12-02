@@ -40,6 +40,20 @@ internal static class HeldCallEmitter
         return sb.ToString();
     }
 
+    // The method by name: on the receiver, or on its type when it is static.
+    private static string DirectCall(HeldCall method, IEnumerable<string> arguments)
+    {
+        var on = method.IsStatic ? method.ContainingType.TrimEnd('?') : "@this";
+        return on + "." + method.Name + "(" + string.Join(", ", arguments) + ")";
+    }
+
+    // The method through its [UnsafeAccessor], which takes the receiver first (null for a static method).
+    private static string AccessorCall(HeldCall method, string n, IEnumerable<string> arguments)
+    {
+        var receiver = method.IsStatic ? "null" : "@this";
+        return "Call" + n + "(" + string.Join(", ", new[] { receiver }.Concat(arguments)) + ")";
+    }
+
     private static void EmitMethod(StringBuilder sb, HeldCall method, IEnumerable<string> intercepts, int index)
     {
         var n = index.ToString(CultureInfo.InvariantCulture);
@@ -47,9 +61,7 @@ internal static class HeldCallEmitter
         var signature = string.Join(", ", (method.IsStatic ? [] : new[] { "this " + method.ContainingType + " @this" })
             .Concat(parameters.Select(p => p.Modifier + p.Type + " " + p.Name)));
         var arguments = parameters.Select(p => p.ArgumentModifier + p.Name).ToList();
-        var call = method.Direct
-            ? (method.IsStatic ? method.ContainingType.TrimEnd('?') : "@this") + "." + method.Name + "(" + string.Join(", ", arguments) + ")"
-            : "Call" + n + "(" + string.Join(", ", new[] { method.IsStatic ? "null" : "@this" }.Concat(arguments)) + ")";
+        var call = method.Direct ? DirectCall(method, arguments) : AccessorCall(method, n, arguments);
 
         sb.AppendLine();
         foreach (var attribute in intercepts)

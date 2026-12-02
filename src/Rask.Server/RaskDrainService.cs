@@ -203,10 +203,15 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
     }
 
     // The host's budget less the drain's; no bound for a host that set none, or one no timer can hold.
-    private TimeSpan HeldAtMost(TimeSpan drain) =>
-        _shutdownBudget < TimeSpan.Zero || _shutdownBudget.TotalMilliseconds >= int.MaxValue ? Timeout.InfiniteTimeSpan
-        : _shutdownBudget > drain ? _shutdownBudget - drain
-        : TimeSpan.Zero;
+    private TimeSpan HeldAtMost(TimeSpan drain)
+    {
+        if (_shutdownBudget < TimeSpan.Zero || _shutdownBudget.TotalMilliseconds >= int.MaxValue)
+        {
+            return Timeout.InfiniteTimeSpan;
+        }
+
+        return _shutdownBudget > drain ? _shutdownBudget - drain : TimeSpan.Zero;
+    }
 
     /// <summary>
     ///     Tells every connected browser the server is going away, so the client shows "Updating…" and
