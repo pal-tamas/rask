@@ -58,6 +58,35 @@ internal sealed class QueryEntry
     /// <summary>Whether what is held was read after a change committed at <paramref name="at" />, so shows it.</summary>
     public bool ShowsChangeAt(DateTimeOffset at) => !_fetchOwed && ReadSince is { } since && since > at;
 
+    /// <summary>The last save of this process the entry was refetched for, or told of; see <see cref="OwesRefetchFor" />.</summary>
+    private long _lastChange;
+
+    /// <summary>
+    ///     Whether a committed save still owes this entry a refetch, and if so, takes it: not when the save's session was
+    ///     already told of this change, or of a later one, the other way (its announcement and its own observers race), nor
+    ///     when what is held was read since the change committed.
+    /// </summary>
+    /// <remarks>
+    ///     A later change counts as this one: its number is taken after its own commit, which follows this one's, and the
+    ///     refetch it caused started after that, so it already shows this change too. Called under the client's lock.
+    /// </remarks>
+    /// <param name="change">The save's number in this process (<c>SavedChange</c>); 0 for one from elsewhere.</param>
+    /// <param name="at">When the save committed.</param>
+    public bool OwesRefetchFor(long change, DateTimeOffset at)
+    {
+        if (change != 0)
+        {
+            if (change <= _lastChange)
+            {
+                return false;
+            }
+
+            _lastChange = change;
+        }
+
+        return !ShowsChangeAt(at);
+    }
+
     /// <summary>
     ///     The fetch currently running, shared by every caller that asks while it is in flight.
     /// </summary>

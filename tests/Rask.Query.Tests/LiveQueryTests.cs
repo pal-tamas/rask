@@ -118,6 +118,47 @@ public sealed class LiveQueryTests
         Assert.Equal(2, fetches);
     }
 
+    // The writing session hears its own save twice — announced to the process, and told by its own IDataChanges — in
+    // whatever order the threads run them. Neither order may fetch twice: with an in-memory fetch the first one had already
+    // landed when the second arrived, so the second fetched again (BrowserDataTests, 3 fetches where it counts 2).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_save_heard_both_ways_refetches_once_whichever_arrives_first(bool announcedFirst)
+    {
+        var (client, dispatcher, clock) = Session();
+        var fetches = 0;
+        var query = client.Query(QueryKey.For<Order>(), Counting(() => fetches++), Keep);
+        await Settled(query);
+        var change = SavedChange.Next(clock.GetUtcNow() + TimeSpan.FromSeconds(1));
+
+        await (announcedFirst ? Announced(dispatcher, change) : Told(client, change));
+        await WaitFor.True(() => fetches == 2);
+        await (announcedFirst ? Told(client, change) : Announced(dispatcher, change));
+        await Task.Delay(150, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, fetches);
+    }
+
+    [Fact]
+    public async Task The_next_save_refetches_again_after_one_heard_both_ways()
+    {
+        var (client, dispatcher, clock) = Session();
+        var fetches = 0;
+        var query = client.Query(QueryKey.For<Order>(), Counting(() => fetches++), Keep);
+        await Settled(query);
+        var first = SavedChange.Next(clock.GetUtcNow() + TimeSpan.FromSeconds(1));
+        await Announced(dispatcher, first);
+        await WaitFor.True(() => fetches == 2);
+        await Told(client, first);
+        var next = SavedChange.Next(clock.GetUtcNow() + TimeSpan.FromSeconds(2));
+
+        await Told(client, next);
+        await WaitFor.True(() => fetches == 3);
+
+        Assert.Equal(3, fetches);
+    }
+
     [Fact]
     public async Task A_key_that_names_no_type_is_not_live()
     {
@@ -211,6 +252,21 @@ public sealed class LiveQueryTests
     // Published after the listener opened, which is what separates a real change from the replay above.
     private static Task Changed(CountingDispatcher dispatcher, ManualClock clock, Type entity) =>
         dispatcher.Publish(new DataChanged(entity.FullName!, clock.GetUtcNow() + TimeSpan.FromSeconds(1)));
+
+    // A save announced to the whole process, numbered as the save that made it.
+    private static Task Announced(CountingDispatcher dispatcher, SavedChange change) =>
+        dispatcher.Publish(new DataChanged(typeof(Order).FullName!, change.At) { Change = change.Id }, TestContext.Current.CancellationToken);
+
+    // A save told to the writing session itself: what Rask.Data's IDataChanges does, inside the save's notification.
+    private static Task Told(IQueryClient client, SavedChange change)
+    {
+        using (change.Tell())
+        {
+            client.Invalidate(typeof(Order));
+        }
+
+        return Task.CompletedTask;
+    }
 
     private static async Task Settled<T>(Query<T> query)
     {

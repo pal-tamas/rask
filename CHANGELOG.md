@@ -1332,6 +1332,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save refetches its own session's queries once, whichever way the session hears of it first** (Rask.Query,
+  Rask.Data). The writing session hears its save twice: announced to the process (`DataChanged`) and told by its own
+  `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's
+  own notice fetched again. Each save now carries a number of its own both ways, and a query acts on it once; a change
+  from another process, which has none, is still matched by when it committed.
 - **A prerendered page's compressed variant advertises the page's integrity whatever order the manifest lists them in**
   (Rask.Wasm). The repair after prerender hashed the uncompressed page only when its endpoint came first, so an
   `index.html.br` listed before `index.html` kept the boot shell's `integrity` in `*.staticwebassets.endpoints.json`.
