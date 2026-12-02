@@ -17,35 +17,54 @@ namespace Rask.Server.E2E.Tests;
 ///     A store's answer arms the form's own timer, which asks for one more render a moment later. That render
 ///     drew nothing new, but wrote the invalid field's two ARIA attributes in the other order, and the page was
 ///     sent for it, onto whatever the reader had typed since.
+///     <para>
+///         One journey: a step for each kind that brings fields of its own, each over a page reloaded so the kind it
+///         chooses is the first change after the refused save.
+///     </para>
 /// </remarks>
 public sealed class KindChosenAfterRefusedSaveTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     // The form's timer asks for its render 200 ms after the store has answered.
     private const int TimerAndAFewFramesMs = 1000;
 
-    [Theory]
-    [InlineData("Quarterly", "Quarter")]
-    [InlineData("Periodic", "From")]
-    public async Task The_first_kind_chosen_after_a_refused_save_is_answered_with_diffs_and_no_page(string kind, string appears)
+    // The kind chosen, and a label only the fields it asks for carry.
+    private static readonly (string Kind, string Appears)[] Choices = [("Quarterly", "Quarter"), ("Periodic", "From")];
+
+    [Fact]
+    public async Task The_first_kind_chosen_after_a_refused_save_is_answered_with_diffs_and_no_page()
     {
         SocketFrames? frames = null;
         await using var session = await HookSession.OpenAsync<KindFormPage>(
-            playwright, environment: "Development", beforeLoad: page =>
+            playwright, environment: "Development", journey: nameof(KindChosenAfterRefusedSaveTests), beforeLoad: page =>
             {
                 frames = SocketFrames.Of(page);
                 return Task.CompletedTask;
             });
         var page = session.Page;
-        await page.ClickAsync("#save");
-        await Expect(page.Locator("#name-error")).ToBeVisibleAsync();
-        frames!.Clear();
 
-        await page.Locator("label", new() { HasTextString = kind }).First.ClickAsync();
-        await Expect(page.GetByText(appears, new() { Exact = true })).ToBeVisibleAsync();
-        await Task.Delay(TimerAndAFewFramesMs, TestContext.Current.CancellationToken);
+        for (var i = 0; i < Choices.Length; i++)
+        {
+            var (kind, appears) = Choices[i];
+            var reload = i > 0;
+            await session.StepAsync($"{kind}, chosen first after a refused save, is answered with diffs and no page", async () =>
+            {
+                if (reload)
+                {
+                    await page.ReloadAsync();
+                }
 
-        Assert.Empty(frames.FullPages);
-        Assert.NotEmpty(frames.Replies());
+                await page.ClickAsync("#save");
+                await Expect(page.Locator("#name-error")).ToBeVisibleAsync();
+                frames!.Clear();
+
+                await page.Locator("label", new() { HasTextString = kind }).First.ClickAsync();
+                await Expect(page.GetByText(appears, new() { Exact = true })).ToBeVisibleAsync();
+                await Task.Delay(TimerAndAFewFramesMs, TestContext.Current.CancellationToken);
+
+                Assert.Empty(frames.FullPages);
+                Assert.NotEmpty(frames.Replies());
+            });
+        }
     }
 }
 

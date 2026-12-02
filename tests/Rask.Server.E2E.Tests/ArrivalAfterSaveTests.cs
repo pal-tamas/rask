@@ -16,13 +16,16 @@ namespace Rask.Server.E2E.Tests;
 /// <remarks>
 ///     The list mounts inside the save handler's turn. It used to load under the saving page's lifetime, which
 ///     the navigation ends — so its second read was cancelled and the page it showed was an error.
+///     <para>
+///         One journey: the list reached by a link, then the form loaded again, saved, and the list it goes to.
+///     </para>
 /// </remarks>
 public sealed class ArrivalAfterSaveTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_guarded_form_that_saves_and_goes_to_the_list_lands_on_a_list_with_both_reads()
+    public async Task A_list_reached_by_a_link_or_by_a_guarded_save_lands_with_both_reads()
     {
-        await using var session = await HookSession.OpenAsync<ArrivalJourneyPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ArrivalJourneyPage>(playwright, journey: nameof(ArrivalAfterSaveTests));
         var page = session.Page;
         List<string> asked = [];
         page.Dialog += (_, dialog) =>
@@ -31,23 +34,23 @@ public sealed class ArrivalAfterSaveTests(PlaywrightFixture playwright) : IClass
             _ = dialog.DismissAsync();
         };
 
-        await page.FillAsync("#name", "Lisbon");
-        await page.ClickAsync("#save");
+        await session.StepAsync("a list reached by a link loads with both reads", async () =>
+        {
+            await page.ClickAsync("#to-list");
 
-        await Expect(page.Locator("#list")).ToHaveTextAsync("rows:3 total:3");
-        Assert.EndsWith("/list", page.Url, StringComparison.Ordinal);
-        Assert.Empty(asked);
-    }
+            await Expect(page.Locator("#list")).ToHaveTextAsync("rows:3 total:3");
+        });
+        await session.StepAsync("a guarded form that saves and goes to the list lands on a list with both reads", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/");
 
-    [Fact]
-    public async Task A_list_reached_by_a_link_loads_the_same_way()
-    {
-        await using var session = await HookSession.OpenAsync<ArrivalJourneyPage>(playwright);
-        var page = session.Page;
+            await page.FillAsync("#name", "Lisbon");
+            await page.ClickAsync("#save");
 
-        await page.ClickAsync("#to-list");
-
-        await Expect(page.Locator("#list")).ToHaveTextAsync("rows:3 total:3");
+            await Expect(page.Locator("#list")).ToHaveTextAsync("rows:3 total:3");
+            Assert.EndsWith("/list", page.Url, StringComparison.Ordinal);
+            Assert.Empty(asked);
+        });
     }
 }
 

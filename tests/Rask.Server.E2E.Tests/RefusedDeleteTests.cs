@@ -12,7 +12,11 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A list's bin whose delete the store refuses, in a real browser on a live server page that wrote nothing
 ///     for it: the reader is told why in a toast, the row is still there, and the page goes on working.
+///     One journey: the refused delete, then another row's delete that goes through.
 /// </summary>
+/// <remarks>
+///     That the toast is a danger one is the kit's own test's (<c>Rask.UiTests.Live.HandlerThatRefusesTests</c>).
+/// </remarks>
 public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
@@ -27,25 +31,33 @@ public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFix
                 frames = SocketFrames.Of(page);
                 return Task.CompletedTask;
             },
-            environment: "Production");
+            environment: "Production",
+            journey: nameof(RefusedDeleteTests));
         var page = session.Page;
-        await Expect(page.Locator("li")).ToHaveCountAsync(2);
-        await page.ClickAsync("#bin-ABC-123");
-        await Expect(page.Locator("dialog")).ToBeVisibleAsync();
 
-        await page.ClickAsync("#confirm");
+        await session.StepAsync("a delete the store refuses says why in a toast and keeps the row", async () =>
+        {
+            await Expect(page.Locator("li")).ToHaveCountAsync(2);
+            await page.ClickAsync("#bin-ABC-123");
+            await Expect(page.Locator("dialog")).ToBeVisibleAsync();
 
-        await Expect(page.GetByText(TrailerListPage.Sentence)).ToBeVisibleAsync();
-        await Expect(page.Locator("[data-ui-toast-dialog]")).ToHaveAttributeAsync("data-variant", "danger");
-        await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
-        await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
-        await page.ClickAsync("#cancel");
-        await Expect(page.Locator("dialog")).ToBeHiddenAsync();
-        await page.ClickAsync("#bin-XYZ-789");
-        await page.ClickAsync("#confirm");
-        await Expect(page.Locator("li")).ToHaveCountAsync(1);
-        await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
-        Assert.True(frames!.FullPages.Count == 0, "The refusal was answered with the whole document:" + Environment.NewLine + frames.Trace());
+            await page.ClickAsync("#confirm");
+
+            await Expect(page.GetByText(TrailerListPage.Sentence)).ToBeVisibleAsync();
+            await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
+            await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
+        });
+        await session.StepAsync("the page goes on working: the dialog shuts and another row's delete goes through", async () =>
+        {
+            await page.ClickAsync("#cancel");
+            await Expect(page.Locator("dialog")).ToBeHiddenAsync();
+            await page.ClickAsync("#bin-XYZ-789");
+            await page.ClickAsync("#confirm");
+
+            await Expect(page.Locator("li")).ToHaveCountAsync(1);
+            await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
+            Assert.True(frames!.FullPages.Count == 0, "The refusal was answered with the whole document:" + Environment.NewLine + frames.Trace());
+        });
     }
 }
 
