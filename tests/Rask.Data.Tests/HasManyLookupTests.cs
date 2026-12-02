@@ -3,40 +3,40 @@ using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A shelf's key, a typed id over a <see cref="Guid" />.</summary>
-public readonly partial record struct ShelfId(Guid Value);
+/// <summary>A cubby's key, a typed id over a <see cref="Guid" />.</summary>
+public readonly partial record struct CubbyId(Guid Value);
 
-/// <summary>A shelf of a rack, named in a refusal by its own [Display].</summary>
-[Display(Name = "Shelf slot")]
-public sealed class Shelf : Entity<ShelfId>
+/// <summary>A cubby of a wall, named in a refusal by its own [Display].</summary>
+[Display(Name = "Cubby hole")]
+public sealed class Cubby : Entity<CubbyId>
 {
-    private Shelf() { } // EF materialization
+    private Cubby() { } // EF materialization
 
     public string Label { get; private set; } = "";
 
-    internal static Shelf Labelled(string label) => new() { Id = ShelfId.Create(), Label = label };
+    internal static Cubby Labelled(string label) => new() { Id = CubbyId.Create(), Label = label };
 }
 
-/// <summary>A rack and its shelves: what the typed-id lookup reads.</summary>
-public sealed class Rack : Aggregate<Guid>
+/// <summary>A wall and its cubbies: what the typed-id lookup reads.</summary>
+public sealed class Wall : Aggregate<Guid>
 {
-    private Rack() { } // EF materialization
+    private Wall() { } // EF materialization
 
-    public HasMany<Shelf> Shelves { get; } = [];
+    public HasMany<Cubby> Cubbies { get; } = [];
 
-    internal static Rack With(params string[] labels)
+    internal static Wall With(params string[] labels)
     {
-        var rack = new Rack { Id = Guid.CreateVersion7() };
+        var wall = new Wall { Id = Guid.CreateVersion7() };
         foreach (var label in labels)
         {
-            rack.Shelves.Add(Shelf.Labelled(label));
+            wall.Cubbies.Add(Cubby.Labelled(label));
         }
 
-        return rack;
+        return wall;
     }
 
-    // A shelf refused by its place: the lambda names it as the form does.
-    internal void RefuseShelf(int place) => Refuse.At(() => Shelves.At(place).Label, "Taken.");
+    // A cubby refused by its place: the lambda names it as the form does.
+    internal void RefuseCubby(int place) => Refuse.At(() => Cubbies.At(place).Label, "Taken.");
 }
 
 // HasMany<TChild>[id] and Find(id): a child by its typed id, refused or asked for.
@@ -45,32 +45,32 @@ public sealed class HasManyLookupTests
     [Fact]
     public void A_typed_id_finds_its_child_whatever_its_position()
     {
-        var rack = Rack.With("top", "middle", "bottom");
-        var middle = rack.Shelves.At(1).Id;
+        var wall = Wall.With("top", "middle", "bottom");
+        var middle = wall.Cubbies.At(1).Id;
 
-        var shelf = rack.Shelves[middle];
+        var cubby = wall.Cubbies[middle];
 
-        Assert.Equal("middle", shelf.Label);
+        Assert.Equal("middle", cubby.Label);
     }
 
     [Fact]
     public void A_missing_id_refuses_the_operation_naming_the_child()
     {
-        var rack = Rack.With("top");
-        var nowhere = ShelfId.Create();
+        var wall = Wall.With("top");
+        var nowhere = CubbyId.Create();
 
-        var refused = Assert.Throws<RaskValidationException>(() => rack.Shelves[nowhere]);
+        var refused = Assert.Throws<RaskValidationException>(() => wall.Cubbies[nowhere]);
 
-        Assert.Equal("No such shelf slot.", Assert.Single(refused.Failures).Message);
+        Assert.Equal("No such cubby hole.", Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
     public void Find_answers_null_for_a_missing_id_and_the_child_for_a_held_one()
     {
-        var rack = Rack.With("top", "bottom");
-        var bottom = rack.Shelves.At(1).Id;
+        var wall = Wall.With("top", "bottom");
+        var bottom = wall.Cubbies.At(1).Id;
 
-        var (held, missing) = (rack.Shelves.Find(bottom), rack.Shelves.Find(ShelfId.Create()));
+        var (held, missing) = (wall.Cubbies.Find(bottom), wall.Cubbies.Find(CubbyId.Create()));
 
         Assert.Equal("bottom", held?.Label);
         Assert.Null(missing);
@@ -79,10 +79,10 @@ public sealed class HasManyLookupTests
     [Fact]
     public void A_place_read_with_At_in_a_field_lambda_is_named_as_an_index()
     {
-        var rack = Rack.With("top", "bottom");
+        var wall = Wall.With("top", "bottom");
 
-        var refused = Assert.Throws<RaskValidationException>(() => rack.RefuseShelf(1));
+        var refused = Assert.Throws<RaskValidationException>(() => wall.RefuseCubby(1));
 
-        Assert.Equal(["Shelves[1].Label"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(["Cubbies[1].Label"], Assert.Single(refused.Failures).Fields);
     }
 }
