@@ -61,7 +61,7 @@ public sealed class DependentsGenerator : IIncrementalGenerator
     private static Declared? Describe(GeneratorSyntaxContext ctx, CancellationToken token)
     {
         if (ctx.Node is not PropertyDeclarationSyntax declaration ||
-            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not { } property ||
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not IPropertySymbol property ||
             !AggregateShape.IsEntity(property.ContainingType) ||
             DependentsShape.DependentOf(property.Type) is not { } dependent)
         {
