@@ -620,7 +620,7 @@ left out); each shard folds its Cobertura files with `scripts/lib/coverage.py sh
 `coverage-merged` artifact, kept a week.
 
 The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
-package falls more than 0.3 points under it, checked for a package whose every contributing test
+package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
 project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
 can lower; the daily full run measures everything). After a whole run, raise it:
 

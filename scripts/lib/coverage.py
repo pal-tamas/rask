@@ -47,9 +47,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "scripts" / "coverage-baseline.json"
-# Percentage points a package may move under its floor before the ratchet calls it a drop: timing-dependent paths
-# (a retry, a timeout branch) are hit on one run and not the next, and that is no lost test.
+# How far a package may move under its floor before the ratchet calls it a drop: timing-dependent paths (a retry, a
+# timeout branch) are hit on one run and not the next, and that is no lost test. 0.3 points, or SLACK lines (branches)
+# of the package when that is more: in a small package one branch is a whole point (Rask.Outbox's claim race, 0.42).
 TOLERANCE = 0.3
+SLACK = int(os.environ.get("RASK_COVERAGE_SLACK", "3"))  # the test sets it to 0, its packages being four lines long
 COND = re.compile(r"\((\d+)/(\d+)\)")
 
 
@@ -262,9 +264,10 @@ def cmd_merge(args: argparse.Namespace) -> int:
     for pkg in sorted(checked):
         b = baseline[pkg]
         f = figs.get(pkg, {"line": 0.0, "branch": 0.0})
-        for kind in ("line", "branch"):
-            if f[kind] < b[kind] - TOLERANCE:
-                drops.append(f"{pkg}: {kind} coverage {f[kind]:.2f}% is under its floor {b[kind]:.2f}% (tolerance {TOLERANCE})")
+        for kind, count in (("line", "lines"), ("branch", "branches")):
+            allowed = max(TOLERANCE, 100.0 * SLACK / f[count]) if f.get(count) else TOLERANCE
+            if f[kind] < b[kind] - allowed:
+                drops.append(f"{pkg}: {kind} coverage {f[kind]:.2f}% is under its floor {b[kind]:.2f}% (tolerance {allowed:.2f})")
     skipped = sorted(set(baseline) - checked)
     if skipped:
         print(f"coverage: {len(skipped)} package(s) not checked — not every test project behind their floor ran in this run: {', '.join(skipped)}")

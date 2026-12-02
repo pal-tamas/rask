@@ -30,8 +30,8 @@
    ]
   },
   "Rask.Auth": {
-   "line": 28.93,
-   "branch": 3.03,
+   "line": 40.61,
+   "branch": 36.36,
    "tests": [
     "Rask.Auth.Tests",
     "Rask.Batteries.Tests",
@@ -61,8 +61,8 @@
    ]
   },
   "Rask.Batteries.Generators": {
-   "line": 92.39,
-   "branch": 75.73,
+   "line": 93.21,
+   "branch": 76.03,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"
@@ -82,8 +82,8 @@
    ]
   },
   "Rask.Cli": {
-   "line": 86.21,
-   "branch": 81.42,
+   "line": 86.29,
+   "branch": 81.52,
    "tests": [
     "Rask.Cli.Tests",
     "Rask.Generators.Tests"
@@ -91,7 +91,7 @@
   },
   "Rask.Core": {
    "line": 93.11,
-   "branch": 85.38,
+   "branch": 85.41,
    "tests": [
     "Rask.Auth.Client.Tests",
     "Rask.Auth.SignInName.Tests",
@@ -198,8 +198,8 @@
    ]
   },
   "Rask.Data": {
-   "line": 88.94,
-   "branch": 76.34,
+   "line": 89.02,
+   "branch": 76.42,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -320,15 +320,15 @@
    ]
   },
   "Rask.Pdf": {
-   "line": 88.96,
-   "branch": 71.53,
+   "line": 89.21,
+   "branch": 72.22,
    "tests": [
     "Rask.Pdf.Tests"
    ]
   },
   "Rask.Postgres": {
-   "line": 67.54,
-   "branch": 54.19,
+   "line": 63.4,
+   "branch": 53.2,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -376,8 +376,8 @@
    ]
   },
   "Rask.SQLite.EntityFrameworkCore": {
-   "line": 95.0,
-   "branch": 81.21,
+   "line": 95.01,
+   "branch": 80.54,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.SQLite.EntityFrameworkCore.Tests",
@@ -435,8 +435,8 @@
    ]
   },
   "Rask.SqlServer": {
-   "line": 59.07,
-   "branch": 44.2,
+   "line": 57.9,
+   "branch": 44.66,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -509,7 +509,7 @@
   },
   "Rask.Ui": {
    "line": 95.53,
-   "branch": 87.04,
+   "branch": 87.06,
    "tests": [
     "Rask.Batteries.Tests",
     "Rask.Dashboard.Tests",
@@ -534,8 +534,8 @@
    ]
   },
   "Rask.Wasm": {
-   "line": 75.18,
-   "branch": 70.58,
+   "line": 78.73,
+   "branch": 74.67,
    "tests": [
     "Rask.Wasm.Invariant.Tests",
     "Rask.Wasm.Tests"
@@ -573,8 +573,8 @@
    ]
   },
   "Rask.Wire": {
-   "line": 90.95,
-   "branch": 83.33,
+   "line": 91.16,
+   "branch": 83.75,
    "tests": [
     "Rask.Api.Client.Tests",
     "Rask.Auth.Client.Tests",

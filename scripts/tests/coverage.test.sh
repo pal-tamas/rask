@@ -13,6 +13,7 @@ cov="$root/scripts/lib/coverage.py"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 unset GITHUB_STEP_SUMMARY
+export RASK_COVERAGE_SLACK=0   # its packages are four lines long; slack would hide every drop
 
 failures=0
 checked=0
