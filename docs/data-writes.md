@@ -216,7 +216,7 @@ ask the domain as one does.**
 
 | Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction`, `Supply.Import(…)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
 |---|---|---|---|
-| the roles of `Create` (`b.Operation(nameof(Create), roles: …)`) | asked | **not asked** | **not asked** |
+| the roles of `Create` (`b.Operation(nameof(Create), roles: …)`, else `b.Writes(roles: …)`) | asked | **not asked** | **not asked** |
 | the tenant — stamped, another tenant's row refused | asked | asked | asked |
 | a value object's rules | asked as it is made, by the factory | the caller's: whatever made the row | the caller's |
 | `Rules()` and the validation attributes | asked | asked | **not asked** |
