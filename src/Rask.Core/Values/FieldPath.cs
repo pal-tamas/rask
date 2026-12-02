@@ -90,7 +90,8 @@ internal static class FieldPath
                 segments.Add(Index([element.Right]));
                 return Unwrap(element.Left);
 
-            case MethodCallExpression { Method: { IsSpecialName: true, Name: "get_Item" }, Object: { } indexed } call:
+            // An indexer, or a child by its place, `Parts.At(i)` (HasMany's indexer is its id's): `Parts[2]` either way.
+            case MethodCallExpression { Object: { } indexed } call when IsIndexRead(call):
                 segments.Add(Index(call.Arguments));
                 return Unwrap(indexed);
 
@@ -98,16 +99,14 @@ internal static class FieldPath
                 segments.Add(Index(index.Arguments));
                 return Unwrap(indexed);
 
-            // A child by its place, `Parts.At(i)` (HasMany's indexer is its typed id's): named as an index is, `Parts[2]`.
-            case MethodCallExpression { Method: { IsStatic: false, Name: "At" }, Object: { } placed, Arguments: [{ Type: var type }] } call
-                when type == typeof(int):
-                segments.Add(Index(call.Arguments));
-                return Unwrap(placed);
-
             default:
                 throw Unreadable(field);
         }
     }
+
+    private static bool IsIndexRead(MethodCallExpression call) =>
+        call.Method is { IsSpecialName: true, Name: "get_Item" }
+        || (call.Method is { IsStatic: false, Name: "At" } && call.Arguments is [{ Type: var place }] && place == typeof(int));
 
     // The index as the form writes it, evaluated now: `Parts[i]` is `Parts[2]`.
     private static string Index(IReadOnlyList<Expression> arguments) =>
