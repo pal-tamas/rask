@@ -12,7 +12,7 @@ public sealed class Shift : Aggregate<Guid>
 
     public string Code { get; private set; } = "";
 
-    public ShiftStart Start { get; private set; }
+    public ShiftStart? Start { get; private set; }
 
     public static Shift Starting(string code, ShiftStart start) => new() { Id = Guid.NewGuid(), Code = code, Start = start };
 }

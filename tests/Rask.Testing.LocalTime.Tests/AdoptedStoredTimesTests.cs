@@ -21,7 +21,7 @@ public sealed class AdoptedStoredTimesTests
         var read = await database.Context.Set<Shift>().Where(s => s.Code == "noon").Select(s => s.Start).SingleAsync(Ct);
 
         Assert.Equal("2026-07-08 12:00:00", stored);
-        Assert.Equal(new DateTimeOffset(SummerNoon), read.Utc);
+        Assert.Equal(new DateTimeOffset(SummerNoon), read!.Utc);
     }
 
     [Fact]
