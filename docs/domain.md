@@ -971,6 +971,13 @@ aggregate always starts with go in the same place: `{ get; } = [Part.Spare()]` i
 that starts the property from another type (`new Order { Lines = [line] }` through an `init`) is
 [RASK180](diagnostics.md#rask180)'s.
 
+**A child by its id.** Keyed by a typed id (`public readonly partial record struct OrderLineId(Guid Value);`,
+`OrderLine : Entity<OrderLineId>`), a child is read by it: `order.Lines[lineId]` is the line, or the operation refused
+with "No such order line." (the child's `[Display(Name = "…")]` names it, else its type in words), and
+`order.Lines.Find(lineId)` asks, answering `null`. The indexer takes the child's own id type and nothing else — for a
+typed id, `Lines[5]` and `Lines[someGuid]` do not compile — and `HasMany` has no positional indexer: a child's PLACE is
+`Lines.At(i)`, so the two cannot be mistaken for each other.
+
 **Only the aggregate changes them.** Everyone reads `Lines` — it is an `IReadOnlyList<OrderLine>` — and only `Order`
 changes it: `Add` (one child, or several),
 `Remove`, `RemoveAll(match)`, `Clear()` and `Sync` called from any other type, or on the children held in a local, or
@@ -1804,7 +1811,7 @@ public void Ship(TrackingNumber tracking, ShipDay shippedOn)
 
 for (var i = 0; i < Parts.Count; i++)
 {
-    Refuse.When(locked.Contains(Parts[i].Id), () => Parts[i].Quantity, Texts.LockedChanged);  // "Parts[2].Quantity"
+    Refuse.When(locked.Contains(Parts.At(i).Id), () => Parts.At(i).Quantity, Texts.LockedChanged);  // "Parts[2].Quantity"
 }
 ```
 
@@ -1815,7 +1822,7 @@ for (var i = 0; i < Parts.Count; i++)
   and `Refuse.At(() => field, message)` always — the branch that already knows. Each takes the field as a lambda,
   or no field for the form as a whole.
 - **The field path is read from the lambda**, as the form names it: `() => Km.Start` is `Km.Start`; an index is
-  evaluated, so `() => Parts[i].Quantity` is `Parts[2].Quantity`; a captured local or parameter takes its form
+  evaluated, so `() => Parts.At(i).Quantity` (a child's place in a `HasMany`) is `Parts[2].Quantity`; a captured local or parameter takes its form
   field's name (`() => parts[i].Quantity` is `Parts[2].Quantity`); `this.` is dropped. A lambda that is not a chain
   of members and indexers (`() => Total()`) throws an `ArgumentException` naming the shape to write.
 - **The lambda is read only when the operation is refused.** A call that goes through pays for the expression the

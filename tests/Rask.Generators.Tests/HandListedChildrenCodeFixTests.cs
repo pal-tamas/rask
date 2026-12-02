@@ -58,7 +58,7 @@ public class HandListedChildrenCodeFixTests
         Assert.Contains("public bool Take(Pistol p) => this.Pistols.Remove(p);", fixed_, StringComparison.Ordinal);
         Assert.Contains("Pistols.RemoveAll(p => p.Calibre < 9)", fixed_, StringComparison.Ordinal);
         Assert.Contains("Pistols.Clear()", fixed_, StringComparison.Ordinal);
-        Assert.Contains("Pistols.Count == 0 ? 0 : Pistols.Max(p => p.Calibre) + Pistols[0].Calibre", fixed_, StringComparison.Ordinal);
+        Assert.Contains("Pistols.Count == 0 ? 0 : Pistols.Max(p => p.Calibre) + Pistols.At(0).Calibre", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("_pistols", fixed_, StringComparison.Ordinal);
     }
 

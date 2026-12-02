@@ -16,11 +16,13 @@ namespace Rask.Generators.CodeFixes;
 // Quick-fix for RASK193 (a child list exposed by hand). Rewrites the aggregate's children into one HasMany of them: a
 // private List of Pistol named _pistols with a read-only view named Pistols becomes one HasMany property named
 // Pistols — `public HasMany<Pistol> Pistols { get; } = [];` — the field goes, and every use of the field in the
-// aggregate names the property instead (AddRange is called as Add). A public List, ICollection, IList or other mutable
+// aggregate names the property instead (AddRange is called as Add, an index read `_pistols[i]` as `Pistols.At(i)`,
+// HasMany's indexer being its children's typed id's). A public List, ICollection, IList or other mutable
 // collection property becomes the same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
 //
 // Withheld when the edit could not keep the meaning mechanically:
-// - the list is used in a way HasMany has no member for — Insert, Sort, an index written, a List<X> parameter,
+// - the list is used in a way HasMany has no member for — Insert, Sort, an index written or read from the end (^1),
+//   a List<X> parameter,
 //   RemoveAll given a method group (HasMany's takes a Func, List's a Predicate),
 // - the list (or the public property) is assigned anywhere but its own empty initializer,
 // - the collection is a set (HashSet, ISet) — HasMany keeps a second equal element a set refuses,
@@ -58,6 +60,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
 
         var replaced = plan.References.Cast<SyntaxNode>()
             .Concat(plan.AddRanges)
+            .Concat(plan.IndexReads)
             .Append(node)
             .Concat(plan.Field is null ? [] : [plan.Field]);
 
@@ -67,6 +70,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
             VariableDeclaratorSyntax or FieldDeclarationSyntax => rewritten.WithAdditionalAnnotations(FieldMarker),
             IdentifierNameSyntax name when plan.AddRanges.Contains(name) =>
                 SyntaxFactory.IdentifierName("Add").WithTriviaFrom(rewritten),
+            ElementAccessExpressionSyntax => AtCall((ElementAccessExpressionSyntax)rewritten),
             _ => SyntaxFactory.IdentifierName(node.Identifier.ValueText).WithTriviaFrom(rewritten),
         });
 
@@ -120,14 +124,15 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
         }
 
         var addRanges = new List<IdentifierNameSyntax>();
+        var indexReads = new List<ElementAccessExpressionSyntax>();
         var uses = UsesOf(changed, declaringType, node, model, cancellationToken);
-        if (!uses.TrueForAll(use => IsKeptUse(use, model, hasMany, addRanges, cancellationToken)))
+        if (!uses.TrueForAll(use => IsKeptUse(use, model, hasMany, addRanges, indexReads, cancellationToken)))
         {
             return null;
         }
 
         // The field's uses are renamed to the property; a public list's already name it.
-        return new Plan(elementSyntax, fieldNode, fieldNode is null ? [] : uses, addRanges);
+        return new Plan(elementSyntax, fieldNode, fieldNode is null ? [] : uses, addRanges, indexReads);
     }
 
     // Every name in the declaring type that binds to the list, but for the property's own getter.
@@ -139,9 +144,14 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
             && !name.Ancestors().Contains(node))];
 
     // Whether HasMany<X> does what the list did here: the members it shares, LINQ, a foreach, an index read, an
-    // argument whose parameter takes a HasMany. AddRange is noted, to be called as Add.
+    // argument whose parameter takes a HasMany. AddRange is noted, to be called as Add, and an index read, to be At.
     private static bool IsKeptUse(
-        IdentifierNameSyntax name, SemanticModel model, INamedTypeSymbol hasMany, List<IdentifierNameSyntax> addRanges, CancellationToken cancellationToken)
+        IdentifierNameSyntax name,
+        SemanticModel model,
+        INamedTypeSymbol hasMany,
+        List<IdentifierNameSyntax> addRanges,
+        List<ElementAccessExpressionSyntax> indexReads,
+        CancellationToken cancellationToken)
     {
         ExpressionSyntax use = name.Parent is MemberAccessExpressionSyntax self && self.Name == name ? self : name;
         switch (use.Parent)
@@ -167,7 +177,16 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
 
                 return true;
             case ElementAccessExpressionSyntax index when index.Expression == use:
-                return index.Parent is not AssignmentExpressionSyntax assignment || assignment.Left != index;
+                if ((index.Parent is AssignmentExpressionSyntax assignment && assignment.Left == index)
+                    || index.ArgumentList.Arguments.Count != 1
+                    || model.GetTypeInfo(index.ArgumentList.Arguments[0].Expression, cancellationToken).Type?.SpecialType
+                        != SpecialType.System_Int32)
+                {
+                    return false;
+                }
+
+                indexReads.Add(index);
+                return true;
             case ForEachStatementSyntax loop when loop.Expression == use:
                 return true;
             case ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.None } argument:
@@ -232,6 +251,14 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
             .WithTrailingTrivia(node.GetTrailingTrivia());
     }
 
+    // `Pistols[i]` as HasMany reads a place: `Pistols.At(i)`.
+    private static InvocationExpressionSyntax AtCall(ElementAccessExpressionSyntax index) =>
+        SyntaxFactory.InvocationExpression(
+                SyntaxFactory.MemberAccessExpression(
+                    SyntaxKind.SimpleMemberAccessExpression, index.Expression.WithoutTrailingTrivia(), SyntaxFactory.IdentifierName("At")),
+                SyntaxFactory.ArgumentList(index.ArgumentList.Arguments))
+            .WithTriviaFrom(index);
+
     // RemoveAll's argument, which HasMany takes as a Func: a lambda converts to it, a Predicate method group does not.
     private static bool IsGivenALambda(MemberAccessExpressionSyntax access) =>
         access.Parent is InvocationExpressionSyntax call
@@ -265,7 +292,8 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
         TypeSyntax elementSyntax,
         SyntaxNode? field,
         IReadOnlyList<IdentifierNameSyntax> references,
-        IReadOnlyList<IdentifierNameSyntax> addRanges)
+        IReadOnlyList<IdentifierNameSyntax> addRanges,
+        IReadOnlyList<ElementAccessExpressionSyntax> indexReads)
     {
         public TypeSyntax Element { get; } = elementSyntax;
 
@@ -274,5 +302,7 @@ public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<Prop
         public IReadOnlyList<IdentifierNameSyntax> References { get; } = references;
 
         public IReadOnlyList<IdentifierNameSyntax> AddRanges { get; } = addRanges;
+
+        public IReadOnlyList<ElementAccessExpressionSyntax> IndexReads { get; } = indexReads;
     }
 }

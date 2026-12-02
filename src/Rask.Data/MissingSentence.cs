@@ -44,6 +44,12 @@ internal static class MissingSentence
     /// </summary>
     internal static string Of(Type aggregate, string? name) => Say(Lowered(name is { Length: > 0 } ? name : Words(aggregate.Name)));
 
+    /// <summary>
+    ///     What an id of a <paramref name="child" /> its aggregate does not hold says: the child named by its own
+    ///     <c>[Display]</c>, else by its type in words — <c>order.Lines[lineId]</c> has no referencing member to name it.
+    /// </summary>
+    internal static string OfChild(Type child) => Say(NameOf(child, child));
+
     /// <summary>The name a sentence calls a row of <paramref name="aggregate" /> by, as it reads mid-sentence.</summary>
     internal static string NameOf(Type aggregate, MemberInfo? member) =>
         Lowered(member?.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : Words(aggregate.Name));

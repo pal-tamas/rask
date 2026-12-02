@@ -8,6 +8,10 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A child by its typed id: `order.Lines[lineId]` and `order.Lines.Find(lineId)`** (Rask.Data). C# 15 extension members
+  over `HasMany<TChild>`, the id's type read off the child's `Entity<TId>`, so only the child's own id type compiles: the
+  indexer refuses the operation with the missing-reference sentence ("No such order line." / "Nincs ilyen sor.", the
+  child named by its class's `[Display]`, else its type in words), `Find` answers `null`.
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
@@ -644,6 +648,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `HasMany<TChild>` has no positional indexer; a child's place is `At(i)`** (Rask.Data). Its indexer is
+  the child's id's (above), so for a typed-id child `Lines[5]` and `Lines[someGuid]` no longer compile, and a place
+  can never be mistaken for an id. Migration: `order.Lines[i]` → `order.Lines.At(i)` (also inside a field lambda —
+  `Refuse.At(() => Parts.At(i).Quantity, …)` still names `Parts[2].Quantity`), `Lines[^1]` → `Lines.Last()`, and code
+  that reads the children as an `IReadOnlyList<T>` keeps its indexer.
 - **A form's submit-state children hand the form back** (Rask). `Form.Model(m)[f => […]]` is the
   `HTMLFormElement<TModel>` rather than a bare `Component`, as every children indexer now is, so a step can follow it.
 - **BREAKING: a component's children indexer hands back the component it was called on** (Rask). The three

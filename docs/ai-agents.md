@@ -87,7 +87,7 @@ form's messages, the error page, or the `detail` of a 400 problem on an endpoint
 hidden, and a request that is not a page answers an RFC 9457 problem by default, with a reference in place of the
 message; the app gives its own exceptions a status with `server.Answer<T>(status)`. See
 [a refusal is shown](lifecycle.md#a-refusal-is-shown-refusedexception). A refusal about one field of a form is
-`Refuse.When(condition, () => Parts[i].Quantity, "…")`, shown under that field
+`Refuse.When(condition, () => Parts.At(i).Quantity, "…")`, shown under that field
 ([refusing an operation](domain.md#refusing-an-operation-refuse)); a test asserts it with
 `Test.Refuses(…).At("Parts[2].Quantity")`.
 

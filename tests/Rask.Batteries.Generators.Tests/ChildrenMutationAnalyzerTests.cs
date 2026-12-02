@@ -39,7 +39,7 @@ public class ChildrenMutationAnalyzerTests
             """
             public void Take(SupplyPart part) => Parts.Add(part);
             public bool Release(SupplyPart part) => this.Parts.Remove(part);
-            public void TakeFrom(Supply other) => other.Parts.Add(other.Parts[0]);
+            public void TakeFrom(Supply other) => other.Parts.Add(other.Parts.At(0));
             public void TakeAll(List<SupplyPart> parts) => parts.ForEach(Parts.Add);
             public void TakeMany(List<SupplyPart> parts) => Parts.Add(parts);
             public int Drop() => Parts.RemoveAll(p => p.Id == Guid.Empty);
@@ -146,7 +146,7 @@ public class ChildrenMutationAnalyzerTests
             "",
             """
             public static int Count(Supply s) => s.Parts.Count;
-            public static SupplyPart First(Supply s) => s.Parts[0];
+            public static SupplyPart First(Supply s) => s.Parts.At(0);
             public static IEnumerable<SupplyPart> All(Supply s) => s.Parts;
             public static IReadOnlyList<SupplyPart> List(Supply s) => s.Parts;
             """);

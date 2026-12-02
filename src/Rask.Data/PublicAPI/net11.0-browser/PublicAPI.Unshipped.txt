@@ -633,7 +633,7 @@ Rask.Data.HasMany<TChild>.RemoveAll(System.Func<TChild!, bool>! match) -> int
 Rask.Data.HasMany<TChild>.Sync<TKey>(System.Collections.Generic.IEnumerable<TKey>! ids, System.Func<TChild!, TKey>! childKey, System.Func<TKey, TChild!>! add) -> Rask.Data.SyncResult<TChild!>!
 Rask.Data.HasMany<TChild>.Sync<TSpec, TKey>(System.Collections.Generic.IEnumerable<TSpec>! specs, System.Func<TSpec, TKey?>! specKey, System.Func<TChild!, TKey>! childKey, System.Func<TSpec, TChild!>! add, System.Action<TChild!, TSpec>! update, System.Action<TChild!>? remove = null) -> Rask.Data.SyncResult<TChild!>!
 Rask.Data.HasMany<TChild>.Sync<TSpec>(System.Collections.Generic.IEnumerable<TSpec>! specs, System.Func<TSpec, object?>! key, System.Func<TSpec, TChild!>! add, System.Action<TChild!, TSpec>! update, System.Action<TChild!>? remove = null) -> Rask.Data.SyncResult<TChild!>!
-Rask.Data.HasMany<TChild>.this[int index].get -> TChild!
+Rask.Data.HasMany<TChild>.At(int index) -> TChild!
 Rask.Data.InOrderBuilderExtensions
 static Rask.Data.InOrderBuilderExtensions.InOrder<TAggregate, TChild>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, System.Linq.Expressions.Expression<System.Func<TAggregate!, Rask.Data.HasMany<TChild!>!>!>! children) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
 Rask.Data.Constraint.AsDeclared.get -> string?
@@ -741,3 +741,9 @@ Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Fun
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
 Rask.Data.StoredInUtcBuilderExtensions
 static Rask.Data.StoredInUtcBuilderExtensions.StoredInUtc<TMoment>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>!
+Rask.Data.HasManyLookup
+Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!)
+Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!).Find(TId id) -> TChild?
+Rask.Data.HasManyLookup.extension<TChild, TId>(Rask.Data.HasMany<TChild!>!).this[TId id].get -> TChild!
+static Rask.Data.HasManyLookup.Find<TChild, TId>(Rask.Data.HasMany<TChild!>! children, TId id) -> TChild?
+static Rask.Data.HasManyLookup.get_Item<TChild, TId>(Rask.Data.HasMany<TChild!>! children, TId id) -> TChild!

@@ -10,13 +10,13 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     Refuse.When(locked.Contains(part.Id), () =&gt; Parts[i].Quantity, Texts.LockedChanged);
+///     Refuse.When(locked.Contains(part.Id), () =&gt; Parts.At(i).Quantity, Texts.LockedChanged);
 ///     Refuse.Unless(author.HasPlace, Texts.NoPlace);
 ///     </code>
 ///     <para>
 ///         Each throws a <see cref="RaskValidationException" />, which a form shows the way it shows any failed rule: the
 ///         message under the field, or above the form when no field is named. The field is read from the lambda as the
-///         form names it — <c>() =&gt; Km.Start</c> is <c>Km.Start</c>, <c>() =&gt; Parts[i].Quantity</c> is
+///         form names it — <c>() =&gt; Km.Start</c> is <c>Km.Start</c>, <c>() =&gt; Parts.At(i).Quantity</c> is
 ///         <c>Parts[2].Quantity</c> (the index is evaluated), a captured local or parameter takes its form field's name
 ///         (<c>() =&gt; parts[i].Quantity</c> is <c>Parts[2].Quantity</c>) and <c>this.</c> is dropped.
 ///     </para>
@@ -43,7 +43,7 @@ public static class Refuse
     /// <summary>Refuses the operation at <paramref name="field" /> when <paramref name="condition" /> holds.</summary>
     /// <typeparam name="T">The field's type.</typeparam>
     /// <param name="condition">What makes the operation impossible.</param>
-    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts[i].Quantity</c>.</param>
+    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts.At(i).Quantity</c>.</param>
     /// <param name="message">What the person is told.</param>
     /// <exception cref="RaskValidationException">When <paramref name="condition" /> holds.</exception>
     public static void When<T>([DoesNotReturnIf(true)] bool condition, Expression<Func<T>> field, string message)
@@ -65,7 +65,7 @@ public static class Refuse
     /// <summary>Refuses the operation at <paramref name="field" /> unless <paramref name="condition" /> holds.</summary>
     /// <typeparam name="T">The field's type.</typeparam>
     /// <param name="condition">What the operation needs.</param>
-    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts[i].Quantity</c>.</param>
+    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts.At(i).Quantity</c>.</param>
     /// <param name="message">What the person is told.</param>
     /// <exception cref="RaskValidationException">When <paramref name="condition" /> does not hold.</exception>
     public static void Unless<T>([DoesNotReturnIf(false)] bool condition, Expression<Func<T>> field, string message) =>
@@ -73,7 +73,7 @@ public static class Refuse
 
     /// <summary>Refuses the operation at <paramref name="field" />, always — the branch that already knows.</summary>
     /// <typeparam name="T">The field's type.</typeparam>
-    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts[i].Quantity</c>.</param>
+    /// <param name="field">The field the message is shown under: <c>() =&gt; Km.Start</c>, <c>() =&gt; Parts.At(i).Quantity</c>.</param>
     /// <param name="message">What the person is told.</param>
     /// <exception cref="RaskValidationException">Always.</exception>
     /// <exception cref="ArgumentException">

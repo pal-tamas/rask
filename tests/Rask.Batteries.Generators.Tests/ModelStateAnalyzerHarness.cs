@@ -51,6 +51,17 @@ internal static class ModelStateAnalyzerHarness
         return compilation;
     }
 
+    /// <summary>The errors <paramref name="source" /> compiles with against the real Rask.Data: what its types refuse.</summary>
+    public static IReadOnlyList<Diagnostic> CompileErrors(string source) =>
+        CSharpCompilation.Create(
+                "TestAssembly",
+                [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: "Source.cs")],
+                References(),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
+            .GetDiagnostics()
+            .Where(static d => d.Severity == DiagnosticSeverity.Error)
+            .ToList();
+
     /// <summary>The source text a diagnostic points at.</summary>
     public static string Flagged(this Diagnostic diagnostic) =>
         diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);

@@ -57,9 +57,17 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
 
     bool ICollection<TChild>.IsReadOnly => false;
 
-    /// <summary>The child at <paramref name="index" />.</summary>
+    /// <summary>
+    ///     The child at <paramref name="index" />, its place in the collection: <c>Parts.At(0)</c>. The indexer is the
+    ///     child's id's (<c>order.Lines[lineId]</c>, <see cref="HasManyLookup" />), so a place is never mistaken for
+    ///     an id; a lambda that names a field reads <c>() =&gt; Parts.At(i).Quantity</c> as <c>Parts[2].Quantity</c>.
+    /// </summary>
     /// <param name="index">The position.</param>
-    public TChild this[int index] => _held[index];
+    /// <returns>The child.</returns>
+    public TChild At(int index) => _held[index];
+
+    // The list a caller reads it as keeps its positional indexer; HasMany's own indexer is the child's id's.
+    TChild IReadOnlyList<TChild>.this[int index] => _held[index];
 
     /// <summary>Adds <paramref name="item" />: from the aggregate that holds these children, and only there (RASK180).</summary>
     /// <param name="item">The child.</param>

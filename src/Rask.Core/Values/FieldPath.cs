@@ -98,6 +98,12 @@ internal static class FieldPath
                 segments.Add(Index(index.Arguments));
                 return Unwrap(indexed);
 
+            // A child by its place, `Parts.At(i)` (HasMany's indexer is its typed id's): named as an index is, `Parts[2]`.
+            case MethodCallExpression { Method: { IsStatic: false, Name: "At" }, Object: { } placed, Arguments: [{ Type: var type }] } call
+                when type == typeof(int):
+                segments.Add(Index(call.Arguments));
+                return Unwrap(placed);
+
             default:
                 throw Unreadable(field);
         }
