@@ -24,201 +24,190 @@ namespace Rask.Server.E2E.Tests;
 ///         The late cases hold the bundle back on purpose (<see cref="HoldBundleAsync" />), because on loopback it
 ///         arrives before a test can do anything: what is proven is what a reader on a slow line gets.
 ///     </para>
+///     <para>
+///         Four journeys, one per page and way of loading it: <see cref="LazyHookPage" /> as it comes, the same with
+///         the bundle held back, <see cref="ModalAtLoadPage" /> watched from before its first script, and
+///         <see cref="OtpAtLoadPage" />. In the first two, each step after the first starts from a document of its
+///         own (<see cref="FreshAsync" />). That the first response names the bundle, and how the bundle is served, are
+///         the server's alone: <c>HookBundleEndpointTests</c> in Rask.Server.Tests.
+///     </para>
 /// </remarks>
 public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string HoldMs = "700";
 
     [Fact]
-    public async Task A_page_that_asks_for_no_hook_never_requests_the_hooks_bundle()
+    public async Task The_bundle_is_never_requested_without_a_hook_and_once_for_one_a_render_or_a_navigation_brings()
     {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright, journey: nameof(RuntimeHookLoadingTests));
         var page = session.Page;
 
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await page.WaitForTimeoutAsync(300);
+        await session.StepAsync("a page that asks for no hook never requests the hooks bundle", async () =>
+        {
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await page.WaitForTimeoutAsync(300);
 
-        Assert.Equal(0, await session.HookBundleRequestsAsync());
-        Assert.Equal(0, await page.Locator("script[data-rask-hooks]").CountAsync());
+            Assert.Equal(0, await session.HookBundleRequestsAsync());
+            Assert.Equal(0, await page.Locator("script[data-rask-hooks]").CountAsync());
+        });
+
+        await session.StepAsync("a hooked attribute that arrives in a render loads the bundle exactly once", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#show-tip");
+            await session.HooksLoadedAsync();
+            await page.ClickAsync("#show-otp");
+            await Expect(page.Locator("#otp")).ToBeVisibleAsync();
+            await page.HoverAsync("#tip-trigger");
+
+            Assert.True(await session.ShownAsync("#bubble"));
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+            Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
+        });
+
+        await session.StepAsync("a hooked attribute that arrives with a navigation loads the bundle exactly once", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#go");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/hooked");
+            await session.HooksLoadedAsync();
+            await page.ClickAsync("#back");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
+            await page.ClickAsync("#go");
+            await Expect(page.Locator("#routed-trigger")).ToBeVisibleAsync();
+            await page.HoverAsync("#routed-trigger");
+
+            Assert.True(await session.ShownAsync("#routed-bubble"));
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+        });
     }
 
+    // The route that holds the bundle back also keeps the browser's cache out of it, so every step's page fetches it.
     [Fact]
-    public async Task A_page_rendered_with_a_hooked_attribute_carries_the_bundle_in_its_first_response_and_requests_it_once()
+    public async Task What_a_reader_did_while_the_bundle_was_on_its_way_is_what_the_hooks_find_when_it_arrives()
     {
-        await using var session = await HookSession.OpenAsync<ModalAtLoadPage>(playwright);
+        await using var session = await HookSession.OpenAsync<LazyHookPage>(
+            playwright, beforeLoad: HoldBundleAsync, journey: nameof(RuntimeHookLoadingTests) + ".Held");
         var page = session.Page;
 
-        var firstResponse = await (await page.APIRequest.GetAsync(session.BaseUrl + "/")).TextAsync();
-        await session.HooksLoadedAsync();
+        await session.StepAsync("a tooltip hovered before its hook has arrived shows when it does", async () =>
+        {
+            await page.ClickAsync("#show-tip");
+            await page.HoverAsync("#tip-trigger");
+            var whileOnItsWay = await session.ShownAsync("#bubble");
+            await session.HooksLoadedAsync();
 
-        Assert.Matches("<script src=\"/rask/rask\\.js\\?v=([0-9a-f]{16})\"></script><script src=\"/rask/rask-hooks\\.js\\?v=\\1\" data-rask-hooks data-rask-managed></script><script type=\"application/json\" id=\"rask-texts\" data-rask-managed>[^<]*</script></body>", firstResponse);
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
-        Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
+            Assert.False(whileOnItsWay);
+            Assert.True(await session.ShownAsync("#bubble"));
+            Assert.Equal("true", await page.GetAttributeAsync("#tip-trigger", "aria-expanded"));
+        });
+
+        await session.StepAsync("a tooltip the pointer left before its hook arrived stays hidden", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#show-tip");
+            await page.HoverAsync("#tip-trigger");
+            await page.Mouse.MoveAsync(900, 600);
+            await session.HooksLoadedAsync();
+
+            Assert.False(await session.ShownAsync("#bubble"));
+        });
+
+        await session.StepAsync("a dialog that a render opens on a page with no hooks becomes a modal when the bundle arrives", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#show-dialog");
+            await session.HooksLoadedAsync();
+
+            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#late-dialog').matches(':modal')"));
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+        });
+
+        // Last: the slowed processor stays with the page for the rest of the journey.
+        await session.StepAsync("the first character typed into a code before its hook arrived is kept and moves on under a slow cpu", async () =>
+        {
+            await FreshAsync(session);
+            var cdp = await page.Context.NewCDPSessionAsync(page);
+            await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 8 });
+
+            await page.ClickAsync("#show-otp");
+            await page.Locator("#otp input[aria-label='1 of 3']").FocusAsync();
+            await page.Keyboard.TypeAsync("1");
+            await session.HooksLoadedAsync();
+            await page.Keyboard.TypeAsync("23");
+
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=123", new() { Timeout = 15_000 });
+            Assert.Equal("1|2|3", await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#otp input:not([type=hidden])')].map(c => c.value).join('|')"));
+        });
     }
 
+    // One document throughout: the second step goes on from where the first left the page.
     [Fact]
-    public async Task A_hooked_attribute_that_arrives_in_a_render_loads_the_bundle_exactly_once()
+    public async Task A_page_rendered_with_a_hooked_attribute_runs_the_bundle_before_it_is_read_and_keeps_it_through_renders()
     {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ModalAtLoadPage>(
+            playwright, beforeLoad: RecordAtPageReadAsync, journey: nameof(RuntimeHookLoadingTests) + ".AtLoad");
         var page = session.Page;
 
-        await page.ClickAsync("#show-tip");
-        await session.HooksLoadedAsync();
-        await page.ClickAsync("#show-otp");
-        await Expect(page.Locator("#otp")).ToBeVisibleAsync();
-        await page.HoverAsync("#tip-trigger");
+        await session.StepAsync("a dialog rendered open is a modal by the time the page has been read, and the bundle was asked for once", async () =>
+        {
+            await page.WaitForFunctionAsync("() => window.__atFirstFrame");
+            var atPageRead = await page.EvaluateAsync<string>("() => window.__atPageRead");
+            var atFirstFrame = await page.EvaluateAsync<string>("() => window.__atFirstFrame");
 
-        Assert.True(await session.ShownAsync("#bubble"));
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
-        Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
-    }
+            // Both scripts are in the response and block the parser, so by DOMContentLoaded the hook has run.
+            Assert.Equal("modal=true checked=true", atPageRead);
+            // The frame after is on screen with it. (A frame painted BEFORE the scripts arrived cannot be ruled
+            // out on a slow line; it could not when the hooks were part of the runtime either.)
+            Assert.Equal("modal=true checked=true", atFirstFrame);
+            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#dialog').hasAttribute('data-open')"));
+            await session.HooksLoadedAsync();
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+            Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
+        });
 
-    [Fact]
-    public async Task A_hooked_attribute_that_arrives_with_a_navigation_loads_the_bundle_exactly_once()
-    {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright);
-        var page = session.Page;
+        await session.StepAsync("a render after the bundle ran neither removes its tag nor asks for it again", async () =>
+        {
+            await page.ClickAsync("#close");
+            await Expect(page.Locator("#dialog")).ToBeHiddenAsync();
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await page.ClickAsync("#count");
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=2");
 
-        await page.ClickAsync("#go");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/hooked");
-        await session.HooksLoadedAsync();
-        await page.ClickAsync("#back");
-        await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-        await page.ClickAsync("#go");
-        await Expect(page.Locator("#routed-trigger")).ToBeVisibleAsync();
-        await page.HoverAsync("#routed-trigger");
-
-        Assert.True(await session.ShownAsync("#routed-bubble"));
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
-    }
-
-    [Fact]
-    public async Task The_bundle_is_served_like_the_runtime_and_kept_for_a_year_under_the_runtimes_own_version()
-    {
-        await using var session = await HookSession.OpenAsync<ModalAtLoadPage>(playwright);
-        var page = session.Page;
-
-        var src = await page.Locator("script[data-rask-hooks]").GetAttributeAsync("src");
-        var named = await page.APIRequest.GetAsync(session.BaseUrl + src);
-        var bare = await page.APIRequest.GetAsync(session.BaseUrl + "/rask/rask-hooks.js");
-
-        Assert.Equal("public, max-age=31536000, immutable", named.Headers["cache-control"]);
-        Assert.Equal("no-cache", bare.Headers["cache-control"]);
-        Assert.StartsWith("text/javascript", named.Headers["content-type"], StringComparison.Ordinal);
-        Assert.Equal("nosniff", named.Headers["x-content-type-options"]);
-    }
-
-    [Fact]
-    public async Task A_tooltip_hovered_before_its_hook_has_arrived_shows_when_it_does()
-    {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright, beforeLoad: HoldBundleAsync);
-        var page = session.Page;
-
-        await page.ClickAsync("#show-tip");
-        await page.HoverAsync("#tip-trigger");
-        var whileOnItsWay = await session.ShownAsync("#bubble");
-        await session.HooksLoadedAsync();
-
-        Assert.False(whileOnItsWay);
-        Assert.True(await session.ShownAsync("#bubble"));
-        Assert.Equal("true", await page.GetAttributeAsync("#tip-trigger", "aria-expanded"));
-    }
-
-    [Fact]
-    public async Task A_tooltip_the_pointer_left_before_its_hook_arrived_stays_hidden()
-    {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright, beforeLoad: HoldBundleAsync);
-        var page = session.Page;
-
-        await page.ClickAsync("#show-tip");
-        await page.HoverAsync("#tip-trigger");
-        await page.Mouse.MoveAsync(900, 600);
-        await session.HooksLoadedAsync();
-
-        Assert.False(await session.ShownAsync("#bubble"));
-    }
-
-    [Fact]
-    public async Task The_first_character_typed_into_a_code_before_its_hook_arrived_is_kept_and_moves_on_under_a_slow_cpu()
-    {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright, beforeLoad: HoldBundleAsync);
-        var page = session.Page;
-        var cdp = await page.Context.NewCDPSessionAsync(page);
-        await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 8 });
-
-        await page.ClickAsync("#show-otp");
-        await page.Locator("#otp input[aria-label='1 of 3']").FocusAsync();
-        await page.Keyboard.TypeAsync("1");
-        await session.HooksLoadedAsync();
-        await page.Keyboard.TypeAsync("23");
-
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=123", new() { Timeout = 15_000 });
-        Assert.Equal("1|2|3", await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#otp input:not([type=hidden])')].map(c => c.value).join('|')"));
+            Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+        });
     }
 
     [Fact]
     public async Task The_first_character_typed_into_a_code_that_was_on_the_page_at_load_moves_on_under_a_slow_cpu()
     {
-        await using var session = await HookSession.OpenAsync<OtpAtLoadPage>(playwright);
+        await using var session = await HookSession.OpenAsync<OtpAtLoadPage>(playwright, journey: nameof(RuntimeHookLoadingTests) + ".OtpAtLoad");
         var page = session.Page;
-        var cdp = await page.Context.NewCDPSessionAsync(page);
-        await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 8 });
 
-        await page.Locator("#otp input[aria-label='1 of 3']").FocusAsync();
-        await page.Keyboard.TypeAsync("123");
+        await session.StepAsync("three characters typed under a slow cpu land in three cells and the page hears them", async () =>
+        {
+            var cdp = await page.Context.NewCDPSessionAsync(page);
+            await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 8 });
 
-        await Expect(page.Locator("#code")).ToHaveTextAsync("code=123", new() { Timeout = 15_000 });
-        Assert.Equal("3 of 3", await page.EvaluateAsync<string>("() => document.activeElement.getAttribute('aria-label')"));
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
+            await page.Locator("#otp input[aria-label='1 of 3']").FocusAsync();
+            await page.Keyboard.TypeAsync("123");
+
+            await Expect(page.Locator("#code")).ToHaveTextAsync("code=123", new() { Timeout = 15_000 });
+            Assert.Equal("3 of 3", await page.EvaluateAsync<string>("() => document.activeElement.getAttribute('aria-label')"));
+            Assert.Equal(1, await session.HookBundleRequestsAsync());
+        });
     }
 
-    [Fact]
-    public async Task A_dialog_rendered_open_is_a_modal_by_the_time_the_page_has_been_read()
+    // A document of its own for the next step: about:blank first, so nothing the last step left on `window` reaches
+    // it, and the pointer back at the corner where a new page has it.
+    private static async Task FreshAsync(HookSession session)
     {
-        await using var session = await HookSession.OpenAsync<ModalAtLoadPage>(playwright, beforeLoad: RecordAtPageReadAsync);
-        var page = session.Page;
-
-        await page.WaitForFunctionAsync("() => window.__atFirstFrame");
-        var atPageRead = await page.EvaluateAsync<string>("() => window.__atPageRead");
-        var atFirstFrame = await page.EvaluateAsync<string>("() => window.__atFirstFrame");
-
-        // Both scripts are in the response and block the parser, so by DOMContentLoaded the hook has run.
-        Assert.Equal("modal=true checked=true", atPageRead);
-        // The frame after is on screen with it. (A frame painted BEFORE the scripts arrived cannot be ruled
-        // out on a slow line; it could not when the hooks were part of the runtime either.)
-        Assert.Equal("modal=true checked=true", atFirstFrame);
-        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#dialog').hasAttribute('data-open')"));
-    }
-
-    [Fact]
-    public async Task A_dialog_that_a_render_opens_on_a_page_with_no_hooks_becomes_a_modal_when_the_bundle_arrives()
-    {
-        await using var session = await HookSession.OpenAsync<LazyHookPage>(playwright, beforeLoad: HoldBundleAsync);
-        var page = session.Page;
-
-        await page.ClickAsync("#show-dialog");
-        await session.HooksLoadedAsync();
-
-        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#late-dialog').matches(':modal')"));
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
-    }
-
-    [Fact]
-    public async Task A_render_after_the_bundle_ran_neither_removes_its_tag_nor_asks_for_it_again()
-    {
-        await using var session = await HookSession.OpenAsync<ModalAtLoadPage>(playwright);
-        var page = session.Page;
-
-        await page.ClickAsync("#close");
-        await Expect(page.Locator("#dialog")).ToBeHiddenAsync();
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
-        await page.ClickAsync("#count");
-        await Expect(page.Locator("#counted")).ToHaveTextAsync("count=2");
-
-        Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
-        Assert.Equal(1, await session.HookBundleRequestsAsync());
+        await session.Page.Mouse.MoveAsync(0, 0);
+        await session.Page.GotoAsync("about:blank");
+        await session.Page.GotoAsync(session.BaseUrl + "/");
     }
 
     // The bundle, a slow line's worth late.
