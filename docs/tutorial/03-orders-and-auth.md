@@ -336,20 +336,21 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — makes every write of a product ask the
   signed-in user for the role before anything is read: `Create`, `Update`, `Discontinue`, `Picture`, the delete, and a
   `Save()`. Anyone else gets a `ForbiddenException`. On one step instead, it would be that step's rule alone.
-- **`Product.MayCreate`, `Product.MayUpdate`, `Product.MayDelete`** are generated beside them, so a page shows only what
-  the reader may do. A form over an operation the reader may not run draws every control disabled, and the editor's
-  *Delete* is not drawn at all.
+- **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very
+  rule the write asks, so what a page offers and what it refuses never disagree. A form over an operation the reader
+  may not run draws every control disabled, and the editor's *Delete* is not drawn at all.
 
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
 ```
 
-and the row's last cell:
+(the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
+not edit:
 
 ```csharp
-Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+Authorize<Product>(nameof(Product.Update)).Forbidden(Ui.TableCell)[Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no

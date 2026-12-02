@@ -155,7 +155,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({items.Count})"],
                 Ui.Spacer,
-                Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+                Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -174,7 +174,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+                        Authorize<Product>(nameof(Product.Update)).Forbidden(Ui.TableCell)[Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
                     ])
                 ]
             ],
