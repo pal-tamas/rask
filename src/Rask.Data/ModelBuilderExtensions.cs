@@ -99,6 +99,7 @@ public static class ModelBuilderExtensions
         MapValueCollections(modelBuilder, entityTypes);
         StatedColumns.Apply(entityTypes);
         ApplyTenancy(modelBuilder, entityTypes, context);
+        TenantSharing.Map(modelBuilder, entityTypes, context);
         TenantColumnFollowers.Settle(modelBuilder);
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);

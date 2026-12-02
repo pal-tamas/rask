@@ -30,6 +30,7 @@ internal static class AggregateShape
     private const string AggregateBase = "Aggregate";
     private const string BelongsTo = "IBelongsTo";
     private const string BelongsToTenantThrough = "IBelongsToTenantThrough";
+    private const string SharedBy = "ISharedBy";
 
     /// <summary>
     ///     Walks the base chain to <c>Rask.Data.Entity&lt;TId&gt;</c>, handing back <c>TId</c>. Returns false for a type
@@ -162,6 +163,19 @@ internal static class AggregateShape
     /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, or null when the class names none.</summary>
     public static INamedTypeSymbol? TenantParentTypeOf(INamedTypeSymbol symbol) =>
         TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault();
+
+    /// <summary>
+    ///     The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, fully qualified, or null when the class names none or
+    ///     is no aggregate: only a root is shared.
+    /// </summary>
+    public static string? SharedByOf(INamedTypeSymbol symbol) =>
+        IsAggregate(symbol)
+            ? SharedByTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : null;
+
+    /// <summary>The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
+    public static INamedTypeSymbol? SharedByTypeOf(INamedTypeSymbol symbol) =>
+        TypeArgumentOf(symbol, SharedBy).FirstOrDefault();
 
     /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
     public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);

@@ -8,6 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Rows every tenant shares: `ISharedBy<Tenant>`** (Rask.Data). The counterpart of `IBelongsTo<Tenant>`: one row for
+  every tenant, such as a product many customers buy, and each tenant reads only the rows it uses. Rask keeps a sharing
+  table beside the aggregate (`ProductSharing (TenantId, ProductId)`, framework-owned, made by the migration). A save
+  that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
+  (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
+  refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`: `ISharedBy<T>` says
+  `[WrittenBy("admin")]`, and `b.Writes(roles: …)` overrides it. `await product.ShareWith(tenant)` /
+  `StopSharingWith(tenant)` give and take a row by hand; they ask the same roles, and `StopSharingWith` is refused while
+  a row of the tenant still names the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
+  reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses
+  too. The migration that creates a sharing table fills it from the rows that already name the aggregate. `ISharedBy`
+  beside `IBelongsTo`/`IBelongsToTenantThrough`, or on a child, is RASK146
+  ([rows every tenant shares](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **A new app keeps its moments on the wall clock of its zone.** `rask new` writes `"TimeZone"` (the scaffolding
   machine's zone, as IANA names it) and `"StoredTimes": "Local"` under `Rask` in appsettings.json. A RaskApp reads both
   where its code says nothing (`c.TimeZone`/`c.StoredTimes`, now `StoredTimes?`, still win), and so does the generated
