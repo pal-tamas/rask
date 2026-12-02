@@ -158,6 +158,12 @@ internal static class GeneratedModelShape
             case INamedTypeSymbol { TypeKind: TypeKind.Error } error when GeneratedFqn(error, compilation) is { } generated:
                 return generated + (TypedIdShape.IsImplied(error) && error.NullableAnnotation == NullableAnnotation.Annotated ? "?" : annotated);
 
+            // `VehicleId?` over an implied id: the compiler may bind it as Nullable<T> of the error type, which displays
+            // as Nullable`1<…>; it is the struct's `?`.
+            case INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } lifted
+                when TypedIdShape.IsImplied(lifted.TypeArguments[0]):
+                return Rebuild(lifted.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated), format, compilation) + "?";
+
             // Displayed as the nullable reference it is, not as Nullable<T> around a class.
             case INamedTypeSymbol nullable when NullableUnresolvedGenerated(nullable, compilation) is { } inner:
                 return Rebuild(inner, format, compilation) +

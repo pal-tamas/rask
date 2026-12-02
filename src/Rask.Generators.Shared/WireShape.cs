@@ -58,7 +58,8 @@ internal static class WireShape
                 : new WireType
                 {
                     Kind = WireKind.Nullable,
-                    Fqn = Fqn(type, compilation),
+                    // Nullable<T> of an implied id displays as Nullable`1<…>: it is the id's own `?`.
+                    Fqn = TypedIdShape.IsImplied(nullable.TypeArguments[0]) ? underlying.Fqn + "?" : Fqn(type, compilation),
                     Inner = underlying,
                 };
         }
