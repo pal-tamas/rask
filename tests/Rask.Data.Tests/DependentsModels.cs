@@ -97,16 +97,23 @@ public sealed class BookEntry : Aggregate<Guid>, IDeletable
 
     public BelongsTo<EntryBook> Ledger { get; private set; }
 
-    // How many times a delete asked an entry's rules, and from which time on they refuse: what interrupts a delete.
-    internal static int Asked { get; set; }
+    // The entries a delete (not a dry run) has asked the rules of, and how many may go before the rest refuse: what
+    // interrupts a delete between its batches.
+    internal static HashSet<Guid> Deleting { get; } = [];
 
-    internal static int? RefuseFrom { get; set; }
+    internal static int? RefuseAfter { get; set; }
 
     public static BookEntry In(EntryBook ledger) => new() { Id = Guid.CreateVersion7(), Ledger = ledger };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
-        if (++Asked >= RefuseFrom)
+        if (DryRun.IsRunning)
+        {
+            yield break;
+        }
+
+        Deleting.Add(Id);
+        if (Deleting.Count > RefuseAfter)
         {
             yield return Problem.Whole(Interrupted);
         }

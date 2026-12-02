@@ -12,8 +12,8 @@ public sealed class DependentsTests : IDisposable
 
     public void Dispose()
     {
-        BookEntry.Asked = 0;
-        BookEntry.RefuseFrom = null;
+        BookEntry.Deleting.Clear();
+        BookEntry.RefuseAfter = null;
         _sqlite.Dispose();
     }
 
@@ -173,11 +173,11 @@ public sealed class DependentsTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
 
-        // The read pass asks all 501 once, the first batch 500 more: the second batch's one is refused.
-        BookEntry.RefuseFrom = 501 + 500 + 1;
+        // The read pass is a dry run; the first batch's 500 go, the second batch's one is refused.
+        BookEntry.RefuseAfter = 500;
         var interrupted = await Assert.ThrowsAsync<RaskValidationException>(() => EntryBook.Delete(ledger.Id, cancellationToken: Token));
         var left = await database.Context.Set<BookEntry>().CountAsync(Token);
-        BookEntry.RefuseFrom = null;
+        BookEntry.RefuseAfter = null;
         await EntryBook.Delete(ledger.Id, cancellationToken: Token);
 
         Assert.Equal(BookEntry.Interrupted, Assert.Single(interrupted.Failures).Message);
