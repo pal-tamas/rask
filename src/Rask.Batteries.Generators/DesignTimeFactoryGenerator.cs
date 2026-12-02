@@ -37,7 +37,9 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// How the app keeps its moments is read the same way — <c>AddRask(storedTimes: StoredTimes.Local)</c> or
 /// <c>c.StoredTimes = StoredTimes.Local</c> — so a migration of an app that keeps the wall clock never rewrites it to
-/// UTC. One the code chooses with an expression only the running app can evaluate stops the tool instead.
+/// UTC. One the code chooses with an expression only the running app can evaluate stops the tool instead. Where the code
+/// names neither, the factory reads <c>Rask:TimeZone</c> and <c>Rask:StoredTimes</c> from the configuration it built,
+/// as a RaskApp does — a new app's scaffold sets both in appsettings.json.
 /// </para>
 /// </remarks>
 [Generator]
@@ -360,7 +362,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         };
     }
 
-    // The one choice the app makes: UTC where it makes none, unknown where it makes one only the running app can work
+    // The one choice the app makes: unset (appsettings.json's) where it makes none, unknown where it makes one only the running app can work
     // out, or two different ones.
     private static DesignTimeStoredTimes AppStoredTimes(ImmutableArray<StoredTimesFact> choices)
     {
@@ -372,7 +374,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         var values = choices.Select(static c => c.Value!.Value).Distinct().ToList();
         return values.Count switch
         {
-            0 => DesignTimeStoredTimes.Utc,
+            0 => DesignTimeStoredTimes.Unset,
             1 => values[0] == (int)DesignTimeStoredTimes.Local ? DesignTimeStoredTimes.Local : DesignTimeStoredTimes.Utc,
             _ => DesignTimeStoredTimes.Unknown,
         };
