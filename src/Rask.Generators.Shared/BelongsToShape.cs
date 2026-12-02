@@ -149,7 +149,7 @@ internal static class BelongsToShape
             .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
 
     /// <summary>
-    ///     Whether <paramref name="target" /> holds <paramref name="entity" /> in a collection of children, which reaches it
+    ///     Whether <paramref name="holder" /> holds <paramref name="held" /> in a collection of children, which reaches it
     ///     already: the read face's way back. Never an aggregate, which no collection holds as a child.
     /// </summary>
     /// <param name="holder">The entity that may hold the other.</param>
