@@ -22,6 +22,24 @@ them until tagged releases begin.
   parameter list. Data steps `Secrets.Encrypt`, `Secrets.Hash` and `Secrets.Reencrypt` move a plain-text column into one,
   or a ring's secrets onto its current key before a revocation. `SecretKeeping.Default` is now an
   `IDataProtectionProvider`; Rask.Data references `Microsoft.AspNetCore.DataProtection.Abstractions`.
+- **SQL Server backups: scheduled off the box, point-in-time restore, verify, and a rehearsal before every migration**
+  (Rask.Server, Rask.Cli). `Rask:Backups:Destination` (an Azure Blob container, or a directory) turns on a full backup a
+  day and the log every 15 minutes, taken by the app itself — Express has no Agent — `WITH CHECKSUM`, compressed by the
+  server or gzipped where it cannot (Express), sent with a CREATE-ONLY SAS (`Rask:Backups:Sas`, `sp=c`: every write is
+  `If-None-Match: *`, so the box can add backups and never read, change or delete one; retention is the storage
+  lifecycle's), with a `Heartbeat` URL pinged after every run that left nothing unsent. A backup that fails to go waits in
+  the staging directory and goes first next time. `rask db backup --remote` takes a `COPY_ONLY` one now;
+  `rask db backups --remote` lists them; `rask db restore --remote [--at <time>]` plans the chain from the names,
+  restores it BESIDE the database (`STOPAT` on the server's clock), checks it (exact row counts, `DBCC CHECKCONSTRAINTS`,
+  `DBCC CHECKDB`) and swaps it in, keeping the replaced database; `rask db verify-backup --remote` restores the newest into
+  a throwaway database, checks it and drops it (`VerifyEvery` schedules it). They run the app's own commands inside its
+  running container (`docker exec`), so the CLI holds no connection string, and the read SAS (`RASK_BACKUP_READ_SAS`)
+  reaches it through an owner-only env file. `rask deploy` now, when the new image brings migrations, takes a
+  `pre-deploy` backup and REHEARSES the migrations on a fresh copy of the database (`{db}_rehearsal_{stamp}`, dropped
+  either way) before it migrates the real one; a failure stops the deploy with nothing touched. `.rask/deploy.json`
+  takes `"volumes"` to mount the server's backup directory into the app. An app on SQLite answers the new commands
+  that it has none and is backed up as before. PostgreSQL is not covered yet
+  ([database backups](docs/database-backups.md)).
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`

@@ -634,6 +634,12 @@ server" a reasonable place to keep your only copy. Until it is, every deploy say
 The replica URL is remembered by name like any other variable, so once set, a later deploy that forgets it
 [fails rather than silently dropping it](secrets.md).
 
+**On SQL Server** the app backs itself up instead: `Rask:Backups` schedules a full backup a day and the log every 15
+minutes, sent off the box with a create-only SAS and a heartbeat, and `rask db backup|backups|restore [--at]|verify-backup
+--remote` run inside the deployed app. And when a deploy brings migrations, it first takes a `pre-deploy` backup and
+**rehearses** them on a throwaway copy of the database, migrating the real one only once they passed there. The server's
+backup directory is mounted into the app with `"volumes"` in `.rask/deploy.json`. See [Database backups](database-backups.md).
+
 ## What `rask deploy` sets on the container
 
 Beyond your own `--env` values, every deployed container gets the settings below. Any of the environment
