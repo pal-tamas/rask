@@ -415,15 +415,17 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     }
 
     // Cheap, syntax-only: an AddRask(…) call, or an Add to a Cultures list. CultureNamed confirms whose they are.
-    private static bool NamesACulture(SyntaxNode node) => node is InvocationExpressionSyntax
+    private static bool NamesACulture(SyntaxNode node) =>
+        node is InvocationExpressionSyntax { Expression: var callee } && (Named(callee, "AddRask") || AddsToCultures(callee));
+
+    private static bool AddsToCultures(ExpressionSyntax callee) =>
+        callee is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Add", Expression: var list } && Named(list, "Cultures");
+
+    private static bool Named(ExpressionSyntax expression, string name) => expression switch
     {
-        Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddRask" }
-            or IdentifierNameSyntax { Identifier.ValueText: "AddRask" }
-            or MemberAccessExpressionSyntax
-            {
-                Name.Identifier.ValueText: "Add",
-                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Cultures" } or IdentifierNameSyntax { Identifier.ValueText: "Cultures" },
-            },
+        MemberAccessExpressionSyntax member => string.Equals(member.Name.Identifier.ValueText, name, StringComparison.Ordinal),
+        IdentifierNameSyntax identifier => string.Equals(identifier.Identifier.ValueText, name, StringComparison.Ordinal),
+        _ => false,
     };
 
     /// <summary>
