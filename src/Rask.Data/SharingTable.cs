@@ -89,7 +89,6 @@ internal sealed class SharingTable
         $"DELETE FROM {Name} WHERE {TenantColumn} = {Bind(command, Tenant, "t0", row.Tenant)} " +
         $"AND {KeyColumn} = {Bind(command, Key, "k0", row.Id)}";
 
-    /// <summary>Binds <paramref name="value" /> as <paramref name="property" />'s column holds it, handing back its placeholder.</summary>
     /// <summary>
     ///     <c>UPDATE ProductSharing SET CategoryId = @v0 WHERE TenantId = @t AND ProductId = @k</c>: one row's per-tenant
     ///     values, each column with the value it now holds.
@@ -102,6 +101,7 @@ internal sealed class SharingTable
                $"AND {KeyColumn} = {Bind(command, Key, "k", row.Id)}";
     }
 
+    /// <summary>Binds <paramref name="value" /> as <paramref name="property" />'s column holds it, handing back its placeholder.</summary>
     internal string Bind(DbCommand command, IProperty property, string name, object? value)
     {
         var parameter = property.GetRelationalTypeMapping()
