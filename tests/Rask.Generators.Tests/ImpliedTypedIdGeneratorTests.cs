@@ -295,7 +295,7 @@ public class ImpliedTypedIdGeneratorTests
                                                {
                                                    public static VehicleId Vehicle() => VehicleId.Create();
                                                }
-                                               """, new CSharpParseOptions(LanguageVersion.Latest), path: "Given.cs");
+                                               """, new CSharpParseOptions(LanguageVersion.Latest), path: "Given.cs", cancellationToken: TestContext.Current.CancellationToken);
         var compilation = CSharpCompilation.Create(
             "Fleet.Tests", [tests], GeneratorDriverFixture.BuildReferences().Add(library),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
@@ -316,7 +316,7 @@ public class ImpliedTypedIdGeneratorTests
     private static MetadataReference CompiledWithIds(string source)
     {
         var compilation = CSharpCompilation.Create(
-            "Fleet", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: "Fleet.cs")],
+            "Fleet", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: "Fleet.cs", cancellationToken: TestContext.Current.CancellationToken)],
             GeneratorDriverFixture.BuildReferences(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         CSharpGeneratorDriver.Create(new TypedIdGenerator()).WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
