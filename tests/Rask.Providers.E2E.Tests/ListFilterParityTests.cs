@@ -100,7 +100,7 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
 
         Assert.Equal(["a", "c"], chosen);
         Assert.Equal(4, none);
-        Assert.Contains(" IN (", sql, StringComparison.Ordinal);
+        Assert.Contains(db.Database.IsNpgsql() ? "= ANY" : " IN (", sql, StringComparison.Ordinal);
     }
 
     [Fact]
