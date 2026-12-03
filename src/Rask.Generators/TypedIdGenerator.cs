@@ -66,6 +66,11 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
         });
 
         context.RegisterSourceOutput(implied.Combine(aliased), static (spc, pair) => EmitImplied(spc, pair.Left, pair.Right));
+
+        // A referenced project's implied ids by their bare names here too — an app's tests name them as the app does.
+        var referenced = context.CompilationProvider.Select(static (compilation, _) => ReferencedImplied(compilation));
+        context.RegisterSourceOutput(referenced.Combine(implied).Combine(aliased),
+            static (spc, all) => EmitReferenced(spc, all.Left.Left, all.Left.Right, all.Right));
     }
 
     // One id per namespace and name, however many partial declarations of however many entities name it; public when
@@ -77,6 +82,8 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
             .Select(static g => g.First() with { IsPublic = g.Any(static id => id.IsPublic) })
             .OrderBy(static id => id.FullName, StringComparer.Ordinal)
             .ToList();
+
+        ExportImplied(spc, ids);
 
         foreach (var id in ids)
         {
