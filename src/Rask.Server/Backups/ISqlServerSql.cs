@@ -3,7 +3,7 @@ namespace Rask.Backups;
 /// <summary>
 /// The SQL <see cref="SqlServerBackups"/> sends, one statement at a time, each in a database it names — the seam between
 /// what to say to SQL Server (<see cref="SqlServerBackups"/>, unit-tested) and saying it (<see cref="SqlServerSql"/>,
-/// proved against a real server by the providers gate). A statement the server refuses throws <see cref="SqlServerFailure"/>.
+/// proved against a real server by the providers gate). A statement the server refuses throws <see cref="SqlServerFailureException"/>.
 /// </summary>
 internal interface ISqlServerSql
 {

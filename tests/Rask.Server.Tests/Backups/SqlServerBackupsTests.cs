@@ -89,7 +89,7 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging) { RefuseEvery = true };
 
-        await Assert.ThrowsAsync<SqlServerFailure>(() => Backups(sql).BackUp(BackupKind.Full, null, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<SqlServerFailureException>(() => Backups(sql).BackUp(BackupKind.Full, null, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public sealed class SqlServerBackupsTests : IDisposable
             Statements.Add(new Statement(database, sql, parameters));
             if ((RefuseLog && sql.StartsWith("BACKUP LOG", StringComparison.Ordinal)) || (RefuseEvery && sql.StartsWith("BACKUP", StringComparison.Ordinal)))
             {
-                throw new SqlServerFailure(SqlServerBackups.NoChainYet, 16, ["BACKUP LOG cannot be performed because there is no current database backup."]);
+                throw new SqlServerFailureException(SqlServerBackups.NoChainYet, 16, ["BACKUP LOG cannot be performed because there is no current database backup."]);
             }
 
             if (sql.StartsWith("BACKUP", StringComparison.Ordinal))
@@ -280,7 +280,7 @@ public sealed class SqlServerBackupsTests : IDisposable
 
             if (sql.StartsWith("DBCC CHECKDB", StringComparison.Ordinal) && BrokenPages.Length > 0)
             {
-                throw new SqlServerFailure(8928, 16, BrokenPages);
+                throw new SqlServerFailureException(8928, 16, BrokenPages);
             }
         }
 

@@ -50,7 +50,7 @@ internal sealed partial class SqlServerBackups(ISqlServerSql sql, string databas
         {
             await Write(name, compresses, cancellationToken).ConfigureAwait(false);
         }
-        catch (SqlServerFailure e) when (e.Number == NoChainYet && kind == BackupKind.Log)
+        catch (SqlServerFailureException e) when (e.Number == NoChainYet && kind == BackupKind.Log)
         {
             name = BackupName.At(database, BackupKind.Full, clock.GetUtcNow(), label, "bak", gzipped: !compresses);
             await Write(name, compresses, cancellationToken).ConfigureAwait(false);

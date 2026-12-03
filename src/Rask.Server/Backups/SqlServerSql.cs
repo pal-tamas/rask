@@ -58,7 +58,7 @@ internal sealed class SqlServerSql(string login) : ISqlServerSql
                 }
                 catch (SqlException e)
                 {
-                    throw new SqlServerFailure(e.Number, e.Class, [.. e.Errors.Cast<SqlError>().Select(static error => error.Message)], e);
+                    throw new SqlServerFailureException(e.Number, e.Class, [.. e.Errors.Cast<SqlError>().Select(static error => error.Message)], e);
                 }
             }
         }

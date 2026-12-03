@@ -74,7 +74,7 @@ internal sealed partial class SqlServerBackups
             await sql.Execute(restored, "DBCC CHECKDB WITH NO_INFOMSGS", [], cancellationToken).ConfigureAwait(false);
             return [];
         }
-        catch (SqlServerFailure e) when (e.Severity < 20)
+        catch (SqlServerFailureException e) when (e.Severity < 20)
         {
             return [.. e.Messages.Select(static message => "CHECKDB: " + message)];
         }
