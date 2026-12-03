@@ -241,17 +241,14 @@ internal sealed partial class DbCommand
             return await BackupRemoteAsync(host, slug, output, cancellationToken).ConfigureAwait(false);
         }
 
-        if (StopBudget(config) is not { } stopBudget)
-        {
-            return 1;
-        }
-
-        return await RestoreRemoteAsync(host, slug, file!, force, stopBudget, cancellationToken).ConfigureAwait(false);
+        return StopBudget(config) is { } stopBudget
+            ? await RestoreRemoteAsync(host, slug, file!, force, stopBudget, cancellationToken).ConfigureAwait(false)
+            : 1;
     }
 
     /// <summary>
-    /// The budget a restore stops the app within, the way a deploy retires it: its stopTimeout, raised to waitForWork, so it
-    /// finishes its running jobs; null (and the error written) when deploy.json holds a value that is not a duration.
+    /// The budget a restore stops the app within, the way a deploy retires it: its stopTimeout, raised to waitForWork,
+    /// so its running jobs finish. Null (after saying why) when <c>.rask/deploy.json</c> holds a value that doesn't parse.
     /// </summary>
     private TimeSpan? StopBudget(DeployConfig config)
     {
