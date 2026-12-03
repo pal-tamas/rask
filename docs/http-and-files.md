@@ -86,7 +86,7 @@ var saved = await Files.Save(file.OpenReadStream, file.Name, file.Size);
 order.AttachReceipt(saved.Id);
 ```
 
-`Files.Save` writes the bytes to disk, an S3-compatible bucket or Azure Blob, records a row whose content type
+`Files.Save` writes the bytes to the app's own database (the default), disk, an S3-compatible bucket or Azure Blob, records a row whose content type
 is sniffed from the bytes rather than taken from the browser, and refuses a file over the size limit or of a
 type you haven't allowed. The file comes back later as a public URL, a temporary URL, or a download behind
 your own authorization check. It runs on the server: a WebAssembly page uploads there first.

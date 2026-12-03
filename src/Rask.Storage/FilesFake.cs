@@ -181,7 +181,7 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
             contentType,
             size,
             sha256: "",
-            StorageProvider.Disk,
+            StorageProvider.Database, // the default store
             key: id.ToString("n"),
             isPublic,
             Clock.Now.UtcDateTime);

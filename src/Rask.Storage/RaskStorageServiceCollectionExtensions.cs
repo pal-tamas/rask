@@ -90,13 +90,13 @@ public static class RaskStorageServiceCollectionExtensions
     }
 
     // After configuration and the callback, because either may name the root — or leave it to the volume or the content
-    // root, which only the host knows. A bucket whose keys are not set keeps the files on disk rather than refuse the
-    // start, so it is settled first.
+    // root, which only the host knows. A bucket whose keys are not set keeps the files in the database rather than refuse
+    // the start, so it is settled first.
     private sealed class ResolveStorageDiskRoot(IServiceProvider services) : IPostConfigureOptions<StorageOptions>
     {
         public void PostConfigure(string? name, StorageOptions options)
         {
-            options.FallBackToDiskWithoutKeys();
+            options.FallBackWithoutKeys();
             if (options.Provider == StorageProvider.Disk)
             {
                 var contentRoot = services.GetService<IHostEnvironment>()?.ContentRootPath ?? AppContext.BaseDirectory;

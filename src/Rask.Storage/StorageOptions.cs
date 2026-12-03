@@ -14,8 +14,11 @@ public sealed class StorageOptions
     /// <summary>The default <see cref="MaxFileSize"/>: 50 MB, the same as the server's upload limit.</summary>
     public const long DefaultMaxFileSize = 50 * 1024 * 1024;
 
-    /// <summary>Where the bytes go. Default <see cref="StorageProvider.Disk"/>. Configuration: <c>Rask__Storage__Provider</c>.</summary>
-    public StorageProvider Provider { get; set; } = StorageProvider.Disk;
+    /// <summary>
+    /// Where the bytes go. Default <see cref="StorageProvider.Database"/>: the app's own database, so its backup holds the
+    /// files and no volume is needed. Configuration: <c>Rask__Storage__Provider</c> (<c>Disk</c>, <c>S3</c>, <c>Azure</c>).
+    /// </summary>
+    public StorageProvider Provider { get; set; } = StorageProvider.Database;
 
     /// <summary>
     /// The largest file accepted, in bytes. Default 50 MB. Configuration: <c>Rask__Storage__MaxFileSize</c>. The
@@ -66,14 +69,14 @@ public sealed class StorageOptions
     public AzureStorageOptions Azure { get; } = new();
 
     /// <summary>
-    /// Why the files are kept on disk although <see cref="Provider"/> named a bucket: the keys it waits on, or
+    /// Why the files are kept in the database although <see cref="Provider"/> named a bucket: the keys it waits on, or
     /// <see langword="null"/> when the provider is the one configured.
     /// </summary>
     /// <remarks>
     /// An app pointed at <see cref="StorageProvider.S3"/> without <c>Rask__Storage__S3__AccessKeyId</c> and
     /// <c>…__SecretAccessKey</c>, or at <see cref="StorageProvider.Azure"/> without <c>Rask__Storage__Azure__ConnectionString</c>,
-    /// still starts: its files go to <see cref="Disk"/> until the keys are set, and the dashboard says so. Settled when the
-    /// options are built; never read from configuration.
+    /// still starts: its files go to the default, <see cref="StorageProvider.Database"/>, until the keys are set, and the
+    /// dashboard says so. Settled when the options are built; never read from configuration.
     /// </remarks>
     public string? MissingKeys { get; internal set; }
 
@@ -95,24 +98,26 @@ public sealed class StorageOptions
     };
 
     /// <summary>
-    /// Keeps the files on disk when <see cref="Provider"/> names a bucket whose keys are not set, recording which in
-    /// <see cref="MissingKeys"/>: a fresh clone of an app configured for S3 starts without the secrets.
+    /// Keeps the files in the database — the default provider — when <see cref="Provider"/> names a bucket whose keys are
+    /// not set, recording which in <see cref="MissingKeys"/>: a fresh clone of an app configured for S3 starts without the
+    /// secrets. A <see cref="PublicBaseUrl"/> is dropped with it, since no CDN can read a row.
     /// </summary>
-    internal void FallBackToDiskWithoutKeys()
+    internal void FallBackWithoutKeys()
     {
         MissingKeys = Provider switch
         {
             StorageProvider.S3 when string.IsNullOrWhiteSpace(S3.AccessKeyId) && string.IsNullOrWhiteSpace(S3.SecretAccessKey) =>
                 "Rask:Storage:Provider is S3, but Rask:Storage:S3:AccessKeyId and Rask:Storage:S3:SecretAccessKey are not set, "
-                + "so files are kept on disk",
+                + "so files are kept in the database",
             StorageProvider.Azure when string.IsNullOrWhiteSpace(Azure.ConnectionString) =>
-                "Rask:Storage:Provider is Azure, but Rask:Storage:Azure:ConnectionString is not set, so files are kept on disk",
+                "Rask:Storage:Provider is Azure, but Rask:Storage:Azure:ConnectionString is not set, so files are kept in the database",
             _ => null,
         };
 
         if (MissingKeys is not null)
         {
-            Provider = StorageProvider.Disk;
+            Provider = StorageProvider.Database;
+            PublicBaseUrl = null;
         }
     }
 

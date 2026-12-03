@@ -3,7 +3,10 @@ namespace Rask.Storage;
 /// <summary>Where a file's bytes are kept.</summary>
 public enum StorageProvider
 {
-    /// <summary>A directory on the server — <c>/data/files</c> on the deploy volume by default.</summary>
+    /// <summary>
+    /// A directory on the server — <c>/data/files</c> on the deploy volume by default. Backed up only by
+    /// <c>rask db backup</c>, which archives it beside the database.
+    /// </summary>
     Disk,
 
     /// <summary>
@@ -17,7 +20,7 @@ public enum StorageProvider
 
     /// <summary>
     /// The application's own database: the bytes in a <c>StoredFileBytes</c> table beside <see cref="StoredFile"/>, so a
-    /// database backup is a backup of the files too. For documents and images of a few megabytes.
+    /// database backup is a backup of the files too. The default. For documents and images of a few megabytes.
     /// </summary>
     Database,
 }

@@ -428,7 +428,7 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void Storage_on_a_bucket_without_its_keys_starts_on_disk_and_the_dashboard_says_it_is_not_configured()
+    public void Storage_on_a_bucket_without_its_keys_starts_on_the_database_and_the_dashboard_says_it_is_not_configured()
     {
         var app = RaskApp.Create([], b =>
         {
@@ -441,7 +441,7 @@ public sealed class RaskBatteryTests
         var built = app.Build<MinimalApp>();
 
         Assert.NotNull(built.Services.GetService<IFiles>());
-        Assert.Equal(StorageProvider.Disk, built.Services.GetRequiredService<StorageOptions>().Provider);
+        Assert.Equal(StorageProvider.Database, built.Services.GetRequiredService<StorageOptions>().Provider);
         Assert.Contains("Rask:Storage:S3:AccessKeyId", Missing(built, "Storage"), StringComparison.Ordinal);
     }
 

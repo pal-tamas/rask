@@ -774,6 +774,15 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: Rask.Storage keeps files in the app's own database by default** (Rask.Storage, Rask.Cli, Rask.Dashboard).
+  `StorageOptions.Provider` defaults to `Database` (the `StoredFileBytes` table `modelBuilder.AddRaskStorage()` already
+  maps): nothing to configure, no volume, and the database backup is the file backup. `Disk`, `S3` and `Azure` are chosen
+  with `Rask:Storage:Provider`. S3 or Azure without their keys now falls back to `Database` (dropping `PublicBaseUrl`,
+  which no CDN can serve from a row), not to disk. `rask db backup` archives stored files only for `Disk`: locally when
+  `appsettings` sets `Rask:Storage:Provider` to `Disk`, remotely when the volume holds `/data/files`.
+  **Upgrading:** an app that relied on the old disk default sets `Rask__Storage__Provider=Disk` (or
+  `"Rask": { "Storage": { "Provider": "Disk" } }`) to keep serving its files — rows saved on disk are looked for
+  only on disk — or moves the files into the database first.
 - **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
   `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
   a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and

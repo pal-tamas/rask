@@ -73,6 +73,7 @@ public class StorageHarness<TContext> : IAsyncDisposable
         services.AddRaskStorage<TContext>(o =>
         {
             o.Disk.Root = Root;
+            o.Provider = StorageProvider.Disk; // what these tests look at; the default (Database) has tests of its own
             o.DataVolume = Path.Combine(Root, "no-such-volume");
             configure?.Invoke(o);
         });

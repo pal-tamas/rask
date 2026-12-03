@@ -14,6 +14,6 @@ internal sealed class StorageModelCheck<TContext>(IDbContextFactory<TContext> co
 
     protected override string MapCall => "AddRaskStorage";
 
-    // Always on in a RaskApp: a bucket whose keys are not set keeps the files on disk instead.
+    // Always on in a RaskApp: a bucket whose keys are not set keeps the files in the database instead.
     protected override string Alternative => "";
 }
