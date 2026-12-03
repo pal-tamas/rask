@@ -76,7 +76,7 @@ git ls-remote --heads origin main                   # equals HEAD → it landed
 gh issue list --state open                          # a subject mentioning #N closes it, even negated
 ```
 Delete every remote branch you pushed (`git push origin --delete ci/<topic>`; `ci-sweep.yml` removes a
-landed one you forgot, weekly), then let the worktree go (ExitWorktree → remove). Tell the user to `git pull --ff-only` in the
+landed one you forgot, weekly), then remove the worktree (`git worktree remove <path>`). Tell the user to `git pull --ff-only` in the
 primary checkout; a worktree session must not switch or update `main` there.
 
 ## When it IS a PR

@@ -33,8 +33,7 @@ Chrome/Firefox/Safari (desktop or mobile), or MDN marks it deprecated — then R
 Add `src/Rask.Core/Dom/HTML{Name}Element.cs` (or `SVG{Name}Element.cs`), in namespace `Rask.Core`, as a `partial` of the generated type:
 - A member it declares is **not generated** (the emitter reads the partials). Write the attributes it owns in
   `partial void WriteOwnedAttributes(StringBuilder sb)` (after the generated ones) or
-  `WriteOwnedAttributesFirst` (before them). Examples: `HTMLMetaElement.cs` (Open Graph's `property`),
-  `HTMLMediaElement.cs` (media events).
+  `WriteOwnedAttributesFirst` (before them). Example: `HTMLMetaElement.cs` (Open Graph's `property`).
 - A **typed control** is `public sealed partial class HTML{Name}Element<T> : HTML{Name}Element, IFormControl<T>`;
   the emitter then makes the MDN type abstract and puts the `[Tag]` on the typed one (`HTMLInputElement.cs`).
 - Rask's own policy (URL sanitizing, omitted attributes, aliases like `For`/`Class`) lives in the emitter's

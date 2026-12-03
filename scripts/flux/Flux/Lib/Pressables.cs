@@ -24,7 +24,7 @@ public static partial class Pressables
         "userSelect", "webkitUserSelect", "touchAction", "overscrollBehaviorY", "webkitTouchCallout", "webkitUserDrag",
     ];
 
-    // What the kit shows the hand over — an owner-approved departure from Flux (2026-11-02, flux-component SKILL.md
+    // What the kit shows the hand over — an owner-approved departure from Flux (2026-11-02, flux-component reference.md
     // "Owner-approved departures"), whose controls keep the arrow. The kit sheet's rule (src/Rask.Ui/Styles/ui.css),
     // plus the kit's own parts that are pressed but are no <button>: a picker's clear as a <div>, a pillbox trigger, a
     // select's create row, a file upload (the <label> round its file input; the arrow there while it is disabled).

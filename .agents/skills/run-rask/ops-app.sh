@@ -14,8 +14,8 @@
 #
 # Prints the base URL and the one-time first-run token, which dashboard-driver.cs needs to claim the app.
 #
-#   .claude/skills/run-rask/ops-app.sh            # pack, scaffold, migrate, launch on :5123
-#   PORT=5124 .claude/skills/run-rask/ops-app.sh  # somewhere else
+#   .agents/skills/run-rask/ops-app.sh            # pack, scaffold, migrate, launch on :5123
+#   PORT=5124 .agents/skills/run-rask/ops-app.sh  # somewhere else
 #   RASK_OPS_NO_PACK=1 …                          # reuse the feed (only if src/ is untouched since)
 #
 # Stop it with:  lsof -ti :5123 | xargs kill

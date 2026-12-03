@@ -26,17 +26,14 @@ interface member takes its implementations with it, and overloads go together.
   (`RootShellAnalyzer` did, on `"RunAsync"`), a test that stubs it in a source string. Grep `src/` and
   `tests/` for the old name in quotes.
 
-## 2. Build once
-```bash
-dotnet build Rask.slnx -c Release -warnaserror
-```
-The only errors should be RS0016/RS0017: the public-API baselines want the new name. Fix them from the
-message or with the IDE quick-fix, for **both** target frameworks, then build again. Never
-`git checkout --` a `PublicAPI.Unshipped.txt` afterwards.
+## 2. Public-API baselines
+Rename the member in every `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` that holds the old one,
+for **both** target frameworks. Then push to `ci/<topic>`: the `analyzers` jobs build warnings-as-errors,
+and the only errors should be RS0016/RS0017 — fix them from the exact line the job log quotes. Never `git checkout --` a `PublicAPI.Unshipped.txt` afterwards.
 
 ## 3. What no build covers
 - Templates: `TemplatesCompileTests` (unit gate) compiles their C#. A template project file or MSBuild
-  target that names the member still needs `scripts/run-cli-build-e2e.sh`.
+  target that names the member needs the `CLI build` gate (`gh workflow run ci.yml --ref ci/<topic> -f only='CLI build'`).
 - `docs/api-style.md` if the rename changes a rule or the vocabulary table.
 
 ## 4. Ship

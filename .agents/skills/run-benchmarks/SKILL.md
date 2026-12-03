@@ -1,6 +1,6 @@
 ---
 name: run-benchmarks
-description: Run Rask render/runtime benchmarks before and after a framework change and report the Allocated delta. Use whenever you modify render hot-path or live-runtime code in src/Rask.Core or src/Rask.Server (HtmlSerializer, Element/Component render, Live/* diff codec, handler dispatch, a session's render-and-send, payload build). Required evidence for any hotpath PR.
+description: Run Rask render/runtime benchmarks before and after a framework change and report the Allocated delta. Use whenever you modify render hot-path or live-runtime code in src/Rask.Core or src/Rask.Server (HtmlSerializer, Element/Component render, Live/* diff codec, handler dispatch, a session's render-and-send, payload build). Required evidence for any hot-path change.
 ---
 
 # run-benchmarks
@@ -40,6 +40,6 @@ started elsewhere, BenchmarkDotNet cannot find the project to build its runner.
 Read the `Allocated` (and `Mean`) columns from the two
 `artifacts/bench/{before,after}/results/*-report-github.md` runs. Trust `Allocated` even on
 `InvocationCount=1` benches. Quote the **delta** (e.g. "Allocated 1.84 KB → 0.91 KB, −51%") in
-the PR body. Custom reports: append `bundle-size`, `payload-bytes`, `session-footprint` (per-live-session retained
+the commit body. Custom reports: append `bundle-size`, `payload-bytes`, `session-footprint` (per-live-session retained
 memory + sessions-per-GiB across a page-size sweep) or `session-churn` (soak + create/dispose churn)
 instead of `--filter`.

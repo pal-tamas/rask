@@ -50,6 +50,6 @@ Add the ID to the "IDE quick-fix" sentence in the intro, and append "(**quick-fi
 diagnostic's **Fix:** line.
 
 ## 4. Finish
-Run the **`rask-ship`** gate. Verify packaging survives: `dotnet pack src/Rask.Server` and confirm the
-codefix DLL is in `analyzers/dotnet/cs/`. The IDE lightbulb itself can only be smoke-tested manually —
-the unit tests prove the transform.
+Run the **`rask-ship`** gate. Packaging is proved in CI: the `CLI build` gate packs every package and
+builds scaffolded apps against them (`gh workflow run ci.yml --ref ci/<topic> -f only='CLI build'`).
+The IDE lightbulb itself can only be smoke-tested by hand in an IDE — the unit tests prove the transform.
