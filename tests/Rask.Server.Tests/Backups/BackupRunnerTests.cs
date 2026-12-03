@@ -103,7 +103,7 @@ public sealed class BackupRunnerTests : IDisposable
 
         await destination.Add("shop/a.bak", new MemoryStream([2, 2]), CancellationToken.None);
 
-        Assert.Equal([1], await File.ReadAllBytesAsync(Path.Combine(Offsite, "shop", "a.bak")));
+        Assert.Equal([1], await File.ReadAllBytesAsync(Path.Combine(Offsite, "shop", "a.bak"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -114,12 +114,12 @@ public sealed class BackupRunnerTests : IDisposable
         using var packed = new MemoryStream();
         await using (var gzip = new GZipStream(packed, CompressionLevel.Fastest, leaveOpen: true))
         {
-            await gzip.WriteAsync("the backup"u8.ToArray());
+            await gzip.WriteAsync("the backup"u8.ToArray(), TestContext.Current.CancellationToken);
         }
 
-        var local = await staging.Receive(name, into => into.WriteAsync(packed.ToArray()).AsTask(), CancellationToken.None);
+        var local = await staging.Receive(name, into => into.WriteAsync(packed.ToArray(), TestContext.Current.CancellationToken).AsTask(), CancellationToken.None);
 
-        Assert.Equal("the backup", await File.ReadAllTextAsync(local));
+        Assert.Equal("the backup", await File.ReadAllTextAsync(local, TestContext.Current.CancellationToken));
         Assert.Equal("/var/opt/mssql/backup/shop_full_20260101T000000Z.bak.restore", staging.ForServer(local));
         Assert.Empty(staging.Waiting("shop"));
     }
