@@ -817,7 +817,8 @@ The trait is the counterpart of `IBelongsTo<Tenant>`. It goes on an aggregate ro
 (`IUpdatable`, `IDeletable`, `IVersioned`, …), and the table gets **no tenant column**. Rask keeps a second table beside it,
 the **sharing**, with one row per tenant and shared row the tenant uses:
 `ProductSharing (TenantId, ProductId)`. Its key is both columns. It has a foreign key to the product and one to the
-tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)), and neither cascades. The table belongs to
+tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)). The one to the tenant never cascades; the
+one to the product does, so deleting the product deletes its uses ([below](#what-a-tenant-reads)). The table belongs to
 the framework, so the app never maps, reads or writes it; the migration that adds the trait creates it. Its `TenantId`
 holds the tenant key's value: a `Guid`, an `int`, a `long`, or the number a typed id holds. A tenant keyed by text keeps
 a `Guid` there, with no foreign key to the text.
@@ -852,9 +853,14 @@ filter by name, so whatever lifts that filter lifts this one too (`Tenant.Across
 rows are nobody's to keep apart. A transaction a tenant reads always finds its product, because the save that named the
 product recorded the use.
 
-**A use is never removed by itself.** A transaction deleted leaves its product used, so history stays readable. A
-shared row some tenant uses **cannot be deleted**: the sharing table's foreign key refuses it, with the aggregate's
-[`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence.
+**A use is never removed by itself.** A transaction deleted leaves its product used, so history stays readable.
+
+**Deleting a shared row** — `await Product.Delete(id)` — deletes its uses with it, in the delete's own statement (the
+sharing table's foreign key to the product cascades). A product an administrator just created is used at once by the
+tenant they acted in, and that use alone no longer holds it. The delete is refused only while a **real row** names the
+product — a tenant's transaction, another shared row — by that row's own foreign key, with the aggregate's
+[`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence; the refused delete rolls back, uses and
+all, so every tenant still reads the product.
 
 ### A shared row naming a shared row
 

@@ -125,7 +125,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         foreach (var entry in context.ChangeTracker.Entries()
                      .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            foreach (var root in RootsOf(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
+            foreach (var root in Touched(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
             {
                 (types ??= []).Add(root);
             }
@@ -136,6 +136,12 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
             _collected.AddOrUpdate(context, types);
         }
     }
+
+    // The aggregates a written row touches: its own root, and — when it is deleted — the dependents its delete cascades to.
+    private static IEnumerable<Type> Touched(EntityEntry entry) =>
+        entry.State == EntityState.Deleted && DeclaredDependents.Any
+            ? RootsOf(entry).Concat(DeclaredDependents.Cascaded(entry.Metadata.ClrType))
+            : RootsOf(entry);
 
     private void Saved(DbContext? context)
     {
@@ -203,9 +209,13 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         // What the host keeps across sessions, as surely.
         TellWatchers(types);
 
+        // One number for this save, carried both ways its own session hears of it — the announcement below and the
+        // session's observers after it — so a query refetched by whichever arrives first is not refetched by the other.
+        var change = Cqrs.SavedChange.Next(Clock.Now);
+
         // Process-wide next, and deliberately outside the scope check below: an entity that announces itself is
         // telling every open page, and a background job's save has no session of its own to tell.
-        Announce(types);
+        Announce(types, change);
 
         if (Db.ScopeServices is not { } scope)
         {
@@ -219,6 +229,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
             return;
         }
 
+        using var telling = change.Tell();
         foreach (var observer in observers)
         {
             try
@@ -259,7 +270,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         "CA1031:Do not catch general exception types",
         Justification = "Same reason as Notify above: the save has committed, and a feed that refused the announcement "
                         + "must not surface as a failed save.")]
-    private static void Announce(HashSet<Type> types)
+    private static void Announce(HashSet<Type> types, Cqrs.SavedChange change)
     {
         if (!Cqrs.Dispatcher.IsOn)
         {
@@ -278,7 +289,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
             {
                 // Not awaited: the save is done and its caller is not waiting on anyone's screen. Subscribers are
                 // told inside the publish itself, before any handler runs, so nothing is lost by letting go here.
-                _ = Announced(new Cqrs.DataChanged(type.FullName ?? type.Name, Clock.Now))
+                _ = Announced(new Cqrs.DataChanged(type.FullName ?? type.Name, change.At) { Change = change.Id })
                     .ContinueWith(
                         static completed => _ = completed.Exception,
                         CancellationToken.None,

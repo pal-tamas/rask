@@ -30,8 +30,6 @@ There is one way to write a feature in Rask, and this chapter is it:
 ```csharp
 namespace Shop.Features.Products;
 
-public readonly partial record struct ProductId(Guid Value);
-
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
 
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Max: 1_000_000, Scale: 2);
@@ -67,9 +65,10 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
 That is the whole feature's business code. Read it from the top.
 
-**A typed id, in one line.** `ProductId` wraps the `Guid` key, so an order line can hold a `ProductId` and the
-compiler will never let you hand it an order's id by mistake. Rask completes it — `ProductId.Create()`,
-`ProductId.Parse(…)`, its JSON and its route value — and converts it to its `Guid` column
+**A typed id, in no lines.** Nothing declares `ProductId`: naming it as the key is enough, and Rask generates it — a
+`ProductId` wrapping the `Guid` key, so an order line can hold a `ProductId` and the compiler will never let you hand it
+an order's id by mistake. It comes complete — `ProductId.Create()`, `ProductId.Parse(…)`, its JSON and its route
+value — and is converted to its `Guid` column. Declare it yourself only to key by an `int` or to document it
 ([strongly-typed ids](../domain.md#strongly-typed-ids)).
 
 **Value objects, in one line each.** `ProductName` is a text of at most 200 characters, `UnitPrice` a number from 0

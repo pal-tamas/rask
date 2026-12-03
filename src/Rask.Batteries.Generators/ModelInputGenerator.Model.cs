@@ -71,6 +71,12 @@ public sealed partial class ModelInputGenerator
                 continue;
             }
 
+            // A HasMany of another aggregate is its dependents, queried and never held: DependentsGenerator's (RASK222).
+            if (DependentsShape.DependentOf(property.Type) is not null)
+            {
+                continue;
+            }
+
             // One of them: a navigation EF would map, which is the traversal the border exists to stop.
             if (property.Type is INamedTypeSymbol single && AggregateShape.IsAggregate(single))
             {

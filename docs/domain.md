@@ -36,12 +36,10 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
 ## The whole of it
 
 ```csharp
-public readonly partial record struct ProductId(Guid Value);                              // a typed id: one line
-
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable   // ProductId: generated
 {
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
@@ -687,22 +685,42 @@ var byWeight = Allocation.Split(total, litres, step: 0.01m, remainder: Remainder
 
 ## Strongly-typed ids
 
-A typed id is one line:
+**The id type is generated; declare it only to choose `int` (or `long`, or `string`) or to document it.** Name it as
+the key and Rask writes it:
 
 ```csharp
-public readonly partial record struct VehicleId(int Value);
-public readonly partial record struct DriverId(Guid Value);
-public readonly partial record struct PlateId(string Value);
-public readonly partial record struct ShiftId(Guid Value);
-
-public sealed class Vehicle : Aggregate<VehicleId> { }
-public sealed class Shift : Aggregate<ShiftId>
-{
-    public VehicleId Vehicle { get; private set; }   // cannot be handed a DriverId: a compile error
+public sealed class Shift : Aggregate<ShiftId>     // no ShiftId anywhere: Rask generates
+{                                                  //   public readonly partial record struct ShiftId(Guid Value);
+    public VehicleId Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
 }
 ```
 
-**What counts as one.** A top-level, non-generic `readonly partial record struct` whose name ends in `Id`, with
+An `Aggregate<XId>` or `Entity<XId>` whose `XId` no type of the compilation (or a referenced one) declares gets
+`public readonly partial record struct XId(Guid Value)` — `internal` when the entity is — in the entity's own namespace,
+completed with everything below. The name is written bare (`Aggregate<VehicleId>`, not `Aggregate<Fleet.VehicleId>`), and
+only the class whose base list writes it places it: `Truck : VehicleBase`, where
+`VehicleBase : Aggregate<VehicleId>`, shares `VehicleBase`'s `VehicleId`. A `BelongsTo<Vehicle>` or a `HasMany<Line>` adds
+nothing: `Vehicle` and `Line` name their own keys. Each generated id is also reachable by its bare name from anywhere in
+the project (a `global using VehicleId = Fleet.VehicleId;`), except a name two namespaces both generate or another type of
+the project already has — those are written with their namespace, as any other type.
+
+**Another source generator cannot see it.** .NET's `[LoggerMessage]`, System.Text.Json's `JsonSerializerContext` or any
+generator that is not Rask's runs beside Rask's and sees a generated id as a type that does not exist: hand such a
+method the value it holds (`id.Value`), or declare that id.
+
+Declared, a typed id is one line, and it wins over the generated one:
+
+```csharp
+public readonly partial record struct VehicleId(int Value);       // the store numbers it
+public readonly partial record struct PlateId(string Value);      // the caller names it
+
+/// <summary>The id of a driver, as the payroll system issued it.</summary>
+public readonly partial record struct DriverId(Guid Value);       // a Guid, declared to carry its documentation
+
+public sealed class Vehicle : Aggregate<VehicleId> { }
+```
+
+**What counts as a declared one.** A top-level, non-generic `readonly partial record struct` whose name ends in `Id`, with
 exactly one positional parameter named `Value` of `int`, `long`, `Guid` or `string`. Leave out `partial` or
 `readonly`, name it otherwise, or wrap another type, and it is an ordinary record struct that Rask still converts
 to its value in the database (below) but does not complete.
@@ -740,11 +758,10 @@ kept as itself too, like every value object — only it is no reference, so it g
 
 ### Choosing the key: a typed id over a `Guid`
 
-**The default key is a typed id over a `Guid`, made by the entity itself:**
+**The default key is a typed id over a `Guid`, made by the entity itself** — the one Rask generates when nothing
+declares `OrderId`:
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);
-
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
     public static Order Place(string reference)
@@ -797,6 +814,7 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
+| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it by the database's cascade once their rules said yes ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
@@ -925,6 +943,92 @@ object. A required reference (`BelongsTo<Driver> FilledBy`) is a required field 
 create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
+
+### Dependents: another aggregate's rows, deleted with it
+
+A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version,
+its own rules, written on its own — and yet it **belongs to** the file and goes when the file goes. The transaction says
+which file it belongs to, as any reference does; the file says the transactions are its **dependents**, with the same
+word a child list takes:
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+{
+    public HasMany<Transaction> Transactions { get; } = [];
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        var held = await Transactions.Count(t => t.HeldBy != null);
+        if (held > 0) yield return Problem.Whole($"{held} transactions of the file are in a filed return: it stays.");
+    }
+}
+
+public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
+    }
+}
+
+await TransactionFile.Delete(id);   // every rule asked, then ONE DELETE of the file: the database cascades the rest
+```
+
+**It is a query, never a list.** A `HasMany` of children is loaded with its root; a `HasMany` of another aggregate is
+not — a file with a hundred thousand transactions loads as one row. It answers as the read face does, one statement in
+SQL, under the tenant in flight: `await Transactions.Count()`, `Count(t => …)`, `Any()`, `Any(t => …)`, and
+`Where(t => …)`, which hands back the query to `await`, `Select`, `OrderBy` or `First` (the rows come back untracked and
+without their children, as a list of any aggregate does). It holds no rows: `Add`, `Sync`, a `foreach` or the `Count`
+property throw and say so, and a file never saved has no transactions. A transaction is made, changed and deleted through
+its own writes, naming the file by its `BelongsTo` — the file never adds one.
+
+**Deleting the parent deletes its dependents — the database does it, Rask asks the rules.** The dependent's reference
+to the parent is `ON DELETE CASCADE` (every other `BelongsTo` stays `NoAction`), and so are its children's keys to it, so
+the delete itself is the parent's one `DELETE`. Before it, in the delete's own transaction:
+
+1. **The parent's own rules first** — its roles, its `DeletionRules()` and the version it was read at. A refusal deletes
+   nothing.
+2. **Then every dependent's**, under the tenant in flight — the roles of its `Delete` (once, they need no row), its
+   `LockedBy` (one query over all of them), and its `DeletionRules()`:
+   - **Query-shaped rules are counted, not loaded.** A `DeletionRules()` made of nothing but
+     `yield return Problem.When(() => condition, "…");` statements — the condition over the dependent's own columns and
+     references, the words reading none of them — is asked of every dependent at once: one
+     `SELECT COUNT(*) … WHERE File = @id AND (condition)`. Any refuses → the delete is refused with the rule's words and
+     the count, `"A filed return holds the transaction: it stays. (3)"`, and nothing is deleted.
+   - **Any other rule is asked of each dependent**, loaded whole, as `DryRunDelete` asks it — the first refusal stops the
+     delete in its own words. This is the fallback for a rule that reads more than the row (a query, a service, an
+     `await`); [RASK223](diagnostics.md#rask223) suggests `Problem.When` where a dependent's rule could be one.
+   - **A dependent's own dependents** are asked the same way, under it — still one query per rule-holding type, the
+     parents a subquery.
+3. **Then the parent's `DELETE`**, which the database cascades to the dependents, their children and their own
+   dependents.
+
+`Problem.When` is asked of the row in hand too: deleting one transaction (`Transaction.Delete(id)`, `x.Delete()`, a dry
+run) asks `HeldBy != null` of it and refuses with the words alone. It works in `Rules()` and in a value object's
+`Rules()` the same way — a problem only while its condition holds.
+
+A parent that soft-deletes (`ISoftDeletes`) keeps its row, so it keeps its dependents and asks none of their rules. The
+dependents go by the database, so no `XDeleted` event is raised for each one; the pages showing them hear of the delete
+when it commits.
+
+**SQL Server and cascade paths.** SQL Server refuses a table that a delete reaches by two cascading paths, or a cycle
+(error 1785) — a dependent that is also another dependent's child, two `HasMany`s of one type on one parent. A
+`UseRaskSqlServer` context refuses such a model as it is built, naming both paths, before a migration would fail on
+it; make one of the references `NoAction`. PostgreSQL and SQLite take such a model. Moving an existing database to the
+cascade is an ordinary migration: the foreign key is dropped and added again with `ON DELETE CASCADE`.
+
+`TransactionFile.DryRunDelete(id)` asks the same rules and deletes nothing, so a refusal can be shown before the delete
+is confirmed. `TransactionFile.DeleteWhere(…)` and a prune, which one statement would run past the dependents'
+rules, are refused and name `Delete(id)`.
+
+**What it cannot be**, each [RASK222](diagnostics.md#rask222), an error: a dependent that names the parent **no** time —
+the fix is its `BelongsTo<TransactionFile>`, the column it is found by — or **twice**; one that is never deleted while the
+parent is deletable; one that soft-deletes while the parent is deleted for real, which would leave its row naming a parent
+that is gone. A collection of another aggregate that does not belong to this one is no dependents: hold the id on the
+other side ([RASK087](diagnostics.md#rask087)).
 
 ## Children
 
@@ -1726,7 +1830,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
 - **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
   asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)). The generated
-  `Supply.May…` is obsolete ([RASK219](diagnostics.md#rask219)).
+  `Supply.May…` is obsolete ([RASK227](diagnostics.md#rask227)).
 - **What the entry does**, in order: the roles of its `[Authorize]` are asked of the signed-in principal — any one of
   them admits, comma-separated — and anyone else is a `ForbiddenException` before anything is read; then
   `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
@@ -1823,7 +1927,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
   `Update`, a delete), as it was built (a factory), or as it is saved. Rask registers every
   `AuthorizationHandler<TRequirement>` and `AuthorizationHandler<TRequirement, TResource>` of the app, and a policy
   named after its requirement (made by its parameterless constructor), so nothing is registered by hand; a policy
-  added by hand with `AddPolicy` still works, and one nothing registers is [RASK217](diagnostics.md#rask217).
+  added by hand with `AddPolicy` still works, and one nothing registers is [RASK225](diagnostics.md#rask225).
 
 ```csharp
 public sealed record OwnsSupplier : IAuthorizationRequirement;
@@ -1843,7 +1947,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn[…]`, `.Forbidden[…]` and `.Checking[…]` for the
   other outcomes; in code, `await Current.IsAuthorized(supplier, nameof(Supplier.Rate))`, or
   `principal.IsAuthorized(…)` for a principal in hand. They ask the very rule the write asks. A name no write of the
-  aggregate takes is [RASK218](diagnostics.md#rask218).
+  aggregate takes is [RASK226](diagnostics.md#rask226).
 - **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
   other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks the
   aggregate's rule, as a save cannot tell which steps ran.
@@ -1857,7 +1961,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
 - **The roles `Configure` named are obsolete.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` are
-  still asked where no `[Authorize]` says otherwise, until the next release; [RASK216](diagnostics.md#rask216)'s
+  still asked where no `[Authorize]` says otherwise, until the next release; [RASK224](diagnostics.md#rask224)'s
   quick-fix moves them.
 
 ### Refusing an operation: `Refuse`
@@ -2142,7 +2246,6 @@ operation, each refuses what it does not allow, and nothing else can change the 
 ```csharp
 public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
 
-public readonly partial record struct OrderId(Guid Value);
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 

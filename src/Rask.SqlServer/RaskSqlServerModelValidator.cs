@@ -13,13 +13,22 @@ namespace Rask.SqlServer;
 
 /// <summary>
 ///     EF Core's SQL Server model validator, which lets an optional value object whose members are all optional be held
-///     in its row's columns (<see cref="OptionalComplexValues" />).
+///     in its row's columns (<see cref="OptionalComplexValues" />), and refuses a model SQL Server would refuse for its
+///     cascading deletes (<see cref="CascadePaths" />).
 /// </summary>
 /// <remarks>Registered by <see cref="RaskSqlServerOptionsExtension" />, which every <c>UseRaskSqlServer</c> context carries.</remarks>
 internal sealed class RaskSqlServerModelValidator(
     ModelValidatorDependencies dependencies, RelationalModelValidatorDependencies relationalDependencies)
     : SqlServerModelValidator(dependencies, relationalDependencies)
 {
+    /// <inheritdoc />
+    /// <remarks>Then refuses the cascading paths SQL Server would refuse as the migration runs (<see cref="CascadePaths" />).</remarks>
+    public override void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger)
+    {
+        base.Validate(model, logger);
+        CascadePaths.Refuse(model);
+    }
+
     protected override void ValidatePropertyMapping(
         IComplexProperty complexProperty, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger) =>
         OptionalComplexValues.Validate(complexProperty, () => base.ValidatePropertyMapping(complexProperty, logger));

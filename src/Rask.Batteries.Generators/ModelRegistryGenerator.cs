@@ -141,7 +141,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             configureProblem,
             SymbolLocation.From(symbol),
             valueObjects,
-            StronglyTypedId.For(idType),
+            StronglyTypedId.For(idType, ctx.SemanticModel.Compilation),
             AggregateShape.TraitsOf(symbol),
             AggregateShape.TenantKeyOf(symbol),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -990,8 +990,19 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     {
         // A strongly-typed id is a user-defined type with one public value and a constructor that takes
         // it. Anything the BCL already maps (Guid, int, string, …) is not one and needs no converter.
-        public static StronglyTypedId For(ITypeSymbol? idType)
+        public static StronglyTypedId For(ITypeSymbol? idType, Compilation? compilation = null)
         {
+            // An id nobody declared, which TypedIdGenerator writes as VehicleId(Guid Value): unresolved here, so named
+            // as the generated type it will be.
+            if (TypedIdShape.IsImplied(idType))
+            {
+                return new StronglyTypedId(
+                    (compilation is null ? null : ImpliedTypedId.FqnOf(idType!, compilation)) ?? idType!.Name,
+                    WireScalars.GuidName,
+                    "Value",
+                    null);
+            }
+
             if (idType is not INamedTypeSymbol named || IsBuiltIn(named))
             {
                 return default;

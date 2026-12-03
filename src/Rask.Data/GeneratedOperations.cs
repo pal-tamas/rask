@@ -213,6 +213,7 @@ public static class GeneratedOperations
 
         WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
+        // A parent of dependents asks their rules in this transaction, then deletes its row, which the database cascades.
         return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
@@ -241,7 +242,18 @@ public static class GeneratedOperations
     {
         ArgumentNullException.ThrowIfNull(key);
         cancellationToken = Ambient.Or(cancellationToken);
-        return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
+        return DependentDeletion.Cascades(typeof(TAggregate))
+            ? TryRemoveWithDependents<TAggregate>(key, version, cancellationToken)
+            : DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
+    }
+
+    // The aggregate's own rules first, then each of its dependents' — the first refusal is the answer, as the delete's.
+    private static async Task<IReadOnlyList<FieldFailure>> TryRemoveWithDependents<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key, int? version, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        var refused = await DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return refused.Count > 0 ? refused : await DependentDeletion.Refusals(typeof(TAggregate), key, demandRoles: false, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -284,7 +296,7 @@ public static class GeneratedOperations
 
     // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do. A
     // row the caller read at a version and that is missing now was deleted meanwhile: said to the form as gone.
-    private static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    internal static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {

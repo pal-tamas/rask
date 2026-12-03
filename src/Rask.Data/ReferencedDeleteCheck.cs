@@ -22,7 +22,8 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         A row that is only marked deleted (<c>SoftDelete</c>, <c>SoftRemoved</c>) asks nothing: its delete is an update.
-///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say.
+///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
+///         one a <c>HasMany</c> of dependents names: the database deletes those rows with it, after their own rules were asked.
 ///     </para>
 /// </remarks>
 internal static class ReferencedDeleteCheck
@@ -49,6 +50,7 @@ internal static class ReferencedDeleteCheck
         foreach (var key in ReferenceProbe.Refusing(types))
         {
             if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
+                DeclaredDependents.IsBackKey(key) ||
                 (ReferencingNaming.Of(key) is null &&
                  (ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)) is null))
             {

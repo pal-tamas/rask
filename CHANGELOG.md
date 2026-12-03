@@ -19,13 +19,13 @@ them until tagged releases begin.
   `IAuthorizationService.AuthorizeAsync(user, aggregate, policy)` with the aggregate as it was loaded, built or is
   saved. Rask registers every `AuthorizationHandler<TRequirement>` / `AuthorizationHandler<TRequirement, TResource>` of
   the app and a policy named after its requirement (a generated, trim-safe registration through `AddRaskCqrs`); a
-  policy added by hand still works, and one nothing registers is RASK217. `await Current.IsAuthorized(product,
+  policy added by hand still works, and one nothing registers is RASK225. `await Current.IsAuthorized(product,
   nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
-  answer by the same rule; a name no write takes is RASK218. A dry run asks nothing, an entry asks once, a job with no
+  answer by the same rule; a name no write takes is RASK226. A dry run asks nothing, an entry asks once, a job with no
   principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
-- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK216 — still
+- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK224 — still
   asked where no `[Authorize]` says otherwise, until the next release; the fix moves each onto the method, the hook or
-  the aggregate) and the generated `X.MayY` (RASK219 — the fix writes `await Current.IsAuthorized<X>(…)`).
+  the aggregate) and the generated `X.MayY` (RASK227 — the fix writes `await Current.IsAuthorized<X>(…)`).
   `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule, and `WrittenBy(…)` is
   `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the aggregate does not
   have".
@@ -43,6 +43,41 @@ them until tagged releases begin.
   `Authorize.Roles("a", "b")` are `Authorize("x")` / `Authorize("a,b")`, a bare `Authorize.…` / `Authorize[…]` opens
   with `Authorize()`, and `.Authorizing(…)` is `.Checking[…]`; the IDE quick-fix on the compiler error (CS0119, CS0117,
   CS0021, CS1061) rewrites each.
+- **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
+  Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
+  migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
+  asks the file's rules, then the transactions' — and deletes the file's row alone, the database taking the
+  transactions, their children and their own dependents with it. A delete rule written as
+  `yield return Problem.When(() => HeldBy != null, "…");` is query-shaped: the parent's delete asks all its dependents
+  in ONE `SELECT COUNT(*)` and refuses with the words and the count, nothing deleted; any other `DeletionRules()` is
+  asked of each dependent in a read pass, still before one `DELETE` (RASK223, info, suggests `Problem.When` for such a
+  dependent). `Problem.When` is asked of the row on a lone delete and in any `Rules()`, a value object's too. The 500-row
+  batches are gone with the interrupted-delete continuation, and so is the staging of every dependent on a `db:`
+  context. A `UseRaskSqlServer` context refuses a model with two cascading paths to one table, or a cycle, naming both
+  paths — what SQL Server would refuse as the migration runs (error 1785)
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
+- **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
+  the transactions read from it — each an aggregate of its own, each naming the file by its
+  `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`
+  (Rails' `has_many :transactions, dependent: :destroy`). It is a query, never a list: `await Transactions.Count(t =>
+  t.HeldBy != null)`, `Any(…)` and `Where(…)` run one statement under the tenant in flight, and nothing is loaded into
+  the file. `await TransactionFile.Delete(id)` asks the file's `DeletionRules()`, then every transaction's — roles, rules
+  and their own dependents', before anything is deleted, so one refusal deletes nothing and says which in its own words —
+  then deletes the transactions 500 to a transaction, each as itself, and the file last; the foreign key never cascades.
+  An interrupted delete continues when it is run again. A dependent that names the parent no time or twice, cannot be
+  deleted, or soft-deletes under a parent deleted for real is RASK222
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
+- **An aggregate's typed id is generated: the app writes nothing for it.** `Vehicle : Aggregate<VehicleId>` (or
+  `Entity<VehicleId>`, or through a generic base) with no `VehicleId` anywhere now gets
+  `public readonly partial record struct VehicleId(Guid Value)` in Vehicle's namespace — `internal` when the entity is —
+  completed as a declared one is (`Create()` v7, parse/print, JSON, route binding, the EF converter), and reachable by its
+  bare name across the project. A declared id still wins: declare one only to key by an `int`/`long`/`string` or to
+  document it. Every Rask generator that sees the id before it exists (routes, wire codecs, model registry, `BelongsTo`,
+  forms, read faces) treats it as the Guid id it becomes. `rask new`'s `User.cs` and its first-entity notes, the docs and
+  the tutorial drop the one-liners. **Upgrading:** a `public readonly partial record struct XId(Guid Value);` with nothing
+  of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
+  that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
+  a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
 - **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
   finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
   `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
@@ -719,6 +754,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
+  `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
+  a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
+  takes its sharing rows with it, in the delete's own statement. A tenant's row — or another shared row — that names it
+  still refuses the delete by its own foreign key, with the aggregate's `WhenReferenced("…")` sentence, and the rolled-back
+  delete keeps every use. **Upgrading:** the next migration changes each sharing table's foreign key to the aggregate
+  from `NO ACTION` to `CASCADE` ([multi-tenancy](docs/multi-tenancy.md#what-a-tenant-reads)).
 - **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
   Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
   they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
@@ -1313,6 +1355,14 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**
+  A static call on a model type (`Silo.Query(…)`, `Silo.OrderBy(…)`) has the C# compiler infer the generic member of
+  every model's read-access block in scope before it drops the ones whose receiver is not `Silo`, and every LINQ lambda
+  nested in another multiplies that by the models again ([dotnet/roslyn#86684](https://github.com/dotnet/roslyn/issues/86684)).
+  In Rask.Data.Tests, whose ~270 test models shared one namespace, 12 methods took 380 of its 443 seconds of binding
+  (one took 130 s); they now sit in namespaces of their own, write the type argument of a static `Query<T>`, or keep
+  their inner LINQ in a method of its own. `docs/data.md` gives the rule, and a generator test holds the namespace a
+  read-access block is emitted into.
 - **What a loader's batch and `BulkInsert` ask, side by side.** `Supply.New(row)` + `Save()` inside one
   `Db.Transaction` (and `Supply.Import`) asks exactly what `Supply.Create(row)` asks — the tenant, `Create`'s roles, the
   value objects' rules, `Validate()`, the events after the commit — and a refusal of any row rolls the whole load back
@@ -1371,6 +1421,28 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
+  overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
+  notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
+  popovers, a navbar's or a profile's, a select's list, a picker) and every open modal dialog (`Ui.Modal`, its flyout, a
+  command palette in one) now closes on a navigation to another path, on Back and Forward, and on a press on a link to
+  the page already shown — as Flux UI's do. It closes as the reader would close it, so a controlled one's `OnClose` /
+  `OnToggle` is told and its state follows; the app writes nothing. A move of the page's own query (a filter's
+  `Go.With(…)` from inside a popover, a `?edit=5` editor dialog), a fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
+  overlays share one navigation signal (`rask-navigated.ts`) ([ui-kit](docs/ui-kit.md)).
+- **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
+  An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
+  qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
+  generators failed with RASK073, RASK011 and CS0234. A qualified name now counts, and places the id in the namespace it
+  names; the project-wide alias of an id is skipped where the app already declares a global alias of that name (CS1537).
+- **A `[RouteParam]` of an implied typed id is the struct it is** (Rask.Generators). The chain took
+  `[RouteParam] public VehicleId Id` for a reference the router fills and reset it with `null!`, which a record struct
+  cannot hold (CS0037, CS0176 in `RaskBuilderSetters.g.cs`); an implied id is now a value type to the chain too.
+- **A save refetches its own session's queries once, whichever way the session hears of it first** (Rask.Query,
+  Rask.Data). The writing session hears its save twice: announced to the process (`DataChanged`) and told by its own
+  `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's
+  own notice fetched again. Each save now carries a number of its own both ways, and a query acts on it once; a change
+  from another process, which has none, is still matched by when it committed.
 - **An app's tests keep moments as the app does** (Rask.Data, Rask.Testing). With `AddRask(timeZone: "Europe/Budapest",
   storedTimes: StoredTimes.Local)`, `c.StoredTimes` or `Rask:StoredTimes` in appsettings.json the app stored the wall
   clock, but its `TestDatabase` stored UTC — nothing told a test that starts no host. `TestDatabase.Start…` and the

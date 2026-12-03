@@ -789,7 +789,7 @@ public sealed partial class ComponentFactoryGenerator
                          || CallbackCarrier.IsNonNullable(p.Type);
         // A struct reached through an annotated `T?` (a generic base closed over DateOnly) is optional, but holds no
         // null — see the PropInfo overload above.
-        var holdsNull = !p.Type.IsValueType
+        var holdsNull = !TypedIdShape.IsValueType(p.Type)
                         || p.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
         return (isNullable && holdsNull && p.Type is not ITypeParameterSymbol ? "null" : "default",
             !isNullable && !hasInitializer);
@@ -833,7 +833,7 @@ public sealed partial class ComponentFactoryGenerator
     // A reference type (or a type parameter) whose declaration does not admit null: a null written to it
     // needs the `!`. A Nullable<T> and an annotated `T?` take a bare null.
     private static bool HoldsNullWithoutAnnotation(ITypeSymbol type) =>
-        !type.IsValueType && type.NullableAnnotation != NullableAnnotation.Annotated;
+        !TypedIdShape.IsValueType(type) && type.NullableAnnotation != NullableAnnotation.Annotated;
 
     private static bool IsChildCollectionType(string typeFqn)
     {

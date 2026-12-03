@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK219, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK226, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -55,8 +55,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
-| **RASK216** | moves the obsolete roles of `Configure` to `[Authorize]`: a step's or factory's onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s and a class's `[WrittenBy]` onto the aggregate (Fix all supported) |
-| **RASK219** | turns an obsolete generated `X.MayY` into `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
+| **RASK224** | moves the obsolete roles of `Configure` to `[Authorize]`: a step's or factory's onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s and a class's `[WrittenBy]` onto the aggregate (Fix all supported) |
+| **RASK227** | turns an obsolete generated `X.MayY` into `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -235,10 +235,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
-| [RASK216](#rask216) | Warning · quick-fix | Who may write an aggregate is named in `Configure` or by `[WrittenBy]`, not by `[Authorize]` |
-| [RASK217](#rask217) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
-| [RASK218](#rask218) | Error | An authorization check names no write of the aggregate |
-| [RASK219](#rask219) | Warning · quick-fix | A generated `MayX` is obsolete |
+| [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
+| [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
+| [RASK224](#rask224) | Warning · quick-fix | Who may write an aggregate is named in `Configure` or by `[WrittenBy]`, not by `[Authorize]` |
+| [RASK225](#rask225) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
+| [RASK226](#rask226) | Error | An authorization check names no write of the aggregate |
+| [RASK227](#rask227) | Warning · quick-fix | A generated `MayX` is obsolete |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1744,6 +1746,12 @@ public sealed class Shipment : Aggregate<Guid>
     public Guid OrderId { get; private set; }      // ✓ many shipments: the id lives there
 }
 ```
+
+**Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
+(`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
+`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order by the
+database's cascade ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
+cannot be).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -3406,9 +3414,7 @@ public sealed class Order : Aggregate<int>
 version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);
-
-public sealed class Order : Aggregate<OrderId>
+public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
 {
     public static Order Place(string reference)
     {
@@ -3687,7 +3693,7 @@ public void Bump(int version) => Level = version;   // ⚠ RASK171: no Tag.Bump(
 
 **The obsolete roles of an operation are written where its generated entry cannot read them** · Error
 
-Who may write an aggregate is its `[Authorize]` now ([RASK216](#rask216)); until the roles are moved there, the obsolete
+Who may write an aggregate is its `[Authorize]` now ([RASK224](#rask224)); until the roles are moved there, the obsolete
 `b.Operation(x => x.M, roles: …)` is read from the aggregate's own static `Configure` where the entry is generated,
 as `[Authorize(Roles = …)]` is read by the compiler. Written in a helper, another class, `OnModelCreating` or an
 `IEntityTypeConfiguration`, called as a static method, with the operation in a variable, or with roles that are no
@@ -4955,7 +4961,75 @@ seen at all, and not reported.
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
 [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
 
-## RASK216
+## RASK222
+
+**A `HasMany` of another aggregate cannot hold its dependents** · Error
+
+`public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
+holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
+(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it by the database's cascade once their rules said yes
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
+dependent the delete can delete, and a property Rask's generated code can read:
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+{
+    public HasMany<Transaction> Transactions { get; } = [];   // ⛔ RASK222 — 'Transaction' names no TransactionFile
+}
+
+public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — never deleted, and the file's delete deletes it
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }
+    public BelongsTo<TransactionFile>? Origin { get; private set; }   // ⛔ RASK222 — two references: which one is the file's?
+}
+```
+
+Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
+neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
+real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
+cannot name.
+
+**Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
+its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
+is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+
+## RASK223
+
+**A dependent's delete rule the parent's delete asks row by row** · Info
+
+Deleting a parent asks the delete rule of every dependent it holds in a `HasMany` before its one cascading `DELETE`
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). A rule made of nothing but
+`Problem.When(…)` statements is asked of all of them in one `SELECT COUNT(*)`; any other rule loads each dependent to ask
+it — fine for a few, slow for a file of a hundred thousand transactions:
+
+```csharp
+public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }   // TransactionFile holds HasMany<Transaction>
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()   // ℹ RASK223 — asked of each Transaction
+    {
+        if (HeldBy is not null) yield return Problem.Whole("A filed return holds the transaction: it stays.");
+    }
+}
+```
+
+**Fix:** state each rule as a condition of the row's own columns and references:
+
+```csharp
+protected override async IAsyncEnumerable<Problem> DeletionRules()
+{
+    yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
+}
+```
+
+Query-shaped means: every statement is `yield return Problem.When(() => condition, message);`, the condition translates
+to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
+it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
+then be left alone.
+
+## RASK224
 
 **Who may write an aggregate is named in `Configure` or by `[WrittenBy]`, not by `[Authorize]`** · Warning · quick-fix
 
@@ -4968,8 +5042,8 @@ next release. It is the compiler's own warning — `[Obsolete]` carries the id.
 ```csharp
 public static void Configure(EntityTypeBuilder<Product> b)
 {
-    b.Operation(p => p.Mark, roles: Roles.Admin);   // ⚠ RASK216
-    b.Writes(roles: Roles.Admin);                   // ⚠ RASK216
+    b.Operation(p => p.Mark, roles: Roles.Admin);   // ⚠ RASK224
+    b.Writes(roles: Roles.Admin);                   // ⚠ RASK224
 }
 
 [Authorize(Roles = Roles.Admin)]                    // ✓ every write
@@ -4987,7 +5061,7 @@ aggregate if every write asks the same, or add the hook. `[WrittenBy]` on an int
 go on an interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
 interfaces.
 
-## RASK217
+## RASK225
 
 **An aggregate's `[Authorize]` names a policy nothing registers** · Error
 
@@ -5001,15 +5075,15 @@ public sealed record OwnsShelf : IAuthorizationRequirement;
 public sealed class OwnsShelfHandler : AuthorizationHandler<OwnsShelf, Shelf> { … }
 
 [Authorize(Policy = nameof(OwnsShelf))]   // ✓ registered by Rask
-[Authorize(Policy = "Curators")]          // ⛔ RASK217 — unless AddPolicy("Curators", …) is in the app
+[Authorize(Policy = "Curators")]          // ⛔ RASK225 — unless AddPolicy("Curators", …) is in the app
 public sealed class Shelf : Aggregate<ShelfId> { … }
 ```
 
 **Fix:** declare the requirement (with a parameterless constructor) and its handler, or add the policy by hand. A policy
-an `IAuthorizationPolicyProvider` of the app's own makes is not seen here: say `#pragma warning disable RASK217` with the
+an `IAuthorizationPolicyProvider` of the app's own makes is not seen here: say `#pragma warning disable RASK225` with the
 reason at the attribute.
 
-## RASK218
+## RASK226
 
 **An authorization check names no write of the aggregate** · Error
 
@@ -5020,12 +5094,12 @@ throws.
 
 ```csharp
 await Current.IsAuthorized(product, nameof(Product.Mark));     // ✓
-await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK218 — a question is no write
+await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK226 — a question is no write
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
 
-## RASK219
+## RASK227
 
 **A generated `MayX` is obsolete** · Warning · quick-fix
 
@@ -5034,7 +5108,7 @@ as the write itself does: `await Current.IsAuthorized(product, nameof(Product.Ma
 `Authorize(product, nameof(Product.Mark))[…]`, which draws what is inside only for someone the write would let through.
 
 ```csharp
-if (Product.MayMark) { … }                                          // ⚠ RASK219
+if (Product.MayMark) { … }                                          // ⚠ RASK227
 if (await Current.IsAuthorized<Product>(nameof(Product.Mark))) { … } // ✓
 Authorize(product, nameof(Product.Mark))[Ui.Button["Mark"]]          // ✓ in markup
 ```

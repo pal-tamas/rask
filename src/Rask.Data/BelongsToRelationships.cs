@@ -180,8 +180,13 @@ internal static class BelongsToRelationships
             return null;
         }
 
+        // A reference that makes the row a dependent of the aggregate it names (its HasMany) goes with it — the database
+        // deletes the dependents as it deletes the parent; any other reference holds the named row back.
         var relationship = builder.HasOne(typeof(TAggregate)).WithMany().HasForeignKey(keyName);
-        ((IConventionForeignKey)relationship.Metadata).SetDeleteBehavior(DeleteBehavior.NoAction, fromDataAnnotation: true);
+        var behavior = DeclaredDependents.IsBack(typeof(TAggregate), entityType.ClrType, keyName)
+            ? DeleteBehavior.Cascade
+            : DeleteBehavior.NoAction;
+        ((IConventionForeignKey)relationship.Metadata).SetDeleteBehavior(behavior, fromDataAnnotation: true);
         return relationship;
     }
 

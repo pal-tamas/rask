@@ -362,10 +362,13 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
             var columns = await context.Set<ReportColumn>().AsNoTracking().Include(c => c.Totals)
                 .Where(c => c.ReportId == reportId)
                 .ToListAsync(TestContext.Current.CancellationToken);
-            return [.. columns.OrderBy(static c => c.ColumnId).Select(static c =>
-                $"{c.ColumnId}:{c.Order}:{c.Sum}:{string.Join(',', c.Totals.Select(static t => t.TotalColumnId).Order())}")];
+            return [.. columns.OrderBy(static c => c.ColumnId).Select(Layout)];
         }
     }
+
+    // A method of its own, so no LINQ lambda nests in another (a LINQ lambda nested in another costs the square of the models in scope: https://github.com/dotnet/roslyn/issues/86684).
+    private static string Layout(ReportColumn column) =>
+        $"{column.ColumnId}:{column.Order}:{column.Sum}:{string.Join(',', column.Totals.Select(static t => t.TotalColumnId).Order())}";
 
     // The INSERT, UPDATE and DELETE statements the saves since the last Clear sent, one per row.
     private List<string> Writes() =>

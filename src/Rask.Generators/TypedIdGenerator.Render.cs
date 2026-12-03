@@ -25,6 +25,11 @@ public sealed partial class TypedIdGenerator
             sb.AppendLine();
         }
 
+        if (id.DeclaredAs is { } access)
+        {
+            AppendDeclaration(sb, name, access);
+        }
+
         if (!id.HasJsonConverter)
         {
             sb.Append("[global::System.Text.Json.Serialization.JsonConverter(typeof(").Append(name)
@@ -62,6 +67,16 @@ public sealed partial class TypedIdGenerator
 
         sb.AppendLine("}");
         return sb.ToString();
+    }
+
+    // The line an app no longer writes: an entity names this id as its key and nobody declared it, so it is a Guid's.
+    private static void AppendDeclaration(StringBuilder sb, string name, string access)
+    {
+        sb.Append("/// <summary>The id of a ").Append(name, 0, name.Length - 2)
+            .AppendLine(": a version-7 <see cref=\"global::System.Guid\" />, generated because nothing declared it.</summary>");
+        sb.AppendLine("/// <param name=\"Value\">The Guid the id holds.</param>");
+        sb.Append(access).Append(" readonly partial record struct ").Append(name).AppendLine("(global::System.Guid Value);");
+        sb.AppendLine();
     }
 
     // Create (a Guid's only), Parse and TryParse: the members an author calls by name.
