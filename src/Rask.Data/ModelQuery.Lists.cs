@@ -77,7 +77,7 @@ public partial class ModelQuery<TEntity>
 
     /// <summary>
     ///     Page <paramref name="number" /> of the rows, <paramref name="size" /> to a page, and how many rows there are in
-    ///     all: <c>await Supplier.OrderBy(s =&gt; s.Name).Page(Page ?? 1, 15)</c>.
+    ///     all: <c>await Supplier.OrderBy(s =&gt; s.Name).Paginate(Page ?? 1, 15)</c>.
     /// </summary>
     /// <param name="number">Which page, counted from one; below one is the first.</param>
     /// <param name="size">How many rows a page holds.</param>
@@ -96,9 +96,9 @@ public partial class ModelQuery<TEntity>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is below one.</exception>
     /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose count would lock nothing.</exception>
-    public Task<RowPage<TEntity>> Page(int number, int size, CancellationToken cancellationToken = default)
+    public Task<RowPage<TEntity>> Paginate(int number, int size, CancellationToken cancellationToken = default)
     {
-        RefuseAggregate(nameof(Page));
+        RefuseAggregate(nameof(Paginate));
         return RowPaging.Read(number, size, skip => Window(skip, size).RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken), () => Count(cancellationToken));
     }
 

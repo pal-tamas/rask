@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
 
-// A list page's filters, its order and its totals, each one step: Between, AnyOf, SortBy, Page with a sum, Occurring.
+// A list page's filters, its order and its totals, each one step: FilterBetween, FilterIn, SortBy, Paginate with a sum, Occurring.
 public partial class ModelQuery<TEntity>
 {
     /// <summary>
     ///     The rows whose <paramref name="when" /> falls on the days from <paramref name="from" /> to <paramref name="to" />,
-    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>Fueling.Between(f =&gt; f.Moment, From, To)</c>.
+    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>Fueling.FilterBetween(f =&gt; f.Moment, From, To)</c>.
     ///     A side left out (null) is open; neither given filters nothing.
     /// </summary>
     /// <typeparam name="TWhen">A <see cref="Moment" /> or <see cref="Day" /> value object, or a <see cref="DateOnly" />.</typeparam>
@@ -18,13 +18,13 @@ public partial class ModelQuery<TEntity>
     /// <param name="to">The last day, included, or null.</param>
     /// <returns>The query, narrowed or as it was.</returns>
     /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public ModelQuery<TEntity> Between<TWhen>(Expression<Func<TEntity, TWhen>> when, DateOnly? from, DateOnly? to) =>
-        Between(when, from, null, to, null);
+    public ModelQuery<TEntity> FilterBetween<TWhen>(Expression<Func<TEntity, TWhen>> when, DateOnly? from, DateOnly? to) =>
+        FilterBetween(when, from, null, to, null);
 
     /// <summary>
     ///     The rows whose <paramref name="when" /> falls from <paramref name="fromTime" /> on <paramref name="from" /> to the
     ///     end of the minute <paramref name="toTime" /> on <paramref name="to" />, on the wall clock of <see cref="Clock.Zone" />:
-    ///     <c>.Between(f =&gt; f.Moment, From, FromTime, To, ToTime)</c>. A time left out is the whole day; a day column
+    ///     <c>.FilterBetween(f =&gt; f.Moment, From, FromTime, To, ToTime)</c>. A time left out is the whole day; a day column
     ///     reads the days alone.
     /// </summary>
     /// <remarks>
@@ -42,31 +42,31 @@ public partial class ModelQuery<TEntity>
     /// <param name="toTime">The last minute of the last day, included; the whole day when null.</param>
     /// <returns>The query, narrowed or as it was.</returns>
     /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public ModelQuery<TEntity> Between<TWhen>(
+    public ModelQuery<TEntity> FilterBetween<TWhen>(
         Expression<Func<TEntity, TWhen>> when, DateOnly? from, TimeOnly? fromTime, DateOnly? to, TimeOnly? toTime) =>
         ListQueries.Between(when, from, fromTime, to, toTime) is { } inside ? Where(inside) : this;
 
     /// <summary>
     ///     The rows whose <paramref name="key" /> is one of <paramref name="values" />, an <c>IN</c> in the SQL:
-    ///     <c>.AnyOf(f =&gt; f.CompanyId, Companies)</c>. No values (null or empty) filters nothing.
+    ///     <c>.FilterIn(f =&gt; f.CompanyId, Companies)</c>. No values (null or empty) filters nothing.
     /// </summary>
     /// <typeparam name="TKey">What the rows are chosen by.</typeparam>
     /// <param name="key">The column.</param>
     /// <param name="values">The values chosen, or null for none.</param>
     /// <returns>The query, narrowed or as it was.</returns>
-    public ModelQuery<TEntity> AnyOf<TKey>(Expression<Func<TEntity, TKey>> key, IEnumerable<TKey>? values) =>
+    public ModelQuery<TEntity> FilterIn<TKey>(Expression<Func<TEntity, TKey>> key, IEnumerable<TKey>? values) =>
         ListQueries.AnyOf(key, values) is { } chosen ? Where(chosen) : this;
 
     /// <summary>
     ///     The rows whose nullable <paramref name="key" /> holds one of <paramref name="values" />:
-    ///     <c>.AnyOf(f =&gt; f.DriverId, Drivers)</c> for a <c>DriverId?</c> column. No values filters nothing; a row
+    ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c> for a <c>DriverId?</c> column. No values filters nothing; a row
     ///     holding none is not among the chosen.
     /// </summary>
     /// <typeparam name="TKey">What the rows are chosen by.</typeparam>
     /// <param name="key">The column.</param>
     /// <param name="values">The values chosen, or null for none.</param>
     /// <returns>The query, narrowed or as it was.</returns>
-    public ModelQuery<TEntity> AnyOf<TKey>(Expression<Func<TEntity, TKey?>> key, IEnumerable<TKey>? values)
+    public ModelQuery<TEntity> FilterIn<TKey>(Expression<Func<TEntity, TKey?>> key, IEnumerable<TKey>? values)
         where TKey : struct =>
         ListQueries.AnyOf(key, values) is { } chosen ? Where(chosen) : this;
 
@@ -112,7 +112,7 @@ public partial class ModelQuery<TEntity>
 
     /// <summary>
     ///     Page <paramref name="number" /> of the rows, how many there are in all, and what <paramref name="sum" /> adds up
-    ///     to over every page: <c>await shown.Page(Page ?? 1, 15, sum: f =&gt; f.Litres.Value)</c>.
+    ///     to over every page: <c>await shown.Paginate(Page ?? 1, 15, sum: f =&gt; f.Litres.Value)</c>.
     /// </summary>
     /// <remarks>
     ///     Two reads: the count and the sum together, then the page — a number past the last page is the last page, and
@@ -125,22 +125,22 @@ public partial class ModelQuery<TEntity>
     /// <returns>The page, with <see cref="RowPage{T, TSum}.Sum" />: 0 for no rows.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is below one.</exception>
     /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>, whose totals would lock nothing.</exception>
-    public Task<RowPage<TEntity, decimal>> Page(
+    public Task<RowPage<TEntity, decimal>> Paginate(
         int number, int size, Expression<Func<TEntity, decimal?>> sum, CancellationToken cancellationToken = default) =>
         Summed(number, size, sum, new Func<IEnumerable<TEntity>, Func<TEntity, decimal?>, decimal?>(Enumerable.Sum).Method, cancellationToken);
 
-    /// <inheritdoc cref="Page(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
-    public Task<RowPage<TEntity, int>> Page(
+    /// <inheritdoc cref="Paginate(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
+    public Task<RowPage<TEntity, int>> Paginate(
         int number, int size, Expression<Func<TEntity, int?>> sum, CancellationToken cancellationToken = default) =>
         Summed(number, size, sum, new Func<IEnumerable<TEntity>, Func<TEntity, int?>, int?>(Enumerable.Sum).Method, cancellationToken);
 
-    /// <inheritdoc cref="Page(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
-    public Task<RowPage<TEntity, long>> Page(
+    /// <inheritdoc cref="Paginate(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
+    public Task<RowPage<TEntity, long>> Paginate(
         int number, int size, Expression<Func<TEntity, long?>> sum, CancellationToken cancellationToken = default) =>
         Summed(number, size, sum, new Func<IEnumerable<TEntity>, Func<TEntity, long?>, long?>(Enumerable.Sum).Method, cancellationToken);
 
-    /// <inheritdoc cref="Page(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
-    public Task<RowPage<TEntity, double>> Page(
+    /// <inheritdoc cref="Paginate(int, int, Expression{Func{TEntity, decimal?}}, CancellationToken)" />
+    public Task<RowPage<TEntity, double>> Paginate(
         int number, int size, Expression<Func<TEntity, double?>> sum, CancellationToken cancellationToken = default) =>
         Summed(number, size, sum, new Func<IEnumerable<TEntity>, Func<TEntity, double?>, double?>(Enumerable.Sum).Method, cancellationToken);
 
@@ -181,7 +181,7 @@ public partial class ModelQuery<TEntity>
     {
         ArgumentNullException.ThrowIfNull(sum);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
-        RefuseAggregate(nameof(Page));
+        RefuseAggregate(nameof(Paginate));
         var totals = await Read(
                 (_, rows, token) => ListQueries.Totals(rows, sum, enumerableSum).FirstOrDefaultAsync(token),
                 cancellationToken)

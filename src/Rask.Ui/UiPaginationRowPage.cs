@@ -2,7 +2,7 @@ namespace Rask;
 
 /// <summary>
 ///     <c>Ui.Pagination.Paginator(shown)</c>: a pager drawn from the page a query read — <c>await
-///     Supplier.OrderBy(s =&gt; s.Name).Page(page, 15)</c> — its number, its size and the total as they are.
+///     Supplier.OrderBy(s =&gt; s.Name).Paginate(page, 15)</c> — its number, its size and the total as they are.
 /// </summary>
 public static class UiPaginationRowPage
 {

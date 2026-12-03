@@ -662,7 +662,7 @@ Ui.Table.Of(Listed)
 ]
 
 // and the read (docs/data.md#lists-paging-sorting-filters-totals):
-// Supplier.OrderBy(s => s.Name, SortDirection.Of(Dir)).Page(Page ?? 1, UiPaginator.DefaultPerPage)
+// Supplier.OrderBy(s => s.Name, SortDirection.Of(Dir)).Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```
 
 A heading the page gives its own `OnSort` keeps it. A table that is not drawn from a query takes `Empty` too: its one

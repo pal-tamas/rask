@@ -36,8 +36,8 @@ public sealed class PourDbContext(DbContextOptions<PourDbContext> options) : DbC
 }
 
 /// <summary>
-///     A list page's filters, order and totals as every database runs them: <c>Between</c> on Budapest's wall clock across
-///     both clock changes of 2031 (summer time begins on 30 March at 02:00 and ends on 26 October at 03:00), <c>AnyOf</c> as
+///     A list page's filters, order and totals as every database runs them: <c>FilterBetween</c> on Budapest's wall clock across
+///     both clock changes of 2031 (summer time begins on 30 March at 02:00 and ends on 26 October at 03:00), <c>FilterIn</c> as
 ///     an <c>IN</c> over a nullable column, <c>SortBy</c> with its default and its tie by the key, the count and sum under
 ///     the table in one read over sorted rows, and the values a filter offers.
 /// </summary>
@@ -59,9 +59,9 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
             Poured("three", Utc(2031, 10, 26, 2, 0))); // 03:00 winter time, past the window
         await using var db = Open();
 
-        var inside = await db.Pours.Between(p => p.At, AutumnSunday, new TimeOnly(2, 0), AutumnSunday, new TimeOnly(2, 59))
+        var inside = await db.Pours.FilterBetween(p => p.At, AutumnSunday, new TimeOnly(2, 0), AutumnSunday, new TimeOnly(2, 59))
             .OrderBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
-        var wholeDay = await db.Pours.Between(p => p.At, AutumnSunday, AutumnSunday).CountAsync(Ct);
+        var wholeDay = await db.Pours.FilterBetween(p => p.At, AutumnSunday, AutumnSunday).CountAsync(Ct);
 
         Assert.Equal(["first-0230", "second-0230"], inside);
         Assert.Equal(4, wholeDay);
@@ -79,9 +79,9 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
             Poured("three-thirty", Utc(2031, 3, 30, 1, 30)));
         await using var db = Open();
 
-        var across = await db.Pours.Between(p => p.At, SpringSunday, new TimeOnly(2, 0), SpringSunday, new TimeOnly(3, 29))
+        var across = await db.Pours.FilterBetween(p => p.At, SpringSunday, new TimeOnly(2, 0), SpringSunday, new TimeOnly(3, 29))
             .OrderBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
-        var inTheGap = await db.Pours.Between(p => p.At, SpringSunday, new TimeOnly(2, 15), SpringSunday, new TimeOnly(2, 45)).CountAsync(Ct);
+        var inTheGap = await db.Pours.FilterBetween(p => p.At, SpringSunday, new TimeOnly(2, 15), SpringSunday, new TimeOnly(2, 45)).CountAsync(Ct);
 
         Assert.Equal(["three", "three-twenty-nine"], across);
         Assert.Equal(0, inTheGap);
@@ -94,9 +94,9 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         await SeedGroups();
         await using var db = Open();
 
-        var chosen = await db.Pours.AnyOf(p => p.Group, [1, 3]).OrderBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
-        var none = await db.Pours.AnyOf(p => p.Group, []).CountAsync(Ct);
-        var sql = db.Pours.AnyOf(p => p.Group, [1, 3]).ToQueryString();
+        var chosen = await db.Pours.FilterIn(p => p.Group, [1, 3]).OrderBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
+        var none = await db.Pours.FilterIn(p => p.Group, []).CountAsync(Ct);
+        var sql = db.Pours.FilterIn(p => p.Group, [1, 3]).ToQueryString();
 
         Assert.Equal(["a", "c"], chosen);
         Assert.Equal(4, none);

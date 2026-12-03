@@ -71,7 +71,7 @@ var products = await Product.OrderBy(p => p.Name);
 
 // a list page: the filter only when typed, the order the address names, one page and the total, a total under it
 var page = await Product.When(search, (q, s) => q.Where(p => p.Name.Contains(s)))
-    .OrderBy(p => p.Name, SortDirection.Of(dir)).Page(number, 15);      // RowPage: Rows, Total, Number, Size
+    .OrderBy(p => p.Name, SortDirection.Of(dir)).Paginate(number, 15);  // RowPage: Rows, Total, Number, Size
 var stock = await Product.Sum(p => p.Stock);
 
 // write: off the type too — or Form.For(Product.Create) / Form.For(Product.Update, id) on a page

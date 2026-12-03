@@ -443,17 +443,17 @@ var shown = Supplier.All
     .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
     .OrderBy(s => s.Name, SortDirection.Of(Dir));                          // "desc" runs backwards, anything else forwards
 
-RowPage<SupplierRead> page = await shown.Page(Page ?? 1, UiPaginator.DefaultPerPage);
+RowPage<SupplierRead> page = await shown.Paginate(Page ?? 1, UiPaginator.DefaultPerPage);
 decimal owed = await shown.Sum(s => s.Balance.Value);
 IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c => c.Name.Value);
 ```
 
-- **`Page(number, size)`** hands back a `RowPage<T>` (namespace `Rask`): `Rows`, `Total`, `Number` and `Size`. The rows
+- **`Paginate(number, size)`** hands back a `RowPage<T>` (namespace `Rask`): `Rows`, `Total`, `Number` and `Size`. The rows
   are read in the query's order **and then by the row's key** — unless the order already ends with it — so rows that
   tie (two suppliers of one name) keep one place and no row is on two pages; a query with no order is read by its key.
   The page and the count are two short reads, and the count is skipped when the page can say it (a last page that is
   not full). A page below one is the first. It works after `Select` too: `Supplier.OrderBy(…).Select(s => new
-  Row(s.Id, s.Name)).Page(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
+  Row(s.Id, s.Name)).Paginate(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
   `Ui.Table.PageIn("page", page.Total)`.
 - **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`);
   `SortDirection.Of(Dir)` reads the word a table's [`SortIn`](ui-kit.md#a-list-page) writes into the address — `desc`,
@@ -472,7 +472,7 @@ From Rails or Laravel:
 
 | Rails (ActiveRecord) | Laravel (Eloquent) | Rask |
 |---|---|---|
-| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Page(n, 15)` → `RowPage<T>` |
+| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Paginate(n, 15)` → `RowPage<T>` |
 | `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, SortDirection.Of(dir))` |
 | `.where(...) if params[:q].present?` | `->when($q, fn ($q, $v) => ...)` | `.When(Q, (q, v) => q.Where(…))` |
 | `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
@@ -483,10 +483,13 @@ From Rails or Laravel:
 | `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
 | `.exists?` | `->exists()` | `.Any()` |
 
-### Lists: Between, AnyOf, SortBy, Page
+### Lists: FilterBetween, FilterIn, SortBy, Paginate
 
 A list page with a dozen filters says each one in one step on the aggregate's own query — no store class of its own,
-no `if` around a filter, no hand-made order switch:
+no `if` around a filter, no hand-made order switch. A `Filter…` step is the user's OPTIONAL filter: a value
+the address left out — null, or an empty list — filters nothing, so the step needs no `if` around it. That is the
+opposite of Rails' `where(id: [])` and Laravel's `whereIn('id', [])`, where an empty list matches no row; write
+`.Where(f => ids.Contains(f.Id))` when an empty list must mean none:
 
 ```csharp
 [QueryParam("from")] public DateOnly? From { get; set; }
@@ -500,18 +503,18 @@ no `if` around a filter, no hand-made order switch:
 
 var listed = await Fueling
     .Where(f => f.State == FuelingState.Normal)                 // what only this app knows: plain LINQ
-    .Between(f => f.Moment, From, FromTime, To, ToTime)
-    .AnyOf(f => f.DriverId, Drivers)
+    .FilterBetween(f => f.Moment, From, FromTime, To, ToTime)
+    .FilterIn(f => f.DriverId, Drivers)
     .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending,
         ("driver", f => f.Driver!.Name),
         ("vehicle", f => f.Vehicle!.Plate),
         ("quantity", f => f.Quantity))
-    .Page(Page ?? 1, 15, sum: f => f.Quantity.Value);           // RowPage<FuelingRead, decimal>
+    .Paginate(Page ?? 1, 15, sum: f => f.Quantity.Value);       // RowPage<FuelingRead, decimal>
 
 var drivers = await Fueling.All.Occurring(f => f.DriverId);    // the drivers a filter offers
 ```
 
-- **`Between(when, from, to)`** and **`Between(when, from, fromTime, to, toTime)`** keep the rows whose moment falls on
+- **`FilterBetween(when, from, to)`** and **`FilterBetween(when, from, fromTime, to, toTime)`** keep the rows whose moment falls on
   those days, both included — to the minute when a time is given — on the wall clock of `Clock.Zone`. A side left out
   is open; neither given filters nothing. It reads a `Moment` (kept as UTC or as the wall clock, `StoredTimes.Local`), a
   `Day` (the times are not asked) or a `DateOnly`; anything else is refused when the query is built. The two days of the
@@ -521,24 +524,24 @@ var drivers = await Fueling.All.Occurring(f => f.DriverId);    // the drivers a 
   window inside the hour skipped in spring holds nothing, one across it holds what the clock showed on either side, and
   that Sunday is 25 hours long, the spring one 23. A window that starts or ends inside the repeated hour starts at its
   first pass and ends after its second: one stretch of time cannot tell the two apart, so it misses neither.
-- **`AnyOf(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL; no values (null or an
+- **`FilterIn(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL; no values (null or an
   empty list) filters nothing. A nullable column (`DriverId?`) takes a list of the plain values, and a row with none is
   not among them.
 - **`SortBy(sort, dir, byDefault, [defaultDirection,] columns…)`** orders by the column the address names, in any case,
   the way `SortDirection.Of(dir)` reads (`desc` backwards, as `Ui.Table.SortIn` writes it). A name no column has — an old
   address, a typo — or none orders by the default, in its own direction (ascending when left out). Then by the row's
   key, so rows that tie keep one place and no row is on two pages.
-- **`Page(number, size, sum: …)`** is `Page` with the figure under the table: a `RowPage<T, TSum>` (a `RowPage<T>`, so the
+- **`Paginate(number, size, sum: …)`** is `Paginate` with the figure under the table: a `RowPage<T, TSum>` (a `RowPage<T>`, so the
   pager draws from it as before) whose `Sum` is the column's sum over every page — 0 for no rows. The count and the sum
   are one read, then the page is the second. `int`, `long`, `decimal` and `double` columns, a value object by its
   `.Value`.
-- **A page past the last is the last page**, for every `Page`: an address kept from before a filter narrowed the list
+- **A page past the last is the last page**, for every `Paginate`: an address kept from before a filter narrowed the list
   shows the rows that are there, not an empty table. Below one is the first.
 - **`Occurring(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
   what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Occurring(…)` offers only what
   those rows hold.
 
-Each step reads the tenant and soft-delete filters as any query does. `Between`, `AnyOf` and `SortBy` are on any
+Each step reads the tenant and soft-delete filters as any query does. `FilterBetween`, `FilterIn` and `SortBy` are on any
 `IQueryable` too — `Product.AsQueryable()`, an EF Core set — as `ListQueryableExtensions`. On an EF Core set `SortBy`
 ties by the key as well; on `AsQueryable()` it cannot see the key yet, so end the order yourself (`.ThenBy(p => p.Id)`).
 

@@ -52,7 +52,7 @@ internal static class ListQueries
         }
 
         throw new ArgumentException(
-            $"Between reads a moment (a Moment value object), a day (a Day value object) or a DateOnly; '{when.Body}' is a "
+            $"FilterBetween reads a moment (a Moment value object), a day (a Day value object) or a DateOnly; '{when.Body}' is a "
             + $"{typeof(TWhen).Name}.",
             nameof(when));
     }

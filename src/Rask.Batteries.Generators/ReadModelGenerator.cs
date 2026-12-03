@@ -54,20 +54,20 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> has a value.",
             "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : struct", "When(value, apply)"),
         ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Page(int number, int size, " + Token + ")",
-            "Page(number, size, cancellationToken)"),
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Paginate(int number, int size, " + Token + ")",
+            "Paginate(number, size, cancellationToken)"),
         ("The rows whose <paramref name=\"when\" /> falls on the days from <paramref name=\"from\" /> to <paramref name=\"to\" />, both included, on the app's wall clock.",
-            "{Q} Between<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.DateOnly? to)",
-            "Between(when, from, to)"),
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.DateOnly? to)",
+            "FilterBetween(when, from, to)"),
         ("The rows whose <paramref name=\"when\" /> falls from <paramref name=\"fromTime\" /> on <paramref name=\"from\" /> to the end of the minute <paramref name=\"toTime\" /> on <paramref name=\"to\" />, on the app's wall clock.",
-            "{Q} Between<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.TimeOnly? fromTime, global::System.DateOnly? to, global::System.TimeOnly? toTime)",
-            "Between(when, from, fromTime, to, toTime)"),
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.TimeOnly? fromTime, global::System.DateOnly? to, global::System.TimeOnly? toTime)",
+            "FilterBetween(when, from, fromTime, to, toTime)"),
         ("The rows whose <paramref name=\"key\" /> is one of <paramref name=\"values\" />; no values filter nothing.",
-            "{Q} AnyOf<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, global::System.Collections.Generic.IEnumerable<TKey>? values)",
-            "AnyOf(key, values)"),
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, global::System.Collections.Generic.IEnumerable<TKey>? values)",
+            "FilterIn(key, values)"),
         ("The rows whose nullable <paramref name=\"key\" /> holds one of <paramref name=\"values\" />; no values filter nothing.",
-            "{Q} AnyOf<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, global::System.Collections.Generic.IEnumerable<TKey>? values) where TKey : struct",
-            "AnyOf(key, values)"),
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, global::System.Collections.Generic.IEnumerable<TKey>? values) where TKey : struct",
+            "FilterIn(key, values)"),
         ("Orders the rows by the column <paramref name=\"sort\" /> names, the way <paramref name=\"direction\" /> says; by <paramref name=\"byDefault\" /> when it names none.",
             "{Q} SortBy(string? sort, string? direction, global::System.Linq.Expressions.Expression<global::System.Func<{R}, object?>> byDefault, params (string Name, global::System.Linq.Expressions.Expression<global::System.Func<{R}, object?>> Key)[] columns)",
             "SortBy(sort, direction, byDefault, columns)"),
@@ -172,12 +172,12 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Query(query, cancellationToken)"),
     ];
 
-    // `Task<RowPage<ProductRead, decimal>> Page(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
+    // `Task<RowPage<ProductRead, decimal>> Paginate(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
     private static (string Summary, string Signature, string Call) SummedPage(string number) =>
         ("Page <paramref name=\"number\" /> of the rows, how many there are in all, and what <paramref name=\"sum\" /> adds up to over every page.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Page(int number, int size, "
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Paginate(int number, int size, "
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, " + number + "?>> sum, " + Token + ")",
-            "Page(number, size, sum, cancellationToken)");
+            "Paginate(number, size, sum, cancellationToken)");
 
     // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
     private static (string Summary, string Signature, string Call) Total(

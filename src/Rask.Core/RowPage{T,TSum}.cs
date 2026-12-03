@@ -2,7 +2,7 @@ namespace Rask;
 
 /// <summary>
 ///     One page of a list's rows with what a column adds up to over every page — the figure under the table:
-///     <c>await shown.Page(page, 15, sum: f =&gt; f.Litres.Value)</c>. A pager draws itself from it as from any
+///     <c>await shown.Paginate(page, 15, sum: f =&gt; f.Litres.Value)</c>. A pager draws itself from it as from any
 ///     <see cref="RowPage{T}" />.
 /// </summary>
 /// <typeparam name="T">A row.</typeparam>

@@ -4,13 +4,13 @@ namespace Rask.Data;
 
 /// <summary>
 ///     A list page's filters and order on any query of rows — a read face's <c>AsQueryable()</c>, an EF Core set:
-///     <c>Between</c>, <c>AnyOf</c> and <c>SortBy</c>, the same steps a model query takes.
+///     <c>FilterBetween</c>, <c>FilterIn</c> and <c>SortBy</c>, the same steps a model query takes.
 /// </summary>
 public static class ListQueryableExtensions
 {
     /// <summary>
     ///     The rows whose <paramref name="when" /> falls on the days from <paramref name="from" /> to <paramref name="to" />,
-    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>.Between(f =&gt; f.Moment, From, To)</c>. A side
+    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>.FilterBetween(f =&gt; f.Moment, From, To)</c>. A side
     ///     left out (null) is open; neither given filters nothing.
     /// </summary>
     /// <typeparam name="T">A row.</typeparam>
@@ -21,13 +21,13 @@ public static class ListQueryableExtensions
     /// <param name="to">The last day, included, or null.</param>
     /// <returns>The rows in the window.</returns>
     /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public static IQueryable<T> Between<T, TWhen>(this IQueryable<T> rows, Expression<Func<T, TWhen>> when, DateOnly? from, DateOnly? to) =>
-        rows.Between(when, from, null, to, null);
+    public static IQueryable<T> FilterBetween<T, TWhen>(this IQueryable<T> rows, Expression<Func<T, TWhen>> when, DateOnly? from, DateOnly? to) =>
+        rows.FilterBetween(when, from, null, to, null);
 
     /// <summary>
     ///     The rows whose moment <paramref name="when" /> falls from <paramref name="fromTime" /> on <paramref name="from" />
     ///     to the end of the minute <paramref name="toTime" /> on <paramref name="to" />, on the wall clock of
-    ///     <see cref="Clock.Zone" />: <c>.Between(f =&gt; f.Moment, From, FromTime, To, ToTime)</c>. A time left out is the
+    ///     <see cref="Clock.Zone" />: <c>.FilterBetween(f =&gt; f.Moment, From, FromTime, To, ToTime)</c>. A time left out is the
     ///     whole day; a day column reads the days alone.
     /// </summary>
     /// <remarks>
@@ -45,7 +45,7 @@ public static class ListQueryableExtensions
     /// <param name="toTime">The last minute of the last day, included; the whole day when null.</param>
     /// <returns>The rows in the window.</returns>
     /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public static IQueryable<T> Between<T, TWhen>(
+    public static IQueryable<T> FilterBetween<T, TWhen>(
         this IQueryable<T> rows,
         Expression<Func<T, TWhen>> when, DateOnly? from, TimeOnly? fromTime, DateOnly? to, TimeOnly? toTime)
     {
@@ -55,7 +55,7 @@ public static class ListQueryableExtensions
 
     /// <summary>
     ///     The rows whose <paramref name="key" /> is one of <paramref name="values" />, an <c>IN</c> in the SQL:
-    ///     <c>.AnyOf(f =&gt; f.DriverId, Drivers)</c>. No values (null or empty) filters nothing.
+    ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c>. No values (null or empty) filters nothing.
     /// </summary>
     /// <typeparam name="T">A row.</typeparam>
     /// <param name="rows">The query.</param>
@@ -63,7 +63,7 @@ public static class ListQueryableExtensions
     /// <param name="key">The column.</param>
     /// <param name="values">The values chosen, or null for none.</param>
     /// <returns>The rows chosen.</returns>
-    public static IQueryable<T> AnyOf<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey>> key, IEnumerable<TKey>? values)
+    public static IQueryable<T> FilterIn<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey>> key, IEnumerable<TKey>? values)
     {
         ArgumentNullException.ThrowIfNull(rows);
         return ListQueries.AnyOf(key, values) is { } chosen ? rows.Where(chosen) : rows;
@@ -71,7 +71,7 @@ public static class ListQueryableExtensions
 
     /// <summary>
     ///     The rows whose nullable <paramref name="key" /> holds one of <paramref name="values" />:
-    ///     <c>.AnyOf(f =&gt; f.DriverId, Drivers)</c> for a <c>DriverId?</c> column. No values filters nothing; a row
+    ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c> for a <c>DriverId?</c> column. No values filters nothing; a row
     ///     holding none is not among the chosen.
     /// </summary>
     /// <typeparam name="T">A row.</typeparam>
@@ -80,7 +80,7 @@ public static class ListQueryableExtensions
     /// <param name="key">The column.</param>
     /// <param name="values">The values chosen, or null for none.</param>
     /// <returns>The rows chosen.</returns>
-    public static IQueryable<T> AnyOf<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey?>> key, IEnumerable<TKey>? values)
+    public static IQueryable<T> FilterIn<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey?>> key, IEnumerable<TKey>? values)
         where TKey : struct
     {
         ArgumentNullException.ThrowIfNull(rows);

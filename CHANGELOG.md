@@ -8,20 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
-- **A list page's filters and order, one step each: `Between`, `AnyOf`, `SortBy`, `Page(…, sum:)`, `Occurring`** (Rask.Data).
-  A page queries its aggregate and says each filter once — no per-list store class:
-  `Fueling.Where(…).Between(f => f.Moment, From, FromTime, To, ToTime).AnyOf(f => f.DriverId, Drivers).SortBy(Sort, Dir,
-  f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Page(Page ?? 1, 15, sum: f => f.Quantity.Value)`.
-  `Between` takes days (and optional minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as
-  UTC or as the wall clock, a `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so
-  `02:00`–`02:59` on the night the clocks go back holds both passes of the repeated hour, and a window inside the hour
-  skipped in spring holds nothing. `AnyOf` is an `IN` (no values: no filter; nullable keys too); `SortBy` maps the
-  address's sort name to a declared column (any case; an unknown one orders by the default, in its own direction) and
-  then by the key; `Page(number, size, sum:)` hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count
-  and the sum read together; `Occurring(f => f.DriverId)` is the values present, for a filter's choices. `Between`,
-  `AnyOf` and `SortBy` also work on any `IQueryable` (`ListQueryableExtensions`). A page number past the last page is now
-  the last page for every `Page` (it was an empty page)
-  ([lists](docs/data.md#lists-between-anyof-sortby-page)).
+- **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
+  `Occurring`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
+  `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
+  .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Paginate(Page ?? 1, 15,
+  sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
+  (unlike Rails' and Laravel's `whereIn`, where an empty list matches no row). `FilterBetween` takes days (and optional
+  minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as UTC or as the wall clock, a
+  `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so `02:00`–`02:59` on the
+  night the clocks go back holds both passes of the repeated hour, and a window inside the hour skipped in spring holds
+  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` maps the address's sort name to a declared column (any
+  case; an unknown one orders by the default, in its own direction) and then by the key; `Paginate(number, size, sum:)`
+  hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
+  `Occurring(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
+  also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`
@@ -720,6 +720,10 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a model query's `Page(number, size)` is `Paginate(number, size)`** (Rask.Data), on a query, a projection
+  and the aggregate (`Supplier.Paginate(…)`): `Page` is what Rask calls a routed component, so the list's step no longer
+  shares its name. Rename the call — nothing else changes. A page number past the last page is now the last page (it
+  was an empty page). `IChoiceSource.Page(typed, skip, take)` keeps its name.
 - **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
   Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
   they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
