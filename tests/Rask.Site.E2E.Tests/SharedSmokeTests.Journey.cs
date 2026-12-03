@@ -1681,7 +1681,7 @@ public abstract partial class SharedSmokeTests
         // The demos all live on the reference subpage — the hub is prose and carries none, so walking it
         // would assert nothing (docs/browser-apis.md has zero `<!-- demo: -->` markers).
         await SideAsync("Browser APIs — reference & demos", "reference & live demos", "main .markdown-body h1");
-        await AssertGuideDemosAsync(36, "browser-apis-reference");
+        await AssertGuideDemosAsync(35, "browser-apis-reference");
         await Expect(Page.Locator("#bc-send")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 

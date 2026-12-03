@@ -57,9 +57,6 @@ public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
         builder.LockedBy(s => s.Period, (TallyPeriod p) => p.Closed, TallyNote.PeriodClosed);
 }
 
-// A line a firkin import reads: a label, a shelf and a count, as a file gives them.
-public sealed record FirkinLine(string Shelf, string Label, int Count);
-
 // A keg, labelled once and coded once, each behind a unique index with a message: what FindOrCreate races for.
 public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
 {

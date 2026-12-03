@@ -310,7 +310,7 @@ public sealed partial class HomePage : Component
     /// Every injectable wrapper service, which every host registers (<c>RaskHostContracts.BrowserApis</c>); the rest of
     /// the browser is MDN's own, from Rask.Web. <c>BrowserApiCountTests</c> recounts the source and fails when this goes stale.
     /// </remarks>
-    internal const int BrowserApiCount = 5;
+    internal const int BrowserApiCount = 4;
 
     /// <summary>How many compile-time diagnostics the diagnostics guide documents.</summary>
     /// <remarks>

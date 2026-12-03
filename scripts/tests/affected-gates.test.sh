@@ -313,8 +313,8 @@ fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites are two jobs, each running its parts in turn" \
-  '[.[] | select(.parts)] | length == 2 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
+plans "the small browser suites are one job, running its parts in turn" \
+  '[.[] | select(.parts)] | length == 1 and all(.[]; (.run | split(" && ") | length) == 2 and (.when | split(" ") | length) == 2)' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 

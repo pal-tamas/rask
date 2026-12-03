@@ -233,4 +233,30 @@ public sealed class BulkWritesTests : IDisposable
         Assert.Contains("matched more than one Firkin", refused.Message, StringComparison.Ordinal);
     }
 
+    private static async Task FirkinsAsync(params (string Shelf, string Label, int Units)[] firkins)
+    {
+        foreach (var (shelf, label, units) in firkins)
+        {
+            await GeneratedModelWrites.Create(Firkin.On(shelf, label, units), cancellationToken: Token);
+        }
+    }
+
+    private static Task<List<string>> LabelsAsync(TestDatabase database) =>
+        database.Context.Set<Firkin>().AsNoTracking().OrderBy(c => c.Label).Select(c => c.Label).ToListAsync(Token);
+
+    private static async Task<TallyPeriod> PeriodAsync(TestDatabase database, string name, bool close)
+    {
+        var period = TallyPeriod.Open(name);
+        if (close)
+        {
+            period.Close();
+        }
+
+        database.Context.Add(period);
+        await database.Context.SaveChangesAsync(Token);
+        return period;
+    }
+
+    private Task<TestDatabase> StartAsync() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
 }
