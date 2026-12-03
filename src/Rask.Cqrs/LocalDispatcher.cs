@@ -117,6 +117,9 @@ internal sealed class LocalDispatcher : IDispatcher
 
         if (runDurableHere)
         {
+            // A durable handler is work in progress, as it is when the outbox runs it: its facades (Jobs, Mail)
+            // reach this app even when the publish itself came from outside any.
+            using var work = Ambient.Enter(Ambient.Services ?? provider);
             foreach (var handler in durable)
             {
                 await CqrsRegistry.FindDurableHandler(handler)!(provider, e, token).ConfigureAwait(false);
