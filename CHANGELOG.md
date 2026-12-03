@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
+  Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
+  migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
+  asks the file's rules, then the transactions' — and deletes the file's row alone, the database taking the
+  transactions, their children and their own dependents with it. A delete rule written as
+  `yield return Problem.When(() => HeldBy != null, "…");` is query-shaped: the parent's delete asks all its dependents
+  in ONE `SELECT COUNT(*)` and refuses with the words and the count, nothing deleted; any other `DeletionRules()` is
+  asked of each dependent in a read pass, still before one `DELETE` (RASK223, info, suggests `Problem.When` for such a
+  dependent). `Problem.When` is asked of the row on a lone delete and in any `Rules()`, a value object's too. The 500-row
+  batches are gone with the interrupted-delete continuation, and so is the staging of every dependent on a `db:`
+  context. A `UseRaskSqlServer` context refuses a model with two cascading paths to one table, or a cycle, naming both
+  paths — what SQL Server would refuse as the migration runs (error 1785)
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`
@@ -706,6 +719,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
+  `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
+  a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
+  takes its sharing rows with it, in the delete's own statement. A tenant's row — or another shared row — that names it
+  still refuses the delete by its own foreign key, with the aggregate's `WhenReferenced("…")` sentence, and the rolled-back
+  delete keeps every use. **Upgrading:** the next migration changes each sharing table's foreign key to the aggregate
+  from `NO ACTION` to `CASCADE` ([multi-tenancy](docs/multi-tenancy.md#what-a-tenant-reads)).
 - **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
   Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
   they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or

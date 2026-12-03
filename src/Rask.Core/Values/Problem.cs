@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 
@@ -40,10 +41,42 @@ public readonly record struct Problem(string? Field, string Message)
         return new(FieldPath.PathOf(member), message);
     }
 
+    /// <summary>
+    ///     The condition the problem holds under, or <see langword="null" /> for one that always holds: what
+    ///     <see cref="When" /> carries.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public Expression<Func<bool>>? Condition { get; init; }
+
     /// <summary>A problem about the value as a whole, shown under the field the value came from.</summary>
     /// <param name="message">What the person is told.</param>
     /// <returns>The problem, under no member.</returns>
     public static Problem Whole(string message) => new(null, message);
+
+    /// <summary>
+    ///     A problem about the whole that holds only while <paramref name="condition" /> does, stated as a condition of the
+    ///     members rather than an <c>if</c>: <c>yield return Problem.When(() =&gt; HeldBy != null, "A filed return holds it.");</c>
+    /// </summary>
+    /// <param name="condition">The condition, over the members of the value or aggregate yielding it: <c>() =&gt; HeldBy != null</c>.</param>
+    /// <param name="message">What the person is told.</param>
+    /// <returns>The problem, under no member, carrying its condition.</returns>
+    /// <remarks>
+    ///     Asked of the one value or aggregate whose rules yield it, as an <c>if</c> would be. An aggregate's
+    ///     <c>DeletionRules()</c> made of nothing else can be asked of many rows at once, in SQL: the delete of a parent
+    ///     counts its dependents that would refuse in one query instead of loading each.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="message" /> is blank.</exception>
+    public static Problem When(Expression<Func<bool>> condition, string message)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        return new Problem(null, message) { Condition = condition };
+    }
+
+    /// <summary>Whether the problem holds: always, or while its <see cref="Condition" /> does.</summary>
+    /// <returns><see langword="true" /> when it is a problem now.</returns>
+    /// <remarks>Interpreted, not compiled: a condition is asked once, of one value, and a compile costs more than the asking.</remarks>
+    public bool Holds() => Condition is null || Condition.Compile(preferInterpretation: true)();
 
     // `this.End` and `End` are the same member; an empty expression names none.
     internal static string? MemberName(string? expression)

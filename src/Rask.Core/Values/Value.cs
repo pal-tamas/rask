@@ -53,7 +53,7 @@ public abstract partial record Value
         }
 
 #pragma warning disable S1699 // asking the derived record's rules as it is built is what a value object is
-        foreach (var problem in Rules())
+        foreach (var problem in Rules().Where(static p => p.Holds()))
 #pragma warning restore S1699
         {
             (problems ??= []).Add(problem);

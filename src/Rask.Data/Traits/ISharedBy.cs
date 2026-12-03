@@ -14,7 +14,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         A reference to a shared row crosses no tenant boundary, so a tenant may name any of them: that is how it comes
-///         to use one. A row a tenant uses is not deleted: the sharing table's foreign key refuses it.
+///         to use one. Deleting a shared row deletes its uses with it; a tenant's row that still names it refuses the delete.
 ///     </para>
 ///     <para>
 ///         A shared row changes every tenant's, so its writes ask the role <c>admin</c> (<see cref="WrittenByAttribute" />)

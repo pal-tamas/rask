@@ -13,7 +13,7 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 ///     Registers <c>public HasMany&lt;Transaction&gt; Transactions { get; } = [];</c> of another aggregate — the dependents of
 ///     the aggregate it is on, the <c>Transaction</c>s whose <c>BelongsTo&lt;TransactionFile&gt;</c> names it — so the
-///     property queries them and deleting the aggregate deletes them, each as itself (RASK222 when it cannot).
+///     property queries them and deleting the aggregate deletes them — their rules asked, then the database's cascade (RASK222 when it cannot).
 /// </summary>
 /// <remarks>
 ///     Nothing is added to the aggregate: the registration runs as the assembly loads, and binds the property of each
@@ -31,8 +31,8 @@ public sealed class DependentsGenerator : IIncrementalGenerator
         true,
         description: "public HasMany<Transaction> Transactions { get; } = []; on an aggregate holds the Transactions that name it "
                      + "by their BelongsTo<TransactionFile> as its dependents: never loaded into it, asked as a query "
-                     + "(await Transactions.Count(t => …)), and deleted with it, each as itself — its rules asked, its children "
-                     + "with it. That needs exactly one BelongsTo back to the aggregate, a dependent that can be deleted the way "
+                     + "(await Transactions.Count(t => …)), and deleted with it — their rules asked, then the database's cascade "
+                     + "takes them and their children. That needs exactly one BelongsTo back to the aggregate, a dependent that can be deleted the way "
                      + "the aggregate is, and a property Rask's generated code can read.",
         helpLinkUri: DiagnosticHelp.Link("RASK222"));
 
