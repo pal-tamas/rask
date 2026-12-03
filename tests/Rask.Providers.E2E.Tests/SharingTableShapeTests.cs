@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
@@ -81,7 +82,7 @@ public sealed class SharingTableShapeTests
     [InlineData("postgres")]
     public void The_sharing_table_is_named_as_every_table_is_with_a_key_to_the_shared_row_and_to_the_tenant(string provider)
     {
-        using var db = Open(provider, static o => new LanesContext(o));
+        using var db = Open<LanesContext>(provider, static o => new LanesContext(o));
 
         var operations = Differences(null, db);
         var create = Assert.Single(operations.OfType<CreateTableOperation>(), static c => c.Name == "shared_lane_sharings");
@@ -110,8 +111,8 @@ public sealed class SharingTableShapeTests
     [Fact]
     public void On_sqlite_an_app_that_has_its_sharing_table_renames_it_and_keeps_its_keys()
     {
-        using var before = Open("sqlite", static o => new PascalSharedLanesContext(o));
-        using var now = Open("sqlite", static o => new LanesContext(o));
+        using var before = Open<PascalSharedLanesContext>("sqlite", static o => new PascalSharedLanesContext(o));
+        using var now = Open<LanesContext>("sqlite", static o => new LanesContext(o));
 
         var operations = Differences(before, now);
 
@@ -124,8 +125,8 @@ public sealed class SharingTableShapeTests
     [InlineData("postgres")]
     public void On_a_server_an_app_that_has_its_sharing_table_renames_it_and_renames_its_keys_in_place(string provider)
     {
-        using var before = Open(provider, static o => new PascalSharedLanesContext(o));
-        using var now = Open(provider, static o => new LanesContext(o));
+        using var before = Open<PascalSharedLanesContext>(provider, static o => new PascalSharedLanesContext(o));
+        using var now = Open<LanesContext>(provider, static o => new LanesContext(o));
 
         var operations = Differences(before, now);
         var sql = string.Join('\n', operations.OfType<SqlOperation>().Select(static s => s.Sql));
@@ -153,12 +154,19 @@ public sealed class SharingTableShapeTests
             CurrentRowKind.Tenant, typeof(Freighter), static key => row => row.Id == key, static row => row.Id));
 
         var options = new DbContextOptionsBuilder<TContext>();
-        _ = provider switch
+        if (provider == "sqlite")
         {
-            "sqlite" => options.UseRaskSqliteAt("Data Source=:memory:"),
-            "sqlserver" => options.UseRaskSqlServerAt(OfflineSqlServer),
-            _ => options.UseRaskPostgresAt(OfflinePostgres),
-        };
+            _ = options.UseRaskSqliteAt("Data Source=:memory:");
+        }
+        else if (provider == "sqlserver")
+        {
+            _ = options.UseRaskSqlServerAt(OfflineSqlServer);
+        }
+        else
+        {
+            _ = options.UseRaskPostgresAt(OfflinePostgres);
+        }
+
         return create(options.Options);
     }
 
