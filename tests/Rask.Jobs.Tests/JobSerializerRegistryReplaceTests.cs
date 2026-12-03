@@ -15,6 +15,8 @@ public sealed class JobSerializerRegistryReplaceTests
 
     public sealed record Other(int N) : ICommand;
 
+    public sealed record Stored(int N) : IJob;
+
     private static string Name<T>() => typeof(T).FullName!.Replace('+', '.');
 
     [Fact]
@@ -58,6 +60,19 @@ public sealed class JobSerializerRegistryReplaceTests
         JobSerializerRegistry.Replace(key, []);
 
         Assert.NotNull(JobSerializerRegistry.Deserialize("Manual.Job", """{"n":1}"""));
+    }
+
+    [Fact]
+    public void A_directly_registered_job_is_stored_under_the_name_it_was_registered_by()
+    {
+        // Rask's own jobs keep the Rask.Background names their rows were written with: a job written now must
+        // carry the same name, or it never reads back.
+        JobSerializerRegistry.RegisterJob("Rask.Background.Stored", typeof(Stored));
+
+        var (typeName, payload) = JobSerializerRegistry.Serialize(new Stored(3));
+
+        Assert.Equal("Rask.Background.Stored", typeName);
+        Assert.Equal(new Stored(3), Assert.IsType<Stored>(JobSerializerRegistry.Deserialize(typeName, payload)));
     }
 
     [Fact]

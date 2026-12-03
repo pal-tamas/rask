@@ -26,6 +26,10 @@ public static class JobSerializerRegistry
     private static volatile Dictionary<string, Type> _types =
         new Dictionary<string, Type>(StringComparer.Ordinal);
 
+    // The name a directly registered type is stored under when it is not its CLR name: Rask's own jobs keep the
+    // Rask.Background names their rows were written with. Rebuilt with _types.
+    private static volatile Dictionary<Type, string> _storedNames = new();
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Registers a job type by name.</summary>
@@ -101,11 +105,14 @@ public static class JobSerializerRegistry
             }
         }
 
+        var names = new Dictionary<Type, string>();
         foreach (var (typeName, type) in _manual)
         {
             map[typeName] = type;
+            names[type] = typeName;
         }
 
+        _storedNames = names;
         _types = map;
     }
 
@@ -120,7 +127,9 @@ public static class JobSerializerRegistry
     // Match the name the source generator registers (Roslyn's ToDisplayString is dot-separated even for a
     // nested type) — Type.FullName uses '+' between a nesting type and its nested type, so normalize it,
     // otherwise a nested IJob would be stored under a name the registry never has and silently dead-letter.
-    internal static string TypeName(Type type) => (type.FullName ?? type.Name).Replace('+', '.');
+    // A directly registered type is stored under the name it was registered by, so its rows read back.
+    internal static string TypeName(Type type) =>
+        _storedNames.TryGetValue(type, out var stored) ? stored : (type.FullName ?? type.Name).Replace('+', '.');
 
     /// <summary>Every registered job: its stored type name, and the type it reads back as.</summary>
     internal static IReadOnlyDictionary<string, Type> Registered => _types;
