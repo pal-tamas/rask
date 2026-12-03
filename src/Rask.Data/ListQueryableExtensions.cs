@@ -54,7 +54,7 @@ public static class ListQueryableExtensions
     }
 
     /// <summary>
-    ///     The rows whose <paramref name="key" /> is one of <paramref name="values" />, an <c>IN</c> in the SQL:
+    ///     The rows whose <paramref name="key" /> is one of <paramref name="values" />, an <c>IN</c> in the SQL (<c>= ANY</c> on PostgreSQL):
     ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c>. No values (null or empty) filters nothing.
     /// </summary>
     /// <typeparam name="T">A row.</typeparam>

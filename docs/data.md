@@ -524,7 +524,7 @@ var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a f
   window inside the hour skipped in spring holds nothing, one across it holds what the clock showed on either side, and
   that Sunday is 25 hours long, the spring one 23. A window that starts or ends inside the repeated hour starts at its
   first pass and ends after its second: one stretch of time cannot tell the two apart, so it misses neither.
-- **`FilterIn(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL; no values (null or an
+- **`FilterIn(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL (`= ANY` on PostgreSQL); no values (null or an
   empty list) filters nothing. A nullable column (`DriverId?`) takes a list of the plain values, and a row with none is
   not among them.
 - **`SortBy(sort, dir, byDefault, [defaultDirection,] columns…)`** orders by the column the address names, in any case,
