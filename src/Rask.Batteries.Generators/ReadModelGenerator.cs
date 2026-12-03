@@ -975,13 +975,18 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                 .AppendLine("),");
         }
 
+        AppendTenantValuesMapping(s, shape);
+    }
+
+    // A shared aggregate's tenant values: the sharing row the face reads them off, and the rows they name.
+    private static void AppendTenantValuesMapping(StringBuilder s, ReadShape shape)
+    {
         if (shape.TenantValues.Count == 0)
         {
             s.AppendLine("            ]),");
             return;
         }
 
-        // A shared aggregate's tenant values: the sharing row the face reads them off, and the rows they name.
         s.AppendLine("            ])");
         s.AppendLine("        {");
         s.Append("            TenantValues = new global::Rask.Data.ReadTenantValuesMapping(typeof(").Append(TenantValuesRow(shape))

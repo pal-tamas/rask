@@ -168,8 +168,10 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             s.Append("        global::Rask.Data.ConventionRegistry.").Append(reference.Tenant ? "DeclareBelongsToTenant<" : "DeclareBelongsTo<")
                 .Append(reference.EntityTypeName).Append(", ")
                 .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
+            // A BelongsToTenant is always optional, and says nothing of it.
+            var optional = reference.Optional ? ", true" : ", false";
             s.Append("            \"").Append(reference.Property).Append('"')
-                .Append(reference.Tenant ? "" : reference.Optional ? ", true" : ", false").AppendLine(",");
+                .Append(reference.Tenant ? "" : optional).AppendLine(",");
             s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
             s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
                 .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
