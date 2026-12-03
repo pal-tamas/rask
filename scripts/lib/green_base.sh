@@ -7,7 +7,7 @@
 #                        again on top of its own. A run still waiting for its first gate is no base: it is
 #                        cancelled by this one (scripts/lib/cancel_superseded.sh), and this one's scope holds
 #                        its change. A run that passed with no gate to run counts; a cancelled one does not, unless a gate of
-#                        it failed (gates.yml's fail-fast step cancelled the rest of a red run).
+#                        it failed (until 2026-12-03 gates.yml's fail fast cancelled the rest of a red run; a red run now ends `failure`).
 #   branch               `git merge-base origin/main HEAD`: a ci/** branch is measured by its OWN commits. Until
 #                        2026-11-03 it was measured from main's last green commit, so main's churn — every
 #                        CI file a push to main touched since — made every branch the whole set.
