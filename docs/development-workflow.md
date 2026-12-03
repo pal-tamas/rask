@@ -216,18 +216,38 @@ A red run has named its push the moment one test fails, so nothing waits for the
   `dotnet test` is ended at 22 minutes (`RASK_TEST_RUN_TIMEOUT`, in minutes). The gate's step itself stops at
   36 minutes, inside the job's 40: GitHub keeps no log for a job its own timeout cancelled, and a failed
   step keeps it.
-- **Jobs.** `ci.yml` calls `gates.yml` with `fail_fast: true` (a push to `main` or a `ci/**` branch): the
-  first red gate's last step cancels the whole run — the other gates, the browser shards and `publish` (a matrix
-  does not stop its own running siblings). The red job is cancelled with the rest, so it says which it was in an
-  `::error` annotation titled `<gate> failed` and a line of the run's summary, both printed by `gh run view`; its
-  gate step keeps `failure`. `full.yml`, `release.yml` and
-  the followers leave it off and report every red gate. A gate that passed before the cancel keeps its
-  `success`, which is all `nightly.yml` reads: `scripts/lib/nightly_wait.sh` publishes when every
-  `gates / analyzers K/N` and `gates / unit K/N` passed, whatever the other gates did, and nothing when one of them failed
-  or was cancelled. Such a run ends
-  `cancelled`, so `pages` and nightly's completed-run backstop skip it as they skip any run that did not
-  pass, and `scripts/lib/green_base.sh` still counts it as main's last (red) run, because a gate of it
-  failed (`gates_failed` in `scripts/lib/ci_runs.sh`).
+- **Jobs.** `ci.yml` calls `gates.yml` with `fail_fast: true` (a push to `main` or a `ci/**` branch). Inside one
+  matrix GitHub's own `strategy.fail-fast` cancels the red gate's siblings. Every gate step runs under
+  `scripts/lib/fail_fast.sh run`; the red one uploads a `red-gate` artifact, and every gate still running in
+  another job (the other matrix, `site publish`, `coverage`) sees it within ~15 seconds (one ETag-conditional
+  REST call, which costs no rate limit while nothing changes) and stops; a job that only gets its runner after a gate
+  went red ends at its first step (`fail_fast.sh check`). A stopped gate ends red too, but its
+  annotation says `<gate> stopped (not red)` and names the gate that failed first. **Nothing cancels the run**:
+  GitHub ends a run `cancelled` once anything asks to cancel it, whatever its jobs concluded — the red gate's job
+  included, and a job that fails afterwards changes nothing (probe runs 47092781762, 47092781770) — so until
+  2026-12-03 a red run read exactly like one cancelled from outside, and was rerun instead of fixed. Now the red
+  gate's job and the run end `failure`. `full.yml`, `release.yml` and the followers leave fail fast off and report
+  every red gate. A gate that passed before the stop keeps its `success`, which is all `nightly.yml` reads:
+  `scripts/lib/nightly_wait.sh` publishes when every `gates / analyzers K/N` and `gates / unit K/N` passed,
+  whatever the other gates did, and nothing when one of them failed or was cancelled. A red run is not `success`,
+  so `pages` and nightly's completed-run backstop skip it, and `scripts/lib/green_base.sh` counts it as main's last
+  (red) run (older runs that ended `cancelled` with a failed gate step still count: `gates_failed` in
+  `scripts/lib/ci_runs.sh`).
+
+### Reading a red run
+
+**Never rerun a red run, and never read a red one as "cancelled from outside".** A gate that fails says so:
+
+1. `gh run view <run id>` — the run's conclusion is `failure`, the red gate's job is marked `X`, and the
+   annotations list `RED GATE: <gate>` with the first compiler errors or the first failed test and its message.
+   Any `<gate> stopped (not red)` annotation is a gate fail fast stopped: ignore it, read the gate it names.
+2. The run's summary page carries the same under `Red gate: <gate>`.
+3. The whole log: the command the annotation ends with — `gh run view --job <job id> --log-failed`.
+4. Reproduce it with the script the gate runs (`gates.yml`, `"run"`), fix it, push the fix. A rerun of the same
+   commit only spends twenty runners to fail the same way.
+
+A run that really was cancelled from outside — a newer push to the same `ci/**` branch, `cancel_superseded.sh`
+on main, a deleted branch — ends `cancelled` with no `RED GATE` annotation and no failed step.
 
 ### Proving a change
 

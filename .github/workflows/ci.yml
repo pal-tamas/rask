@@ -157,7 +157,7 @@ jobs:
     if: needs.base.outputs.proven == ''
     uses: ./.github/workflows/gates.yml
     permissions:
-      actions: write   # gates.yml's fail-fast step cancels this run when one gate fails
+      actions: read   # gates.yml's fail-fast watch: has a gate of this run gone red
       contents: read
     with:
       # A Dependabot pull request gets the short set, unscoped: it changes the package pins, which
