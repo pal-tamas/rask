@@ -685,7 +685,8 @@ var lanes = new PumpLanes(clock);   // PumpLanes(TimeProvider time)
 clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:00
 ```
 
-<a id="the-tests-keep-time-and-text-as-the-app-does"></a>
+### Time and text, as the app keeps them
+
 **The tests keep time and text as the app does.** An app's language, its zone and how its database keeps moments
 ([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
 `Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does —

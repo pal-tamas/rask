@@ -371,7 +371,7 @@ memory** a bare `OrderBy` reads the current culture, and Rask makes the app's cu
 host starts (`CultureInfo.DefaultThreadCurrentCulture`/`UICulture`; on the server the formatting one is the language's
 country, `hu-HU`), so a job, a handler and a page order alike. A job, an outbox handler and a queued mail run in it
 whatever flow enqueued them — they have no visitor — and an app's tests begin in it with no host started
-([testing](testing.md#the-tests-keep-time-and-text-as-the-app-does)). `RaskCulture.App` is that culture.
+([testing](testing.md#time-and-text-as-the-app-keeps-them)). `RaskCulture.App` is that culture.
 
 A render is still in the reader's culture: in a one-language app it is the app's, and in an app of several languages
 the page writes dates and numbers in the visitor's while the database orders in the app's. `TextOrder` names an order

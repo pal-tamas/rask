@@ -844,7 +844,7 @@ public sealed class AppModel : IRaskModel
   memory is too, because Rask makes the app's culture the process's default culture as the host starts
   (`RaskCulture.App`; `TextOrder.App` names it), runs every job, outbox handler and queued mail in it, and an app's
   tests adopt it from the appsettings.json beside them with no host started
-  ([testing](testing.md#the-tests-keep-time-and-text-as-the-app-does)) — so no app writes `TextOrder.In("hu")`. `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
+  ([testing](testing.md#time-and-text-as-the-app-keeps-them)) — so no app writes `TextOrder.In("hu")`. `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
   `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`.
   **Identifiers compare binary, text in the app's language** — decided by the column's type, never its name: a
   primary or alternate key, a foreign key (a `BelongsTo` among them), the tenant column and every column of a

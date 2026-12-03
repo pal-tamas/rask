@@ -1398,7 +1398,7 @@ them until tagged releases begin.
   `Rask:TimeZone` and `Rask:StoredTimes` from its configuration too, so `AddRask()` with no arguments is the whole call
   (code arguments override); the design-time factory leaves them to `AddRask` the same way. No app needs
   `TextOrder.In("hu")` ([text order](docs/data.md#app-wide-model-rules-one-iraskmodel),
-  [testing](docs/testing.md#the-tests-keep-time-and-text-as-the-app-does)).
+  [testing](docs/testing.md#time-and-text-as-the-app-keeps-them)).
 - **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
   An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
