@@ -719,6 +719,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
+  `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
+  a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
+  takes its sharing rows with it, in the delete's own statement. A tenant's row — or another shared row — that names it
+  still refuses the delete by its own foreign key, with the aggregate's `WhenReferenced("…")` sentence, and the rolled-back
+  delete keeps every use. **Upgrading:** the next migration changes each sharing table's foreign key to the aggregate
+  from `NO ACTION` to `CASCADE` ([multi-tenancy](docs/multi-tenancy.md#what-a-tenant-reads)).
 - **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
   Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
   they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
