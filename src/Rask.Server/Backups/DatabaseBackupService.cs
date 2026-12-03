@@ -55,7 +55,10 @@ internal sealed partial class DatabaseBackupService(
             if (VerifyDue(state, clock.GetUtcNow(), options))
             {
                 var check = await restorer.Verify(_ => { }, cancellationToken).ConfigureAwait(false);
-                LogVerified(logger, check.Whole, string.Join(" ", check.Lines()));
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    LogVerified(logger, check.Whole, string.Join(" ", check.Lines()));
+                }
             }
         }
 #pragma warning disable CA1031 // A failed backup must not stop the schedule or crash the app: logged, and the next tick tries again.

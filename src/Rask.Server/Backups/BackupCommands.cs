@@ -177,17 +177,18 @@ internal static class BackupCommands
             string? label = null, name = null;
             DateTimeOffset? at = null;
             var dryRun = false;
-            for (var i = 0; i < args.Count; i++)
+            var rest = new Queue<string>(args);
+            while (rest.TryDequeue(out var arg))
             {
-                switch (args[i])
+                switch (arg)
                 {
-                    case "--label" when i + 1 < args.Count:
-                        label = args[++i];
+                    case "--label" when rest.TryDequeue(out var value):
+                        label = value;
                         break;
-                    case "--at" when i + 1 < args.Count:
-                        if (!DateTimeOffset.TryParse(args[++i], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var moment))
+                    case "--at" when rest.TryDequeue(out var value):
+                        if (!DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var moment))
                         {
-                            return new Options(null, null, false, null, $"--at '{args[i]}' is not a moment: 2026-12-03T09:15:00Z (UTC unless it says otherwise).");
+                            return new Options(null, null, false, null, $"--at '{value}' is not a moment: 2026-12-03T09:15:00Z (UTC unless it says otherwise).");
                         }
 
                         at = moment;
@@ -199,7 +200,7 @@ internal static class BackupCommands
                         name = other;
                         break;
                     default:
-                        return new Options(null, null, false, null, $"Unexpected '{args[i]}'.");
+                        return new Options(null, null, false, null, $"Unexpected '{arg}'.");
                 }
             }
 
