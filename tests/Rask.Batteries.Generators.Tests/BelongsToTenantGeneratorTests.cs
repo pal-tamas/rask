@@ -117,6 +117,32 @@ public class BelongsToTenantGeneratorTests
     }
 
     [Fact]
+    public void A_form_over_a_step_taking_the_id_is_filled_from_the_tenants_value_and_compiles()
+    {
+        var run = GeneratorHarness.Run(
+            Catalog + """
+                public sealed partial class Product : Aggregate<Guid>, ISharedBy<Tenant>
+                {
+                    private Product() { }
+                    public string Name { get; private set; } = "";
+                    public BelongsToTenant<ProductCategory>? Category { get; private set; }
+                    public void Classify(ProductCategoryId category) => Category = category;
+                    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Product> b) =>
+                        b.Operation(p => p.Classify, roles: "clerk");
+                }
+                """,
+            [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+
+        var forms = run.GeneratedSource("Catalog.Product.OperationForms");
+        var operations = run.GeneratedSource("Catalog.Product.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Category = (global::Catalog.ProductCategoryId?)aggregate.Category?.Key", forms, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.OwnRoles<global::Catalog.Product>(\"Classify\", \"clerk\");", operations, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_RASK224_descriptor_is_an_error_with_its_help_link()
     {
         var descriptor = BelongsToGenerator.Rask224;
