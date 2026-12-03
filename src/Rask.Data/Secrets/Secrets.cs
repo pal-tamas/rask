@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
@@ -37,7 +38,7 @@ public static class Secrets
     /// <param name="cancellationToken">Stops the step.</param>
     /// <returns>How many rows were encrypted.</returns>
     /// <exception cref="ArgumentException"><paramref name="column" /> is not a column of the entity's own table.</exception>
-    public static Task<int> Encrypt<TEntity, TSecret>(Expression<Func<TEntity, TSecret?>> column, CancellationToken cancellationToken = default)
+    public static Task<int> Encrypt<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TSecret>(Expression<Func<TEntity, TSecret?>> column, CancellationToken cancellationToken = default)
         where TEntity : class
         where TSecret : Secret, IStoredSecret<TSecret>
     {
@@ -56,7 +57,7 @@ public static class Secrets
     /// <returns>How many rows were encrypted again.</returns>
     /// <exception cref="ArgumentException"><paramref name="column" /> is not a column of the entity's own table.</exception>
     /// <exception cref="CryptographicException">A row does not open with the key ring.</exception>
-    public static Task<int> Reencrypt<TEntity, TSecret>(Expression<Func<TEntity, TSecret?>> column, CancellationToken cancellationToken = default)
+    public static Task<int> Reencrypt<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TSecret>(Expression<Func<TEntity, TSecret?>> column, CancellationToken cancellationToken = default)
         where TEntity : class
         where TSecret : Secret, IStoredSecret<TSecret>
     {
@@ -75,7 +76,7 @@ public static class Secrets
     /// <param name="cancellationToken">Stops the step.</param>
     /// <returns>How many rows were hashed.</returns>
     /// <exception cref="ArgumentException"><paramref name="column" /> is not a column of the entity's own table.</exception>
-    public static Task<int> Hash<TEntity, THash>(Expression<Func<TEntity, THash?>> column, CancellationToken cancellationToken = default)
+    public static Task<int> Hash<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, THash>(Expression<Func<TEntity, THash?>> column, CancellationToken cancellationToken = default)
         where TEntity : class
         where THash : SecretHash, IStoredSecret<THash> =>
         Rewrite<TEntity>(column, static stored => IsHash(stored) ? null : SecretHash.HashOf(stored.Trim()), Ambient.Or(cancellationToken));
@@ -97,10 +98,11 @@ public static class Secrets
         stored.Length == SecretHash.HashLength && stored.All(static c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f');
 
     // Reads each row's key and text, and writes back what `rewrite` makes of the text — null leaves the row as it is.
-    private static async Task<int> Rewrite<TEntity>(LambdaExpression column, Func<string, string?> rewrite, CancellationToken cancellationToken)
+    private static async Task<int> Rewrite<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(LambdaExpression column, Func<string, string?> rewrite, CancellationToken cancellationToken)
         where TEntity : class
     {
-        await using var context = Db.CreateContext();
+        var context = Db.CreateContext();
+        await using var contextScope = context.ConfigureAwait(false);
         var shape = ColumnOf<TEntity>(context, column);
         await context.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -171,7 +173,7 @@ public static class Secrets
     }
 
     // The table, the key column and the secret's column, as the provider writes them.
-    private static SecretColumn ColumnOf<TEntity>(DbContext context, LambdaExpression column)
+    private static SecretColumn ColumnOf<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(DbContext context, LambdaExpression column)
     {
         var name = (column.Body as MemberExpression)?.Member.Name
                    ?? throw new ArgumentException("Name the secret as a property of the entity: (Partner p) => p.ApiKey.", nameof(column));
