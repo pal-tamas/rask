@@ -51,25 +51,28 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
         var range = Visit(instance);
         var argument = Visit(node.Arguments[0]);
         var overlaps = string.Equals(node.Method.Name, nameof(DayRange<>.Overlaps), StringComparison.Ordinal);
-        return definition == typeof(DayRange<>)
-            ? overlaps ? Overlapping(range, argument, DayOf, Expression.LessThanOrEqual) : InDays(range, DayFrom(argument))
-            : overlaps ? Overlapping(range, argument, InstantOf, Expression.LessThan) : InTime(range, InstantFrom(argument));
+        if (definition == typeof(DayRange<>))
+        {
+            return overlaps ? Overlapping(range, argument, DayOf, Expression.LessThanOrEqual) : InDays(range, DayFrom(argument));
+        }
+
+        return overlaps ? Overlapping(range, argument, InstantOf, Expression.LessThan) : InTime(range, InstantFrom(argument));
     }
 
     // From <= day AND (To IS NULL OR day <= To): the whole last day is in.
-    private static Expression InDays(Expression range, Expression day) =>
+    private static BinaryExpression InDays(Expression range, Expression day) =>
         Expression.AndAlso(
             Expression.LessThanOrEqual(DayOf(From(range)), day),
             Expression.OrElse(IsOpen(range), Expression.LessThanOrEqual(day, DayOf(To(range)))));
 
     // From <= at AND (To IS NULL OR at < To): half-open.
-    private static Expression InTime(Expression range, Expression instant) =>
+    private static BinaryExpression InTime(Expression range, Expression instant) =>
         Expression.AndAlso(
             Expression.LessThanOrEqual(InstantOf(From(range)), instant),
             Expression.OrElse(IsOpen(range), Expression.LessThan(instant, InstantOf(To(range)))));
 
     // (other.To IS NULL OR From ≤/< other.To) AND (To IS NULL OR other.From ≤/< To).
-    private static Expression Overlapping(
+    private static BinaryExpression Overlapping(
         Expression range, Expression other, Func<Expression, Expression> end, Func<Expression, Expression, BinaryExpression> before) =>
         Expression.AndAlso(
             Expression.OrElse(IsOpen(other), before(end(From(range)), end(To(other)))),
@@ -80,7 +83,7 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
     private static MemberExpression To(Expression range) => Expression.Property(range, End(range.Type, nameof(DayRange<>.To)));
 
     // The end of Rask's own range base the type derives from, a public property every range has.
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "From and To are public properties of DayRange<T> and MomentRange<T>, which the model maps as columns, so the trimmer keeps them.")]
     private static PropertyInfo End(Type range, string name)
     {
