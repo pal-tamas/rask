@@ -79,11 +79,11 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         SummedPage("long"),
         SummedPage("double"),
         ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
-            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Occurring<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, " + Token + ") where TKey : struct",
-            "Occurring(key, cancellationToken)"),
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, " + Token + ") where TKey : struct",
+            "Distinct(key, cancellationToken)"),
         ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
-            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Occurring<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, " + Token + ")",
-            "Occurring(key, cancellationToken)"),
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, " + Token + ")",
+            "Distinct(key, cancellationToken)"),
         ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
             "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "

@@ -119,12 +119,12 @@ internal static class ListQueries
     }
 
     /// <summary>The values <paramref name="key" /> holds over the rows, each once, none left out but null.</summary>
-    internal static IQueryable<TKey> Occurring<T, TKey>(IQueryable<T> rows, Expression<Func<T, TKey?>> key)
+    internal static IQueryable<TKey> Distinct<T, TKey>(IQueryable<T> rows, Expression<Func<T, TKey?>> key)
         where TKey : struct =>
         rows.Select(key).Where(value => value != null).Select(value => value!.Value).Distinct();
 
     /// <summary>The values <paramref name="key" /> holds over the rows, each once; a null among them is the caller's to drop.</summary>
-    internal static IQueryable<TKey> Occurring<T, TKey>(IQueryable<T> rows, Expression<Func<T, TKey>> key) =>
+    internal static IQueryable<TKey> Distinct<T, TKey>(IQueryable<T> rows, Expression<Func<T, TKey>> key) =>
         rows.Select(key).Distinct();
 
     private static IOrderedQueryable<T> By<T>(IQueryable<T> rows, Expression<Func<T, object?>> key, SortDirection direction) =>

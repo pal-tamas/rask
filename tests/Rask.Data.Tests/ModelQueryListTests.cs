@@ -226,22 +226,22 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartWithRigsAsync();
 
         var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Paginate(1, 2, sum: r => r.Tank.Value, Token));
-        var occurring = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Occurring(r => r.Axles.Value, Token));
+        var occurring = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Distinct(r => r.Axles.Value, Token));
 
         Assert.Contains("ForUpdate().Paginate()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
-        Assert.Contains("ForUpdate().Occurring()", Assert.IsType<InvalidOperationException>(occurring).Message, StringComparison.Ordinal);
+        Assert.Contains("ForUpdate().Distinct()", Assert.IsType<InvalidOperationException>(occurring).Message, StringComparison.Ordinal);
     }
 
-    // ---- Occurring ----------------------------------------------------------------------------------------------
+    // ---- Distinct -----------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task The_values_occurring_are_each_there_once_and_none_is_left_out()
     {
         await using var database = await StartWithRigsAsync();
 
-        var axles = await Rig.All.Occurring(r => r.Axles.Value, Token);
-        var chips = await Rig.All.Occurring(r => r.Chip, Token);
-        var bigTanks = await Rig.Where(r => r.Tank.Value > 25).Occurring(r => r.Axles.Value, Token);
+        var axles = await Rig.All.Distinct(r => r.Axles.Value, Token);
+        var chips = await Rig.All.Distinct(r => r.Chip, Token);
+        var bigTanks = await Rig.Where(r => r.Tank.Value > 25).Distinct(r => r.Axles.Value, Token);
 
         Assert.Equal([3L, 4L], axles.Order());
         Assert.Equal(["C-1"], chips.Select(c => c!.Value));

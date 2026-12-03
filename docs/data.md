@@ -511,7 +511,7 @@ var listed = await Fueling
         ("quantity", f => f.Quantity))
     .Paginate(Page ?? 1, 15, sum: f => f.Quantity.Value);       // RowPage<FuelingRead, decimal>
 
-var drivers = await Fueling.All.Occurring(f => f.DriverId);    // the drivers a filter offers
+var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a filter offers
 ```
 
 - **`FilterBetween(when, from, to)`** and **`FilterBetween(when, from, fromTime, to, toTime)`** keep the rows whose moment falls on
@@ -537,9 +537,11 @@ var drivers = await Fueling.All.Occurring(f => f.DriverId);    // the drivers a 
   `.Value`.
 - **A page past the last is the last page**, for every `Paginate`: an address kept from before a filter narrowed the list
   shows the rows that are there, not an empty table. Below one is the first.
-- **`Occurring(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
-  what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Occurring(…)` offers only what
-  those rows hold.
+- **`Distinct(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
+  what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Distinct(…)` offers only what
+  those rows hold. Rails' `distinct.pluck(:driver_id)`, Laravel's `distinct()->pluck('driver_id')`. It is keyed: it
+  reads that one column and hands back its values (an `IReadOnlySet<TKey>`), never rows — a model query has no
+  parameterless `Distinct()` of rows, and LINQ's own on an `IQueryable` (`AsQueryable().Distinct()`) is untouched.
 
 Each step reads the tenant and soft-delete filters as any query does. `FilterBetween`, `FilterIn` and `SortBy` are on any
 `IQueryable` too — `Product.AsQueryable()`, an EF Core set — as `ListQueryableExtensions`. On an EF Core set `SortBy`

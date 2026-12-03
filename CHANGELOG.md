@@ -9,7 +9,7 @@ them until tagged releases begin.
 
 ### Added
 - **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
-  `Occurring`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
+  `Distinct`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
   `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
   .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Paginate(Page ?? 1, 15,
   sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
@@ -20,7 +20,7 @@ them until tagged releases begin.
   nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` maps the address's sort name to a declared column (any
   case; an unknown one orders by the default, in its own direction) and then by the key; `Paginate(number, size, sum:)`
   hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
-  `Occurring(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
+  `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
   also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its

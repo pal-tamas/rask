@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
 
-// A list page's filters, its order and its totals, each one step: FilterBetween, FilterIn, SortBy, Paginate with a sum, Occurring.
+// A list page's filters, its order and its totals, each one step: FilterBetween, FilterIn, SortBy, Paginate with a sum, Distinct.
 public partial class ModelQuery<TEntity>
 {
     /// <summary>
@@ -146,31 +146,35 @@ public partial class ModelQuery<TEntity>
 
     /// <summary>
     ///     The values <paramref name="key" /> holds over the rows, each once: what a filter offers to choose from —
-    ///     <c>await Fueling.All.Occurring(f =&gt; f.DriverId)</c>. A row holding none adds nothing.
+    ///     <c>await Fueling.All.Distinct(f =&gt; f.DriverId)</c>. A row holding none adds nothing.
     /// </summary>
     /// <typeparam name="TKey">The values.</typeparam>
     /// <param name="key">The column.</param>
     /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
     /// <returns>The values, one read of <c>SELECT DISTINCT</c>.</returns>
+    /// <remarks>
+    ///     Keyed, as Rails' <c>distinct.pluck(:driver_id)</c>: the one column's values, never rows — there is no
+    ///     parameterless <c>Distinct()</c> of rows on a model query.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>.</exception>
-    public Task<IReadOnlySet<TKey>> Occurring<TKey>(Expression<Func<TEntity, TKey?>> key, CancellationToken cancellationToken = default)
+    public Task<IReadOnlySet<TKey>> Distinct<TKey>(Expression<Func<TEntity, TKey?>> key, CancellationToken cancellationToken = default)
         where TKey : struct
     {
         ArgumentNullException.ThrowIfNull(key);
-        RefuseAggregate(nameof(Occurring));
+        RefuseAggregate(nameof(Distinct));
         return Read(
-            async (_, rows, token) => (IReadOnlySet<TKey>)(await ListQueries.Occurring(rows, key).ToListAsync(token).ConfigureAwait(false)).ToHashSet(),
+            async (_, rows, token) => (IReadOnlySet<TKey>)(await ListQueries.Distinct(rows, key).ToListAsync(token).ConfigureAwait(false)).ToHashSet(),
             cancellationToken);
     }
 
-    /// <inheritdoc cref="Occurring{TKey}(Expression{Func{TEntity, Nullable{TKey}}}, CancellationToken)" />
-    public Task<IReadOnlySet<TKey>> Occurring<TKey>(Expression<Func<TEntity, TKey>> key, CancellationToken cancellationToken = default)
+    /// <inheritdoc cref="Distinct{TKey}(Expression{Func{TEntity, Nullable{TKey}}}, CancellationToken)" />
+    public Task<IReadOnlySet<TKey>> Distinct<TKey>(Expression<Func<TEntity, TKey>> key, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(key);
-        RefuseAggregate(nameof(Occurring));
+        RefuseAggregate(nameof(Distinct));
         return Read(
             async (_, rows, token) =>
-                (IReadOnlySet<TKey>)(await ListQueries.Occurring(rows, key).ToListAsync(token).ConfigureAwait(false)).Where(static value => value is not null).ToHashSet(),
+                (IReadOnlySet<TKey>)(await ListQueries.Distinct(rows, key).ToListAsync(token).ConfigureAwait(false)).Where(static value => value is not null).ToHashSet(),
             cancellationToken);
     }
 

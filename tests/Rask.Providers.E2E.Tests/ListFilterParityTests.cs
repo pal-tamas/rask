@@ -141,7 +141,7 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         await SeedGroups();
         await using var db = Open();
 
-        var groups = await ListQueries.Occurring(db.Pours, p => p.Group).ToListAsync(Ct);
+        var groups = await ListQueries.Distinct(db.Pours, p => p.Group).ToListAsync(Ct);
 
         Assert.Equal([1, 2, 3], groups.Order());
     }
