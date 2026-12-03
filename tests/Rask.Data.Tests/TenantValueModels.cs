@@ -59,7 +59,7 @@ public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDelet
     protected override async IAsyncEnumerable<Problem> Rules()
     {
         await Task.CompletedTask;
-        if (Name == "frozen" && IsChanged(() => Aisle))
+        if (Name == "frozen" && !IsNew && IsChanged(() => Aisle))
         {
             yield return Problem.Whole(Frozen);
         }
