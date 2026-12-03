@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
@@ -15,13 +14,9 @@ namespace Rask.Batteries.Generators;
 // for every write that names none. [AllowAnonymous] opens a write. An ISharedBy<T> row's writes ask `admin` unless the
 // aggregate says otherwise. Every entry is generated asking its rule; the writes that are no entry (Save(), X.Create(x),
 // X.Update(id, x => …), X.Delete(id)) and Authorize(…)/IsAuthorized(…) read the table told at start-up
-// (GeneratedOperations.Authorized). The roles Configure still names (b.Operation(…, roles:), b.Writes) and [WrittenBy] are
-// obsolete (RASK224) and asked where no [Authorize] says otherwise. A name given a rule that no write takes is RASK214.
+// (GeneratedOperations.Authorized). A name given a rule that no write takes is RASK214.
 public sealed partial class OperationGenerator
 {
-    private const string WritesCall = "Writes";
-    private const string BuilderExtensions = "Rask.Data.OperationBuilderExtensions";
-    private const string WrittenByAttribute = "Rask.Data.WrittenByAttribute";
     private const string AuthorizeData = "Microsoft.AspNetCore.Authorization.IAuthorizeData";
     private const string AllowAnonymous = "Microsoft.AspNetCore.Authorization.IAllowAnonymous";
     private const string AuthorizeDataFqn = "global::Microsoft.AspNetCore.Authorization.IAuthorizeData";
@@ -101,16 +96,10 @@ public sealed partial class OperationGenerator
         public WriteRule? For(string name) => TryGetValue(name, out var roles) ? roles?.Rule : null;
     }
 
-    // The rules the aggregate's writes ask, or null when its obsolete Writes(roles: …) is no constant — no entry then,
-    // rather than one open to everyone (RASK172 says why).
-    private static DeclaredRoles? DeclaredRolesOf(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
+    // The rules the aggregate's writes ask: each method's [Authorize] by the write it is, how Configure says each runs, and
+    // the aggregate's own [Authorize] — else what it inherits — for every write that names none.
+    private static DeclaredRoles DeclaredRolesOf(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
-        var writes = ConfiguredWrites(symbol, compilation, cancellationToken);
-        if (writes is { Constant: false })
-        {
-            return null;
-        }
-
         var said = RolesOf(symbol, compilation, cancellationToken);
         foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(static m => m.MethodKind == MethodKind.Ordinary))
         {
@@ -127,7 +116,7 @@ public sealed partial class OperationGenerator
                 : new NamedRoles(Constant: true, rule, Location: location);
         }
 
-        return new DeclaredRoles(said, ClassRule(symbol) ?? writes?.Rule ?? InheritedRule(symbol));
+        return new DeclaredRoles(said, ClassRule(symbol) ?? InheritedRule(symbol));
     }
 
     // `[Authorize]` on the aggregate or a class it derives from, the nearest first.
@@ -145,10 +134,9 @@ public sealed partial class OperationGenerator
     }
 
     // What the aggregate inherits from an interface: an attribute of the app's own that is an [Authorize] (one that allows
-    // interfaces), the obsolete [WrittenBy], or ISharedBy<T>'s `admin`.
+    // interfaces), or ISharedBy<T>'s `admin`.
     private static WriteRule? InheritedRule(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces.Select(static i => RuleOn(i.OriginalDefinition)).FirstOrDefault(static rule => rule is not null)
-        ?? WrittenByOf(symbol)
         ?? (AggregateShape.SharedByTypeOf(symbol) is not null ? WriteRule.OfRoles(SharedRowsRole) : null);
 
     // The [Authorize] attributes on one symbol, every one met, or [AllowAnonymous]'s open rule; null when it carries none.
@@ -186,67 +174,6 @@ public sealed partial class OperationGenerator
 
     private static bool Is(INamedTypeSymbol? attribute, string marker) =>
         attribute is not null && attribute.AllInterfaces.Any(i => string.Equals(i.ToDisplayString(), marker, StringComparison.Ordinal));
-
-    // The obsolete `b.Writes(roles: …)` in the aggregate's own static Configure, the last one written; null when there is none.
-    private static NamedRoles? ConfiguredWrites(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
-    {
-        NamedRoles? configured = null;
-        foreach (var reference in symbol.GetMembers("Configure").OfType<IMethodSymbol>()
-                     .Where(static m => m.IsStatic)
-                     .SelectMany(static m => m.DeclaringSyntaxReferences))
-        {
-            var syntax = reference.GetSyntax(cancellationToken);
-            var model = compilation.GetSemanticModel(syntax.SyntaxTree);
-            foreach (var call in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
-            {
-                if (call is not
-                    {
-                        Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: WritesCall },
-                        ArgumentList.Arguments: { Count: > 0 } arguments,
-                    } ||
-                    model.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol method ||
-                    !string.Equals((method.ReducedFrom ?? method).ContainingType.ToDisplayString(), BuilderExtensions, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var roles = model.GetConstantValue(WritesRoles(arguments).Expression, cancellationToken);
-                configured = roles is { HasValue: true, Value: string named }
-                    ? new NamedRoles(Constant: true, WriteRule.OfRoles(named))
-                    : new NamedRoles(Constant: false, null);
-            }
-        }
-
-        return configured;
-    }
-
-    /// <summary>The roles argument of <c>b.Writes(…)</c>: named, or the first given.</summary>
-    internal static ArgumentSyntax WritesRoles(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
-        arguments.FirstOrDefault(static a => string.Equals(a.NameColon?.Name.Identifier.ValueText, RolesParameter, StringComparison.Ordinal)) ??
-        arguments[0];
-
-    // The obsolete `[WrittenBy("admin")]` on the aggregate, a class it derives from, or an interface it implements.
-    private static WriteRule? WrittenByOf(INamedTypeSymbol symbol)
-    {
-        for (var type = symbol; type is not null; type = type.BaseType)
-        {
-            if (WrittenByOn(type) is { } roles)
-            {
-                return WriteRule.OfRoles(roles);
-            }
-        }
-
-        return symbol.AllInterfaces.Select(WrittenByOn).FirstOrDefault(static roles => roles is not null) is { } inherited
-            ? WriteRule.OfRoles(inherited)
-            : null;
-    }
-
-    private static string? WrittenByOn(INamedTypeSymbol type) =>
-        type.OriginalDefinition.GetAttributes()
-            .FirstOrDefault(static a => string.Equals(a.AttributeClass?.ToDisplayString(), WrittenByAttribute, StringComparison.Ordinal))
-            is { ConstructorArguments.Length: 1 } attribute && attribute.ConstructorArguments[0].Value is string roles
-            ? roles
-            : null;
 
     /// <summary>
     ///     The names of the writes of <paramref name="symbol" /> a rule can be asked by — its steps and factories,

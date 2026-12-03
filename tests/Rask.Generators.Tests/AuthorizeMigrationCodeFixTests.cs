@@ -1,11 +1,12 @@
-using Rask.Batteries.Generators;
+using Rask.Batteries.Generators.Analyzers;
 using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK224 quick-fix moves the obsolete roles of an aggregate's <c>Configure</c> to <c>[Authorize]</c>; the RASK227
-///     quick-fix turns an obsolete generated <c>MayX</c> into <c>await Current.IsAuthorized&lt;X&gt;(…)</c>.
+///     The roles an aggregate's <c>Configure</c> named are gone, and so is the generated <c>MayX</c>: what the old spellings
+///     meet now — CS1739, CS1061, CS0246, RASK224, CS0117 — is fixed to <c>[Authorize]</c> and
+///     <c>await Current.IsAuthorized&lt;X&gt;(…)</c>.
 /// </summary>
 public class AuthorizeMigrationCodeFixTests
 {
@@ -38,7 +39,7 @@ public class AuthorizeMigrationCodeFixTests
         """;
 
     [Fact]
-    public async Task The_RASK224_fix_puts_a_steps_roles_on_the_step_and_takes_the_call_out()
+    public async Task A_steps_named_roles_move_onto_the_step_and_the_call_goes()
     {
         var source = Shelf("""
             public static void Configure(EntityTypeBuilder<Shelf> b)
@@ -47,7 +48,7 @@ public class AuthorizeMigrationCodeFixTests
             }
             """);
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS1739", source, References);
 
         Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
         Assert.Contains("using Microsoft.AspNetCore.Authorization;", fixedSource, StringComparison.Ordinal);
@@ -58,7 +59,7 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK224_fix_keeps_how_the_step_runs_when_the_call_says_more()
+    public async Task A_step_keeps_how_it_runs_when_its_call_says_more_than_the_roles()
     {
         var source = Shelf("""
             public static void Configure(EntityTypeBuilder<Shelf> b)
@@ -67,20 +68,37 @@ public class AuthorizeMigrationCodeFixTests
             }
             """);
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS1739", source, References);
 
         Assert.Contains("b.Operation(s => s.Empty, forUpdate: true);", fixedSource, StringComparison.Ordinal);
         Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Roles_given_in_place_are_RASK224_and_move_onto_the_step()
+    {
+        var source = Shelf("""
+            public static void Configure(EntityTypeBuilder<Shelf> b)
+            {
+                b.Operation(s => s.Empty, Roles.Admin);
+            }
+            """);
+
+        var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAsync(
+            new RetiredRolesAnalyzer(), new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+
+        Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("b.Operation(s => s.Empty, Roles.Admin)", fixedSource, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("b.Operation(nameof(Create), roles: Roles.Admin);", "private static Shelf Create(")]
     [InlineData("b.Operation(\"Delete\", roles: Roles.Admin);", "protected override async IAsyncEnumerable<Problem> DeletionRules()")]
-    public async Task The_RASK224_fix_puts_the_roles_of_a_named_write_on_its_method(string call, string method)
+    public async Task A_named_writes_roles_move_onto_its_method(string call, string method)
     {
         var source = Shelf("public static void Configure(EntityTypeBuilder<Shelf> b)\n    {\n        " + call + "\n    }");
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS1739", source, References);
 
         var attribute = fixedSource.IndexOf("[Authorize(Roles = Roles.Admin)]", StringComparison.Ordinal);
         Assert.True(attribute >= 0);
@@ -89,11 +107,11 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK224_fix_puts_the_roles_of_every_write_on_the_aggregate()
+    public async Task The_roles_of_every_write_move_onto_the_aggregate()
     {
         var source = Shelf("public static void Configure(EntityTypeBuilder<Shelf> b) => b.Writes(roles: Roles.Admin);");
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS1061", source, References);
 
         Assert.True(
             fixedSource.IndexOf("[Authorize(Roles = Roles.Admin)]", StringComparison.Ordinal) <
@@ -102,18 +120,18 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK224_fix_turns_WrittenBy_on_a_class_into_Authorize()
+    public async Task WrittenBy_on_a_class_becomes_Authorize()
     {
         var source = Shelf("", "[WrittenBy(Roles.Admin)]");
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS0246", source, References);
 
         Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("WrittenBy", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_RASK227_fix_asks_Current_IsAuthorized_in_an_async_method()
+    public async Task A_May_read_in_an_async_method_asks_Current_IsAuthorized()
     {
         var source = Shelf("") + """
 
@@ -123,14 +141,13 @@ public class AuthorizeMigrationCodeFixTests
             }
             """;
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixOverGeneratedAsync(
-            new OperationGenerator(), new MayToIsAuthorizedCodeFixProvider(), "RASK227", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new MayToIsAuthorizedCodeFixProvider(), "CS0117", source, References);
 
         Assert.Contains("=> await Current.IsAuthorized<Shelf>(nameof(Shelf.Empty));", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task The_RASK227_fix_names_a_write_it_cannot_see_by_its_name()
+    public async Task A_May_of_a_write_it_cannot_see_names_it_by_its_name()
     {
         var source = Shelf("") + """
 
@@ -140,8 +157,7 @@ public class AuthorizeMigrationCodeFixTests
             }
             """;
 
-        var fixedSource = await CodeFixHarness.ApplyCompilerFixOverGeneratedAsync(
-            new OperationGenerator(), new MayToIsAuthorizedCodeFixProvider(), "RASK227", source, References);
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new MayToIsAuthorizedCodeFixProvider(), "CS0117", source, References);
 
         Assert.Contains("=> await Current.IsAuthorized<Shelf>(\"Create\");", fixedSource, StringComparison.Ordinal);
     }

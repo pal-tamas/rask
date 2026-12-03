@@ -78,20 +78,6 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(compilation.GetDiagnostics(), diagnosticId));
     }
 
-    // Applies the fix for a diagnostic the COMPILER reports over the code a generator writes beside the source — an
-    // [Obsolete] on a generated member (RASK227 on a generated MayX) is one.
-    public static async Task<string> ApplyCompilerFixOverGeneratedAsync(
-        IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
-    {
-        var document = CreateDocument(source, extraAssemblies);
-        var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
-        CSharpGeneratorDriver
-            .Create(generator)
-            .WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
-            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
-        return await ApplyAsync(provider, document, FirstOf(generated.GetDiagnostics(), diagnosticId));
-    }
-
     // Applies the fix for the first of several COMPILER errors — for an old spelling whose error number depends on how its
     // name binds where it is written (a method group inside a component, a type outside one).
     public static async Task<string> ApplyCompilerFixForAnyAsync(

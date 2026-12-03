@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
@@ -16,7 +15,9 @@ public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
 {
     public const string TooHeavy = "A cask weighs at most 1000 kg.";
 
+#pragma warning disable CS8618 // EF materializes Mark; RASKSUP004 spares it in a build, but the format check runs no suppressor
     private Cask() { } // EF materialization
+#pragma warning restore CS8618
 
     public Guid? TenantId { get; private set; }
 
@@ -25,8 +26,6 @@ public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
     public int Weight { get; private set; }
 
     public void Weigh(int weight) => Weight = weight;
-
-    public static void Configure(EntityTypeBuilder<Cask> b) => b.Operation(nameof(Create));
 
     // A loader that reads whose cask it is passes the tenant; every other caller leaves it to the stamp.
     [Authorize(Roles = "Stevedore")]

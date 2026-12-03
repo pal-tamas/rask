@@ -14,14 +14,15 @@ using Microsoft.CodeAnalysis.Editing;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK224 — moves the obsolete roles an aggregate names in its <c>Configure</c> to ASP.NET's own <c>[Authorize]</c>:
+///     Moves the roles an aggregate named in its <c>Configure</c> — gone now — to ASP.NET's own <c>[Authorize]</c>:
 ///     <c>b.Operation(p =&gt; p.Mark, roles: Roles.Admin)</c> becomes <c>[Authorize(Roles = Roles.Admin)]</c> on
 ///     <c>Mark</c>, <c>b.Operation(nameof(Create), roles: …)</c> the same on the factory, <c>b.Operation("Delete",
 ///     roles: …)</c> on <c>Deleting()</c> (or <c>DeletionRules()</c>), <c>b.Writes(roles: …)</c> on the aggregate, and
 ///     <c>[WrittenBy(…)]</c> on a class becomes <c>[Authorize(Roles = …)]</c>.
 /// </summary>
 /// <remarks>
-///     The roles argument goes, and a call left saying nothing goes with it. No fix is offered where the write has no
+///     Offered on what the old spellings meet now: <c>roles:</c> no parameter has (CS1739), <c>b.Writes</c> no member is
+///     (CS1061), <c>[WrittenBy]</c> no type is (CS0246), and roles given in place (RASK224). The roles argument goes, and a call left saying nothing goes with it. No fix is offered where the write has no
 ///     method of its own to carry the attribute — a generated Create, Update or Delete with no hook — since putting it on
 ///     the aggregate would close every other write too: say <c>[Authorize]</c> on the aggregate by hand there, or add
 ///     the hook. Nor for <c>[WrittenBy]</c> on an interface, which <c>[Authorize]</c> cannot go on.
@@ -31,10 +32,11 @@ namespace Rask.Generators.CodeFixes;
 public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
 {
     private const string Id = "RASK224";
+    private const string Builder = "EntityTypeBuilder";
     private const string Title = "Say who may write it with [Authorize]";
     private const string Namespace = "Microsoft.AspNetCore.Authorization";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id, "CS1739", "CS1061", "CS0246"];
 
     public override FixAllProvider GetFixAllProvider() =>
         FixAllProvider.Create(static async (context, document, diagnostics) =>
@@ -96,13 +98,15 @@ public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
         var node = root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
         if (node.FirstAncestorOrSelf<AttributeSyntax>() is { } attribute)
         {
-            return attribute.Parent?.Parent is ClassDeclarationSyntax owner && attribute.ArgumentList?.Arguments.FirstOrDefault() is { } argument
+            return IsWrittenBy(attribute) && attribute.Parent?.Parent is ClassDeclarationSyntax owner &&
+                   attribute.ArgumentList?.Arguments.FirstOrDefault() is { } argument
                 ? new Move(owner, argument.Expression, editor => editor.RemoveNode(Removed(attribute)))
                 : null;
         }
 
         if (node.FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { Expression: MemberAccessExpressionSyntax access } call ||
-            call.FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { } aggregate)
+            call.FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { } aggregate ||
+            model.GetTypeInfo(access.Expression, cancellationToken).Type?.Name is not Builder)
         {
             return null;
         }
@@ -120,6 +124,9 @@ public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
                 return null;
         }
     }
+
+    private static bool IsWrittenBy(AttributeSyntax attribute) =>
+        attribute.Name.ToString() is "WrittenBy" or "WrittenByAttribute" or "Rask.Data.WrittenBy" or "Rask.Data.WrittenByAttribute";
 
     // The roles argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x => x.Parts`.
     private static ArgumentSyntax? RolesOf(SeparatedSyntaxList<ArgumentSyntax> arguments) =>

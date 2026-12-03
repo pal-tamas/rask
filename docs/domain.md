@@ -1654,8 +1654,7 @@ Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.
 An aggregate is not *updated*: it is placed, paid, shipped or cancelled, and each of those is a public method on it
 that keeps its own rules. That method is the whole of a write — there is no handler to put around it and no service
 to call it from. Rask gives each one a static entry that loads the aggregate, runs the method and saves it in one
-transaction, a dry run a form asks while it is filled in, and a `May…` that says whether the signed-in user may run
-it.
+transaction, a dry run a form asks while it is filled in, and a rule — its `[Authorize]` — that says who may run it.
 
 ### CRUD names: Create, Update, Delete
 
@@ -1700,7 +1699,7 @@ step and the save in one call, called by the type's name — and **several steps
   `Update` gets one generated ([below](#a-generated-create-and-update)) — or, where none can be,
   [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
   [RASK137](diagnostics.md#rask137), whose quick-fix adds it.
-- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry and its `May…`
+- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry
   whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
 - **Two shapes side by side.** `Supply.Update(id, version, …)` (the static extension entry, by the type's name) and
   `supply.Update(…)` (the aggregate's own method, on an instance) never meet: called by the type, the entry; on an
@@ -1829,8 +1828,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   [`.Delete(Supply.Delete)`](ui-kit.md) is built on the three.
 - **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
-  asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)). The generated
-  `Supply.May…` is obsolete ([RASK227](diagnostics.md#rask227)).
+  asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)).
 - **What the entry does**, in order: the roles of its `[Authorize]` are asked of the signed-in principal — any one of
   them admits, comma-separated — and anyone else is a `ForbiddenException` before anything is read; then
   `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
@@ -1960,9 +1958,10 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   (`Current.UsePrincipal(…)`), or open the write it needs with `[AllowAnonymous]`.
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
-- **The roles `Configure` named are obsolete.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` are
-  still asked where no `[Authorize]` says otherwise, until the next release; [RASK224](diagnostics.md#rask224)'s
-  quick-fix moves them.
+- **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
+  generated `X.May…` no longer compile; their quick-fixes move each to `[Authorize]` or `await Current.IsAuthorized(…)`,
+  and a second `b.Operation` argument given in place, where the roles once were, is
+  [RASK224](diagnostics.md#rask224).
 
 ### Refusing an operation: `Refuse`
 

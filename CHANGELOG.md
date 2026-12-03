@@ -23,12 +23,14 @@ them until tagged releases begin.
   nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
   answer by the same rule; a name no write takes is RASK226. A dry run asks nothing, an entry asks once, a job with no
   principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
-- **Obsolete, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy]` (RASK224 — still
-  asked where no `[Authorize]` says otherwise, until the next release; the fix moves each onto the method, the hook or
-  the aggregate) and the generated `X.MayY` (RASK227 — the fix writes `await Current.IsAuthorized<X>(…)`).
-  `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule, and `WrittenBy(…)` is
-  `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the aggregate does not
-  have".
+- **BREAKING — removed, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
+  generated `X.MayY` (pre-1.0, no shims). What the old spellings meet now — CS1739, CS1061, CS0246 — has a quick-fix
+  that moves each onto the method, the hook or the aggregate as `[Authorize]`; CS0117 on `X.MayY` one that writes
+  `await Current.IsAuthorized<X>(…)`. A second `b.Operation` argument given in place, where the roles once were, now
+  binds to `manyAggregates` and is RASK224 (an error with the same fix) until it is named. RASK172 is about the
+  reason and the lock alone now. `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule,
+  and `WrittenBy(…)` is `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the
+  aggregate does not have".
 - **BREAKING: the `Authorize` gate is a method, and it can ask an aggregate's own write.** `Authorize()[…]` (anyone
   signed in), `Authorize(Roles.Admin)[…]` (a comma-separated roles string, any one admits),
   `Authorize(product, nameof(Product.Mark))[…]` and `Authorize<Supplier>(nameof(Supplier.Create))[…]` — the last two read

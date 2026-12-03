@@ -40,7 +40,7 @@ namespace Rask.Batteries.Generators;
 /// <para>
 /// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at
 /// start-up for the writes that are no entry and for <c>Authorize(supply, nameof(Supply.Update))[…]</c> and
-/// <c>Current.IsAuthorized(…)</c>. The obsolete <c>Supply.MayUpdate</c> still answers the roles (RASK227).
+/// <c>Current.IsAuthorized(…)</c>.
 /// </para>
 /// <para>
 /// The entries are C# 14 extension members in <c>SupplyOperations</c>, beside the aggregate, so it needs no
@@ -63,7 +63,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
     private const string EditorDialogType = "Rask.UiEditorDialog";
-    private const string RolesParameter = "roles";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -143,10 +142,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        if (DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken) is not { } roles)
-        {
-            return null;
-        }
+        var roles = DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
 
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
@@ -370,7 +366,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // `b.Operation(x => x.M, manyAggregates: …, forUpdate: …)` in the aggregate's own static Configure, read as KeepEmpty and
-    // IsUnique are — and the obsolete roles: it may still name (RASK224).
+    // IsUnique are.
     private static Dictionary<string, NamedRoles> RolesOf(
         INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
@@ -395,21 +391,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                var roles = RolesArgument(arguments);
-                var many = Named(arguments, ManyAggregatesParameter);
+                var many = ManyAggregatesArgument(arguments);
                 var forUpdate = Named(arguments, ForUpdateParameter) ??
                                 (arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null);
-                if (roles is null && many is null && forUpdate is null)
+                if (many is null && forUpdate is null)
                 {
                     continue;
                 }
 
-                var role = roles is null ? default : model.GetConstantValue(roles.Expression, cancellationToken);
                 var reason = many is null ? default : model.GetConstantValue(many.Expression, cancellationToken);
                 named[operation] = new NamedRoles(
-                    (roles is null || role is { HasValue: true, Value: string or null }) &&
-                    (many is null || reason is { HasValue: true, Value: string or null }),
-                    role is { HasValue: true, Value: string said } ? WriteRule.OfRoles(said) : null,
+                    many is null || reason is { HasValue: true, Value: string or null },
+                    null,
                     reason.HasValue ? reason.Value as string : null,
                     forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken),
                     SymbolLocation.From(call.GetLocation()));
@@ -419,9 +412,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named;
     }
 
-    // The roles argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x => x.Parts`.
-    internal static ArgumentSyntax? RolesArgument(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
-        Named(arguments, RolesParameter) ??
+    // The manyAggregates argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x =>
+    // x.Parts` (RASK224 asks for it named, as it once was the roles).
+    internal static ArgumentSyntax? ManyAggregatesArgument(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
+        Named(arguments, ManyAggregatesParameter) ??
         (arguments.Count > 1 && arguments[1] is { NameColon: null } second && second.Expression is not LambdaExpressionSyntax ? second : null);
 
     private static ArgumentSyntax? Named(SeparatedSyntaxList<ArgumentSyntax> arguments, string name) =>
@@ -563,12 +557,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AppendAggregateDelete(s, aggregate);
         }
 
-        // One answer per name: overloads of an operation share its rule.
-        foreach (var operation in aggregate.Operations.GroupBy(static o => o.Name, StringComparer.Ordinal).Select(static g => g.First()))
-        {
-            AppendMay(s, aggregate, operation.Name, operation.Rule);
-        }
-
         return s.ToString().TrimEnd();
     }
 
@@ -676,7 +664,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(given).AppendLine(", cancellationToken);");
         s.AppendLine();
 
-        AppendMay(s, aggregate, DeleteName, delete.Rule);
     }
 
     // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
@@ -904,26 +891,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
     }
-
-    // Obsolete: `Supply.MayChange` answers the roles of the write; `await Current.IsAuthorized(supply, nameof(Supply.Change))`
-    // and `Authorize(supply, nameof(Supply.Change))[…]` ask its whole rule, policy included (RASK227's quick-fix moves it).
-    private static void AppendMay(StringBuilder s, OperatedAggregate aggregate, string name, WriteRule? rule)
-    {
-        var message = "Ask the write's whole [Authorize]: await Current.IsAuthorized<" + aggregate.Name + ">(\"" + name
-                      + "\"), or Authorize<" + aggregate.Name + ">(\"" + name + "\")[…] in markup (its quick-fix moves it).";
-        s.Append("    /// <summary>Obsolete: whether the signed-in principal meets the roles of <c>").Append(name)
-            .AppendLine("(…)</c>; <c>Current.IsAuthorized</c> asks its whole rule.</summary>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    [global::System.Obsolete(").Append(CodeText.Literal(message))
-            .Append(", DiagnosticId = ").Append(CodeText.Literal(MayObsoleteId))
-            .Append(", UrlFormat = ").Append(CodeText.Literal(DiagnosticHelp.Link(MayObsoleteId))).AppendLine(")]");
-        s.Append("    public static bool May").Append(name).Append(" => global::Rask.Data.GeneratedOperations.Admits(")
-            .Append(RuleReference(aggregate, rule)).AppendLine(");");
-        s.AppendLine();
-    }
-
-    /// <summary>The id of the warning a use of a generated <c>MayX</c> raises, whose quick-fix asks <c>Current.IsAuthorized</c>.</summary>
-    internal const string MayObsoleteId = "RASK227";
 
     // What locks the rows before the load: the aggregate's own, or one child collection's (GeneratedLocks).
     private static string LockLambda(OperatedAggregate aggregate, RowLock? rowLock) => rowLock switch

@@ -13,7 +13,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK227 — turns the obsolete generated <c>Product.MayMark</c> into <c>await
+///     Turns the generated <c>Product.MayMark</c> — gone now, so CS0117 — into <c>await
 ///     Current.IsAuthorized&lt;Product&gt;(nameof(Product.Mark))</c>: the write's whole <c>[Authorize]</c> asked, its
 ///     policy included, as the write itself asks it.
 /// </summary>
@@ -27,7 +27,8 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class MayToIsAuthorizedCodeFixProvider : CodeFixProvider
 {
-    private const string Id = "RASK227";
+    private const string Id = "CS0117";
+    private const string AggregateBase = "Aggregate";
     private const string Title = "Ask the write's whole [Authorize] with Current.IsAuthorized";
     private const string May = "May";
 
@@ -40,12 +41,14 @@ public sealed class MayToIsAuthorizedCodeFixProvider : CodeFixProvider
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null)
+        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
+        if (root is null || model is null)
         {
             return;
         }
 
-        foreach (var diagnostic in context.Diagnostics.Where(d => Read(root, d) is { } read && Awaitable(read)))
+        foreach (var diagnostic in context.Diagnostics.Where(d =>
+                     Read(root, d) is { } read && Awaitable(read) && IsAggregate(model.GetTypeInfo(read.Expression, context.CancellationToken).Type)))
         {
             context.RegisterCodeFix(
                 CodeAction.Create(Title, ct => AskAsync(context.Document, [diagnostic], ct), Id),
@@ -74,6 +77,21 @@ public sealed class MayToIsAuthorizedCodeFixProvider : CodeFixProvider
             .FirstAncestorOrSelf<MemberAccessExpressionSyntax>();
         var name = access?.Name.Identifier.ValueText;
         return name is { Length: > 3 } && name.StartsWith(May, StringComparison.Ordinal) ? access : null;
+    }
+
+    // A type deriving from Rask.Data's Aggregate<…>: the generated May… was one of its writes' answers.
+    private static bool IsAggregate(ITypeSymbol? type)
+    {
+        for (var at = type?.BaseType; at is not null; at = at.BaseType)
+        {
+            if (string.Equals(at.Name, AggregateBase, StringComparison.Ordinal) &&
+                string.Equals(at.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Inside something async, where `await` is written.

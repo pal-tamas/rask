@@ -1,8 +1,4 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
-using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
@@ -139,52 +135,11 @@ public class AuthorizeGeneratorTests
     }
 
     [Fact]
-    public void The_obsolete_roles_in_Configure_are_still_asked_and_a_methods_Authorize_wins_over_them()
-    {
-        var source = Shelf(
-            configure: """
-                       #pragma warning disable RASK224
-                       public static void Configure(EntityTypeBuilder<Shelf> b)
-                       {
-                           b.Writes(roles: "Admin");
-                           b.Operation(s => s.Rate, roles: "Customer");
-                       }
-                       #pragma warning restore RASK224
-                       """,
-            rate: "[Authorize(Roles = \"Critic\")]");
-
-        var generated = Run(source).GeneratedSource("Shop.Shelf.Operations");
-
-        Assert.Contains("Roles = \"Admin\"", generated, StringComparison.Ordinal);
-        Assert.Contains("Roles = \"Critic\"", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("Customer", generated, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_generated_May_is_obsolete_and_answers_the_roles()
+    public void No_May_is_generated_any_more()
     {
         var generated = Run(Shelf(classAttributes: "[Authorize(Roles = \"Admin\")]")).GeneratedSource("Shop.Shelf.Operations");
 
-        Assert.Contains("DiagnosticId = \"RASK227\"", generated, StringComparison.Ordinal);
-        Assert.Contains("public static bool MayEmpty => global::Rask.Data.GeneratedOperations.Admits(ShelfOperations.__Rule0);", generated, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Writes_roles_that_are_not_a_constant_are_RASK172_and_no_entry_is_left_open()
-    {
-        var source = Shelf(configure: """
-            private static readonly string Admins = "Admin";
-            #pragma warning disable RASK224
-            public static void Configure(EntityTypeBuilder<Shelf> b) => b.Writes(roles: Admins);
-            #pragma warning restore RASK224
-            """);
-
-        var run = Run(source);
-        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
-
-        var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK172");
-        Assert.Contains("its roles are not a constant", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource("Shop.Shelf.Operations"));
+        Assert.DoesNotContain(" MayEmpty", generated, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -265,16 +220,4 @@ public class AuthorizeGeneratorTests
             [new OperationGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
             "Microsoft.AspNetCore.Authorization");
-
-    // The analyzer runs over the snippet AND the entries the generator writes for it, as a build does.
-    private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source, DiagnosticAnalyzer analyzer)
-    {
-        var run = Run(source);
-        var generated = run.RunResult.Results
-            .SelectMany(static r => r.GeneratedSources)
-            .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));
-        return await run.Compilation.AddSyntaxTrees(generated)
-            .WithAnalyzers(ImmutableArray.Create(analyzer))
-            .GetAnalyzerDiagnosticsAsync();
-    }
 }
