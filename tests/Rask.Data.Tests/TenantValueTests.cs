@@ -1,5 +1,9 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 
@@ -33,6 +37,26 @@ public sealed class TenantValueTests : IDisposable
         Assert.NotNull(sharing.FindProperty("MakerId"));
         Assert.Null(stock.FindProperty("AisleId"));
         Assert.Contains(sharing.GetForeignKeys(), static k => k.PrincipalEntityType.ClrType == typeof(Aisle) && k.DeleteBehavior == DeleteBehavior.NoAction);
+    }
+
+    [Fact]
+    public void Rasks_differ_creates_the_sharing_table_with_the_tenants_values_beside_its_key()
+    {
+        // UseRaskSqlite, UseRaskSqlServer and UseRaskPostgres create a schema through Rask's differ, which fills each new
+        // sharing table by the shared row's half of its key — not by a PerTenant's column next to it.
+        using var context = new RaskDbContext(
+            OptionsLayout.LikeAddDbContext<RaskDbContext>().UseSqlite(_sqlite.ConnectionString).WithRaskDiffer().Options);
+
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var table = model.FindEntityType("StockSharing")!;
+        var stored = StoreObjectIdentifier.Table(table.GetTableName()!, table.GetSchema());
+        string Column(string property) => table.FindProperty(property)!.GetColumnName(stored)!;
+
+        var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(null, model.GetRelationalModel());
+
+        var sharing = Assert.Single(operations.OfType<CreateTableOperation>(), t => t.Name == table.GetTableName());
+        Assert.Equal([Column("TenantId"), Column("StockId")], sharing.PrimaryKey!.Columns);
+        Assert.Contains(sharing.Columns, c => c.Name == Column("AisleId") && c.IsNullable);
     }
 
     [Fact]
