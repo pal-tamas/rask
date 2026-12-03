@@ -35,6 +35,10 @@ public sealed class TenantValueDbContext(DbContextOptions<TenantValueDbContext> 
 {
     public const string Schema = "rask_tenant_values";
 
+    // A plain DbContext: the typed ids' converters come from the conventions, which EF reads before OnModelCreating.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
