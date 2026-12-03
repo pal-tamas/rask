@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Data;
