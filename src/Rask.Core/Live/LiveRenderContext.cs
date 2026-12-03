@@ -410,7 +410,7 @@ public sealed class LiveRenderContext : IDisposable
         // GetOrCreate'd child a render handle, and setting one allocates the state; a handle-less render
         // (ToHtml, a server-rendered first paint) does not, and a chain that names no FOLDING prop never
         // calls Track either, so nothing else allocated it. The child then silently skipped its whole
-        // lifecycle — `Authorize[content]` wires its IUserProvider in Mount and rendered as if nobody
+        // lifecycle — `Authorize()[content]` wires its IUserProvider in Mount and rendered as if nobody
         // were signed in.
         //
         // So the state is claimed here, for the components that have something to run. Not for all of

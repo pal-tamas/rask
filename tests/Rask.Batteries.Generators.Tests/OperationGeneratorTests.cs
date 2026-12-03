@@ -8,13 +8,14 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     F-42 + F-16: every public method of a partial aggregate gets a static entry of the same name that runs it as one
-///     write, and the roles its Configure names are asked by that entry.
+///     write, and the rule its [Authorize] says is asked by that entry.
 /// </summary>
 public class OperationGeneratorTests
 {
     private const string Supply = """
         using System.Collections.Generic;
         using System.Threading.Tasks;
+        using Microsoft.AspNetCore.Authorization;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
 
@@ -30,9 +31,10 @@ public class OperationGeneratorTests
                 public void Change(string note, IReadOnlyList<int> parts) => Note = note + parts.Count;
                 public Supply Rename(string note) { Note = note; return this; }
                 public async Task Distribute(int count = 3) { await Task.Yield(); Opening = count; }
+                [Authorize(Roles = Roles.Admin)]
                 public void SetOpening(int opening) => Opening = opening;
                 public bool IsOpen() => Opening > 0;
-                public static void Configure(EntityTypeBuilder<Supply> b) => b.Operation(s => s.SetOpening, roles: Roles.Admin);
+                public static void Configure(EntityTypeBuilder<Supply> b) => b.Operation(s => s.SetOpening);
             }
         }
         """;
@@ -87,13 +89,13 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void The_roles_its_Configure_names_are_asked_by_the_entry()
+    public void The_rule_its_Authorize_says_is_asked_by_the_entry()
     {
         var run = Run(Supply);
 
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
-        Assert.Contains("Run<global::Shop.Supply>(\"SetOpening\", \"Admin\", id!, version,", generated, StringComparison.Ordinal);
+        Assert.Contains("Run<global::Shop.Supply>(\"SetOpening\", SupplyOperations.__Rule0", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,7 +175,6 @@ public class OperationGeneratorTests
                     await Supply.Update(id, version, "second");
                     await Supply.Distribute(id, version, 3);
                     await Supply.Delete(id, version);
-                    var may = Supply.MayCreate && Supply.MayUpdate && Supply.MayDistribute && Supply.MayDelete;
                     var supply = await Supply.Find(id);
                     supply!.Update("in hand");
                     await supply.Save();
@@ -232,9 +233,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Supply.Operations");
 
         Assert.Contains(" Submit(global::System.Guid id, int version,", generated, StringComparison.Ordinal);
-        Assert.Contains(" MaySubmit =>", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" " + missing + "(global::System.Guid id", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain(" May" + missing + " =>", generated, StringComparison.Ordinal);
         Assert.NotEmpty(run.GeneratedCompileErrors());
     }
 
@@ -407,13 +406,13 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public async Task Roles_that_are_not_a_constant_are_RASK172_and_no_entry_is_left_open()
+    public async Task A_reason_that_is_not_a_constant_is_RASK172_and_no_entry_is_left_without_it()
     {
         var source = """
-            private static readonly string Admins = "Admin";
+            private static readonly string Why = "A tag bumps its board";
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
-            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, roles: Admins);
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, manyAggregates: Why);
             """;
 
         var run = Run(Tagged(source));
@@ -421,18 +420,18 @@ public class OperationGeneratorTests
 
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK172");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("its roles are not a constant", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("its manyAggregates reason is not a constant", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.DoesNotContain(" Bump(", run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Roles_named_outside_the_aggregates_Configure_are_RASK172()
+    public async Task How_an_operation_runs_said_outside_the_aggregates_Configure_is_RASK172()
     {
         var diagnostics = await Analyze(Tagged("""
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
             public static void Configure(EntityTypeBuilder<Tag> b) => Lock(b);
-            private static void Lock(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, roles: "Admin");
+            private static void Lock(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, forUpdate: true);
             """), new UnreadConfigurationAnalyzer());
 
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK172");
@@ -440,12 +439,12 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public async Task Constant_roles_in_the_aggregates_Configure_are_not_RASK172()
+    public async Task A_constant_reason_in_the_aggregates_Configure_is_not_RASK172()
     {
         var diagnostics = await Analyze(Tagged("""
             public int Level { get; private set; }
             public void Bump(int level) => Level = level;
-            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, roles: "Admin");
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(t => t.Bump, manyAggregates: "A tag bumps its board");
             """), new UnreadConfigurationAnalyzer());
 
         Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK172");
@@ -456,16 +455,16 @@ public class OperationGeneratorTests
     {
         var run = Run(Tagged("""
             public int Level { get; private set; }
+            [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
             private static Tag Open(int level) => new() { Id = Guid.CreateVersion7(), Level = level };
             private static async Task<Tag> Later(int level) { await Task.Yield(); return Open(level); }
-            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(nameof(Open), roles: "Admin");
             """));
 
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task<global::Shop.Tag> Open(int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("Build<global::Shop.Tag>(\"Open\", \"Admin\", null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("Build<global::Shop.Tag>(\"Open\", TagOperations.__Rule0, null, () => global::System.Threading.Tasks.Task.FromResult(TagOperations.__Open0(null, level)), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("Build<global::Shop.Tag>(\"Later\", null, null, () => TagOperations.__Later1(null, level), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = \"Open\")]", generated, StringComparison.Ordinal);
         Assert.Contains("private static extern global::Shop.Tag __Open0(global::Shop.Tag? __type, int level);", generated, StringComparison.Ordinal);
@@ -554,23 +553,12 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void Each_operation_says_whether_the_signed_in_principal_may_run_it()
-    {
-        var run = Run(Supply);
-
-        var generated = run.GeneratedSource("Shop.Supply.Operations");
-
-        Assert.Contains("public static bool MaySetOpening => global::Rask.Data.GeneratedOperations.Admits(\"Admin\");", generated, StringComparison.Ordinal);
-        Assert.Contains("public static bool MayChange => true;", generated, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task A_factory_named_by_nameof_in_its_Configure_is_not_RASK172()
     {
         var diagnostics = await Analyze(Tagged("""
             public int Level { get; private set; }
             private static Tag Open(int level) => new() { Id = Guid.CreateVersion7(), Level = level };
-            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(nameof(Open), roles: "Admin");
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation(nameof(Open), manyAggregates: "A tag opens its board");
             """), new UnreadConfigurationAnalyzer());
 
         Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK172");
@@ -654,7 +642,7 @@ public class OperationGeneratorTests
         Assert.Contains("property is \"Name\" or \"Seats\";", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Nickname.CreateOptional(input.Nick, \"Nick\")", forms, StringComparison.Ordinal);
         Assert.Contains("DryRunChange(input.Id, input.Version, __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("static () => global::Shop.Driver.MayChange", forms, StringComparison.Ordinal);
+        Assert.Contains("static () => global::Rask.Data.GeneratedOperations.Admits(null)", forms, StringComparison.Ordinal);
     }
 
     // Every name the generated entry, form, reader and rules declare for themselves — none a parameter may shadow.
@@ -952,10 +940,10 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
+                [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
                 public sealed partial class Tag : Aggregate<System.Guid>, IVersioned, IDeletable
                 {
                     public string Name { get; private set; } = "";
-                    public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation("Delete", roles: "Admin");
                 }
             }
             """);
@@ -964,9 +952,8 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, int version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", \"Admin\", id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("public static bool MayDelete => global::Rask.Data.GeneratedOperations.Admits(\"Admin\");", generated, StringComparison.Ordinal);
     }
 
     [Fact]

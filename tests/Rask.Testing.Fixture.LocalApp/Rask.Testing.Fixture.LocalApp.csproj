@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    An app that keeps its moments as the wall clock of Budapest (c.TimeZone + c.StoredTimes = StoredTimes.Local), for
-    Rask.Testing.LocalTime.Tests: its tests must keep moments as it does, without its Program.cs having run. The
-    database batteries are off — the tests set up their own TestDatabase.
+    A Hungarian app that keeps its moments as the wall clock of Budapest, every setting in its appsettings.json, for
+    Rask.Testing.LocalTime.Tests: its tests must keep moments and order text as it does, without its Program.cs having
+    run. The database batteries are off — the tests set up their own TestDatabase — but it declares a context of its own,
+    whose generated design-time factory the tests build as dotnet ef does.
   -->
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>
@@ -20,7 +21,7 @@
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
-    <!-- Writes the app's clock into its assembly (AssemblyMetadata), as a packaged app gets it through Rask.Cqrs. -->
+    <!-- Writes the app's design-time factory, as a packaged app gets it through Rask.Cqrs. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

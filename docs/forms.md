@@ -1078,7 +1078,7 @@ Form.For(Note.Rename, id)[f => [
   On a model of your own, a `Change<T>` of a value object of several values shows the stored value instead —
   `Change<Opening?>.Kept(part.Start)` — and its members bind through `.Value`
   ([rules in a value object](forms-validation.md#rules-in-a-value-object)).
-- **Who may.** A principal the operation's roles do not admit (`Note.MayRename` is false) sees the form with every
+- **Who may.** A principal the roles of the operation's `[Authorize]` do not admit sees the form with every
   control disabled, the submit among them.
 - **A factory** is a form too, empty to start: `Form.For(Note.Write)[…]` saves through `await Note.Write(…)`.
 - **A starting model: `.Starting(m => …)`.** `Form.For(Tank.Create).Starting(m => m.Pistols = [new()])` opens a new

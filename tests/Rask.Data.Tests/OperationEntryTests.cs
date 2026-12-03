@@ -98,7 +98,7 @@ public sealed class OperationEntryTests : IDisposable
     }
 
     [Fact]
-    public async Task An_operation_its_Configure_gives_roles_refuses_anyone_without_one_before_anything_is_read()
+    public async Task An_operation_its_Authorize_gives_roles_refuses_anyone_without_one_before_anything_is_read()
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
@@ -108,12 +108,12 @@ public sealed class OperationEntryTests : IDisposable
 
         Assert.True(refused.IsAuthenticated);
         Assert.Contains("Expedition.Seal needs one of the roles 'Captain,Admiral'", refused.Message, StringComparison.Ordinal);
-        Assert.False(Expedition.MaySeal);
+        Assert.False(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
         Assert.False((await database.Load<Expedition>(expedition.Id, Token))!.Sealed);
     }
 
     [Fact]
-    public async Task An_operation_its_Configure_gives_roles_runs_for_anyone_who_holds_one()
+    public async Task An_operation_its_Authorize_gives_roles_runs_for_anyone_who_holds_one()
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
@@ -121,7 +121,7 @@ public sealed class OperationEntryTests : IDisposable
 
         await Expedition.Seal(expedition.Id, 0, Token);
 
-        Assert.True(Expedition.MaySeal);
+        Assert.True(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
         Assert.True((await database.Load<Expedition>(expedition.Id, Token))!.Sealed);
     }
 
@@ -134,13 +134,13 @@ public sealed class OperationEntryTests : IDisposable
         var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Seal(expedition.Id, 0, Token));
 
         Assert.False(refused.IsAuthenticated);
-        Assert.False(Expedition.MaySeal);
+        Assert.False(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
     }
 
     [Fact]
-    public void An_operation_that_names_no_roles_may_be_run_by_anyone()
+    public async Task An_operation_that_names_no_roles_may_be_run_by_anyone()
     {
-        var anyone = Expedition.MayBook;
+        var anyone = await Current.IsAuthorized<Expedition>(nameof(Expedition.Book));
 
         Assert.True(anyone);
     }
@@ -170,7 +170,7 @@ public sealed class OperationEntryTests : IDisposable
 
         var stored = await database.Load<Expedition>(planned.Id, Token);
         Assert.Equal("North", stored!.Title);
-        Assert.True(Expedition.MayPlan);
+        Assert.True(await Current.IsAuthorized<Expedition>("Plan"));
         Assert.Equal(0, planned.Version);
     }
 
@@ -197,7 +197,7 @@ public sealed class OperationEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
         await Expedition.Delete(expedition.Id, 0, Token);
 
-        Assert.True(Expedition.MayDelete);
+        Assert.True(await Current.IsAuthorized<Expedition>("Delete"));
         Assert.Null(await database.Load<Expedition>(expedition.Id, Token));
     }
 

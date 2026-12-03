@@ -146,6 +146,7 @@ public static partial class RaskEndpointExtensions
     ///     <code>
     ///     services.AddRask(culture: "hu");
     ///     </code>
+    ///     An app says it in appsettings.json instead — <c>"Rask": { "Cultures": [ "hu" ] }</c> — and this overrides that.
     ///     It joins <see cref="RaskCultureOptions.SupportedCultures" /> (after any <c>Rask:Cultures</c> lists) and
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
@@ -160,7 +161,9 @@ public static partial class RaskEndpointExtensions
     ///     services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
     ///     </code>
     ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
-    ///     show a UTC moment on it. Unset, the wall clock is the machine's. A zone the machine does not know fails here.
+    ///     show a UTC moment on it. Unset, <c>Rask:TimeZone</c> in the host's configuration names it (appsettings.json:
+    ///     <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>, which is where an app says it); unset in both, the wall clock is
+    ///     the machine's. A zone the machine does not know fails here.
     /// </param>
     /// <param name="storedTimes">
     ///     How the database keeps moments: the UTC instant (<see cref="StoredTimes.Utc" />, the default when unset), or the wall
@@ -170,7 +173,8 @@ public static partial class RaskEndpointExtensions
     ///     services.AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);
     ///     </code>
     ///     Only the columns change: in code a moment is the UTC instant either way. <see cref="StoredTimes.Local" />
-    ///     needs <paramref name="timeZone" />.
+    ///     needs <paramref name="timeZone" />. Unset, <c>Rask:StoredTimes</c> in the host's configuration says it
+    ///     (<c>"Local"</c> or <c>"Utc"</c>).
     /// </param>
     /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
     /// <exception cref="ArgumentException">
@@ -185,7 +189,8 @@ public static partial class RaskEndpointExtensions
         string? timeZone = null,
         StoredTimes? storedTimes = null)
     {
-        ConfigureClock(timeZone, storedTimes);
+        ArgumentNullException.ThrowIfNull(services);
+        ConfigureClock(services, timeZone, storedTimes);
 
         if (culture is not null)
         {
@@ -243,20 +248,38 @@ public static partial class RaskEndpointExtensions
         return services;
     }
 
-    // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs.
-    // Unset, how moments are stored is left as the process has it: UTC, unless something said otherwise.
-    private static void ConfigureClock(string? timeZone, StoredTimes? storedTimes)
+    // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs. What
+    // the call names wins; else the configuration the host was built with says it (Rask:TimeZone, Rask:StoredTimes in
+    // appsettings.json — a new app's scaffold sets both), so `AddRask()` with nothing named reads them as a RaskApp does.
+    // Unset in both, how moments are stored is left as the process has it: UTC, unless something said otherwise.
+    private static void ConfigureClock(IServiceCollection services, string? timeZone, StoredTimes? storedTimes)
     {
+        var configuration = ConfigurationOf(services);
+
         if (timeZone is not null)
         {
             AmbientClock.Configure(timeZone, $"AddRask(timeZone: \"{timeZone}\")");
+        }
+        else if (configuration?[ClockSettings.TimeZone] is { Length: > 0 } configuredZone)
+        {
+            AmbientClock.Configure(configuredZone, $"{ClockSettings.TimeZone} \"{configuredZone}\"");
         }
 
         if (storedTimes is { } stored)
         {
             AmbientClock.Configure(stored, $"AddRask(storedTimes: StoredTimes.{stored})");
         }
+        else if (configuration is not null && ClockSettings.StoredTimesOf(configuration) is { } configuredStored)
+        {
+            AmbientClock.Configure(configuredStored, $"{ClockSettings.StoredTimes} \"{configuredStored}\"");
+        }
     }
+
+    // The configuration the host was built with, which a WebApplicationBuilder registers as an instance before Program.cs
+    // adds a service; null for a collection with none — a test's, or a design-time factory's that registered none.
+    private static IConfiguration? ConfigurationOf(IServiceCollection services) =>
+        services.LastOrDefault(static d => d.ServiceType == typeof(IConfiguration) && !d.IsKeyedService)?.ImplementationInstance
+            as IConfiguration;
 
     private static void AddOptionsAndKeyRing(
         IServiceCollection services,
@@ -741,9 +764,8 @@ public static partial class RaskEndpointExtensions
     // — a job's, a handler's — orders as the database does. A render still formats in the visitor's culture.
     private static void UseAppCulture(RaskCultureOptions? cultures)
     {
-        var app = RaskCulture.UseApp(cultures);
-        CultureInfo.DefaultThreadCurrentCulture = FormattingCulture.Of(app);
-        CultureInfo.DefaultThreadCurrentUICulture = app;
+        _ = RaskCulture.UseApp(cultures);
+        RaskCulture.UseAppAsProcessDefault();
     }
 
     // The route table says whether this path fell through to the not-found page; it does
