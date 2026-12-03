@@ -741,7 +741,7 @@ them until tagged releases begin.
     quick-fix removes it); `using Rask.Querying;` / `using Rask.Workbooks;` become `using Rask.Query;` /
     `using Rask.Xlsx;`. Stored names do not move: job rows of Rask's own jobs keep `Rask.Background.AggregateEventJob` /
     `Rask.Background.PruneJob`, the own-work wire names keep theirs, and an EF snapshot's `"Rask.Background.Job"`
-    entity is the same table (no migration). The jobs' log categories are `Rask.Jobs.*` now, so a log filter keyed `Rask.Background` needs the new name.
+    entity is the same table (no migration; a table renamed since that snapshot is still renamed, not dropped and created). The jobs' log categories are `Rask.Jobs.*` now, so a log filter keyed `Rask.Background` needs the new name.
 - **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
   or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
   aggregate holds is RASK105, now without the `ValueObject` way out.
