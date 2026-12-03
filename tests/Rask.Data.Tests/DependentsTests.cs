@@ -149,15 +149,15 @@ public sealed class DependentsTests : IDisposable
     public async Task A_set_delete_of_a_parent_with_dependents_is_refused_and_names_the_delete_that_asks()
     {
         await using var database = await StartDatabaseAsync();
-        var file = LedgerFile.Open();
-        database.Context.AddRange(file, LedgerEntry.In(file));
+        var file = BankFile.Open();
+        database.Context.AddRange(file, BankEntry.In(file));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => LedgerFile.DeleteWhere(f => f.Id != Guid.Empty, Token));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => BankFile.DeleteWhere(f => f.Id != Guid.Empty, Token));
 
-        Assert.Contains("holds its LedgerEntry rows as dependents (Entries)", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("LedgerFile.Delete(id)", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(1, await database.Context.Set<LedgerEntry>().CountAsync(Token));
+        Assert.Contains("holds its BankEntry rows as dependents (Entries)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("BankFile.Delete(id)", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(1, await database.Context.Set<BankEntry>().CountAsync(Token));
     }
 
     [Fact]
@@ -181,27 +181,27 @@ public sealed class DependentsTests : IDisposable
     public async Task Query_shaped_dependents_are_counted_once_and_the_parent_goes_with_one_DELETE_that_cascades()
     {
         await using var database = await StartDatabaseAsync();
-        var file = await LedgerAsync(database, entries: 3, linesEach: 2);
+        var file = await BankFileAsync(database, entries: 3, linesEach: 2);
         _commands.Clear();
 
-        await LedgerFile.Delete(file.Id, cancellationToken: Token);
+        await BankFile.Delete(file.Id, cancellationToken: Token);
 
-        Assert.Equal([TableOf<LedgerFile>(database)], _commands.Deletes);
-        Assert.Single(_commands.Counts, table => string.Equals(table, TableOf<LedgerEntry>(database), StringComparison.Ordinal));
-        Assert.Equal(0, await database.Context.Set<LedgerEntry>().CountAsync(Token));
-        Assert.Equal(0, await database.Context.Set<LedgerLine>().CountAsync(Token));
-        Assert.Equal(0, await database.Context.Set<LedgerMark>().CountAsync(Token));
-        Assert.Equal(0, await database.Context.Set<LedgerFile>().CountAsync(Token));
+        Assert.Equal([TableOf<BankFile>(database)], _commands.Deletes);
+        Assert.Single(_commands.Counts, table => string.Equals(table, TableOf<BankEntry>(database), StringComparison.Ordinal));
+        Assert.Equal(0, await database.Context.Set<BankEntry>().CountAsync(Token));
+        Assert.Equal(0, await database.Context.Set<BankLine>().CountAsync(Token));
+        Assert.Equal(0, await database.Context.Set<BankMark>().CountAsync(Token));
+        Assert.Equal(0, await database.Context.Set<BankFile>().CountAsync(Token));
     }
 
     [Fact]
     public async Task Query_shaped_dependents_that_refuse_are_counted_and_nothing_is_deleted()
     {
         await using var database = await StartDatabaseAsync();
-        var file = await LedgerAsync(database, entries: 3, linesEach: 1);
-        var claim = LedgerClaim.Open();
+        var file = await BankFileAsync(database, entries: 3, linesEach: 1);
+        var claim = BankClaim.Open();
         database.Context.Add(claim);
-        foreach (var entry in await database.Context.Set<LedgerEntry>().Take(2).ToListAsync(Token))
+        foreach (var entry in await database.Context.Set<BankEntry>().Take(2).ToListAsync(Token))
         {
             entry.HoldFor(claim);
         }
@@ -209,82 +209,82 @@ public sealed class DependentsTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         _commands.Clear();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => LedgerFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
-        Assert.Equal($"{LedgerEntry.Held} (2)", Assert.Single(refused.Failures).Message);
+        Assert.Equal($"{BankEntry.Held} (2)", Assert.Single(refused.Failures).Message);
         Assert.Empty(_commands.Deletes);
-        Assert.Equal(3, await database.Context.Set<LedgerEntry>().CountAsync(Token));
-        Assert.Equal(3, await database.Context.Set<LedgerLine>().CountAsync(Token));
-        Assert.Equal(1, await database.Context.Set<LedgerFile>().CountAsync(Token));
+        Assert.Equal(3, await database.Context.Set<BankEntry>().CountAsync(Token));
+        Assert.Equal(3, await database.Context.Set<BankLine>().CountAsync(Token));
+        Assert.Equal(1, await database.Context.Set<BankFile>().CountAsync(Token));
     }
 
     [Fact]
     public async Task A_query_shaped_dependents_own_dependent_refusing_deletes_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        var file = await LedgerAsync(database, entries: 2, linesEach: 0);
-        var entry = await database.Context.Set<LedgerEntry>().FirstAsync(Token);
-        database.Context.Add(LedgerMark.On(entry, pinned: true));
+        var file = await BankFileAsync(database, entries: 2, linesEach: 0);
+        var entry = await database.Context.Set<BankEntry>().FirstAsync(Token);
+        database.Context.Add(BankMark.On(entry, pinned: true));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => LedgerFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
-        Assert.Equal($"{LedgerMark.Kept} (1)", Assert.Single(refused.Failures).Message);
-        Assert.Equal(2, await database.Context.Set<LedgerEntry>().CountAsync(Token));
-        Assert.Equal(3, await database.Context.Set<LedgerMark>().CountAsync(Token));
+        Assert.Equal($"{BankMark.Kept} (1)", Assert.Single(refused.Failures).Message);
+        Assert.Equal(2, await database.Context.Set<BankEntry>().CountAsync(Token));
+        Assert.Equal(3, await database.Context.Set<BankMark>().CountAsync(Token));
     }
 
     [Fact]
     public async Task Each_query_shaped_rule_that_refuses_is_told_with_its_own_count()
     {
         await using var database = await StartDatabaseAsync();
-        var file = await LedgerAsync(database, entries: 1, linesEach: 0);
-        var entry = await database.Context.Set<LedgerEntry>().FirstAsync(Token);
-        database.Context.AddRange(LedgerMark.On(entry, pinned: true), LedgerMark.On(entry, flags: 1), LedgerMark.On(entry, flags: 2));
+        var file = await BankFileAsync(database, entries: 1, linesEach: 0);
+        var entry = await database.Context.Set<BankEntry>().FirstAsync(Token);
+        database.Context.AddRange(BankMark.On(entry, pinned: true), BankMark.On(entry, flags: 1), BankMark.On(entry, flags: 2));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => LedgerFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
-        Assert.Equal([$"{LedgerMark.Kept} (1)", $"{LedgerMark.Flagged} (2)"], refused.Failures.Select(f => f.Message));
-        Assert.Equal(4, await database.Context.Set<LedgerMark>().CountAsync(Token));
+        Assert.Equal([$"{BankMark.Kept} (1)", $"{BankMark.Flagged} (2)"], refused.Failures.Select(f => f.Message));
+        Assert.Equal(4, await database.Context.Set<BankMark>().CountAsync(Token));
     }
 
     [Fact]
     public async Task A_tried_delete_counts_the_refusing_dependents_and_deletes_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        var file = await LedgerAsync(database, entries: 2, linesEach: 0);
-        var claim = LedgerClaim.Open();
+        var file = await BankFileAsync(database, entries: 2, linesEach: 0);
+        var claim = BankClaim.Open();
         database.Context.Add(claim);
-        (await database.Context.Set<LedgerEntry>().FirstAsync(Token)).HoldFor(claim);
+        (await database.Context.Set<BankEntry>().FirstAsync(Token)).HoldFor(claim);
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await GeneratedOperations.TryRemove<LedgerFile>(file.Id, version: null, Token);
+        var refused = await GeneratedOperations.TryRemove<BankFile>(file.Id, version: null, Token);
 
-        Assert.Equal($"{LedgerEntry.Held} (1)", Assert.Single(refused).Message);
-        Assert.Equal(2, await database.Context.Set<LedgerEntry>().CountAsync(Token));
+        Assert.Equal($"{BankEntry.Held} (1)", Assert.Single(refused).Message);
+        Assert.Equal(2, await database.Context.Set<BankEntry>().CountAsync(Token));
     }
 
     [Fact]
     public async Task A_lone_delete_asks_its_condition_of_its_own_row_and_says_its_words()
     {
         await using var database = await StartDatabaseAsync();
-        await LedgerAsync(database, entries: 2, linesEach: 0);
-        var claim = LedgerClaim.Open();
+        await BankFileAsync(database, entries: 2, linesEach: 0);
+        var claim = BankClaim.Open();
         database.Context.Add(claim);
-        var held = await database.Context.Set<LedgerEntry>().OrderBy(e => e.Id).FirstAsync(Token);
-        var free = await database.Context.Set<LedgerEntry>().OrderBy(e => e.Id).LastAsync(Token);
+        var held = await database.Context.Set<BankEntry>().OrderBy(e => e.Id).FirstAsync(Token);
+        var free = await database.Context.Set<BankEntry>().OrderBy(e => e.Id).LastAsync(Token);
         held.HoldFor(claim);
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => LedgerEntry.Delete(held.Id, cancellationToken: Token));
-        var tried = await GeneratedOperations.TryRemove<LedgerEntry>(held.Id, version: null, Token);
-        await LedgerEntry.Delete(free.Id, cancellationToken: Token);
+        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => BankEntry.Delete(held.Id, cancellationToken: Token));
+        var tried = await GeneratedOperations.TryRemove<BankEntry>(held.Id, version: null, Token);
+        await BankEntry.Delete(free.Id, cancellationToken: Token);
 
-        Assert.Equal(LedgerEntry.Held, Assert.Single(refused.Failures).Message);
-        Assert.Equal(LedgerEntry.Held, Assert.Single(tried).Message);
-        Assert.Equal([held.Id], await database.Context.Set<LedgerEntry>().Select(e => e.Id).ToListAsync(Token));
+        Assert.Equal(BankEntry.Held, Assert.Single(refused.Failures).Message);
+        Assert.Equal(BankEntry.Held, Assert.Single(tried).Message);
+        Assert.Equal([held.Id], await database.Context.Set<BankEntry>().Select(e => e.Id).ToListAsync(Token));
     }
 
     [Fact]
@@ -373,14 +373,14 @@ public sealed class DependentsTests : IDisposable
     private static string TableOf<T>(TestDatabase database) => database.Context.Model.FindEntityType(typeof(T))!.GetTableName()!;
 
     // A file of `entries` entries with `linesEach` lines each, every entry with one mark, saved through the context.
-    private static async Task<LedgerFile> LedgerAsync(TestDatabase database, int entries, int linesEach)
+    private static async Task<BankFile> BankFileAsync(TestDatabase database, int entries, int linesEach)
     {
-        var file = LedgerFile.Open();
+        var file = BankFile.Open();
         database.Context.Add(file);
         for (var i = 0; i < entries; i++)
         {
-            var entry = LedgerEntry.In(file, linesEach);
-            database.Context.AddRange(entry, LedgerMark.On(entry));
+            var entry = BankEntry.In(file, linesEach);
+            database.Context.AddRange(entry, BankMark.On(entry));
         }
 
         await database.Context.SaveChangesAsync(Token);

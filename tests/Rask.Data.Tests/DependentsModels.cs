@@ -79,51 +79,51 @@ public sealed class StatementNote : Aggregate<Guid>, IDeletable
     }
 }
 
-// A ledger file and its entries, each entry an aggregate of its own with lines and marks: every rule of the entries and the
+// A bank file and its entries, each entry an aggregate of its own with lines and marks: every rule of the entries and the
 // marks is a Problem.When(…), so the file's delete asks all of them in one query (DependentsTests).
-public sealed class LedgerFile : Aggregate<Guid>, IDeletable
+public sealed class BankFile : Aggregate<Guid>, IDeletable
 {
-    private LedgerFile() { } // EF materialization
+    private BankFile() { } // EF materialization
 
-    public HasMany<LedgerEntry> Entries { get; } = [];
+    public HasMany<BankEntry> Entries { get; } = [];
 
-    public static LedgerFile Open() => new() { Id = Guid.CreateVersion7() };
+    public static BankFile Open() => new() { Id = Guid.CreateVersion7() };
 }
 
 // A claim that holds entries: an entry it holds may not go.
-public sealed class LedgerClaim : Aggregate<Guid>, IDeletable
+public sealed class BankClaim : Aggregate<Guid>, IDeletable
 {
-    private LedgerClaim() { } // EF materialization
+    private BankClaim() { } // EF materialization
 
-    public static LedgerClaim Open() => new() { Id = Guid.CreateVersion7() };
+    public static BankClaim Open() => new() { Id = Guid.CreateVersion7() };
 }
 
-public sealed class LedgerEntry : Aggregate<Guid>, IDeletable
+public sealed class BankEntry : Aggregate<Guid>, IDeletable
 {
     public const string Held = "A claim holds the entry: it stays.";
 
-    private LedgerEntry() { } // EF materialization
+    private BankEntry() { } // EF materialization
 
-    public BelongsTo<LedgerFile>? File { get; private set; }
+    public BelongsTo<BankFile>? File { get; private set; }
 
-    public BelongsTo<LedgerClaim>? HeldBy { get; private set; }
+    public BelongsTo<BankClaim>? HeldBy { get; private set; }
 
-    public HasMany<LedgerLine> Lines { get; } = [];
+    public HasMany<BankLine> Lines { get; } = [];
 
-    public HasMany<LedgerMark> Marks { get; } = [];
+    public HasMany<BankMark> Marks { get; } = [];
 
-    public static LedgerEntry In(LedgerFile file, int lines = 0)
+    public static BankEntry In(BankFile file, int lines = 0)
     {
-        var entry = new LedgerEntry { Id = Guid.CreateVersion7(), File = file };
+        var entry = new BankEntry { Id = Guid.CreateVersion7(), File = file };
         for (var i = 0; i < lines; i++)
         {
-            entry.Lines.Add(LedgerLine.Of(i + 1));
+            entry.Lines.Add(BankLine.Of(i + 1));
         }
 
         return entry;
     }
 
-    public void HoldFor(LedgerClaim claim) => HeldBy = claim;
+    public void HoldFor(BankClaim claim) => HeldBy = claim;
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
@@ -131,31 +131,31 @@ public sealed class LedgerEntry : Aggregate<Guid>, IDeletable
     }
 }
 
-public sealed class LedgerLine : Entity<Guid>
+public sealed class BankLine : Entity<Guid>
 {
-    private LedgerLine() { } // EF materialization
+    private BankLine() { } // EF materialization
 
     public int Amount { get; private set; }
 
-    public static LedgerLine Of(int amount) => new() { Id = Guid.CreateVersion7(), Amount = amount };
+    public static BankLine Of(int amount) => new() { Id = Guid.CreateVersion7(), Amount = amount };
 }
 
 // A mark on an entry: the entry's dependent, and so the file's too, through it.
-public sealed class LedgerMark : Aggregate<Guid>, IDeletable
+public sealed class BankMark : Aggregate<Guid>, IDeletable
 {
     public const string Kept = "A pinned mark stays.";
 
     public const string Flagged = "A flagged mark stays.";
 
-    private LedgerMark() { } // EF materialization
+    private BankMark() { } // EF materialization
 
     public bool Pinned { get; private set; }
 
     public int Flags { get; private set; }
 
-    public BelongsTo<LedgerEntry> Entry { get; private set; }
+    public BelongsTo<BankEntry> Entry { get; private set; }
 
-    public static LedgerMark On(LedgerEntry entry, bool pinned = false, int flags = 0) =>
+    public static BankMark On(BankEntry entry, bool pinned = false, int flags = 0) =>
         new() { Id = Guid.CreateVersion7(), Entry = entry, Pinned = pinned, Flags = flags };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
