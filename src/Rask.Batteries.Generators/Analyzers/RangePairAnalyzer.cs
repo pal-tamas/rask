@@ -65,7 +65,7 @@ public sealed class RangePairAnalyzer : DiagnosticAnalyzer
             from.ContainingType.Name,
             from.Name,
             to.Name,
-            property + (kind == "DayRange" ? "Days" : "Time"),
+            property + (string.Equals(kind, "DayRange", System.StringComparison.Ordinal) ? "Days" : "Time"),
             kind,
             end.Name,
             property));
