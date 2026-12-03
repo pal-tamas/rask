@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// The app's one Chromium, started at the first print and kept: a bounded number of documents print at once, a

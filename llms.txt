@@ -1800,7 +1800,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Headings are bold, frozen, with autoFilter;
   columns fitted.
   A sheet name over 31 characters or with `[]:*?/\`, and an unsupported cell type (Guid, NaN), throw ArgumentException.
-- [PDF](docs/pdf.md): the `Rask.Pdf` package (`dotnet add package Rask.Pdf`, namespace `Rask.Printing`, server only).
+- [PDF](docs/pdf.md): the `Rask.Pdf` package (`dotnet add package Rask.Pdf`, namespace `Rask.Pdf`, server only).
   `byte[] pdf = await Pdf.From(Routes.RefundReport(id), new PdfOptions { Page = PdfPage.A4.Landscape, Margins = PdfMargins.Millimetres(10), Footer = "…", PageNumbers = true, Tagged = false })` prints an app page as the CALLER sees it (session user in a handler, request user in a minimal-API endpoint, enqueuing user in a job with no more rights than then and now);
   `[Authorize]` runs first (`UnauthorizedAccessException`), a redirect/404/500 is not printed;
   `Pdf.From(component)` prints a component as a whole document.

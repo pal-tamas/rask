@@ -720,7 +720,7 @@ them until tagged releases begin.
 
 ### Changed
 - **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
-  Rask.Query, Rask.Xlsx, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
+  Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
   compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does
   a whole solution), so an app's bump is mechanical:
   - **"Local" is the wall-clock word everywhere** — a clock reading in the app's time zone, `Clock.Zone`, never the
@@ -735,7 +735,7 @@ them until tagged releases begin.
   - **`.Noticed(title)` → `.Shown(title)`** on `Jobs.Enqueue(job)`, `Jobs.Enqueue(jobs)` and `Jobs.Run(job)`: the job is
     shown to whoever enqueued it.
   - **Namespaces are the package names**: `Rask.Background` → `Rask.Jobs`, `Rask.Querying` → `Rask.Query`,
-    `Rask.Workbooks` → `Rask.Xlsx`, and the outbox's test types `Outbox`/`OutboxFake`/`OutboxFakes` move from
+    `Rask.Workbooks` → `Rask.Xlsx`, `Rask.Printing` → `Rask.Pdf` (`using Rask.Printing;` → `using Rask.Pdf;`), and the outbox's test types `Outbox`/`OutboxFake`/`OutboxFakes` move from
     `Rask.Cqrs` to `Rask.Outbox` (the package already imports `Rask.Outbox` everywhere, so `Outbox.Fake()` is unchanged
     in an app). Rask.Jobs' global using is now `Rask.Jobs`, so a file's `using Rask.Background;` simply comes out (the
     quick-fix removes it); `using Rask.Querying;` / `using Rask.Workbooks;` become `using Rask.Query;` /

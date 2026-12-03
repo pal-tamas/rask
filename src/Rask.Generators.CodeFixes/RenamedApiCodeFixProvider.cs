@@ -17,8 +17,9 @@ namespace Rask.Generators.CodeFixes;
 ///     A name Rask renamed before 1.0, put right where an app's code no longer compiles: <c>FromWall</c> is
 ///     <c>FromLocal</c>, <c>WallIn</c> <c>LocalIn</c>, an Excel cell's <c>WallClock</c> its <c>Local</c>,
 ///     <c>Jobs.Refuse</c> <c>Jobs.Fail</c>, <c>IJobs.Add</c>/<c>AddUnlessWaiting</c> <c>Enqueue</c>/<c>EnqueueUnlessWaiting</c>,
-///     <c>.Noticed(…)</c> <c>.Shown(…)</c>; the namespaces <c>Rask.Background</c>, <c>Rask.Querying</c> and
-///     <c>Rask.Workbooks</c> are <c>Rask.Jobs</c>, <c>Rask.Query</c> and <c>Rask.Xlsx</c>, and the outbox's test types
+///     <c>.Noticed(…)</c> <c>.Shown(…)</c>; the namespaces <c>Rask.Background</c>, <c>Rask.Querying</c>,
+///     <c>Rask.Workbooks</c> and <c>Rask.Printing</c> are <c>Rask.Jobs</c>, <c>Rask.Query</c>, <c>Rask.Xlsx</c> and
+///     <c>Rask.Pdf</c>, and the outbox's test types
 ///     moved from <c>Rask.Cqrs</c> to <c>Rask.Outbox</c>.
 /// </summary>
 /// <remarks>
@@ -57,6 +58,7 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
         new("Background", "Jobs", "Rask"),
         new("Querying", "Query", "Rask"),
         new("Workbooks", "Xlsx", "Rask"),
+        new("Printing", "Pdf", "Rask"),
     ];
 
     // The outbox's test types, moved from Rask.Cqrs to Rask.Outbox.

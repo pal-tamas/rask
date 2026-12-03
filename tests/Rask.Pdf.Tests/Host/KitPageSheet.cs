@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 // An app page drawn with the kit and nothing else: the sidebar, the header, buttons, a closable badge, an accordion with
 // a closed item and a table over several pages with its pager — on the kit's compiled sheet, as a page links it.

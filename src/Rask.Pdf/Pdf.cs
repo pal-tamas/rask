@@ -6,7 +6,7 @@ using Rask.Core.Authentication;
 using Rask.Core.Printing;
 using Rask.Core.Routing;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// A PDF of a page or a component of the app, drawn by the headless Chromium installed beside it:

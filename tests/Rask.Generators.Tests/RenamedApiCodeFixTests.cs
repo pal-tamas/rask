@@ -104,6 +104,21 @@ public class RenamedApiCodeFixTests
     }
 
     [Fact]
+    public async Task A_using_of_Rask_Printing_takes_the_pdf_packages_name()
+    {
+        const string source = """
+            using Rask.Printing;
+            namespace Fuel;
+            public static class Refunds { }
+            """;
+
+        var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS0234", source, JobsReferences);
+
+        Assert.Contains("using Rask.Pdf;", fixedSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("Printing", fixedSource, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_using_the_project_imports_everywhere_comes_out()
     {
         const string source = """

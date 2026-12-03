@@ -5,7 +5,7 @@ using Rask.Core.Routing;
 
 #pragma warning disable RASK019 // a test app that writes its own <head>, as a hand-wired host does
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 public sealed partial class PrintTestApp : Component
 {

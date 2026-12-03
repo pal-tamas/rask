@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Cuts a long table into a table per printed page before it prints. Chromium's print layout of one table pays for
@@ -26,7 +26,7 @@ internal static class PrintTables
 
     private static string Read()
     {
-        using var stream = typeof(PrintTables).Assembly.GetManifestResourceStream("Rask.Printing.PrintTables.js")
+        using var stream = typeof(PrintTables).Assembly.GetManifestResourceStream("Rask.Pdf.PrintTables.js")
             ?? throw new InvalidOperationException("Rask.Pdf was built without PrintTables.js.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();

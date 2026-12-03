@@ -11,7 +11,7 @@ namespace Rask.Core.Printing;
 internal static class PdfLoader
 {
     /// <summary>The bootstrap's assembly-qualified name.</summary>
-    internal const string BootstrapTypeName = "Rask.Printing.PdfBootstrap, Rask.Pdf";
+    internal const string BootstrapTypeName = "Rask.Pdf.PdfBootstrap, Rask.Pdf";
 
     /// <summary>Registers Rask.Pdf on <paramref name="services"/> when the app has it; whether it did.</summary>
     internal static bool TryAttach(IServiceCollection services)
