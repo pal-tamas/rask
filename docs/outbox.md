@@ -67,7 +67,7 @@ public sealed class Vehicle : Aggregate<int, …>
   own across rebuilds.
 - **The shape is checked at build** ([RASK179](diagnostics.md#rask179)), and the registration needs a non-generic type
   declared in a namespace ([RASK191](diagnostics.md#rask191)); nothing needs `partial`.
-- A long one — an import, a pull from a partner — runs as a job instead: [`[Job(…)]`](jobs.md#an-event-handler-as-a-job).
+- A long one — an import, a pull from a partner — enqueues a [job](jobs.md) for that work and returns.
 
 ### Exactly once for the database: the inbox, on by default
 
@@ -82,7 +82,7 @@ or neither does. That is the outbox's inbox — a retry after a crash never appl
   It needs the model database the app registers (`AddRaskData<AppDbContext>()`, which `RaskApp` does); a hand-wired
   host without one runs its handlers as below.
 - The transaction stays open while the handler runs: keep a slow call outside the database out of it — or make the
-  handler a [job](jobs.md#an-event-handler-as-a-job).
+  handler enqueue a [job](jobs.md) for it.
 
 Turned off, a handler's own writes commit on their own and the mark follows; a crash between the two runs the handler
 again, so its writes must be safe to make twice:
@@ -91,15 +91,12 @@ again, so its writes must be safe to make twice:
 app.Configure(c => c.Outbox.Configure(o => o.HandlerInTransaction = false));
 ```
 
-**A call outside the database** (a mail, a payment, a partner's API) is still at-least-once. `DurableEvent.Current`
-names the stored row the handler runs for — the same `MessageId` on every attempt, and which `Attempt` this is — so
-the other side can do it once:
+**A call outside the database** (a mail, a payment, a partner's API) is still at-least-once. Key it by what the event
+carries — the same on every attempt — so the other side can do it once:
 
 ```csharp
-await partner.Charge(e.Order, idempotencyKey: $"charge-{DurableEvent.Current?.MessageId}");
+await partner.Charge(e.Order, idempotencyKey: $"charge-{e.Order}");
 ```
-
-It is `null` outside a durable handler run by the outbox (an `[Immediate]` one, or an app with no outbox).
 
 ### One aggregate's events, in the order raised
 
@@ -197,10 +194,10 @@ durable handler runs in memory like any other.
 
 ## Upgrading
 
-**One subscription shape.** `IEventHandler<T>` and `IDurableHandler<T>` are retired ([RASK204](diagnostics.md#rask204),
-with a quick fix): a handler class becomes a static class with `static Task On(E e, …services)` — durable, or
-`[Immediate]` for a former `IEventHandler`. A durable handler's rows name it `{Type}:{Event}` either way, so the fix keeps
-the rows that wait for it. `b.Job<E>()` is gone: `[Job(…)]` sits on the handler.
+**One subscription shape.** `IEventHandler<T>` is retired ([RASK204](diagnostics.md#rask204), with a quick fix): a
+handler class becomes an `[Immediate]` static class with `static Task On(E e, …services)`. `IDurableHandler<T>`, the
+`[Job(…)]` route and `DurableEvent.Current` are gone: a durable handler is a `static Task On(E e)`, its rows named
+`{Type}:{Event}`; long work enqueues a job; a call outside the database is keyed by what the event carries.
 
 Two changes arrive together.
 
@@ -221,12 +218,10 @@ A row stored before has no stream and waits for nothing, as before. The same rel
 A later release added a `UserId` column, the user a handler runs for. Add it with
 `rask db add AddOutboxUser && rask db update`; the processor logs that line until you do.
 
-**The key became a `Guid` Rask makes before the insert** (version 7, so the drain still takes the oldest first), and
-`DurableEvent.Current.MessageId` with it. The next migration (`rask db add RaskGuidKeys && rask db update`) rebuilds
+**The key became a `Guid` Rask makes before the insert** (version 7, so the drain still takes the oldest first). The next migration (`rask db add RaskGuidKeys && rask db update`) rebuilds
 the `OutboxMessage` table as an [exclusive migration](deployment.md): `rask deploy` stops the old version first. It
 refuses to run while a message is pending, dead letters included — let the outbox drain, retry or delete what the
-dashboard shows failed, then deploy. Processed rows are history and are not carried over, so no idempotency key a
-partner has already seen is ever handed out again. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+dashboard shows failed, then deploy. Processed rows are history and are not carried over. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
 
 ## How it works
 

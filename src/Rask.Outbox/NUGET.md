@@ -7,7 +7,7 @@ durably, on the app's own database, with no broker or Redis.
   event is written to an `OutboxMessage` table **in the same transaction** as the change that raised it, never lost,
   never fired for a change that rolled back, and run in a transaction of its own. `[Immediate]` keeps one in memory.
 - **An inbox by default**: a handler's writes and its processed-mark commit together, so a retry never meets half its
-  work; `DurableEvent.Current.MessageId` keys a call outside the database.
+  work; a call outside the database is keyed by what the event carries.
 - **One aggregate's events in the order raised**, per handler; failures **back off** (exponential, with jitter) to a
   dead letter the dashboard replays; **`[Event("supply.closed")]`** stores an event under a stable name.
 - A background **`OutboxProcessor`** is woken by every save that wrote rows and runs each row's handler, **at

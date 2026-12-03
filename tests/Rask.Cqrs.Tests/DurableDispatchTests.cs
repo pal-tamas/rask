@@ -5,17 +5,15 @@ namespace Rask.Cqrs.Tests;
 // A real durable handler, so the generator's half is under test too: it records the handler beside its event.
 public sealed record Audited(int N) : IEvent;
 
-public sealed class AuditTrail : IDurableHandler<Audited>
+public static class AuditTrail
 {
-    public Task Handle(Audited e) => Task.CompletedTask;
+    private static Task On(Audited e) => Task.CompletedTask;
 }
 
 // The tables are process-global, so the hand-registered cases each own a group key and types nothing else uses.
 public sealed class DurableDispatchTests
 {
-    public sealed record NoStoreEvent(int N) : IEvent;
-
-    public sealed record StoredEvent(int N) : IEvent;
+    public sealed record PublishedEvent(int N) : IEvent;
 
     public sealed record AlreadyStored(int N) : IEvent;
 
@@ -25,17 +23,6 @@ public sealed class DurableDispatchTests
 
     public sealed class Charge;
 
-    private sealed class RecordingStore : IDurableEventStore
-    {
-        public List<(IEvent Event, IReadOnlyList<string> Handlers)> Stored { get; } = [];
-
-        public Task Store(IEvent e, IReadOnlyList<string> handlers, CancellationToken cancellationToken)
-        {
-            Stored.Add((e, handlers));
-            return Task.CompletedTask;
-        }
-    }
-
     private static CqrsRegistry.EventInvoker Notes(List<string> log, string label) =>
         (_, _, _) =>
         {
@@ -43,56 +30,35 @@ public sealed class DurableDispatchTests
             return Task.CompletedTask;
         };
 
-    private static IDispatcher Dispatcher(IDurableEventStore? store = null)
-    {
-        var services = new ServiceCollection().AddRaskCqrs();
-        if (store is not null)
-        {
-            services.AddSingleton(store);
-        }
-
-        return services.BuildServiceProvider().GetRequiredService<IDispatcher>();
-    }
+    private static IDispatcher Dispatcher() =>
+        new ServiceCollection().AddRaskCqrs().BuildServiceProvider().GetRequiredService<IDispatcher>();
 
     [Fact]
-    public async Task Without_a_store_a_durable_handler_runs_in_memory_when_its_event_is_published()
+    public async Task A_published_event_runs_every_durable_handler_in_memory()
     {
         var log = new List<string>();
-        CqrsRegistry.ReplaceDurableHandlers(new object(), [(typeof(NoStoreEvent), typeof(Receipt), Notes(log, "receipt"))]);
-
-        await Dispatcher().Publish(new NoStoreEvent(1), TestContext.Current.CancellationToken);
-
-        Assert.Equal(["receipt"], log);
-    }
-
-    [Fact]
-    public async Task With_a_store_publishing_hands_it_every_durable_handler_and_runs_none_here()
-    {
-        var log = new List<string>();
-        var store = new RecordingStore();
         CqrsRegistry.ReplaceDurableHandlers(new object(),
         [
-            (typeof(StoredEvent), typeof(Receipt), Notes(log, "receipt")),
-            (typeof(StoredEvent), typeof(Charge), Notes(log, "charge")),
+            (typeof(PublishedEvent), typeof(Receipt), Notes(log, "receipt")),
+            (typeof(PublishedEvent), typeof(Charge), Notes(log, "charge")),
         ]);
 
-        await Dispatcher(store).Publish(new StoredEvent(1), TestContext.Current.CancellationToken);
+        await Dispatcher().Publish(new PublishedEvent(1), TestContext.Current.CancellationToken);
 
-        Assert.Empty(log);
-        Assert.Equal(2, Assert.Single(store.Stored).Handlers.Count);
+        Assert.Equal(["receipt", "charge"], log);
     }
 
     [Fact]
-    public async Task An_event_its_save_already_stored_is_not_stored_again_when_published_after_the_commit()
+    public async Task An_event_its_save_already_stored_does_not_run_its_durable_handlers_again_when_published()
     {
-        var store = new RecordingStore();
-        CqrsRegistry.ReplaceDurableHandlers(new object(), [(typeof(AlreadyStored), typeof(Receipt), Notes([], "receipt"))]);
+        var log = new List<string>();
+        CqrsRegistry.ReplaceDurableHandlers(new object(), [(typeof(AlreadyStored), typeof(Receipt), Notes(log, "receipt"))]);
         var e = new AlreadyStored(1);
         DurableEvents.MarkStored(e);
 
-        await Dispatcher(store).Publish(e, TestContext.Current.CancellationToken);
+        await Dispatcher().Publish(e, TestContext.Current.CancellationToken);
 
-        Assert.Empty(store.Stored);
+        Assert.Empty(log);
     }
 
     [Fact]

@@ -90,7 +90,6 @@ Rask.Data.RecordedTransaction.ManyAggregates.get -> string?
 Rask.Data.RecordedTransaction.ManyAggregates.init -> void
 Rask.Data.RecordedTransaction.RecordedTransaction(System.Collections.Generic.IReadOnlyList<string!>! Aggregates, string? ManyAggregates) -> void
 Rask.Data.TraitSet
-Rask.Data.TraitSet.Broadcast = 256 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Created = 1 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.CreateModel = 8 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Deletable = 32 -> Rask.Data.TraitSet
@@ -502,45 +501,16 @@ Rask.Data.ProjectionBuilderExtensions
 Rask.Data.ProjectionBuilderExtensions.extension<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!)
 Rask.Data.ProjectionBuilderExtensions.extension<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!).Projects<TEvent>(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! watched, System.Func<Rask.Data.ProjectedRows<T!>!, TEvent?>! raise) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!
 static Rask.Data.ProjectionBuilderExtensions.Projects<T, TEvent>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, object?>!>! watched, System.Func<Rask.Data.ProjectedRows<T!>!, TEvent?>! raise) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>!
-override Rask.Data.RefusedRow<TRow>.Equals(object? obj) -> bool
-override Rask.Data.RefusedRow<TRow>.GetHashCode() -> int
-override Rask.Data.RefusedRow<TRow>.ToString() -> string!
 Rask.Data.BulkWrites
 Rask.Data.BulkWrites.extension<T>(T!)
-Rask.Data.ImportFailure
-Rask.Data.ImportFailure.Collect = 1 -> Rask.Data.ImportFailure
-Rask.Data.ImportFailure.Stop = 0 -> Rask.Data.ImportFailure
-Rask.Data.ImportOptions
-Rask.Data.ImportOptions.BatchSize.get -> int
-Rask.Data.ImportOptions.BatchSize.set -> void
-Rask.Data.ImportOptions.OnInvalid.get -> Rask.Data.ImportFailure
-Rask.Data.ImportOptions.OnInvalid.set -> void
-Rask.Data.ImportResult<TRow>
-Rask.Data.ImportResult<TRow>.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.RefusedRow<TRow>!>!
-Rask.Data.ImportResult<TRow>.Inserted.get -> int
-Rask.Data.RefusedRow<TRow>
-Rask.Data.RefusedRow<TRow>.<Clone>$() -> Rask.Data.RefusedRow<TRow>!
-Rask.Data.RefusedRow<TRow>.Deconstruct(out int Index, out TRow Row, out Rask.Cqrs.RaskValidationException! Refusal) -> void
-Rask.Data.RefusedRow<TRow>.Equals(Rask.Data.RefusedRow<TRow>? other) -> bool
-Rask.Data.RefusedRow<TRow>.Index.get -> int
-Rask.Data.RefusedRow<TRow>.Index.init -> void
-Rask.Data.RefusedRow<TRow>.Refusal.get -> Rask.Cqrs.RaskValidationException!
-Rask.Data.RefusedRow<TRow>.Refusal.init -> void
-Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.Cqrs.RaskValidationException! Refusal) -> void
-Rask.Data.RefusedRow<TRow>.Row.get -> TRow
-Rask.Data.RefusedRow<TRow>.Row.init -> void
 static Rask.Data.BulkWrites.DeleteWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).DeleteWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.BulkWrites.extension<T>(T!).Import<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
 static Rask.Data.BulkWrites.extension<T>(T!).UpdateEach(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<T!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).UpdateEach(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Func<T!, System.Threading.Tasks.Task!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).UpdateWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.BulkWrites.Import<T, TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
 static Rask.Data.BulkWrites.UpdateEach<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<T!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.UpdateEach<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Func<T!, System.Threading.Tasks.Task!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.UpdateWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.RefusedRow<TRow>.operator !=(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
-static Rask.Data.RefusedRow<TRow>.operator ==(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
 static Rask.Data.DefaultValueBuilderExtensions.StoredDefault<TEntity, TProperty, TStored>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, TStored value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 Rask.Data.SearchTextExtensions
 static Rask.Data.SearchTextExtensions.Loosely(this string! text) -> string!
@@ -599,7 +569,6 @@ static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.F
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 Rask.Data.IBelongsTo<TTenant>
 Rask.Data.IBelongsToTenantThrough<TParent>
-Rask.Data.IBroadcasts
 Rask.Data.IDeletable
 Rask.Data.IHasCreateForm
 Rask.Data.IHasCreatedAt

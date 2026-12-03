@@ -1804,7 +1804,7 @@ host makes the page's services ambient around its renders and handlers, so a sav
 ```csharp
 host.Services.AddRaskData<AppDbContext>();
 host.Services.AddDbContextFactory<AppDbContext>((sp, o) => o
-    .UseSqlite(BrowserSqlite.ConnectionString("app"))
+    .UseSqlite("Data Source=app.db")
     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 host.Services.AddRaskCqrs();
 host.Services.AddRaskQuery();
@@ -2453,7 +2453,7 @@ battery marks such a table, and **the migration you add after upgrading rebuilds
 | --- | --- | --- | --- |
 | `Job` | carried, ids from `CreatedAt`, claim released | kept, ids from `CreatedAt` | the dashboard's history and the bell's recently ended work |
 | `QueuedMail` | carried, ids from `CreatedAt`, claim released | kept, ids from `CreatedAt` | the record of what was sent |
-| `OutboxMessage` | carried, ids from `OccurredAt`, claim released | dropped | pure history — and no `DurableEvent.MessageId` a partner saw is handed out again |
+| `OutboxMessage` | carried, ids from `OccurredAt`, claim released | dropped | pure history |
 | `RaskLog` | — | dropped | old log lines are history; read what you need first |
 
 The SQLite **file** log store (`logs.db`) is not part of any migration, and it is keyed by a `Guid` too: a

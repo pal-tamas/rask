@@ -239,7 +239,7 @@ cleanly: path-scoped `.editorconfig` severity does not reach generator-produced 
 would have to be a project-wide `NoWarn`, which is a hole rather than a rule.
 
 The files are per target framework because `Rask.Core`, `Rask.Data`, `Rask.DevTools`,
-`Rask.SQLite.Browser`, `Rask.Ui`, `Rask.Wasm` and `Rask.Xlsx` build for the server and browser targets,
+`Rask.Ui`, `Rask.Wasm` and `Rask.Xlsx` build for the server and browser targets,
 whose surfaces can genuinely differ. Every project
 uses the same layout, including the ones with a single framework today — so a project that gains a
 second one gets an empty baseline to fill rather than a gate that quietly starts contradicting itself.

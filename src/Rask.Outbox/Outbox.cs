@@ -2,7 +2,7 @@ namespace Rask.Cqrs;
 
 /// <summary>
 ///     The outbox, as a test sees it: <c>using var outbox = Outbox.Fake();</c>. An app never calls the outbox —
-///     it gives a handler <see cref="IDurableHandler{TEvent}" /> and publishes or raises the event.
+///     it gives an event a durable <c>static Task On(E e)</c> and raises it.
 /// </summary>
 /// <remarks>
 ///     In <c>Rask.Cqrs</c>, beside the handlers it runs, because <c>Rask.Outbox</c> is the namespace and cannot be

@@ -56,7 +56,6 @@ public static class RaskBrowserApis
 
     private static void AddObserverAndMediaApis(IServiceCollection services, ServiceLifetime lifetime)
     {
-        services.AddBrowserApi<ISignaling, Signaling>(lifetime);
         services.AddBrowserApi<IWebRtc, WebRtc>(lifetime);
     }
 

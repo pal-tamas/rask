@@ -719,6 +719,11 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `Rask.Validation.FluentValidation` is optional** (Rask.Server, Rask.Wasm, Rask.Core). Neither host
+  references it any more, so an app that writes an `AbstractValidator<T>` (or a `static void Rules(InlineValidator<T>)`)
+  adds `dotnet add package Rask.Validation.FluentValidation` itself. Referencing it is the whole wiring: it plugs itself
+  into forms, dispatched requests (server and browser) and API endpoints through Core's `DiscoveredValidators` seam,
+  with no `Add…()` to call. An app with no FluentValidation no longer restores the library.
 - **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
   `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
   a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
@@ -1318,6 +1323,32 @@ them until tagged releases begin.
   separate package a PostgreSQL app adds (`dotnet add package Rask.Postgres`), so an app on SQLite or SQL Server never
   restores Npgsql, and `Rask.Server` keeps finding it by name. `publish_packages.py` and the CLI build gates no longer
   accept a package held as a prerelease of the set's version.
+
+### Removed
+- **BREAKING: `Rask.Signaling` and `ISignaling` are deleted** (Rask.Signaling, Rask.Core). The WebRTC signaling relay
+  (`AddRaskSignaling()`/`MapRaskSignaling()`, `SignalingOptions`, `Rask:Signaling`) and its browser client
+  (`ISignaling`, `ISignalingConnection`, `SignalingHandlers`) are gone, with the site's signaling demo and guide (the
+  old `/docs/signaling` URL answers with the WebRTC guide). `IWebRtc` stays: two peers trade their offer, answer and ICE
+  candidates over a channel the app already has.
+- **BREAKING: `Rask.Api.Client` and `Rask.Api.Generators` are deleted** (Rask.Api, Rask.Server, Rask.Wasm). The typed
+  client generated from an app's own controllers and minimal APIs (`PostsClient`, `AddRaskApiClient()`,
+  `ApiClientOptions`, `ApiException`) is gone, with the build targets that baked it into a `wasm-hosted` app's browser
+  half and `EmitCompilerGeneratedFiles` there. `Rask.Api` stays: controllers, minimal APIs and the 404 problem document
+  under `/api`. Retired, never recycled: RASK067, RASK068, RASK069, RASK070, RASK125.
+- **BREAKING: durable-event plumbing left Rask.Cqrs; the outbox is the one mechanism** (Rask.Cqrs, Rask.Outbox,
+  Rask.Jobs). `IDurableHandler<T>` (retired since RASK204) is deleted — a durable handler is a `static Task On(E e)` —
+  and so are `DurableEvent` (`DurableEvent.Current.MessageId`: key a call outside the database by what the event
+  carries), `IDurableEventStore`, `[Job(…)]` and `JobRoute` (long work enqueues a job from the handler). An event
+  published straight through the dispatcher, raised in no save, has no outbox row: its durable handlers run in memory
+  after the publish, as they do in a browser app. RASK204 now names `IEventHandler` alone.
+- **BREAKING: `IBroadcasts` and `X.Import(…)` are deleted** (Rask.Data). `IBroadcasts` was retired (a save of anything a
+  live page reads refreshes it by itself), and RASK208 with it — retired, never recycled. The bulk import
+  (`X.Import(rows, make, …)`, `ImportOptions`, `ImportFailure`, `ImportResult`, `RefusedRow`) is gone: a loader saves
+  each row through the aggregate in a `Db.Transaction`, or uses `BulkInsert`. `ISecrets`, `BulkInsert`, full-text
+  search, `NoOverlap`, `ISoftDeletes` and `ISharedBy` stay.
+- **BREAKING: `Rask.SQLite.Browser` is deleted, with the rask.sh data demo** (`src/Rask.Site.DataDemo`, `/demos/data/`)
+  and their browser-SQLite and data-demo E2E gates. EF Core over SQLite still runs in a WASM app, its database in
+  memory ([SQLite in the browser](docs/sqlite.md#sqlite-in-the-browser-wasm)).
 
 ### Documentation
 - **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**

@@ -17,9 +17,9 @@ public sealed class OutboxGate
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-public sealed class GatedEventHandler(OutboxGate gate) : IDurableHandler<GatedEvent>
+public static class GatedEventHandler
 {
-    public async Task Handle(GatedEvent notification)
+    private static async Task On(GatedEvent notification, OutboxGate gate)
     {
         gate.Entered.TrySetResult();
         // Observes the token, so a grace expiry actually cancels it.

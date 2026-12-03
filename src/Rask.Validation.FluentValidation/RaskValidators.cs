@@ -252,6 +252,7 @@ public static class RaskValidators
         FluentDisplayNames.Install();
         CatalogLanguageManager.Install();
         StatedRules.Use(FluentStatedRules.Instance);
+        DiscoveredValidators.Use(FluentDiscoveredValidators.Instance);
         RaskValidation.RegisterSource(
             static modelType => Find(modelType) is not null,
             static (modelType, services) =>

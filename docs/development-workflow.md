@@ -553,11 +553,6 @@ first red gate; `full.yml` runs every journey of every suite to the end.
 - **WASM E2E — `scripts/run-wasm-e2e-local.sh`** (push set). The browser host's own journeys
   (`tests/Rask.Wasm.E2E.Tests`) over `tests/Rask.Wasm.Fixture.Wasm`, served from an ASP.NET host inside the
   test process that issues the sign-in cookie: a gate of its own because nothing else publishes the fixture.
-- **Browser SQLite E2E — `scripts/run-browser-sqlite-e2e-local.sh`** and **data demo E2E —
-  `scripts/run-data-demo-e2e-local.sh`** (push set). The only gates that link `e_sqlite3` natively
-  into a WebAssembly bundle, so they need the `wasm-tools` workload and refuse to start without it.
-  The first drives full-text search over `tests/Rask.SQLite.Browser.Fixture.Wasm`; the second drives
-  `src/Rask.Site.DataDemo`, the notes demo served at `/demos/data/`.
 - **CLI build — `scripts/run-cli-build-e2e.sh`** (push set). The only thing proving the code the CLI
   *writes* compiles: it packs this commit's packages to a local feed, scaffolds every `rask new` flag
   combination and the [tutorial](tutorial/00-overview.md) walk-through, and builds each with

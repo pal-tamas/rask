@@ -114,30 +114,6 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
 }
 
 /// <summary>
-///     An <c>Import</c> that meets a unique index sets the row aside and saves the rest of its batch — on every provider,
-///     because the refusal is each server's own error, translated, and PostgreSQL ends a transaction at its first error.
-/// </summary>
-public abstract class ImportViolationParityTests(ProviderLeg leg) : SlipParityTests(leg)
-{
-    [Fact]
-    public async Task Import_sets_aside_a_row_the_unique_index_refuses_and_saves_the_rest_of_its_batch()
-    {
-        RequireServer();
-        var open = await MonthAsync("April", close: false);
-        await SlipsAsync(Slip.Into(open, "a1", 1));
-        (string Label, int Litres)[] rows = [("b1", 1), ("a1", 2), ("b2", 3)];
-
-        var result = await OnTheSurface(() => Slip.Import(
-            rows, row => Slip.Into(open, row.Label, row.Litres), static o => o.OnInvalid = ImportFailure.Collect, Ct));
-
-        await using var db = Open();
-        Assert.Equal((2, 1), (result.Inserted, Assert.Single(result.Failures).Index));
-        Assert.Equal([Slip.LabelTaken], result.Failures[0].Refusal.Errors["Label"]);
-        Assert.Equal(["a1", "b1", "b2"], await db.Set<Slip>().OrderBy(s => s.Label).Select(s => s.Label).ToListAsync(Ct));
-    }
-}
-
-/// <summary>
 ///     <c>FindOrCreate</c> that loses the race to create: the unique index refuses its insert, and the caller is handed the
 ///     row that won — on every provider, because the refusal is each server's own error and PostgreSQL ends a transaction
 ///     at it, so the match is read again in a fresh one.
@@ -213,15 +189,6 @@ public abstract class SlipParityTests(ProviderLeg leg) : ParityTests<SlipDbConte
 // Db.Configure is process-wide, so the SQLite legs run in a collection that runs alone, as the servers' do.
 [Collection(SqlServerCollection.Name)]
 public sealed class SqliteBulkWritesParityTests() : BulkWritesParityTests(ProviderLeg.Sqlite("bulk-writes"));
-
-[Collection(SqlServerCollection.Name)]
-public sealed class SqliteImportViolationParityTests() : ImportViolationParityTests(ProviderLeg.Sqlite("import-violation"));
-
-[Collection(SqlServerCollection.Name)]
-public sealed class SqlServerImportViolationParityTests() : ImportViolationParityTests(ProviderLeg.SqlServer("rask_e2e_import_violation"));
-
-[Collection(PostgresCollection.Name)]
-public sealed class PostgresImportViolationParityTests() : ImportViolationParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));
 
 [Collection(SqlServerCollection.Name)]
 public sealed class SqliteFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.Sqlite("find-or-create"));

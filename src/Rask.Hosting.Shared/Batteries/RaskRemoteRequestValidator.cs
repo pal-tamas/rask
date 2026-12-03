@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask;
@@ -54,17 +53,10 @@ internal sealed class RaskRemoteRequestValidator : IRemoteRequestValidator
             errors.Add(new RequestValidationError(entry.Field, entry.Message));
         }
 
-        if (RaskValidators.Find(request.GetType()) is { } factory
-            && factory(services) is IValidator validator)
+        foreach (var (field, message) in await DiscoveredValidators.Check(request, services, Ambient.CancellationToken)
+                     .ConfigureAwait(false))
         {
-            var result = await validator
-                .ValidateAsync(new ValidationContext<object>(request), Ambient.CancellationToken)
-                .ConfigureAwait(false);
-
-            foreach (var failure in result.Errors)
-            {
-                errors.Add(new RequestValidationError(failure.PropertyName ?? string.Empty, failure.ErrorMessage));
-            }
+            errors.Add(new RequestValidationError(field, message));
         }
 
         return errors;

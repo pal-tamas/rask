@@ -85,7 +85,6 @@ read face (`Order.Where(…)`) or the form model (`Order.Model(id)`) instead.
 ```bash
 dotnet add package Rask.Data              # declare a model and that is the data layer (no DbContext to write)
 dotnet add package Rask.Api               # host API controllers and minimal APIs, with a real 404 under /api
-dotnet add package Rask.Api.Client        # typed clients generated from those endpoints — no URL at the call site
 dotnet add package Rask.Wire              # reflection-free JSON primitives the generated codecs call
 dotnet add package Rask.Cqrs              # source-generated CQRS/mediator (queries, commands, events)       
 dotnet add package Rask.Cqrs.Client       # dispatch a message to the server from a WASM client
@@ -106,7 +105,6 @@ dotnet add package Rask.DevTools          # the in-page devtools (wire, componen
 dotnet add package Rask.WebPush           # Web Push: subscribers on your database, Push.Send(message) to reach them
 dotnet add package Rask.Xlsx            # an Excel workbook from headings and rows, and back: Xlsx.Write(sheet, headings, rows), Xlsx.Read(file), zero dependencies
 dotnet add package Rask.Pdf             # a PDF of a page as its user sees it: await Pdf.From(Routes.Report(id)), headless Chromium from the build
-dotnet add package Rask.Signaling         # host the WebRTC signaling relay ISignaling connects to
 ```
 
 **Database** — SQLite, treated as a real production database:
@@ -116,7 +114,6 @@ dotnet add package Rask.SQLite                        # production pragmas (WAL,
 dotnet add package Rask.SQLite.EntityFrameworkCore    # the EF Core provider glue
 dotnet add package Rask.SQLite.Litestream             # managed continuous replication
 dotnet add package Rask.SQLite.Snapshots              # scheduled Online-Backup-API copies
-dotnet add package Rask.SQLite.Browser                # a persistent SQLite database inside a WASM app
 ```
 
 SQLite stays the default. When one box is no longer enough:

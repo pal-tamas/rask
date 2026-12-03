@@ -17,9 +17,9 @@ public sealed class Parcel : Aggregate<Guid>
         builder.Projects(p => p.Weight, changed => new ParcelsWeighed(changed.Values(p => p.Weight)));
 }
 
-public sealed class RecordWeights(ShippingLog log) : IDurableHandler<ParcelsWeighed>
+public static class RecordWeights
 {
-    public Task Handle(ParcelsWeighed e)
+    private static Task On(ParcelsWeighed e, ShippingLog log)
     {
         log.Add($"weighed:{string.Join(',', e.Weights)}");
         return Task.CompletedTask;

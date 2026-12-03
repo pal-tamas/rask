@@ -537,9 +537,6 @@ public sealed partial class OutboxProcessor<TContext>(
     private async Task RunAs(
         IServiceProvider provider, OutboxMessage message, IEvent e, TContext? markIn, CancellationToken graceToken)
     {
-        // Which stored event this is, for a handler that keys a call outside the database by it.
-        using var running = DurableEvent.Use(new DurableEvent(message.Id, message.Attempts));
-
         // Publish AS the tenant the message was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
         // tenant of its own — the drain sees every tenant's rows precisely so it can do this.

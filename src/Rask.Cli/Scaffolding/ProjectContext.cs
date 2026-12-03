@@ -25,8 +25,7 @@ internal sealed partial class ProjectContext(
     /// Detected from the project file rather than asked for: the answer was already decided by
     /// <c>rask new</c>, and asking again is a second thing to get out of sync. It changes what
     /// scaffolding can honestly tell you to do — a browser app has no design-time database for
-    /// <c>rask db</c> to migrate, and its database needs <c>AddRaskBrowserSqlite</c> to survive a
-    /// reload at all.
+    /// <c>rask db</c> to migrate.
     /// </remarks>
     public bool IsBrowser { get; } = isBrowser;
 
@@ -88,8 +87,7 @@ internal sealed partial class ProjectContext(
     /// a browser app.
     /// <para>
     /// Each signal is matched precisely rather than as a substring, because a false positive here is not
-    /// cosmetic: it hands a server project the browser next-steps and adds <c>Rask.SQLite.Browser</c> to
-    /// it, which doesn't resolve there — and the <b>Server</b> half of a client-plus-host solution is
+    /// cosmetic: it hands a server project the browser next-steps — and the <b>Server</b> half of a client-plus-host solution is
     /// precisely the project a background job belongs in. Keeping the closing quote on the package check
     /// is what stops a longer <c>Rask.Wasm.*</c> id matching.
     /// </para>

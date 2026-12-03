@@ -208,11 +208,6 @@ Rask.Core.Browser.IRtcDataChannel.Label.get -> string!
 Rask.Core.Browser.IRtcDataChannel.Listen(System.Func<System.Collections.Generic.IReadOnlyList<Rask.Core.Browser.RtcMessage!>!, System.Threading.Tasks.Task!>! onMessages) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IRtcDataChannel.Send(byte[]! data) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IRtcDataChannel.Send(string! text) -> System.Threading.Tasks.ValueTask
-Rask.Core.Browser.ISignaling
-Rask.Core.Browser.ISignaling.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
-Rask.Core.Browser.ISignaling.Join(string! room, Rask.Core.Browser.SignalingHandlers! handlers, string! path = "/rask/signaling") -> System.Threading.Tasks.ValueTask<Rask.Core.Browser.ISignalingConnection!>
-Rask.Core.Browser.ISignalingConnection
-Rask.Core.Browser.ISignalingConnection.Send(string! toPeerId, string! payload) -> System.Threading.Tasks.ValueTask
 Rask.Core.Browser.IViewTransitions
 Rask.Core.Browser.IViewTransitions.IsActive() -> System.Threading.Tasks.ValueTask<bool>
 Rask.Core.Browser.IViewTransitions.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
@@ -453,47 +448,6 @@ Rask.Core.Browser.ShareTargetParams.Title.get -> string?
 Rask.Core.Browser.ShareTargetParams.Title.init -> void
 Rask.Core.Browser.ShareTargetParams.Url.get -> string?
 Rask.Core.Browser.ShareTargetParams.Url.init -> void
-Rask.Core.Browser.Signaling
-Rask.Core.Browser.Signaling.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
-Rask.Core.Browser.Signaling.Join(string! room, Rask.Core.Browser.SignalingHandlers! handlers, string! path = "/rask/signaling") -> System.Threading.Tasks.ValueTask<Rask.Core.Browser.ISignalingConnection!>
-Rask.Core.Browser.Signaling.Signaling(Microsoft.JSInterop.IJSRuntime! js) -> void
-Rask.Core.Browser.SignalingHandlers
-Rask.Core.Browser.SignalingHandlers.<Clone>$() -> Rask.Core.Browser.SignalingHandlers!
-Rask.Core.Browser.SignalingHandlers.Equals(Rask.Core.Browser.SignalingHandlers? other) -> bool
-Rask.Core.Browser.SignalingHandlers.OnClosed.get -> System.Func<System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnClosed.init -> void
-Rask.Core.Browser.SignalingHandlers.OnError.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnError.init -> void
-Rask.Core.Browser.SignalingHandlers.OnJoined.get -> System.Func<string!, System.Collections.Generic.IReadOnlyList<string!>!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnJoined.init -> void
-Rask.Core.Browser.SignalingHandlers.OnPeerJoined.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnPeerJoined.init -> void
-Rask.Core.Browser.SignalingHandlers.OnPeerLeft.get -> System.Func<string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnPeerLeft.init -> void
-Rask.Core.Browser.SignalingHandlers.OnSignal.get -> System.Func<string!, string!, System.Threading.Tasks.Task!>?
-Rask.Core.Browser.SignalingHandlers.OnSignal.init -> void
-Rask.Core.Browser.SignalingHandlers.SignalingHandlers() -> void
-Rask.Core.Browser.SignalingInterop
-Rask.Core.Browser.SignalingJoin
-Rask.Core.Browser.SignalingJoin.<Clone>$() -> Rask.Core.Browser.SignalingJoin!
-Rask.Core.Browser.SignalingJoin.Deconstruct(out string! Type, out string! Room) -> void
-Rask.Core.Browser.SignalingJoin.Equals(Rask.Core.Browser.SignalingJoin? other) -> bool
-Rask.Core.Browser.SignalingJoin.Room.get -> string!
-Rask.Core.Browser.SignalingJoin.Room.init -> void
-Rask.Core.Browser.SignalingJoin.SignalingJoin(string! Type, string! Room) -> void
-Rask.Core.Browser.SignalingJoin.Type.get -> string!
-Rask.Core.Browser.SignalingJoin.Type.init -> void
-Rask.Core.Browser.SignalingSignal
-Rask.Core.Browser.SignalingSignal.<Clone>$() -> Rask.Core.Browser.SignalingSignal!
-Rask.Core.Browser.SignalingSignal.Deconstruct(out string! Type, out string! To, out string! Payload) -> void
-Rask.Core.Browser.SignalingSignal.Equals(Rask.Core.Browser.SignalingSignal? other) -> bool
-Rask.Core.Browser.SignalingSignal.Payload.get -> string!
-Rask.Core.Browser.SignalingSignal.Payload.init -> void
-Rask.Core.Browser.SignalingSignal.SignalingSignal(string! Type, string! To, string! Payload) -> void
-Rask.Core.Browser.SignalingSignal.To.get -> string!
-Rask.Core.Browser.SignalingSignal.To.init -> void
-Rask.Core.Browser.SignalingSignal.Type.get -> string!
-Rask.Core.Browser.SignalingSignal.Type.init -> void
 Rask.Core.Browser.ViewTransitions
 Rask.Core.Browser.ViewTransitions.IsActive() -> System.Threading.Tasks.ValueTask<bool>
 Rask.Core.Browser.ViewTransitions.IsSupported() -> System.Threading.Tasks.ValueTask<bool>
@@ -4940,15 +4894,6 @@ override Rask.Core.Browser.ShareTarget.ToString() -> string!
 override Rask.Core.Browser.ShareTargetParams.Equals(object? obj) -> bool
 override Rask.Core.Browser.ShareTargetParams.GetHashCode() -> int
 override Rask.Core.Browser.ShareTargetParams.ToString() -> string!
-override Rask.Core.Browser.SignalingHandlers.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingHandlers.GetHashCode() -> int
-override Rask.Core.Browser.SignalingHandlers.ToString() -> string!
-override Rask.Core.Browser.SignalingJoin.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingJoin.GetHashCode() -> int
-override Rask.Core.Browser.SignalingJoin.ToString() -> string!
-override Rask.Core.Browser.SignalingSignal.Equals(object? obj) -> bool
-override Rask.Core.Browser.SignalingSignal.GetHashCode() -> int
-override Rask.Core.Browser.SignalingSignal.ToString() -> string!
 override Rask.Core.Browser.WebAppManifest.Equals(object? obj) -> bool
 override Rask.Core.Browser.WebAppManifest.GetHashCode() -> int
 override Rask.Core.Browser.WebAppManifest.ToString() -> string!
@@ -5063,14 +5008,6 @@ static Rask.Core.Browser.ShareTarget.operator !=(Rask.Core.Browser.ShareTarget? 
 static Rask.Core.Browser.ShareTarget.operator ==(Rask.Core.Browser.ShareTarget? left, Rask.Core.Browser.ShareTarget? right) -> bool
 static Rask.Core.Browser.ShareTargetParams.operator !=(Rask.Core.Browser.ShareTargetParams? left, Rask.Core.Browser.ShareTargetParams? right) -> bool
 static Rask.Core.Browser.ShareTargetParams.operator ==(Rask.Core.Browser.ShareTargetParams? left, Rask.Core.Browser.ShareTargetParams? right) -> bool
-static Rask.Core.Browser.SignalingHandlers.operator !=(Rask.Core.Browser.SignalingHandlers? left, Rask.Core.Browser.SignalingHandlers? right) -> bool
-static Rask.Core.Browser.SignalingHandlers.operator ==(Rask.Core.Browser.SignalingHandlers? left, Rask.Core.Browser.SignalingHandlers? right) -> bool
-static Rask.Core.Browser.SignalingInterop.Closed(int id) -> System.Threading.Tasks.Task!
-static Rask.Core.Browser.SignalingInterop.Message(int id, string! type, string! peerId, string! payload) -> System.Threading.Tasks.Task!
-static Rask.Core.Browser.SignalingJoin.operator !=(Rask.Core.Browser.SignalingJoin? left, Rask.Core.Browser.SignalingJoin? right) -> bool
-static Rask.Core.Browser.SignalingJoin.operator ==(Rask.Core.Browser.SignalingJoin? left, Rask.Core.Browser.SignalingJoin? right) -> bool
-static Rask.Core.Browser.SignalingSignal.operator !=(Rask.Core.Browser.SignalingSignal? left, Rask.Core.Browser.SignalingSignal? right) -> bool
-static Rask.Core.Browser.SignalingSignal.operator ==(Rask.Core.Browser.SignalingSignal? left, Rask.Core.Browser.SignalingSignal? right) -> bool
 static Rask.Core.Browser.WebAppManifest.operator !=(Rask.Core.Browser.WebAppManifest? left, Rask.Core.Browser.WebAppManifest? right) -> bool
 static Rask.Core.Browser.WebAppManifest.operator ==(Rask.Core.Browser.WebAppManifest? left, Rask.Core.Browser.WebAppManifest? right) -> bool
 static Rask.Core.Browser.WebRtcInterop.Channel(int connectionId, int channelId, string! label) -> System.Threading.Tasks.Task!

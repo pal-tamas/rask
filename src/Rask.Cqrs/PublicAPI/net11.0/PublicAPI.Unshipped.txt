@@ -241,10 +241,6 @@ static Rask.Cqrs.Dispatcher.Send(Rask.Cqrs.ICommand! command, System.Threading.C
 static Rask.Cqrs.Dispatcher.Send<TResult>(Rask.Cqrs.ICommand<TResult>! command, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 Rask.Cqrs.IRemoteDispatch.Publish(Rask.Cqrs.RemoteContract! contract, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rask.Cqrs.DurableEvents
-Rask.Cqrs.IDurableEventStore
-Rask.Cqrs.IDurableEventStore.Store(Rask.Cqrs.IEvent! e, System.Collections.Generic.IReadOnlyList<string!>! handlers, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rask.Cqrs.IDurableHandler<TEvent>
-Rask.Cqrs.IDurableHandler<TEvent>.Handle(TEvent e) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.CqrsRegistry.DurableHandlersOf(System.Type! eventType) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Cqrs.CqrsRegistry.FindDurableEvent(string! name) -> System.Type?
 static Rask.Cqrs.CqrsRegistry.FindDurableHandler(string! handler) -> Rask.Cqrs.CqrsRegistry.EventInvoker?
@@ -296,43 +292,11 @@ Rask.Cqrs.PublishedEventsException.PublishedEventsException() -> void
 Rask.Cqrs.PublishedEventsException.PublishedEventsException(string! message, System.Exception! innerException) -> void
 Rask.Cqrs.PublishedEventsException.PublishedEventsException(string! message) -> void
 static Rask.Cqrs.Events.Fake() -> Rask.Cqrs.EventsFake!
-Rask.Cqrs.DurableEvent
-Rask.Cqrs.DurableEvent.Attempt.get -> int
-Rask.Cqrs.DurableEvent.DurableEvent(System.Guid messageId, int attempt) -> void
-Rask.Cqrs.DurableEvent.MessageId.get -> System.Guid
-static Rask.Cqrs.DurableEvent.Current.get -> Rask.Cqrs.DurableEvent?
-static Rask.Cqrs.DurableEvent.Use(Rask.Cqrs.DurableEvent! running) -> System.IDisposable!
-Rask.Cqrs.AggregateEvents
-static Rask.Cqrs.AggregateEvents.Run(System.IServiceProvider! provider, string! handler, Rask.Cqrs.IEvent! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rask.Cqrs.IAggregateEventRoute
-Rask.Cqrs.IAggregateEventRoute.HandOff(System.Type! aggregate, Rask.Cqrs.IEvent! e, string! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rask.Cqrs.IAggregateEventRoute.Takes(System.Type! aggregate, System.Type! eventType) -> bool
 static Rask.Cqrs.CqrsRegistry.IsHandled(System.Type! eventType) -> bool
 static Rask.Cqrs.CqrsRegistry.Version.get -> int
 static Rask.Cqrs.Events.Recording.get -> bool
 Rask.Cqrs.ImmediateAttribute
 Rask.Cqrs.ImmediateAttribute.ImmediateAttribute() -> void
-Rask.Cqrs.JobAttribute
-Rask.Cqrs.JobAttribute.JobAttribute() -> void
-Rask.Cqrs.JobAttribute.Lane.get -> string?
-Rask.Cqrs.JobAttribute.Lane.set -> void
-Rask.Cqrs.JobAttribute.LaneOf.get -> string?
-Rask.Cqrs.JobAttribute.LaneOf.set -> void
-Rask.Cqrs.JobAttribute.TenantLane.get -> bool
-Rask.Cqrs.JobAttribute.TenantLane.set -> void
-Rask.Cqrs.JobAttribute.Uninterruptible.get -> bool
-Rask.Cqrs.JobAttribute.Uninterruptible.set -> void
-Rask.Cqrs.JobAttribute.UnlessWaiting.get -> string?
-Rask.Cqrs.JobAttribute.UnlessWaiting.set -> void
-Rask.Cqrs.JobRoute
-Rask.Cqrs.JobRoute.JobRoute(System.Func<Rask.Cqrs.IEvent!, string!>? lane, bool tenantLane, System.Func<Rask.Cqrs.IEvent!, string!>? key, bool uninterruptible) -> void
-Rask.Cqrs.JobRoute.Key.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
-Rask.Cqrs.JobRoute.Lane.get -> System.Func<Rask.Cqrs.IEvent!, string!>?
-Rask.Cqrs.JobRoute.TenantLane.get -> bool
-Rask.Cqrs.JobRoute.Uninterruptible.get -> bool
-static Rask.Cqrs.AggregateEvents.Handle<TEvent>(System.IServiceProvider! provider, System.Type! handler, TEvent e, System.Func<TEvent, System.Threading.Tasks.Task!>! on, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-static Rask.Cqrs.CqrsRegistry.DeclareJob(System.Type! handler, System.Type! eventType, Rask.Cqrs.JobRoute! route) -> void
-static Rask.Cqrs.CqrsRegistry.JobOf(System.Type! handler, System.Type! eventType) -> Rask.Cqrs.JobRoute?
 static Rask.Cqrs.CqrsRegistry.ReplaceImmediateHandlers(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! EventType, System.Type! HandlerType, Rask.Cqrs.CqrsRegistry.EventInvoker! Invoker)>! registrations) -> void
 Rask.Cqrs.EventsFake.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Cqrs.EventsFake.Raised<TEvent>() -> Rask.Cqrs.PublishedEvents<TEvent>!
@@ -366,6 +330,5 @@ static Rask.Cqrs.EventSubscriber.operator ==(Rask.Cqrs.EventSubscriber? left, Ra
 Rask.Cqrs.GeneratedDispatch
 static Rask.Cqrs.GeneratedDispatch.Command<TCommand, TResult>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.GeneratedDispatch.Command<TCommand>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-static Rask.Cqrs.GeneratedDispatch.Durable<TEvent, THandler>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.GeneratedDispatch.Publish<TEvent>(System.IServiceProvider! provider, object! e, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.GeneratedDispatch.Query<TQuery, TResult>(System.IServiceProvider! provider, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

@@ -49,7 +49,7 @@ public class EventHandlerGeneratorTests
         Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.Fueling)", registration, StringComparison.Ordinal);
         Assert.Contains("(typeof(global::Fuel.DriverChipsChanged), typeof(global::Fuel.Fueling),", registration, StringComparison.Ordinal);
         Assert.Contains(
-            "AggregateEvents.Handle(provider, typeof(global::Fuel.Fueling), (global::Fuel.DriverChipsChanged)e, ev => __On0(null, ev), ct)",
+            "static (provider, e, ct) => __On0(null, (global::Fuel.DriverChipsChanged)e)),",
             registration,
             StringComparison.Ordinal);
     }
@@ -156,7 +156,7 @@ public class EventHandlerGeneratorTests
     }
 
     [Fact]
-    public void Immediate_runs_in_memory_and_Job_hands_to_a_job()
+    public void Immediate_runs_in_memory_and_the_others_through_the_outbox()
     {
         var run = Run(Fuelings + """
 
@@ -164,7 +164,6 @@ public class EventHandlerGeneratorTests
             {
                 [Immediate] static Task On(DriverChipsChanged e) => Task.CompletedTask;
 
-                [Job(Lane = "chips", UnlessWaiting = nameof(VehicleChipsChanged.Codes), Uninterruptible = true)]
                 static Task On(VehicleChipsChanged e) => Task.CompletedTask;
             }
             """);
@@ -174,7 +173,6 @@ public class EventHandlerGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("ReplaceImmediateHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
         Assert.Contains("ReplaceDurableHandlers(typeof(global::Fuel.ChipWork)", registration, StringComparison.Ordinal);
-        Assert.Contains("DeclareJob(typeof(global::Fuel.ChipWork), typeof(global::Fuel.VehicleChipsChanged), new global::Rask.Cqrs.JobRoute(static _ => \"chips\", false,", registration, StringComparison.Ordinal);
     }
 
     [Fact]

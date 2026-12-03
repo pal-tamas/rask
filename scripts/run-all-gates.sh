@@ -43,10 +43,6 @@ gates=(
   "browser E2E|scripts/run-e2e-local.sh|"
   # The devtools in a real browser. A gate of its own because they exist only in a Debug build.
   "devtools E2E|scripts/run-devtools-e2e-local.sh|"
-  # Browser SQLite in a real browser. A gate of its own because it is the only one that links e_sqlite3 natively.
-  "browser SQLite E2E|scripts/run-browser-sqlite-e2e-local.sh|"
-  # The rask.sh data demo in a real browser: published as pages.yml publishes it (native-linked, under /demos/data/).
-  "data demo E2E|scripts/run-data-demo-e2e-local.sh|"
   # The browser host's own journeys: a WASM fixture served by an ASP.NET host that signs it in and out.
   "WASM E2E|scripts/run-wasm-e2e-local.sh|"
   "CLI build|scripts/run-cli-build-e2e.sh|RASK_CLI_BUILD_E2E=1"

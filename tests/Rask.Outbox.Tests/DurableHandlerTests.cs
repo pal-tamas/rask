@@ -35,18 +35,18 @@ public sealed class RefreshDashboard(ShippingLog log) : IEventHandler<Shipped>
     }
 }
 
-public sealed class SendShippingReceipt(ShippingLog log) : IDurableHandler<Shipped>
+public static class SendShippingReceipt
 {
-    public Task Handle(Shipped e)
+    private static Task On(Shipped e, ShippingLog log)
     {
         log.Add("receipt");
         return Task.CompletedTask;
     }
 }
 
-public sealed class ChargeCard(ShippingLog log) : IDurableHandler<Shipped>
+public static class ChargeCard
 {
-    public Task Handle(Shipped e)
+    private static Task On(Shipped e, ShippingLog log)
     {
         if (log.ChargeFails)
         {
@@ -63,15 +63,15 @@ public sealed record Packed(Guid Id) : IEvent;
 public sealed record Announced(Guid Id) : IEvent;
 
 /// <summary>Publishes through the static facade, with nothing injected.</summary>
-public sealed class AnnouncePacked : IDurableHandler<Packed>
+public static class AnnouncePacked
 {
-    public Task Handle(Packed e) => Dispatcher.Publish(new Announced(e.Id));
+    private static Task On(Packed e) => Dispatcher.Publish(new Announced(e.Id));
 }
 
 /// <summary>Records who the handler ran for, as <c>Current.UserId</c> sees it.</summary>
-public sealed class WhoPacked(ShippingLog log) : IDurableHandler<Packed>
+public static class WhoPacked
 {
-    public Task Handle(Packed e)
+    private static Task On(Packed e, ShippingLog log)
     {
         log.Add($"who:{Current.UserId?.ToString() ?? "nobody"}");
         return Task.CompletedTask;
@@ -122,7 +122,7 @@ public sealed class DurableHandlerTests : IDisposable
 
         Assert.Equal(["dashboard"], _log.Ran);
         Assert.Equal(
-            [Name<ChargeCard>(), Name<SendShippingReceipt>()],
+            [Name(typeof(ChargeCard)), Name(typeof(SendShippingReceipt))],
             (await Rows(provider)).Select(m => m.Handler!).Order(StringComparer.Ordinal));
     }
 
@@ -266,8 +266,8 @@ public sealed class DurableHandlerTests : IDisposable
 
     private static void Outbox(IServiceCollection services) => services.AddRaskOutbox<OutboxDbContext>();
 
-    private static string Name<THandler>() =>
-        $"{CqrsRegistry.NameOf(typeof(THandler))}:{CqrsRegistry.NameOf(typeof(Shipped))}";
+    private static string Name(Type handler) =>
+        $"{CqrsRegistry.NameOf(handler)}:{CqrsRegistry.NameOf(typeof(Shipped))}";
 
     private ServiceProvider Build(Action<IServiceCollection> register)
     {

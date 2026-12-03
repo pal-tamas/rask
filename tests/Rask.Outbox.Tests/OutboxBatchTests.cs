@@ -14,9 +14,9 @@ public sealed class ScopeProbe
 
 public sealed record ScopedEvent(int N) : IEvent;
 
-public sealed class ScopedEventHandler(ScopeProbe probe, ScopeLog log) : IDurableHandler<ScopedEvent>
+public static class ScopedEventHandler
 {
-    public Task Handle(ScopedEvent notification)
+    private static Task On(ScopedEvent notification, ScopeProbe probe, ScopeLog log)
     {
         log.Add(probe.Id);
         return Task.CompletedTask;

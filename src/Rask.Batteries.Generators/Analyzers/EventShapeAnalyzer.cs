@@ -10,9 +10,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     The one subscription shape, held: RASK206 — an aggregate's <c>OnDelete()</c> hook, retired for its generated
-///     <c>XDeleted</c>; RASK204 — an <c>IEventHandler&lt;E&gt;</c>/<c>IDurableHandler&lt;E&gt;</c> class, retired for
+///     <c>XDeleted</c>; RASK204 — an <c>IEventHandler&lt;E&gt;</c> class, retired for
 ///     <c>static Task On(E e, …)</c>; RASK205 — an <c>On(E)</c> that changes another aggregate itself instead of calling its
-///     entry; RASK208 — <c>IBroadcasts</c>, retired now a live page's save announces itself.
+///     entry.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
@@ -31,7 +31,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 
     internal static readonly DiagnosticDescriptor Rask204 = new(
         "RASK204",
-        "IEventHandler and IDurableHandler are retired",
+        "IEventHandler is retired",
         "'{0}' implements {1}: an event is heard by 'static Task On(E e, …services)' on a static class ({2}), or on a component by 'void On(E e)'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
@@ -54,19 +54,8 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
                      + "loaded skips the entry and writes two aggregates as one.",
         helpLinkUri: DiagnosticHelp.Link("RASK205"));
 
-    internal static readonly DiagnosticDescriptor Rask208 = new(
-        "RASK208",
-        "IBroadcasts is retired",
-        "'{0}' says IBroadcasts, which is retired: a save of any aggregate a live page reads refreshes that page — remove it",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Warning,
-        true,
-        description: "A save announces itself to every page whose live query reads the aggregate, and to none otherwise, so "
-                     + "there is nothing left to declare.",
-        helpLinkUri: DiagnosticHelp.Link("RASK208"));
-
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask206, Rask204, Rask205, Rask208);
+        ImmutableArray.Create(Rask206, Rask204, Rask205);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -80,7 +69,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
     /// <summary>Whether <paramref name="type" /> implements a retired handler interface, and which.</summary>
     internal static INamedTypeSymbol[] RetiredHandlers(INamedTypeSymbol type) =>
     [
-        .. type.Interfaces.Where(static i => i is { Arity: 1, Name: "IEventHandler" or "IDurableHandler" } &&
+        .. type.Interfaces.Where(static i => i is { Arity: 1, Name: "IEventHandler" } &&
                                             string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", StringComparison.Ordinal)),
     ];
 
@@ -97,12 +86,6 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
                 type.Name,
                 string.Join(", ", retired.Select(static i => i.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))),
                 component ? "a component's Handle becomes On" : "its constructor's services become On's parameters"));
-        }
-
-        if (type.Interfaces.Any(static i => i is { Arity: 0, Name: "IBroadcasts" } &&
-                                            string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask208, type.Locations.FirstOrDefault(), type.Name));
         }
     }
 

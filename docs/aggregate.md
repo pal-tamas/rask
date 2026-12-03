@@ -151,9 +151,6 @@ public static class OrderSync
     [Immediate]                                                                         // in memory, after the commit
     static Task On(OrderUpdated e, IOrderCache cache) =>
         e.Changed.Has(o => o.Number) ? cache.Rename(e.Id, from: e.Changed.Was(o => o.Number)) : Task.CompletedTask;
-
-    [Job(Lane = "erp")]                                                                 // long work: a job
-    static Task On(OrderDeleted e, IErp erp, CancellationToken ct) => erp.Cancel(e.Was.Number, ct);
 }
 
 public sealed class Customer : Aggregate<CustomerId>, IVersioned

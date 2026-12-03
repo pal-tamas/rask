@@ -26,7 +26,6 @@ import * as indexedDb from "./indexedDb.js";
 import * as mediaDevices from "./mediaDevices.js";
 import * as pictureInPicture from "./pictureInPicture.js";
 import * as screenOrientation from "./screenOrientation.js";
-import * as signaling from "./signaling.js";
 import * as webAuthn from "./webAuthn.js";
 
 // IIndexedDb / IKeyValueStore. C# addresses a store by name on every call rather than holding a
@@ -81,53 +80,6 @@ window.__raskIdb = window.__raskIdb || (() => {
         delete: (name: string, key: string) => store(name).then((s) => s.remove(key)),
         keys: (name: string) => store(name).then((s) => s.keys()),
         clear: (name: string) => store(name).then((s) => s.clear())
-    };
-})();
-
-// ISignaling. The connection object cannot cross interop, so C# holds an integer id for it. Both
-// callbacks are flattened into one [JSInvokable] because an IJSRuntime call site is cheaper than a
-// second one, not because the relay speaks that way.
-window.__raskSignal = window.__raskSignal || (() => {
-    const conns = new Map<number, signaling.SignalingConnection>();
-
-    const invoke = (method: string, ...args: unknown[]) =>
-        window.DotNet.invokeMethodAsync("Rask.Core", method, ...args);
-
-    return {
-        isSupported: () => signaling.isSupported(),
-        open: async (id: number, path: string) => {
-            // `closed` guards the gap between the socket opening and this map assignment: a relay that
-            // drops the connection in that window would otherwise delete an entry that is not there
-            // yet, and the dead one would be stored a moment later and never removed.
-            let closed = false;
-            const conn = await signaling.open(path, {
-                onMessage: (m) => invoke("RaskSignalMessage", id, m.type, m.peer, m.payload),
-                onClose: () => {
-                    closed = true;
-                    conns.delete(id);
-                    invoke("RaskSignalClosed", id);
-                }
-            });
-            if (!closed) {
-                conns.set(id, conn);
-            }
-            return true;
-        },
-        send: (id: number, json: string) => {
-            const conn = conns.get(id);
-            if (!conn) {
-                throw new Error("Rask signaling: connection " + id + " is closed.");
-            }
-            conn.send(json);
-        },
-        close: (id: number) => {
-            const conn = conns.get(id);
-            if (!conn) {
-                return;
-            }
-            conns.delete(id);
-            conn.close();
-        }
     };
 })();
 

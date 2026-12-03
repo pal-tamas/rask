@@ -35,7 +35,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
     // The traits only an aggregate root carries; a child or a plain entity has the timestamps and ISoftDeletes.
     private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", "IDeletable", BelongsTo, BelongsThrough, SharedBy, "IBroadcasts");
+        "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", "IDeletable", BelongsTo, BelongsThrough, SharedBy);
 
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",

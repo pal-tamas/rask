@@ -35,8 +35,7 @@ internal static class CliBuildE2E
         "Rask.Web",                         // Rask.Server and Rask.Wasm depend on it: MDN's web APIs, its WASM-only ones extending them
         "Rask.Cqrs",                        // server template --cqrs, and every generated feature
         "Rask.Wire",                        // Rask.Cqrs depends on it: the wire primitives its codecs call
-        "Rask.Api",                         // API hosting + the client generator (server half)
-        "Rask.Api.Client",                  // the runtime the generated client calls, on both halves
+        "Rask.Api",                         // API hosting: controllers + the /api problem-document guard
         "Rask.Query",                       // wired by default wherever --cqrs is
         "Rask.Cqrs.Client",                 // wasm-hosted: the browser half of remote dispatch
         "Rask.Cqrs.Server",                 // wasm-hosted: the endpoint half

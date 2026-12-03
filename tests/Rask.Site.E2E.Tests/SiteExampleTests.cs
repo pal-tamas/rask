@@ -681,7 +681,6 @@ public sealed partial class SiteExampleTests
     ///     The elements guide's attribute-order demo linked to <c>/tags</c>, a route that left with the old tags page,
     ///     so its live result was a link to "Page not found". Every page the publish prerendered is read back off disk
     ///     and every root-relative link in it has to name a page or a file the same bundle carries.
-    ///     <c>/demos/data/</c> is the one exception: <c>pages.yml</c> deploys that app beside this one.
     /// </remarks>
     [Fact]
     public void Every_link_a_published_page_makes_lands_on_a_page_the_bundle_carries()
@@ -696,7 +695,6 @@ public sealed partial class SiteExampleTests
                 .Select(m => (Page: "/" + Path.GetRelativePath(wwwroot, Path.GetDirectoryName(p)!).Replace('\\', '/'),
                     Href: System.Net.WebUtility.HtmlDecode(m.Groups[1].Value))))
             .Where(link => !link.Href.StartsWith("//", StringComparison.Ordinal)
-                && !link.Href.StartsWith(DataDemoPath, StringComparison.Ordinal)
                 && !Lands(wwwroot, link.Href))
             .Select(link => $"{link.Page} -> {link.Href}")
             .Distinct(StringComparer.Ordinal)
@@ -705,8 +703,6 @@ public sealed partial class SiteExampleTests
         Assert.True(pages.Count > 100, $"only {pages.Count} prerendered pages were found under {wwwroot}.");
         Assert.True(broken.Count == 0, "links to nothing:\n" + string.Join('\n', broken));
     }
-
-    private const string DataDemoPath = "/demos/data/";
 
     private static bool Lands(string wwwroot, string href)
     {

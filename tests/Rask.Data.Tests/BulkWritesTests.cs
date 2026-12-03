@@ -4,8 +4,8 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     F-25, F-24, F-69: the writes over many rows of one aggregate type — <c>UpdateWhere</c>/<c>DeleteWhere</c> as one
-///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>UpdateEach</c>, <c>FindOrCreate</c> and
-///     <c>Import</c> through the aggregate itself, its rules asked.
+///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>UpdateEach</c> and <c>FindOrCreate</c>
+///     through the aggregate itself, its rules asked.
 /// </summary>
 public sealed class BulkWritesTests : IDisposable
 {
@@ -233,68 +233,4 @@ public sealed class BulkWritesTests : IDisposable
         Assert.Contains("matched more than one Firkin", refused.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Import_saves_every_row_through_the_factory_in_batches()
-    {
-        await using var database = await StartAsync();
-        var lines = Enumerable.Range(1, 7).Select(static i => new FirkinLine("A", $"a{i}", i)).ToList();
-
-        var result = await Firkin.Import(lines, static l => Firkin.On(l.Shelf, l.Label, l.Count), static o => o.BatchSize = 3, Token);
-
-        Assert.Equal(7, result.Inserted);
-        Assert.Equal(7, await database.Context.Set<Firkin>().CountAsync(Token));
-    }
-
-    [Fact]
-    public async Task Import_collects_the_rows_its_rules_refuse_with_their_position_and_saves_the_rest()
-    {
-        await using var database = await StartAsync();
-        FirkinLine[] lines = [new("A", "a1", 1), new("A", "a2", -1), new("A", "a3", 3)];
-
-        var result = await Firkin.Import(lines, static l => Firkin.On(l.Shelf, l.Label, l.Count), static o => o.OnInvalid = ImportFailure.Collect, Token);
-
-        var failure = Assert.Single(result.Failures);
-        Assert.Equal((1, "a2"), (failure.Index, failure.Row.Label));
-        Assert.Equal(Firkin.Negative, Assert.Single(failure.Refusal.Failures).Message);
-        Assert.Equal(["a1", "a3"], await LabelsAsync(database));
-    }
-
-    [Fact]
-    public async Task Import_that_collects_its_refusals_is_refused_inside_a_transaction()
-    {
-        await using var database = await StartAsync();
-
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(() =>
-            Firkin.Import([new FirkinLine("A", "a1", 1)], static l => Firkin.On(l.Shelf, l.Label, l.Count),
-                static o => o.OnInvalid = ImportFailure.Collect, Token), cancellationToken: Token));
-
-        Assert.Contains("ImportFailure.Collect", refused.Message, StringComparison.Ordinal);
-    }
-
-    private static async Task FirkinsAsync(params (string Shelf, string Label, int Units)[] firkins)
-    {
-        foreach (var (shelf, label, units) in firkins)
-        {
-            await GeneratedModelWrites.Create(Firkin.On(shelf, label, units), cancellationToken: Token);
-        }
-    }
-
-    private static Task<List<string>> LabelsAsync(TestDatabase database) =>
-        database.Context.Set<Firkin>().AsNoTracking().OrderBy(c => c.Label).Select(c => c.Label).ToListAsync(Token);
-
-    private static async Task<TallyPeriod> PeriodAsync(TestDatabase database, string name, bool close)
-    {
-        var period = TallyPeriod.Open(name);
-        if (close)
-        {
-            period.Close();
-        }
-
-        database.Context.Add(period);
-        await database.Context.SaveChangesAsync(Token);
-        return period;
-    }
-
-    private Task<TestDatabase> StartAsync() =>
-        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
 }

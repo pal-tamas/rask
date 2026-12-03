@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The writes over many rows of one aggregate type, on the type itself: <c>Pairing.DeleteWhere(…)</c>,
-///     <c>Period.UpdateWhere(…)</c>, <c>Fueling.UpdateEach(…)</c>, <c>Card.FindOrCreate(…)</c>, <c>Transaction.Import(…)</c>.
+///     <c>Period.UpdateWhere(…)</c>, <c>Fueling.UpdateEach(…)</c>, <c>Card.FindOrCreate(…)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -17,12 +17,12 @@ namespace Rask.Data;
 ///         <c>ValidateDelete()</c> is refused, and written row by row instead. It still keeps what a save keeps:
 ///         the tenant and soft-delete filters, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
 ///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>UpdateEach</c>,
-///         <c>FindOrCreate</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
+///         <c>FindOrCreate</c> — goes through the aggregate: its methods, its rules, its events.
 ///     </para>
 ///     <para>
 ///         Every one runs in a <c>Db.Transaction</c> of its own, or joins the one in progress. A set write counts as one
 ///         write of its type (<c>Pairing (set)</c>) toward <see cref="RaskDataOptions.OneAggregatePerTransaction" />; a
-///         batch of <c>UpdateEach</c> or <c>Import</c> says why it writes many — each row is its own aggregate — and is let
+///         batch of <c>UpdateEach</c> says why it writes many — each row is its own aggregate — and is let
 ///         through.
 ///     </para>
 /// </remarks>
@@ -147,25 +147,6 @@ public static class BulkWrites
             Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken = default) =>
             BulkFindOrCreate.Run(match, create, cancellationToken);
 
-        /// <summary>
-        ///     Imports <paramref name="rows" />: each made by <paramref name="make" /> — the aggregate's factory — and saved
-        ///     through its rules, a batch to a transaction, with a fresh change tracker for each:
-        ///     <c>var result = await Transaction.Import(lines, line =&gt; Loaded(file, line), o =&gt; o.OnInvalid = ImportFailure.Collect)</c>.
-        /// </summary>
-        /// <typeparam name="TRow">The rows: a file's lines, an API's records.</typeparam>
-        /// <param name="rows">The rows, read once, a batch at a time.</param>
-        /// <param name="make">Builds the aggregate of one row; a <see cref="RaskValidationException" /> from it refuses the row.</param>
-        /// <param name="configure">
-        ///     <see cref="ImportOptions.BatchSize" /> and <see cref="ImportOptions.OnInvalid" />.
-        /// </param>
-        /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
-        /// <returns>How many were inserted, and the rows set aside with why.</returns>
-        /// <exception cref="RaskValidationException">A row was refused, and <see cref="ImportOptions.OnInvalid" /> is <see cref="ImportFailure.Stop" />.</exception>
-        /// <exception cref="InvalidOperationException"><see cref="ImportFailure.Collect" /> asked inside a <c>Db.Transaction</c>.</exception>
-        public static Task<ImportResult<TRow>> Import<TRow>(
-            IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions>? configure = null,
-            CancellationToken cancellationToken = default) =>
-            BulkImport.Run(rows, make, configure, cancellationToken);
 #pragma warning restore CA1000
     }
 }

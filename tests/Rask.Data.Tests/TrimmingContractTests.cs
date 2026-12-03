@@ -17,8 +17,7 @@ namespace Rask.Data.Tests;
 ///         read face whose properties the trimmer removed, failing at the first query with nothing at build.
 ///     </para>
 ///     <para>
-///         The browser demo's E2E over a trimmed publish (<c>scripts/run-data-demo-e2e-local.sh</c>) proves the whole
-///         mechanism end to end. These are the fast half: they fail in the unit gate, in seconds, and say what went.
+///         They fail in the unit gate, in seconds, and say what went.
 ///     </para>
 /// </remarks>
 public sealed class TrimmingContractTests

@@ -6,8 +6,8 @@ namespace Rask.Outbox;
 
 /// <summary>
 /// Maps a persisted <see cref="OutboxMessage.Type"/> name back to its CLR type so the
-/// <see cref="OutboxProcessor{TContext}"/> can deserialize + run it. Every event with an
-/// <see cref="IDurableHandler{TEvent}"/> is known already — the Rask.Cqrs source generator records it beside the
+/// <see cref="OutboxProcessor{TContext}"/> can deserialize + run it. Every event with a
+/// durable <c>On</c> handler is known already — the Rask.Cqrs source generator records it beside the
 /// handler — so there is no runtime <c>Type.GetType</c> / assembly scanning. <see cref="RegisterEvent"/> adds a name
 /// by hand: the old name of a renamed event, whose stored rows still carry it.
 /// </summary>

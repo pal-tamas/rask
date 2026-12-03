@@ -65,8 +65,10 @@ at all. It covers `[Required]`, `[Range]`, `[StringLength]`, `[EmailAddress]`,
 `[RegularExpression]`, custom `ValidationAttribute` subclasses and `IValidatableObject`, across the
 whole reachable object graph.
 
-**FluentValidation** is the `Rask.Validation.FluentValidation` package, referenced for you by
-`Rask.Server` and `Rask.Wasm` alike. Declaring the validator is the registration — a
+**FluentValidation** is the `Rask.Validation.FluentValidation` package, which an app adds itself
+(`dotnet add package Rask.Validation.FluentValidation`): neither host references it. Referencing it is the
+whole wiring — it plugs itself into forms, dispatched requests and endpoints, with no `Add…()` to call —
+and declaring the validator is the registration: a
 generator finds every `AbstractValidator<T>` at compile time and emits a `[ModuleInitializer]`. There
 is no assembly scan, which is what lets a WebAssembly app use it and still publish trimmed.
 
@@ -256,19 +258,6 @@ A minimal API has no such platform pass to fall back on — .NET 10 ships one be
 which Rask does not switch on — so turning validation off leaves a minimal API's body unvalidated. If
 that is what you want for the app but not for one endpoint, keep the battery on and take the endpoint
 out of the group instead.
-
-### On the client
-
-A generated [API client](api-endpoints.md#the-typed-client) surfaces the rejection as an `ApiException`
-whose `Errors` hold the same field map, keyed the same way, that `RemoteDispatchException.Errors`
-carries for a rejected dispatch:
-
-```csharp
-catch (ApiException ex) when (ex.Errors is { } errors)
-{
-    foreach (var (field, messages) in errors) { … }
-}
-```
 
 ## See also
 

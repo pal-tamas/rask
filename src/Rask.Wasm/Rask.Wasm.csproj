@@ -40,21 +40,17 @@
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!--
       THE CLIENT HALVES, on by default (Batteries/WasmHostBuilderExtensions wires them; host.Configure(o => o.Cqrs.Off())
-      is how an app does without). What is deliberately NOT here: Rask.Data, Rask.SQLite.Browser and Rask.Jobs all
+      is how an app does without). What is deliberately NOT here: Rask.Data, Rask.SQLite and Rask.Jobs all
       need EF Core, and EF Core survives the browser trimmer only with its three assemblies rooted — about 2 MB
       brotli on top of an app, measured. A local-first app references them itself and roots EF knowingly
-      (docs/sqlite.md). Everything here is source-generated and reflection-free, so the bundle stays trimmed;
-      validation is the one measured exception (the showcase has published FluentValidation at TrimMode=full with
-      zero IL warnings since before it was a battery), because a form is the same component on both hosts.
+      (docs/sqlite.md). Everything here is source-generated and reflection-free, so the bundle stays trimmed.
+      FluentValidation is not here either: an app that writes an AbstractValidator&lt;T&gt; references
+      Rask.Validation.FluentValidation itself, and it wires itself in (Core's DiscoveredValidators).
     -->
     <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Query\Rask.Query.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Auth.Client\Rask.Auth.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Cqrs.Client\Rask.Cqrs.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- The client runtime, but NOT Rask.Api: that one carries MVC and the generator, which belong to the half
-         that answers endpoints rather than the half that calls them. -->
-    <ProjectReference Include="..\Rask.Api.Client\Rask.Api.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The kit is on both hosts: this is markup, and the browser is where the surfaces that need it most run. -->
     <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!--

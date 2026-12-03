@@ -2,7 +2,6 @@ using System.Buffers;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -22,11 +21,12 @@ namespace Rask;
 // synchronous and a MustAsync rule cannot ride a synchronous pass. That is the whole reason the two
 // filters below are asynchronous.
 //
-// Where this lives: here, not in Rask.Api. The two engines are Rask.Core (DataAnnotations) and
-// Rask.Validation.FluentValidation, and Rask.Api references neither — it is the HTTP hosting package,
-// and an app that wants a controller should not acquire FluentValidation to get one. This is the same
-// reasoning, and the same home, as the built-in request validators in RequestValidators.cs: the package
-// that already references every side does the wiring.
+// Where this lives: here, not in Rask.Api. The two engines are Rask.Core (DataAnnotations) and the
+// validator discovered for the type (Rask.Validation.FluentValidation, when the app references it, reached
+// through Core's DiscoveredValidators), and Rask.Api references neither — it is the HTTP hosting package.
+// The discovered pass runs ASYNCHRONOUSLY: a MustAsync rule — "is this reference already used?" — is the
+// common reason to reach for FluentValidation at all, and it cannot ride ModelState or
+// Validator.TryValidateObject.
 //
 // Two seams, two mechanisms, ONE failure shape — the 400 documented at docs/validation.md#rejected, so a
 // client written against remote dispatch works unchanged against an endpoint.
@@ -178,15 +178,10 @@ public static class RaskApiValidation
                 Add(ref errors, entry.Field, entry.Message);
             }
 
-            var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
-                .ConfigureAwait(false);
-
-            if (failures is not null)
+            foreach (var (field, message) in await DiscoveredValidators.Check(argument, services, http.RequestAborted)
+                         .ConfigureAwait(false))
             {
-                foreach (var (field, message) in failures)
-                {
-                    Add(ref errors, field, message);
-                }
+                Add(ref errors, field, message);
             }
         }
 
@@ -244,15 +239,10 @@ public static class RaskApiValidation
                     continue;
                 }
 
-                var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
-                    .ConfigureAwait(false);
-
-                if (failures is not null)
+                foreach (var (field, message) in await DiscoveredValidators.Check(argument, services, http.RequestAborted)
+                             .ConfigureAwait(false))
                 {
-                    foreach (var (field, message) in failures)
-                    {
-                        Add(ref errors, field, message);
-                    }
+                    Add(ref errors, field, message);
                 }
             }
 
@@ -273,37 +263,6 @@ public static class RaskApiValidation
     }
 
     // ---- the shared pass -----------------------------------------------------------------------
-
-    // The discovered AbstractValidator<T>, run ASYNCHRONOUSLY. This is the half neither seam had: a
-    // MustAsync rule — "is this reference already used?" — is the common reason to reach for
-    // FluentValidation at all, and it cannot ride ModelState or Validator.TryValidateObject.
-    private static async ValueTask<List<KeyValuePair<string, string>>?> DiscoveredAsync(
-        object model, IServiceProvider services, CancellationToken cancellationToken)
-    {
-        if (RaskValidators.Find(model.GetType()) is not { } factory
-            || factory(services) is not IValidator validator)
-        {
-            return null;
-        }
-
-        var result = await validator
-            .ValidateAsync(new ValidationContext<object>(model), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (result.IsValid)
-        {
-            return null;
-        }
-
-        var failures = new List<KeyValuePair<string, string>>(result.Errors.Count);
-        foreach (var failure in result.Errors)
-        {
-            failures.Add(new KeyValuePair<string, string>(
-                failure.PropertyName ?? string.Empty, failure.ErrorMessage));
-        }
-
-        return failures;
-    }
 
     // Which bound arguments are things the CALLER supplied. Everything else — the DbContext, the
     // HttpContext, a ClaimsPrincipal — is the container's, and walking a DbContext's object graph with

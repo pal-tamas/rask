@@ -113,14 +113,13 @@ modelBuilder.Entity<Post>().HasFullTextSearch(p => new { p.Title, p.Body });
 var hits = await db.Set<Post>().Search("keres sqlite").Take(20).ToListAsync();
 ```
 
-**A plain `UseSqlite` — a browser app's, over
-[`Rask.SQLite.Browser`](https://www.nuget.org/packages/Rask.SQLite.Browser) — adds search alone** with
+**A plain `UseSqlite` adds search alone** with
 `UseRaskFullTextSearch()`: the migration SQL and the query translation, none of `UseRaskSqlite`'s connection
 string, pragmas or retry. Called after `UseRaskSqlite` it keeps that call's choices, `STRICT` tables included.
 
 ```csharp
 builder.Services.AddDbContextFactory<AppDbContext>(o => o
-    .UseSqlite(BrowserSqlite.ConnectionString("app"))
+    .UseSqlite("Data Source=app.db")
     .UseRaskFullTextSearch());
 ```
 

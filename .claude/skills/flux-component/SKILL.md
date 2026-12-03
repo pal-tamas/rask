@@ -561,7 +561,7 @@ breaks the replay of whoever holds the old one.
 One commit per component, the solution building throughout:
 - delete the component(s) it replaces and their tests;
 - convert every call site — `src/Rask.Site`, `src/Rask.Dashboard`, `src/Rask.DevTools`,
-  `src/Rask.Site.DataDemo`, `src/Rask.Templates`, `tests/**`, `docs/**`, `README.md`, `llms.txt`;
+  `src/Rask.Templates`, `tests/**`, `docs/**`, `README.md`, `llms.txt`;
 - showcase — REQUIRED, two agents skipped it: the component's demo on the site shows every Flux example
   (`src/Rask.Site/Features/UiKit`), with its E2E; `docs/ui-kit.md`; CHANGELOG `[Unreleased]` (BREAKING where
   a name or value changed). A demo that changes structure needs the golden regenerated:

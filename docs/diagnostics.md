@@ -118,10 +118,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK053](#rask053) | Error | Remote message has no wire encoding |
 | [RASK055](#rask055) | Error | Scoped JavaScript is no longer supported |
 | [RASK060](#rask060) | Warning | `AddRask` is called twice on the same service collection |
-| [RASK067](#rask067) | Error | Endpoint shape has no wire encoding |
-| [RASK068](#rask068) | Warning | Endpoint has no generated client method |
-| [RASK069](#rask069) | Error | Two endpoints claim one client method |
-| [RASK070](#rask070) | Warning | Endpoint's response type is not statically known |
 | [RASK071](#rask071) | Error | ASP.NET route attribute on a Rask component |
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
@@ -162,7 +158,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
 | [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
-| [RASK125](#rask125) | Warning | An action with several `[Route]`s gets a client method for the first |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
 | [RASK128](#rask128) | Warning | A column is configured differently from its value object |
@@ -221,11 +216,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
 | [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
-| [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
+| [RASK204](#rask204) | Error | `IEventHandler` is retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
 | [RASK207](#rask207) | Error | A form trait that makes nothing any more |
-| [RASK208](#rask208) | Warning | `IBroadcasts` is retired |
 | [RASK209](#rask209) | Info (Error under `<RaskStrict>`) | Raw SQL in app code |
 | [RASK210](#rask210) | Warning | An event in `events.manifest` is gone, and its rows may still wait |
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
@@ -240,8 +234,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
-RASK190, the islands build's
+RASK067, RASK068, RASK069, RASK070, RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK170, RASK174, RASK189,
+RASK190 and RASK208, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -1296,110 +1290,6 @@ same method body on the same receiver as written**, so a test file that builds o
 per case — or a method configuring two collections side by side — is left alone. See
 [configuration](configuration.md) and [localization](localization.md).
 
-## RASK067
-
-**Endpoint shape has no wire encoding** · Error
-
-A parameter or response type of an API endpoint cannot be encoded on the wire, so no typed client
-method can call it. The message names the shape and says what is wrong with it — the same walk, and
-the same vocabulary, as [RASK053](#rask053) for a CQRS message.
-
-```csharp
-[HttpPost("")]
-public ActionResult<Post> Create([FromBody] Stream body) => ...;   // ✗ RASK067
-```
-
-**Fix:** take a record, a class or a collection of them. A type Rask can encode is one whose public
-properties are themselves encodable — the shapes a JSON body can carry. If the parameter is really a
-service rather than something the caller sends, mark it `[FromServices]`, and it leaves the client's
-signature instead of being reported.
-
----
-
-## RASK068
-
-**Endpoint has no generated client method** · Warning
-
-The endpoint works over plain HTTP; it just gets no typed caller, because something about it cannot be
-expressed as a method signature. The message says which:
-
-- its route has a **catch-all** segment (`{*rest}`), which no single parameter can fill;
-- its route names a token **no parameter supplies**, so the client would build a URL with a hole in it;
-- it would take a **second request body**, and a request has one;
-- it is mapped on a **`MapGroup`**, whose prefix this call site cannot see.
-
-```csharp
-[HttpGet("files/{*path}")]                    // ⚠ RASK068 — catch-all
-public ActionResult<string> Read(string path) => ...;
-
-[HttpGet("{id:int}")]                         // ⚠ RASK068 — nothing supplies {id}
-public ActionResult<Post> Get() => ...;
-```
-
-A warning rather than an error, because one unusual endpoint should not break a build. It is reported
-rather than skipped in silence for the opposite reason: a method simply missing from the client reads
-as a broken generator, and the author has no way to find out why.
-
-**Fix:** give the route a normal parameter segment, add the parameter it names, or accept that this
-endpoint is called by hand. An endpoint that is not part of the app's API at all is taken out with
-`.ExcludeFromDescription()` — on the endpoint, or once on its group (a group's conventions reach every
-endpoint in it, nested groups included), and neither RASK068 nor RASK070 fires for it:
-
-```csharp
-var site = app.MapGroup("").ExcludeFromDescription();
-site.MapGet("/version", () => Results.Ok(Version));   // no client method, no warning
-```
-
-The group is followed through a fluent chain, a local or field it was stored in, and calls on that local
-in the same file; a group handed in as a parameter cannot be traced, so its endpoints still report.
-
----
-
-## RASK069
-
-**Two endpoints claim one client method** · Error
-
-Two actions on the same controller generate the same client method name — an overload the generator
-cannot distinguish, and a CS0111 inside generated code if it were emitted.
-
-```csharp
-[HttpGet("{id:int}")] public ActionResult<Post> Get(int id) => ...;
-[HttpGet("by-slug/{slug}")] public ActionResult<Post> Get(string slug) => ...;   // ✗ RASK069
-```
-
-**Fix:** rename one of the actions. The client method takes the action's own name, so naming them for
-what they do — `Get` and `GetBySlug` — fixes the client and reads better on the server too.
-
----
-
-## RASK070
-
-**Endpoint's response type is not statically known** · Warning
-
-The action returns `IActionResult`, `ActionResult` or `IResult`, so what it answers with is decided at
-run time and there is no type for a client method to return.
-
-```csharp
-[HttpGet("{id:int}")]
-public IActionResult Get(int id) => Ok(new Post(id));   // ⚠ RASK070
-```
-
-**Fix:** return the type, and let ASP.NET wrap it — `ActionResult<Post>` still lets you
-`return NotFound()`. Where the return type genuinely has to stay open, declare what the success case
-sends and the client is generated from that:
-
-```csharp
-[HttpGet("{id:int}")]
-[ProducesResponseType(typeof(Post), 200)]
-public IActionResult Get(int id) => ...;               // typed client method
-```
-
-An action that answers **nothing** does not need either: return `Task` or `void` and the client method
-returns a bare `Task`. An endpoint that is not part of the app's API — plumbing its own pages call — is
-taken out of the client with `.ExcludeFromDescription()`, the same call that keeps it out of OpenAPI —
-on the endpoint or on the `MapGroup` it is mapped on — and this diagnostic does not fire for it.
-
----
 ## RASK071
 
 **ASP.NET route attribute on a Rask component** · Error
@@ -2963,24 +2853,6 @@ public sealed class ReserveStock : IEventHandler<OrderPlaced> { … }     // a r
 
 **Fix:** give the handlers the same attributes, or split the event so each publisher raises the one meant for it.
 
-## RASK125
-
-**An action with several `[Route]`s gets a client method for the first** · Warning
-
-A verb attribute with no template of its own (`[HttpGet]`) takes the action's `[Route]`, and ASP.NET serves the action
-at every `[Route]` it carries. A generated client method calls one URL, so it calls the **first** one declared, and
-says so; the others still answer over plain HTTP.
-
-```csharp
-[HttpGet]
-[Route("{id}")]                 // the client's PostsClient.Get(id) calls this one
-[Route("by-id/{id}")]           // ⚠ RASK125 — served, but not by the client
-public ActionResult<Post> Get(int id) => …;
-```
-
-**Fix:** give the verb attribute the template the client should call (`[HttpGet("{id}")]`), or keep one `[Route]` on the
-action.
-
 ## RASK126
 
 **Lazy-loading proxies on a context that does not allow lazy loading** · Warning
@@ -3431,7 +3303,7 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
 - `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
 - [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
@@ -4056,7 +3928,6 @@ Task On(DriverChipsChanged e) => …;                          // ✗ RASK179: i
 static void On(DriverChipsChanged e) { … }                   // ✗ RASK179: returns 'void', not Task
 static Task On(string code) => …;                            // ✗ RASK179: takes 'string', which is not an IEvent
 static Task On(DriverChipsChanged e, int n) => …;            // ✗ RASK179: takes 'int' after the event, which no service is
-[Immediate, Job] static Task On(DriverChipsChanged e) => …;  // ✗ RASK179: is both [Immediate] and [Job]
 static Task On(DriverChipsChanged e, IMatcher m) => m.Rematch(e.Driver);   // ✓
 ```
 
@@ -4673,28 +4544,28 @@ or the solution).
 
 ## RASK204
 
-**`IEventHandler` and `IDurableHandler` are retired** · Error
+**`IEventHandler` is retired** · Error
 
 There is one way to hear an event: `static Task On(E e, …services)` on the aggregate it changes or on a static class —
-durable, through the outbox, by default; `[Immediate]` for in-memory work after the commit; `[Job(…)]` for long work —
+durable, through the outbox, by default; `[Immediate]` for in-memory work after the commit —
 and on a component an instance `On(E e)`, heard on every open page that has it mounted.
 
 ```csharp
-public sealed class SendReceipt(IMailer mail) : IDurableHandler<OrderPlaced>       // ✗ RASK204
+public sealed class ForgetOrder(IOrderCache cache) : IEventHandler<OrderPlaced>     // ✗ RASK204
 {
-    public Task Handle(OrderPlaced e) => mail.Send(e.Order);
+    public Task Handle(OrderPlaced e) => cache.Forget(e.Order);
 }
 
-public static class SendReceipt                                                     // ✓
+public static class ForgetOrder                                                     // ✓
 {
-    static Task On(OrderPlaced e, IMailer mail) => mail.Send(e.Order);
+    [Immediate]
+    static Task On(OrderPlaced e, IOrderCache cache) => cache.Forget(e.Order);
 }
 ```
 
 **Fix:** **quick-fix available**: a component's `Handle` becomes `On`; a class that holds only its constructor, the
-fields it fills and its `Handle` methods becomes a static class whose `On` takes the services its body uses
-(`[Immediate]` for a former `IEventHandler`). A durable handler's stored name stays `{Type}:{Event}`, so rows written
-under the class still find it.
+fields it fills and its `Handle` methods becomes an `[Immediate]` static class whose `On` takes the services its body
+uses.
 
 ## RASK205
 
@@ -4750,15 +4621,6 @@ public sealed class Product : Aggregate<ProductId>, IVersioned, IUpdatable, IDel
 **Fix:** take the trait off (**quick-fix available**: `IHasForm` and `IHasUpdateForm` become `IUpdatable`, so the edit
 stays; `IHasCreateForm` goes; **Fix all** does a document, a project or the solution). Then move each page to its
 entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
-
-## RASK208
-
-**`IBroadcasts` is retired** · Warning
-
-A save announces itself to every page whose live query reads the aggregate it wrote, and to nothing when no page does
-([staying fresh](query.md#staying-fresh)), so there is nothing to declare.
-
-**Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 
 ## RASK209
 

@@ -107,12 +107,6 @@ from its column ([the read face](data.md#what-the-read-face-is)).
 `RaskAppDbContext`; no assembly is scanned and no method is found by name, so a trimmed publish cannot quietly drop
 an aggregate and leave you a missing table with a green build.
 
-Here is a whole model running — a `Note` aggregate, queried with `Note.OrderByDescending(…)`, renamed through
-`Form.For(Note.Rename, id)` and searched with `Note.Search`, in a SQLite database that lives in this browser tab and
-survives a reload:
-
-<!-- demo:data-notes -->
-
 ## Aggregates, entities and value objects
 
 Rask.Data speaks domain-driven design, and the base class you derive from says which of the three a type is. Two
@@ -2450,9 +2444,6 @@ public static class SupplyMail                                       // side eff
 {
     static Task On(SupplyClosed e, IMailer mail) => mail.Send(…);    // services are parameters, resolved per call
 
-    [Job(Lane = "nav")]                                              // long work: a job
-    static Task On(SupplyDeleted e, INav nav, CancellationToken ct) => nav.Revoke(e.Id, ct);
-
     [Immediate]                                                      // in memory, after the commit
     static Task On(SupplyUpdated e, IPriceCache cache) => cache.Forget(e.Id);
 }
@@ -2466,18 +2457,15 @@ public sealed partial class SupplyList : Component
 - **Durable by default.** A `static Task On(E e, …)` on an aggregate or a static class gets an [outbox](outbox.md) row in
   the transaction that raised `E`, and runs from there after the commit in a transaction of its own — exactly once for
   the database (the inbox), retried with backoff, dead-lettered and replayed from the dashboard; events of one aggregate
-  reach it in the order raised. A call outside the database names `e`'s `DurableEvent.Current.MessageId` as its
-  idempotency key.
+  reach it in the order raised. A call outside the database is keyed by what `e` carries, so a second run is harmless.
 - **`[Immediate]`** runs it in memory straight after the commit, for what can be rebuilt — a cache, a counter. It is
   lost if the process stops in between.
-- **`[Job(Lane = …, TenantLane = …, LaneOf = …, UnlessWaiting = …, Uninterruptible = …)]`** hands it to a
-  [job](jobs.md#an-event-handler-as-a-job): an import, a pull from a partner.
 - **On a component**, an instance `On(E e)` (returning `void` or `Task`) is heard by every open page that has the
   component mounted, in that page's session.
 - **On an aggregate it changes that aggregate**, through its entry, without a version (the aggregate as it now stands);
   another aggregate is changed by its own entry, never by a method called on an instance the handler loaded
   ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
-- Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
+- Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>` and the
   `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
   [RASK206](diagnostics.md#rask206)).
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
@@ -2789,8 +2777,7 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 A save refreshes the screen of the session that made it — `IDataChanges`, at no cost — and every other page whose live
 query reads what it wrote: the save is announced to the process once it commits, while a page is reading that aggregate,
 and to nothing otherwise. Nothing is declared on the aggregate or in the component; see
-[live queries](query.md#staying-fresh). `IBroadcasts`, which once had to say it, is retired
-([RASK208](diagnostics.md#rask208)).
+[live queries](query.md#staying-fresh).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.
 - **It needs no session.** A background job's write announces itself too.

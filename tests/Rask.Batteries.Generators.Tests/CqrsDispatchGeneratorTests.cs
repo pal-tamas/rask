@@ -60,24 +60,6 @@ public sealed class CqrsDispatchGeneratorTests
     }
 
     [Fact]
-    public void A_durable_handler_is_recorded_beside_its_event_and_kept_out_of_the_in_memory_fan_out()
-    {
-        var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record Placed(int Id) : IEvent;
-            public sealed class Receipt : IDurableHandler<Placed>
-            {
-                public Task Handle(Placed e) => Task.CompletedTask;
-            }
-            """);
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        var source = run.GeneratedSource("__RaskCqrsRegistry");
-        Assert.Contains("ReplaceDurableHandlers(typeof(__RaskCqrsRegistry)", source);
-        Assert.Contains("(typeof(global::Demo.Placed), typeof(global::Demo.Receipt), global::Rask.Cqrs.GeneratedDispatch.Durable<global::Demo.Placed, global::Demo.Receipt>)", source);
-        Assert.DoesNotContain("global::Rask.Cqrs.GeneratedDispatch.Publish<global::Demo.Placed>", source);
-    }
-
-    [Fact]
     public void A_component_that_handles_an_event_is_a_page_listener_and_never_a_service_handler()
     {
         var run = CqrsGeneratorFixture.Run("""

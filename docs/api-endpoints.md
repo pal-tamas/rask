@@ -1,4 +1,4 @@
-# HTTP APIs (`Rask.Api` / `Rask.Api.Client`)
+# HTTP APIs (`Rask.Api`)
 
 Sometimes you need a real HTTP API — a mobile client, a partner integration, a webhook receiver, or
 just `curl`. [CQRS remote dispatch](cqrs.md) deliberately gives you none of that: its whole pitch is
@@ -6,14 +6,14 @@ that there is *no* `/api/*` endpoint to write, and its route is a framework-inte
 CLR type name. That is the right answer when the only caller is your own browser code, and the wrong
 one when the caller is somebody else.
 
-So write the endpoint the ordinary ASP.NET way. Rask does two things with it: hosts it properly, and
-generates a typed client so *your* code never writes the URL twice.
+So write the endpoint the ordinary ASP.NET way. Rask hosts it properly: controllers are mapped, an unmatched
+request under the API prefix answers a problem document, and the request body is validated like every other
+input of the app.
 
 - [Hosting](#hosting) — `AddRaskApi()` / `MapRaskApi()`, and the 404 that was missing
-- [The typed client](#the-typed-client) — one client per controller, generated from the declaration
-- [Minimal APIs](#minimal-apis) — the same, read from the `MapGet` calls themselves
+- [Securing an endpoint](#securing-an-endpoint) — `[Authorize]`, enforced as in any ASP.NET app
+- [Minimal APIs](#minimal-apis) — `MapGet`/`MapPost` inside `MapEndpoints`
 - [Validation](#validation) — `[Required]` and your `AbstractValidator<T>`, async rules included
-- [What gets a client method](#what-gets-a-client-method) — and what is reported instead
 
 ---
 
@@ -89,68 +89,7 @@ anyway.
 
 ---
 
-## The typed client
-
-The endpoint you already wrote is the source of truth. `Rask.Api.Client` reads it and generates one
-client per controller — `PostsController` becomes `PostsClient` — so a component asks for the data
-rather than for a URL:
-
-```csharp
-host.Services.AddRaskApiClient();
-```
-
-```csharp
-public sealed class PostDetail(PostsClient posts) : Component
-{
-    public required int Id { get; set; }
-
-    private Post? _post;
-
-    protected override async Task OnMount() => _post = await posts.Get(Id);
-
-    protected override Component? Render() =>
-        _post is null ? Div["Loading…"] : Article[H1[_post.Title]];
-}
-```
-
-Compare that with what `docs/http-and-files.md` describes, which is still exactly right for calling
-*somebody else's* API:
-
-```csharp
-await http.GetFromJsonAsync<Post>($"/api/posts/{id}");   // four things that can drift
-```
-
-The URL, the verb, the request shape and the response shape are all restated at the call site, and
-nothing checks them against the server. Rename the route on the controller and this compiles fine and
-404s at run time. With the generated client it does not compile — which is the whole point.
-
-The codecs are the reflection-free ones the CQRS wire uses, so a shape means the same thing on either,
-and the client publishes clean under the WASM/AOT trimmer.
-
-### In a one-project `wasm-hosted` app
-
-The client reaches the browser app in `Client/` on its own. That is worth spelling out, because the
-controller it was generated from cannot: the browser app compiles only `Client/` and `Shared/`, so a
-generator running there would see no controllers at all.
-
-What crosses instead is the **file** the server's own generator wrote. `EmitCompilerGeneratedFiles`
-puts it on disk, and the browser app's generated project compiles that exact file — so the two halves
-cannot disagree about the client, because there is only one of it. The client runtime
-(`Rask.Api.Client`) is added to the browser app automatically when that file exists; you do not declare
-it twice.
-
-Deliberately unlike [`Rask.Cqrs.Client`](cqrs.md), which must be kept *out* of the server: that split
-exists because `AddRaskCqrsClient()` rewrites a process-wide registry, so a server holding it would
-bounce its own messages straight back out. A typed API client has no such property — it dials routes
-that are public anyway.
-
-> **The shapes that cross the wire live in `Shared/`.** A request or response type declared anywhere else
-> on the server side is invisible to the browser app, so the generated client returns a type it cannot
-> compile — and you meet it as `CS0246` inside generated code you never wrote. Same rule as a CQRS
-> message record: the **handler** is server-only, the **shape** is shared. In practice: `Post`, `NewPost`
-> and friends in `Shared/`, `PostsController` outside `Client/` and `Shared/`.
-
-### Securing an endpoint
+## Securing an endpoint
 
 `[Authorize]` works the way it does in any ASP.NET app — on the controller, on the action, with a policy
 or roles, and `[AllowAnonymous]` to open one route on an otherwise protected controller:
@@ -179,10 +118,6 @@ Your app still calls `AddAuthentication`/`AddAuthorization` and `UseAuthenticati
 the [accounts battery](authentication.md) registers them, so a scaffolded app already has them. Their
 absence fails loudly at startup rather than quietly per request.
 
-On the client side, attach the token with `ApiClientOptions.ConfigureRequest` — it receives the
-request rather than the `HttpClient`, so a token is scoped to the call instead of becoming ambient state
-shared by everything that resolves the same client.
-
 Unlike CQRS remote dispatch, none of this is re-implemented: there, two shared endpoints cannot carry
 per-message metadata, so `Rask.Cqrs.Server` reads `[Authorize]` off the handler at compile time and
 enforces it imperatively. An API controller *is* its own endpoint, so ASP.NET's own authorization
@@ -197,30 +132,10 @@ the factory has no `User` property to read. `ControllerBase.User` is still there
 
 ### Failures
 
-A call that does not succeed throws `ApiException`. `StatusCode` is `null` when the request never
-reached a server at all — DNS, TLS, a dropped connection, a timeout — with the cause in
-`InnerException`. A status means the server answered and said no. Those need different handling, and an
-exception that blurred them would make "is it down, or am I wrong?" unanswerable:
-
-```csharp
-catch (ApiException ex) when (ex.StatusCode is null) { /* offline: queue it */ }
-catch (ApiException ex) when (ex.StatusCode == 404)  { /* gone: show empty  */ }
-catch (ApiException ex) when (ex.Errors is { } fields) { /* rejected: show them */ }
-```
-
-`Errors` is populated only for a [validation rejection](#validation), keyed by field with the empty key
-holding rules about the request as a whole — the same map `RemoteDispatchException.Errors` carries. It
-is the one failure whose text is safe to show: a validation message was authored for whoever sent the
-request, which is why it crosses the wire when handler exception text does not.
-
 On the server, an endpoint or an action that throws needs no handler of the app's own: outside Development it
 answers an RFC 9457 problem — a 500 that carries only a `reference` to the `Rask.Errors` log line, a
 `RefusedException` a 400 whose `detail` is its message, and the app's own exceptions whatever
 `server.Answer<T>(status)` says. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
-
-`ApiClientOptions.ConfigureRequest` is the hook for a bearer token or a tenant header. It receives
-the *request* rather than the `HttpClient`, deliberately: a token on the client is ambient state shared
-by everything that resolves it, while a token here is scoped to the call being made.
 
 ---
 
@@ -238,30 +153,16 @@ app.MapEndpoints(e =>
 });
 ```
 
-A minimal API has no controller to be named after, and most live in a `Program.cs` whose enclosing type
-is `Program` — a name that would tell a reader nothing. So they group by **route**: everything under
-`/api/widgets` lands on `WidgetsClient`. The method name comes from the verb and the route past that
-grouping segment, so `GET /api/widgets/{id}` becomes `GetById`. Chain `.WithName("…")` to choose it
-yourself — that is ASP.NET's own way of naming an endpoint, not a Rask invention:
-
-```csharp
-e.MapDelete("/api/widgets/{id:int}/tag", (int id) => TypedResults.NoContent())
-    .WithName("Untag");     // widgets.Untag(3)
-```
-
-**`TypedResults` is read properly.** `Ok<T>`, `NoContent` and `Results<Ok<T>, NotFound>` all carry the
-response type in the signature, and the alternative carrying a body supplies the client's return type.
-`Results.Ok(x)` — the untyped `IResult` — does not, and reports [RASK070](diagnostics.md#rask070).
-
-**An endpoint that is not part of the app's API says so** with `.ExcludeFromDescription()` — the same call
-that keeps it out of OpenAPI — and the client leaves it out: no method, and no RASK070 about one.
+They are ordinary ASP.NET endpoints: `MapEndpoints` is where Rask hands you the route builder, so the
+[validation](#validation) convention reaches them with nothing declared.
 
 ---
 
 ## Validation
 
 An endpoint is validated like everything else in a Rask app, with nothing declared: the body's
-DataAnnotations attributes, then the `AbstractValidator<T>` written for its type — including
+DataAnnotations attributes, then the `AbstractValidator<T>` written for its type (when the app references
+`Rask.Validation.FluentValidation`) — including
 `MustAsync` rules, which neither `ModelState` nor `Validator.TryValidateObject` can run.
 
 ```csharp
@@ -274,62 +175,14 @@ public sealed class NewOrder
 
 A failure answers `400` `application/problem+json` with an `errors` object keyed by field, under the
 stable `type` documented at [a rejected request](validation.md#a-rejected-request) — the same document a
-rejected CQRS dispatch sends, so a client handles either. The generated client surfaces it as
-`ApiException.Errors`.
+rejected CQRS dispatch sends, so a client handles either.
 
 Controllers are covered wherever they live. A minimal API is covered when it is mapped through
 `app.MapEndpoints(e => …)`; one mapped straight onto the built `WebApplication` asks for the convention
 by name with `.RequireRaskValidation()`, because ASP.NET has no global endpoint filter.
 
-Full detail — the off switch, what it leaves to ASP.NET, and the client side — is in
+Full detail — the off switch and what it leaves to ASP.NET — is in
 [validation.md](validation.md#http-endpoints).
-
----
-
-## What gets a client method
-
-Everything whose shape can be written as one, and a diagnostic naming the reason for everything else.
-A method silently missing from a client reads as a broken generator, so nothing is skipped in silence.
-
-| Written on the server | In the client |
-|---|---|
-| `ActionResult<Post>`, `Task<Post>`, `Post` | `Task<Post>` |
-| `Task`, `void`, `NoContent` | `Task` |
-| `Ok<Post>`, `Results<Ok<Post>, NotFound>` | `Task<Post>` |
-| `IActionResult` + `[ProducesResponseType(typeof(Post), 200)]` | `Task<Post>` |
-| `IActionResult` alone | nothing — [RASK070](diagnostics.md#rask070) |
-
-A controller is one ASP.NET serves as an API controller: `[ApiController]` on it, on a base controller, or on
-the assembly (`[assembly: ApiController]`); its client has the actions it inherits from base controllers too, and an
-abstract base gets none of its own. An action's route is its verb attribute's template, or the action's own
-`[Route]` when the verb attribute has none (`[HttpGet, Route("{id}")]`) — the first one, when it carries several,
-which [RASK125](diagnostics.md#rask125) says. A minimal API's client lands in the
-project's root namespace.
-
-Parameters follow ASP.NET's own `[ApiController]` binding rules: a name matching a route token binds
-from the route, a simple type from the query, and the one complex type left is the body. `[FromRoute]`,
-`[FromQuery]`, `[FromBody]` and `[FromHeader]` say so explicitly. A route token the caller may leave out
-(`{page?}`) drops its segment when the argument is null; a record bound `[FromQuery]` is
-[RASK068](diagnostics.md#rask068) — take its members as separate parameters.
-
-Anything the caller does not supply is **not** a client parameter — `[FromServices]`, `HttpContext`,
-`CancellationToken`, `ClaimsPrincipal`, `IFormFile`. An injected service is recognised without
-`[FromServices]` too: a parameter only reaches the client's signature if its type is one the wire can
-carry, and an interface or abstract type is exactly the shape of something that comes from the
-container.
-
-Two things worth knowing because they are easy to get wrong by hand:
-
-- **Optional parameters keep the server's default.** An `int page = 1` generates `page = 1`, not
-  `page = default` — which would send `page=0` whenever a caller omitted it and quietly override the
-  server's own default with a zero that type-checks everywhere.
-- **The client asks for JSON.** An action returning `string` otherwise answers `text/plain`, because
-  ASP.NET's `StringOutputFormatter` wins content negotiation, and `return "ok"` would arrive as `ok`
-  rather than `"ok"`.
-
-Diagnostics: [RASK067](diagnostics.md#rask067) (no wire encoding), [RASK068](diagnostics.md#rask068)
-(endpoint skipped, with the reason), [RASK069](diagnostics.md#rask069) (two endpoints claiming one
-client method), [RASK070](diagnostics.md#rask070) (response type not statically known).
 
 ---
 

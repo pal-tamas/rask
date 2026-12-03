@@ -114,7 +114,7 @@ jobs:
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
           #
-          # The four small browser suites are two jobs, each running in turn the "parts" the change reaches (a
+          # The two small browser suites are one job, running in turn the "parts" the change reaches (a
           # part's "when" is its key; the job is not started when it reaches none). Each was a job of its own
           # until 2026-12-01: 3-5 minutes, a third of it checkout and SDK setup, on one of the account's twenty
           # runners while the run's long gates (analyzers, unit, the site's shards) take longer anyway.
@@ -143,8 +143,7 @@ jobs:
               {"set": "push", "when": "site",      "name": "browser E2E 4/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 4},
               {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui"},
               {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui"},
-              {"set": "push", "name": "devtools + SQLite E2E", "browser": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh"}, {"when": "sqlite", "run": "scripts/run-browser-sqlite-e2e-local.sh"}]},
-              {"set": "push", "name": "data demo + WASM E2E",  "browser": true, "parts": [{"when": "datademo", "run": "scripts/run-data-demo-e2e-local.sh"}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh"}]},
+              {"set": "push", "name": "devtools + WASM E2E",   "browser": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh"}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh"}]},
               {"set": "push", "when": "bench",     "name": "benchmarks",         "run": "scripts/run-benchmarks-local.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "CLI build", "run": "scripts/run-cli-build-e2e.sh"},
               {"set": "push", "deps": true, "when": "packaging", "name": "templates", "run": "scripts/run-template-e2e.sh"},

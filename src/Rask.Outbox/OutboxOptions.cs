@@ -45,8 +45,8 @@ public sealed class OutboxOptions
     /// database. It needs the model database (<c>AddRaskData&lt;AppDbContext&gt;()</c>, which a <c>RaskApp</c> has);
     /// without one the handler runs as it does off. Off, the handler's writes commit on their own and the mark follows:
     /// a crash between the two runs the handler again, so its writes must be safe to make twice. A call outside the
-    /// database (a mail, a partner's API) is at-least-once either way; give it <c>DurableEvent.Current.MessageId</c> as
-    /// its idempotency key.
+    /// database (a mail, a partner's API) is at-least-once either way; key it by what the event carries, so the
+    /// other side can do it once.
     /// </para>
     /// <para>
     /// The transaction is the handler's own, one per row — an aggregate's <c>static Task On(E e)</c> writes its aggregate

@@ -96,13 +96,13 @@ internal sealed class LocalDispatcher : IDispatcher
         var token = Ambient.Or(cancellationToken);
         using var cancellation = Ambient.Enter(token);
 
-        // Durable first, so an in-memory handler that throws cannot cost the ones that must not be lost. Stored with
-        // the caller's own token, not the scope's: a page closing must not drop what was promised to run later.
+        // A durable handler runs from the outbox row the save that raised the event stored (and marked) for it. An
+        // event published straight through the dispatcher was raised in no save and has no row, so its durable
+        // handlers run here, in memory, after the others — as they do in a browser app or on Rask.Cqrs alone.
         var durable = CqrsRegistry.DurableHandlersOf(type);
         // A test's Events.Deliver() runs them here and now, whatever the outbox stored.
         var stored = durable.Count > 0 && DurableEvents.Take(e);
-        var runDurableHere = durable.Count > 0 &&
-                             (Events.Inline.Value || (!stored && !await Stored(e, durable, cancellationToken).ConfigureAwait(false)));
+        var runDurableHere = durable.Count > 0 && (Events.Inline.Value || !stored);
 
         // An event with no handlers has no generated invoker, and reaches only its subscribers.
         if (CqrsRegistry.GetEventInvoker(type) is { } invoker)
@@ -122,19 +122,6 @@ internal sealed class LocalDispatcher : IDispatcher
                 await CqrsRegistry.FindDurableHandler(handler)!(provider, e, token).ConfigureAwait(false);
             }
         }
-    }
-
-    // Hands the event's durable handlers to the store (the outbox), false when there is none: a browser app, or
-    // Rask.Cqrs on its own, has nowhere durable to put them, so they run here like any other handler.
-    private async Task<bool> Stored(IEvent e, IReadOnlyList<string> durable, CancellationToken cancellationToken)
-    {
-        if (provider.GetService<IDurableEventStore>() is not { } store)
-        {
-            return false;
-        }
-
-        await store.Store(e, durable, cancellationToken).ConfigureAwait(false);
-        return true;
     }
 
     public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)

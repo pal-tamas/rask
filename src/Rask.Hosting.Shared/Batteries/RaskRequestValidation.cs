@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask;
@@ -13,7 +12,7 @@ namespace Rask;
 internal static class RaskRequestValidation
 {
     /// <summary>
-    ///     Adds the DataAnnotations and FluentValidation request validators, so every dispatched
+    ///     Adds the DataAnnotations and the discovered-validator request validators, so every dispatched
     ///     request is checked before its handler runs. Called for you by the <c>Rask</c> package.
     /// </summary>
     /// <param name="services">The app's services.</param>
@@ -27,7 +26,7 @@ internal static class RaskRequestValidation
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IRequestValidator<>), typeof(DataAnnotationsRequestValidator<>)));
         services.TryAddEnumerable(ServiceDescriptor.Transient(
-            typeof(IRequestValidator<>), typeof(FluentValidationRequestValidator<>)));
+            typeof(IRequestValidator<>), typeof(DiscoveredRequestValidator<>)));
 
         // The client-side pre-check. AddRaskCqrsClient asks for this optionally, so registering it is
         // what turns "fail fast in the browser" on; without it a remote request is only validated once

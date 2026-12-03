@@ -163,8 +163,6 @@ a migration and the database keeps it current:
 
 - **SQLite** — `UseRaskSqlite(...)` from `Rask.SQLite.EntityFrameworkCore`, or a plain `UseSqlite` plus
   `UseRaskFullTextSearch()`: an FTS5 index kept current by triggers; adding it to an existing table fills it.
-- **In the browser** — `Rask.SQLite.Browser`'s `UseSqlite(BrowserSqlite.ConnectionString("app"))` plus the same
-  `UseRaskFullTextSearch()`: the same FTS5 index in the WebAssembly app's local database.
 - **PostgreSQL** — `UseRaskPostgres(...)` from `Rask.Postgres`: a stored generated `tsvector` column with a GIN
   index, no triggers.
 

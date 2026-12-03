@@ -120,7 +120,7 @@ transient activation has expired. The practical effect:
 - Everything else here (cookies, indexeddb) is unaffected by activation and
   behaves identically on both transports.
 
-These are one-shot request/response calls. A *subscription* — `ISignaling`, `IWebRtc`, or a `Rask.Web` event such as
+These are one-shot request/response calls. A *subscription* — `IWebRtc`, or a `Rask.Web` event such as
 `Window.OnDeviceMotion` — hands back an `IAsyncDisposable` and the browser **pushes** each change to a C# handler.
 Open it from a lifecycle hook and dispose of it on unmount. See
 [the push pattern](browser-apis.md#subscriptions--the-push-pattern).

@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// <summary>
 /// Publishes each entity's <see cref="IHasDomainEvents.DomainEvents"/> <b>after</b> the change commits, through
 /// <c>Rask.Cqrs</c>' <see cref="IDispatcher.Publish{TEvent}"/>: every <see cref="IEventHandler{TEvent}"/> runs in
-/// memory, in a fresh DI scope. A durable handler (<see cref="IDurableHandler{TEvent}"/>) is not run here — the
+/// memory, in a fresh DI scope. A durable <c>On</c> handler is not run here — the
 /// outbox wrote its row in the save's own transaction, and runs it from there.
 /// </summary>
 /// <remarks>

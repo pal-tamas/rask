@@ -177,26 +177,6 @@ The column is nullable and every existing row leaves it empty, so adding it rewr
 index is filtered to rows that carry a key, so it starts empty, and on SQLite and PostgreSQL the build is one
 pass over the table. Until the migration runs, the processor logs exactly that command.
 
-### An event handler as a job
-
-A [`static Task On(E e)`](outbox.md#one-event-one-way-to-hear-it) runs where the outbox runs it, right after the commit.
-One that runs long — an import, a pull from a partner — or that one lane must run one at a time says `[Job(…)]`:
-
-```csharp
-public static class Loads
-{
-    [Job(Lane = "loads", TenantLane = true, UnlessWaiting = nameof(FileQueued.File))]
-    static Task On(FileQueued e, ILoader loader, CancellationToken ct) => loader.Load(e.File, ct);
-}
-```
-
-- The outbox's row only **enqueues** the job; the job runs the handler, with a job's lease, progress, retries and dead
-  letter. A handler without the attribute is not a job.
-- **`Lane`** names the lane it runs in, one at a time with the lane's other jobs; **`TenantLane`** makes it the lane of
-  the tenant the event was raised for; **`LaneOf = nameof(E.Member)`** reads the lane off the event.
-- **`UnlessWaiting = nameof(E.Member)`** enqueues nothing while work of the same key already waits in its lane.
-- **`Uninterruptible`** makes `rask deploy` wait for a running one before it stops the version running it.
-
 ### Pruning old rows
 
 An aggregate's `Configure` can also declare which of its rows go, and when — a recurring job without a job class:
@@ -723,25 +703,6 @@ again. The processor logs `Job {Id} ({Type}) is a dead letter: …` and counts i
 
 ## Notes
 
-- **It runs in the browser too, unchanged.** The processor is a hosted service and the store is your EF Core
-  database, and both of those now exist on the WASM host: `AddHostedService` starts what it registers (see
-  [lifecycle.md](lifecycle.md#hosted-services)), and [`Rask.SQLite.Browser`](sqlite.md#sqlite-in-the-browser-wasm)
-  gives a browser app a real SQLite database that survives a reload. So `AddRaskJobs<AppDbContext>()` is the
-  same line on both hosts, and a job plus its handler compiles and runs on either:
-
-  ```csharp
-  host.Services.AddRaskBrowserSqlite("app");                       // the only browser-specific line
-  host.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(BrowserSqlite.ConnectionString("app")));
-  host.Services.AddRaskCqrs();
-  host.Services.AddRaskJobs<AppDbContext>();
-  ```
-
-  What differs is what the guarantees are worth. The lease still makes a job run on exactly one *runner*, but
-  in a browser that means one tab: `Rask.SQLite.Browser` elects a single owner, and the other tabs are not
-  peers sharing a queue — they have their own, unpersisted database. Durability is bounded by the snapshot
-  interval rather than by `SaveChangesAsync`, so a force-closed tab loses jobs queued since the last one.
-  And shutdown is best-effort: the browser does not wait for `pagehide`, so `StopAsync`'s lease hand-back
-  often does not land and the lease expiry is what recovers the batch.
 - **A job type must be a concrete, non-generic type the generated registry can name** — that is how a stored
   job is rehydrated without reflection. Skipped shapes: generic (or nested inside a generic), `file`-local,
   and `private`/`protected` at any level of its containing chain. Each is reported at build time as

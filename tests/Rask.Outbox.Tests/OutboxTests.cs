@@ -73,9 +73,9 @@ public sealed record OrderPlaced(Guid Id, string Customer) : IEvent;
 /// </summary>
 public sealed record SaboteurEvent : IEvent;
 
-public sealed class SaboteurEventHandler(IDbContextFactory<OutboxDbContext> factory) : IDurableHandler<SaboteurEvent>
+public static class SaboteurEventHandler
 {
-    public async Task Handle(SaboteurEvent notification)
+    private static async Task On(SaboteurEvent notification, IDbContextFactory<OutboxDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync(Current.Cancellation).ConfigureAwait(false);
         var doomed = await db.Set<OutboxMessage>()
@@ -109,9 +109,9 @@ public sealed class Recorder
     }
 }
 
-public sealed class OrderPlacedHandler(Recorder recorder) : IDurableHandler<OrderPlaced>
+public static class OrderPlacedHandler
 {
-    public Task Handle(OrderPlaced notification)
+    private static Task On(OrderPlaced notification, Recorder recorder)
     {
         recorder.Add(notification);
         return Task.CompletedTask;
@@ -260,9 +260,9 @@ public sealed class OuterScope
     public sealed record NestedEvent(int N) : IEvent;
 }
 
-public sealed class NestedEventHandler : IDurableHandler<OuterScope.NestedEvent>
+public static class NestedEventHandler
 {
-    public Task Handle(OuterScope.NestedEvent e) => Task.CompletedTask;
+    private static Task On(OuterScope.NestedEvent e) => Task.CompletedTask;
 }
 
 public sealed class OutboxSerializerRegistryTests

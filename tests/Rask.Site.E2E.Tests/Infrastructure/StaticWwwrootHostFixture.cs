@@ -60,7 +60,7 @@ public abstract class StaticWwwrootHostFixture : IAsyncLifetime
     protected abstract string ProjectRelativePath { get; }
 
     /// <summary>
-    ///     The URL path the bundle is served under — <c>/demos/data</c> for an app published with that
+    ///     The URL path the bundle is served under — <c>/app</c> for an app published with that
     ///     <c>RaskPathBase</c>, the way a static host serves it beside another site. Empty serves it at the origin
     ///     root; outside a non-empty mount every request is a 404, as it would be on that host.
     /// </summary>

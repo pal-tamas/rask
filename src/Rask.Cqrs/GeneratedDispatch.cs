@@ -75,21 +75,6 @@ public static class GeneratedDispatch
         return EventDispatch.PublishAll(provider, (TEvent)e, provider.GetServices<IEventHandler<TEvent>>(), cancellationToken);
     }
 
-    /// <summary>Runs ONE durable handler of an event: the outbox stores a row per handler, so a failure retries that handler alone.</summary>
-    /// <typeparam name="TEvent">The event.</typeparam>
-    /// <typeparam name="THandler">The handler, resolved by its own type.</typeparam>
-    /// <param name="provider">The scope to resolve the handler from.</param>
-    /// <param name="e">The event, as the outbox row holds it.</param>
-    /// <param name="cancellationToken">Not read: a handler takes none; kept for the invoker's shape.</param>
-    /// <returns>A task that completes when the handler has.</returns>
-    public static Task Durable<TEvent, THandler>(IServiceProvider provider, object e, CancellationToken cancellationToken)
-        where TEvent : IEvent
-        where THandler : notnull
-    {
-        ArgumentNullException.ThrowIfNull(provider);
-        return ((IDurableHandler<TEvent>)provider.GetRequiredService<THandler>()).Handle((TEvent)e);
-    }
-
     // Innermost first: the last registered behavior wraps the handler, the first wraps them all.
     private static Task<TResult> Pipeline<TRequest, TResult>(IServiceProvider provider, TRequest request, RequestHandler<TResult> handle)
     {

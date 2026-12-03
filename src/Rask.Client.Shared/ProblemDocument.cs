@@ -8,8 +8,7 @@ namespace Rask.Client.Shared;
 /// </summary>
 /// <remarks>
 /// Hand-read rather than deserialized: the client packages do no reflection anywhere. Source-linked into
-/// Rask.Api.Client and Rask.Cqrs.Client, which carried a copy each until one learned to step over a nested value
-/// and the other did not.
+/// Rask.Cqrs.Client.
 /// </remarks>
 internal sealed record ProblemDocument(
     string? Type,

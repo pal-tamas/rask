@@ -54,9 +54,6 @@ public static class CqrsRegistry
 
     private static volatile Dictionary<Type, EventInvoker[]> _immediate = [];
 
-    // [Job] declarations, by (declaring type, event type).
-    private static readonly ConcurrentDictionary<(Type Handler, Type Event), JobRoute> _jobs = new();
-
     // What each handler's [Authorize] asks, per contributing assembly and keyed by request type.
     private static readonly List<(object Key, (Type Type, RequestAuthorization Declared)[] Items)> _authorizationGroups = new();
 
@@ -179,7 +176,7 @@ public static class CqrsRegistry
     }
 
     /// <summary>
-    ///     Installs <paramref name="registrations" /> as the complete set of <see cref="IDurableHandler{TEvent}" />s
+    ///     Installs <paramref name="registrations" /> as the complete set of durable <c>On</c> handlers
     ///     owned by <paramref name="groupKey" />: each event type, the handler, and the invoker that runs that one
     ///     handler. The same per-assembly swap as <see cref="ReplaceRequests" />.
     /// </summary>
@@ -229,7 +226,7 @@ public static class CqrsRegistry
     }
 
     /// <summary>
-    ///     Every handler of every event the loaded assemblies registered — durable, job, immediate and page — for the
+    ///     Every handler of every event the loaded assemblies registered — durable, immediate and page — for the
     ///     dashboard's event catalogue.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -241,7 +238,7 @@ public static class CqrsRegistry
             all =
             [
                 .. _durableGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(
-                    i.Type, i.Invoker.Handler, _jobs.ContainsKey((i.Invoker.Handler, i.Type)) ? "job" : "durable", DurableNameOf(i.Invoker.Handler, i.Type))),
+                    i.Type, i.Invoker.Handler, "durable", DurableNameOf(i.Invoker.Handler, i.Type))),
                 .. _immediateGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(i.Type, i.Invoker.Handler, "immediate", null)),
             ];
         }
@@ -253,30 +250,6 @@ public static class CqrsRegistry
     /// <summary>The <see cref="ImmediateAttribute" /> handlers of <paramref name="eventType" />, none when it has none.</summary>
     internal static EventInvoker[] ImmediateHandlersOf(Type eventType) =>
         _immediate.TryGetValue(eventType, out var handlers) ? handlers : [];
-
-    /// <summary>Records that <paramref name="handler" />'s <c>On</c> of <paramref name="eventType" /> runs as a job. Generated.</summary>
-    /// <param name="handler">The type declaring the <c>On</c>.</param>
-    /// <param name="eventType">The event it takes.</param>
-    /// <param name="route">What its <see cref="JobAttribute" /> declared.</param>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void DeclareJob(Type handler, Type eventType, JobRoute route)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        ArgumentNullException.ThrowIfNull(eventType);
-        ArgumentNullException.ThrowIfNull(route);
-        _jobs[(handler, eventType)] = route;
-    }
-
-    /// <summary>The job route <paramref name="handler" />'s <c>On</c> of <paramref name="eventType" /> declared, or null.</summary>
-    /// <param name="handler">The type declaring the <c>On</c>.</param>
-    /// <param name="eventType">The event it takes.</param>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static JobRoute? JobOf(Type handler, Type eventType)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        ArgumentNullException.ThrowIfNull(eventType);
-        return _jobs.TryGetValue((handler, eventType), out var route) ? route : null;
-    }
 
     /// <summary>
     ///     The names of the durable handlers of <paramref name="eventType" /> — what the outbox stores one row per —
@@ -290,7 +263,7 @@ public static class CqrsRegistry
         return _durable.ByEvent.TryGetValue(eventType, out var names) ? names : [];
     }
 
-    /// <summary>Whether any loaded assembly declares an <see cref="IDurableHandler{TEvent}" /> — so the outbox is in use.</summary>
+    /// <summary>Whether any loaded assembly declares a durable <c>On</c> handler — so the outbox is in use.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool HasDurableHandlers => _durable.ByHandler.Count > 0;
 

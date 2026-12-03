@@ -21,5 +21,4 @@ export * as indexedDb from "./indexedDb.js";
 export * as mediaDevices from "./mediaDevices.js";
 export * as pictureInPicture from "./pictureInPicture.js";
 export * as screenOrientation from "./screenOrientation.js";
-export * as signaling from "./signaling.js";
 export * as webAuthn from "./webAuthn.js";

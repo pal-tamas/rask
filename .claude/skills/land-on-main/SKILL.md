@@ -40,7 +40,7 @@ sentences of an `llms.txt` guide merge without a conflict (`.gitattributes`; doc
 A conflict that still appears in one of them is two changes to the SAME line: resolve it by hand.
 
 A merge from `main` also **invalidates every RASK0xx diagnostic id you hold** — re-grep `src/` for
-your ids before you push (four assemblies allocate in that space).
+your ids before you push (three assemblies allocate in that space).
 
 ## 3. Prove it on `ci/<topic>`, then push to `main`
 ```bash

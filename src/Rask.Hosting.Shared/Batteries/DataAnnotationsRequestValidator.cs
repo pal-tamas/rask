@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask;
@@ -11,10 +10,8 @@ namespace Rask;
 //
 // Not in Rask.Cqrs: that package is standalone by design — DI abstractions and nothing else — which is
 // what lets it publish trim-clean and be used outside Rask entirely. Putting reflection (DataAnnotations)
-// or a third-party dependency (FluentValidation) inside it would end both of those properties.
-//
-// Not in Rask.Validation.FluentValidation either: a forms-only app should not acquire Rask.Cqrs by
-// referencing a validation package.
+// inside it would end both of those properties. The discovered validators (Rask.Validation.FluentValidation,
+// when the app references it) are reached through Core's DiscoveredValidators, so no host references the library.
 //
 // So they live here, in the package that already references every side. Referencing Rask IS the
 // reference set, which is the same reasoning RaskBatteryWiring is a plain method rather than a

@@ -4,7 +4,7 @@ namespace Rask.Dashboard.Panels;
 /// <param name="Event">The event's name.</param>
 /// <param name="RaisedBy">Who raises it: <c>every save of Supply</c> for a lifecycle event, or <c>Raise / Publish</c>.</param>
 /// <param name="Handler">The type that hears it.</param>
-/// <param name="Kind">How it runs: <c>durable</c>, <c>job</c>, <c>immediate</c> or <c>page</c>.</param>
+/// <param name="Kind">How it runs: <c>durable</c>, <c>immediate</c> or <c>page</c>.</param>
 /// <param name="Pending">Its outbox rows not yet run (dead letters excluded).</param>
 /// <param name="Retrying">Of those, the ones a failure is backing off.</param>
 /// <param name="DeadLetters">Its rows that ran out of attempts, waiting for a replay.</param>

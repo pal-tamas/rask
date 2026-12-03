@@ -81,7 +81,6 @@ internal static class AggregateShape
     public const int Deletable = 32;
     public const int SoftDelete = 64;
     public const int PerTenant = 128;
-    public const int Broadcast = 256;
     public const int SoftRemoved = 512;
 
     /// <summary>
@@ -233,7 +232,6 @@ internal static class AggregateShape
             "IDeletable" => Deletable,
             "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
             BelongsTo or BelongsToTenantThrough => PerTenant,
-            "IBroadcasts" => Broadcast,
             _ => 0,
         };
     }

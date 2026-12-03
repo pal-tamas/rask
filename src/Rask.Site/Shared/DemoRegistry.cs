@@ -121,7 +121,6 @@ public static class DemoRegistry
             ["browser-webauthn"] = () => Markup.CodeSample.Files(["WebAuthnDemo.cs"]).Result(WebAuthnDemo),
             ["browser-broadcast-channel"] = () => Markup.CodeSample.Files(["BroadcastChannelDemo.cs"]).Result(BroadcastChannelDemo),
             ["browser-web-locks"] = () => Markup.CodeSample.Files(["WebLocksDemo.cs"]).Result(WebLocksDemo),
-            ["browser-signaling"] = () => Markup.CodeSample.Files(["SignalingDemo.cs"]).Result(SignalingDemo),
             ["browser-webrtc"] = () => Markup.CodeSample.Files(["WebRtcDemo.cs"]).Result(WebRtcDemo),
             ["browser-notifications"] = () => Markup.CodeSample.Files(["NotificationsDemo.cs"]).Result(NotificationsDemo),
             ["browser-share"] = () => Markup.CodeSample
@@ -265,9 +264,6 @@ public static class DemoRegistry
                 + "when a Ship command it is named by succeeds.")
                 .Result(QueryParcelsDemo),
 
-            // --- Data, full-text search and query guides: the full stack in the browser. A separate app
-            //     (src/Rask.Site.DataDemo) framed lazily, so EF Core and SQLite stay out of this bundle. ---
-            ["data-notes"] = () => DataNotesDemo,
             ["asset-basic-css"] = () => Markup.CodeSample
                 .Files(["BasicScopedCss.cs", "BasicScopedCss.css"])
                 .Result(BasicScopedCss),

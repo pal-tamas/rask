@@ -11,7 +11,7 @@ using Rask.Values;
 namespace Rask.Outbox;
 
 /// <summary>
-/// Before each save, writes one <see cref="OutboxMessage"/> per <see cref="IDurableHandler{TEvent}"/> of every event the
+/// Before each save, writes one <see cref="OutboxMessage"/> per durable <c>On</c> handler of every event the
 /// tracked entities raised, on the same <see cref="DbContext"/> — so the rows commit in the same transaction as the
 /// change that raised them (atomic; a rolled-back change writes none). Once they commit, the
 /// <see cref="OutboxProcessor{TContext}"/> is woken to run them.

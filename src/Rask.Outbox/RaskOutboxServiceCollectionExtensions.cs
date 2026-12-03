@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Rask.Batteries;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Hosting.Shared;
 
@@ -22,9 +21,9 @@ public static class RaskOutboxServiceCollectionExtensions
     /// and then <paramref name="configure"/>, so code wins. Idempotent.
     /// </summary>
     /// <remarks>
-    /// Every <c>IDurableHandler</c> then runs from here: its event is stored in the same transaction as the change
-    /// that raised it (or in its own, when published straight through the dispatcher), and run after the commit,
-    /// retried until it succeeds. <c>IEventHandler</c>s keep running in memory; each handler chooses.
+    /// Every durable <c>On</c> handler then runs from here: its event is stored in the same transaction as the change
+    /// that raised it, and run after the commit, retried until it succeeds. An <c>[Immediate]</c> handler runs in
+    /// memory instead; each handler chooses.
     /// </remarks>
     /// <typeparam name="TContext">The application <see cref="DbContext"/> that owns the outbox table.</typeparam>
     public static IServiceCollection AddRaskOutbox<TContext>(this IServiceCollection services, Action<OutboxOptions>? configure = null)
@@ -53,9 +52,6 @@ public static class RaskOutboxServiceCollectionExtensions
                     sp.GetRequiredService<OutboxSignal>(),
                     sp.GetRequiredService<IServiceScopeFactory>()));
         }
-
-        // Where a bare dispatcher.Publish stores an event for its durable handlers.
-        services.TryAddSingleton<IDurableEventStore, OutboxEventStore<TContext>>();
 
         // Before the processor, so an app whose model never mapped OutboxMessage fails the boot with the
         // line to type rather than on the first domain event. The processor itself tolerates a missing

@@ -14,24 +14,17 @@ public sealed record Parceled(Guid Id) : IEvent;
 /// <summary>An event nothing handles, so the handler's own write stores no row.</summary>
 public sealed record Unheard(Guid Id) : IEvent;
 
-/// <summary>What the dispatch handler saw, and a switch that makes it fail after its write.</summary>
+/// <summary>A switch that makes the dispatch handler fail after its write.</summary>
 public sealed class DispatchLog
 {
     public bool FailsAfterWriting { get; set; }
-
-    public ConcurrentQueue<(Guid MessageId, int Attempt)> Seen { get; } = new();
 }
 
 /// <summary>Writes a row of its own, then — when told to — fails.</summary>
-public sealed class RecordDispatch(IDbContextFactory<OutboxDbContext> contexts, DispatchLog log) : IDurableHandler<Dispatched>
+public static class RecordDispatch
 {
-    public async Task Handle(Dispatched e)
+    private static async Task On(Dispatched e, IDbContextFactory<OutboxDbContext> contexts, DispatchLog log)
     {
-        if (DurableEvent.Current is { } running)
-        {
-            log.Seen.Enqueue((running.MessageId, running.Attempt));
-        }
-
         await using var db = await contexts.CreateDbContextAsync();
         db.Orders.Add(Order.PlaceRaising(new Unheard(e.Id)));
         await db.SaveChangesAsync();
@@ -59,7 +52,7 @@ public sealed partial class Consignment : Aggregate<Guid>
 
 /// <summary>
 ///     F-21: <c>OutboxOptions.HandlerInTransaction</c> — a durable handler's writes and the mark that its row is done commit
-///     together or not at all; <c>DurableEvent.Current</c> names the row; and an aggregate's <c>static Task On(E e)</c> is a
+///     together or not at all; and an aggregate's <c>static Task On(E e)</c> is a
 ///     durable handler of its own, run by the outbox.
 /// </summary>
 public sealed class HandlerInTransactionTests : IDisposable
@@ -120,22 +113,6 @@ public sealed class HandlerInTransactionTests : IDisposable
 
         Assert.Equal(1, await Dispatches(provider));
         Assert.Null(Assert.Single(await Rows(provider)).ProcessedAt);
-    }
-
-    [Fact]
-    public async Task The_handler_reads_which_stored_row_and_attempt_it_runs_for()
-    {
-        var provider = Build(handlerInTransaction: true);
-        _log.FailsAfterWriting = true;
-        await Save(provider, new Dispatched(Guid.NewGuid()));
-        var id = Assert.Single(await Rows(provider)).Id;
-
-        await Processor(provider).RunCycleAsync(TestContext.Current.CancellationToken);
-        _log.FailsAfterWriting = false;
-        await Processor(provider).RunCycleAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal([(id, 1), (id, 2)], _log.Seen);
-        Assert.Null(DurableEvent.Current);
     }
 
     [Fact]

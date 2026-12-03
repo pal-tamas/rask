@@ -9,15 +9,13 @@ knowing it.
 
 ## Writes over many rows
 
-Five writes on every aggregate type, for when one row at a time is the wrong shape:
+Four writes on every aggregate type, for when one row at a time is the wrong shape:
 
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.UpdateEach(f => codes.Contains(f.DriverChip), f => f.Match(plan));         // each loaded, changed, saved
 var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
-var loaded = await Transaction.Import(lines, line => Loaded(file, line),
-    o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
 ```
 
 **A set write — `UpdateWhere`, `DeleteWhere` — is one statement**, so no row is loaded and the aggregate's methods
@@ -86,17 +84,6 @@ refused that transaction, and PostgreSQL has ended it.
 The tenant and soft-delete filters apply to the match: another tenant's row, or a soft-deleted one, never matches. A
 unique index that still holds the soft-deleted row then refuses the new one under its field; filter the index to the
 rows not deleted when a deleted one may be made again.
-
-**`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
-by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
-`BatchSize` (500) to a transaction, each batch from an empty change tracker, so memory stays flat. A row refused by
-its factory or its rules stops the import by default (the batches before stay committed); `ImportFailure.Collect`
-sets it aside in `result.Failures` — its `Index` among the rows, the row, the `RaskValidationException` — and saves
-the rest: the refused batch is run again a row at a time, each in a transaction of its own, which holds on every
-database alike (a unique violation ends PostgreSQL's transaction). `result.Inserted` counts what was saved; a loader whose rows may meet what an earlier one stored
-takes each through `FindOrCreate` and the aggregate's operation instead. A factory may be called again for a retried batch: it builds, it
-does not write. `Collect` commits a batch at a time, so inside a `Db.Transaction` it is refused; `Stop` there makes
-the import part of that transaction.
 
 ## Pruning old rows
 
@@ -214,7 +201,7 @@ The last row is [the fast path](#the-fast-path) below; the rest is what batching
 `BulkInsert` is for a seed, a migration, a copy of rows already checked: **it is not a `Create`, and it does not
 ask the domain as one does.**
 
-| Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction`, `Supply.Import(…)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
+| Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
 |---|---|---|---|
 | the roles of `Create` (`b.Operation(nameof(Create), roles: …)`, else `b.Writes(roles: …)`) | asked | **not asked** | **not asked** |
 | the tenant — stamped, another tenant's row refused | asked | asked | asked |
@@ -235,8 +222,7 @@ await Db.Transaction(async () =>
 }, manyAggregates: "One file's supplies are loaded together");
 ```
 
-or `Supply.Import(rows, row => Supply.New(row))` above, which does the same a batch to a transaction. A refusal
-anywhere in the block rolls the whole load back, and its events are published once each after the commit.
+A refusal anywhere in the block rolls the whole load back, and its events are published once each after the commit.
 
 ### Where the transaction sits
 

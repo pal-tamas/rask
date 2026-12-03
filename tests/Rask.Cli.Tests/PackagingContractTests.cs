@@ -91,7 +91,7 @@ public sealed class PackagingContractTests
     {
         // NU5019 is a PACK-time error, so a csproj naming a file it does not have builds, tests and
         // runs perfectly — and then fails the one gate that packs, minutes into a publish, with a path
-        // rather than an explanation. Rask.Api.Client shipped exactly that: the readme-pack block was
+        // rather than an explanation. A package once shipped exactly that: the readme-pack block was
         // copied in and the NUGET.md was never written.
         //
         // Only literal Includes are checked. A glob that matches nothing is a different (and quieter)

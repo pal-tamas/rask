@@ -66,7 +66,6 @@ property the index does not cover, throws naming the fix.
 | | Wiring | The index |
 |---|---|---|
 | SQLite | `UseRaskSqlite(...)`, or a plain `UseSqlite` plus `UseRaskFullTextSearch()` | an FTS5 table kept current by triggers |
-| In the browser | `UseSqlite(BrowserSqlite.ConnectionString("app"))` plus `UseRaskFullTextSearch()` | the same FTS5 table, in the app's local database |
 | PostgreSQL | `UseRaskPostgres(...)` | a stored generated `tsvector` column with a GIN index |
 | SQL Server | — | refused at boot |
 
@@ -110,29 +109,6 @@ Four things worth knowing:
 **Anywhere you configure a plain `UseSqlite`,** add `UseRaskFullTextSearch()` instead. It registers only what
 search needs — none of `UseRaskSqlite`'s connection string, pragmas or retry. Called after `UseRaskSqlite`, it
 keeps that call's choices, `STRICT` tables included, and calling it twice is harmless.
-
-## In the browser
-
-A WebAssembly app searches its local database the same way. FTS5 is compiled into the SQLite build that is
-linked into the app, and [`Rask.SQLite.Browser`](sqlite.md#rasksqlitebrowser--keeping-a-browser-database)
-keeps that database across reloads. Reference `Rask.SQLite.EntityFrameworkCore` for `UseRaskFullTextSearch()`:
-
-```csharp
-builder.Services.AddRaskBrowserSqlite("app");
-builder.Services.AddDbContextFactory<AppDbContext>(o => o
-    .UseSqlite(BrowserSqlite.ConnectionString("app"))
-    .UseRaskFullTextSearch());
-```
-
-Apply migrations at startup (`Database.MigrateAsync()`): the index is built by a migration, and `EnsureCreated`
-creates none. EF Core in the browser needs the trimmer to leave it whole — its three assemblies rooted, while
-Rask.Data and Rask.SQLite.EntityFrameworkCore are trim-safe and need nothing — see
-[SQLite in the browser](sqlite.md#sqlite-in-the-browser-wasm) for the recipe.
-
-The notes below are exactly that: a Rask.Data aggregate with `HasFullTextSearch`, in a SQLite database that lives
-in this browser tab. Add a note, then search for a word in it — the hit comes back highlighted, with a snippet.
-
-<!-- demo:data-notes -->
 
 ## PostgreSQL
 

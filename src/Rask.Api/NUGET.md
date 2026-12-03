@@ -26,9 +26,4 @@ It is an ordinary endpoint rather than a fallback on purpose: a fallback sits at
 lose to the catch-all, while at the same order `/api/{**rest}` outranks `/{**path}` — and loses in turn to
 every real route beneath it.
 
-## The typed client
-
-`Rask.Api.Client` generates a typed client from these same endpoints, so browser and component code calls
-`await posts.Get(3)` instead of writing the URL, the verb and the response type out by hand a second time.
-
 Documentation: <https://rask.sh>

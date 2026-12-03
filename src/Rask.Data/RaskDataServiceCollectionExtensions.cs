@@ -20,7 +20,7 @@ public static partial class RaskDataServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// A raised event reaches its <c>IEventHandler</c>s in memory after the save commits, and its
-    /// <c>IDurableHandler</c>s through the outbox when <c>Rask.Outbox</c> is registered — each handler chooses.
+    /// durable <c>On</c> handlers through the outbox when <c>Rask.Outbox</c> is registered — each handler chooses.
     /// </remarks>
     /// <param name="services">The services.</param>
     /// <param name="configure">

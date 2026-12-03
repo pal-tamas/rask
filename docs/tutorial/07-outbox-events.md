@@ -200,13 +200,13 @@ logging generator, like any source generator not Rask's, cannot see a type anoth
 A handler can be run twice — a retry after a failure, a process that died mid-run. For work in the database that
 is harmless: the outbox commits a handler's writes and its mark together, so a second `Sell` never takes the stock
 twice ([exactly once](../outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)).
-For a call outside the database, `DurableEvent.Current?.MessageId` is the same on every attempt — hand it to the other
-side as an idempotency key.
+For a call outside the database, key it by what the event carries — the order's id — so the other side can do it
+once.
 
 > **Outbox or job?** Both end in a background worker. The outbox delivers what is *derived from* a transaction (the
 > order committed, so take its stock), and [jobs](04-background-jobs.md) run what you *schedule* or what is long (send
-> this receipt, rebuild that report). A handler that runs long becomes a job with one attribute:
-> `[Job(Lane = "stock")]` ([an event handler as a job](../jobs.md#an-event-handler-as-a-job)).
+> this receipt, rebuild that report). A handler whose work runs long enqueues a
+> job for it, as the receipt handler above does with `Jobs.Enqueue(…)`.
 
 ## 5. Prove it
 

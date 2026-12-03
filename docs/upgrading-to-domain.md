@@ -224,7 +224,7 @@ that coordinated several aggregates is [step 7](#7-events-instead-of-cross-aggre
 matcher, an allocation) stays a plain static class with its own unit tests — it decides nothing and writes nothing.
 
 Writes over many rows have their own shapes, each going through the aggregate: `X.UpdateEach(…)` for a change a rule
-is about, `X.FindOrCreate(…)` for "find it, or make it" (then its operation and `Save()` for a change), `X.Import(rows, …)` for a loader, and `UpdateWhere`/`DeleteWhere`
+is about, `X.FindOrCreate(…)` for "find it, or make it" (then its operation and `Save()` for a change), and `UpdateWhere`/`DeleteWhere`
 for a flag no rule is about ([writing many rows](data-writes.md#writes-over-many-rows)). A job or an event handler calls
 the entry without a version — the aggregate as it now stands.
 

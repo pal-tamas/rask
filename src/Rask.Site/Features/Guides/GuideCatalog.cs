@@ -257,11 +257,6 @@ public static class GuideCatalog
             SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
             Description = "Connect two browsers peer-to-peer from C# with IWebRtc: WebRTC data channels with batched messages plus camera, microphone and screen streams.",
         },
-        new("signaling", "ISignaling", "Typed browser API: ISignaling.", "Realtime", "apis/signaling.md")
-        {
-            SearchTitle = "WebRTC Signaling Server in C# and .NET (ISignaling)",
-            Description = "Relay WebRTC offers, answers and ICE candidates between browsers with ISignaling and a WebSocket relay on any ASP.NET host. Authentication is on by default.",
-        },
 
         // ---- Frontend ----
         new("building-components", "Building components",
@@ -551,6 +546,8 @@ public static class GuideCatalog
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
+        // ISignaling and its Rask.Signaling relay left: two peers trade their offer over a channel of their own.
+        ["signaling"] = "webrtc",
     };
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>

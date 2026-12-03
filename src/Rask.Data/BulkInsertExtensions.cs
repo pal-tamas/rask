@@ -36,8 +36,7 @@ namespace Rask.Data;
 /// principal. Through the change tracker the save's interceptors still stamp the tenant, ask <c>Validate()</c> and
 /// the validation attributes, and publish the events; <see cref="BulkInsertOptions.SkipChangeTracking"/> keeps only
 /// the tenant and audit stamps. A loader that must hold to every rule a <c>Supply.Create(…)</c> asks builds its rows
-/// with <c>Supply.New(…)</c> and calls <c>Save()</c> on each inside one <c>Db.Transaction</c>, or uses
-/// <c>Supply.Import(…)</c>.
+/// with <c>Supply.New(…)</c> and calls <c>Save()</c> on each inside one <c>Db.Transaction</c>.
 /// </para>
 /// </remarks>
 public static class BulkInsertExtensions

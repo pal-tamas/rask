@@ -32,9 +32,9 @@ public sealed class DeliveryLog
     }
 }
 
-public sealed class DeliverLine(DeliveryLog log) : IDurableHandler<Lined>
+public static class DeliverLine
 {
-    public Task Handle(Lined e)
+    private static Task On(Lined e, DeliveryLog log)
     {
         if (log.Failing.Contains(e.Number))
         {
@@ -46,9 +46,9 @@ public sealed class DeliverLine(DeliveryLog log) : IDurableHandler<Lined>
     }
 }
 
-public sealed class DeliverStamp(DeliveryLog log) : IDurableHandler<Stamped>
+public static class DeliverStamp
 {
-    public Task Handle(Stamped e)
+    private static Task On(Stamped e, DeliveryLog log)
     {
         log.Add(e.Number);
         return Task.CompletedTask;

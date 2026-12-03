@@ -19,9 +19,9 @@ public sealed record OrderPlaced(string Customer) : IEvent;
 public sealed record SendReceipt(string Customer) : IJob;
 
 /// <summary>The outbox's part: hands the slow work to the job queue, through the facade.</summary>
-public sealed class QueueReceipt : IDurableHandler<OrderPlaced>
+public static class QueueReceipt
 {
-    public async Task Handle(OrderPlaced e) => await Jobs.Enqueue(new SendReceipt(e.Customer));
+    private static async Task On(OrderPlaced e) => await Jobs.Enqueue(new SendReceipt(e.Customer));
 }
 
 /// <summary>The job's part: sends the mail, through the facade.</summary>

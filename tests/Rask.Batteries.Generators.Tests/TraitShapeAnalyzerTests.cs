@@ -10,7 +10,6 @@ public class TraitShapeAnalyzerTests
     [InlineData("IVersioned")]
     [InlineData("IHasForm")]
     [InlineData("IDeletable")]
-    [InlineData("IBroadcasts")]
     [InlineData("IBelongsTo<Shop>")]
     [InlineData("ISharedBy<Shop>")]
     public async Task An_aggregates_trait_on_a_child_entity_is_RASK146(string trait)

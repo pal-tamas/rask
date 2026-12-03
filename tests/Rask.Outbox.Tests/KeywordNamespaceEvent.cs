@@ -28,12 +28,3 @@ public sealed class KeywordRecorder
         lock (_events) { _events.Add(e); }
     }
 }
-
-public sealed class KeywordEventHandler(KeywordRecorder recorder) : IDurableHandler<KeywordEvent>
-{
-    public Task Handle(KeywordEvent notification)
-    {
-        recorder.Add(notification);
-        return Task.CompletedTask;
-    }
-}

@@ -102,7 +102,7 @@ public sealed class RaskAppOptions
     public Settings<StorageOptions> Storage { get; } = new();
 
     /// <summary>
-    /// The transactional outbox every <c>IDurableHandler</c> runs from. Always on while <see cref="Data"/> is — a
+    /// The transactional outbox every durable <c>On</c> handler runs from. Always on while <see cref="Data"/> is — a
     /// handler chooses durability, so there is nothing to turn off — and configured here.
     /// </summary>
     public Settings<OutboxOptions> Outbox { get; } = new();

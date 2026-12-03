@@ -8,9 +8,8 @@ made, a library's tables).
 
 > WASM note: keep data access behind the server for most apps (a Server host, or an API the WASM app calls). EF
 > Core *does* run in the browser, on a natively relinked build trimmed with EF Core's own assemblies rooted
-> (Rask.Data and Rask.SQLite.EntityFrameworkCore are trim-safe and need nothing), and
-> [`Rask.SQLite.Browser`](sqlite.md#rasksqlitebrowser--keeping-a-browser-database) keeps its database across
-> reloads — [the recipe, and when it fits](sqlite.md#sqlite-in-the-browser-wasm).
+> (Rask.Data and Rask.SQLite.EntityFrameworkCore are trim-safe and need nothing), with its database in memory —
+> [the recipe, and when it fits](sqlite.md#sqlite-in-the-browser-wasm).
 
 ## Register the DbContext with a factory, not a scope
 

@@ -72,7 +72,7 @@ public static class RaskHostContracts
     /// </summary>
     public static IReadOnlyList<Type> BrowserApis { get; } =
     [
-        typeof(IIndexedDb), typeof(ISignaling), typeof(IViewTransitions), typeof(IWebAuthn), typeof(IWebRtc),
+        typeof(IIndexedDb), typeof(IViewTransitions), typeof(IWebAuthn), typeof(IWebRtc),
     ];
 
     /// <summary>
@@ -84,7 +84,7 @@ public static class RaskHostContracts
     /// </summary>
     public static IReadOnlyList<Type> NonServiceBrowserTypes { get; } =
     [
-        typeof(IKeyValueStore), typeof(IPeerConnection), typeof(IRtcDataChannel), typeof(ISignalingConnection),
+        typeof(IKeyValueStore), typeof(IPeerConnection), typeof(IRtcDataChannel),
     ];
 
     /// <summary>

@@ -833,7 +833,8 @@ A custom `ValidationAttribute` (with DI via `ctx.GetService<T>()`):
 
 ## Also supported: FluentValidation
 
-Writing the validator is the registration — found at compile time, with no assembly scan, so a WebAssembly app
+Add the package — `dotnet add package Rask.Validation.FluentValidation`; neither host references it — and writing
+the validator is the registration — found at compile time, with no assembly scan, so a WebAssembly app
 publishes trimmed ([how it is discovered](validation.md#also-supported-rules-on-the-type), and what to do for a
 validator in a class library). A `HTMLFormElement<T>` asks for the one that validates its model, so there is nothing
 to declare in the form. It is wrapped as an `IAsyncFieldValidator`, so async `MustAsync` rules work exactly like

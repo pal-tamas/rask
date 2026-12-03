@@ -81,10 +81,6 @@
     <InternalsVisibleTo Include="Rask.Auth.Client"/>
     <!-- For Navigator.EnterHandler: signing out ends in a navigation, which needs a handler scope. -->
     <InternalsVisibleTo Include="Rask.Auth.Client.Tests"/>
-    <!-- Rask.SQLite.Browser's hosted service makes its Rask.Web calls (the owner lock, persistent storage) at boot,
-         outside any event handler: it names the app's services as the current page around them
-         (DispatchServicesScope), as Rask.Web's CookieCulturePersistence does. -->
-    <InternalsVisibleTo Include="Rask.SQLite.Browser"/>
     <InternalsVisibleTo Include="Rask.Benchmarks"/>
     <InternalsVisibleTo Include="Rask.Benchmarks.VsBlazor"/>
     <InternalsVisibleTo Include="Rask.Site.Tests"/>
@@ -98,6 +94,7 @@
     <!-- DisplayNames: a FluentValidation message names a field by its [Display] as every other
          surface of a form does, read the one way. -->
     <InternalsVisibleTo Include="Rask.Validation.FluentValidation"/>
+    <InternalsVisibleTo Include="Rask.Validation.FluentValidation.Tests"/>
     <!-- RaskSite.Pages<Program>() lists an app's pages from its route table the way the router flattens it
          (RouteFlattener), rather than re-deriving how a [ParentRoute] chain joins its templates. -->
     <InternalsVisibleTo Include="Rask.Testing.Playwright"/>

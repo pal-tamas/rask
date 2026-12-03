@@ -13,8 +13,7 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 ///     Registers every <c>On(E e, …)</c> — the one way to hear an event. A <c>static Task On(E e, …services)</c> on an
 ///     aggregate or a static class is a durable handler (the outbox stores a row for it in the transaction that raised
-///     <c>E</c> and runs it from there, retried), <c>[Immediate]</c> runs it in memory after the commit, <c>[Job(…)]</c>
-///     as a job; the parameters after the event are services, resolved per call. An instance <c>On(E e)</c> on a
+///     <c>E</c> and runs it from there, retried), <c>[Immediate]</c> runs it in memory after the commit; the parameters after the event are services, resolved per call. An instance <c>On(E e)</c> on a
 ///     component is heard by every open page that has it mounted, in that page's session.
 /// </summary>
 /// <remarks>
@@ -131,7 +130,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             new EquatableArray<string>(ServicesOf(method, compilation)),
             method.ReturnsVoid,
             Has(method, "ImmediateAttribute"),
-            JobOf(method),
             ShapeProblem(method, declarer, eventType),
             AggregatePart.Problem(type),
             SymbolLocation.From(method));
@@ -187,21 +185,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         method.GetAttributes().Any(a => a.AttributeClass is { } c && string.Equals(c.Name, attribute, System.StringComparison.Ordinal) &&
                                         string.Equals(c.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", System.StringComparison.Ordinal));
 
-    // What [Job(…)] declared, or null.
-    private static JobModel? JobOf(IMethodSymbol method)
-    {
-        var attribute = method.GetAttributes().FirstOrDefault(a =>
-            a.AttributeClass is { Name: "JobAttribute" } c && string.Equals(c.ContainingNamespace.ToDisplayString(), "Rask.Cqrs", System.StringComparison.Ordinal));
-        if (attribute is null)
-        {
-            return null;
-        }
-
-        string? Named(string name) => attribute.NamedArguments.FirstOrDefault(a => string.Equals(a.Key, name, System.StringComparison.Ordinal)).Value.Value as string;
-        bool Flag(string name) => attribute.NamedArguments.FirstOrDefault(a => string.Equals(a.Key, name, System.StringComparison.Ordinal)).Value.Value is true;
-        return new JobModel(Named("Lane"), Flag("TenantLane"), Named("LaneOf"), Named("UnlessWaiting"), Flag("Uninterruptible"));
-    }
-
     // Why the method is not a handler of its declarer's shape, or null when it is.
     private static string? ShapeProblem(IMethodSymbol method, Declarer declarer, string? eventType)
     {
@@ -246,11 +229,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
                 !string.Equals(p.Type.ToDisplayString(), "System.Threading.CancellationToken", System.StringComparison.Ordinal)) is { } value)
         {
             return $"takes '{value.Type.ToDisplayString()}' after the event, which no service is (what follows the event is resolved per call)";
-        }
-
-        if (Has(method, "ImmediateAttribute") && Has(method, "JobAttribute"))
-        {
-            return "is both [Immediate] and [Job] (a job is enqueued through the outbox; [Immediate] runs in memory)";
         }
 
         return RefProblem(method);
@@ -336,10 +314,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         {
             Table(s, first, "ReplaceDurableHandlers", indexed.Where(static h => !h.Handler.Immediate).ToList());
             Table(s, first, "ReplaceImmediateHandlers", indexed.Where(static h => h.Handler.Immediate).ToList());
-            foreach (var (handler, _) in indexed.Where(static h => h.Handler.Work is not null))
-            {
-                Job(s, handler);
-            }
         }
 
         s.AppendLine("    }");
@@ -365,9 +339,8 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         foreach (var (handler, index) in handlers)
         {
             s.Append("                (typeof(").Append(handler.EventFqn).Append("), typeof(").Append(handler.TypeFqn).AppendLine("),");
-            s.Append("                    static (provider, e, ct) => global::Rask.Cqrs.AggregateEvents.Handle(provider, typeof(")
-                .Append(handler.TypeFqn).Append("), (").Append(handler.EventFqn).Append(")e, ev => __On").Append(index)
-                .Append("(null, ev").Append(Arguments(handler)).AppendLine("), ct)),");
+            s.Append("                    static (provider, e, ct) => __On").Append(index)
+                .Append("(null, (").Append(handler.EventFqn).Append(")e").Append(Arguments(handler)).AppendLine(")),");
         }
 
         s.AppendLine("            });");
@@ -380,34 +353,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
             "sp" => ", provider",
             _ => ", global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<" + service + ">(provider)",
         }));
-
-    private static void Job(StringBuilder s, Handler handler)
-    {
-        var job = handler.Work!;
-        string Member(string member) => "static e => global::System.Convert.ToString(((" + handler.EventFqn + ")e)." + member
-                                        + ", global::System.Globalization.CultureInfo.InvariantCulture) ?? \"\"";
-        var lane = LaneExpression(job, Member);
-        var key = job.UnlessWaiting is { } unless ? Member(unless) : "null";
-        s.Append("        global::Rask.Cqrs.CqrsRegistry.DeclareJob(typeof(").Append(handler.TypeFqn).Append("), typeof(").Append(handler.EventFqn)
-            .Append("), new global::Rask.Cqrs.JobRoute(").Append(lane).Append(", ").Append(job.TenantLane ? "true" : "false").Append(", ")
-            .Append(key).Append(", ").Append(job.Uninterruptible ? "true" : "false").AppendLine("));");
-    }
-
-    // The lane: an event's member, a lane named, the tenant's one lane, or none.
-    private static string LaneExpression(JobModel job, System.Func<string, string> member)
-    {
-        if (job.LaneOf is { } laneOf)
-        {
-            return member(laneOf);
-        }
-
-        if (job.Lane is { } lane)
-        {
-            return "static _ => " + CodeText.Literal(lane);
-        }
-
-        return job.TenantLane ? "static _ => \"\"" : "null";
-    }
 
     private static void Listeners(StringBuilder s, Handler first, List<(Handler Handler, int Index)> handlers)
     {
@@ -459,8 +404,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         s.AppendLine(");");
     }
 
-    private sealed record JobModel(string? Lane, bool TenantLane, string? LaneOf, string? UnlessWaiting, bool Uninterruptible);
-
     private sealed record Handler(
         Declarer Kind,
         string TypeFqn,
@@ -471,7 +414,6 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
         EquatableArray<string> Services,
         bool ReturnsVoid,
         bool Immediate,
-        JobModel? Work,
         string? Shape,
         string? Unregistrable,
         SymbolLocation? Location);

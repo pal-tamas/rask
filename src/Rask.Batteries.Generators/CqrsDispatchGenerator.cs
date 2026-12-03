@@ -210,7 +210,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             "ICommandHandler`1" => HandlerKind.CommandVoid,
             "ICommandHandler`2" => HandlerKind.CommandResult,
             "IEventHandler`1" => HandlerKind.Event,
-            "IDurableHandler`1" => HandlerKind.Durable,
             _ => null,
         };
 
@@ -235,11 +234,10 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             Fqn(symbol, compilation),
             requestFqn,
             resultFqn,
-            // A durable handler is resolved by its own type: the outbox runs ONE handler per row, not the set.
-            kind == HandlerKind.Durable ? Fqn(symbol, compilation) : Fqn(iface, compilation),
+            Fqn(iface, compilation),
             registerability?.Problem,
             registerability?.Remedy,
-            kind is HandlerKind.Event or HandlerKind.Durable ? null : Declared(symbol));
+            kind is HandlerKind.Event ? null : Declared(symbol));
     }
 
     // What the handler's [Authorize] asks, for local dispatch to hold a caller to. Nothing when it carries none, or
@@ -374,14 +372,13 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         var registerable = Registerable(spc, models);
 
         var requests = registerable
-            .Where(e => e.Model.Kind is not (HandlerKind.Event or HandlerKind.Durable))
+            .Where(e => e.Model.Kind is not HandlerKind.Event)
             .ToList();
 
         spc.AddSource("__RaskCqrsRegistry.g.cs", SourceText.From(
             Build(
                 UniqueRequests(spc, requests),
                 EventTypes(registerable),
-                DurableHandlers(registerable),
                 HandlerImplementations(registerable),
                 ImplementationTypes(registerable, policies),
                 subscriptions.Values.OrderBy(s => s.SubscriptionFqn, StringComparer.Ordinal).ToList(),
@@ -407,17 +404,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             .Select(e => e.Model.RequestTypeFqn)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(t => t, StringComparer.Ordinal)
-            .ToList();
-
-    // One (event, handler) pair per durable handler: the outbox stores and runs each on its own.
-    private static List<(string EventFqn, string HandlerFqn)> DurableHandlers(
-        List<(HandlerModel Model, LocationInfo? Location)> registerable) =>
-        registerable
-            .Where(e => e.Model.Kind == HandlerKind.Durable)
-            .Select(e => (EventFqn: e.Model.RequestTypeFqn, HandlerFqn: e.Model.HandlerTypeFqn))
-            .Distinct()
-            .OrderBy(t => t.EventFqn, StringComparer.Ordinal)
-            .ThenBy(t => t.HandlerFqn, StringComparer.Ordinal)
             .ToList();
 
     private static List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> HandlerImplementations(
@@ -494,7 +480,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     private static string Build(
         List<HandlerModel> requests,
         List<string> eventTypes,
-        List<(string EventFqn, string HandlerFqn)> durables,
         List<(string ServiceInterfaceFqn, string HandlerTypeFqn, bool IsEvent)> handlerImpls,
         List<string> distinctImplTypes,
         List<SubscriptionModel> subscriptions,
@@ -518,7 +503,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         }
 
         AppendInit(sb, handlerImpls, policies);
-        AppendRefreshAll(sb, requests, eventTypes, durables, subscriptions, listeners);
+        AppendRefreshAll(sb, requests, eventTypes, subscriptions, listeners);
 
         sb.AppendLine("}");
         return sb.ToString();
@@ -571,7 +556,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
     }
 
     private static void AppendRefreshAll(
-        StringBuilder sb, List<HandlerModel> requests, List<string> eventTypes, List<(string EventFqn, string HandlerFqn)> durables, List<SubscriptionModel> subscriptions, List<(string ComponentFqn, string EventFqn)> listeners)
+        StringBuilder sb, List<HandlerModel> requests, List<string> eventTypes, List<SubscriptionModel> subscriptions, List<(string ComponentFqn, string EventFqn)> listeners)
     {
         sb.AppendLine("    internal static void RefreshAll()");
         sb.AppendLine("    {");
@@ -613,12 +598,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         }
 
         sb.AppendLine("        });");
-
-        // Only when there is something to install, as with subscriptions below.
-        if (durables.Count > 0)
-        {
-            AppendDurableHandlers(sb, durables);
-        }
 
         // Only when there is something to install, so an assembly that declares no subscription makes no call that an
         // older Rask.Cqrs would not have.
@@ -712,24 +691,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
             _ => Dispatch + "Command<" + model.RequestTypeFqn + ", " + model.ResultTypeFqn + ">",
         };
 
-    private static void AppendDurableHandlers(StringBuilder sb, List<(string EventFqn, string HandlerFqn)> durables)
-    {
-        sb.AppendLine();
-        sb.AppendLine(
-            "        global::Rask.Cqrs.CqrsRegistry.ReplaceDurableHandlers(typeof(__RaskCqrsRegistry), " +
-            "new (global::System.Type, global::System.Type, global::Rask.Cqrs.CqrsRegistry.EventInvoker)[]");
-        sb.AppendLine("        {");
-        for (var i = 0; i < durables.Count; i++)
-        {
-            sb.Append("            (typeof(").Append(durables[i].EventFqn)
-                .Append("), typeof(").Append(durables[i].HandlerFqn)
-                .Append("), ").Append(Dispatch).Append("Durable<").Append(durables[i].EventFqn)
-                .Append(", ").Append(durables[i].HandlerFqn).AppendLine(">),");
-        }
-
-        sb.AppendLine("        });");
-    }
-
     // FullyQualifiedFormat drops nullable reference annotations, so a handler for IQuery<string?>
     // would be registered as IQueryHandler<TQuery, string> — whose `where TQuery : IQuery<TResult>`
     // constraint then mismatches the query's IQuery<string?> and warns CS8631 at the typeof(...) site.
@@ -751,7 +712,6 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
         CommandVoid,
         CommandResult,
         Event,
-        Durable,
     }
 
     private sealed record HandlerModel(

@@ -11,33 +11,27 @@ namespace Rask.Core.Tests.Browser;
 public class BrowserCallbackOwnershipTests
 {
     [Fact]
-    public async Task A_watch_answers_only_the_session_that_registered_it()
+    public void A_watch_answers_only_the_session_that_registered_it()
     {
         var mine = new TestJSRuntime();
-        string? seen = null;
-        var id = SignalingInterop.Register(mine, new SignalingHandlers
-        {
-            OnSignal = (_, payload) =>
-            {
-                seen = payload;
-                return Task.CompletedTask;
-            },
-        });
+        var watches = new JsCallbacks<Func<string, Task>>();
+        var id = watches.Register(mine, _ => Task.CompletedTask);
 
+        bool fromAnotherSession;
         using (JsCaller.Enter(new TestJSRuntime()))
         {
-            await SignalingInterop.Message(id, "signal", "peer-1", "hello");
+            fromAnotherSession = watches.TryGet(id, out _);
         }
 
-        var fromAnotherSession = seen;
+        bool fromMine;
         using (JsCaller.Enter(mine))
         {
-            await SignalingInterop.Message(id, "signal", "peer-1", "hello");
+            fromMine = watches.TryGet(id, out _);
         }
 
-        SignalingInterop.Unregister(id);
-        Assert.Null(fromAnotherSession);
-        Assert.Equal("hello", seen);
+        watches.Unregister(id);
+        Assert.False(fromAnotherSession);
+        Assert.True(fromMine);
     }
 
     [Fact]

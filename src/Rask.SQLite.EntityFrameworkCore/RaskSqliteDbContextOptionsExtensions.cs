@@ -168,7 +168,7 @@ public static class RaskSqliteDbContextOptionsExtensions
     /// <remarks>
     /// <para>
     /// <c>UseRaskSqlite</c> turns this on by itself, together with the connection string, pragmas and retry a
-    /// server wants. A browser app opens its database with <c>UseSqlite(BrowserSqlite.ConnectionString("app"))</c>
+    /// server wants. A browser app opens its database with a plain <c>UseSqlite(...)</c>
     /// instead and wants none of those, so this registers only what search needs: the annotation that makes adding
     /// or removing it a migration, the migration SQL that builds the FTS5 index and its triggers, and the query
     /// rewrite behind <c>Search</c>.

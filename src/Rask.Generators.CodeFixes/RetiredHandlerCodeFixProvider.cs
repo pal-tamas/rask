@@ -12,7 +12,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK204 — turns a retired <c>IEventHandler&lt;E&gt;</c>/<c>IDurableHandler&lt;E&gt;</c> into the one shape: a
+///     RASK204 — turns a retired <c>IEventHandler&lt;E&gt;</c> into the one shape: a
 ///     component's <c>Handle(E e)</c> becomes its <c>On(E e)</c>; a handler class becomes a static class whose
 ///     <c>static Task On(E e, …)</c> takes the services its constructor took (<c>[Immediate]</c> for an
 ///     <c>IEventHandler</c>, which ran in memory).
@@ -51,8 +51,8 @@ public sealed class RetiredHandlerCodeFixProvider : RaskCodeFixProvider<TypeDecl
     }
 
     private static bool Retired(BaseTypeSyntax type) =>
-        type.Type is GenericNameSyntax { Identifier.ValueText: "IEventHandler" or "IDurableHandler", TypeArgumentList.Arguments.Count: 1 }
-            or QualifiedNameSyntax { Right: GenericNameSyntax { Identifier.ValueText: "IEventHandler" or "IDurableHandler" } };
+        type.Type is GenericNameSyntax { Identifier.ValueText: "IEventHandler", TypeArgumentList.Arguments.Count: 1 }
+            or QualifiedNameSyntax { Right: GenericNameSyntax { Identifier.ValueText: "IEventHandler" } };
 
     private static GenericNameSyntax? Generic(BaseTypeSyntax type) => type.Type switch
     {

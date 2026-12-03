@@ -135,7 +135,6 @@ A few things to know:
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
 | `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
 | `Rask:Api` | `ApiOptions` | `Rask.Api` | `NotFound`, `Controllers`. |
-| `Rask:Signaling` | `SignalingOptions` | `Rask.Signaling` | `Path`, `RequireAuthorization`, `AllowedOrigins` (other origins whose pages may connect; the host's own always may) and the relay limits. `AuthorizeRoom` is code-only. |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
 | `Rask:Spa` | `SpaHostingOptions` | `Rask.Spa.Hosting` | Read when `MapRaskSpa` maps the app. `ImmutablePathPrefixes` is appended to; `ExcludeFromFallback` and `OnPrepareResponse` are code-only. See [serving a WebAssembly app](deployment.md#serving-a-webassembly-app). |
 | `Rask:Database:Provider` | — | `Rask.Server` | Which database the app opens at `Rask:ConnectionStrings:App`: `sqlite` (the default), `postgres` (add the `Rask.Postgres` package) or `sqlserver`. Read by `UseRaskDatabase(sp)`, and by `RaskApp` while services are registered. See [choosing the database](data.md#choosing-the-database). |
@@ -159,10 +158,9 @@ A few things to know:
 
 ### Guard the environment like code
 
-Configuration can turn things *off* as easily as on. `Rask:Signaling:RequireAuthorization` and
-`Rask:Cqrs:Server:RequireAuthenticatedUser` are settable from an environment variable, which is the point of
-them being configuration — and it means whoever can set the deploy environment's variables can open those
-endpoints. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
+Configuration can turn things *off* as easily as on. `Rask:Cqrs:Server:RequireAuthenticatedUser` is settable
+from an environment variable, which is the point of it being configuration — and it means whoever can set the
+deploy environment's variables can open those endpoints. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
 same care as the code.
 
 Two switches are out of that reach, because what they expose is an operator's view of the app:
@@ -175,8 +173,7 @@ startup; a host that names no environment is Production.
 
 Configuration carries values. Anything that is behaviour stays on the callback:
 
-- Delegates: `SignalingOptions.AuthorizeRoom`, `SpaHostingOptions.ExcludeFromFallback` and
-  `SpaHostingOptions.OnPrepareResponse`.
+- Delegates: `SpaHostingOptions.ExcludeFromFallback` and `SpaHostingOptions.OnPrepareResponse`.
 - Builder methods: `JobsOptions.Run<T>()` (a schedule is code), `CqrsOptions.AddBehavior` and
   `CqrsOptions.AddOpenBehavior`.
 - Removing an entry a list starts with.
