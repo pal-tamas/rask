@@ -30,11 +30,12 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
     private const string RaskData = "Rask.Data";
     private const string BelongsTo = "IBelongsTo";
     private const string BelongsThrough = "IBelongsToTenantThrough";
+    private const string SharedBy = "ISharedBy";
 
     // The traits only an aggregate root carries; a child or a plain entity has the timestamps and ISoftDeletes.
     private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", "IDeletable", BelongsTo, BelongsThrough, "IBroadcasts");
+        "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", "IDeletable", BelongsTo, BelongsThrough, SharedBy, "IBroadcasts");
 
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",
@@ -44,7 +45,8 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A trait is a marker interface on the class, read by the build. An aggregate's trait on a child entity, "
-                     + "IBelongsTo beside IBelongsToTenantThrough, IDeletable beside ISoftDeletes, and IBelongsTo<T> naming "
+                     + "IBelongsTo beside IBelongsToTenantThrough, ISharedBy beside either of them, IDeletable beside "
+                     + "ISoftDeletes, and IBelongsTo<T> naming "
                      + "an aggregate other than the one that says ITenant are each a table the model would build otherwise "
                      + "than the class reads.",
         helpLinkUri: DiagnosticHelp.Link("RASK146"));
@@ -87,6 +89,13 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, BelongsTo,
                 "it says IBelongsToTenantThrough as well; a table keeps its own tenant or reads its parent's, so say one"));
+        }
+
+        if (names.Contains(SharedBy) && (names.Contains(BelongsTo) || names.Contains(BelongsThrough)))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, SharedBy,
+                "it says " + (names.Contains(BelongsTo) ? BelongsTo : BelongsThrough) + " as well; a row is one tenant's " +
+                "or shared by every tenant that uses it, so say one"));
         }
 
         if (names.Contains("IDeletable") && names.Contains("ISoftDeletes"))

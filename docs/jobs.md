@@ -652,6 +652,58 @@ the jobs — which a deploy never takes for "nothing runs". A running version fr
 Upgrading adds the `Uninterruptible` column (default false): `rask db add AddJobUninterruptible && rask db update`.
 Until the migration runs, the processor logs exactly that command.
 
+### Uninterruptible work in a call: `[Uninterruptible]`
+
+Not everything that must not be cut is a job. A restart asked from a button, a programming window a click opens and
+closes again, take seconds — and a shutdown that lands in the middle leaves the device in a state nobody asked for.
+Mark the **method**:
+
+```csharp
+public sealed class PumpWork
+{
+    [Uninterruptible]
+    public Task<Done> Reset(string tenantId, string pumpId, CancellationToken cancellation) => …;
+
+    [Uninterruptible]
+    public Task<Done> Settings(string tenantId, string pumpId, CancellationToken cancellation) => …;
+
+    public Task<Done> FuelingsAt(…) => …;   // only reads: a cut costs nothing, so it is not marked
+}
+```
+
+and keep the call site plain — `Ui.Button.OnClick(() => pumps.Reset(tenant, pump.Id, CancellationToken))`. While a
+call to a marked method runs, **the host's stop waits for it**: on `SIGTERM` (a deploy retiring the old colour, `docker
+stop`, Ctrl+C) nothing is let go — the live session that clicked keeps its socket, its scope and its services, and the
+token it passed stays live — until the method has returned, or its task has ended. The wait is bounded by the host's
+own budget, `HostOptions.ShutdownTimeout` (`"stopTimeout"` less 5 seconds under `rask deploy`); a call still running
+then is cut when the process exits, and the app says so. A stopping app says what it waits for, every 5 seconds:
+
+```text
+Stopping: waiting for 1 uninterruptible call(s) to finish: PumpWork.Reset (12s)
+```
+
+and `rask deploy`, stopping it, repeats it: `app-blue is finishing 1 call: PumpWork.Reset (12s) — waited 15s of 30m`.
+
+- **Whoever calls it.** A click, an HTTP request, a job, a timer: the call is counted, not the caller. A call that
+  begins after the stop began — a click that arrived a moment before the socket closed, a request still in flight —
+  still runs and is waited for in the same budget: it is someone's, and short. Nothing new is refused.
+- **How.** The build writes a C# interceptor around every call to a marked method the project compiles, in a lambda
+  or not — the same mechanism that holds an [`[Authorize]` handler](authentication.md#authorize-on-an-event-handler)
+  to its rule. No wrapper type, no registration, no decorator: the method stays what it was, and a call to it from a
+  test runs it as before.
+- **What it cannot reach.** An interceptor holds a call *where it is written*. The method **taken as a delegate**
+  (`.OnClick(pumps.Restart)`, `Func<Task> f = Restart`), a call through an **interface member or base method that is
+  not marked**, and a call no interceptor can be written for (a generic method, a call through `base`, a method of a
+  struct, one that hands back an awaitable other than `Task`/`ValueTask`) run unheld — each is
+  [RASK215](diagnostics.md#rask215), a warning where it is written. Mark the interface member too, or call the method
+  inside a lambda. A call through reflection cannot be seen at all.
+- **Not a deploy wait.** `rask deploy` asks the running version `rask jobs busy` *before* it stops it, from a one-off
+  container that reads the jobs table — it cannot see a call inside the running process, and does not need to: a
+  marked call is seconds long, and the stop that follows waits it out. Work that runs for minutes belongs in a job
+  enqueued `.Uninterruptible()`, which the deploy waits for before it stops or switches anything. A bare `--port`
+  deploy stops the old container within 20 seconds (the app gets 15): use `--domain` for an app whose marked calls
+  can run longer.
+
 
 
 The claim counts an attempt before the handler runs, so a job that takes its host down every time still reaches

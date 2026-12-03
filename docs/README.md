@@ -119,6 +119,7 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 | Doc | What it covers |
 |-----|----------------|
 | [Development workflow](development-workflow.md) | The format → warnings-as-errors → tests → benchmarks → docs → review gate, landing on `main`, CI, nightly, releases. |
+| [Testing gaps](testing-gaps.md) | Coverage per package, what each test layer proves, the riskiest untested behaviours and the tests that would close them. |
 | [Repo administration](repo-administration.md) | Branch protection, required checks, secrets, and the settings this repository expects. |
 
 ## Architecture

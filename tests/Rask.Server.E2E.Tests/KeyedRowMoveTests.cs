@@ -13,46 +13,53 @@ namespace Rask.Server.E2E.Tests;
 ///     Keyed rows moved past their neighbour by a button in the row, in a real browser (Eszaf, nightly .425): the
 ///     page shows the new order, and the next click acts on the row it was clicked in.
 /// </summary>
+/// <remarks>
+///     One journey over one page: the same rows moved in each of its three tables, then rows arriving in a bare table
+///     that had none.
+/// </remarks>
 public sealed class KeyedRowMoveTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    [Theory]
-    [InlineData("#body")]
-    [InlineData("#bare")]
-    [InlineData("#kit")]
-    public async Task Moving_a_keyed_row_up_twice_and_down_once_keeps_every_row_on_its_own_buttons(string table)
-    {
-        await using var session = await HookSession.OpenAsync<KeyedRowMovePage>(playwright);
-        var page = session.Page;
-        await Expect(Ids(page, table)).ToHaveTextAsync(["3", "7", "9"]);
-
-        await Up(page, table, 1);
-        await Expect(Ids(page, table)).ToHaveTextAsync(["7", "3", "9"]);
-        await Up(page, table, 2);
-        await Expect(Ids(page, table)).ToHaveTextAsync(["7", "9", "3"]);
-        await Row(page, table, 0).Locator("[data-rask-key=down]").ClickAsync();
-        await Expect(Ids(page, table)).ToHaveTextAsync(["9", "7", "3"]);
-        await Row(page, table, 2).Locator("[data-rask-key=remove]").ClickAsync();
-        await Expect(Ids(page, table)).ToHaveTextAsync(["9", "7"]);
-
-        await Expect(page.Locator(table + "-said")).ToHaveTextAsync("9,7");
-        Assert.Empty(session.PageErrors);
-    }
+    private static readonly string[] Tables = ["#body", "#bare", "#kit"];
 
     [Fact]
-    public async Task Rows_that_arrive_in_an_empty_bare_table_land_in_the_body_the_browser_gives_them()
+    public async Task Keyed_rows_moved_in_every_kind_of_table_and_rows_arriving_in_an_empty_one_land_where_the_browser_puts_them()
     {
-        await using var session = await HookSession.OpenAsync<KeyedRowMovePage>(playwright);
+        await using var session = await HookSession.OpenAsync<KeyedRowMovePage>(playwright, journey: nameof(KeyedRowMoveTests));
         var page = session.Page;
-        await Expect(page.Locator("#grow tr")).ToHaveCountAsync(0);
 
-        await page.ClickAsync("#add");
-        await page.ClickAsync("#add");
-        await Expect(page.Locator("#grow > tbody > tr")).ToHaveCountAsync(2);
-        await page.Locator("#grow tr").Nth(1).Locator("button").ClickAsync();
+        foreach (var table in Tables)
+        {
+            await session.StepAsync($"moving a keyed row of {table} up twice and down once keeps every row on its own buttons", async () =>
+            {
+                await Expect(Ids(page, table)).ToHaveTextAsync(["3", "7", "9"]);
 
-        await Expect(page.Locator("#grow > tbody > tr > td:first-child")).ToHaveTextAsync(["2", "1"]);
-        Assert.Equal(0, await page.Locator("#grow > tr").CountAsync());
-        Assert.Empty(session.PageErrors);
+                await Up(page, table, 1);
+                await Expect(Ids(page, table)).ToHaveTextAsync(["7", "3", "9"]);
+                await Up(page, table, 2);
+                await Expect(Ids(page, table)).ToHaveTextAsync(["7", "9", "3"]);
+                await Row(page, table, 0).Locator("[data-rask-key=down]").ClickAsync();
+                await Expect(Ids(page, table)).ToHaveTextAsync(["9", "7", "3"]);
+                await Row(page, table, 2).Locator("[data-rask-key=remove]").ClickAsync();
+                await Expect(Ids(page, table)).ToHaveTextAsync(["9", "7"]);
+
+                await Expect(page.Locator(table + "-said")).ToHaveTextAsync("9,7");
+                Assert.Empty(session.PageErrors);
+            });
+        }
+
+        await session.StepAsync("rows that arrive in an empty bare table land in the body the browser gives them", async () =>
+        {
+            await Expect(page.Locator("#grow tr")).ToHaveCountAsync(0);
+
+            await page.ClickAsync("#add");
+            await page.ClickAsync("#add");
+            await Expect(page.Locator("#grow > tbody > tr")).ToHaveCountAsync(2);
+            await page.Locator("#grow tr").Nth(1).Locator("button").ClickAsync();
+
+            await Expect(page.Locator("#grow > tbody > tr > td:first-child")).ToHaveTextAsync(["2", "1"]);
+            Assert.Equal(0, await page.Locator("#grow > tr").CountAsync());
+            Assert.Empty(session.PageErrors);
+        });
     }
 
     private static ILocator Ids(IPage page, string table) => page.Locator(table + " tr[data-rask-key] td:first-child");

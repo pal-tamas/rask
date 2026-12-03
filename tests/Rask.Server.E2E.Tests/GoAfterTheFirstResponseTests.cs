@@ -15,8 +15,9 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     The page is shown while it checks. When the check sends the reader on — to a page of the app, or out of it —
-///     the address is replaced, not pushed: Back does not return to a page that would send them on again. Over the
-///     socket and over the HTTP stream alike.
+///     the address is replaced, not pushed: Back does not return to a page that would send them on again. One journey
+///     over the socket and one over the HTTP stream, each walking a check that finds nobody, one that sends the reader
+///     to a page of the app, one that ends after the connection opened, and one that sends the reader out of the app.
 /// </remarks>
 public sealed class GoAfterTheFirstResponseTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -26,95 +27,90 @@ public sealed class GoAfterTheFirstResponseTests(PlaywrightFixture playwright) :
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_page_that_goes_to_another_once_its_check_ends_lands_there_in_place_of_itself(bool overHttp)
+    public async Task A_page_whose_check_outlasts_the_first_response_stays_or_goes_on_in_place_of_itself(bool overHttp)
     {
         var check = new RecheckGate();
-        await using var session = await Open(check, "/recheck/to", overHttp);
-        var page = session.Page;
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
-        var entries = await page.EvaluateAsync<int>("() => history.length");
-
-        check.Ends(signedIn: true);
-
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home");
-        Assert.Equal(session.BaseUrl + "/recheck/home", page.Url);
-        Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
-        Assert.Empty(session.PageErrors);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_page_that_goes_out_once_its_check_ends_loads_that_page_in_place_of_itself(bool overHttp)
-    {
-        var check = new RecheckGate();
-        await using var session = await Open(check, "/recheck/out", overHttp);
-        var page = session.Page;
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
-        var entries = await page.EvaluateAsync<int>("() => history.length");
-
-        check.Ends(signedIn: true);
-
-        await Expect(page.Locator("#outside")).ToHaveTextAsync("outside the app");
-        Assert.Equal(session.BaseUrl + "/outside", page.Url);
-        Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
-    }
-
-    // The connection is proven open by a click's round trip before the check ends.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_page_whose_check_ends_after_its_connection_opened_still_goes_on(bool overHttp)
-    {
-        var check = new RecheckGate();
-        await using var session = await Open(check, "/recheck/to", overHttp);
-        var page = session.Page;
-        await page.ClickAsync("#ping");
-        await Expect(page.Locator("#pinged")).ToHaveTextAsync("pinged");
-
-        check.Ends(signedIn: true);
-
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home");
-        Assert.Equal(session.BaseUrl + "/recheck/home", page.Url);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_page_whose_check_finds_nobody_signed_in_stays(bool overHttp)
-    {
-        var check = new RecheckGate();
-        await using var session = await Open(check, "/recheck/to", overHttp);
-        var page = session.Page;
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
-
-        check.Ends(signedIn: false);
-
-        await Expect(page.Locator("#checking")).ToHaveTextAsync("sign in");
-        Assert.Equal(session.BaseUrl + "/recheck/to", page.Url);
-        Assert.Empty(session.PageErrors);
-    }
-
-    private Task<HookSession> Open(RecheckGate check, string path, bool overHttp) =>
-        HookSession.OpenAsync<RecheckApp>(
-            playwright, path: path, blockWebSockets: overHttp,
+        await using var session = await HookSession.OpenAsync<RecheckApp>(
+            playwright, path: "/recheck/to", blockWebSockets: overHttp,
             server: o => o.QuiescenceTimeout = Brief,
             services: s => s.AddSingleton(check),
             beside: app => app.MapGet(
                 "/outside",
                 () => Results.Content(
                     "<!DOCTYPE html><html><head><title>Outside</title></head><body><p id=\"outside\">outside the app</p></body></html>",
-                    "text/html")));
+                    "text/html")),
+            journey: nameof(GoAfterTheFirstResponseTests) + (overHttp ? "-http" : "-socket"));
+        var page = session.Page;
+
+        await session.StepAsync("a check that finds nobody signed in leaves the sign-in page where it is", async () =>
+        {
+            await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
+
+            check.Ends(signedIn: false);
+
+            await Expect(page.Locator("#checking")).ToHaveTextAsync("sign in");
+            Assert.Equal(session.BaseUrl + "/recheck/to", page.Url);
+            Assert.Empty(session.PageErrors);
+        });
+
+        await session.StepAsync("a check that ends signed in goes to another page in place of the sign-in page", async () =>
+        {
+            check.Again();
+            await page.GotoAsync(session.BaseUrl + "/recheck/to");
+            await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
+            var entries = await page.EvaluateAsync<int>("() => history.length");
+
+            check.Ends(signedIn: true);
+
+            await Expect(page.Locator("#home")).ToHaveTextAsync("home");
+            Assert.Equal(session.BaseUrl + "/recheck/home", page.Url);
+            Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
+            Assert.Empty(session.PageErrors);
+        });
+
+        // The connection is proven open by a click's round trip before the check ends.
+        await session.StepAsync("a check that ends after the connection opened still goes on", async () =>
+        {
+            check.Again();
+            await page.GotoAsync(session.BaseUrl + "/recheck/to");
+            await page.ClickAsync("#ping");
+            await Expect(page.Locator("#pinged")).ToHaveTextAsync("pinged");
+
+            check.Ends(signedIn: true);
+
+            await Expect(page.Locator("#home")).ToHaveTextAsync("home");
+            Assert.Equal(session.BaseUrl + "/recheck/home", page.Url);
+        });
+
+        await session.StepAsync("a check that sends the reader out of the app loads that page in place of the sign-in page", async () =>
+        {
+            check.Again();
+            await page.GotoAsync(session.BaseUrl + "/recheck/out");
+            await Expect(page.Locator("#checking")).ToHaveTextAsync("checking");
+            var entries = await page.EvaluateAsync<int>("() => history.length");
+
+            check.Ends(signedIn: true);
+
+            await Expect(page.Locator("#outside")).ToHaveTextAsync("outside the app");
+            Assert.Equal(session.BaseUrl + "/outside", page.Url);
+            Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
+        });
+    }
 }
 
-/// <summary>The store the sign-in page asks; it answers when the test says.</summary>
+/// <summary>The store the sign-in page asks; it answers when the test says, once for each page that asks.</summary>
 public sealed class RecheckGate
 {
-    private readonly TaskCompletionSource<bool> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource<bool> _answer = Pending();
 
     public Task<bool> SignedIn => _answer.Task;
 
     public void Ends(bool signedIn) => _answer.TrySetResult(signedIn);
+
+    /// <summary>The next page that asks waits again, until the test says.</summary>
+    public void Again() => _answer = Pending();
+
+    private static TaskCompletionSource<bool> Pending() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
 public sealed partial class RecheckApp : Component

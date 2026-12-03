@@ -82,10 +82,11 @@
   <!--
     A component method with [Authorize] is checked wherever it is called, and a call inside a lambda is reached
     by an interceptor the generator writes into this namespace (HandlerAuthorizationGenerator). The compiler
-    only honours interceptors in a namespace the project names.
+    only honours interceptors in a namespace the project names. A call to an [Uninterruptible] method is held
+    through a shutdown the same way (UninterruptibleCallGenerator), from its own namespace.
   -->
   <PropertyGroup>
-    <InterceptorsNamespaces>$(InterceptorsNamespaces);Rask.Generated.Authorization</InterceptorsNamespaces>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Rask.Generated.Authorization;Rask.Generated.Uninterruptible</InterceptorsNamespaces>
   </PropertyGroup>
 
   <!--

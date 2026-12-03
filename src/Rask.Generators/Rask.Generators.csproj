@@ -55,6 +55,7 @@
     <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypedIdShape.cs" Link="Shared\TypedIdShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ImpliedTypedId.cs" Link="Shared\ImpliedTypedId.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypedIdValue.cs" Link="Shared\TypedIdValue.cs"/>
   </ItemGroup>
 

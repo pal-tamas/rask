@@ -21,32 +21,43 @@ public sealed class PillboxKeptAnswersTests(PlaywrightFixture playwright) : ICla
     [Fact]
     public async Task Three_pills_stay_through_a_search_that_excludes_them_and_one_taken_off_leaves_two_in_the_model()
     {
-        await using var session = await HookSession.OpenAsync<PillboxKeptAnswersPage>(playwright);
+        await using var session = await HookSession.OpenAsync<PillboxKeptAnswersPage>(playwright, journey: nameof(PillboxKeptAnswersTests));
         var page = session.Page;
         var input = page.Locator("#tags [data-ui-pillbox-input]");
-        await input.ClickAsync();
-        foreach (var name in new[] { "Marketing", "Design", "Development" })
+
+        await session.StepAsync("three rows pressed are three pills in the model", async () =>
         {
-            await Rows(page).Filter(new() { HasText = name }).ClickAsync();
-        }
+            await input.ClickAsync();
+            foreach (var name in new[] { "Marketing", "Design", "Development" })
+            {
+                await Rows(page).Filter(new() { HasText = name }).ClickAsync();
+            }
 
-        await Expect(page.Locator("#model")).ToHaveTextAsync("Marketing,Design,Development");
-        // Back in the input, as a reader who goes on to type is: the presses on the rows left focus in the list,
-        // and focus leaving it shuts it — the page hears of that before the first letter, not across it.
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator("#tags [popover]")).ToBeHiddenAsync();
-        await input.ClickAsync();
-        await Expect(page.Locator("#tags [popover]")).ToBeVisibleAsync();
-        await input.PressSequentiallyAsync("sal");
-        await Expect(Rows(page)).ToHaveTextAsync(["Sales"]);
-        var throughTheSearch = await Pills(page).AllTextContentsAsync();
-        // Dispatched, not pressed: the open list keeps the pointer from the trigger behind it.
-        await Pills(page).Filter(new() { HasText = "Design" }).Locator("[data-rask-on-click]").DispatchEventAsync("click");
+            await Expect(page.Locator("#model")).ToHaveTextAsync("Marketing,Design,Development");
+        });
+        await session.StepAsync("the three pills stay through a search whose answer excludes them", async () =>
+        {
+            // Back in the input, as a reader who goes on to type is: the presses on the rows left focus in the list,
+            // and focus leaving it shuts it — the page hears of that before the first letter, not across it.
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#tags [popover]")).ToBeHiddenAsync();
+            await input.ClickAsync();
+            await Expect(page.Locator("#tags [popover]")).ToBeVisibleAsync();
+            await input.PressSequentiallyAsync("sal");
+            await Expect(Rows(page)).ToHaveTextAsync(["Sales"]);
+            var throughTheSearch = await Pills(page).AllTextContentsAsync();
 
-        Assert.Equal(["Marketing", "Design", "Development"], throughTheSearch.Select(text => text.Trim()));
-        await Expect(page.Locator("#model")).ToHaveTextAsync("Marketing,Development");
-        await Expect(Pills(page)).ToHaveTextAsync(["Marketing", "Development"]);
-        await Expect(input).ToHaveValueAsync(string.Empty);
+            Assert.Equal(["Marketing", "Design", "Development"], throughTheSearch.Select(text => text.Trim()));
+        });
+        await session.StepAsync("a pill taken off during the search leaves two in the model and the search emptied", async () =>
+        {
+            // Dispatched, not pressed: the open list keeps the pointer from the trigger behind it.
+            await Pills(page).Filter(new() { HasText = "Design" }).Locator("[data-rask-on-click]").DispatchEventAsync("click");
+
+            await Expect(page.Locator("#model")).ToHaveTextAsync("Marketing,Development");
+            await Expect(Pills(page)).ToHaveTextAsync(["Marketing", "Development"]);
+            await Expect(input).ToHaveValueAsync(string.Empty);
+        });
     }
 }
 

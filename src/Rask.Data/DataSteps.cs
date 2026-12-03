@@ -49,6 +49,34 @@ internal static class DataSteps
 
         var sql = db.GetService<ISqlGenerationHelper>();
         await db.Database.ExecuteSqlRawAsync(CreateTable(db.Database.ProviderName, sql), cancellationToken).ConfigureAwait(false);
+        // One instance at a time, under the lock EF Core migrates under: a second instance starting beside this one waits,
+        // then reads every step this one finished as done.
+        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var turn = await db.GetService<IHistoryRepository>().AcquireDatabaseLockAsync(cancellationToken).ConfigureAwait(false);
+            await using (turn.ConfigureAwait(false))
+            {
+                var done = await DoneAsync(db, sql, cancellationToken).ConfigureAwait(false);
+                var ran = new List<string>();
+                foreach (var (id, steps) in due.Where(m => !done.Contains(m.Id)))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await RunAndRecordAsync(db, sql, id, steps, cancellationToken).ConfigureAwait(false);
+                    ran.Add(id);
+                }
+
+                return ran;
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<HashSet<string>> DoneAsync(DbContext db, ISqlGenerationHelper sql, CancellationToken cancellationToken)
+    {
         var done = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var id in StoredText.Read(db, $"SELECT {sql.DelimitIdentifier(Column)} FROM {sql.DelimitIdentifier(Table)}", cancellationToken)
                            .ConfigureAwait(false))
@@ -56,29 +84,62 @@ internal static class DataSteps
             done.Add(id);
         }
 
-        var ran = new List<string>();
-        foreach (var (id, steps) in due.Where(m => !done.Contains(m.Id)))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
+        return done;
+    }
 
-            // A migration is the whole database's: every tenant's rows, as a step's UpdateEach means them.
-            using (Tenant.Across())
-            {
-                foreach (var step in steps)
-                {
-                    await step().ConfigureAwait(false);
-                }
-            }
-
+    // A migration's steps and the row that records them commit together, in one Db.Transaction the steps' own writes join:
+    // a step that fails rolls back what it wrote and leaves the migration unrecorded, and a crash can never leave a finished
+    // step unrecorded to run again. Without the model surface on this database the steps' writes cannot join one
+    // transaction, so the row is written after them, as before.
+    private static async Task RunAndRecordAsync(
+        DbContext db, ISqlGenerationHelper sql, string id, List<Func<Task>> steps, CancellationToken cancellationToken)
+    {
 #pragma warning disable EF1002, S2077 // the names are Rask's own constants, quoted by the provider; the id goes as a parameter
-            await db.Database.ExecuteSqlRawAsync(
-                $"INSERT INTO {sql.DelimitIdentifier(Table)} ({sql.DelimitIdentifier(Column)}) VALUES ({{0}})", [id], cancellationToken)
-                .ConfigureAwait(false);
-#pragma warning restore EF1002, S2077
-            ran.Add(id);
+        var insert = $"INSERT INTO {sql.DelimitIdentifier(Table)} ({sql.DelimitIdentifier(Column)}) VALUES ({{0}})";
+        if (!OnTheModelSurface(db))
+        {
+            await RunStepsAsync(steps).ConfigureAwait(false);
+            await db.Database.ExecuteSqlRawAsync(insert, [id], cancellationToken).ConfigureAwait(false);
+            return;
         }
 
-        return ran;
+        await Db.Transaction(
+            async () =>
+            {
+                await RunStepsAsync(steps).ConfigureAwait(false);
+                var record = Db.CreateContext();
+                await using (record.ConfigureAwait(false))
+                {
+                    await record.Database.ExecuteSqlRawAsync(insert, [id], cancellationToken).ConfigureAwait(false);
+                }
+            },
+            manyAggregates: $"The data steps of {id} are one change of the data, recorded as run in the same transaction",
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+#pragma warning restore EF1002, S2077
+    }
+
+    // A migration is the whole database's: every tenant's rows, as a step's UpdateEach means them.
+    private static async Task RunStepsAsync(List<Func<Task>> steps)
+    {
+        using (Tenant.Across())
+        {
+            foreach (var step in steps)
+            {
+                await step().ConfigureAwait(false);
+            }
+        }
+    }
+
+    // Whether the model surface (Db) writes to this context's database, so a step's writes can join one transaction.
+    private static bool OnTheModelSurface(DbContext db)
+    {
+        if (!Db.HasContext)
+        {
+            return false;
+        }
+
+        using var surface = Db.CreateOwnContext();
+        return string.Equals(surface.Database.GetConnectionString(), db.Database.GetConnectionString(), StringComparison.Ordinal);
     }
 
     // Each migration of the context's assembly that declares a step, in the order they apply.

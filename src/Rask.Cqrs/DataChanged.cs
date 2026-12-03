@@ -23,4 +23,12 @@ namespace Rask.Cqrs;
 /// </remarks>
 /// <param name="Entity">The full name of the entity type the save wrote.</param>
 /// <param name="At">When the save committed.</param>
-public sealed record DataChanged(string Entity, DateTimeOffset At) : IEvent;
+public sealed record DataChanged(string Entity, DateTimeOffset At) : IEvent
+{
+    /// <summary>
+    ///     Which save of this process it was (<see cref="SavedChange" />), so the writing session, told of it twice, refetches
+    ///     once; 0 when it came from elsewhere. Internal, so it never crosses the wire: another process's number means
+    ///     nothing here.
+    /// </summary>
+    internal long Change { get; init; }
+}

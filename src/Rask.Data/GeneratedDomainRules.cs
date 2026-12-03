@@ -20,6 +20,9 @@ public static class GeneratedDomainRules
 {
     private static readonly ConcurrentDictionary<Type, DomainRules> ByType = new();
 
+    // The aggregates whose Deleting() the generator proved say nothing but Problem.When(…): asked set-based.
+    private static readonly ConcurrentDictionary<Type, bool> QueryShapedDeletions = new();
+
     // Read on every save: a process whose entities declare nothing pays one field read for this whole feature.
     private static volatile bool _any;
 
@@ -62,6 +65,16 @@ public static class GeneratedDomainRules
         _any = true;
     }
 
+    /// <summary>
+    ///     Records that <typeparamref name="TAggregate" />'s <c>Deleting()</c> is nothing but
+    ///     <c>yield return Problem.When(() =&gt; …, "…");</c> statements, which the generator proved: the delete of a parent
+    ///     holding it as a dependent asks every such row in one query instead of loading each.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    public static void QueryShapedDeletionRules<TAggregate>()
+        where TAggregate : class =>
+        QueryShapedDeletions[typeof(TAggregate)] = true;
+
     /// <summary>What <paramref name="entity" />'s own <c>Saving()</c> yields: the generated registration's call of it.</summary>
     /// <param name="entity">An entity.</param>
     /// <returns>Its problems.</returns>
@@ -83,6 +96,9 @@ public static class GeneratedDomainRules
     /// <param name="aggregate">An aggregate.</param>
     /// <returns>Why it may not go.</returns>
     public static IAsyncEnumerable<Problem> DeletingOf(object aggregate) => Ruled(aggregate).Deleting();
+
+    /// <summary>Whether <paramref name="type" />'s <c>Deleting()</c> is only <c>Problem.When(…)</c> statements.</summary>
+    internal static bool HasQueryShapedDeletionRules(Type type) => QueryShapedDeletions.ContainsKey(type);
 
     /// <summary>What <paramref name="type" /> is asked, or null when it declares nothing.</summary>
     internal static DomainRules? Of(Type type) => ByType.GetValueOrDefault(type);

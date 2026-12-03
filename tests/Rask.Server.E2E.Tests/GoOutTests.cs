@@ -10,60 +10,51 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     <c>Go.Out("/old/tenants")</c> in a real browser: a new app mapped under <c>/uj</c> sends the reader to a
-///     page of the old application beside it, which no Rask app renders.
+///     page of the old application beside it, which no Rask app renders. One journey: a handler that goes out past
+///     a guarded form, then a link to a page that goes out as it mounts.
 /// </summary>
 /// <remarks>
 ///     The address is used as written — no <c>/uj</c> in front — and the browser loads it as a page. The app sent
 ///     the reader there, as a handler's <c>Go.To</c> does, so a guarded form holding unsaved edits does not ask.
+///     The first request for such a page by its address is a <c>302</c>, which Rask.Server.Tests' <c>GoOutUnderAPathBaseTests</c>
+///     pins without a browser.
 /// </remarks>
 [Collection(PathBaseCollection.Name)]
 public sealed class GoOutTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_handler_that_goes_out_loads_the_page_outside_the_path_base_without_the_leave_guard_asking()
+    public async Task A_handler_and_a_link_that_go_out_load_the_page_outside_the_path_base()
     {
         await using var session = await HookSession.OpenAsync<OutApp>(
-            playwright, path: "/uj/out/form", pathBase: "/uj", beside: MapTheOldApplication);
+            playwright, path: "/uj/out/form", pathBase: "/uj", beside: MapTheOldApplication, journey: nameof(GoOutTests));
         var page = session.Page;
-        List<string> asked = [];
-        page.Dialog += (_, dialog) =>
+
+        await session.StepAsync("a handler that goes out loads the old page without the leave guard asking", async () =>
         {
-            asked.Add(dialog.Type + ": " + dialog.Message);
-            _ = dialog.DismissAsync();
-        };
-        await page.FillAsync("#name", "unsaved");
+            List<string> asked = [];
+            page.Dialog += (_, dialog) =>
+            {
+                asked.Add(dialog.Type + ": " + dialog.Message);
+                _ = dialog.DismissAsync();
+            };
+            await page.FillAsync("#name", "unsaved");
 
-        await page.ClickAsync("#leave");
+            await page.ClickAsync("#leave");
 
-        await Expect(page.Locator("#old")).ToHaveTextAsync("old tenants");
-        Assert.Equal(session.BaseUrl + "/old/tenants", page.Url);
-        Assert.Empty(asked);
-    }
+            await Expect(page.Locator("#old")).ToHaveTextAsync("old tenants");
+            Assert.Equal(session.BaseUrl + "/old/tenants", page.Url);
+            Assert.Empty(asked);
+        });
 
-    [Fact]
-    public async Task A_link_to_a_page_that_goes_out_as_it_mounts_loads_the_page_outside_the_path_base()
-    {
-        await using var session = await HookSession.OpenAsync<OutApp>(
-            playwright, path: "/uj/out/form", pathBase: "/uj", beside: MapTheOldApplication);
-        var page = session.Page;
+        await session.StepAsync("a link to a page that goes out as it mounts loads the old page", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/uj/out/form");
 
-        await page.ClickAsync("#to-unchosen");
+            await page.ClickAsync("#to-unchosen");
 
-        await Expect(page.Locator("#old")).ToHaveTextAsync("old tenants");
-        Assert.Equal(session.BaseUrl + "/old/tenants", page.Url);
-    }
-
-    [Fact]
-    public async Task Opening_a_page_that_goes_out_by_its_address_is_redirected_outside_the_path_base()
-    {
-        await using var session = await HookSession.OpenAsync<OutApp>(
-            playwright, path: "/uj/out/unchosen", pathBase: "/uj", beside: MapTheOldApplication);
-        var page = session.Page;
-
-        var shown = await page.Locator("#old").InnerTextAsync();
-
-        Assert.Equal("old tenants", shown);
-        Assert.Equal(session.BaseUrl + "/old/tenants", page.Url);
+            await Expect(page.Locator("#old")).ToHaveTextAsync("old tenants");
+            Assert.Equal(session.BaseUrl + "/old/tenants", page.Url);
+        });
     }
 
     private static void MapTheOldApplication(WebApplication app) =>

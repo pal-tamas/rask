@@ -141,11 +141,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             configureProblem,
             SymbolLocation.From(symbol),
             valueObjects,
-            StronglyTypedId.For(idType),
+            StronglyTypedId.For(idType, ctx.SemanticModel.Compilation),
             AggregateShape.TraitsOf(symbol),
             AggregateShape.TenantKeyOf(symbol),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             AggregateShape.TenantParentOf(symbol),
+            AggregateShape.SharedByOf(symbol),
             ValueCollections(symbol),
             ChildTypeNamesOf(symbol),
             ChildFieldsOf(symbol),
@@ -605,7 +606,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
-            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
+            .Where(static d => d.Traits != 0 || d.Entity.SharedBy is not null || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -705,6 +706,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareTenantParent(typeof(")
                 .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenantParent).AppendLine("));");
+        }
+
+        if (entity.SharedBy is { } sharedBy)
+        {
+            source.Append("        global::Rask.Data.ConventionRegistry.DeclareSharedBy(typeof(")
+                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(sharedBy).AppendLine("));");
         }
 
         foreach (var collection in entity.Collections)
@@ -983,8 +990,19 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     {
         // A strongly-typed id is a user-defined type with one public value and a constructor that takes
         // it. Anything the BCL already maps (Guid, int, string, …) is not one and needs no converter.
-        public static StronglyTypedId For(ITypeSymbol? idType)
+        public static StronglyTypedId For(ITypeSymbol? idType, Compilation? compilation = null)
         {
+            // An id nobody declared, which TypedIdGenerator writes as VehicleId(Guid Value): unresolved here, so named
+            // as the generated type it will be.
+            if (TypedIdShape.IsImplied(idType))
+            {
+                return new StronglyTypedId(
+                    (compilation is null ? null : ImpliedTypedId.FqnOf(idType!, compilation)) ?? idType!.Name,
+                    WireScalars.GuidName,
+                    "Value",
+                    null);
+            }
+
             if (idType is not INamedTypeSymbol named || IsBuiltIn(named))
             {
                 return default;
@@ -1038,6 +1056,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         string? TenantKey,
         string? Tenant,
         string? TenantParent,
+        string? SharedBy,
         EquatableArray<ValueCollectionSpec> Collections,
         EquatableArray<string> ChildTypeNames,
         EquatableArray<ChildFieldSpec> ChildFields,

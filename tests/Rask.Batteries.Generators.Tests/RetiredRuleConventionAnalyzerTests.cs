@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 // An aggregate's hooks (Saving, Creating, Updating(changed), Deleting) are async so they may ask the store, and one that asks
 // nothing yields with no await and no warning; a rule method under a retired name — Rules(), DeletionRules(), Validate(),
-// ValidateDelete() — is RASK203, and a retired IsNew / IsChanged(…) is RASK215.
+// ValidateDelete() — is RASK203, and a retired IsNew / IsChanged(…) is RASK224.
 public class RetiredRuleConventionAnalyzerTests
 {
     private const string Voyage = """
@@ -85,12 +85,12 @@ public class RetiredRuleConventionAnalyzerTests
     }
 
     [Fact]
-    public async Task An_IsNew_or_an_IsChanged_left_in_an_aggregate_is_RASK215_pointing_at_the_hooks()
+    public async Task An_IsNew_or_an_IsChanged_left_in_an_aggregate_is_RASK224_pointing_at_the_hooks()
     {
         var source = Voyage.Replace("if (Berth < 0)", "if (IsNew && IsChanged(() => Berth))", StringComparison.Ordinal);
 
         var diagnostics = (await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), source, compiles: false))
-            .Where(static d => d.Id == "RASK215")
+            .Where(static d => d.Id == "RASK224")
             .ToList();
 
         Assert.Equal(["IsNew", "IsChanged"], diagnostics.Select(static d => d.Flagged()));

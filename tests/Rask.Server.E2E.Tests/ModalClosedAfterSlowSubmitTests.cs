@@ -14,57 +14,72 @@ namespace Rask.Server.E2E.Tests;
 ///     toast in the same render — eszaf's "Szétosztás" dialog, which now and then stayed open in production after the
 ///     server had closed it. Stressed: a slow processor, a slow line, many runs.
 /// </summary>
+/// <remarks>
+///     One journey over one load of the page: a step per width (a desk's, a phone's) and per throttling, each a handful
+///     of submits. Every job takes at least 300 ms, so the submit's own render (Cancel held) still lands ahead of the
+///     one that closes the modal, the order the report had; the jobs are shorter and the runs fewer than they were,
+///     because <c>ServerOpenStateConvergesTests</c> now loses the browser's change on purpose on every run, where this
+///     journey can only hope a slow line loses it.
+/// </remarks>
 public sealed class ModalClosedAfterSlowSubmitTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Modal = "dialog[data-rask-modal-open]";
 
-    [Theory]
-    [InlineData(1280, 900, 4, 40)]
-    [InlineData(1280, 900, 6, 120)]
-    [InlineData(390, 844, 4, 40)]
-    [InlineData(390, 844, 6, 120)]
-    public async Task A_modal_the_server_closes_after_a_slow_submit_closes_in_the_browser_every_time(int width, int height, int cpu, int latency)
+    private const int Runs = 6;
+
+    [Fact]
+    public async Task A_modal_the_server_closes_after_a_slow_submit_closes_in_the_browser_every_time()
     {
         await using var session = await HookSession.OpenAsync<SlowSubmitModalPage>(
-            playwright, new() { ViewportSize = new() { Width = width, Height = height } });
+            playwright, new() { ViewportSize = new() { Width = 1280, Height = 900 } }, journey: nameof(ModalClosedAfterSlowSubmitTests));
         var page = session.Page;
         await session.HooksLoadedAsync();
         var cdp = await page.Context.NewCDPSessionAsync(page);
-        await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = cpu });
         await cdp.SendAsync("Network.enable");
-        await cdp.SendAsync("Network.emulateNetworkConditions", new Dictionary<string, object>
+        var submitted = 0;
+
+        foreach (var (width, height, cpu, latency) in new[] { (1280, 900, 4, 40), (1280, 900, 6, 120), (390, 844, 4, 40), (390, 844, 6, 120) })
         {
-            ["offline"] = false,
-            ["latency"] = latency,
-            ["downloadThroughput"] = -1,
-            ["uploadThroughput"] = -1,
-        });
-        var random = new Random(width + cpu + latency);
-
-        for (var run = 0; run < 12; run++)
-        {
-            SlowSubmitModalPage.JobMilliseconds = 300 + random.Next(1500);
-            await page.ClickAsync("#open");
-            await Expect(page.Locator(Modal)).ToBeVisibleAsync();
-            await page.ClickAsync("#company [data-ui-select-button]");
-            await page.Locator("#company [data-ui-option]").Nth(random.Next(3)).ClickAsync();
-            await page.WaitForTimeoutAsync(random.Next(200));
-
-            await page.ClickAsync("#run");
-
-            await Expect(page.Locator("#runs")).ToHaveTextAsync((run + 1).ToString(CultureInfo.InvariantCulture), new() { Timeout = 10_000 });
-            await Expect(page.Locator(Modal)).ToHaveAttributeAsync("data-rask-modal-open", "false");
-            try
+            await session.StepAsync($"at {width}x{height}, a processor {cpu} times slower and a {latency} ms line, the modal closes after every slow submit", async () =>
             {
-                await Expect(page.Locator(Modal)).ToBeHiddenAsync(new() { Timeout = 3_000 });
-            }
-            catch (PlaywrightException e)
-            {
-                Assert.Fail($"run {run}: the server closed the modal and the browser kept it open. {e.Message}");
-            }
+                await page.SetViewportSizeAsync(width, height);
+                await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = cpu });
+                await cdp.SendAsync("Network.emulateNetworkConditions", new Dictionary<string, object>
+                {
+                    ["offline"] = false,
+                    ["latency"] = latency,
+                    ["downloadThroughput"] = -1,
+                    ["uploadThroughput"] = -1,
+                });
+                var random = new Random(width + cpu + latency);
+
+                for (var run = 0; run < Runs; run++)
+                {
+                    SlowSubmitModalPage.JobMilliseconds = 300 + random.Next(900);
+                    await page.ClickAsync("#open");
+                    await Expect(page.Locator(Modal)).ToBeVisibleAsync();
+                    await page.ClickAsync("#company [data-ui-select-button]");
+                    await page.Locator("#company [data-ui-option]").Nth(random.Next(3)).ClickAsync();
+                    await page.WaitForTimeoutAsync(random.Next(200));
+
+                    await page.ClickAsync("#run");
+
+                    submitted++;
+                    await Expect(page.Locator("#runs")).ToHaveTextAsync(submitted.ToString(CultureInfo.InvariantCulture), new() { Timeout = 10_000 });
+                    await Expect(page.Locator(Modal)).ToHaveAttributeAsync("data-rask-modal-open", "false");
+                    try
+                    {
+                        await Expect(page.Locator(Modal)).ToBeHiddenAsync(new() { Timeout = 3_000 });
+                    }
+                    catch (PlaywrightException e)
+                    {
+                        Assert.Fail($"run {run}: the server closed the modal and the browser kept it open. {e.Message}");
+                    }
+                }
+
+                Assert.Empty(session.PageErrors);
+            });
         }
-
-        Assert.Empty(session.PageErrors);
     }
 }
 

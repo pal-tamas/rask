@@ -13,6 +13,10 @@ namespace Rask.Server.E2E.Tests;
 ///     sheet: yes runs the handler exactly once and no runs nothing, asked in <c>Ui.Confirm</c> or in the browser's
 ///     own dialog — and whatever the page renders while the reader is being asked. A delete drawn anew in the
 ///     meantime is still the one said yes to; another action drawn where it was is never run in its place.
+///     <para>
+///         Two journeys, one per page: the kit dialog (yes, no, and the swapped action) and the browser's own dialog,
+///         each step on a fresh load of the sheet.
+///     </para>
 /// </summary>
 public sealed class ConfirmInFlyoutTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -21,96 +25,107 @@ public sealed class ConfirmInFlyoutTests(PlaywrightFixture playwright) : IClassF
     private const string No = Dialog + " [data-rask-confirm-dialog=no]";
     private const string Delete = "button[data-rask-confirm]";
 
-    [Theory]
-    [InlineData(null, false)]
-    [InlineData(SheetChange.Rendered, false)]
-    [InlineData(SheetChange.Redrawn, false)]
-    [InlineData(null, true)]
-    [InlineData(SheetChange.Rendered, true)]
-    [InlineData(SheetChange.Redrawn, true)]
-    public async Task Yes_in_the_kit_dialog_runs_the_delete_once(SheetChange? whileAsked, bool typedFirst)
+    [Fact]
+    public async Task The_kit_dialog_runs_the_delete_once_on_yes_and_nothing_on_no_whatever_the_sheet_renders_meanwhile()
     {
-        await using var session = await OpenAsync<ConfirmFlyoutDialogPage>();
+        await using var session = await HookSession.OpenAsync<ConfirmFlyoutDialogPage>(
+            playwright, journey: nameof(ConfirmInFlyoutTests) + ".KitDialog");
         var page = session.Page;
-        await OpenFlyoutAsync(page);
-        if (typedFirst) await page.FillAsync("#item", "Kút 3");
 
-        await page.ClickAsync(Delete);
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        if (whileAsked is { } change) await RenderAgainAsync(session, change);
-        await page.ClickAsync(Yes);
+        foreach (var typedFirst in new[] { false, true })
+        {
+            foreach (var whileAsked in new SheetChange?[] { null, SheetChange.Rendered, SheetChange.Redrawn })
+            {
+                await session.StepAsync($"yes in the kit dialog runs the delete once ({(typedFirst ? "typed first" : "nothing typed")}, {whileAsked?.ToString() ?? "nothing"} rendered while asked)", async () =>
+                {
+                    await FreshAsync(session);
+                    await OpenFlyoutAsync(page);
+                    if (typedFirst) await page.FillAsync("#item", "Kút 3");
 
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1");
-        await page.WaitForTimeoutAsync(300);
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1");
-        Assert.Empty(session.PageErrors);
-    }
+                    await page.ClickAsync(Delete);
+                    await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+                    if (whileAsked is { } change) await RenderAgainAsync(session, change);
+                    await page.ClickAsync(Yes);
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(SheetChange.Rendered)]
-    [InlineData(SheetChange.Redrawn)]
-    public async Task No_in_the_kit_dialog_runs_nothing(SheetChange? whileAsked)
-    {
-        await using var session = await OpenAsync<ConfirmFlyoutDialogPage>();
-        var page = session.Page;
-        await OpenFlyoutAsync(page);
+                    await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1");
+                    await page.WaitForTimeoutAsync(300);
+                    await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1");
+                    Assert.Empty(session.PageErrors);
+                });
+            }
+        }
 
-        await page.ClickAsync(Delete);
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        if (whileAsked is { } change) await RenderAgainAsync(session, change);
-        await page.ClickAsync(No);
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-        await page.WaitForTimeoutAsync(300);
+        foreach (var whileAsked in new SheetChange?[] { null, SheetChange.Rendered, SheetChange.Redrawn })
+        {
+            await session.StepAsync($"no in the kit dialog runs nothing ({whileAsked?.ToString() ?? "nothing"} rendered while asked)", async () =>
+            {
+                await FreshAsync(session);
+                await OpenFlyoutAsync(page);
 
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
-        Assert.True(await page.Locator("#well").EvaluateAsync<bool>("d => d.matches(':modal')"));
+                await page.ClickAsync(Delete);
+                await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+                if (whileAsked is { } change) await RenderAgainAsync(session, change);
+                await page.ClickAsync(No);
+                await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+                await page.WaitForTimeoutAsync(300);
+
+                await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
+                Assert.True(await page.Locator("#well").EvaluateAsync<bool>("d => d.matches(':modal')"));
+            });
+        }
+
+        await session.StepAsync("yes runs nothing once another action took the delete's place", async () =>
+        {
+            await FreshAsync(session);
+            await OpenFlyoutAsync(page);
+            var handler = await page.Locator(Delete).GetAttributeAsync("data-rask-on-click");
+
+            await page.ClickAsync(Delete);
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await RenderAgainAsync(session, SheetChange.Swapped);
+            var taken = await page.Locator("button:has-text('Archiválás')").GetAttributeAsync("data-rask-on-click");
+            await page.ClickAsync(Yes);
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+            await page.WaitForTimeoutAsync(500);
+
+            // The archive took the delete's very id: a yes that went by the id alone would run it.
+            Assert.Equal(handler, taken);
+            await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
+            await Expect(page.Locator("#archived")).ToHaveTextAsync("archived=0");
+        });
     }
 
     [Fact]
-    public async Task Yes_runs_nothing_once_another_action_took_the_deletes_place()
+    public async Task The_browsers_own_dialog_runs_the_delete_only_on_yes()
     {
-        await using var session = await OpenAsync<ConfirmFlyoutDialogPage>();
+        await using var session = await HookSession.OpenAsync<ConfirmFlyoutFallbackPage>(
+            playwright, journey: nameof(ConfirmInFlyoutTests) + ".BrowserDialog");
         var page = session.Page;
-        await OpenFlyoutAsync(page);
-        var handler = await page.Locator(Delete).GetAttributeAsync("data-rask-on-click");
-
-        await page.ClickAsync(Delete);
-        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-        await RenderAgainAsync(session, SheetChange.Swapped);
-        var taken = await page.Locator("button:has-text('Archiválás')").GetAttributeAsync("data-rask-on-click");
-        await page.ClickAsync(Yes);
-        await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
-        await page.WaitForTimeoutAsync(500);
-
-        // The archive took the delete's very id: a yes that went by the id alone would run it.
-        Assert.Equal(handler, taken);
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=0");
-        await Expect(page.Locator("#archived")).ToHaveTextAsync("archived=0");
-    }
-
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    public async Task The_browsers_own_dialog_runs_the_delete_only_on_yes(bool yes, bool renderedWhileAsked)
-    {
-        await using var session = await OpenAsync<ConfirmFlyoutFallbackPage>();
-        var page = session.Page;
-        await OpenFlyoutAsync(page);
+        // One listener for the journey: each step says how the browser's dialog is answered and counts it afresh.
         var asked = 0;
+        Func<IDialog, Task> answer = dialog => dialog.DismissAsync();
         page.Dialog += (_, dialog) =>
         {
             asked++;
-            _ = Answer(dialog, yes, renderedWhileAsked);
+            _ = answer(dialog);
         };
 
-        await page.ClickAsync(Delete);
-        await page.WaitForTimeoutAsync(300);
+        foreach (var (yes, renderedWhileAsked) in new[] { (true, false), (true, true), (false, false), (false, true) })
+        {
+            await session.StepAsync($"the browser's own dialog, answered {(yes ? "yes" : "no")}{(renderedWhileAsked ? " after a render" : "")}, runs the delete only on yes", async () =>
+            {
+                await FreshAsync(session);
+                await OpenFlyoutAsync(page);
+                asked = 0;
+                answer = dialog => Answer(dialog, yes, renderedWhileAsked);
 
-        await Expect(page.Locator("#deleted")).ToHaveTextAsync(yes ? "deleted=1" : "deleted=0");
-        Assert.Equal(1, asked);
+                await page.ClickAsync(Delete);
+                await page.WaitForTimeoutAsync(300);
+
+                await Expect(page.Locator("#deleted")).ToHaveTextAsync(yes ? "deleted=1" : "deleted=0");
+                Assert.Equal(1, asked);
+            });
+        }
     }
 
     // The server renders again, the delete drawn anew, while the browser's dialog holds the page still.
@@ -135,12 +150,11 @@ public sealed class ConfirmInFlyoutTests(PlaywrightFixture playwright) : IClassF
         await Expect(page.Locator(Delete)).ToBeVisibleAsync();
     }
 
-    private async Task<HookSession> OpenAsync<TPage>()
-        where TPage : Component
+    // A fresh load of the sheet: each step's question is asked over a sheet no beat has reached yet.
+    private static async Task FreshAsync(HookSession session)
     {
-        var session = await HookSession.OpenAsync<TPage>(playwright);
+        await session.Page.GotoAsync(session.BaseUrl + "/");
         await session.HooksLoadedAsync();
-        return session;
     }
 }
 

@@ -16,8 +16,6 @@ succeeds.
 **The event.** `Features/Orders/OrderEvents.cs` — one record per thing that happened:
 
 ```csharp
-using Shop.Features.Products;
-
 namespace Shop.Features.Orders;
 
 [LocalOnly]
@@ -35,8 +33,6 @@ is `Features/Orders/Order.cs` with the one new line in `Create`:
 
 ```csharp
 namespace Shop.Features.Orders;
-
-public readonly partial record struct OrderId(Guid Value);
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
 
@@ -178,12 +174,12 @@ public static partial class OrderPlacedHandler
 {
     private static async Task On(OrderPlaced e, ILogger<OrderPlaced> logger)
     {
-        Placed(logger, e.Order);
+        Placed(logger, e.Order.Value);
         await Jobs.Enqueue(new SendOrderReceipt(e.Order));
     }
 
     [LoggerMessage(LogLevel.Information, "Order {Order} placed")]
-    private static partial void Placed(ILogger logger, OrderId order);
+    private static partial void Placed(ILogger logger, Guid order);
 }
 ```
 
@@ -195,7 +191,9 @@ An event can have any number of handlers, and **each chooses** how it is run:
   That suits a cache or a dashboard counter.
 
 The log line is a `[LoggerMessage]` method, .NET's own way to log without formatting a message nobody reads (CA1848
-asks for it over `logger.LogInformation(…)`).
+asks for it over `logger.LogInformation(…)`). It takes the `Guid` the id holds: `OrderId` is generated, and .NET's
+logging generator, like any source generator not Rask's, cannot see a type another generator writes
+([strongly-typed ids](../domain.md#strongly-typed-ids)).
 
 A handler can be run twice — a retry after a failure, a process that died mid-run. For work in the database that
 is harmless: the outbox commits a handler's writes and its mark together, so a second `Sell` never takes the stock

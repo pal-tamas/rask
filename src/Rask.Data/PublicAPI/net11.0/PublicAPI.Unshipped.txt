@@ -721,6 +721,11 @@ Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerab
 Rask.Data.GivenIds.Many<TId>(string! field, System.Collections.Generic.IEnumerable<TId?>? ids) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Rows<TRow>(string! field, System.Collections.Generic.IEnumerable<TRow>? rows, System.Action<Rask.Data.GivenIds!, TRow, string!>! each) -> Rask.Data.GivenIds!
 Rask.Data.GivenIds.Named(string! field, string? name) -> Rask.Data.GivenIds!
+static Rask.Data.ConventionRegistry.DeclareSharedBy(System.Type! entity, System.Type! tenant) -> void
+Rask.Data.ISharedBy<TTenant>
+Rask.Data.SharedRows
+static Rask.Data.SharedRows.ShareWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.SharedRows.StopSharingWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.OperationBuilderExtensions.Writes<TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, string! roles) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
 Rask.Data.WrittenByAttribute
 Rask.Data.WrittenByAttribute.Roles.get -> string!
@@ -742,3 +747,18 @@ static Rask.Data.GeneratedDomainRules.CreatingOf(object! aggregate) -> System.Co
 static Rask.Data.GeneratedDomainRules.UpdatingOf(object! aggregate, Rask.Data.Changes! changed) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.DeletingOf(object! aggregate) -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.Add<TEntity>(System.Collections.Generic.IReadOnlyList<Rask.Data.CheckedProperty!>! properties, System.Collections.Generic.IReadOnlyList<System.ComponentModel.DataAnnotations.ValidationAttribute!>! typeChecks, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? saving, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? creating, System.Func<TEntity!, Rask.Data.Changes!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? updating, System.Func<TEntity!, System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!>? deleting, System.Func<System.ComponentModel.DataAnnotations.ValidationAttribute!, object?, string!, string!>? words) -> void
+Rask.Data.IDeletes
+Rask.Data.ModelSet.extension<TEntity>(TEntity!).Delete() -> void
+Rask.Data.ModelSet.extension<TEntity>(TEntity!).Save(Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Data.ReadFacesOnlyAttribute
+Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
+static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
+static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.ConventionRegistry.DeclareDependents<TParent, TDependent>(string! property, System.Func<TParent!, Rask.Data.HasMany<TDependent!>!>! read) -> void
+Rask.Data.HasManyExtensions
+static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
+static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void

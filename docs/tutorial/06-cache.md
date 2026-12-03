@@ -18,8 +18,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Shop.Features.Products;
 
-public readonly partial record struct ProductId(Guid Value);
-
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
 
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Max: 1_000_000, Scale: 2);

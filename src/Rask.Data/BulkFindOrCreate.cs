@@ -42,6 +42,12 @@ internal static class BulkFindOrCreate
         var made = await create().ConfigureAwait(false);
         try
         {
+            // A row every tenant shares is made by whoever met it first in a file: a loader, which asks no Create roles.
+            if (ConventionRegistry.IsShared(typeof(T)))
+            {
+                WriteRoles.Admit(made);
+            }
+
             return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         catch (Exception refused) when (AmbientTransaction.Current is null && RefusedByTheMatchedIndex(refused, match))
@@ -67,19 +73,42 @@ internal static class BulkFindOrCreate
         await using (context.ConfigureAwait(false))
         {
             var key = BulkKeys.Of<T>(context, "FindOrCreate");
-            keys = await BulkKeys.Read(context.Set<T>().Where(match), key).Take(2).ToListAsync(cancellationToken)
+            keys = await BulkKeys.Read(Searched<T>(context).Where(match), key).Take(2).ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
         return keys switch
         {
             [] => null,
-            [var one] => await GeneratedModelWrites.Find<T>(one, cancellationToken).ConfigureAwait(false)
+            [var one] => await FoundAsync<T>(one, cancellationToken).ConfigureAwait(false)
                          ?? throw GeneratedModelWrites.Missing<T>(one),
             _ => throw new InvalidOperationException(
                 $"{typeof(T).Name}.FindOrCreate matched more than one {typeof(T).Name}, so it cannot tell which to hand " +
                 $"back: match on what makes one unique, and back it with a unique index (b.IsUnique(…))."),
         };
+    }
+
+    // A shared row is matched among every tenant's uses — the one a loader meets may be another tenant's so far — with
+    // its soft delete still standing; any other aggregate through every filter it has.
+    private static IQueryable<T> Searched<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(DbContext context)
+        where T : class =>
+        ConventionRegistry.IsShared(typeof(T))
+            ? context.Set<T>().IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
+            : context.Set<T>();
+
+    private static async Task<T?> FoundAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(object key, CancellationToken cancellationToken)
+        where T : class, IAggregate
+    {
+        if (!ConventionRegistry.IsShared(typeof(T)))
+        {
+            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Loaded across the tenants: the tenant in flight need not use it yet, and naming it is how it comes to.
+        using (Tenant.Across())
+        {
+            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // The save was refused by a unique index on the columns the match names — the race to create it, lost.

@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK215 — an aggregate still asks <c>IsNew</c> or <c>IsChanged(…)</c>, which the hooks replaced: a rule only a new
+///     RASK224 — an aggregate still asks <c>IsNew</c> or <c>IsChanged(…)</c>, which the hooks replaced: a rule only a new
 ///     aggregate is asked goes in <c>Creating()</c>, one only a stored one is asked in <c>Updating(changed)</c>, told what
 ///     changes (<c>changed.Has(() =&gt; X)</c>, <c>changed.AnyExcept(() =&gt; X)</c>).
 /// </summary>
@@ -21,7 +21,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RetiredChangeQuestionAnalyzer : DiagnosticAnalyzer
 {
-    internal const string Id = "RASK215";
+    internal const string Id = "RASK224";
 
     private static readonly DiagnosticDescriptor Rask215 = new(
         Id,

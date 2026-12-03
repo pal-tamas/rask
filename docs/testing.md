@@ -685,6 +685,23 @@ var lanes = new PumpLanes(clock);   // PumpLanes(TimeProvider time)
 clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:00
 ```
 
+**The tests keep time as the app does.** An app's zone and how its database keeps moments
+([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
+`Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does — the
+constants its code names (`AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)`, `c.TimeZone`,
+`c.StoredTimes`; the build writes them into the app's assembly), else `Rask:TimeZone` and `Rask:StoredTimes` from the
+environment (`Rask__StoredTimes`), `appsettings.Test.json` and `appsettings.json` beside the tests. So a `Local` app's
+test database holds a moment as the wall clock of its zone, as its production database does, and `Clock.Zone` is the
+app's zone, as on its pages. A host a test boots (`Page.Visit`) says the same.
+
+A test of the other mode says so for itself, until disposed — over a context type of its own, since EF Core builds one
+model per context type for the whole run:
+
+```csharp
+using var utc = Test.StoredTimes(StoredTimes.Utc);              // or (StoredTimes.Local, budapest)
+await using var database = await TestDatabase.Start<UtcShifts>();
+```
+
 **Signed in, with no session around the test.** `Current.UsePrincipal(principal)` is the signed-in principal until
 it is disposed: `Current.Principal`, `Current.Claim`, `Current.IsInRole`, `Current.UserId` (its `NameIdentifier`) and
 the tenant (its `rask:tenant` claim) all read it, the way they read a request's — no `IPrincipalSource` stub and no

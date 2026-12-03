@@ -778,4 +778,40 @@ public sealed class ApiClientGeneratorTests
 
         Assert.True(reported);
     }
+
+    [Fact]
+    public void An_id_nobody_declared_travels_as_the_generated_id_over_a_Guid_and_is_named_in_full()
+    {
+        // Vehicle names VehicleId as its key and nothing declares it: the Rask package's TypedIdGenerator writes it in
+        // Vehicle's namespace, where this generator, which cannot see that output, has to find it.
+        var run = Run("""
+            using Microsoft.AspNetCore.Mvc;
+            namespace Rask.Data
+            {
+                public abstract class Entity<TId> { public TId Id { get; protected set; } = default!; }
+                public abstract class Aggregate<TId> : Entity<TId> { }
+            }
+            namespace Fleet.Garage
+            {
+                public sealed class Vehicle : Rask.Data.Aggregate<VehicleId> { }
+            }
+            namespace Fleet.Api
+            {
+                using Fleet.Garage;
+                public sealed record Assign(VehicleId Vehicle, VehicleId? Spare, System.Collections.Generic.List<VehicleId> Fleet);
+                [ApiController]
+                [Route("api/vehicles")]
+                public sealed class VehiclesController : ControllerBase
+                {
+                    [HttpPost]
+                    public ActionResult<VehicleId> Assign([FromBody] Assign assign) => null!;
+                }
+            }
+            """);
+
+        var source = run.GeneratedSource("__RaskApiClients");
+
+        Assert.False(Reported(run, "RASK067"));
+        Assert.Contains("global::Fleet.Garage.VehicleId", source, StringComparison.Ordinal);
+    }
 }

@@ -11,51 +11,52 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A link to a list that reads before it can draw, in a real browser: the page switches at once — heading and
-///     address — and the table follows when its read is back.
+///     address — and the table follows when its read is back. One journey: a list read quickly and Back from it, then
+///     a list read slowly.
 /// </summary>
 public sealed class ArrivalShowsItsPageAtOnceTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_link_to_a_list_that_reads_first_shows_the_heading_at_once_then_the_table_and_Back_returns_once()
+    public async Task A_link_to_a_list_that_reads_first_shows_its_page_at_once_and_its_table_once_read()
     {
-        await using var session = await HookSession.OpenAsync<ArrivalWaitPage>(playwright);
-        var page = session.Page;
-        await page.EvaluateAsync(
-            """
-            () => {
-                window.__headingAlone = false;
-                new MutationObserver(() => {
-                    if (document.getElementById('heading') && !document.getElementById('table')) window.__headingAlone = true;
-                }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-            }
-            """);
-        var entriesBefore = await page.EvaluateAsync<int>("() => history.length");
-
-        await page.ClickAsync("#to-list");
-        await Expect(page.Locator("#table")).ToHaveTextAsync("rows:3");
-        var headingAlone = await page.EvaluateAsync<bool>("() => window.__headingAlone");
-        var entriesAfter = await page.EvaluateAsync<int>("() => history.length");
-        await page.GoBackAsync();
-
-        await Expect(page.Locator("#home")).ToHaveTextAsync("home");
-        Assert.True(headingAlone);
-        Assert.Equal(entriesBefore + 1, entriesAfter);
-        Assert.EndsWith("/", page.Url, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_link_to_a_slow_page_leaves_the_page_the_reader_was_on_at_once_and_its_table_follows()
-    {
-        await using var session = await HookSession.OpenAsync<ArrivalWaitPage>(playwright);
+        await using var session = await HookSession.OpenAsync<ArrivalWaitPage>(playwright, journey: nameof(ArrivalShowsItsPageAtOnceTests));
         var page = session.Page;
 
-        await page.ClickAsync("#to-slow");
-        var switchedBeforeTheRead = await page.WaitForFunctionAsync(
-            "() => !!document.getElementById('heading') && !document.getElementById('home') && !document.getElementById('table')");
-        await Expect(page.Locator("#table")).ToHaveTextAsync("rows:3");
+        await session.StepAsync("a link to a list that reads first shows the heading at once, then the table, and Back returns once", async () =>
+        {
+            await page.EvaluateAsync(
+                """
+                () => {
+                    window.__headingAlone = false;
+                    new MutationObserver(() => {
+                        if (document.getElementById('heading') && !document.getElementById('table')) window.__headingAlone = true;
+                    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+                }
+                """);
+            var entriesBefore = await page.EvaluateAsync<int>("() => history.length");
 
-        Assert.True(await switchedBeforeTheRead.JsonValueAsync<bool>());
-        Assert.EndsWith("/slow", page.Url, StringComparison.Ordinal);
+            await page.ClickAsync("#to-list");
+            await Expect(page.Locator("#table")).ToHaveTextAsync("rows:3");
+            var headingAlone = await page.EvaluateAsync<bool>("() => window.__headingAlone");
+            var entriesAfter = await page.EvaluateAsync<int>("() => history.length");
+            await page.GoBackAsync();
+
+            await Expect(page.Locator("#home")).ToHaveTextAsync("home");
+            Assert.True(headingAlone);
+            Assert.Equal(entriesBefore + 1, entriesAfter);
+            Assert.EndsWith("/", page.Url, StringComparison.Ordinal);
+        });
+
+        await session.StepAsync("a link to a slow page leaves the page the reader was on at once and its table follows", async () =>
+        {
+            await page.ClickAsync("#to-slow");
+            var switchedBeforeTheRead = await page.WaitForFunctionAsync(
+                "() => !!document.getElementById('heading') && !document.getElementById('home') && !document.getElementById('table')");
+            await Expect(page.Locator("#table")).ToHaveTextAsync("rows:3");
+
+            Assert.True(await switchedBeforeTheRead.JsonValueAsync<bool>());
+            Assert.EndsWith("/slow", page.Url, StringComparison.Ordinal);
+        });
     }
 }
 

@@ -66,6 +66,9 @@ public sealed class ReplacedChildValueCollectionTests : IDisposable
         await using var fresh = new RaskDbContext(OptionsLayout.LikeAddDbContext<RaskDbContext>().UseSqlite(_sqlite.ConnectionString).Options);
         var sheets = await fresh.Set<BinderSheet>().OrderBy(s => s.Number).ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([["draft", "signed"], []], sheets.Select(s => s.Stamps.Select(m => m.Mark).ToArray()));
+        Assert.Equal([["draft", "signed"], []], sheets.Select(Marks));
     }
+
+    // A method of its own, so no LINQ lambda nests in another (a LINQ lambda nested in another costs the square of the models in scope: https://github.com/dotnet/roslyn/issues/86684).
+    private static string[] Marks(BinderSheet sheet) => [.. sheet.Stamps.Select(static m => m.Mark)];
 }

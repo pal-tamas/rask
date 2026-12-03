@@ -98,7 +98,7 @@ internal static class GeneratedModelShape
 
     /// <summary>
     ///     The full name of the type another Rask generator makes that the unresolved <paramref name="type" /> names —
-    ///     a read face — or null when it names none.
+    ///     a read face, or an id nobody declared — or null when it names none.
     /// </summary>
     public static string? GeneratedFqn(ITypeSymbol type, Compilation compilation)
     {
@@ -107,7 +107,7 @@ internal static class GeneratedModelShape
             return null;
         }
 
-        return ReadEntityFor(type, compilation) is { } read ? ReadFaceName.Fqn(read) : null;
+        return ReadEntityFor(type, compilation) is { } read ? ReadFaceName.Fqn(read) : ImpliedTypedId.FqnOf(type, compilation);
     }
 
     /// <summary>
@@ -154,8 +154,15 @@ internal static class GeneratedModelShape
             case IArrayTypeSymbol array:
                 return Rebuild(array.ElementType, format, compilation) + "[" + new string(',', array.Rank - 1) + "]" + annotated;
 
+            // An implied id is a struct the error type cannot say it is: its `?` is Nullable<T>'s, shown in every format.
             case INamedTypeSymbol { TypeKind: TypeKind.Error } error when GeneratedFqn(error, compilation) is { } generated:
-                return generated + annotated;
+                return generated + (TypedIdShape.IsImplied(error) && error.NullableAnnotation == NullableAnnotation.Annotated ? "?" : annotated);
+
+            // `VehicleId?` over an implied id: the compiler may bind it as Nullable<T> of the error type, which displays
+            // as Nullable`1<…>; it is the struct's `?`.
+            case INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } lifted
+                when TypedIdShape.IsImplied(lifted.TypeArguments[0]):
+                return Rebuild(lifted.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated), format, compilation) + "?";
 
             // Displayed as the nullable reference it is, not as Nullable<T> around a class.
             case INamedTypeSymbol nullable when NullableUnresolvedGenerated(nullable, compilation) is { } inner:

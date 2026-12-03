@@ -83,6 +83,14 @@ is an outcome your code handles — a stale id in a URL, a job whose row was del
 These are C# 14 static extension members, which is why nothing has to be declared or derived from a second
 base. A member declared on the aggregate itself always wins, so your own static `Where` would be untouched.
 
+**Keep few models per namespace.** Each model's queries are an extension block in the model's own namespace. For a
+static call on a model type — `Product.Where(…)`, `Product.Query(…)` — today's C# compiler infers the generic member
+of *every* such block in scope before it drops the ones that are not `Product`'s, and a LINQ lambda nested in another
+multiplies that by the models again ([dotnet/roslyn#86684](https://github.com/dotnet/roslyn/issues/86684)). A handful
+of models per feature namespace costs nothing; a few hundred in one namespace made a single nested query take minutes
+to compile. If you cannot split the namespace, write the type argument of a generic call
+(`Product.Query<List<string>>(…)`) and keep an inner LINQ chain in a method of its own instead of a nested lambda.
+
 ### A picker's rows: `X.Choice`, `X.Choices`, `X.ChoicePage`
 
 A select over another table — a company, a driver, a vehicle — asks the read face for its rows, and every app used to
@@ -1552,7 +1560,9 @@ keeps every instant apart and needs no zone to read a column — for an app that
 exactly through the clock change. Both are fully supported, on every provider. `Local` needs the zone named
 (`AddRask(storedTimes: StoredTimes.Local)` alone is refused). The design-time factory reads both from the code as
 constants, else from `Rask:TimeZone`/`Rask:StoredTimes` in the configuration, as the running app does, so `dotnet ef` /
-`rask db add` never write a `MomentsInUtc` step for a `Local` app.
+`rask db add` never write a `MomentsInUtc` step for a `Local` app. The app's tests read them the same way, so a
+`TestDatabase` keeps moments as the app's database does ([testing](testing.md#1-driving-the-app-the-way-a-person-does);
+`Test.StoredTimes(…)` for a test of the other mode).
 
 **A column whose values arrive as UTC.** Under `Local` a column is UTC only when its values really come in as UTC from
 an external source — a tachograph's card download, whose activity times are UTC by regulation. Mark it, and it keeps the

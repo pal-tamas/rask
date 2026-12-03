@@ -9,10 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.TestHost"/>
     <!-- The RaskApp tests (App/) open real SQLite databases. The bundle is named directly so its version is the
          pinned one (CVE-2025-6965) — a direct reference is the only lever under CPM. -->

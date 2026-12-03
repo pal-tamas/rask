@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -232,7 +232,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
-| [RASK215](#rask215) | Error | `IsNew` and `IsChanged(…)` are retired: the save's hooks say it |
+| [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
+| [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
+| [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
+| [RASK224](#rask224) | Error | `IsNew` and `IsChanged(…)` are retired: the save's hooks say it |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1738,6 +1741,12 @@ public sealed class Shipment : Aggregate<Guid>
     public Guid OrderId { get; private set; }      // ✓ many shipments: the id lives there
 }
 ```
+
+**Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
+(`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
+`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order by the
+database's cascade ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
+cannot be).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -3400,9 +3409,7 @@ public sealed class Order : Aggregate<int>
 version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
 
 ```csharp
-public readonly partial record struct OrderId(Guid Value);
-
-public sealed class Order : Aggregate<OrderId>
+public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
 {
     public static Order Place(string reference)
     {
@@ -3425,9 +3432,11 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
 - `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
+- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
+  tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -4701,7 +4710,7 @@ protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
 
 `IsChanged(a, b)` becomes `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` `changed.AnyExcept(a)`, and an
 `if (IsNew) … else …` puts each branch in its hook. A question it cannot move — read into a local, nested in a loop,
-or next to a `return` or `yield break` — is left in `Saving()` under its old name, where [RASK215](#rask215) points at
+or next to a `return` or `yield break` — is left in `Saving()` under its old name, where [RASK224](#rask224) points at
 it.
 
 ## RASK204
@@ -4953,6 +4962,111 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
 
 ## RASK215
 
+**A call to an `[Uninterruptible]` method is not waited for at shutdown** · Warning
+
+A stopping host waits for every call to a method marked
+[`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible): the build writes an interceptor around
+each call where it is written — the one inside `.OnClick(() => pumps.Reset(id))` too — that counts the call as running
+until it has returned. A way in that no interceptor sees runs the method unheld, and a shutdown then cuts it in the
+middle:
+
+```csharp
+public interface IPumps { Task Reset(string id); }
+
+public sealed class PumpWork : IPumps
+{
+    [Uninterruptible]
+    public Task Reset(string id) => …;   // ⚠ RASK215 — a call through 'IPumps.Reset', which it implements, is not held
+
+    [Uninterruptible]
+    public void Send<T>(T rows) { … }
+}
+
+Ui.Button.OnClick(pumps.Reset)           // ⚠ RASK215 — it is taken as a delegate, which no interceptor reaches
+pumps.Send(rows);                        // ⚠ RASK215 — no interceptor can be written for this call because it is generic
+```
+
+The calls no interceptor can be written for: a generic method or a method of a generic type, a call through `base`, a
+method that returns by reference, a method of a struct, an extension method called as one, a method whose signature
+names a private type, a call inside an expression tree, a method that takes a `ref`/`out`/`in` parameter beside its
+task, and one that hands back an awaitable other than `Task` or `ValueTask` (an `IAsyncEnumerable`, a custom
+awaitable), whose end the shutdown cannot see. A component method that also carries `[Authorize]` is intercepted by
+its check already, and a call takes one interceptor: mark a method it calls instead. A call through reflection is not
+seen at all, and not reported.
+
+**Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
+method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
+[`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
+
+## RASK222
+
+**A `HasMany` of another aggregate cannot hold its dependents** · Error
+
+`public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
+holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
+(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it by the database's cascade once their rules said yes
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
+dependent the delete can delete, and a property Rask's generated code can read:
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
+{
+    public HasMany<Transaction> Transactions { get; } = [];   // ⛔ RASK222 — 'Transaction' names no TransactionFile
+}
+
+public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — never deleted, and the file's delete deletes it
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }
+    public BelongsTo<TransactionFile>? Origin { get; private set; }   // ⛔ RASK222 — two references: which one is the file's?
+}
+```
+
+Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
+neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
+real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
+cannot name.
+
+**Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
+its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
+is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+
+## RASK223
+
+**A dependent's delete rule the parent's delete asks row by row** · Info
+
+Deleting a parent asks the delete rule of every dependent it holds in a `HasMany` before its one cascading `DELETE`
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). A rule made of nothing but
+`Problem.When(…)` statements is asked of all of them in one `SELECT COUNT(*)`; any other rule loads each dependent to ask
+it — fine for a few, slow for a file of a hundred thousand transactions:
+
+```csharp
+public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }   // TransactionFile holds HasMany<Transaction>
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> Deleting()   // ℹ RASK223 — asked of each Transaction
+    {
+        if (HeldBy is not null) yield return Problem.Whole("A filed return holds the transaction: it stays.");
+    }
+}
+```
+
+**Fix:** state each rule as a condition of the row's own columns and references:
+
+```csharp
+protected override async IAsyncEnumerable<Problem> Deleting()
+{
+    yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
+}
+```
+
+Query-shaped means: every statement is `yield return Problem.When(() => condition, message);`, the condition translates
+to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
+it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
+then be left alone.
+## RASK224
+
 **`IsNew` and `IsChanged(…)` are retired: the save's hooks say it** · Error
 
 An aggregate's rules no longer ask what the save writes: the hook says which path it is on. `Saving()` runs on every
@@ -4963,10 +5077,10 @@ base, so a use the [RASK203](#rask203) quick-fix could not move is reported wher
 ```csharp
 protected override async IAsyncEnumerable<Problem> Saving()
 {
-    var fresh = IsNew;                                                 // ⛔ RASK215
+    var fresh = IsNew;                                                 // ⛔ RASK224
     foreach (var line in Lines)
     {
-        if (IsChanged(() => Lines) && line.Quantity > 10) yield return Problem.At(Lines, "Too many.");   // ⛔ RASK215
+        if (IsChanged(() => Lines) && line.Quantity > 10) yield return Problem.At(Lines, "Too many.");   // ⛔ RASK224
     }
 }
 ```

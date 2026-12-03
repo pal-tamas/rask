@@ -6,10 +6,10 @@
   "@webref/elements": "2.9.2",
   "@webref/events": "1.29.0",
   "@webref/idl": "3.88.0",
-  "webref/dfns": "390c774e4b511a0189d914c6a88b0bc90e0ae65b",
+  "webref/dfns": "f1d89f848261d6af40824b3fe0d42b8a19da2464",
   "w3c/uievents-code": "b201684d1de0af90bc403814bbdee6aa96647130",
   "w3c/uievents-key": "140cae88d6039b3fb1a51787978678115111c433",
-  "w3c/aria": "718e3a99636c3f96eb11ace6aa66cdde387d2f63"
+  "w3c/aria": "f7715a78b9d593c270e87fddca66d97df7885790"
  },
  "engines": [
   "chrome",

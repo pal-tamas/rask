@@ -10,6 +10,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     <c>__raskHost.navigate</c> on the Server host: the bridge front-end code navigates in-app through, driven in a real browser over the live socket.
+///     One journey: a navigation that pushes, one that replaces on the way back, and another origin's address refused.
 /// </summary>
 /// <remarks>
 ///     The WASM host's bridge is pinned under node (<c>HostNavigateTests</c> in Rask.Wasm.Tests); this bundle is not run
@@ -19,64 +20,49 @@ namespace Rask.Server.E2E.Tests;
 public sealed class HostNavigateBridgeTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task Front_end_code_navigates_through_the_bridge_without_a_reload()
+    public async Task Front_end_code_navigates_through_the_bridge_in_the_app_and_nowhere_else()
     {
-        await using var session = await OpenAsync();
+        await using var session = await HookSession.OpenAsync<BridgeApp>(playwright, path: "/bridge", journey: nameof(HostNavigateBridgeTests));
         var page = session.Page;
-        var entries = await page.EvaluateAsync<int>("() => history.length");
-
-        await page.EvaluateAsync("() => window.__raskHost.navigate('/bridge/arrived?from=code')");
-
-        await Expect(page.Locator("#arrived")).ToHaveTextAsync("arrived");
-        Assert.Equal(session.BaseUrl + "/bridge/arrived?from=code", page.Url);
-        Assert.Equal("kept", await page.EvaluateAsync<string>("() => window.raskProbe"));
-        Assert.Equal(entries + 1, await page.EvaluateAsync<int>("() => history.length"));
-    }
-
-    [Fact]
-    public async Task A_replacing_navigation_through_the_bridge_takes_the_current_entrys_place()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var entries = await page.EvaluateAsync<int>("() => history.length");
-
-        await page.EvaluateAsync("() => window.__raskHost.navigate('/bridge/arrived', true)");
-
-        await Expect(page.Locator("#arrived")).ToHaveTextAsync("arrived");
-        Assert.Equal(session.BaseUrl + "/bridge/arrived", page.Url);
-        Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
-    }
-
-    [Fact]
-    public async Task A_url_of_another_origin_is_refused_by_the_bridge_and_says_so()
-    {
-        await using var session = await OpenAsync();
-        var page = session.Page;
-        var said = page.WaitForConsoleMessageAsync(new() { Predicate = message => message.Type == "error" });
-
-        await page.EvaluateAsync("() => window.__raskHost.navigate('https://elsewhere.example/orders')");
-
-        Assert.Contains("\"https://elsewhere.example/orders\" is not a URL of this app", (await said).Text, StringComparison.Ordinal);
         await Expect(page.Locator("#start")).ToHaveTextAsync("start");
-        Assert.Equal(session.BaseUrl + "/bridge", page.Url);
-    }
+        await page.WaitForFunctionAsync("() => typeof window.__raskHost?.navigate === 'function'");
+        // A probe a reload would lose.
+        await page.EvaluateAsync("() => { window.raskProbe = 'kept'; }");
 
-    // The start page, with the runtime's bridge in place and a probe a reload would lose.
-    private async Task<HookSession> OpenAsync()
-    {
-        var session = await HookSession.OpenAsync<BridgeApp>(playwright, path: "/bridge");
-        try
+        await session.StepAsync("front-end code navigates through the bridge without a reload", async () =>
         {
-            await Expect(session.Page.Locator("#start")).ToHaveTextAsync("start");
-            await session.Page.WaitForFunctionAsync("() => typeof window.__raskHost?.navigate === 'function'");
-            await session.Page.EvaluateAsync("() => { window.raskProbe = 'kept'; }");
-            return session;
-        }
-        catch
+            var entries = await page.EvaluateAsync<int>("() => history.length");
+
+            await page.EvaluateAsync("() => window.__raskHost.navigate('/bridge/arrived?from=code')");
+
+            await Expect(page.Locator("#arrived")).ToHaveTextAsync("arrived");
+            Assert.Equal(session.BaseUrl + "/bridge/arrived?from=code", page.Url);
+            Assert.Equal("kept", await page.EvaluateAsync<string>("() => window.raskProbe"));
+            Assert.Equal(entries + 1, await page.EvaluateAsync<int>("() => history.length"));
+        });
+
+        await session.StepAsync("a replacing navigation through the bridge takes the current entry's place", async () =>
         {
-            await session.DisposeAsync();
-            throw;
-        }
+            var entries = await page.EvaluateAsync<int>("() => history.length");
+
+            await page.EvaluateAsync("() => window.__raskHost.navigate('/bridge', true)");
+
+            await Expect(page.Locator("#start")).ToHaveTextAsync("start");
+            Assert.Equal(session.BaseUrl + "/bridge", page.Url);
+            Assert.Equal("kept", await page.EvaluateAsync<string>("() => window.raskProbe"));
+            Assert.Equal(entries, await page.EvaluateAsync<int>("() => history.length"));
+        });
+
+        await session.StepAsync("a URL of another origin is refused by the bridge and says so", async () =>
+        {
+            var said = page.WaitForConsoleMessageAsync(new() { Predicate = message => message.Type == "error" });
+
+            await page.EvaluateAsync("() => window.__raskHost.navigate('https://elsewhere.example/orders')");
+
+            Assert.Contains("\"https://elsewhere.example/orders\" is not a URL of this app", (await said).Text, StringComparison.Ordinal);
+            await Expect(page.Locator("#start")).ToHaveTextAsync("start");
+            Assert.Equal(session.BaseUrl + "/bridge", page.Url);
+        });
     }
 }
 

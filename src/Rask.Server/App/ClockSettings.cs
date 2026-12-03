@@ -9,24 +9,16 @@ namespace Rask;
 internal static class ClockSettings
 {
     /// <summary>The key of the app's zone, an IANA id.</summary>
-    internal const string TimeZone = "Rask:TimeZone";
+    internal const string TimeZone = StoredTimesSetting.TimeZoneKey;
 
     /// <summary>The key of how the database keeps moments, <c>Local</c> or <c>Utc</c>.</summary>
-    internal const string StoredTimes = "Rask:StoredTimes";
+    internal const string StoredTimes = StoredTimesSetting.StoredTimesKey;
 
     /// <summary>How <paramref name="configuration" /> says the database keeps moments, or null where it says nothing.</summary>
     /// <exception cref="InvalidOperationException">The setting is neither <c>Local</c> nor <c>Utc</c>.</exception>
     internal static global::Rask.StoredTimes? StoredTimesOf(IConfiguration configuration)
     {
-        if (configuration[StoredTimes] is not { Length: > 0 } text)
-        {
-            return null;
-        }
-
-        return Enum.TryParse<global::Rask.StoredTimes>(text, ignoreCase: true, out var stored) && Enum.IsDefined(stored)
-            ? stored
-            : throw new InvalidOperationException(
-                $"{StoredTimes} is '{text}', and a database keeps moments as \"Local\" (the wall clock of Rask:TimeZone) "
-                + "or \"Utc\" (the instant).");
+        ArgumentNullException.ThrowIfNull(configuration);
+        return StoredTimesSetting.Parse(configuration[StoredTimes]);
     }
 }

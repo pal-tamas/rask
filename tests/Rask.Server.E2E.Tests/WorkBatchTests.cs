@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,11 @@ namespace Rask.Server.E2E.Tests;
 ///     imports <c>.ByTenant()</c>; the one who pressed sees them as one group in the bell and gets one toast when the last
 ///     ends, a colleague in the same tenant sees the group and gets no toast, and a reader in another tenant sees nothing.
 /// </summary>
+/// <remarks>
+///     One journey per width: the three sign in, alice presses, then each looks in the bell. How a warned job's words and
+///     the bell's actions are drawn is <c>UiWorkBatchTests</c>' in <c>Rask.Ui.Tests</c>; a warning reaching its job's
+///     enqueuer is <c>JobOutcomeTests</c>' in <c>Rask.Jobs.Tests</c>.
+/// </remarks>
 public sealed class WorkBatchTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Theory]
@@ -46,59 +52,71 @@ public sealed class WorkBatchTests(PlaywrightFixture playwright) : IClassFixture
         }
 
         var viewport = new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height } };
-        await using var alice = await Reader.SignIn(playwright, host, viewport, "alice");
-        await using var bob = await Reader.SignIn(playwright, host, viewport, "bob");
-        await using var carol = await Reader.SignIn(playwright, host, viewport, "carol");
+        // Alice, who presses, is the journey's own page, so a failure keeps her trace; bob and carol have contexts of their own.
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", $"{nameof(WorkBatchTests)}-{width}", viewport);
+        await using var bobs = await playwright.Browser.NewContextAsync(viewport);
+        await using var carols = await playwright.Browser.NewContextAsync(viewport);
+        var errors = new ConcurrentQueue<string>();
+        var alice = await ReaderAsync(journey.Page, "alice", errors);
+        var bob = await ReaderAsync(await bobs.NewPageAsync(), "bob", errors);
+        var carol = await ReaderAsync(await carols.NewPageAsync(), "carol", errors);
 
-        await alice.Page.ClickAsync("#press");
-        await Expect(alice.Bell.Locator("[data-ui-work-count]")).ToHaveTextAsync("3");
-        await Expect(bob.Bell.Locator("[data-ui-work-count]")).ToHaveTextAsync("3");
-        gate.Release();
+        await journey.StepAsync("alice, bob and carol sign in through the page", async () =>
+        {
+            await SignInAsync(alice, host, "alice");
+            await SignInAsync(bob, host, "bob");
+            await SignInAsync(carol, host, "carol");
+        });
+        await journey.StepAsync("alice's press runs three imports that she and bob both count", async () =>
+        {
+            await alice.ClickAsync("#press");
 
-        await alice.Page.Locator("[data-ui-work-bell]").ClickAsync();
-        await Expect(alice.Page.Locator("[data-ui-work-flyout] [data-ui-work-batch=warned]")).ToBeVisibleAsync();
-        await Expect(alice.Page.Locator("[data-ui-work-flyout] [data-ui-work-batch]")).ToHaveCountAsync(1);
-        await Expect(alice.Page.Locator("[data-ui-work-flyout] [data-ui-work-item]")).ToHaveCountAsync(3);
-        await Expect(alice.Page.Locator("[data-ui-work-flyout] [data-ui-work-detail]")).ToHaveTextAsync("No new rows in b.csv");
-        await Expect(alice.Page.Locator("[data-ui-work-flyout] [data-ui-work-actions] a")).ToHaveTextAsync("All loads");
-        await Expect(alice.Page.Locator("[data-ui-toast]").GetByText("3 items are done, some with a warning.")).ToHaveCountAsync(1);
+            await Expect(Bell(alice).Locator("[data-ui-work-count]")).ToHaveTextAsync("3");
+            await Expect(Bell(bob).Locator("[data-ui-work-count]")).ToHaveTextAsync("3");
+        });
+        await journey.StepAsync("once they end alice sees one warned group of three and one toast", async () =>
+        {
+            gate.Release();
 
-        await bob.Page.Locator("[data-ui-work-bell]").ClickAsync();
-        await Expect(bob.Page.Locator("[data-ui-work-flyout] [data-ui-work-batch=warned]")).ToBeVisibleAsync();
-        await Expect(bob.Page.Locator("[data-ui-toast]")).Not.ToContainTextAsync("items");
+            await alice.Locator("[data-ui-work-bell]").ClickAsync();
 
-        await carol.Page.Locator("[data-ui-work-bell]").ClickAsync();
-        await Expect(carol.Page.Locator("[data-ui-work-flyout] [data-ui-work-none]")).ToBeVisibleAsync();
-        await Expect(carol.Bell.Locator("[data-ui-work-count]")).ToHaveCountAsync(0);
+            await Expect(alice.Locator("[data-ui-work-flyout] [data-ui-work-batch=warned]")).ToBeVisibleAsync();
+            await Expect(alice.Locator("[data-ui-work-flyout] [data-ui-work-batch]")).ToHaveCountAsync(1);
+            await Expect(alice.Locator("[data-ui-work-flyout] [data-ui-work-item]")).ToHaveCountAsync(3);
+            await Expect(alice.Locator("[data-ui-toast]").GetByText("3 items are done, some with a warning.")).ToHaveCountAsync(1);
+        });
+        await journey.StepAsync("bob, a colleague in her tenant, sees the group and gets no toast", async () =>
+        {
+            await bob.Locator("[data-ui-work-bell]").ClickAsync();
 
-        Assert.Empty(alice.Errors);
-        Assert.Empty(bob.Errors);
-        Assert.Empty(carol.Errors);
+            await Expect(bob.Locator("[data-ui-work-flyout] [data-ui-work-batch=warned]")).ToBeVisibleAsync();
+            await Expect(bob.Locator("[data-ui-toast]")).Not.ToContainTextAsync("items");
+        });
+        await journey.StepAsync("carol, in another tenant, sees nothing of it", async () =>
+        {
+            await carol.Locator("[data-ui-work-bell]").ClickAsync();
+
+            await Expect(carol.Locator("[data-ui-work-flyout] [data-ui-work-none]")).ToBeVisibleAsync();
+            await Expect(Bell(carol).Locator("[data-ui-work-count]")).ToHaveCountAsync(0);
+            Assert.Empty(errors);
+        });
     }
 
-    /// <summary>One reader in a browser context of their own, signed in through the page.</summary>
-    private sealed class Reader(IBrowserContext context, IPage page, List<string> errors) : IAsyncDisposable
+    private static ILocator Bell(IPage page) => page.Locator("header");
+
+    // A reader's page, whose uncaught errors are kept under their name.
+    private static async Task<IPage> ReaderAsync(IPage page, string who, ConcurrentQueue<string> errors)
     {
-        public IPage Page => page;
+        page.PageError += (_, error) => errors.Enqueue($"{who}: {error}");
+        await SlowMachine.ApplyAsync(page);
+        return page;
+    }
 
-        public ILocator Bell => page.Locator("header");
-
-        public IReadOnlyList<string> Errors => errors;
-
-        public static async Task<Reader> SignIn(PlaywrightFixture playwright, LiveServerHost host, BrowserNewContextOptions options, string who)
-        {
-            var context = await playwright.Browser.NewContextAsync(options);
-            var page = await context.NewPageAsync();
-            var errors = new List<string>();
-            page.PageError += (_, error) => errors.Add(error);
-            await SlowMachine.ApplyAsync(page);
-            await page.GotoAsync(host.BaseUrl + "/work");
-            await page.ClickAsync($"#as-{who}");
-            await Expect(page.Locator("#who")).ToHaveTextAsync(who);
-            return new Reader(context, page, errors);
-        }
-
-        public async ValueTask DisposeAsync() => await context.DisposeAsync();
+    private static async Task SignInAsync(IPage page, LiveServerHost host, string who)
+    {
+        await page.GotoAsync(host.BaseUrl + "/work");
+        await page.ClickAsync($"#as-{who}");
+        await Expect(page.Locator("#who")).ToHaveTextAsync(who);
     }
 }
 
