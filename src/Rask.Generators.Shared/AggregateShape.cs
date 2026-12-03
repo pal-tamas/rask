@@ -134,10 +134,16 @@ internal static class AggregateShape
     ///     With <paramref name="compilation" />, an implied id (<see cref="TypedIdShape.IsImplied" />) is named by the full
     ///     name TypedIdGenerator gives it rather than as written, so it binds from generated code in any namespace.
     /// </remarks>
-    public static string? TenantKeyOf(INamedTypeSymbol symbol, Compilation? compilation = null) =>
-        TenantKeyTypeOf(symbol) is not { } key
-            ? null
-            : (compilation is null ? null : ImpliedTypedId.FqnOf(key, compilation)) ?? key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    public static string? TenantKeyOf(INamedTypeSymbol symbol, Compilation? compilation = null)
+    {
+        if (TenantKeyTypeOf(symbol) is not { } key)
+        {
+            return null;
+        }
+
+        var implied = compilation is null ? null : ImpliedTypedId.FqnOf(key, compilation);
+        return implied ?? key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
 
     /// <summary>
     ///     The key type of the tenant <c>IBelongsTo&lt;TTenant&gt;</c> names, or null for a tenant kept as a <c>Guid</c>
