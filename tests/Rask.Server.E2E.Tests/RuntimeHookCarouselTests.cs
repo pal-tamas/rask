@@ -117,25 +117,37 @@ public sealed class RuntimeHookCarouselTests(PlaywrightFixture playwright) : ICl
         {
             await Settle(page, "auto", 200, 3_000);
             await page.HoverAsync("#auto");
-            await page.WaitForTimeoutAsync(1_500);
+            // The hold starts where the hover lands, not where the track was a moment before: a busy runner can let
+            // the interval move it once more first. The mouseover stops the timer before HoverAsync returns.
             var held = await page.EvaluateAsync<int>(AutoLeft);
+            await page.WaitForTimeoutAsync(1_500);
+            var after = await page.EvaluateAsync<int>(AutoLeft);
             await page.Mouse.MoveAsync(900, 650);
 
-            Assert.Equal(200, held);
-            await Settle(page, "auto", 400, 3_000);
-            await Settle(page, "auto", 0, 3_000);
+            Assert.Equal(held, after);
+            // Moving on from where it was held, round to the rewind.
+            for (var left = Next(held); ; left = Next(left))
+            {
+                await Settle(page, "auto", left, 3_000);
+                if (left == 0)
+                {
+                    break;
+                }
+            }
         });
 
         await session.StepAsync("autoplay holds while focus is inside and starts afresh when it leaves", async () =>
         {
             await Settle(page, "auto", 200, 3_000);
             await page.FocusAsync("#auto-inside");
-            await page.WaitForTimeoutAsync(1_500);
+            // As under the pointer: the hold starts where the focus lands, the focusin having stopped the timer.
             var held = await page.EvaluateAsync<int>(AutoLeft);
+            await page.WaitForTimeoutAsync(1_500);
+            var after = await page.EvaluateAsync<int>(AutoLeft);
             await page.EvaluateAsync("() => document.activeElement.blur()");
 
-            Assert.Equal(200, held);
-            await Settle(page, "auto", 400, 3_000);
+            Assert.Equal(held, after);
+            await Settle(page, "auto", Next(held), 3_000);
         });
 
         await session.StepAsync("a press on the track ends autoplay for good", async () =>
@@ -156,12 +168,14 @@ public sealed class RuntimeHookCarouselTests(PlaywrightFixture playwright) : ICl
 
             await Settle(page, "auto", 200, 3_000);
             await page.FocusAsync("#auto-next");
+            // Where the focus stopped it; the arrow moves on from there, and does not rewind from the end.
+            var from = await page.EvaluateAsync<int>(AutoLeft);
             await page.Keyboard.PressAsync("Enter");
-            await Settle(page, "auto", 400);
+            await Settle(page, "auto", Math.Min(from + 200, 400));
             await page.EvaluateAsync("() => document.activeElement.blur()");
             await page.WaitForTimeoutAsync(2_000);
 
-            Assert.Equal(400, await page.EvaluateAsync<int>(AutoLeft));
+            Assert.Equal(Math.Min(from + 200, 400), await page.EvaluateAsync<int>(AutoLeft));
         });
 
         await session.StepAsync("autoplay never starts for a reader who asked for less motion", async () =>
@@ -174,6 +188,9 @@ public sealed class RuntimeHookCarouselTests(PlaywrightFixture playwright) : ICl
             Assert.Equal(0, await page.EvaluateAsync<int>(AutoLeft));
         });
     }
+
+    // Where autoplay goes from `left` on the three 200px slides of #auto: the next slide, and from the last back to the first.
+    private static int Next(int left) => left >= 400 ? 0 : left + 200;
 
     // Waits for the track to come to rest at `left` and for the frame that reports it.
     private static async Task Settle(IPage page, string id, int left, int timeout = 2_000)
