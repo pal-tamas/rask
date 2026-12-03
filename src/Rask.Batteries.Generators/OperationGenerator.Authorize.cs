@@ -178,7 +178,7 @@ public sealed partial class OperationGenerator
     /// <summary>
     ///     The names of the writes of <paramref name="symbol" /> a rule can be asked by — its steps and factories,
     ///     <c>Create</c>, <c>Update</c>, <c>Save</c>, and <c>Delete</c> for one that can be deleted: what
-    ///     <c>Authorize(x, nameof(X.M))</c> may name (RASK226), and what the table told at start-up holds.
+    ///     <c>Authorize(x, nameof(X.M))</c> may name (RASK229), and what the table told at start-up holds.
     /// </summary>
     internal static IEnumerable<string> WriteNames(INamedTypeSymbol symbol)
     {

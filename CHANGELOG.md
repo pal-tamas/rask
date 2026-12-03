@@ -19,15 +19,15 @@ them until tagged releases begin.
   `IAuthorizationService.AuthorizeAsync(user, aggregate, policy)` with the aggregate as it was loaded, built or is
   saved. Rask registers every `AuthorizationHandler<TRequirement>` / `AuthorizationHandler<TRequirement, TResource>` of
   the app and a policy named after its requirement (a generated, trim-safe registration through `AddRaskCqrs`); a
-  policy added by hand still works, and one nothing registers is RASK225. `await Current.IsAuthorized(product,
+  policy added by hand still works, and one nothing registers is RASK228. `await Current.IsAuthorized(product,
   nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
-  answer by the same rule; a name no write takes is RASK226. A dry run asks nothing, an entry asks once, a job with no
+  answer by the same rule; a name no write takes is RASK229. A dry run asks nothing, an entry asks once, a job with no
   principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
 - **BREAKING — removed, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
   generated `X.MayY` (pre-1.0, no shims). What the old spellings meet now — CS1739, CS1061, CS0246 — has a quick-fix
   that moves each onto the method, the hook or the aggregate as `[Authorize]`; CS0117 on `X.MayY` one that writes
   `await Current.IsAuthorized<X>(…)`. A second `b.Operation` argument given in place, where the roles once were, now
-  binds to `manyAggregates` and is RASK224 (an error with the same fix) until it is named. RASK172 is about the
+  binds to `manyAggregates` and is RASK227 (an error with the same fix) until it is named. RASK172 is about the
   reason and the lock alone now. `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule,
   and `WrittenBy(…)` is `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the
   aggregate does not have".

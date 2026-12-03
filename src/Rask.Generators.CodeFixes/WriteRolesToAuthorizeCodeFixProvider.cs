@@ -22,7 +22,7 @@ namespace Rask.Generators.CodeFixes;
 /// </summary>
 /// <remarks>
 ///     Offered on what the old spellings meet now: <c>roles:</c> no parameter has (CS1739), <c>b.Writes</c> no member is
-///     (CS1061), <c>[WrittenBy]</c> no type is (CS0246), and roles given in place (RASK224). The roles argument goes, and a call left saying nothing goes with it. No fix is offered where the write has no
+///     (CS1061), <c>[WrittenBy]</c> no type is (CS0246), and roles given in place (RASK227). The roles argument goes, and a call left saying nothing goes with it. No fix is offered where the write has no
 ///     method of its own to carry the attribute — a generated Create, Update or Delete with no hook — since putting it on
 ///     the aggregate would close every other write too: say <c>[Authorize]</c> on the aggregate by hand there, or add
 ///     the hook. Nor for <c>[WrittenBy]</c> on an interface, which <c>[Authorize]</c> cannot go on.
@@ -31,7 +31,7 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
 {
-    private const string Id = "RASK224";
+    private const string Id = "RASK227";
     private const string Builder = "EntityTypeBuilder";
     private const string Title = "Say who may write it with [Authorize]";
     private const string Namespace = "Microsoft.AspNetCore.Authorization";

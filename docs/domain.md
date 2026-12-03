@@ -1925,7 +1925,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
   `Update`, a delete), as it was built (a factory), or as it is saved. Rask registers every
   `AuthorizationHandler<TRequirement>` and `AuthorizationHandler<TRequirement, TResource>` of the app, and a policy
   named after its requirement (made by its parameterless constructor), so nothing is registered by hand; a policy
-  added by hand with `AddPolicy` still works, and one nothing registers is [RASK225](diagnostics.md#rask225).
+  added by hand with `AddPolicy` still works, and one nothing registers is [RASK228](diagnostics.md#rask228).
 
 ```csharp
 public sealed record OwnsSupplier : IAuthorizationRequirement;
@@ -1945,7 +1945,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn[…]`, `.Forbidden[…]` and `.Checking[…]` for the
   other outcomes; in code, `await Current.IsAuthorized(supplier, nameof(Supplier.Rate))`, or
   `principal.IsAuthorized(…)` for a principal in hand. They ask the very rule the write asks. A name no write of the
-  aggregate takes is [RASK226](diagnostics.md#rask226).
+  aggregate takes is [RASK229](diagnostics.md#rask229).
 - **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
   other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks the
   aggregate's rule, as a save cannot tell which steps ran.
@@ -1961,7 +1961,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
   generated `X.May…` no longer compile; their quick-fixes move each to `[Authorize]` or `await Current.IsAuthorized(…)`,
   and a second `b.Operation` argument given in place, where the roles once were, is
-  [RASK224](diagnostics.md#rask224).
+  [RASK227](diagnostics.md#rask227).
 
 ### Refusing an operation: `Refuse`
 

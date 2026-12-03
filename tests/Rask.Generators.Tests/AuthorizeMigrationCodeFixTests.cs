@@ -5,7 +5,7 @@ namespace Rask.Generators.Tests;
 
 /// <summary>
 ///     The roles an aggregate's <c>Configure</c> named are gone, and so is the generated <c>MayX</c>: what the old spellings
-///     meet now — CS1739, CS1061, CS0246, RASK224, CS0117 — is fixed to <c>[Authorize]</c> and
+///     meet now — CS1739, CS1061, CS0246, RASK227, CS0117 — is fixed to <c>[Authorize]</c> and
 ///     <c>await Current.IsAuthorized&lt;X&gt;(…)</c>.
 /// </summary>
 public class AuthorizeMigrationCodeFixTests
@@ -75,7 +75,7 @@ public class AuthorizeMigrationCodeFixTests
     }
 
     [Fact]
-    public async Task Roles_given_in_place_are_RASK224_and_move_onto_the_step()
+    public async Task Roles_given_in_place_are_RASK227_and_move_onto_the_step()
     {
         var source = Shelf("""
             public static void Configure(EntityTypeBuilder<Shelf> b)
@@ -85,7 +85,7 @@ public class AuthorizeMigrationCodeFixTests
             """);
 
         var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredRolesAnalyzer(), new WriteRolesToAuthorizeCodeFixProvider(), "RASK224", source, References);
+            new RetiredRolesAnalyzer(), new WriteRolesToAuthorizeCodeFixProvider(), "RASK227", source, References);
 
         Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("b.Operation(s => s.Empty, Roles.Admin)", fixedSource, StringComparison.Ordinal);

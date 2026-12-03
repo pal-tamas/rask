@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK226, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -55,7 +55,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
-| **RASK224** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -237,9 +237,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
-| [RASK224](#rask224) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
-| [RASK225](#rask225) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
-| [RASK226](#rask226) | Error | An authorization check names no write of the aggregate |
+| [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
+| [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
+| [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5023,7 +5023,7 @@ to SQL, and the message reads none of the aggregate's members (it is worded once
 it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
 then be left alone.
 
-## RASK224
+## RASK227
 
 **An operation's second argument is given in place, where the roles once were** · Error · quick-fix
 
@@ -5034,7 +5034,7 @@ gone. Named, the old roles no longer compile (CS1739, CS1061, CS0246); given in 
 `manyAggregates` and leave the write open, so a second argument given in place stops the build:
 
 ```csharp
-b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK224 — the roles, once
+b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK227 — the roles, once
 b.Operation(p => p.Mark, manyAggregates: "A mark files a claim"); // ✓ a reason, named
 
 [Authorize(Roles = Roles.Admin)]                                 // ✓ every write
@@ -5053,7 +5053,7 @@ every write asks the same, or add the hook. `[WrittenBy]` on an interface has no
 interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
 interfaces. A reason meant for `manyAggregates` is named: `manyAggregates: "…"`.
 
-## RASK225
+## RASK228
 
 **An aggregate's `[Authorize]` names a policy nothing registers** · Error
 
@@ -5067,15 +5067,15 @@ public sealed record OwnsShelf : IAuthorizationRequirement;
 public sealed class OwnsShelfHandler : AuthorizationHandler<OwnsShelf, Shelf> { … }
 
 [Authorize(Policy = nameof(OwnsShelf))]   // ✓ registered by Rask
-[Authorize(Policy = "Curators")]          // ⛔ RASK225 — unless AddPolicy("Curators", …) is in the app
+[Authorize(Policy = "Curators")]          // ⛔ RASK228 — unless AddPolicy("Curators", …) is in the app
 public sealed class Shelf : Aggregate<ShelfId> { … }
 ```
 
 **Fix:** declare the requirement (with a parameterless constructor) and its handler, or add the policy by hand. A policy
-an `IAuthorizationPolicyProvider` of the app's own makes is not seen here: say `#pragma warning disable RASK225` with the
+an `IAuthorizationPolicyProvider` of the app's own makes is not seen here: say `#pragma warning disable RASK228` with the
 reason at the attribute.
 
-## RASK226
+## RASK229
 
 **An authorization check names no write of the aggregate** · Error
 
@@ -5086,7 +5086,7 @@ throws.
 
 ```csharp
 await Current.IsAuthorized(product, nameof(Product.Mark));     // ✓
-await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK226 — a question is no write
+await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 — a question is no write
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.

@@ -10,8 +10,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK225 — an aggregate's <c>[Authorize(Policy = "…")]</c> names a policy nothing registers: no requirement of that
-///     name with a handler in the app (which Rask registers by itself), and no <c>AddPolicy("…")</c>. RASK226 —
+///     RASK228 — an aggregate's <c>[Authorize(Policy = "…")]</c> names a policy nothing registers: no requirement of that
+///     name with a handler in the app (which Rask registers by itself), and no <c>AddPolicy("…")</c>. RASK229 —
 ///     <c>Authorize(product, nameof(Product.Mark))</c> or <c>IsAuthorized</c> names no write of the aggregate.
 /// </summary>
 /// <remarks>
@@ -25,7 +25,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
     private const string OperationParameter = "operation";
 
     internal static readonly DiagnosticDescriptor Rask216 = new(
-        "RASK225",
+        "RASK228",
         "An aggregate's [Authorize] names a policy nothing registers",
         "'{0}' asks the policy '{1}', which nothing registers, so it would refuse everyone: declare a requirement '{1}' "
         + "with a parameterless constructor and an AuthorizationHandler<{1}> or AuthorizationHandler<{1}, {2}> (Rask "
@@ -38,11 +38,11 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
                      + "aggregate is met by its handler with the aggregate as the resource. A policy named otherwise has to be "
                      + "added by hand with AddPolicy; one neither way is asked of an empty policy provider and refuses every "
                      + "write it guards.",
-        helpLinkUri: DiagnosticHelp.Link("RASK225"),
+        helpLinkUri: DiagnosticHelp.Link("RASK228"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     internal static readonly DiagnosticDescriptor Rask217 = new(
-        "RASK226",
+        "RASK229",
         "An authorization check names no write of the aggregate",
         "'{0}' has no write named '{1}', so asking whether it may be run throws: name one of {2}",
         DiagnosticHelp.Category,
@@ -51,7 +51,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
         description: "Authorize(x, nameof(X.M)), Authorize<X>(…), Current.IsAuthorized and principal.IsAuthorized ask the rule "
                      + "of one write of the aggregate by its name: a step, a factory, Create, Update, Save, or Delete for one "
                      + "that can be deleted. Any other name has no rule to ask.",
-        helpLinkUri: DiagnosticHelp.Link("RASK226"));
+        helpLinkUri: DiagnosticHelp.Link("RASK229"));
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rask216, Rask217];
@@ -132,7 +132,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
     private static bool IsAuthorize(INamedTypeSymbol? attribute) =>
         attribute is not null && attribute.AllInterfaces.Any(static i => string.Equals(i.ToDisplayString(), AuthorizeData, StringComparison.Ordinal));
 
-    // RASK226: `Authorize(x, "Name")`, `Authorize<X>("Name")`, `IsAuthorized(…)`, the name no write of X.
+    // RASK229: `Authorize(x, "Name")`, `Authorize<X>("Name")`, `IsAuthorized(…)`, the name no write of X.
     private static void AnalyzeCheck(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;

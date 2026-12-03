@@ -413,7 +413,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The manyAggregates argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x =>
-    // x.Parts` (RASK224 asks for it named, as it once was the roles).
+    // x.Parts` (RASK227 asks for it named, as it once was the roles).
     internal static ArgumentSyntax? ManyAggregatesArgument(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
         Named(arguments, ManyAggregatesParameter) ??
         (arguments.Count > 1 && arguments[1] is { NameColon: null } second && second.Expression is not LambdaExpressionSyntax ? second : null);
