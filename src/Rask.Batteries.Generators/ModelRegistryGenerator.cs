@@ -751,6 +751,9 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
+    // A range's ends are named after its property and themselves, RefundFrom and RefundTo — the pair of columns a table
+    // held before the range did; any other nested one-value column is EF Core's Outer_Inner.
+    //
     // Nested value objects are configured through the lambda overload rather than by chaining onto a
     // re-entered builder: EF Core binds a complex type's constructor from the properties declared on the
     // builder it was given, so a nested property configured on a second builder for the same complex type
@@ -798,8 +801,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                     .Append(".Property(x => x.").Append(group.Key).Append("), (").Append(self.Types[0])
                     .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
 
-                // A range's ends are its property's name and theirs, RefundFrom and RefundTo — the pair of columns a table
-                // held before the range did.
                 if (self.ColumnPrefix is { } prefix)
                 {
                     source.Append(", \"").Append(prefix).Append(self.RangeEnd ? "" : "_").Append(group.Key).Append("\")");

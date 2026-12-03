@@ -87,7 +87,13 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">A rule refuses it: an end's under that end.</exception>");
         s.Append("    public static ").Append(name).Append(" Create(").Append(held).Append(" From, ").Append(held).AppendLine("? To, string? field = null) =>");
         s.Append("        TryCreate(From, To, out var __made, out var __problems) ? __made : throw ").Append(Rules).AppendLine(".Refused(__problems, field);");
+        AppendRangeTryCreate(s, name, range);
+        AppendRangeCreateOptional(s, name, held);
+    }
 
+    private static void AppendRangeTryCreate(StringBuilder s, string name, RangeShape range)
+    {
+        var held = range.Held;
         s.AppendLine();
         s.Append("    /// <summary>A <see cref=\"").Append(name).AppendLine("\" /> from the values its ends hold, or what the rules say against it — never an exception for a refusal.</summary>");
         AppendEndParameters(s);
@@ -108,7 +114,10 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("        result = problems.Count == 0 ? __made : null;");
         s.AppendLine("        return result is not null;");
         s.AppendLine("    }");
+    }
 
+    private static void AppendRangeCreateOptional(StringBuilder s, string name, string held)
+    {
         s.AppendLine();
         s.AppendLine("    /// <summary>Nothing when neither end is given; the start required when only the end is; otherwise <see cref=\"Create\" />.</summary>");
         AppendEndParameters(s);

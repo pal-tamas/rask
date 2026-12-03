@@ -331,11 +331,13 @@ internal static class AggregateShape
             ? range.TypeArguments[0] as INamedTypeSymbol
             : null;
 
+    private static readonly string[] RangeEndNames = ["From", "To"];
+
     // A range's two ends, `From` then `To`, declared on its Rask base.
     private static List<IPropertySymbol> RangeEnds(INamedTypeSymbol type)
     {
         var range = type.BaseType!;
-        return [.. new[] { "From", "To" }.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
+        return [.. RangeEndNames.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
     }
 
     // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others.
