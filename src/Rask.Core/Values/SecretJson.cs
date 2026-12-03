@@ -14,6 +14,9 @@ namespace Rask.Values;
 public sealed class SecretJson<T> : JsonConverter<T>
     where T : Value
 {
+    // The mask as a JSON string, written raw: the serializer's default encoder would escape each bullet to \u2022.
+    private const string MaskJson = "\"" + Secret.Masked + "\"";
+
     /// <inheritdoc />
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         throw new JsonException(
@@ -23,6 +26,6 @@ public sealed class SecretJson<T> : JsonConverter<T>
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
     {
         ArgumentNullException.ThrowIfNull(writer);
-        writer.WriteStringValue(Secret.Masked);
+        writer.WriteRawValue(MaskJson, skipInputValidation: true);
     }
 }
