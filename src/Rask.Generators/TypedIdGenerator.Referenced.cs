@@ -49,11 +49,7 @@ public sealed partial class TypedIdGenerator
         {
             foreach (var attribute in assembly.GetAttributes())
             {
-                if (attribute is not
-                    {
-                        AttributeClass: { Name: "AssemblyMetadataAttribute", ContainingNamespace: { Name: "Reflection", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } },
-                        ConstructorArguments: [{ Value: ExportKey }, { Value: string fullName }],
-                    } ||
+                if (ExportedName(attribute) is not { } fullName ||
                     assembly.GetTypeByMetadataName(fullName) is not { } type ||
                     !compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
                 {
@@ -67,6 +63,18 @@ public sealed partial class TypedIdGenerator
 
         return new EquatableArray<ReferencedId>(found);
     }
+
+    // The full name an `[assembly: AssemblyMetadata("Rask.ImpliedTypedId", "Fleet.VehicleId")]` lists, or null for any
+    // other attribute. (No list pattern: netstandard2.0 has no System.Index.)
+    private static string? ExportedName(AttributeData attribute) =>
+        attribute is
+        {
+            AttributeClass: { Name: "AssemblyMetadataAttribute", ContainingNamespace: { Name: "Reflection", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } },
+            ConstructorArguments.Length: 2,
+        } &&
+        string.Equals(attribute.ConstructorArguments[0].Value as string, ExportKey, StringComparison.Ordinal)
+            ? attribute.ConstructorArguments[1].Value as string
+            : null;
 
     // One alias per referenced id whose name is free here: not a type of this project, not an alias the project
     // declares, not an id this project implies itself, and not one two referenced ids share.
