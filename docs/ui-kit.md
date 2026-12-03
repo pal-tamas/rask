@@ -1676,7 +1676,7 @@ inside it (or anywhere) takes the reader to another page, on Back and Forward, a
 already shown. One the layout draws is closed too, though the new page leaves the layout as it was. The app writes
 nothing: a controlled one (`Open(_open).OnClose(() => _open = false)`, `Open` with `OnToggle`) hears the close as it
 hears Escape, so its state follows. A move of the page's own query is not a navigation: a filter in a popover that
-calls `SetQuery` leaves the popover open, and a `?edit=5` link opening an editor dialog leaves it open; nor does a
+calls `Go.With(…)` leaves the popover open, and a `?edit=5` link opening an editor dialog leaves it open; nor does a
 fragment close anything, and a toast stays. As Flux's do: a menu closes on the item picked,
 and a navigation swaps the page out from under the rest.
 

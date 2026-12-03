@@ -1373,7 +1373,7 @@ them until tagged releases begin.
   command palette in one) now closes on a navigation to another path, on Back and Forward, and on a press on a link to
   the page already shown — as Flux UI's do. It closes as the reader would close it, so a controlled one's `OnClose` /
   `OnToggle` is told and its state follows; the app writes nothing. A move of the page's own query (a filter's
-  `SetQuery` from inside a popover, a `?edit=5` editor dialog), a fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
+  `Go.With(…)` from inside a popover, a `?edit=5` editor dialog), a fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
   overlays share one navigation signal (`rask-navigated.ts`) ([ui-kit](docs/ui-kit.md)).
 - **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
   An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved

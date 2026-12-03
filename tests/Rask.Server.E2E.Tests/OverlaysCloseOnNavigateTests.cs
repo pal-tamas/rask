@@ -132,7 +132,7 @@ public sealed partial class ShutApp : Component
 ///     bell.
 /// </summary>
 [Route("/shut")]
-public sealed partial class ShutLayout(Navigator navigator) : Component
+public sealed partial class ShutLayout : Component
 {
     private bool _open;
 
@@ -143,7 +143,7 @@ public sealed partial class ShutLayout(Navigator navigator) : Component
                 Ui.Popover[
                     NavLink.Href(Routes.ShutTwoPage()).Id("pop-to-two")["Two"],
                     NavLink.Href(Routes.ShutOnePage()).Id("pop-to-one")["One again"],
-                    Button.Id("pop-filter").OnClick(() => navigator.SetQuery("q", "1"))["Filter"]
+                    Button.Id("pop-filter").OnClick(() => { Go.With("q", "1"); })["Filter"]
                 ]
             ],
             Button.Id("bell").OnClick(() => { _open = true; })["Bell"],
