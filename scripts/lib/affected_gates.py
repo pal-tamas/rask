@@ -80,7 +80,7 @@ PACKAGING_FILES = re.compile(
 # graph says every change reaches it. What it proves is the SQL Rask writes and the errors it translates per provider,
 # and that lives in the data stack below; a break from anywhere else is found by the daily whole run.
 PROVIDER_FILES = re.compile(
-    r"^(src/Rask\.(Data|Postgres|SqlServer|SQLite|SQLite\.EntityFrameworkCore|Jobs|Cache|Logging|Storage)/"
+    r"^(src/Rask\.(Data|Postgres|SqlServer|SQLite|SQLite\.EntityFrameworkCore|Jobs|Cache|Logging|Storage)/|src/Rask\.Server/Backups/"
     r"|tests/Rask\.Providers\.E2E\.Tests/|tests/Rask\.Data\.Tests/(ValueObjectMappingShapes|ValueCollectionNullabilityShapes)\.cs$"
     r"|tests/Rask\.Jobs\.Tests/FakeTimeProvider\.cs$|scripts/run-providers-local\.sh$)"
 )

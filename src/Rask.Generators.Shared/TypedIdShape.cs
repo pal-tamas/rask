@@ -61,10 +61,12 @@ internal static class TypedIdShape
     ///     taking it for an id cannot make a program that compiled stop compiling. The name may be written qualified —
     ///     most often by an app's own <c>global using VehicleId = Fleet.VehicleId;</c>, which every bare
     ///     <c>VehicleId</c> then binds through — and the error type keeps that namespace (CS0234 rather than CS0246), so
-    ///     <see cref="ImpliedTypedId" /> writes the id there.
+    ///     <see cref="ImpliedTypedId" /> writes the id there. A member of the same name (<c>VehicleId? VehicleId</c>) is
+    ///     the only thing the name finds then, a candidate that is no type, and the id is still the type it means.
     /// </remarks>
     public static bool IsImplied(ITypeSymbol? type) =>
-        type is IErrorTypeSymbol { Arity: 0, ContainingType: null, CandidateSymbols.IsEmpty: true } error &&
+        type is IErrorTypeSymbol { Arity: 0, ContainingType: null } error &&
+        (error.CandidateSymbols.IsEmpty || error.CandidateReason == CandidateReason.NotATypeOrNamespace) &&
         error.Name.Length > Suffix.Length &&
         error.Name.EndsWith(Suffix, StringComparison.Ordinal);
 

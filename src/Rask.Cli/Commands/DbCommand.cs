@@ -28,7 +28,8 @@ internal sealed partial class DbCommand(
 
     // These two never touch EF: they copy a file through SQLite (locally) or through a container on
     // the host, so they must not pay for a dotnet-ef install, and must work on an app that has none.
-    private static readonly string[] FileSubcommands = ["backup", "restore"];
+    // backups and verify-backup act on a deployed app on a database server, inside it (DbCommand.Server.cs).
+    private static readonly string[] FileSubcommands = ["backup", "restore", "backups", "verify-backup"];
 
     private readonly IFileSystem _fileSystem = fileSystem;
     private readonly IProcessRunner _process = process;
@@ -56,6 +57,9 @@ internal sealed partial class DbCommand(
         "rask db backup",
         "rask db backup --remote --output backups/",
         "rask db restore backups/shop-20260805-081500.db --remote",
+        "rask db restore --remote --at 2026-12-03T09:15:00Z",
+        "rask db backups --remote",
+        "rask db verify-backup --remote",
     ];
 
     public override ArgumentSchema? OptionSchema => CreateSchema();
@@ -70,7 +74,9 @@ internal sealed partial class DbCommand(
             .Verb("update", "Apply pending migrations to the database.", "migrate")
             .Verb("drop", "Delete the database and everything in it.")
             .Verb("backup", "Copy the database, and any uploaded files kept on disk, to a backup.")
-            .Verb("restore", "Replace the database, and its files when their archive is beside it, from a backup.")
+            .Verb("restore", "Replace the database, and its files when their archive is beside it, from a backup (on a database server: from its backups, to a moment with --at).")
+            .Verb("backups", "List a deployed app's backups at its destination (SQL Server; --remote).")
+            .Verb("verify-backup", "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server; --remote).")
             .Option("project", 'p', "path", "Project containing the DbContext (default: found from the current directory).")
             .Option("startup-project", 's', "path", "Startup project (default: same as --project).")
             .Option("context", 'c', "Name", "DbContext to use when the project defines more than one.")
@@ -78,6 +84,7 @@ internal sealed partial class DbCommand(
             .Flag("remote", null, "Act on the deployed database instead of the local one (backup, restore).")
             .Option("host", null, "user@host", "Deployment host for --remote (default: the one in .rask/deploy.json).")
             .Option("app", null, "name", "Deployed app name for --remote (default: the one in .rask/deploy.json).")
+            .Option("at", null, "time", "Restore to this moment (UTC unless it says otherwise) through the log backups (restore --remote on SQL Server).")
             // Renamed from --force. On new/generate that word means "overwrite files"; here it meant
             // "don't ask me" — one spelling for two unrelated powers, and the one that destroys a
             // database was the one you could reach by muscle memory from the one that overwrites a file.
@@ -107,7 +114,7 @@ internal sealed partial class DbCommand(
         }
 
         var name = parsed.FirstPositional;
-        if (!ValidatePositional(subcommand, name, out var positionalError))
+        if (!ValidatePositional(subcommand, name, parsed.HasFlag("remote"), out var positionalError))
         {
             return Fail(positionalError!);
         }
@@ -154,13 +161,23 @@ internal sealed partial class DbCommand(
             return "--yes only applies to 'rask db drop' and 'rask db restore'.";
         }
 
+        if (parsed.Option("at") is not null && !(subcommand is "restore" && parsed.HasFlag("remote")))
+        {
+            return "--at only applies to 'rask db restore --remote' (a deployed app on a database server).";
+        }
+
+        if (subcommand is "backups" or "verify-backup" && !parsed.HasFlag("remote"))
+        {
+            return $"'rask db {subcommand}' acts on a deployed app: add --remote. Locally, ask the app itself: dotnet run -- rask db {subcommand}";
+        }
+
         var remote = parsed.HasFlag("remote");
         foreach (var option in new[] { "remote", "host", "app" })
         {
             var supplied = string.Equals(option, "remote", StringComparison.Ordinal) ? remote : parsed.Option(option) is not null;
             if (supplied && !FileSubcommands.Contains(subcommand))
             {
-                return $"--{option} only applies to 'rask db backup' and 'rask db restore'.";
+                return $"--{option} only applies to 'rask db backup', 'restore', 'backups' and 'verify-backup'.";
             }
         }
 
@@ -244,7 +261,8 @@ internal sealed partial class DbCommand(
             parsed.Option("host"),
             parsed.Option("app"),
             parsed.HasFlag("yes"),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            parsed.Option("at")).ConfigureAwait(false);
     }
 
     private async Task<int> EfSubcommandAsync(
@@ -460,7 +478,7 @@ internal sealed partial class DbCommand(
         }
     }
 
-    private static bool ValidatePositional(string subcommand, string? name, out string? error)
+    private static bool ValidatePositional(string subcommand, string? name, bool remote, out string? error)
     {
         error = null;
         switch (subcommand)
@@ -468,10 +486,12 @@ internal sealed partial class DbCommand(
             case "add" when string.IsNullOrWhiteSpace(name):
                 error = "'rask db add' needs a migration name, e.g. rask db add InitialCreate.";
                 return false;
-            case "restore" when string.IsNullOrWhiteSpace(name):
+            // On a database server a deployed app restores from its own backups, so --remote needs no file; SQLite's
+            // remote restore without one is refused once the app says it is on SQLite (DbCommand.Server.cs).
+            case "restore" when string.IsNullOrWhiteSpace(name) && !remote:
                 error = "'rask db restore' needs the backup file to restore, e.g. rask db restore app-20260805-081500.db.";
                 return false;
-            case "remove" or "list" or "drop" or "backup" when name is not null:
+            case "remove" or "list" or "drop" or "backup" or "backups" or "verify-backup" when name is not null:
                 error = $"'rask db {subcommand}' takes no name argument.";
                 return false;
             default:
