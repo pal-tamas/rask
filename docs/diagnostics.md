@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK230, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -235,7 +235,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
-| [RASK224](#rask224) | Error | `IsNew` and `IsChanged(…)` are retired: the save's hooks say it |
+| [RASK230](#rask230) | Error | `IsNew` and `IsChanged(…)` are retired: the save's hooks say it |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4710,7 +4710,7 @@ protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
 
 `IsChanged(a, b)` becomes `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` `changed.AnyExcept(a)`, and an
 `if (IsNew) … else …` puts each branch in its hook. A question it cannot move — read into a local, nested in a loop,
-or next to a `return` or `yield break` — is left in `Saving()` under its old name, where [RASK224](#rask224) points at
+or next to a `return` or `yield break` — is left in `Saving()` under its old name, where [RASK230](#rask230) points at
 it.
 
 ## RASK204
@@ -5065,7 +5065,7 @@ Query-shaped means: every statement is `yield return Problem.When(() => conditio
 to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
 it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
 then be left alone.
-## RASK224
+## RASK230
 
 **`IsNew` and `IsChanged(…)` are retired: the save's hooks say it** · Error
 
@@ -5077,10 +5077,10 @@ base, so a use the [RASK203](#rask203) quick-fix could not move is reported wher
 ```csharp
 protected override async IAsyncEnumerable<Problem> Saving()
 {
-    var fresh = IsNew;                                                 // ⛔ RASK224
+    var fresh = IsNew;                                                 // ⛔ RASK230
     foreach (var line in Lines)
     {
-        if (IsChanged(() => Lines) && line.Quantity > 10) yield return Problem.At(Lines, "Too many.");   // ⛔ RASK224
+        if (IsChanged(() => Lines) && line.Quantity > 10) yield return Problem.At(Lines, "Too many.");   // ⛔ RASK230
     }
 }
 ```

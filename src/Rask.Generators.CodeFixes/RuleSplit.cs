@@ -17,7 +17,7 @@ namespace Rask.Generators.CodeFixes;
 /// <remarks>
 ///     Only a top-level <c>if</c> whose condition is a chain of <c>&amp;&amp;</c> moves, and only when what it moves reads no
 ///     local of the method and neither returns nor ends the sequence; anything else returns <see langword="null" />, and the
-///     method is only renamed, its questions left for RASK224.
+///     method is only renamed, its questions left for RASK230.
 /// </remarks>
 internal sealed class RuleSplit
 {

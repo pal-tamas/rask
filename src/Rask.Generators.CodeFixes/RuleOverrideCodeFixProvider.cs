@@ -18,7 +18,7 @@ namespace Rask.Generators.CodeFixes;
 ///     await): an entity's <c>Rules()</c> / <c>Validate()</c> → <c>protected override async IAsyncEnumerable&lt;Problem&gt;
 ///     Saving()</c>, an aggregate's <c>DeletionRules()</c> / <c>ValidateDelete()</c> → <c>Deleting()</c>. An aggregate's rules that ask <c>IsNew</c> or <c>IsChanged(…)</c> are split
 ///     into <c>Creating()</c> and <c>Updating(Changes changed)</c> where that is mechanical (<see cref="RuleSplit" />); what
-///     is not is left in <c>Saving()</c> for RASK224 to point at.
+///     is not is left in <c>Saving()</c> for RASK230 to point at.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(RuleOverrideCodeFixProvider))]
 [Shared]

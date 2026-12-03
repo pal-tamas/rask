@@ -26,7 +26,7 @@ them until tagged releases begin.
   where the move is mechanical — a top-level `if (IsNew …)` into `Creating()`, `if (!IsNew …)` into `Updating(changed)`,
   `if (IsChanged(…) …)` into both (`IsChanged(a, b)` → `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` →
   `changed.AnyExcept(a)`). What it cannot move stays in `Saving()`, where the new
-  [RASK224](docs/diagnostics.md#rask224) (an error) points at each `IsNew`/`IsChanged` left for a hand move.
+  [RASK230](docs/diagnostics.md#rask230) (an error) points at each `IsNew`/`IsChanged` left for a hand move.
   `GeneratedDomainRules.Add` takes the four hooks (generated code only).
 - **A step refuses with every problem at once: `Refuse.When(problems)`.** A step yields its `Problem`s from a method
   of its own — `Problem.At(() => last, "…")`, `Problem.Whole("…")`, as `Saving()` yields them — and

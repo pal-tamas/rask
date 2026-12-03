@@ -2119,7 +2119,7 @@ exists, is taken or is still referenced is the store's to say**, in `Configure` 
 query in `Saving()` is for what cannot be said that way. A rule method under a retired name — `Rules()`,
 `DeletionRules()`, `Validate()`, `ValidateDelete()` — is asked no more: [RASK203](diagnostics.md#rask203), an error
 whose quick-fix renames it, its body kept (Fix all), and splits a `Rules()` that asked `IsNew` or `IsChanged(…)` into
-`Creating()` and `Updating(changed)` where it can ([RASK224](diagnostics.md#rask224) points at what it cannot).
+`Creating()` and `Updating(changed)` where it can ([RASK230](diagnostics.md#rask230) points at what it cannot).
 
 **What the save changes, told to `Updating(changed)`.** A rule that depends on the write — not on the state alone —
 reads the `Changes` its `Updating` is handed, the same answer the aggregate's `XUpdated` carries after the save:
