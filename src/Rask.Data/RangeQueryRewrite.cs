@@ -83,6 +83,8 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
     private static MemberExpression To(Expression range) => Expression.Property(range, End(range.Type, nameof(DayRange<>.To)));
 
     // The end of Rask's own range base the type derives from, a public property every range has.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "From and To are public properties of DayRange<T> and MomentRange<T>, which the model maps as columns, so the trimmer keeps them.")]
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "From and To are public properties of DayRange<T> and MomentRange<T>, which the model maps as columns, so the trimmer keeps them.")]
     private static PropertyInfo End(Type range, string name)
