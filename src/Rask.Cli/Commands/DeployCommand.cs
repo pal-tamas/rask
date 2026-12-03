@@ -143,6 +143,9 @@ internal sealed partial class DeployCommand : CliCommand
     /// <summary>The deeper readiness path a new version must answer after its health path — <c>--ready-path</c>, or none.</summary>
     internal string? ReadyPath { get; set; }
 
+    /// <summary>The host directories mounted into the app's containers (<c>"volumes"</c> in <c>.rask/deploy.json</c>).</summary>
+    internal IReadOnlyList<string> Volumes { get; set; } = [];
+
     public override string Name => "deploy";
 
     public override string Summary => "Build the app here and deploy it to a single host over SSH (auto-HTTPS with --domain).";
@@ -358,6 +361,7 @@ internal sealed partial class DeployCommand : CliCommand
             BuildIdleTimeout = Deadlines.BuildIdle == DeployDeadlines.DefaultBuildIdle ? null : Cli.StopTimeout.Format(Deadlines.BuildIdle),
             MigrateTimeout = Deadlines.Migrate == DeployDeadlines.DefaultMigrate ? null : Cli.StopTimeout.Format(Deadlines.Migrate),
             ReadyPath = ReadyPath,
+            Volumes = Volumes.Count == 0 ? null : [.. Volumes],
             WaitForWork = WorkWait == DefaultWorkWait ? null : Cli.StopTimeout.Format(WorkWait),
         };
 
@@ -395,7 +399,7 @@ internal sealed partial class DeployCommand : CliCommand
             Line(BuildStopArguments(host, slug, ShutdownBudget.PortModeStopTimeout));
             writer.WriteLine("  # kept, stopped, until the new container is healthy — started again if it is not:");
             Line(BuildRenameArguments(host, slug, HeldContainer(slug)));
-            Line(BuildRunArguments(host, slug, domain: null, color: null, port, redacted, containerPort, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release));
+            Line(BuildRunArguments(host, slug, domain: null, color: null, port, redacted, containerPort, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release, volumes: Volumes));
             PrintGatePlan(writer, host, slug, containerPort, healthEnabled, healthPath);
 
             writer.WriteLine("  # once it serves, the kept version goes; if it does not, it is kept as -failed (its log saved) and the kept one started again:");
@@ -408,7 +412,7 @@ internal sealed partial class DeployCommand : CliCommand
             Line(BuildListArguments(host));
             writer.WriteLine("  # when the box has no network yet, under the deploy lock:");
             Line(BuildNetworkCreateArguments(host, Network));
-            Line(BuildRunArguments(host, slug, domain, color, containerPort, redacted, containerPort, redirects: redirects, stopTimeout: StopBudget, release: release));
+            Line(BuildRunArguments(host, slug, domain, color, containerPort, redacted, containerPort, redirects: redirects, stopTimeout: StopBudget, release: release, volumes: Volumes));
             PrintGatePlan(writer, host, container, containerPort, healthEnabled, healthPath);
 
             PrintSwitchPlan(writer, host, slug, domain, container, healthEnabled ? healthPath : "/", dns);

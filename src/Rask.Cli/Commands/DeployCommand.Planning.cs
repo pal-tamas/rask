@@ -234,7 +234,36 @@ internal sealed partial class DeployCommand
 
     /// <summary>The knobs <c>.rask/deploy.json</c> sets — the stop budget, the build's deadlines, the disk settings, the wait for work.</summary>
     private int? ResolveAppSettings(DeployPlan plan) =>
-        ResolveStopBudget(plan) ?? ResolveBuildDeadlines(plan) ?? ResolveDiskPolicy(plan) ?? ResolveWorkWait(plan);
+        ResolveStopBudget(plan) ?? ResolveBuildDeadlines(plan) ?? ResolveDiskPolicy(plan) ?? ResolveWorkWait(plan) ?? ResolveVolumes(plan);
+
+    /// <summary>
+    /// The host directories <c>"volumes"</c> mounts into the app's containers (<c>"/srv/mssql/shop/backup:/var/opt/mssql/backup"</c>
+    /// — the staging directory a database server's backups are picked up from), each checked to be two absolute paths.
+    /// </summary>
+    private int? ResolveVolumes(DeployPlan plan)
+    {
+        foreach (var volume in plan.Config.Volumes ?? [])
+        {
+            if (VolumeError(volume) is { } error)
+            {
+                return Fail($"{Path.Combine(".rask", "deploy.json")}: \"volumes\": {error}");
+            }
+        }
+
+        Volumes = plan.Config.Volumes ?? [];
+        return null;
+    }
+
+    /// <summary>Why <paramref name="volume"/> is no <c>host-path:container-path[:ro]</c> mount, or null.</summary>
+    internal static string? VolumeError(string volume)
+    {
+        var parts = volume.Split(':');
+        var shaped = parts.Length is 2 or 3
+                     && parts[0].StartsWith('/') && parts[1].StartsWith('/')
+                     && (parts.Length == 2 || parts[2] is "ro" or "rw")
+                     && !volume.Contains(',', StringComparison.Ordinal) && !volume.Any(char.IsWhiteSpace);
+        return shaped ? null : $"'{volume}' is not host-path:container-path[:ro], two absolute paths.";
+    }
 
     /// <summary>The app's <c>"stopTimeout"</c> from <c>.rask/deploy.json</c>, or the default when it names none (<see cref="StopBudget"/> raises it to the wait for work).</summary>
     private int? ResolveStopBudget(DeployPlan plan)

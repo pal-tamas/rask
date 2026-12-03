@@ -20,13 +20,21 @@ internal sealed partial class DeployCommand
 
     /// <summary>
     /// What the new image would migrate, asked before anything of the running version is stopped; <see cref="PendingMigrations.None"/>
-    /// when there is nothing to ask about (a first deploy, a rollback). Null when the image could not say (said).
+    /// when there is nothing to ask about (a first deploy, a rollback). Null when the image could not say, or the backup or
+    /// the rehearsal before the migrations failed (said) — nothing of the running version was stopped.
     /// </summary>
     private async Task<PendingMigrations?> PlanMigrationsAsync(
         string host, string slug, string? domain, IReadOnlyList<string> env, string tag, bool asks, CancellationToken cancellationToken)
     {
         var pending = asks ? await PendingMigrationsAsync(host, slug, domain, env, tag, cancellationToken).ConfigureAwait(false) : PendingMigrations.None;
         _rewrites = pending?.Exclusive ?? [];
+
+        // Before anything of the running version stops: a backup to come back to, and the migrations tried on a copy.
+        if (pending is { Any: true } && !await ProtectMigrationsAsync(host, slug, domain, env, tag, pending, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
         return pending;
     }
 
@@ -79,7 +87,7 @@ internal sealed partial class DeployCommand
         int started;
         try
         {
-            started = await Run(BuildMigrateArguments(host, slug, domain, env, tag, runtimeEnv), cancellationToken).ConfigureAwait(false);
+            started = await Run(BuildMigrateArguments(host, slug, domain, env, tag, runtimeEnv, container), cancellationToken).ConfigureAwait(false);
         }
         finally
         {

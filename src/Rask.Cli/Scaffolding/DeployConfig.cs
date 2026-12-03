@@ -135,6 +135,13 @@ internal sealed class DeployConfig
     /// </summary>
     public string? WarnFreeDisk { get; set; }
 
+    /// <summary>
+    /// Host directories mounted into the app's containers, each <c>host-path:container-path[:ro]</c> — the directory a
+    /// database server writes its backups into, mounted where the app picks them up
+    /// (<c>"/srv/mssql/shop/backup:/var/opt/mssql/backup"</c>, docs/database-backups.md). Absent unless the app needs one.
+    /// </summary>
+    public string[]? Volumes { get; set; }
+
     /// <summary>The <c>.rask/deploy.json</c> path under <paramref name="workingDirectory"/>.</summary>
     public static string PathFor(string workingDirectory) =>
         Path.Combine(workingDirectory, ".rask", "deploy.json");
