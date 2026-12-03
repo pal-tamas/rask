@@ -723,7 +723,9 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 - **The table is the class's, never the `DbSet`'s**: `public DbSet<Fueling> Tankolasok` still maps `fuelings`. A
   hierarchy in one table is named once, after its root, and its discriminator is `discriminator`; an owned type in a
   table of its own (`OwnsMany`) after its class (`legs`); a many-to-many's join table after EF Core's join type, its two
-  classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); a shadow foreign key like any column
+  classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); an
+  [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) aggregate's sharing table after its
+  entity type `ProductSharing` (`product_sharings`, columns `tenant_id`, `product_id`); a shadow foreign key like any column
   (`pistol_id`). A JSON column is named, what is inside it keeps its JSON names.
 - **The plural is Rails'**, as Laravel's is: `-y` after a consonant → `-ies`, `-s`/`-x`/`-ch`/`-sh`/`-ss` → `-es`,
   `-f`/`-fe` → `-ves`, `-sis` → `-ses`, `-um` → `-a`, a word already ending in `s` kept (`stored_file_bytes`), the

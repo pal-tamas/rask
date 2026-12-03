@@ -719,6 +719,16 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
+  `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
+  `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index
+  `pk_product_sharings`, `fk_product_sharings_product_id`, `fk_product_sharings_tenant_id`,
+  `ix_product_sharings_product_id`. **Upgrading:** an app that already has a sharing table gets a migration that
+  renames it and its constraints in place (`RENAME TABLE`, `RENAME CONSTRAINT`/`sp_rename`, `RENAME INDEX`; on SQLite
+  the table and index alone): no rows are copied or lost. Raw SQL or an ETL that writes `ProductSharing` writes
+  `product_sharings` instead. Its foreign key to the tenant is unchanged — the sharing table had and keeps one, now
+  pinned on SQLite, SQL Server and PostgreSQL by a test with the one to the shared row and both indexes
+  ([sharing](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
   `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
   a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and

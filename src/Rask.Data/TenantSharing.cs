@@ -15,10 +15,12 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         The table is a shared-type entity of the model (a property bag, named <c>{Aggregate}Sharing</c>), so migrations
-///         make it and the filter can ask it, while no code of the app maps, reads or writes it. Its key is both columns;
-///         its <c>ProductId</c> is a foreign key to the aggregate that cascades — deleting the shared row deletes the uses no
-///         row of a tenant backs, while a tenant's own row naming it still refuses the delete with its own foreign key —
-///         and its <c>TenantId</c> refers to the tenant's key as every tenant table's does (<see cref="TenantReference" />).
+///         make it and the filter can ask it, while no code of the app maps, reads or writes it. Its table and columns are
+///         named by the app's rule as every other table's are — Rask's own: <c>product_sharings (tenant_id, product_id)</c>.
+///         Its key is both columns, the tenant's first; its <c>ProductId</c> is a foreign key to the aggregate that cascades —
+///         deleting the shared row deletes the uses no row of a tenant backs, while a tenant's own row naming it still
+///         refuses the delete with its own foreign key — and its <c>TenantId</c> refers to the tenant's key as every tenant
+///         table's does (<see cref="TenantReference" />), never cascading.
 ///     </para>
 ///     <para>
 ///         The filter is <c>unrestricted || EXISTS (sharing.ProductId = row.Id AND sharing.TenantId = @tenant)</c>, named as
@@ -59,7 +61,10 @@ internal static class TenantSharing
     private static readonly MethodInfo Int64Reader =
         Call((Expression<Func<ITenantScoped, string, long?>>)((scope, table) => CurrentInt64(scope, table)));
 
-    /// <summary>The name of <paramref name="aggregate" />'s sharing table, and of its entity type: <c>ProductSharing</c>.</summary>
+    /// <summary>
+    ///     The name of <paramref name="aggregate" />'s sharing entity type, <c>ProductSharing</c>, which the app's table rule
+    ///     names the table after: <c>product_sharings</c> by Rask's own.
+    /// </summary>
     internal static string NameOf(Type aggregate) => aggregate.Name + Suffix;
 
     /// <summary>The column of the shared row's key in its sharing table: <c>ProductId</c>.</summary>
@@ -208,7 +213,9 @@ internal static class TenantSharing
         sharing.IndexerProperty(tenant, Columns.TenantId).IsRequired();
         sharing.IndexerProperty(Nullable.GetUnderlyingType(key) ?? key, KeyOf(aggregate)).IsRequired();
         sharing.HasKey(Columns.TenantId, KeyOf(aggregate));
-        sharing.ToTable(name);
+
+        // Named as a convention names it, so the app's table rule names it as every other table: product_sharings.
+        ((IConventionEntityType)sharing.Metadata).Builder.ToTable(name);
         return sharing;
     }
 

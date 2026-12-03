@@ -84,6 +84,7 @@ public sealed class TenantSharingTests : IDisposable
         var fuel = database.Context.Model.FindEntityType(typeof(SharedFuel))!;
 
         Assert.NotNull(sharing);
+        Assert.Equal("shared_fuel_sharings", sharing.GetTableName());
         Assert.Equal(["TenantId", "SharedFuelId"], sharing.FindPrimaryKey()!.Properties.Select(static p => p.Name));
         Assert.Null(fuel.FindProperty(Columns.TenantId));
         Assert.Contains(fuel.GetDeclaredQueryFilters(), static f => f.Key == "Tenant");
@@ -362,7 +363,7 @@ public sealed class TenantSharingTests : IDisposable
     }
 
     private static Task<int> SharingRowsAsync(TestDatabase database) =>
-        database.Context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"SharedFuelSharing\"").SingleAsync(Token);
+        database.Context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM shared_fuel_sharings").SingleAsync(Token);
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));

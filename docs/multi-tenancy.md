@@ -816,9 +816,12 @@ public sealed class Transaction : Aggregate<TransactionId>, IBelongsTo<Tenant>
 The trait is the counterpart of `IBelongsTo<Tenant>`. It goes on an aggregate root beside any other trait
 (`IUpdatable`, `IDeletable`, `IVersioned`, …), and the table gets **no tenant column**. Rask keeps a second table beside it,
 the **sharing**, with one row per tenant and shared row the tenant uses:
-`ProductSharing (TenantId, ProductId)`. Its key is both columns. It has a foreign key to the product and one to the
-tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)). The one to the tenant never cascades; the
-one to the product does, so deleting the product deletes its uses ([below](#what-a-tenant-reads)). The table belongs to
+`product_sharings (tenant_id, product_id)`, named by the app's [table and column rule](data.md#names-rasks-own-in-postgresqls-style)
+as every other table is (its entity type is `ProductSharing`, which a `TableNames` rule sees as `t.Class`). Its key is
+both columns, the tenant's first, so it is the index of the tenant's uses; the product's column has an index of its own.
+It has a foreign key to the product and one to the tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)).
+The one to the tenant never cascades; the one to the product does, so deleting the product deletes its uses
+([below](#what-a-tenant-reads)). The table belongs to
 the framework, so the app never maps, reads or writes it; the migration that adds the trait creates it. Its `TenantId`
 holds the tenant key's value: a `Guid`, an `int`, a `long`, or the number a typed id holds. A tenant keyed by text keeps
 a `Guid` there, with no foreign key to the text.

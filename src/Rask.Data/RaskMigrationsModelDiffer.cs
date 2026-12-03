@@ -175,11 +175,19 @@ internal sealed class RaskMigrationsModelDiffer(
         var sqlite = IsSqlite;
         var created = operations.OfType<CreateTableOperation>().ToDictionary(static c => (c.Name, c.Schema));
         var dropped = operations.OfType<DropTableOperation>().Select(static d => (d.Name, d.Schema)).ToHashSet();
+        var renamed = operations.OfType<RenameTableOperation>()
+            .ToDictionary(static r => (r.Name, r.Schema), static r => (r.NewName ?? r.Name, r.NewSchema));
         var drops = new List<MigrationOperation>();
         var adds = new List<MigrationOperation>();
 
         foreach (var (table, was) in before)
         {
+            // SQLite renames a table with the key its CREATE TABLE holds, and checks none by name: nothing to drop.
+            if (sqlite && renamed.TryGetValue(table, out var to) && after.ContainsKey(to))
+            {
+                continue;
+            }
+
             if (!dropped.Contains(table) && !created.ContainsKey(table)
                 && (!after.TryGetValue(table, out var now) || now != was))
             {
