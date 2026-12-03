@@ -11,9 +11,9 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     What a layout opens over the page — a dropdown's popover, a controlled flyout — closes by itself when a link
-///     inside it navigates, though the layout itself is not drawn again; and stays open for a link that only moves the
-///     page's query. One journey: a popover's link to another page, the flyout's (its page hears OnClose), Back, a link
-///     to the page already shown, and a link to the same page's query.
+///     inside it navigates, though the layout itself is not drawn again; and stays open for a filter inside it that only
+///     moves the page's query. One journey: a popover's link to another page, the flyout's (its page hears OnClose), Back, a link
+///     to the page already shown, and a filter that sets the page's query.
 /// </summary>
 /// <remarks>
 ///     Found in eszaf (2026-12-02): the bell's flyout stayed open over the products page its "Besorolás" link opened.
@@ -79,12 +79,12 @@ public sealed class OverlaysCloseOnNavigateTests(PlaywrightFixture playwright) :
             await Expect(page.Locator("#heading")).ToHaveTextAsync("One");
         });
 
-        await session.StepAsync("a link that only moves the page's query leaves the popover open", async () =>
+        await session.StepAsync("a filter in the popover that sets the page's query leaves the popover open", async () =>
         {
             await LoadAsync(session);
             await OpenPopoverAsync(session);
 
-            await page.ClickAsync("#pop-to-query");
+            await page.ClickAsync("#pop-filter");
             await page.WaitForURLAsync("**/shut/one?q=1");
             await page.WaitForTimeoutAsync(300);
 
@@ -132,7 +132,7 @@ public sealed partial class ShutApp : Component
 ///     bell.
 /// </summary>
 [Route("/shut")]
-public sealed partial class ShutLayout : Component
+public sealed partial class ShutLayout(Navigator navigator) : Component
 {
     private bool _open;
 
@@ -143,7 +143,7 @@ public sealed partial class ShutLayout : Component
                 Ui.Popover[
                     NavLink.Href(Routes.ShutTwoPage()).Id("pop-to-two")["Two"],
                     NavLink.Href(Routes.ShutOnePage()).Id("pop-to-one")["One again"],
-                    NavLink.Href("/shut/one?q=1").Id("pop-to-query")["One, filtered"]
+                    Button.Id("pop-filter").OnClick(() => navigator.SetQuery("q", "1"))["Filter"]
                 ]
             ],
             Button.Id("bell").OnClick(() => { _open = true; })["Bell"],

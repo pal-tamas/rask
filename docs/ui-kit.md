@@ -1675,8 +1675,9 @@ each part: **[rask.sh/ui/dropdown](https://rask.sh/ui/dropdown/)**.
 inside it (or anywhere) takes the reader to another page, on Back and Forward, and on a press on a link to the page
 already shown. One the layout draws is closed too, though the new page leaves the layout as it was. The app writes
 nothing: a controlled one (`Open(_open).OnClose(() => _open = false)`, `Open` with `OnToggle`) hears the close as it
-hears Escape, so its state follows. A link or `SetQuery` that only moves the page's query (a filter, `?edit=5`) is the
-same page and closes nothing; nor does a fragment, and a toast stays. As Flux's do: a menu closes on the item picked,
+hears Escape, so its state follows. A move of the page's own query is not a navigation: a filter in a popover that
+calls `SetQuery` leaves the popover open, and a `?edit=5` link opening an editor dialog leaves it open; nor does a
+fragment close anything, and a toast stays. As Flux's do: a menu closes on the item picked,
 and a navigation swaps the page out from under the rest.
 
 **The page owns it, in C#.** A `Ui.Toggle` given `Checked` and `Ui.Modal`'s `Open` path hold their state in a field and
