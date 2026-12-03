@@ -37,7 +37,7 @@ public class RenamedApiCodeFixTests
         """;
 
     [Fact]
-    public async Task A_moments_FromWall_becomes_FromLocal()
+    public async Task A_moment_made_from_the_wall_clock_is_now_made_from_local_time()
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS0117", Times);
 
@@ -45,7 +45,7 @@ public class RenamedApiCodeFixTests
     }
 
     [Fact]
-    public async Task A_moments_WallIn_becomes_LocalIn()
+    public async Task A_moment_read_on_the_wall_clock_is_now_read_as_local_time()
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS1061", Times);
 
@@ -53,7 +53,7 @@ public class RenamedApiCodeFixTests
     }
 
     [Fact]
-    public async Task Jobs_Refuse_becomes_Jobs_Fail()
+    public async Task A_job_that_refused_its_work_now_fails_it()
     {
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new RenamedApiCodeFixProvider(), "CS0117", Work, JobsReferences);
 
@@ -71,7 +71,7 @@ public class RenamedApiCodeFixTests
     }
 
     [Fact]
-    public async Task An_excel_cells_WallClock_becomes_Local()
+    public async Task An_excel_cell_read_on_the_wall_clock_now_reads_its_local_time()
     {
         const string source = """
             using System;
