@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     What a <c>public BelongsToTenant&lt;ProductCategory&gt;? Category { get; private set; }</c> declares on a shared aggregate:
+///     What a <c>public PerTenant&lt;ProductCategory&gt;? Category { get; private set; }</c> declares on a shared aggregate:
 ///     the aggregate it names, and the column of the sharing table each tenant's value is kept in (<c>CategoryId</c>, of the
 ///     category's key type, nullable).
 /// </summary>
@@ -15,16 +15,16 @@ namespace Rask.Generators.Shared;
 ///     Shared as source because the column is no member of the aggregate: the registration, the read face and the form model
 ///     each reconstruct it from here.
 /// </remarks>
-internal static class BelongsToTenantShape
+internal static class PerTenantShape
 {
-    /// <summary>The metadata name of <c>Rask.Data.BelongsToTenant&lt;TAggregate&gt;</c>.</summary>
-    public const string MetadataName = "Rask.Data.BelongsToTenant`1";
+    /// <summary>The metadata name of <c>Rask.Data.PerTenant&lt;TAggregate&gt;</c>.</summary>
+    public const string MetadataName = "Rask.Data.PerTenant`1";
 
-    /// <summary>The aggregate <paramref name="type" /> refers to — <c>ProductCategory</c> of <c>BelongsToTenant&lt;ProductCategory&gt;?</c> — or null.</summary>
+    /// <summary>The aggregate <paramref name="type" /> refers to — <c>ProductCategory</c> of <c>PerTenant&lt;ProductCategory&gt;?</c> — or null.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
         Reference(type) is { } named && named.TypeArguments[0] is INamedTypeSymbol target ? target : null;
 
-    /// <summary><c>BelongsToTenant&lt;T&gt;</c> itself, whether <paramref name="type" /> is it or its nullable form; null for another type.</summary>
+    /// <summary><c>PerTenant&lt;T&gt;</c> itself, whether <paramref name="type" /> is it or its nullable form; null for another type.</summary>
     public static INamedTypeSymbol? Reference(ITypeSymbol type)
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
@@ -32,13 +32,13 @@ internal static class BelongsToTenantShape
             type = nullable.TypeArguments[0];
         }
 
-        return type is INamedTypeSymbol { Name: "BelongsToTenant", TypeArguments.Length: 1 } named &&
+        return type is INamedTypeSymbol { Name: "PerTenant", TypeArguments.Length: 1 } named &&
                string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)
             ? named
             : null;
     }
 
-    /// <summary>Whether <paramref name="property" /> is a <c>BelongsToTenant</c> reference.</summary>
+    /// <summary>Whether <paramref name="property" /> is a <c>PerTenant</c> reference.</summary>
     public static bool Is(IPropertySymbol property) => !property.IsStatic && TargetOf(property.Type) is not null;
 
     /// <summary>The sharing table's column <paramref name="property" /> is kept in: <c>CategoryId</c>.</summary>
@@ -48,7 +48,7 @@ internal static class BelongsToTenantShape
     public static ITypeSymbol? KeyTypeOf(IPropertySymbol property) =>
         TargetOf(property.Type) is { } target && AggregateShape.TryGetIdType(target, out var key) ? key : null;
 
-    /// <summary>Every <c>BelongsToTenant</c> <paramref name="entity" /> declares, its bases' included up to Rask's own.</summary>
+    /// <summary>Every <c>PerTenant</c> <paramref name="entity" /> declares, its bases' included up to Rask's own.</summary>
     public static IEnumerable<IPropertySymbol> Of(INamedTypeSymbol entity)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -91,7 +91,7 @@ internal static class BelongsToTenantShape
 
         if (property.Type is not INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T })
         {
-            problems.Add($"it is not nullable, and a tenant that does not use the row has none: declare 'BelongsToTenant<{target.Name}>?'");
+            problems.Add($"it is not nullable, and a tenant that does not use the row has none: declare 'PerTenant<{target.Name}>?'");
         }
 
         if (!AggregateShape.IsAggregate(entity) || !AggregateShape.IsMappedEntity(entity))

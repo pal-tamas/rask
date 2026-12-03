@@ -6,7 +6,7 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     <see cref="BelongsToTenant{TAggregate}" />: each tenant's own reference on a row every tenant shares — kept on the
+///     <see cref="PerTenant{TAggregate}" />: each tenant's own reference on a row every tenant shares — kept on the
 ///     tenant's sharing row, read and written for the tenant in flight only, queried through it, and a save that changes
 ///     nothing else the tenant's own write.
 /// </summary>

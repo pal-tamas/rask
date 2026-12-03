@@ -235,7 +235,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
-| [RASK224](#rask224) | Error | A `BelongsToTenant` cannot be mapped |
+| [RASK224](#rask224) | Error | A `PerTenant` cannot be mapped |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5027,13 +5027,13 @@ then be left alone.
 
 ## RASK224
 
-**A `BelongsToTenant` cannot be mapped** · Error
+**A `PerTenant` cannot be mapped** · Error
 
-`public BelongsToTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
+`public PerTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
 tenant shares. Rask keeps it on the aggregate's **sharing row**, the `ProductSharing (TenantId, ProductId)` row that
 [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
 `CategoryId`. So it can only go on an aggregate that has sharing rows
-([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant)).
+([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
 It is reported, and nothing is registered, when:
 
 - the aggregate does not say `ISharedBy<Tenant>`, so there is no sharing row to keep each tenant's value on. Say it, or
@@ -5047,13 +5047,13 @@ It is reported, and nothing is registered, when:
 ```csharp
 public sealed class Product : Aggregate<ProductId>                                    // ✗ RASK224: not shared
 {
-    public BelongsToTenant<ProductCategory>? Category { get; private set; }
+    public PerTenant<ProductCategory>? Category { get; private set; }
 }
 
 public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
 {
-    public BelongsToTenant<ProductCategory> Category { get; private set; }            // ✗ RASK224: not nullable
-    public BelongsToTenant<ProductCategory>? Category { get; private set; }           // ✓ each tenant's own
+    public PerTenant<ProductCategory> Category { get; private set; }            // ✗ RASK224: not nullable
+    public PerTenant<ProductCategory>? Category { get; private set; }           // ✓ each tenant's own
 }
 ```
 

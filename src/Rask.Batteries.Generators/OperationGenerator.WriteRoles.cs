@@ -35,7 +35,7 @@ public sealed partial class OperationGenerator
         helpLinkUri: DiagnosticHelp.Link("RASK214"));
 
     /// <summary>The roles the writes that are no entry ask, told to Rask at start-up; null fields ask none.</summary>
-    // Own: each write's own roles, `name\u001froles` a line, told only for an aggregate holding a BelongsToTenant — a save
+    // Own: each write's own roles, `name\u001froles` a line, told only for an aggregate holding a PerTenant — a save
     // that changes nothing but its tenant's values asks those, and no shared row's.
     private sealed record WrittenBy(string? Create, string? Update, string? Delete, string? Writes, string? Own = null);
 

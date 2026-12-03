@@ -1,7 +1,7 @@
 namespace Rask.Generators.Shared;
 
 /// <summary>
-///     A <c>BelongsToTenant&lt;ProductCategory&gt;? Category</c> as the read face of its shared aggregate shows it: the tenant in
+///     A <c>PerTenant&lt;ProductCategory&gt;? Category</c> as the read face of its shared aggregate shows it: the tenant in
 ///     flight's id (<c>CategoryId</c>) and the navigation to the row it names (<c>Category</c>), both read off the face's
 ///     sharing row for that tenant.
 /// </summary>

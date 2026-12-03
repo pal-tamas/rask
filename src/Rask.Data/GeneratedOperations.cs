@@ -457,7 +457,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Tells Rask the roles <paramref name="operation" /> of <typeparamref name="TAggregate" /> names itself: what a save that
-    ///     changes nothing but a tenant's own values (<see cref="BelongsToTenant{TAggregate}" />) asks. Written by generated code only.
+    ///     changes nothing but a tenant's own values (<see cref="PerTenant{TAggregate}" />) asks. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The shared aggregate.</typeparam>
     /// <param name="operation">The write: a step's name, <c>Update</c>.</param>

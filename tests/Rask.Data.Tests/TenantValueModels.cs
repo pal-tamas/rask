@@ -30,7 +30,7 @@ public sealed class StockMaker : Aggregate<Guid>, ISharedBy<GuidShop>
 
 /// <summary>
 ///     Stock every shop shares — one row, its name everybody's — that each shop files in an aisle of its own and credits
-///     to a maker of its own choice: two <c>BelongsToTenant</c> references, one to a shop's row, one to a shared row.
+///     to a maker of its own choice: two <c>PerTenant</c> references, one to a shop's row, one to a shared row.
 /// </summary>
 public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletable
 {
@@ -40,9 +40,9 @@ public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDelet
 
     public string Name { get; private set; } = "";
 
-    public BelongsToTenant<Aisle>? Aisle { get; private set; }
+    public PerTenant<Aisle>? Aisle { get; private set; }
 
-    public BelongsToTenant<StockMaker>? Maker { get; private set; }
+    public PerTenant<StockMaker>? Maker { get; private set; }
 
     public static Stock Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
 
@@ -50,7 +50,7 @@ public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDelet
 
     public void Unplace() => Aisle = null;
 
-    public void Credit(Guid maker) => Maker = BelongsToTenant.Of<StockMaker, Guid>(maker);
+    public void Credit(Guid maker) => Maker = PerTenant.Of<StockMaker, Guid>(maker);
 
     public void Rename(string name) => Name = name;
 

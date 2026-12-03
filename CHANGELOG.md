@@ -8,9 +8,9 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
-- **Each tenant's own reference on a shared row: `BelongsToTenant<T>`** (Rask.Data). A product every tenant shares
+- **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
-  `public BelongsToTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
+  `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
   `ProductSharing.CategoryId` (a nullable foreign key to the category that never cascades, indexed; the migration that
   adds it adds the column), never on the shared row. A load reads the tenant in flight's value (`null` for a tenant that
   set none, with no tenant, or across them); the read face shows it as `ProductRead.CategoryId` and the navigation
@@ -20,9 +20,9 @@ them until tagged releases begin.
   with `Tenant.Use`). The value must name the tenant's own row, or a shared one, which the tenant then uses. A save that
   changes nothing but a tenant's own values is the tenant's write: it asks the roles its operation names itself
   (`b.Operation(p => p.Classify, roles: …)`), never the shared row's `admin`. `IsChanged(() => Category)`, the
-  `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `BelongsToTenant`
+  `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
-  ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant)).
+  ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
@@ -4643,7 +4643,7 @@ references these packages itself, pin them beside the Rask packages:
   onChosen: (http, partner) => …)` (or `find: (long id, …)` for numbered tenants) — Rask owns `POST /api/tenant`
   (`TenantChoiceOptions.Path`) and the rules Rask.Auth's choice keeps (the `X-Rask-Auth` header, `403` for a
   cross-site `Sec-Fetch-Site`, a signed-in user holding `TenantChoiceOptions.Role` (admin) who does not
-  `BelongsToTenant`), reads a `Guid` or a number, refuses an id `find` does not know (`400`), and hands the app the
+  `PerTenant`), reads a `Guid` or a number, refuses an id `find` does not know (`400`), and hands the app the
   tenant — `null` when the admin leaves — to write where its sign-in lives. A live page calls
   `Auth.ActInTenant(id, returnUrl)` / `Auth.LeaveTenant()` exactly as with Rask.Auth: the choice reaches `onChosen`
   on the browser's own request through the sign-in relay, and the page loads again in the tenant. See

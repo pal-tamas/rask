@@ -122,7 +122,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
 
         HashSet<Type>? types = null;
-        // A shared row whose tenant's own values (BelongsToTenant) are all the save changes is written too: on its sharing row.
+        // A shared row whose tenant's own values (PerTenant) are all the save changes is written too: on its sharing row.
         foreach (var entry in context.ChangeTracker.Entries()
                      .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted ||
                                         TenantValues.ChangedMembers(e).Any()))

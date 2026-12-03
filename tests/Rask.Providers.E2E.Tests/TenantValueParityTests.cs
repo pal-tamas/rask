@@ -24,7 +24,7 @@ public sealed class SharedBlend : Aggregate<Guid>, ISharedBy<Agency>
 
     public string Code { get; private set; } = "";
 
-    public BelongsToTenant<ShelfOfAgency>? Shelf { get; private set; }
+    public PerTenant<ShelfOfAgency>? Shelf { get; private set; }
 
     public static SharedBlend Coded(string code) => new() { Id = Guid.NewGuid(), Code = code };
 
@@ -45,7 +45,7 @@ public sealed class TenantValueDbContext(DbContextOptions<TenantValueDbContext> 
 }
 
 /// <summary>
-///     <see cref="BelongsToTenant{TAggregate}" /> on every provider: each agency's value is written on its own sharing row —
+///     <see cref="PerTenant{TAggregate}" /> on every provider: each agency's value is written on its own sharing row —
 ///     the row made by the write when the agency had none — and a query compares the agency in flight's value in SQL.
 /// </summary>
 public abstract class TenantValueParityTests(ProviderLeg leg) : ParityTests<TenantValueDbContext>(leg)

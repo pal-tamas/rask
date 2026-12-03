@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data;
 
 /// <summary>
-///     Fills a loaded shared aggregate's <see cref="BelongsToTenant{TAggregate}" /> references with the tenant in flight's
+///     Fills a loaded shared aggregate's <see cref="PerTenant{TAggregate}" /> references with the tenant in flight's
 ///     values: one read of its sharing row, through the filter that reads that tenant's row only. A tenant that does not use
 ///     the row — or no tenant at all, or every tenant at once — reads none.
 /// </summary>

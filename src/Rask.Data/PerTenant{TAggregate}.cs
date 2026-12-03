@@ -12,7 +12,7 @@ namespace Rask.Data;
 /// public sealed class Product : Aggregate&lt;ProductId&gt;, ISharedBy&lt;Tenant&gt;
 /// {
 ///     public ProductName Name { get; private set; }                            // shared by all tenants
-///     public BelongsToTenant&lt;ProductCategory&gt;? Category { get; private set; }  // each tenant's own
+///     public PerTenant&lt;ProductCategory&gt;? Category { get; private set; }  // each tenant's own
 ///
 ///     public void Classify(ProductCategoryId category) =&gt; Category = category;
 /// }
@@ -32,10 +32,10 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 /// <typeparam name="TAggregate">The aggregate referred to.</typeparam>
-public readonly struct BelongsToTenant<TAggregate> : IEquatable<BelongsToTenant<TAggregate>>
+public readonly struct PerTenant<TAggregate> : IEquatable<PerTenant<TAggregate>>
     where TAggregate : class, IAggregate
 {
-    internal BelongsToTenant(object key) => Key = key;
+    internal PerTenant(object key) => Key = key;
 
     /// <summary>The referenced aggregate's id, boxed: what the generated <c>Id</c> unwraps. Read <c>Id</c> instead.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -44,30 +44,30 @@ public readonly struct BelongsToTenant<TAggregate> : IEquatable<BelongsToTenant<
     /// <summary>Two references to the same row: the same aggregate type and the same id.</summary>
     /// <param name="left">One reference.</param>
     /// <param name="right">The other.</param>
-    public static bool operator ==(BelongsToTenant<TAggregate> left, BelongsToTenant<TAggregate> right) => left.Equals(right);
+    public static bool operator ==(PerTenant<TAggregate> left, PerTenant<TAggregate> right) => left.Equals(right);
 
     /// <summary>References to different rows: see <see cref="op_Equality" />.</summary>
     /// <param name="left">One reference.</param>
     /// <param name="right">The other.</param>
-    public static bool operator !=(BelongsToTenant<TAggregate> left, BelongsToTenant<TAggregate> right) => !left.Equals(right);
+    public static bool operator !=(PerTenant<TAggregate> left, PerTenant<TAggregate> right) => !left.Equals(right);
 
     /// <summary>The reference to <paramref name="aggregate" />: its id, and nothing else of it.</summary>
     /// <param name="aggregate">The aggregate referred to. It needs its id already.</param>
     /// <exception cref="ArgumentNullException"><paramref name="aggregate" /> is null.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="aggregate" /> has no id yet.</exception>
 #pragma warning disable CA2225 // the id's own conversion is generated into the typed id; Of(id) names it for a key of a plain type
-    public static implicit operator BelongsToTenant<TAggregate>(TAggregate aggregate)
+    public static implicit operator PerTenant<TAggregate>(TAggregate aggregate)
 #pragma warning restore CA2225
     {
         ArgumentNullException.ThrowIfNull(aggregate);
-        return new BelongsToTenant<TAggregate>(KeyOf(aggregate));
+        return new PerTenant<TAggregate>(KeyOf(aggregate));
     }
 
     /// <summary>The reference to <paramref name="aggregate" />, or none for none.</summary>
     /// <param name="aggregate">The aggregate referred to, or null.</param>
     /// <exception cref="InvalidOperationException"><paramref name="aggregate" /> has no id yet.</exception>
 #pragma warning disable CA2225 // see above
-    public static implicit operator BelongsToTenant<TAggregate>?(TAggregate? aggregate)
+    public static implicit operator PerTenant<TAggregate>?(TAggregate? aggregate)
 #pragma warning restore CA2225
     {
         // An if, not ?:, whose null C# would convert through the operator above.
@@ -76,15 +76,15 @@ public readonly struct BelongsToTenant<TAggregate> : IEquatable<BelongsToTenant<
             return null;
         }
 
-        return new BelongsToTenant<TAggregate>(KeyOf(aggregate));
+        return new PerTenant<TAggregate>(KeyOf(aggregate));
     }
 
     /// <summary>Whether <paramref name="other" /> names the same row.</summary>
     /// <param name="other">The other reference.</param>
-    public bool Equals(BelongsToTenant<TAggregate> other) => Equals(Key, other.Key);
+    public bool Equals(PerTenant<TAggregate> other) => Equals(Key, other.Key);
 
     /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is BelongsToTenant<TAggregate> other && Equals(other);
+    public override bool Equals(object? obj) => obj is PerTenant<TAggregate> other && Equals(other);
 
     /// <inheritdoc />
     public override int GetHashCode() => Key?.GetHashCode() ?? 0;

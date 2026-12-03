@@ -569,7 +569,7 @@ internal static class GeneratedModelShape
             {
                 members.Add(reference);
             }
-            else if (!BelongsToShape.Is(property) && !BelongsToTenantShape.Is(property) && !keys.Contains(property.Name) &&
+            else if (!BelongsToShape.Is(property) && !PerTenantShape.Is(property) && !keys.Contains(property.Name) &&
                      DescribeMember(property, valueObjects) is { } member)
             {
                 members.Add(member);
@@ -585,7 +585,7 @@ internal static class GeneratedModelShape
     {
         var references = new Dictionary<string, ModelMember>(StringComparer.Ordinal);
         // A tenant's own reference on a shared row is carried the same way: the id it holds.
-        foreach (var property in BelongsToShape.Of(entity).Concat(BelongsToTenantShape.Of(entity)))
+        foreach (var property in BelongsToShape.Of(entity).Concat(PerTenantShape.Of(entity)))
         {
             if (ReferenceOf(property) is { } reference)
             {
@@ -600,7 +600,7 @@ internal static class GeneratedModelShape
     {
         if (property.DeclaredAccessibility != Accessibility.Public ||
             !IsNameableFromGeneratedCode(property.ContainingType) ||
-            (BelongsToShape.KeyTypeOf(property) ?? BelongsToTenantShape.KeyTypeOf(property)) is not { } key ||
+            (BelongsToShape.KeyTypeOf(property) ?? PerTenantShape.KeyTypeOf(property)) is not { } key ||
             Refused(property))
         {
             return null;
@@ -613,8 +613,8 @@ internal static class GeneratedModelShape
     private static bool Refused(IPropertySymbol property) =>
         property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault()
             is { } declaration &&
-        (BelongsToTenantShape.Is(property)
-            ? BelongsToTenantShape.ProblemsOf(property, declaration)
+        (PerTenantShape.Is(property)
+            ? PerTenantShape.ProblemsOf(property, declaration)
             : BelongsToShape.ProblemsOf(property, declaration)).Count > 0;
 
     // Aggregate<TId>.Version as the aggregate inherits it.

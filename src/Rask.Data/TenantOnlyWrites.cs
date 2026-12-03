@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace Rask.Data;
 
 /// <summary>
-///     A write of a shared aggregate that holds a tenant's own values (<see cref="BelongsToTenant{TAggregate}" />), refused the
+///     A write of a shared aggregate that holds a tenant's own values (<see cref="PerTenant{TAggregate}" />), refused the
 ///     roles its shared row asks: it waits for its save. A save that changes nothing but the tenant's own values is the
 ///     tenant's write — it asks the roles its operation names itself, if any (<c>b.Operation(nameof(Classify), roles: …)</c>),
 ///     and no shared row's; a save that changes anything else of the shared row is refused as it would have been at once.

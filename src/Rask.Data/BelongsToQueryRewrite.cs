@@ -76,7 +76,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     {
         var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
 
-        // A BelongsToTenant is the tenant in flight's value, kept on the sharing row: read where it is kept.
+        // A PerTenant is the tenant in flight's value, kept on the sharing row: read where it is kept.
         return TenantValues.Any && eventData.Context is { } context
             ? new TenantValueQueryRewrite(context.Model).Visit(rewritten)
             : rewritten;

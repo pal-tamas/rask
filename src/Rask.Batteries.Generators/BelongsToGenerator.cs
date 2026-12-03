@@ -40,12 +40,12 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
     internal static readonly DiagnosticDescriptor Rask224 = new(
         "RASK224",
-        "A BelongsToTenant cannot be mapped",
-        "'{0}.{1}' cannot be a BelongsToTenant: {2}",
+        "A PerTenant cannot be mapped",
+        "'{0}.{1}' cannot be a PerTenant: {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "public BelongsToTenant<ProductCategory>? Category { get; private set; } is each tenant's own reference on a row every "
+        description: "public PerTenant<ProductCategory>? Category { get; private set; } is each tenant's own reference on a row every "
                      + "tenant shares: it is kept on the aggregate's sharing row, so it goes only on an aggregate that says "
                      + "ISharedBy<Tenant>. It is nullable — a tenant that does not use the row has none — written back through a "
                      + "setter, and names an aggregate that is neither the tenant nor a child of another.",
@@ -70,7 +70,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         NullableTypeSyntax nullable => Names(nullable.ElementType),
         QualifiedNameSyntax qualified => Names(qualified.Right),
         AliasQualifiedNameSyntax alias => Names(alias.Name),
-        GenericNameSyntax { Identifier.ValueText: "BelongsTo" or "BelongsToTenant", TypeArgumentList.Arguments.Count: 1 } => true,
+        GenericNameSyntax { Identifier.ValueText: "BelongsTo" or "PerTenant", TypeArgumentList.Arguments.Count: 1 } => true,
         _ => false,
     };
 
@@ -83,14 +83,14 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         // A tenant's own reference on a shared row, or a plain one.
-        var tenant = BelongsToTenantShape.TargetOf(property.Type) is not null;
-        if ((tenant ? BelongsToTenantShape.TargetOf(property.Type) : BelongsToShape.TargetOf(property.Type)) is not { } target)
+        var tenant = PerTenantShape.TargetOf(property.Type) is not null;
+        if ((tenant ? PerTenantShape.TargetOf(property.Type) : BelongsToShape.TargetOf(property.Type)) is not { } target)
         {
             return null;
         }
 
         var entity = property.ContainingType;
-        var key = tenant ? BelongsToTenantShape.KeyTypeOf(property) : BelongsToShape.KeyTypeOf(property);
+        var key = tenant ? PerTenantShape.KeyTypeOf(property) : BelongsToShape.KeyTypeOf(property);
         var optional = tenant || BelongsToShape.IsOptional(property);
         // An id nobody declared is a struct this generator sees only as the unresolved name: named and nulled as one.
         var implied = TypedIdShape.IsImplied(key);
@@ -107,7 +107,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
-            new EquatableArray<string>([.. tenant ? BelongsToTenantShape.ProblemsOf(property, declaration) : BelongsToShape.ProblemsOf(property, declaration)]),
+            new EquatableArray<string>([.. tenant ? PerTenantShape.ProblemsOf(property, declaration) : BelongsToShape.ProblemsOf(property, declaration)]),
             Target.Of(target, key, ctx.SemanticModel.Compilation),
             SymbolLocation.From(property),
             tenant);
@@ -138,7 +138,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion — for a
-        // BelongsTo, a BelongsToTenant, or both, as the references name it.
+        // BelongsTo, a PerTenant, or both, as the references name it.
         foreach (var named in all.Where(static r => r.Problems.Count == 0 && r.Target is not null)
                      .GroupBy(static r => r.Target!)
                      .OrderBy(static g => g.Key.TypeName, System.StringComparer.Ordinal))
@@ -165,10 +165,10 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         foreach (var reference in references)
         {
             var set = "__Set" + reference.Property;
-            s.Append("        global::Rask.Data.ConventionRegistry.").Append(reference.Tenant ? "DeclareBelongsToTenant<" : "DeclareBelongsTo<")
+            s.Append("        global::Rask.Data.ConventionRegistry.").Append(reference.Tenant ? "DeclarePerTenant<" : "DeclareBelongsTo<")
                 .Append(reference.EntityTypeName).Append(", ")
                 .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
-            // A BelongsToTenant is always optional, and says nothing of it.
+            // A PerTenant is always optional, and says nothing of it.
             var optional = reference.Optional ? ", true" : ", false";
             s.Append("            \"").Append(reference.Property).Append('"')
                 .Append(reference.Tenant ? "" : optional).AppendLine(",");
@@ -180,7 +180,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         foreach (var reference in references)
         {
-            var type = "global::Rask.Data." + (reference.Tenant ? "BelongsToTenant<" : "BelongsTo<") + reference.TargetTypeName + ">" +
+            var type = "global::Rask.Data." + (reference.Tenant ? "PerTenant<" : "BelongsTo<") + reference.TargetTypeName + ">" +
                        (reference.Optional ? "?" : "");
             s.AppendLine();
             if (reference.GetOnly)
@@ -216,7 +216,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
         if (tenant)
         {
-            kinds.Add("global::Rask.Data.BelongsToTenant<" + target.TypeName + ">");
+            kinds.Add("global::Rask.Data.PerTenant<" + target.TypeName + ">");
         }
 
         var s = new StringBuilder();

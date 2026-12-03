@@ -6,7 +6,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     Before a save: each <see cref="BelongsToTenant{TAggregate}" /> the save changes, for the tenant in flight — refused with
+///     Before a save: each <see cref="PerTenant{TAggregate}" /> the save changes, for the tenant in flight — refused with
 ///     no tenant to write it for, refused when it names a row the tenant does not read, and, when it names a shared row, that
 ///     row's use recorded as any reference records it.
 /// </summary>

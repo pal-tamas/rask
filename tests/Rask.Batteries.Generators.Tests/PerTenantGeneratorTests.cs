@@ -3,11 +3,11 @@ using Microsoft.CodeAnalysis;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     <c>public BelongsToTenant&lt;ProductCategory&gt;? Category { get; private set; }</c> on a shared aggregate: its
+///     <c>public PerTenant&lt;ProductCategory&gt;? Category { get; private set; }</c> on a shared aggregate: its
 ///     registration, the typed id's conversion, the read face's tenant value and navigation, the roles a tenant-only save
 ///     asks, and the declarations that cannot be mapped (RASK224).
 /// </summary>
-public class BelongsToTenantGeneratorTests
+public class PerTenantGeneratorTests
 {
     private const string Catalog = """
         using System;
@@ -33,7 +33,7 @@ public class BelongsToTenantGeneratorTests
         {
             public string Name { get; private set; } = "";
 
-            public BelongsToTenant<ProductCategory>? Category { get; private set; }
+            public PerTenant<ProductCategory>? Category { get; private set; }
 
             public void Classify(ProductCategoryId category) => Category = category;
 
@@ -64,7 +64,7 @@ public class BelongsToTenantGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(Rask224(run));
         Assert.Contains(
-            "DeclareBelongsToTenant<global::Catalog.Product, global::Catalog.ProductCategory, global::Catalog.ProductCategoryId?>(",
+            "DeclarePerTenant<global::Catalog.Product, global::Catalog.ProductCategory, global::Catalog.ProductCategoryId?>(",
             registration,
             StringComparison.Ordinal);
     }
@@ -74,8 +74,8 @@ public class BelongsToTenantGeneratorTests
     {
         var generated = Run(Product).GeneratedSource("Catalog.ProductCategory.References");
 
-        Assert.Contains("extension(global::Rask.Data.BelongsToTenant<global::Catalog.ProductCategory>? reference)", generated, StringComparison.Ordinal);
-        Assert.Contains("implicit operator global::Rask.Data.BelongsToTenant<global::Catalog.ProductCategory>(ProductCategoryId id)", generated, StringComparison.Ordinal);
+        Assert.Contains("extension(global::Rask.Data.PerTenant<global::Catalog.ProductCategory>? reference)", generated, StringComparison.Ordinal);
+        Assert.Contains("implicit operator global::Rask.Data.PerTenant<global::Catalog.ProductCategory>(ProductCategoryId id)", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("global::Rask.Data.BelongsTo<", generated, StringComparison.Ordinal);
     }
 
@@ -92,14 +92,14 @@ public class BelongsToTenantGeneratorTests
         Assert.Contains("public global::Catalog.ProductCategoryRead? Category => __TenantValues.Count > 0 ? __TenantValues[0].Category : null;", face, StringComparison.Ordinal);
         Assert.Contains("public sealed class ProductReadTenantValues", face, StringComparison.Ordinal);
         Assert.Contains("TenantValues = new global::Rask.Data.ReadTenantValuesMapping(typeof(global::Catalog.ProductReadTenantValues)", registry, StringComparison.Ordinal);
-        Assert.DoesNotContain("BelongsToTenant", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("PerTenant", face, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("public sealed class Product : Aggregate<Guid>", "BelongsToTenant<ProductCategory>?", "'Product' is not shared by the tenants")]
-    [InlineData("public sealed class Product : Aggregate<Guid>, ISharedBy<Tenant>", "BelongsToTenant<ProductCategory>", "it is not nullable")]
-    [InlineData("public sealed class Product : Aggregate<Guid>, ISharedBy<Tenant>", "BelongsToTenant<Tenant>?", "'Tenant' is the tenant")]
-    [InlineData("public sealed class Product : Entity<Guid>", "BelongsToTenant<ProductCategory>?", "'Product' is no aggregate")]
+    [InlineData("public sealed class Product : Aggregate<Guid>", "PerTenant<ProductCategory>?", "'Product' is not shared by the tenants")]
+    [InlineData("public sealed class Product : Aggregate<Guid>, ISharedBy<Tenant>", "PerTenant<ProductCategory>", "it is not nullable")]
+    [InlineData("public sealed class Product : Aggregate<Guid>, ISharedBy<Tenant>", "PerTenant<Tenant>?", "'Tenant' is the tenant")]
+    [InlineData("public sealed class Product : Entity<Guid>", "PerTenant<ProductCategory>?", "'Product' is no aggregate")]
     public void A_tenant_reference_Rask_cannot_keep_is_RASK224(string declaration, string type, string reason)
     {
         var run = Run(Catalog + $$"""
@@ -112,7 +112,7 @@ public class BelongsToTenantGeneratorTests
         var messages = Rask224(run).ToList();
 
         Assert.Contains(messages, message => message.Contains(reason, StringComparison.Ordinal));
-        Assert.All(messages, static m => Assert.StartsWith("'Product.Category' cannot be a BelongsToTenant: ", m, StringComparison.Ordinal));
+        Assert.All(messages, static m => Assert.StartsWith("'Product.Category' cannot be a PerTenant: ", m, StringComparison.Ordinal));
         Assert.False(run.HasGeneratedSource("Catalog.Product.BelongsTo"));
     }
 
@@ -125,7 +125,7 @@ public class BelongsToTenantGeneratorTests
                 {
                     private Product() { }
                     public string Name { get; private set; } = "";
-                    public BelongsToTenant<ProductCategory>? Category { get; private set; }
+                    public PerTenant<ProductCategory>? Category { get; private set; }
                     public void Classify(ProductCategoryId category) => Category = category;
                     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Product> b) =>
                         b.Operation(p => p.Classify, roles: "clerk");

@@ -1,7 +1,7 @@
 namespace Rask.Data;
 
 /// <summary>
-///     One <see cref="BelongsToTenant{TAggregate}" /> property, as generated code declared it: the shared aggregate holding it,
+///     One <see cref="PerTenant{TAggregate}" /> property, as generated code declared it: the shared aggregate holding it,
 ///     its name, the column of the sharing table it is kept in (<c>CategoryId</c>, of the referenced aggregate's key type,
 ///     nullable) and how that column's value is read off the reference and written back into it.
 /// </summary>

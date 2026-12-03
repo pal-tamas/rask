@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="BelongsToTenant{TAggregate}" /> in a query of its shared aggregate as the tenant in flight's value:
+///     Reads a <see cref="PerTenant{TAggregate}" /> in a query of its shared aggregate as the tenant in flight's value:
 ///     <c>Where(p =&gt; p.Category == categoryId)</c> and <c>p.Category != null</c> compare the <c>CategoryId</c> of the
 ///     product's sharing row for that tenant — a correlated read of one row, through the filter that reads the tenant's own.
 /// </summary>
@@ -171,7 +171,7 @@ internal sealed class TenantValueQueryRewrite(IModel model) : ExpressionVisitor
     }
 
     // The tenant's value and the id it is compared with, both of the column's nullable type — or null when one side is no
-    // BelongsToTenant of a row of the query, or the other no id.
+    // PerTenant of a row of the query, or the other no id.
     private (Expression Value, Expression Id)? Compared(Expression reference, Expression other)
     {
         if (Stripped(reference) is not MemberExpression { Expression: { } row, Member: PropertyInfo property } ||

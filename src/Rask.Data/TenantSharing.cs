@@ -218,7 +218,7 @@ internal static class TenantSharing
         Justification = "The columns are a tenant's key value (a Guid, an int, a long) and a mapped aggregate's own key type, " +
                         "which the model maps already.")]
     [UnconditionalSuppressMessage("Trimming", "IL2072",
-        Justification = "A BelongsToTenant's column is a mapped aggregate's key type, which the model maps already.")]
+        Justification = "A PerTenant's column is a mapped aggregate's key type, which the model maps already.")]
     private static EntityTypeBuilder<Dictionary<string, object>> MapTable(ModelBuilder modelBuilder, Type aggregate, Type key, Type tenant)
     {
         var name = NameOf(aggregate);
@@ -230,7 +230,7 @@ internal static class TenantSharing
         sharing.HasKey(Columns.TenantId, KeyOf(aggregate));
         sharing.ToTable(name);
 
-        // Each tenant's own value of a BelongsToTenant: a nullable column of the referenced aggregate's key.
+        // Each tenant's own value of a PerTenant: a nullable column of the referenced aggregate's key.
         foreach (var declaration in TenantValues.Of(aggregate))
         {
             sharing.IndexerProperty(declaration.Key, declaration.KeyName);
@@ -239,10 +239,10 @@ internal static class TenantSharing
         return sharing;
     }
 
-    // A BelongsToTenant's column names a row of the aggregate it refers to, never cascading — and the sharing rows read
+    // A PerTenant's column names a row of the aggregate it refers to, never cascading — and the sharing rows read
     // as values are the tenant in flight's only: none with no tenant, none across them.
     [UnconditionalSuppressMessage("Trimming", "IL2072",
-        Justification = "The aggregate a BelongsToTenant names is an entity type the model maps already.")]
+        Justification = "The aggregate a PerTenant names is an entity type the model maps already.")]
     private static void RelateValues(ModelBuilder modelBuilder, EntityTypeBuilder<Dictionary<string, object>> sharing, Type aggregate, DbContext context)
     {
         var declarations = TenantValues.Of(aggregate);

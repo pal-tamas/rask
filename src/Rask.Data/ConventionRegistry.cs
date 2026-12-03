@@ -148,7 +148,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records a <see cref="BelongsToTenant{TAggregate}" /> property: <paramref name="property" /> on the shared
+    ///     Records a <see cref="PerTenant{TAggregate}" /> property: <paramref name="property" /> on the shared
     ///     <typeparamref name="TEntity" />, kept per tenant as the column <c>{property}Id</c> of <typeparamref name="TKey" /> on
     ///     its sharing table. Called by generated code.
     /// </summary>
@@ -159,13 +159,13 @@ public static class ConventionRegistry
     /// <param name="read">Reads the reference.</param>
     /// <param name="write">Writes it, through its setter whatever its access.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void DeclareBelongsToTenant<
+    public static void DeclarePerTenant<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
         string property,
-        Func<TEntity, BelongsToTenant<TAggregate>?> read,
-        Action<TEntity, BelongsToTenant<TAggregate>?> write)
+        Func<TEntity, PerTenant<TAggregate>?> read,
+        Action<TEntity, PerTenant<TAggregate>?> write)
         where TEntity : class
         where TAggregate : class, IAggregate
     {
@@ -178,7 +178,7 @@ public static class ConventionRegistry
             typeof(TKey),
             property,
             entity => read((TEntity)entity)?.Key,
-            (entity, key) => write((TEntity)entity, BelongsToTenant.FromKey<TAggregate>(key))));
+            (entity, key) => write((TEntity)entity, PerTenant.FromKey<TAggregate>(key))));
     }
 
     /// <summary>

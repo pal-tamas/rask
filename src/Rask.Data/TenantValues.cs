@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace Rask.Data;
 
 /// <summary>
-///     The <see cref="BelongsToTenant{TAggregate}" /> declarations generated code made, by the shared aggregate holding them,
+///     The <see cref="PerTenant{TAggregate}" /> declarations generated code made, by the shared aggregate holding them,
 ///     and what each aggregate's values were when they were read or last saved: what a save compares them with.
 /// </summary>
 internal static class TenantValues

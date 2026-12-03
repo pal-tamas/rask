@@ -930,16 +930,16 @@ the migration that creates the table also fills it, after its other operations, 
 table that refers to the aggregate. A tenant's root gives its own `TenantId`, and a child gives its parent's. A tenant
 kept as text is left out; fill its sharing table by hand.
 
-### Per-tenant values on a shared aggregate: `BelongsToTenant`
+### Per-tenant values on a shared aggregate: `PerTenant`
 
 One product, shared, has one name. But each tenant files it under a category of its own, and a category is the tenant's
-own row. That reference is a `BelongsToTenant`: one value **per tenant**, on a row every tenant shares.
+own row. That reference is a `PerTenant`: one value **per tenant**, on a row every tenant shares.
 
 ```csharp
 public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
 {
     public ProductName Name { get; private set; }                            // shared by all tenants
-    public BelongsToTenant<ProductCategory>? Category { get; private set; }  // each tenant's own
+    public PerTenant<ProductCategory>? Category { get; private set; }  // each tenant's own
 
     public void Classify(ProductCategoryId category) => Category = category;
 }
@@ -977,7 +977,7 @@ where `IsChanged(() => Category)` is true.
 **The category must be the tenant's.** The value is asked like a tenant's own reference
 ([a reference names a row of the same tenant](#a-reference-names-a-row-of-the-same-tenant)): a category of another tenant's,
 or none at all, refuses the save with a `RaskValidationException` under `Category`. A reference to a **shared** row (a
-`BelongsToTenant<Brand>` where `Brand : ISharedBy<Tenant>`) needs only that it exists, and makes the tenant use it, as any
+`PerTenant<Brand>` where `Brand : ISharedBy<Tenant>`) needs only that it exists, and makes the tenant use it, as any
 reference does ([a row is used by being named](#a-row-is-used-by-being-named)).
 
 **Writes need a tenant.** With no tenant in flight, or inside `Tenant.Across()`, there is no tenant to write the value
@@ -1015,7 +1015,7 @@ does: the tenant's list shows the new category.
   Load what you change with `Product.Find`, `Product.Update` or an operation, and read lists from the read face.
 - `ProductDeleted.Was` carries the product's own columns, not any tenant's values.
 - The sharing table read as an entity (`db.Set<Dictionary<string, object>>("ProductSharing")`, which no app needs) reads
-  only the tenant in flight's rows once the product holds a `BelongsToTenant`: the filter that picks the tenant's values
+  only the tenant in flight's rows once the product holds a `PerTenant`: the filter that picks the tenant's values
   is on that table.
 
 **Deleting.** Deleting the product deletes its sharing rows, and the tenants' values with them
@@ -1026,7 +1026,7 @@ the column's foreign key.
 
 A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>` or
 `IBelongsToTenantThrough<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
-class cannot carry. A `BelongsToTenant` on an aggregate that is not `ISharedBy<Tenant>`, or one that is not nullable, is
+class cannot carry. A `PerTenant` on an aggregate that is not `ISharedBy<Tenant>`, or one that is not nullable, is
 [RASK224](diagnostics.md#rask224), an error.
 
 ## The batteries

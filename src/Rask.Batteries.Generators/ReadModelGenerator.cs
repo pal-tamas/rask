@@ -677,7 +677,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
     }
 
-    // A shared aggregate's BelongsToTenant: the tenant in flight's id and navigation, read off its sharing row for that
+    // A shared aggregate's PerTenant: the tenant in flight's id and navigation, read off its sharing row for that
     // tenant — the one row __TenantValues holds, loaded with the face.
     private static void AppendTenantValues(StringBuilder s, ReadShape shape)
     {

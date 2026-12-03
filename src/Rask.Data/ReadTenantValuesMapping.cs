@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Rask.Data;
 
 /// <summary>
-///     A shared aggregate's <see cref="BelongsToTenant{TAggregate}" /> references on its read face: the tenant in flight's
+///     A shared aggregate's <see cref="PerTenant{TAggregate}" /> references on its read face: the tenant in flight's
 ///     sharing row, which the face loads with itself and reads each value and navigation off.
 /// </summary>
 /// <param name="rowType">The generated type of the sharing row as the face reads it — <c>ProductReadTenantValues</c>.</param>

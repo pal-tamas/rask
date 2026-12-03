@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     Keeps each <see cref="BelongsToTenant{TAggregate}" /> off its aggregate's own table — its value is the sharing row's —
+///     Keeps each <see cref="PerTenant{TAggregate}" /> off its aggregate's own table — its value is the sharing row's —
 ///     and refuses one on an aggregate the tenants do not share, which has no sharing row to keep it on.
 /// </summary>
 internal static class TenantValueProperties
 {
-    /// <summary>Ignores every <c>BelongsToTenant</c> of the entities <paramref name="entityTypes" /> lists.</summary>
+    /// <summary>Ignores every <c>PerTenant</c> of the entities <paramref name="entityTypes" /> lists.</summary>
     /// <exception cref="InvalidOperationException">One is declared on an aggregate that is not <see cref="ISharedBy{TTenant}" />.</exception>
     internal static void Ignore(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
     {
@@ -27,7 +27,7 @@ internal static class TenantValueProperties
                 if (!ConventionRegistry.IsShared(clrType))
                 {
                     throw new InvalidOperationException(
-                        $"'{clrType.Name}.{declaration.Property}' is a BelongsToTenant, which each tenant keeps on its sharing row of a " +
+                        $"'{clrType.Name}.{declaration.Property}' is a PerTenant, which each tenant keeps on its sharing row of a " +
                         $"shared aggregate, and '{clrType.Name}' is not shared: declare it ': ISharedBy<Tenant>', or make the " +
                         "reference a BelongsTo (RASK224).");
                 }
