@@ -190,7 +190,8 @@ internal sealed partial class DbCommand
         string? host,
         string? app,
         bool force,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? at = null)
     {
         if (!remote)
         {
@@ -221,6 +222,19 @@ internal sealed partial class DbCommand
 
         var name = app ?? config.Name ?? Path.GetFileName(projectDirectory.TrimEnd(Path.DirectorySeparatorChar));
         var slug = DeployCommand.ToContainerSlug(name);
+
+        // An app on a database server backs itself up, inside its running container; one on SQLite answers that it has no
+        // such backups, and its file is copied as below.
+        if (await ServerBackupsAsync(subcommand, host, slug, file, at, force, cancellationToken).ConfigureAwait(false) is { } served)
+        {
+            return served;
+        }
+
+        if (NoServerBackups(subcommand, host, slug, file) is { } refused)
+        {
+            Console.WriteErrorLine(refused, ConsoleStyle.Error);
+            return 1;
+        }
 
         if (string.Equals(subcommand, "backup", StringComparison.Ordinal))
         {
