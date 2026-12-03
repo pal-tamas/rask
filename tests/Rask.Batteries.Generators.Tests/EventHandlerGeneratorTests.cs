@@ -132,7 +132,7 @@ public class EventHandlerGeneratorTests
         var registration = run.GeneratedSource("Fuel.Fueling.On");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("ev => __On0(null, ev, global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::Fuel.IChipLog>(provider), ct)", registration, StringComparison.Ordinal);
+        Assert.Contains("__On0(null, (global::Fuel.DriverChipsChanged)e, global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::Fuel.IChipLog>(provider), ct)", registration, StringComparison.Ordinal);
     }
 
     [Fact]
