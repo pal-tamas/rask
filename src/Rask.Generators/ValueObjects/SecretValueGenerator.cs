@@ -164,7 +164,9 @@ public sealed class SecretValueGenerator : IIncrementalGenerator
         s.AppendLine("    {");
         s.AppendLine("    }");
         s.AppendLine();
-        AppendMaking(s, name, hash ? "key" : "secret");
+        var what = hash ? "key" : "secret";
+        AppendMaking(s, name, what);
+        AppendChecks(s, name, what);
         AppendField(s, value);
         AppendStore(s, value);
         if (hash)
@@ -206,6 +208,11 @@ public sealed class SecretValueGenerator : IIncrementalGenerator
         s.AppendLine("        result = problems.Count == 0 ? __made : null;");
         s.AppendLine("        return result is not null;");
         s.AppendLine("    }");
+    }
+
+    // CreateOptional and the rules' messages, as a form and a field's rule ask them.
+    private static void AppendChecks(StringBuilder s, string name, string what)
+    {
         s.AppendLine();
         s.AppendLine("    /// <summary>Nothing for a text left blank; otherwise <see cref=\"Create\" />.</summary>");
         s.Append("    /// <param name=\"text\">The ").Append(what).AppendLine(" as typed or received, or nothing.</param>");
