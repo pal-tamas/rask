@@ -20698,8 +20698,9 @@ static Rask.Values.SecretHash.operator ==(Rask.Values.SecretHash? left, Rask.Val
 virtual Rask.Values.SecretHash.Equals(Rask.Values.SecretHash? other) -> bool
 virtual Rask.Values.SecretHash.Rules(string! text) -> System.Collections.Generic.IEnumerable<Rask.Values.Problem>!
 Rask.Values.IStoredSecret<TSelf>
-static abstract Rask.Values.IStoredSecret<TSelf>.FromStore(string! stored) -> TSelf!
-static abstract Rask.Values.IStoredSecret<TSelf>.Purpose.get -> string!
+Rask.Values.IStoredSecret<TSelf>.FromStore(string! stored) -> TSelf!
+Rask.Values.IStoredSecret
+Rask.Values.IStoredSecret.Purpose.get -> string!
 Rask.Values.SecretJson<T>
 Rask.Values.SecretJson<T>.SecretJson() -> void
 override Rask.Values.SecretJson<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T!

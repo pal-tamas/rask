@@ -56,7 +56,7 @@ public class SecretGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static ApiKey Create(string text, string? field = null)", secret, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.Values.IStoredSecret<ApiKey>.Purpose => \"ApiKey\"", secret, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Values.IStoredSecret.Purpose => \"ApiKey\"", secret, StringComparison.Ordinal);
         Assert.Contains("JsonConverter(typeof(global::Rask.Values.SecretJson<ApiKey>))", secret, StringComparison.Ordinal);
         Assert.DoesNotContain(" Of(", secret, StringComparison.Ordinal);
         Assert.Contains("public static AccessKey Of(string? presented)", hashed, StringComparison.Ordinal);

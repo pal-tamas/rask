@@ -39,7 +39,7 @@ public abstract record SecretHash : Value
     internal const int MinimumLength = 32;
 
     // The key as it was given, only while the record's own rules are asked; never kept.
-    private string? _given;
+    private readonly string? _given;
 
     /// <summary>
     ///     Keeps the hash of <paramref name="text" />, trimmed, once it is filled, at least 32 characters long and the

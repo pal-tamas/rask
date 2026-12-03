@@ -260,7 +260,7 @@ public sealed class SecretValueGenerator : IIncrementalGenerator
         if (!value.OwnPurpose)
         {
             s.AppendLine();
-            s.Append("    static string global::Rask.Values.IStoredSecret<").Append(name).Append(">.Purpose => \"").Append(name).AppendLine("\";");
+            s.Append("    static string global::Rask.Values.IStoredSecret.Purpose => \"").Append(name).AppendLine("\";");
         }
 
         s.AppendLine();
