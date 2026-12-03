@@ -31,20 +31,36 @@ public sealed class SharedBlend : Aggregate<Guid>, ISharedBy<Agency>
     public void File(ShelfOfAgencyId shelf) => Shelf = shelf;
 }
 
-public sealed class TenantValueDbContext(DbContextOptions<TenantValueDbContext> options) : DbContext(options), ITenantScoped
+/// <summary>
+///     The app's own context, as an app on any provider writes it — a <see cref="RaskDbContext" />, whose options bring the
+///     query rewrite that reads a <see cref="PerTenant{TAggregate}" /> where it is kept (UseRaskSqlServer, unlike
+///     UseRaskSqlite and UseRaskPostgres, brings none to a plain DbContext) — holding the two aggregates these tests are
+///     about and the blend's sharing table: the others of this assembly are each another test's.
+/// </summary>
+public sealed class TenantValueDbContext(DbContextOptions<TenantValueDbContext> options) : RaskDbContext(options)
 {
     public const string Schema = "rask_tenant_values";
 
-    // A plain DbContext: the typed ids' converters come from the conventions, which EF reads before OnModelCreating.
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        ModelRegistry.ApplyConventions(configurationBuilder);
+    private static readonly HashSet<Type> Kept = [typeof(SharedBlend), typeof(ShelfOfAgency)];
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        modelBuilder.Entity<SharedBlend>();
-        modelBuilder.Entity<ShelfOfAgency>();
-        modelBuilder.ApplyRaskConventions(this);
+        base.OnModelCreating(modelBuilder);
+
+        foreach (var other in modelBuilder.Model.GetEntityTypes()
+                     .Where(static e => !e.IsOwned() && !Kept.Contains(e.ClrType) && e.Name != nameof(SharedBlend) + "Sharing")
+                     .ToList())
+        {
+            if (other.HasSharedClrType)
+            {
+                modelBuilder.Ignore(other.Name);
+            }
+            else
+            {
+                modelBuilder.Ignore(other.ClrType);
+            }
+        }
     }
 }
 
