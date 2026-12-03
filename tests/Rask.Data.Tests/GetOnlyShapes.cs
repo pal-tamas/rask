@@ -35,7 +35,6 @@ public sealed record MeterBounds
     public int High { get; }
 }
 
-#pragma warning disable CS8618 // RASKSUP004 spares these in the build; dotnet format's check runs no suppressor and reports them
 /// <summary>
 ///     A data-shaped meter: nothing in it assigns a value, so every one is <c>{ get; }</c> — the generated Create and Update make and
 ///     edits it, and EF Core loads it, through the backing fields.
@@ -67,7 +66,6 @@ public sealed class Meter : Aggregate<MeterId>, IUpdatable, IDeletable
     /// <summary>Computed from the others: never a column.</summary>
     public string Display => Serial + " (" + Kind + ")";
 }
-#pragma warning restore CS8618
 
 /// <summary>The same meter with every value behind a private setter.</summary>
 public sealed class SettableMeter : Aggregate<MeterId>
