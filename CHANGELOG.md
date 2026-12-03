@@ -1415,6 +1415,14 @@ them until tagged releases begin.
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
   generators failed with RASK073, RASK011 and CS0234. A qualified name now counts, and places the id in the namespace it
   names; the project-wide alias of an id is skipped where the app already declares a global alias of that name (CS1537).
+- **An implied tenant or user id gives `Current.Tenant` and `Current.User`** (Rask.Batteries.Generators). The tenant's key
+  and its tables' `Tenants.TenantId?` columns were compared as written, so an implied `TenantId` read as a disagreement
+  (RASK114) and no `Current.Tenant` was generated; both now name the id by the full name it is generated with, as the
+  model registry's tenant column does. A member of the id's own name (`VehicleId? VehicleId`) no longer hides it either.
+- **A project referencing one with implied ids names them bare too** (Rask.Generators). An app's tests had to import each
+  feature's namespace again: the project-wide alias is a `global using`, which ends at its own project. The declaring
+  project now lists its public implied ids in its assembly metadata and every project referencing it writes the same
+  aliases for itself (not for a name it has, aliases or implies itself, nor one two references share).
 - **A `[RouteParam]` of an implied typed id is the struct it is** (Rask.Generators). The chain took
   `[RouteParam] public VehicleId Id` for a reference the router fills and reset it with `null!`, which a record struct
   cannot hold (CS0037, CS0176 in `RaskBuilderSetters.g.cs`); an implied id is now a value type to the chain too.
