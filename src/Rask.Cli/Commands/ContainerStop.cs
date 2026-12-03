@@ -21,7 +21,7 @@ internal sealed class ContainerStop(IConsole console, IProcessRunner process, st
     private string BudgetText => StopTimeout.Format(budget);
 
     private string AdviceText => Advice
-        ?? $"If it needs longer, raise \"{StopTimeout.Key}\" in .rask/deploy.json (now \"{BudgetText}\").";
+        ?? $"If it needs longer, raise \"{StopTimeout.Key}\" in .rask/deploy.json (the stop budget is now \"{BudgetText}\": the longer of \"{StopTimeout.Key}\" and \"{DeployCommand.WorkWaitKey}\").";
 
     /// <summary>Stop <paramref name="container"/> within the budget. Never removes it.</summary>
     public async Task<StopResult> StopAsync(string host, string container, CancellationToken cancellationToken)
