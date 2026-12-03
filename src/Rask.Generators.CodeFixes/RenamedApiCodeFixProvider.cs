@@ -266,7 +266,24 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
             .Any(u => u.GlobalKeyword.RawKind != 0 && u.Alias is null && u.StaticKeyword.RawKind == 0 &&
                       u.Name is { } name && string.Equals(Plain(name), ns, StringComparison.Ordinal));
 
-    private sealed record Rename(string Old, string New, string Namespace);
+    // Plain classes, not records: netstandard2.0 has no IsExternalInit for a record's init accessors.
+    private sealed class Rename(string old, string @new, string ns)
+    {
+        public string Old { get; } = old;
 
-    private sealed record Edit(SyntaxToken Token, string NewText, UsingDirectiveSyntax? Drop, string Title);
+        public string New { get; } = @new;
+
+        public string Namespace { get; } = ns;
+    }
+
+    private sealed class Edit(SyntaxToken token, string newText, UsingDirectiveSyntax? drop, string title)
+    {
+        public SyntaxToken Token { get; } = token;
+
+        public string NewText { get; } = newText;
+
+        public UsingDirectiveSyntax? Drop { get; } = drop;
+
+        public string Title { get; } = title;
+    }
 }
