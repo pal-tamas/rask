@@ -123,13 +123,20 @@ internal sealed partial class DeployCommand
                 return null;
             }
 
-            builder[key] = copy;
-            pointed.Add($"{ConnectionStringKey}={builder.ConnectionString}");
+            pointed.Add($"{ConnectionStringKey}={Renamed(entry[(ConnectionStringKey.Length + 1)..], key, copy)}");
             found = true;
         }
 
         return found ? pointed : null;
     }
+
+    // The connection string as it was written — its other keys, their spelling and order — with only the database's value
+    // replaced: a builder would rewrite every key in lower case.
+    private static string Renamed(string connectionString, string key, string database) =>
+        string.Join(';', connectionString.Split(';').Select(part =>
+            part.Split('=', 2) is [var name, _] && string.Equals(name.Trim(), key, StringComparison.OrdinalIgnoreCase)
+                ? $"{name}={database}"
+                : part));
 
     private static string LastLine(ProcessResult result)
     {
