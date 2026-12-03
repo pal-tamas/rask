@@ -28,7 +28,7 @@ internal static class ListQueries
         {
             var (start, end) = WallWindow.Of(from, fromTime, to, toTime, Clock.Zone);
             var utc = Expression.Property(when.Body, MomentUtc);
-            return Both(
+            return Both<T>(
                 when.Parameters[0],
                 start is { } first ? On(utc, (DateTimeOffset instant) => instant >= first) : null,
                 end is { } past ? On(utc, (DateTimeOffset instant) => instant < past) : null);
@@ -37,7 +37,7 @@ internal static class ListQueries
         if (typeof(Day).IsAssignableFrom(typeof(TWhen)) || typeof(TWhen) == typeof(DateOnly))
         {
             var day = typeof(TWhen) == typeof(DateOnly) ? when.Body : Expression.Property(when.Body, DayValue);
-            return Both(
+            return Both<T>(
                 when.Parameters[0],
                 from is { } first ? On(day, (DateOnly d) => d >= first) : null,
                 to is { } last ? On(day, (DateOnly d) => d <= last) : null);
@@ -45,7 +45,7 @@ internal static class ListQueries
 
         if (typeof(TWhen) == typeof(DateOnly?))
         {
-            return Both(
+            return Both<T>(
                 when.Parameters[0],
                 from is { } first ? On(when.Body, (DateOnly? d) => d >= first) : null,
                 to is { } last ? On(when.Body, (DateOnly? d) => d <= last) : null);
