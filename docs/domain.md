@@ -681,12 +681,14 @@ public sealed class Shift : Aggregate<ShiftId>     // no ShiftId anywhere: Rask 
 
 An `Aggregate<XId>` or `Entity<XId>` whose `XId` no type of the compilation (or a referenced one) declares gets
 `public readonly partial record struct XId(Guid Value)` — `internal` when the entity is — in the entity's own namespace,
-completed with everything below. The name is written bare (`Aggregate<VehicleId>`, not `Aggregate<Fleet.VehicleId>`), and
-only the class whose base list writes it places it: `Truck : VehicleBase`, where
+completed with everything below. Written bare (`Aggregate<VehicleId>`) it lands in the entity's namespace; written
+qualified (`Aggregate<Fleet.Ids.VehicleId>`, or bare through the app's own `global using VehicleId = Fleet.Ids.VehicleId;`)
+it lands in the namespace that names. Only the class whose base list writes it places it: `Truck : VehicleBase`, where
 `VehicleBase : Aggregate<VehicleId>`, shares `VehicleBase`'s `VehicleId`. A `BelongsTo<Vehicle>` or a `HasMany<Line>` adds
 nothing: `Vehicle` and `Line` name their own keys. Each generated id is also reachable by its bare name from anywhere in
-the project (a `global using VehicleId = Fleet.VehicleId;`), except a name two namespaces both generate or another type of
-the project already has — those are written with their namespace, as any other type.
+the project (a `global using VehicleId = Fleet.VehicleId;`), except a name two namespaces both generate, another type of
+the project already has, or the app aliases itself — those are written with their namespace, as any other type. A project
+that references this one — its tests — gets the same bare names for the public ids, on the same terms.
 
 **Another source generator cannot see it.** .NET's `[LoggerMessage]`, System.Text.Json's `JsonSerializerContext` or any
 generator that is not Rask's runs beside Rask's and sees a generated id as a type that does not exist: hand such a

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Backups;
 using Rask.Jobs;
 
 namespace Rask;
@@ -7,14 +8,15 @@ namespace Rask;
 /// <summary>
 ///     The commands a <see cref="RaskApp" /> runs instead of its server when started as <c>dotnet App.dll rask …</c> —
 ///     against its own database, with its own model and rules, so they need nothing but the published app:
-///     <c>rask db migrate</c>, <c>rask jobs busy</c>.
+///     <c>rask db migrate</c>, <c>rask jobs busy</c>, and the backup commands (<see cref="BackupCommands" />).
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The host is built and never started: no port is bound, no worker runs, so a command can run beside the app
 ///         serving the same database — or as a one-off container that migrates before a release starts. The exit code is
 ///         the answer — 0 done, 1 the command failed (the reason on standard error, nothing half-applied: each migration
-///         is its own transaction), 2 the command line was wrong, 3 <c>rask jobs busy</c> found work running.
+///         is its own transaction), 2 the command line was wrong, 3 <c>rask jobs busy</c> found work running, 4 a backup
+///         command on an app whose database has no server backups (SQLite's are the CLI's file copy).
 ///     </para>
 /// </remarks>
 internal static class AppCommand
@@ -31,7 +33,8 @@ internal static class AppCommand
         + "  rask db migrate   Apply pending migrations, then their data steps.\n"
         + "  rask db pending   List the migrations the database has not had, one a line; an exclusive one —\n"
         + "                    which no older version of the app may run beside — ends in ' exclusive'.\n"
-        + "  rask jobs busy    List the uninterruptible jobs running now, one a line; exits 3 while any runs, 0 when none.";
+        + "  rask jobs busy    List the uninterruptible jobs running now, one a line; exits 3 while any runs, 0 when none.\n"
+        + BackupCommands.Help;
 
     /// <summary>What ends the line of a pending migration no older version of the app may run beside.</summary>
     internal const string ExclusiveMark = " exclusive";
@@ -51,6 +54,11 @@ internal static class AppCommand
         IServiceProvider services, IReadOnlyList<string> args, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         var command = args.Skip(1).ToList();
+        if (BackupCommands.Names(command))
+        {
+            return await BackupCommands.RunAsync(services, command, output, error, cancellationToken).ConfigureAwait(false);
+        }
+
         switch (command)
         {
             case ["db", "migrate" or "update"]:

@@ -1,3 +1,6 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
 namespace Rask.Generators.Tests;
 
 /// <summary>
@@ -240,7 +243,7 @@ public class ImpliedTypedIdGeneratorTests
     }
 
     [Fact]
-    public void A_route_param_and_a_nullable_prop_of_an_implied_id_build_into_steps_of_the_struct_it_is()
+    public void A_route_param_and_nullable_props_of_an_implied_id_build_into_steps_of_the_struct_it_is()
     {
         var src = """
                   using Rask.Core;
@@ -260,6 +263,7 @@ public class ImpliedTypedIdGeneratorTests
                       public sealed partial class VehicleForm : Component
                       {
                           public VehicleId? Id { get; set; }
+                          public VehicleId? VehicleId { get; set; }
                           public string? Heading { get; set; }
                           public Callback OnDone { get; set; }
                           protected override Component? Render() => null;
@@ -272,5 +276,55 @@ public class ImpliedTypedIdGeneratorTests
         var errors = run.GeneratedCompileErrors();
         Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
         Assert.DoesNotContain("Id = null!", run.GeneratedSource("RaskBuilderSetters"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_project_referencing_one_with_implied_ids_names_its_public_ones_bare()
+    {
+        var library = CompiledWithIds("""
+                                      using Rask.Data;
+                                      namespace Fleet.Garage
+                                      {
+                                          public sealed class Vehicle : Aggregate<VehicleId>;
+                                          internal sealed class Shed : Aggregate<ShedId>;
+                                      }
+                                      """);
+        var tests = CSharpSyntaxTree.ParseText("""
+                                               namespace Fleet.Tests;
+                                               public static class Given
+                                               {
+                                                   public static VehicleId Vehicle() => VehicleId.Create();
+                                               }
+                                               """, new CSharpParseOptions(LanguageVersion.Latest), path: "Given.cs", cancellationToken: TestContext.Current.CancellationToken);
+        var compilation = CSharpCompilation.Create(
+            "Fleet.Tests", [tests], GeneratorDriverFixture.BuildReferences().Add(library),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var run = new GeneratorRun(
+            CSharpGeneratorDriver.Create(new TypedIdGenerator()).WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
+                .RunGenerators(compilation, TestContext.Current.CancellationToken).GetRunResult(),
+            compilation);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        var aliases = run.GeneratedSource("Rask.ReferencedImpliedTypedIds.g.cs");
+        Assert.Contains("global using VehicleId = global::Fleet.Garage.VehicleId;", aliases, StringComparison.Ordinal);
+        Assert.DoesNotContain("ShedId", aliases, StringComparison.Ordinal);
+    }
+
+    // The library as its own build leaves it: its sources and what TypedIdGenerator added, compiled.
+    private static MetadataReference CompiledWithIds(string source)
+    {
+        var compilation = CSharpCompilation.Create(
+            "Fleet", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: "Fleet.cs", cancellationToken: TestContext.Current.CancellationToken)],
+            GeneratorDriverFixture.BuildReferences(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        CSharpGeneratorDriver.Create(new TypedIdGenerator()).WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
+            .RunGeneratorsAndUpdateCompilation(compilation, out var built, out _, TestContext.Current.CancellationToken);
+
+        using var stream = new MemoryStream();
+        var emit = built.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(emit.Success, string.Join("\n", emit.Diagnostics));
+        return MetadataReference.CreateFromImage(stream.ToArray());
     }
 }
