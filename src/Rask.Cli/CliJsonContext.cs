@@ -15,4 +15,5 @@ namespace Rask.Cli;
 [JsonSerializable(typeof(DoctorReport))]
 [JsonSerializable(typeof(NewDryRunReport))]
 [JsonSerializable(typeof(DevDryRunReport))]
+[JsonSerializable(typeof(string[]))]
 internal sealed partial class CliJsonContext : JsonSerializerContext;

@@ -763,6 +763,7 @@ rask db drop --yes                 # drop the database (a dev reset)
 rask db backup                       # a consistent copy of the local database
 rask db backup --remote -o backups/  # ...of the deployed one, pulled down
 rask db restore backups/app-20260805-081500.db --remote
+rask db restore --remote --at 2026-12-03T09:15:00Z   # SQL Server: from its backups, to a moment
 ```
 
 A friendly wrapper over `dotnet ef` for the everyday migration lifecycle, meant to pair with what
@@ -779,7 +780,9 @@ override with `--project`), and if the EF Core tools aren't installed it install
 | `update [<target>]` | `dotnet ef database update` | apply pending, or migrate to a named point. A `RaskApp` applies pending migrations itself on start, so this is for rolling back, for a hand-wired host, and for an app that [turned that off](data.md#migrations-apply-themselves-on-start). A whole update of a `RaskApp` whose migrations declare a [data step](data-writes.md#moving-data-in-c-with-bdata) then runs `dotnet run --no-build -- rask db migrate`, so the app runs the steps in C# |
 | `drop` | `dotnet ef database drop` | drops the database; prompts unless `--yes` |
 | `backup` | — | a consistent copy; `--output/-o` a file or directory, `--remote` for the deployed one |
-| `restore <file>` | — | replaces the database with a copy; prompts unless `--yes` |
+| `restore <file>` | — | replaces the database with a copy; prompts unless `--yes`. On SQL Server: `restore --remote [--at <time>]` restores from the app's backups to a moment, beside the database, and swaps it in |
+| `backups` | — | `--remote` only, SQL Server: the backups at the app's destination ([Database backups](database-backups.md)) |
+| `verify-backup` | — | `--remote` only, SQL Server: restores the newest backup into a throwaway database, checks it, drops it |
 
 Shared options: `--project/-p` (the project owning the `DbContext`), `--startup-project/-s` (the app
 that configures it; defaults to `--project`), and `--context/-c` (when the app has more than one
@@ -801,6 +804,11 @@ pending migrations as the app's start would, then their data steps, and exits �
 turned `MigrateOnStart` off.
 
 ### Backup and restore
+
+On **SQL Server**, `--remote` runs the app's own backup commands inside its running container instead of copying a
+file — the backups go to the app's `Rask:Backups:Destination`, and a restore, a listing and `verify-backup` read them
+back with `RASK_BACKUP_READ_SAS` from your environment. See [Database backups](database-backups.md). The rest of this
+section is SQLite's.
 
 ```bash
 rask db backup                                  # ./<app>-20260805-081500.db
