@@ -1418,6 +1418,13 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`"waitForWork"` longer than `"stopTimeout"` is the stop's budget too** (Rask.Cli). An app with `"waitForWork": "40m"`
+  and no `"stopTimeout"` had its retiring colour stopped within the default 30 minutes — `rask deploy` printed
+  `ta-green is finishing 1 job: AtPump (1m9s) — waited 1m of 30m`, and a job claimed after the wait would have been
+  killed at 30 minutes, with the app's own `HostOptions.ShutdownTimeout` at 29m55s. The stop budget is now the longer
+  of the two — `docker stop -t`, `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS` and what the deploy prints (`waited 1m of 40m`) —
+  in `rask deploy` and `rask db restore --remote` alike; the config file keeps the `"stopTimeout"` the app wrote
+  ([the shutdown ladder](docs/deployment.md#the-shutdown-ladder)).
 - **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
   overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
   notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
