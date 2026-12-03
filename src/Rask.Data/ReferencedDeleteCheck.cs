@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     <para>
 ///         A row that is only marked deleted (<c>SoftDelete</c>, <c>SoftRemoved</c>) asks nothing: its delete is an update.
 ///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
-///         one a <c>HasMany</c> of dependents names: the delete deletes those rows first, and asks their own rules.
+///         one a <c>HasMany</c> of dependents names: the database deletes those rows with it, after their own rules were asked.
 ///     </para>
 /// </remarks>
 internal static class ReferencedDeleteCheck
@@ -50,7 +50,7 @@ internal static class ReferencedDeleteCheck
         foreach (var key in ReferenceProbe.Refusing(types))
         {
             if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
-                IsDependents(key) ||
+                DeclaredDependents.IsBackKey(key) ||
                 (ReferencingNaming.Of(key) is null &&
                  (ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)) is null))
             {
@@ -66,11 +66,6 @@ internal static class ReferencedDeleteCheck
 
         return [];
     }
-
-    // The rows a HasMany of the principal holds as its dependents: its delete deletes them first, each as itself.
-    private static bool IsDependents(IForeignKey key) =>
-        key.Properties is [var only] &&
-        DeclaredDependents.IsBack(key.PrincipalEntityType.ClrType, key.DeclaringEntityType.ClrType, only.Name);
 
     // The rows that point at the deleted ones, worded by WhenReferenced<T>(refs => …), or the constant sentence.
     private static async Task<string> SentenceAsync(IForeignKey key, List<EntityEntry> rows, CancellationToken cancellationToken) =>
