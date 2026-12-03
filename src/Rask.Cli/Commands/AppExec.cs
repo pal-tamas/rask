@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Rask.Cli.Scaffolding;
 using static Rask.Cli.Commands.DockerCommands;
 
 namespace Rask.Cli.Commands;

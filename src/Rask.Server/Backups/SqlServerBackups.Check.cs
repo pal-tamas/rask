@@ -9,7 +9,7 @@ internal sealed partial class SqlServerBackups
     public async Task<BackupCheck> Check(string database, CancellationToken cancellationToken)
     {
         Plain(database);
-        var connection = await Open(database, backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open(database, _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             var rows = await CountRows(connection, cancellationToken).ConfigureAwait(false);

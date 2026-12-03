@@ -278,11 +278,20 @@ internal static class RaskBatteryWiring
 
             // The server's own backups instead: full and log, off the box, on Rask's schedule (docs/database-backups.md).
             BackupWiring.Add(services, builder.Configuration, provider);
-            BatteryStatuses.Add(services, "Backups", _ =>
-                provider != RaskDatabaseProvider.SqlServer ? $"not yet on {name}: back it up with the server's own tools"
-                : string.IsNullOrWhiteSpace(builder.Configuration["Rask:Backups:Destination"]) ? "Rask:Backups:Destination"
-                : null);
+            var destination = builder.Configuration["Rask:Backups:Destination"];
+            BatteryStatuses.Add(services, "Backups", _ => BackupsMissing(provider, name, destination));
         }
+    }
+
+    /// <summary>What backups wait on: a destination on SQL Server; on PostgreSQL, Rask has none yet.</summary>
+    private static string? BackupsMissing(RaskDatabaseProvider provider, string name, string? destination)
+    {
+        if (provider != RaskDatabaseProvider.SqlServer)
+        {
+            return $"not yet on {name}: back it up with the server's own tools";
+        }
+
+        return string.IsNullOrWhiteSpace(destination) ? "Rask:Backups:Destination" : null;
     }
 
     private static void WireDatabase(

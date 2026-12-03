@@ -58,12 +58,8 @@ internal sealed partial class DatabaseBackupService(
                 LogVerified(logger, check.Whole, string.Join(" ", check.Lines()));
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
 #pragma warning disable CA1031 // A failed backup must not stop the schedule or crash the app: logged, and the next tick tries again.
-        catch (Exception e)
+        catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         {
             LogFailed(logger, e);

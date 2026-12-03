@@ -26,6 +26,9 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
     /// <summary>"BACKUP LOG cannot be performed because there is no current database backup": a chain needs its base first.</summary>
     private const int NoChainYet = 4214;
 
+    // The login that creates and drops databases (restore, copy, drop), and backs up: the app's own unless one is given.
+    private readonly string _admin = backupConnectionString ?? connectionString;
+
     private readonly string _database = new SqlConnectionStringBuilder(connectionString).InitialCatalog is { Length: > 0 } name
         ? name
         : throw new InvalidOperationException("Rask:ConnectionStrings:App names no database (Database=… / Initial Catalog=…), so there is nothing to back up.");
@@ -34,7 +37,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
 
     public async Task<BackupName> BackUp(BackupKind kind, string? label, CancellationToken cancellationToken)
     {
-        var connection = await Open(_database, backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open(_database, _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             if (kind != BackupKind.Copy && !await EnsureFullRecovery(connection, cancellationToken).ConfigureAwait(false))
@@ -62,7 +65,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
     {
         ArgumentNullException.ThrowIfNull(files);
         Plain(target);
-        var connection = await Open("master", backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open("master", _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             var first = staging.ForServer(files[0]);
@@ -93,7 +96,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
         CopyNames.Ensure(_database, restored);
         CopyNames.Ensure(_database, keepAs);
         Plain(_database);
-        var connection = await Open("master", backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open("master", _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             // One batch, in a try: a step that fails puts the app's database back in multi-user under its own name.
@@ -123,7 +126,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
         try
         {
             await Restore([staging.Local(backup.ServerFile)], copy, stopAt: null, cancellationToken).ConfigureAwait(false);
-            var connection = await Open("master", backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+            var connection = await Open("master", _admin, cancellationToken).ConfigureAwait(false);
             await using (connection.ConfigureAwait(false))
             {
                 // A copy keeps no log: nothing ever restores it to a point.
@@ -139,7 +142,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
     public async Task Drop(string database, CancellationToken cancellationToken)
     {
         CopyNames.Ensure(_database, database);
-        var connection = await Open("master", backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open("master", _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             await Execute(
@@ -152,7 +155,7 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
     // A copy for a rehearsal is restored on the box and deleted: it is never sent, so it is never gzipped.
     private async Task<BackupName> BackUpUncompressed(CancellationToken cancellationToken)
     {
-        var connection = await Open(_database, backupConnectionString ?? connectionString, cancellationToken).ConfigureAwait(false);
+        var connection = await Open(_database, _admin, cancellationToken).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
         {
             var name = BackupName.At(_database, BackupKind.Copy, clock.GetUtcNow(), "rehearsal", "bak", gzipped: false);
@@ -215,9 +218,9 @@ internal sealed partial class SqlServerBackups(string connectionString, string? 
         }
     }
 
-    private static async Task<SqlConnection> Open(string database, string connectionString, CancellationToken cancellationToken)
+    private static async Task<SqlConnection> Open(string database, string login, CancellationToken cancellationToken)
     {
-        var builder = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = database, Pooling = false };
+        var builder = new SqlConnectionStringBuilder(login) { InitialCatalog = database, Pooling = false };
         var connection = new SqlConnection(builder.ConnectionString);
         try
         {
