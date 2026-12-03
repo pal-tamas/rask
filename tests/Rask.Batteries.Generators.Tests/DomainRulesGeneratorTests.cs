@@ -42,7 +42,7 @@ public class DomainRulesGeneratorTests
     }
 
     [Fact]
-    public void A_DeletionRules_of_nothing_but_Problem_When_is_registered_as_asked_in_SQL()
+    public void A_DeletionRules_of_conditions_alone_is_registered_as_asked_in_SQL()
     {
         var run = Run("""
             using System.Collections.Generic;
@@ -78,7 +78,7 @@ public class DomainRulesGeneratorTests
     [InlineData("yield return Problem.When(() => Filed, Name);")]
     [InlineData("yield return Problem.When(() => Filed, $\"{this.Name} is held.\");")]
     [InlineData("yield return Problem.Whole(\"Never.\");")]
-    public void A_DeletionRules_that_is_more_than_Problem_When_is_asked_of_each_row(string body)
+    public void A_DeletionRules_of_more_than_conditions_is_asked_of_each_row(string body)
     {
         var run = Run($$"""
             using System.Collections.Generic;
