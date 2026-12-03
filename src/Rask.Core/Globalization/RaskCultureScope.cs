@@ -58,11 +58,11 @@ internal static class RaskCultureScope
     ///     language, whatever flow enqueued it. Nothing where no host and no test has named the app's language yet.
     /// </summary>
     public static IDisposable PushApp() =>
-        AppLanguage.Started is null ? NullScope.Instance : PushApp(RaskCulture.App);
+        AppLanguage.Started is null ? NullScope.Instance : PushAppCulture(RaskCulture.App);
 
-    /// <summary>Pushes <paramref name="app" /> as <see cref="PushApp()" /> pushes the app's culture, and pins the thread's.</summary>
+    /// <summary>Pushes <paramref name="app" /> as <see cref="PushApp" /> pushes the app's culture, and pins the thread's.</summary>
     /// <param name="app">The app's culture: its values written in its country's culture, its text in its language.</param>
-    public static IDisposable PushApp(CultureInfo app)
+    public static IDisposable PushAppCulture(CultureInfo app)
     {
         ArgumentNullException.ThrowIfNull(app);
         var formatting = FormattingCulture.Of(app);

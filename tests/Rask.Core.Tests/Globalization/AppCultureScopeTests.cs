@@ -24,7 +24,7 @@ public sealed class AppCultureScopeTests
             string[] ordered;
             string formatting;
             string text;
-            using (RaskCultureScope.PushApp(CultureInfo.GetCultureInfo("hu")))
+            using (RaskCultureScope.PushAppCulture(CultureInfo.GetCultureInfo("hu")))
             {
                 ordered = [.. Names.OrderBy(static n => n)];
                 formatting = CultureInfo.CurrentCulture.Name;
