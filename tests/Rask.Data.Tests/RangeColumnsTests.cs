@@ -37,7 +37,7 @@ public sealed class PeriodReport : Aggregate<int>
 {
     private PeriodReport() { }
 
-    public ReportPeriod Period { get; private set; }
+    public required ReportPeriod Period { get; init; }
 
     public static PeriodReport Of(DateTime from, DateTime? to) => new() { Period = ReportPeriod.Create(from, to, nameof(Period)) };
 
@@ -48,8 +48,15 @@ public sealed class PeriodReport : Aggregate<int>
     }
 }
 
-/// <summary>The context the range tests open.</summary>
-public sealed class RangeContext(DbContextOptions<RangeContext> options) : RaskDbContext(options);
+/// <summary>The context the range tests open, its columns named as declared, as the older app named them.</summary>
+public sealed class RangeContext(DbContextOptions<RangeContext> options) : RaskDbContext(options)
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.ColumnNames(n => n.AsDeclared);
+    }
+}
 
 /// <summary>
 /// A <c>DayRange</c> and a <c>MomentRange</c> on an aggregate: stored in the two columns a table had before the range —
