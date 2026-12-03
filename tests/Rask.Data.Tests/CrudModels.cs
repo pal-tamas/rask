@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
 
@@ -16,17 +16,13 @@ public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
 
     public bool Moored { get; private set; }
 
+    [Authorize(Roles = "Quartermaster")]
     public void Update(string name) => Name = name;
 
     public void Arm(int guns) => Guns = guns;
 
     public void Moor() => Moored = true;
 
-    public static void Configure(EntityTypeBuilder<Galleon> b)
-    {
-        b.Operation(nameof(Create), roles: "Quartermaster");
-        b.Operation(g => g.Update, roles: "Quartermaster");
-    }
-
+    [Authorize(Roles = "Quartermaster")]
     private static Galleon Create(string name, int guns) => new() { Id = Guid.CreateVersion7(), Name = name, Guns = guns };
 }

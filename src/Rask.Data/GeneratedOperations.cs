@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Authorization;
+using Rask.Core.Authorization;
 using Rask.Cqrs;
 using Rask.Wire;
 
@@ -15,9 +17,9 @@ namespace Rask.Data;
 ///         <c>internal</c> member. Not an API to write against: call the entry on the aggregate.
 ///     </para>
 ///     <para>
-///         In order, inside one <c>Db.Transaction</c>: the roles its <c>b.Operation(x =&gt; x.M, roles: …)</c> names
-///         are asked of the signed-in principal, before anything is read; the aggregate is loaded at the version the
-///         caller read (<c>Find(id, version)</c>); the method runs on it; and it is saved, which asks its
+///         In order, inside one <c>Db.Transaction</c>: the roles of its <c>[Authorize]</c> are asked of the signed-in
+///         principal, before anything is read; the aggregate is loaded at the version the caller read
+///         (<c>Find(id, version)</c>) and its policy, if any, asked of it; the method runs on it; and it is saved, which asks its
 ///         <c>Validate()</c> first. A refusal anywhere — a stale version, a rule, a <c>Refuse</c> — rolls back the
 ///         whole operation and reaches the caller as the <see cref="RaskValidationException" /> a form shows.
 ///     </para>
@@ -27,41 +29,38 @@ public static class GeneratedOperations
 {
     /// <summary>Runs one operation of <typeparamref name="TAggregate" /> as one write.</summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
-    /// <param name="operation">The method's name, for the refusal a missing role gets.</param>
-    /// <param name="roles">
-    ///     The roles its <c>Configure</c> names, comma-separated as <c>[Authorize(Roles = …)]</c> takes them — any one
-    ///     admits — or <see langword="null" /> for none asked.
-    /// </param>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks — every attribute met — or <see langword="null" /> for nothing.</param>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="apply">Calls the method on the loaded aggregate.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the operation has committed.</returns>
-    /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
+    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
     /// <exception cref="KeyNotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     /// <exception cref="RaskValidationException">
     ///     It was saved by someone else since <paramref name="version" />, or a rule refused the change.
     /// </exception>
     public static Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
-        string? roles,
+        IAuthorizeData[]? rule,
         object key,
         int? version,
         Func<TAggregate, Task> apply,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate =>
-        Run(operation, roles, manyAggregates: null, forUpdate: null, key, version, apply, given: null, cancellationToken);
+        Run(operation, rule, manyAggregates: null, forUpdate: null, key, version, apply, given: null, cancellationToken);
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> as one write, as
-    ///     <see cref="Run{TAggregate}(string, string?, object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, int?, Func{TAggregate, Task}, CancellationToken)" /> does —
     ///     with the reason its <c>Configure</c> gives for writing more than one aggregate
     ///     (<c>b.Operation(x =&gt; x.M, manyAggregates: "…")</c>), and the rows it locks before the load
     ///     (<c>forUpdate: true</c>, <c>forUpdate: x =&gt; x.Parts</c>).
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
-    /// <param name="operation">The method's name, for the refusal a missing role gets.</param>
-    /// <param name="roles">The roles that admit, comma-separated, or <see langword="null" /> for none asked.</param>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
     /// <param name="manyAggregates">
     ///     Why the operation writes more than one aggregate, for <c>Db.Transaction(…, manyAggregates: …)</c>, or
     ///     <see langword="null" /> for one that writes its own alone.
@@ -78,7 +77,7 @@ public static class GeneratedOperations
     ///     The ids of other aggregates the operation is handed, asked before the method runs; <see langword="null" /> for none.
     /// </param>
     /// <returns>A task that completes once the operation has committed.</returns>
-    /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
+    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
     /// <exception cref="KeyNotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     /// <exception cref="RaskValidationException">
     ///     It was saved by someone else since <paramref name="version" />, a rule refused the change, or an id it was
@@ -86,7 +85,7 @@ public static class GeneratedOperations
     /// </exception>
     public static Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
-        string? roles,
+        IAuthorizeData[]? rule,
         string? manyAggregates,
         Func<object, CancellationToken, Task>? forUpdate,
         object key,
@@ -101,7 +100,7 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        Demand<TAggregate>(operation, roles);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
         // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
         return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
@@ -113,7 +112,8 @@ public static class GeneratedOperations
 
             await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
-            WriteRoles.Admit(aggregate);
+            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
@@ -122,12 +122,12 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write — what a generated
-    ///     <c>var supply = await Supply.Create(…)</c> does: the roles asked, then the factory called and the aggregate
-    ///     saved (its rules asked) in one <c>Db.Transaction</c>, and handed back as Rails' <c>create</c> hands it back.
+    ///     <c>var supply = await Supply.Create(…)</c> does: the roles asked, then the factory called, its policy asked of
+    ///     what it built, and the aggregate saved (its rules asked) in one <c>Db.Transaction</c>, and handed back as Rails' <c>create</c> hands it back.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
-    /// <param name="operation">The factory's name, for the refusal a missing role gets.</param>
-    /// <param name="roles">The roles its <c>Configure</c> names, comma-separated, or <see langword="null" /> for none.</param>
+    /// <param name="operation">The factory's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
     /// <param name="manyAggregates">Why the factory writes more than one aggregate, or <see langword="null" />.</param>
     /// <param name="build">Calls the factory.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
@@ -138,11 +138,11 @@ public static class GeneratedOperations
     ///     The saved aggregate, once committed: its id and version set and its state remembered, so a step of its own
     ///     and <c>Save()</c> write only what changed, at that version.
     /// </returns>
-    /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
+    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
     /// <exception cref="RaskValidationException">A rule refused what the factory built, or an id it was handed names no row.</exception>
     public static async Task<TAggregate> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
-        string? roles,
+        IAuthorizeData[]? rule,
         string? manyAggregates,
         Func<Task<TAggregate>> build,
         GivenIds? given,
@@ -153,13 +153,14 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(build);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        Demand<TAggregate>(operation, roles);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
         return await InTransaction(manyAggregates, async () =>
         {
             await Asked(given, cancellationToken).ConfigureAwait(false);
             var aggregate = await build().ConfigureAwait(false);
-            WriteRoles.Admit(aggregate);
+            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken).ConfigureAwait(false);
@@ -185,22 +186,22 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Deletes one aggregate as one write — what a generated <c>await Supply.Delete(id, version)</c> does: the roles of
-    ///     <c>b.Operation(nameof(Delete), roles: …)</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate
-    ///     loaded at <paramref name="version" /> and deleted, its <c>DeletionRules()</c> asked by the delete.
+    ///     its delete's <c>[Authorize]</c> asked first, then, in one <c>Db.Transaction</c>, the aggregate loaded at
+    ///     <paramref name="version" />, its policy asked of it, and deleted, its deletion rules asked by the delete.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
-    /// <param name="operation">The entry's name, for the refusal a missing role gets.</param>
-    /// <param name="roles">The roles that admit, comma-separated, or <see langword="null" /> for none asked.</param>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the delete has committed.</returns>
-    /// <exception cref="ForbiddenException">The principal holds none of <paramref name="roles" />.</exception>
+    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
     /// <exception cref="KeyNotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     /// <exception cref="RaskValidationException">It was saved since <paramref name="version" />, or its rules refuse the delete.</exception>
     public static Task Remove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
-        string? roles,
+        IAuthorizeData[]? rule,
         object key,
         int? version,
         CancellationToken cancellationToken = default)
@@ -210,13 +211,14 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(key);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        Demand<TAggregate>(operation, roles);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
         // A parent of dependents asks their rules in this transaction, then deletes its row, which the database cascades.
         return StaleExplanation.Explained(version, () => Db.Transaction(async () =>
         {
             var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
-            WriteRoles.Admit(aggregate);
+            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             await GeneratedModelWrites.Delete(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
@@ -427,38 +429,24 @@ public static class GeneratedOperations
     }
 
     /// <summary>
-    ///     Whether the principal of the work in flight holds one of <paramref name="roles" /> — what a generated
-    ///     <c>Supply.MaySetOpening</c> answers.
+    ///     Whether the principal of the work in flight meets the roles and the sign-in of <paramref name="rule" />, the
+    ///     half answered without the aggregate — what a generated <c>Form.For</c> draws its controls enabled by, the entry
+    ///     asking the policy, if any, when it is submitted.
     /// </summary>
-    /// <param name="roles">The roles, comma-separated; <see langword="null" /> or empty admits anyone.</param>
-    /// <returns>True when it may run the operation.</returns>
-    public static bool Admits(string? roles) =>
-        RolesOf(roles) is not { Length: > 0 } named || named.Any(static role => Current.IsInRole(role));
+    /// <param name="rule">What the write's <c>[Authorize]</c> asks; <see langword="null" /> or empty admits anyone.</param>
+    /// <returns>True when the principal may.</returns>
+    public static bool Admits(IAuthorizeData[]? rule) => AccessRule.AdmitsNow(Current.Principal, rule);
 
     /// <summary>
-    ///     Tells Rask the roles <typeparamref name="TAggregate" />'s writes ask, so the writes that are no entry ask them as
-    ///     the entries do: a save that inserts one (<c>X.New(…)</c> then <c>Save()</c>, <c>X.Create(x)</c>) asks
-    ///     <paramref name="create" />, <c>X.Update(id, x =&gt; …)</c> asks <paramref name="update" />, a delete
-    ///     <paramref name="delete" />, and a save over a stored one <paramref name="writes" />. Written by generated code only.
+    ///     Tells Rask what each write of <typeparamref name="TAggregate" /> asks, under its name — every step and factory,
+    ///     <c>Create</c>, <c>Update</c>, <c>Delete</c>, and <c>Save</c> for a save over a stored one — so the writes that
+    ///     are no entry ask them as the entries do, and <c>Authorize(…)</c> and <c>Current.IsAuthorized(…)</c> answer by
+    ///     them. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>
-    /// <param name="create">The roles of <c>Create</c> — or of every write — or <see langword="null" /> for none.</param>
-    /// <param name="update">The roles of <c>Update</c> — or of every write — or <see langword="null" /> for none.</param>
-    /// <param name="delete">The roles of <c>Delete</c> — or of every write — or <see langword="null" /> for none.</param>
-    /// <param name="writes">The roles of every write (<c>b.Writes(roles: …)</c>), or <see langword="null" /> for none.</param>
+    /// <param name="rules">Each write's rule, an empty one for a write open to anyone.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void WrittenBy<TAggregate>(string? create, string? update, string? delete, string? writes)
+    public static void Authorized<TAggregate>(IReadOnlyDictionary<string, IAuthorizeData[]> rules)
         where TAggregate : class, IAggregate =>
-        WriteRoles.Declare(typeof(TAggregate), new WriteRoles.Named(create, update, delete, writes));
-
-    private static void Demand<TAggregate>(string operation, string? roles)
-    {
-        if (!Admits(roles))
-        {
-            throw WriteRoles.Forbidden(typeof(TAggregate), operation, roles);
-        }
-    }
-
-    private static string[]? RolesOf(string? roles) =>
-        roles?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        OperationRules.Declare(typeof(TAggregate), rules);
 }

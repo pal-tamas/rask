@@ -389,9 +389,11 @@ public static class DemoRegistry
                 .Result(UserGateDemo),
             ["auth-authorize"] = () => Markup.CodeSample
                 .Files(["AuthorizeDemo.cs"])
-                .Notes("Authorize picks the Authorized, NotAuthorized, or Authorizing slot off the same IUserProvider. "
-                + "Roles and the authenticated check are synchronous (no flicker); Policy resolves in the "
-                + "background. For whole-page gating use [Authorize] on the page instead.")
+                .Notes("Authorize(roles) shows its content (or Authorized) to the user it admits, Forbidden to a signed-in "
+                + "user it refuses, NotSignedIn to an anonymous visitor, off the same IUserProvider. Roles and the sign-in "
+                + "are answered at once (no flicker); a policy resolves in the background behind Checking. "
+                + "Authorize(product, nameof(Product.Mark)) asks the aggregate write's own [Authorize]. "
+                + "For whole-page gating use [Authorize] on the page instead.")
                 .Result(AuthorizeDemo),
 
             // --- User components (chain generation) → getting-started.md §6 (its /components page folded in). ---

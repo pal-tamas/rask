@@ -10,9 +10,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK165 — a configuration call the generators read from the source — <c>KeepEmpty(…)</c>, <c>Columns(…)</c>, <c>Json(…)</c>,
-///     <c>IsUnique("…")</c> — written where they cannot see it; RASK172 — the same for an operation's roles
-///     (<c>Operation(x =&gt; x.M, roles: …)</c>) or every write's (<c>Writes(roles: …)</c>), which would leave the
-///     generated entries open.
+///     <c>IsUnique("…")</c> — written where they cannot see it; RASK172 — the same for how an operation runs
+///     (<c>Operation(x =&gt; x.M, manyAggregates: …, forUpdate: …)</c>), which its generated entry would then not do.
 /// </summary>
 /// <remarks>
 ///     The generated model, writes and read face are generated before any EF model is built, so they read these calls
@@ -39,21 +38,20 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "the call were never made.",
         helpLinkUri: DiagnosticHelp.Link("RASK165"));
 
-    // The roles of an operation the entry's generator cannot read would leave the entry open to everyone: an error, not
-    // RASK165's warning.
+    // How an operation runs that its entry's generator cannot read — a lock, a second aggregate — would be left undone: an
+    // error, not RASK165's warning.
     private static readonly DiagnosticDescriptor Rask172 = new(
         "RASK172",
-        "The roles of an operation are written where its generated entry cannot read them",
-        "'{2}' names roles for '{0}', but its generated entries never see them, so they would run for everyone: {1} — "
-        + "write it directly in the static Configure of '{0}', the operation as a lambda and the roles as a constant",
+        "How an operation runs is written where its generated entry cannot read it",
+        "'{2}' says how '{0}' runs, but its generated entries never see it, so they would run without it: {1} — "
+        + "write it directly in the static Configure of '{0}', the operation as a lambda and the reason as a constant",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "b.Operation(x => x.M, roles: …) is read from the aggregate's own static Configure where the entry "
-                     + "Supply.M(id, version, …) is generated, as [Authorize(Roles = …)] is read by the compiler. Made "
-                     + "anywhere else, or with roles that are no constant, it would leave the entry asking nothing, so the "
-                     + "build stops instead; roles that are no constant leave no entry at all. b.Writes(roles: …), the roles "
-                     + "every write asks, is read the same way.",
+        description: "b.Operation(x => x.M, manyAggregates: …, forUpdate: …) is read from the aggregate's own static Configure "
+                     + "where the entry Supply.M(id, version, …) is generated. Made anywhere else, or with a reason that is no "
+                     + "constant, the entry would neither lock nor say why it writes a second aggregate, so the build stops "
+                     + "instead; a reason that is no constant leaves no entry at all.",
         helpLinkUri: DiagnosticHelp.Link("RASK172"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask165, Rask172);
@@ -73,14 +71,14 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             method.Parameters.Length == 0 ||
             method.Parameters[0].Type is not INamedTypeSymbol { TypeArguments.Length: 1 } builder ||
             builder.TypeArguments[0] is not INamedTypeSymbol entity ||
-            !(read is ReadCall.IsUnique or ReadCall.Operation or ReadCall.Writes ? AggregateShape.IsAggregate(entity) : AggregateShape.IsEntity(entity)) ||
+            !(read is ReadCall.IsUnique or ReadCall.Operation ? AggregateShape.IsAggregate(entity) : AggregateShape.IsEntity(entity)) ||
             call.Syntax is not InvocationExpressionSyntax syntax ||
             Unseen(syntax, method, read, entity, context) is not { } why)
         {
             return;
         }
 
-        context.ReportDiagnostic(read is ReadCall.Operation or ReadCall.Writes
+        context.ReportDiagnostic(read is ReadCall.Operation
             ? Diagnostic.Create(Rask172, syntax.GetLocation(), entity.Name, why, method.Name)
             : Diagnostic.Create(Rask165, syntax.GetLocation(), method.Name, entity.Name, why));
     }
@@ -92,7 +90,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         Json,
         IsUnique,
         Operation,
-        Writes,
     }
 
     // The calls a generator reads, by the type that declares them.
@@ -104,7 +101,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             ("Rask.Data.JsonBuilderExtensions", "Json", _) => ReadCall.Json,
             ("Rask.Data.ViolationMessageBuilderExtensions", "IsUnique", 2) => ReadCall.IsUnique,
             ("Rask.Data.OperationBuilderExtensions", "Operation", _) => ReadCall.Operation,
-            ("Rask.Data.OperationBuilderExtensions", "Writes", _) => ReadCall.Writes,
             _ => null,
         };
 
@@ -133,12 +129,6 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         }
 
         var arguments = call.ArgumentList.Arguments;
-        if (read == ReadCall.Writes)
-        {
-            return model.GetConstantValue(OperationGenerator.WritesRoles(arguments).Expression, context.CancellationToken) is { HasValue: true, Value: string }
-                ? null
-                : "its roles are not a constant";
-        }
 
         if (read == ReadCall.Operation)
         {
@@ -147,13 +137,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                 return "its operation is neither a lambda naming a method nor a constant name";
             }
 
-            if (OperationGenerator.RolesArgument(arguments) is { } named &&
-                model.GetConstantValue(named.Expression, context.CancellationToken) is not { HasValue: true, Value: string or null })
-            {
-                return "its roles are not a constant";
-            }
-
-            return arguments.FirstOrDefault(static a => string.Equals(a.NameColon?.Name.Identifier.ValueText, "manyAggregates", System.StringComparison.Ordinal)) is { } many &&
+            return OperationGenerator.ManyAggregatesArgument(arguments) is { } many &&
                    model.GetConstantValue(many.Expression, context.CancellationToken) is not { HasValue: true, Value: string or null }
                 ? "its manyAggregates reason is not a constant"
                 : null;

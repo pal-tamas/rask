@@ -126,7 +126,7 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            DemandTracked(entry.State, aggregate);
+            await DemandTracked(entry.State, aggregate, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -134,14 +134,14 @@ internal static class AggregateSave
         // saved, so there is no row to look for.
         if (!entry.IsKeySet || StoredAggregates.IsNew(context, aggregate))
         {
-            // A new aggregate is a Create, whoever built it: Supply.New(…) then Save() asks Create's roles too.
-            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
+            // A new aggregate is a Create, whoever built it: Supply.New(…) then Save() asks Create's rule too.
+            await DemandAll(aggregate, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
             context.Add(aggregate);
             return;
         }
 
         // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
-        WriteRoles.DemandSave(typeof(TEntity), aggregate);
+        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -165,7 +165,7 @@ internal static class AggregateSave
             }
 
             // No row after all — one whose first save was refused after it was marked, say: still a Create.
-            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
+            await DemandAll(aggregate, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
             context.Add(aggregate);
             return;
         }
@@ -175,17 +175,16 @@ internal static class AggregateSave
     }
 
     // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
-    private static void DemandTracked<TEntity>(EntityState state, TEntity aggregate)
+    private static ValueTask DemandTracked<TEntity>(EntityState state, TEntity aggregate, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate =>
+        DemandAll(aggregate, state == EntityState.Added ? WriteAuthorization.Create : WriteAuthorization.Save, cancellationToken);
+
+    // The write's roles before anything else, then its policy, asked of the aggregate being saved.
+    private static ValueTask DemandAll<TEntity>(TEntity aggregate, string write, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
-        if (state == EntityState.Added)
-        {
-            WriteRoles.DemandCreate(typeof(TEntity), aggregate);
-        }
-        else
-        {
-            WriteRoles.DemandSave(typeof(TEntity), aggregate);
-        }
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
+        return WriteAuthorization.Demand(typeof(TEntity), aggregate, write, cancellationToken);
     }
 
     /// <summary>
