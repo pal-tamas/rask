@@ -232,7 +232,7 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
     }
 
     // The part before `.Name` in `Rask.Name`, as a type name or as an expression.
-    private static SyntaxNode? Left(SimpleNameSyntax name) =>
+    private static ExpressionSyntax? Left(SimpleNameSyntax name) =>
         name.Parent switch
         {
             QualifiedNameSyntax qualified when qualified.Right == name => qualified.Left,
