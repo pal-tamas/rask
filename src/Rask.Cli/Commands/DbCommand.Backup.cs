@@ -230,13 +230,9 @@ internal sealed partial class DbCommand
             return served;
         }
 
-        if (subcommand is "backups" or "verify-backup" || (subcommand is "restore" && file is null))
+        if (NoServerBackups(subcommand, host, slug, file) is { } refused)
         {
-            Console.WriteErrorLine(
-                subcommand is "backups" or "verify-backup"
-                    ? $"'rask db {subcommand}' is for an app on a database server; {slug} on {host} is not one (or runs no Rask that has it). Its backups are the files 'rask db backup --remote' writes."
-                    : $"'rask db restore' needs the backup file to restore: {slug} on {host} keeps its database in SQLite, e.g. rask db restore {slug}-20260805-081500.db --remote.",
-                ConsoleStyle.Error);
+            Console.WriteErrorLine(refused, ConsoleStyle.Error);
             return 1;
         }
 

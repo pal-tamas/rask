@@ -62,6 +62,19 @@ internal sealed partial class DbCommand
         return Relay(restored);
     }
 
+    /// <summary>
+    /// Why <paramref name="subcommand"/> cannot go on once the app answered it has no server backups (SQLite), or null
+    /// when the file copy is what it does there.
+    /// </summary>
+    private static string? NoServerBackups(string subcommand, string host, string slug, string? file) => subcommand switch
+    {
+        "backups" or "verify-backup" =>
+            $"'rask db {subcommand}' is for an app on a database server; {slug} on {host} is not one (or runs no Rask that has it). Its backups are the files 'rask db backup --remote' writes.",
+        "restore" when file is null =>
+            $"'rask db restore' needs the backup file to restore: {slug} on {host} keeps its database in SQLite, e.g. rask db restore {slug}-20260805-081500.db --remote.",
+        _ => null,
+    };
+
     // Whether the app answered as one with server backups — not SQLite's "not here", nor an older Rask's usage.
     private static bool Answered(ProcessResult answer) => answer.ExitCode != AppExec.NotHere && !AppExec.Predates(answer);
 

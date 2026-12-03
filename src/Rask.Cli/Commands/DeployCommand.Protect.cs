@@ -19,6 +19,9 @@ internal sealed partial class DeployCommand
 {
     private const string ConnectionStringKey = "Rask__ConnectionStrings__App";
 
+    // What a connection string names its database by: SQL Server's two spellings, PostgreSQL's one.
+    private static readonly string[] DatabaseKeys = ["Database", "Initial Catalog"];
+
     /// <summary>True to go on with the migration; false, said, when the backup or the rehearsal failed.</summary>
     private async Task<bool> ProtectMigrationsAsync(
         string host, string slug, string? domain, IReadOnlyList<string> env, string tag, PendingMigrations pending, CancellationToken cancellationToken)
@@ -114,7 +117,7 @@ internal sealed partial class DeployCommand
             }
 
             var builder = new DbConnectionStringBuilder { ConnectionString = entry[(ConnectionStringKey.Length + 1)..] };
-            var key = new[] { "Database", "Initial Catalog" }.FirstOrDefault(builder.ContainsKey);
+            var key = DatabaseKeys.FirstOrDefault(builder.ContainsKey);
             if (key is null || builder[key] is not string database || !copy.StartsWith(database + "_rehearsal_", StringComparison.Ordinal))
             {
                 return null;
@@ -134,6 +137,6 @@ internal sealed partial class DeployCommand
         return text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? $"exit {result.ExitCode}";
     }
 
-    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*_rehearsal_[0-9]{14}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*_rehearsal_[0-9]{14}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex CopyName();
 }

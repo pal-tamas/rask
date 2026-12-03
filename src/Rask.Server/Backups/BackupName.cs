@@ -74,11 +74,11 @@ internal sealed partial record BackupName(
         return new BackupName(match.Groups["db"].Value, kind, taken, label, match.Groups["ext"].Value, match.Groups["gz"].Success);
     }
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LabelPattern();
 
     [GeneratedRegex(
         @"^(?<db>[A-Za-z0-9_]+?)_(?<kind>full|log|copy)_(?<stamp>\d{8}T\d{6}Z)(?:_(?<label>[a-z0-9][a-z0-9-]*))?\.(?<ext>bak|trn|dump)(?<gz>\.gz)?$",
-        RegexOptions.CultureInvariant)]
+        RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NamePattern();
 }
