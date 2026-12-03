@@ -47,8 +47,8 @@ namespace Rask.Batteries.Generators;
 /// in. Where the code names none, <c>AddRask</c> reads <c>Rask:Cultures</c> from the configuration, as the app does.
 /// </para>
 /// <para>
-/// Configuration is where an app says all three (<c>"Rask": { "Cultures": [ "hu" ], "TimeZone": …, "StoredTimes": … }</c>);
-/// what the code names is an override. The constants it reads are also written into the app's assembly as
+/// Configuration is where an app says all three (<c>"Rask": { "Cultures": [ "hu" ], "TimeZone": …, "StoredTimes": … }</c>),
+/// and what the code names is an override. The constants it reads are also written into the app's assembly as
 /// <c>AssemblyMetadata</c> (<c>Rask:TimeZone</c>, <c>Rask:StoredTimes</c>, <c>Rask:Culture</c>; <see cref="AppMetadataEmitter" />),
 /// with a context or none, so the app's tests — which do not run Program.cs either — keep moments and order text as the
 /// app does.
