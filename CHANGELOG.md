@@ -1366,6 +1366,15 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
+  overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
+  notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
+  popovers, a navbar's or a profile's, a select's list, a picker) and every open modal dialog (`Ui.Modal`, its flyout, a
+  command palette in one) now closes on a navigation to another path, on Back and Forward, and on a press on a link to
+  the page already shown — as Flux UI's do. It closes as the reader would close it, so a controlled one's `OnClose` /
+  `OnToggle` is told and its state follows; the app writes nothing. A query-only move (`SetQuery`, `?edit=5`), a
+  fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
+  overlays share one navigation signal (`rask-navigated.ts`) ([ui-kit](docs/ui-kit.md)).
 - **A save refetches its own session's queries once, whichever way the session hears of it first** (Rask.Query,
   Rask.Data). The writing session hears its save twice: announced to the process (`DataChanged`) and told by its own
   `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's

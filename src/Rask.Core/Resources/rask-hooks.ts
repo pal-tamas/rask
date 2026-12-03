@@ -28,6 +28,7 @@ import "./rask-toast.js";    // data-rask-dismiss-scope, data-rask-stack, data-r
 import "./rask-leave.js";    // data-rask-confirm-leave
 import "./rask-confirm-dialog.js"; // data-rask-confirm asked in Ui.Confirm (data-rask-confirm-dialog)
 import "./rask-persist.js";  // data-rask-persist, data-rask-uncheck-on-navigate
+import "./rask-close-on-navigate.js"; // an open popover or modal dialog closes when the app navigates
 import "./rask-carousel.js"; // data-rask-carousel
 import "./rask-scroll.js";   // data-rask-scroll-to
 import "./rask-scroll-edges.js"; // data-rask-scroll-edges: a table's sticky column casts its shadow once scrolled under
