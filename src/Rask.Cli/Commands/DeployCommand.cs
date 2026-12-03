@@ -123,11 +123,15 @@ internal sealed partial class DeployCommand : CliCommand
     /// one — see <see cref="ShutdownBudget.PreStopDrainSeconds"/>. Overridden to zero in tests.</summary>
     internal TimeSpan PreStopDrainDelay { get; set; } = TimeSpan.FromSeconds(ShutdownBudget.PreStopDrainSeconds);
 
+    /// <summary>The app's <c>"stopTimeout"</c> as <c>.rask/deploy.json</c> says it (default 30m) — what a deploy remembers.</summary>
+    internal TimeSpan StopTimeoutSetting { get; set; } = ShutdownBudget.DefaultStopTimeout;
+
     /// <summary>
     /// How long the retiring container may take to finish its running jobs before it is killed — the app's
-    /// <c>"stopTimeout"</c> from <c>.rask/deploy.json</c>, the top rung of <see cref="ShutdownBudget"/>.
+    /// <c>"stopTimeout"</c>, raised to its <c>"waitForWork"</c> when that is longer (<see cref="ShutdownBudget.For"/>):
+    /// the top rung of <see cref="ShutdownBudget"/>, so the app's own <c>HostOptions.ShutdownTimeout</c> follows it too.
     /// </summary>
-    internal TimeSpan StopBudget { get; set; } = ShutdownBudget.DefaultStopTimeout;
+    internal TimeSpan StopBudget => ShutdownBudget.For(StopTimeoutSetting, WorkWait);
 
     /// <summary>How long each step may take — the build's two from <c>.rask/deploy.json</c>. Shortened in tests.</summary>
     internal DeployDeadlines Deadlines
@@ -348,7 +352,7 @@ internal sealed partial class DeployCommand : CliCommand
             // The release name is not one of them: each deploy names its own, so none needs to repeat it.
             EnvKeys = EnvKeysOf(env ?? []).Where(k => !string.Equals(k, ReleaseName.Key, StringComparison.Ordinal)).ToArray() is { Length: > 0 } keys ? keys : null,
             // Always written, default included: this is the knob an app with long jobs turns, so it is in plain sight.
-            StopTimeout = Cli.StopTimeout.Format(StopBudget),
+            StopTimeout = Cli.StopTimeout.Format(StopTimeoutSetting),
             // Written only when turned: the defaults suit a build that prints as it goes.
             BuildTimeout = Deadlines.Build == DeployDeadlines.DefaultBuild ? null : Cli.StopTimeout.Format(Deadlines.Build),
             BuildIdleTimeout = Deadlines.BuildIdle == DeployDeadlines.DefaultBuildIdle ? null : Cli.StopTimeout.Format(Deadlines.BuildIdle),

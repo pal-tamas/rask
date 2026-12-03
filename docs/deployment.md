@@ -106,8 +106,8 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
 - **Running jobs finish where they started.** Once traffic is on the new container the old one claims no new
   [job](jobs.md#shutdown), but the ones it is running run to the end — the deploy waits for it to exit, up to
-  the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`), and prints what it is waiting for. See
-  [the shutdown ladder](#the-shutdown-ladder).
+  the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`; a longer `"waitForWork"` raises it), and prints
+  what it is waiting for. See [the shutdown ladder](#the-shutdown-ladder).
 - **Uninterruptible jobs are waited out first.** Before it stops or switches the running version — in domain and port
   mode alike, from a laptop or a CI runner — the deploy asks it `dotnet App.dll rask jobs busy` (a one-off container of
   the running container's own image, on the app's network and volume) and, while a job enqueued
@@ -115,7 +115,9 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   (`--wait-for-work <minutes>`, `"waitForWork"` in `.rask/deploy.json`, default `30m`; `0` not to wait) it stops with
   nothing changed and exits 1 — the running version keeps serving; `--force` deploys over the work and names what it
   cuts. A version that cannot read its jobs is never taken for idle; one from before the command is deployed over as
-  before. The wait comes before the new colour starts, so it holds no box lock: other apps' deploys go on.
+  before. The wait comes before the new colour starts, so it holds no box lock: other apps' deploys go on. A
+  `"waitForWork"` longer than `"stopTimeout"` is the stop's budget too — the running version claims jobs until it is
+  stopped, so one claimed after the wait is given as long, never cut at the shorter `"stopTimeout"`.
 - **Uninterruptible calls are waited out at the stop.** A call to a method marked
   [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) — a pump restart a button asks for —
   holds the old version's stop until it returns: its session, scope and services stay up, within the app's stop
@@ -674,7 +676,9 @@ jobs it is running, and checkpoints SQLite.
 ### The shutdown ladder
 
 One number decides it: the app's **stop budget**, `"stopTimeout"` in `.rask/deploy.json` — `"30m"`,
-`"90s"`, `"1h30m"`, between 10s and 24h. The first deploy writes the default there, so it is in plain sight:
+`"90s"`, `"1h30m"`, between 10s and 24h — or its `"waitForWork"` when that is longer: an app that says its
+uninterruptible work may run 40 minutes gets a 40-minute stop, printed as such (`waited 1m of 40m`), and the app's own
+budget follows. The first deploy writes the default `"stopTimeout"` there, so it is in plain sight:
 
 ```json
 {
@@ -689,8 +693,8 @@ services stop **concurrently**, so each pillar's own grace overlaps the others i
 
 | Rung | Budget | Set by |
 | --- | --- | --- |
-| `docker stop -t` before `SIGKILL` — the deploy waits this long | `stopTimeout` (30m) | `rask deploy`, from `.rask/deploy.json` |
-| App `HostOptions.ShutdownTimeout` | `stopTimeout` − 5s | `rask deploy`, as `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS`; 15s when nothing names one (`AddRask`) |
+| `docker stop -t` before `SIGKILL` — the deploy waits this long | the longer of `stopTimeout` (30m) and `waitForWork` (30m) | `rask deploy`, from `.rask/deploy.json` |
+| App `HostOptions.ShutdownTimeout` | that budget − 5s | `rask deploy`, as `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS`; 15s when nothing names one (`AddRask`) |
 | In-flight job | until the app's budget ends; **no new job is claimed** | `JobsOptions.ShutdownGracePeriod` (default `Timeout.InfiniteTimeSpan`) |
 | In-flight [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
 | Live-session drain | 5s | `RaskServerOptions.ShutdownDrainTimeout` |
@@ -731,11 +735,11 @@ until it exits, and a long drain would be a long outage. It is stopped within **
 says (the app is handed 15s of it), and the deploy warns that a job it is still running is cut there and runs again
 on the new container. Use `--domain` for an app whose jobs must be waited for.
 
-**`rask db restore --remote` stops the app the same way** — within `"stopTimeout"`, saying what it waits for, and
+**`rask db restore --remote` stops the app the same way** — within the same budget, saying what it waits for, and
 saying loudly if it had to kill it — before it replaces the database, and starts it again after.
 
 > **An app with no long jobs pays nothing** — its old container exits in seconds. An app whose job can run
-> longer than 30 minutes raises `"stopTimeout"`; one that would rather cut its jobs short sets
+> longer than 30 minutes raises `"stopTimeout"` (or `"waitForWork"`, for uninterruptible work); one that would rather cut its jobs short sets
 > `JobsOptions.ShutdownGracePeriod` (see [jobs](jobs.md#shutdown)) or a smaller `"stopTimeout"`.
 
 > **`ServicesStopConcurrently` is load-bearing, not a micro-optimisation.** Stopped one at a time — the

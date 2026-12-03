@@ -53,6 +53,16 @@ internal static class ShutdownBudget
     /// </summary>
     internal const int HostReserveSeconds = 5;
 
+    /// <summary>
+    ///     The stop budget a deploy (and <c>rask db restore --remote</c>) gives the container it stops:
+    ///     <paramref name="stopTimeout"/>, raised to <paramref name="waitForWork"/> when that is longer. An app that says its
+    ///     uninterruptible work may take 40 minutes (<c>"waitForWork": "40m"</c>) means a stop that lets it run 40
+    ///     minutes too — the running version claims jobs until its <c>SIGTERM</c>, so one claimed after the deploy's wait
+    ///     would otherwise be killed at the shorter <c>stopTimeout</c>, and the deploy would print a budget the app
+    ///     never wrote.
+    /// </summary>
+    internal static TimeSpan For(TimeSpan stopTimeout, TimeSpan waitForWork) => waitForWork > stopTimeout ? waitForWork : stopTimeout;
+
     /// <summary>Seconds the app gives itself (<c>HostOptions.ShutdownTimeout</c>) inside <paramref name="stopTimeout"/>.</summary>
     internal static int HostShutdownSeconds(TimeSpan stopTimeout) => (int)stopTimeout.TotalSeconds - HostReserveSeconds;
 

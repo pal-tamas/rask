@@ -236,12 +236,12 @@ internal sealed partial class DeployCommand
     private int? ResolveAppSettings(DeployPlan plan) =>
         ResolveStopBudget(plan) ?? ResolveBuildDeadlines(plan) ?? ResolveDiskPolicy(plan) ?? ResolveWorkWait(plan);
 
-    /// <summary>The app's stop budget from <c>.rask/deploy.json</c>, or the default when it names none.</summary>
+    /// <summary>The app's <c>"stopTimeout"</c> from <c>.rask/deploy.json</c>, or the default when it names none (<see cref="StopBudget"/> raises it to the wait for work).</summary>
     private int? ResolveStopBudget(DeployPlan plan)
     {
         if (plan.Config.StopTimeout is not { } text)
         {
-            StopBudget = ShutdownBudget.DefaultStopTimeout;
+            StopTimeoutSetting = ShutdownBudget.DefaultStopTimeout;
             return null;
         }
 
@@ -250,7 +250,7 @@ internal sealed partial class DeployCommand
             return Fail($"{Path.Combine(".rask", "deploy.json")}: {error}");
         }
 
-        StopBudget = budget;
+        StopTimeoutSetting = budget;
         return null;
     }
 

@@ -227,15 +227,19 @@ internal sealed partial class DbCommand
             return await BackupRemoteAsync(host, slug, output, cancellationToken).ConfigureAwait(false);
         }
 
-        // The app is stopped the way a deploy retires it: within its stop budget, finishing its running jobs.
+        // The app is stopped the way a deploy retires it: within its stop budget (stopTimeout, raised to waitForWork),
+        // finishing its running jobs.
         var budget = ShutdownBudget.DefaultStopTimeout;
-        if (config.StopTimeout is { } text && !StopTimeout.TryParse(text, out budget, out var budgetError))
+        var workWait = DeployCommand.DefaultWorkWait;
+        string? budgetError = null;
+        if ((config.StopTimeout is { } text && !StopTimeout.TryParse(text, out budget, out budgetError))
+            || (config.WaitForWork is { } wait && !DeployCommand.TryParseWorkWait(DeployCommand.WorkWaitKey, wait, out workWait, out budgetError)))
         {
             Console.WriteErrorLine($"{Path.Combine(".rask", "deploy.json")}: {budgetError}", ConsoleStyle.Error);
             return 1;
         }
 
-        return await RestoreRemoteAsync(host, slug, file!, force, budget, cancellationToken).ConfigureAwait(false);
+        return await RestoreRemoteAsync(host, slug, file!, force, ShutdownBudget.For(budget, workWait), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Copy the local database through SQLite's Online Backup API.</summary>

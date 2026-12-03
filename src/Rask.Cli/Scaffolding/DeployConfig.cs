@@ -90,7 +90,8 @@ internal sealed class DeployConfig
     /// <summary>
     /// How long a deploy lets the container it replaces finish the jobs it is running — <c>"30m"</c>, <c>"90s"</c>,
     /// <c>"1h30m"</c> (default <c>30m</c>). The old container claims no new job from the moment traffic has moved;
-    /// past this it is killed. The app's own shutdown budget is cut from the same number (see <c>ShutdownBudget</c>).
+    /// past this it is killed. A longer <see cref="WaitForWork"/> raises it. The app's own shutdown budget is cut from
+    /// the same number (see <c>ShutdownBudget</c>).
     /// </summary>
     public string? StopTimeout { get; set; }
 
