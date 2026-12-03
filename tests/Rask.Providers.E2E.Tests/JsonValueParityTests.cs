@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+// The shared framework has a Microsoft.AspNetCore.DataProtection.Secret too.
+using Secret = Rask.Values.Secret;
 
 namespace Rask.Providers.E2E.Tests;
 

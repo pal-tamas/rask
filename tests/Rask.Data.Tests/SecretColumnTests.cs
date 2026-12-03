@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+// The shared framework has a Microsoft.AspNetCore.DataProtection.Secret too.
+using Secret = Rask.Values.Secret;
 
 namespace Rask.Data.Tests;
 
