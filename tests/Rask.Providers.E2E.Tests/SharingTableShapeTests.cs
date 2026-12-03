@@ -5,16 +5,16 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A haulage firm: the tenant, keyed by a Guid, so a sharing table can refer to it.</summary>
-public sealed class Haulage : Aggregate<Guid>
+/// <summary>A freight firm: the tenant, keyed by a Guid, so a sharing table can refer to it.</summary>
+public sealed class Freighter : Aggregate<Guid>
 {
-    private Haulage() { } // EF materialization
+    private Freighter() { } // EF materialization
 
     public string Name { get; private set; } = "";
 }
 
-/// <summary>A lane every haulage firm may run: one row, shared by the firms that use it.</summary>
-public sealed class SharedLane : Aggregate<Guid>, ISharedBy<Haulage>
+/// <summary>A lane every freight firm may run: one row, shared by the firms that use it.</summary>
+public sealed class SharedLane : Aggregate<Guid>, ISharedBy<Freighter>
 {
     private SharedLane() { } // EF materialization
 
@@ -22,7 +22,7 @@ public sealed class SharedLane : Aggregate<Guid>, ISharedBy<Haulage>
 }
 
 /// <summary>A firm's run of a shared lane.</summary>
-public sealed class LaneRun : Aggregate<Guid>, IBelongsTo<Haulage>
+public sealed class LaneRun : Aggregate<Guid>, IBelongsTo<Freighter>
 {
     private LaneRun() { } // EF materialization
 
@@ -69,7 +69,7 @@ public sealed class SharingTableShapeTests
 
     internal static void Map(ModelBuilder modelBuilder, DbContext context)
     {
-        modelBuilder.Entity<Haulage>();
+        modelBuilder.Entity<Freighter>();
         modelBuilder.Entity<SharedLane>();
         modelBuilder.Entity<LaneRun>();
         modelBuilder.ApplyRaskConventions(context);
@@ -95,7 +95,7 @@ public sealed class SharingTableShapeTests
         Assert.Equal(["shared_lane_id"], lane.Columns);
         Assert.Equal(ReferentialAction.Cascade, lane.OnDelete);
 
-        var tenant = Assert.Single(Keys(operations, create), static k => k.PrincipalTable == "haulages");
+        var tenant = Assert.Single(Keys(operations, create), static k => k.PrincipalTable == "freighters");
         Assert.Equal("fk_shared_lane_sharings_tenant_id", tenant.Name);
         Assert.Equal(["tenant_id"], tenant.Columns);
         Assert.Equal(["id"], tenant.PrincipalColumns!);
@@ -148,9 +148,9 @@ public sealed class SharingTableShapeTests
     private static TContext Open<TContext>(string provider, Func<DbContextOptions<TContext>, TContext> create)
         where TContext : DbContext
     {
-        // The haulage firm is the app's tenant, as the generated registration of the aggregate that says ITenant names it.
-        CurrentRows.Use(new CurrentRow<HaulageRead, Guid>(
-            CurrentRowKind.Tenant, typeof(Haulage), static key => row => row.Id == key, static row => row.Id));
+        // The freight firm is the app's tenant, as the generated registration of the aggregate that says ITenant names it.
+        CurrentRows.Use(new CurrentRow<FreighterRead, Guid>(
+            CurrentRowKind.Tenant, typeof(Freighter), static key => row => row.Id == key, static row => row.Id));
 
         var options = new DbContextOptionsBuilder<TContext>();
         _ = provider switch
