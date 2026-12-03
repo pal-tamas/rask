@@ -1,6 +1,5 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
@@ -59,7 +58,7 @@ internal static class TenantSharingWrite
             var table = SharingTable.Of(context, write.Aggregate);
             var sharing = context.Model.FindEntityType(TenantSharing.NameOf(write.Aggregate))!;
             var values = TenantValues.Of(write.Aggregate)
-                .Select(d => ((IProperty)sharing.FindProperty(d.KeyName)!, d.Read(write.Entity)))
+                .Select(d => (sharing.FindProperty(d.KeyName)!, d.Read(write.Entity)))
                 .ToList();
 
             var command = Command(context, connection, transaction);

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Rask.Data;
 
 /// <summary>
@@ -6,17 +8,19 @@ namespace Rask.Data;
 ///     nullable) and how that column's value is read off the reference and written back into it.
 /// </summary>
 internal sealed class TenantValueDeclaration(
-    Type entity,
-    Type aggregate,
+    [DynamicallyAccessedMembers(DataTrimming.Entity)] Type entity,
+    [DynamicallyAccessedMembers(DataTrimming.Entity)] Type aggregate,
     Type key,
     string property,
     Func<object, object?> read,
     Action<object, object?> write)
 {
     /// <summary>The shared aggregate that declares the reference.</summary>
+    [DynamicallyAccessedMembers(DataTrimming.Entity)]
     public Type Entity { get; } = entity;
 
     /// <summary>The aggregate referred to.</summary>
+    [DynamicallyAccessedMembers(DataTrimming.Entity)]
     public Type Aggregate { get; } = aggregate;
 
     /// <summary>The column's CLR type: the referenced aggregate's key type, nullable.</summary>

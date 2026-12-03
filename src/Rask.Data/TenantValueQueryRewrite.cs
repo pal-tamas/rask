@@ -197,7 +197,7 @@ internal sealed class TenantValueQueryRewrite(IModel model) : ExpressionVisitor
         Justification = "Queryable's operators closed over the sharing table's property bag and a mapped column's type.")]
     [UnconditionalSuppressMessage("AOT", "IL3050",
         Justification = "As above: Dictionary<string, object> and a key type the model already maps.")]
-    private Expression? ValueOf(Expression row, TenantValueDeclaration declaration)
+    private MethodCallExpression? ValueOf(Expression row, TenantValueDeclaration declaration)
     {
         var aggregate = declaration.Entity;
         if (model.FindEntityType(TenantSharing.NameOf(aggregate)) is not { } sharing ||
