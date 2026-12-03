@@ -11,9 +11,6 @@ using Rask.Tests.Shared;
 
 namespace Rask.Batteries.Tests;
 
-// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Outbox.Fake()` with no alias.
-using Outbox = Rask.Cqrs.Outbox;
-
 public sealed record OrderPlaced(string Customer) : IEvent;
 
 public sealed record SendReceipt(string Customer) : IJob;
@@ -51,7 +48,7 @@ public sealed class ReceiptInbox : IMailSender
 
 /// <summary>
 ///     One flow across the batteries, on a real <see cref="RaskApp" /> with its real processors: an event is
-///     published, the outbox runs its durable handler, the handler enqueues a job, the job sends mail — each
+///     published, its durable handler runs, the handler enqueues a job, the job sends mail — each
 ///     step through a static facade with nothing injected, and each for the user who started it.
 /// </summary>
 public sealed class BatteriesTogetherTests
@@ -97,15 +94,12 @@ public sealed class BatteriesTogetherTests
         await using var app = Built($"Data Source={file};Pooling=False", new ReceiptInbox());
         using var session = app.Services.CreateScope();
         using var work = Ambient.Enter(session.ServiceProvider);
-        using var outbox = Outbox.Fake();
         using var jobs = Jobs.Fake();
         using var mail = Mail.Fake();
 
         await Dispatcher.Publish(new OrderPlaced("ann@example.com"), TestContext.Current.CancellationToken);
-        await outbox.Run(TestContext.Current.CancellationToken);
         await jobs.Run(TestContext.Current.CancellationToken);
 
-        outbox.Stored<OrderPlaced>().Once();
         jobs.Enqueued<SendReceipt>().Once();
         mail.Sent().To("ann@example.com").Once();
         Assert.False(File.Exists(file));
