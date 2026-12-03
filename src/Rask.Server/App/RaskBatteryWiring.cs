@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Api;
 using Rask.Auth;
 using Rask.Background;
+using Rask.Backups;
 using Rask.Caching;
 using Rask.Core.Browser;
 using Rask.Core.Forms;
@@ -273,7 +274,14 @@ internal static class RaskBatteryWiring
             // A snapshot copies a SQLite file and this app has none, so none is taken, whatever Rask:Snapshots says.
             var name = RaskDatabase.Name(provider);
             BatteryStatuses.Add(services, "Snapshots", _ =>
-                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; back the database up with its own tools");
+                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; its backups are Rask:Backups'");
+
+            // The server's own backups instead: full and log, off the box, on Rask's schedule (docs/database-backups.md).
+            BackupWiring.Add(services, builder.Configuration, provider);
+            BatteryStatuses.Add(services, "Backups", _ =>
+                provider != RaskDatabaseProvider.SqlServer ? $"not yet on {name}: back it up with the server's own tools"
+                : string.IsNullOrWhiteSpace(builder.Configuration["Rask:Backups:Destination"]) ? "Rask:Backups:Destination"
+                : null);
         }
     }
 

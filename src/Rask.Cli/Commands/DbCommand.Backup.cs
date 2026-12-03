@@ -190,7 +190,8 @@ internal sealed partial class DbCommand
         string? host,
         string? app,
         bool force,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? at = null)
     {
         if (!remote)
         {
@@ -221,6 +222,23 @@ internal sealed partial class DbCommand
 
         var name = app ?? config.Name ?? Path.GetFileName(projectDirectory.TrimEnd(Path.DirectorySeparatorChar));
         var slug = DeployCommand.ToContainerSlug(name);
+
+        // An app on a database server backs itself up, inside its running container; one on SQLite answers that it has no
+        // such backups, and its file is copied as below.
+        if (await ServerBackupsAsync(subcommand, host, slug, file, at, force, cancellationToken).ConfigureAwait(false) is { } served)
+        {
+            return served;
+        }
+
+        if (subcommand is "backups" or "verify-backup" || (subcommand is "restore" && file is null))
+        {
+            Console.WriteErrorLine(
+                subcommand is "backups" or "verify-backup"
+                    ? $"'rask db {subcommand}' is for an app on a database server; {slug} on {host} is not one (or runs no Rask that has it). Its backups are the files 'rask db backup --remote' writes."
+                    : $"'rask db restore' needs the backup file to restore: {slug} on {host} keeps its database in SQLite, e.g. rask db restore {slug}-20260805-081500.db --remote.",
+                ConsoleStyle.Error);
+            return 1;
+        }
 
         if (string.Equals(subcommand, "backup", StringComparison.Ordinal))
         {
