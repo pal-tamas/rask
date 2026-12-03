@@ -95,7 +95,7 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         await using var db = Open();
 
         var chosen = await db.Pours.FilterIn(p => p.Group, [1, 3]).OrderBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
-        var none = await db.Pours.FilterIn(p => p.Group, []).CountAsync(Ct);
+        var none = await db.Pours.FilterIn(p => p.Group, NoGroups).CountAsync(Ct);
         var sql = db.Pours.FilterIn(p => p.Group, [1, 3]).ToQueryString();
 
         Assert.Equal(["a", "c"], chosen);
@@ -127,8 +127,8 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         var sorted = db.Pours.SortBy("litres", "desc", p => p.Id, ("litres", p => p.Litres)).Where(p => p.Group != null);
         var sum = new Func<IEnumerable<Pour>, Func<Pour, decimal?>, decimal?>(Enumerable.Sum).Method;
 
-        var totals = await ListQueries.Totals(sorted, p => p.Litres, sum).FirstOrDefaultAsync(Ct);
-        var nothing = await ListQueries.Totals(sorted.Where(p => p.Litres > 1000), p => p.Litres, sum).FirstOrDefaultAsync(Ct);
+        var totals = await ListQueries.Totals<Pour, decimal>(sorted, p => p.Litres, sum).FirstOrDefaultAsync(Ct);
+        var nothing = await ListQueries.Totals<Pour, decimal>(sorted.Where(p => p.Litres > 1000), p => p.Litres, sum).FirstOrDefaultAsync(Ct);
 
         Assert.Equal((3, (decimal?)60.5m), (totals.Key, totals.Value));
         Assert.Equal((0, (decimal?)null), (nothing.Key, nothing.Value));
@@ -145,6 +145,9 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
 
         Assert.Equal([1, 2, 3], groups.Order());
     }
+
+    // What an address with no groups in it reads: a list of none, typed as the page's own property is.
+    private static readonly List<int> NoGroups = [];
 
     private protected override PourDbContext Open() => Leg.Open<PourDbContext>(static o => new PourDbContext(o));
 
