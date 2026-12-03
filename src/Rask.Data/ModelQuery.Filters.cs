@@ -163,7 +163,7 @@ public partial class ModelQuery<TEntity>
             cancellationToken);
     }
 
-    /// <inheritdoc cref="Occurring{TKey}(Expression{Func{TEntity, TKey?}}, CancellationToken)" />
+    /// <inheritdoc cref="Occurring{TKey}(Expression{Func{TEntity, Nullable{TKey}}}, CancellationToken)" />
     public Task<IReadOnlySet<TKey>> Occurring<TKey>(Expression<Func<TEntity, TKey>> key, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(key);

@@ -76,7 +76,7 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
     /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
     /// <returns>The page: its rows, the total, its number and its size.</returns>
     /// <remarks>
-    ///     As <see cref="ModelQuery{TEntity}.Page" />: in the query's order, then by the row's key, so no row is on two
+    ///     As <see cref="ModelQuery{TEntity}.Page(int, int, CancellationToken)" />: in the query's order, then by the row's key, so no row is on two
     ///     pages; the page and the count are two short reads, and the count is left out when the page can say it.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is below one.</exception>
