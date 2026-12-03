@@ -85,7 +85,8 @@ public sealed class OverlaysCloseOnNavigateTests(PlaywrightFixture playwright) :
             await OpenPopoverAsync(session);
 
             await page.ClickAsync("#pop-filter");
-            await page.WaitForURLAsync("**/shut/one?q=1");
+            // A replaced entry: no load for WaitForURL to wait on.
+            await page.WaitForFunctionAsync("() => location.search === '?q=1'");
             await page.WaitForTimeoutAsync(300);
 
             Assert.True(await session.ShownAsync(Popover));
