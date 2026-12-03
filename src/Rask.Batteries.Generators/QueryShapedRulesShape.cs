@@ -58,12 +58,17 @@ internal static class QueryShapedRulesShape
     // The message is read off a blank aggregate when many rows are asked: it may name constants and statics, not the row —
     // no `this`, no `base`, and no instance member reached without a receiver (which is `this`).
     private static bool ReadsTheAggregate(ExpressionSyntax message, SemanticModel model, CancellationToken cancellationToken) =>
-        message.DescendantNodesAndSelf().Any(node =>
+        !model.GetConstantValue(message, cancellationToken).HasValue &&
+        message.DescendantNodesAndSelf(static node => !IsNameOf(node)).Any(node =>
             node is ThisExpressionSyntax or BaseExpressionSyntax ||
             (node is IdentifierNameSyntax name && !IsAccessedOnAReceiver(name) &&
              model.GetSymbolInfo(name, cancellationToken).Symbol is
                  (IFieldSymbol or IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
                  and { IsStatic: false, ContainingType.TypeKind: TypeKind.Class }));
+
+    // nameof(Lines) names a member and reads none.
+    private static bool IsNameOf(SyntaxNode node) =>
+        node is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } };
 
     private static bool IsAccessedOnAReceiver(IdentifierNameSyntax name) =>
         name.Parent is MemberAccessExpressionSyntax access && access.Name == name;
