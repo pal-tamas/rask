@@ -173,9 +173,9 @@ public sealed class BackupRunnerTests : IDisposable
 
         public Task Copy(string copy, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task Drop(string database, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task Drop(string copy, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<BackupCheck> Check(string database, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<BackupCheck> Check(string restored, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FlakyDestination(IBackupDestination inner) : IBackupDestination

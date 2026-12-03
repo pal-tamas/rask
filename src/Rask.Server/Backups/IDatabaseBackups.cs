@@ -32,9 +32,9 @@ internal interface IDatabaseBackups
     /// <summary>A copy of the app's database as it is now, as <paramref name="copy"/>, on the same server — without disturbing the scheduled chain.</summary>
     Task Copy(string copy, CancellationToken cancellationToken);
 
-    /// <summary>Drops <paramref name="database"/> — only ever a copy this code made (<see cref="CopyNames"/>).</summary>
-    Task Drop(string database, CancellationToken cancellationToken);
+    /// <summary>Drops <paramref name="copy"/> — only ever a copy this code made (<see cref="CopyNames"/>).</summary>
+    Task Drop(string copy, CancellationToken cancellationToken);
 
-    /// <summary>Counts every table's rows and checks every foreign key (and on SQL Server the pages) of <paramref name="database"/>.</summary>
-    Task<BackupCheck> Check(string database, CancellationToken cancellationToken);
+    /// <summary>Counts every table's rows and checks every foreign key (and on SQL Server the pages) of <paramref name="restored"/>.</summary>
+    Task<BackupCheck> Check(string restored, CancellationToken cancellationToken);
 }

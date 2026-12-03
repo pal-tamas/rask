@@ -173,7 +173,7 @@ public sealed class SqlServerBackupTests : IAsyncLifetime
     }
 
     private SqlServerBackups Restorer() =>
-        new(SqlServer.Database(Database), null, new BackupStaging(ProviderServer.SqlServerBackupStaging, "/var/opt/mssql/backup"), TimeProvider.System);
+        new(new SqlServerSql(SqlServer.Database(Database)), Database, new BackupStaging(ProviderServer.SqlServerBackupStaging, "/var/opt/mssql/backup"), TimeProvider.System);
 
     private (BackupRunner Runner, BackupRestorer Restorer) Backups()
     {

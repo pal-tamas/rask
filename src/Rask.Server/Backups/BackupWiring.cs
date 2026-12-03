@@ -38,12 +38,7 @@ internal static class BackupWiring
         services.AddSingleton(options);
         var local = string.IsNullOrWhiteSpace(options.Staging) ? SqlServerStaging : options.Staging;
         services.AddSingleton(new BackupStaging(local, string.IsNullOrWhiteSpace(options.ServerStaging) ? local : options.ServerStaging));
-        services.AddSingleton<IDatabaseBackups>(sp => new SqlServerBackups(
-            sp.GetRequiredService<IConfiguration>()["Rask:ConnectionStrings:App"]
-                ?? throw new InvalidOperationException("Rask:ConnectionStrings:App is not set, so there is no database to back up."),
-            sp.GetRequiredService<IConfiguration>()["Rask:ConnectionStrings:Backups"],
-            sp.GetRequiredService<BackupStaging>(),
-            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IDatabaseBackups>(sp => SqlServerBackupsFor(sp.GetRequiredService<IConfiguration>(), sp));
         services.AddSingleton(sp => new BackupRunner(
             sp.GetRequiredService<IDatabaseBackups>(),
             sp.GetRequiredService<BackupStaging>(),
@@ -64,6 +59,16 @@ internal static class BackupWiring
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<DatabaseBackupService>>()));
         }
+    }
+
+    // The app's database, through the backups login when one is given (it creates and drops databases), else the app's.
+    private static SqlServerBackups SqlServerBackupsFor(IConfiguration configuration, IServiceProvider services)
+    {
+        var app = configuration["Rask:ConnectionStrings:App"]
+                  ?? throw new InvalidOperationException("Rask:ConnectionStrings:App is not set, so there is no database to back up.");
+        var login = configuration["Rask:ConnectionStrings:Backups"] is { Length: > 0 } backups ? backups : app;
+        return new SqlServerBackups(
+            new SqlServerSql(login), SqlServerBackups.DatabaseOf(app), services.GetRequiredService<BackupStaging>(), services.GetRequiredService<TimeProvider>());
     }
 
     /// <summary>The destination <paramref name="options"/> name: an Azure Blob container, a directory, or none.</summary>

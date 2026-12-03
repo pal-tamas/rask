@@ -123,6 +123,30 @@ public sealed class AzureBlobBackupDestinationTests
         Assert.Contains("<Latest>MDAwMDAwMDA=</Latest><Latest>MDAwMDAwMDE=</Latest>", Encoding.UTF8.GetString(handler.Requests[2].Body), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_download_reads_the_blob_with_the_read_sas()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([7, 8, 9]) });
+        var destination = new AzureBlobBackupDestination(Address(), WriteSas, ReadSas, new HttpClient(handler));
+        using var into = new MemoryStream();
+
+        await destination.Download("ta/2026/12/ta_full_20261203T023000Z.bak.gz", into, TestContext.Current.CancellationToken);
+
+        Assert.Equal([7, 8, 9], into.ToArray());
+        Assert.Equal("https://acct.blob.core.windows.net/backups/ta/ta/2026/12/ta_full_20261203T023000Z.bak.gz?sv=2023-11-03&sp=rl&sig=read", handler.Requests[0].Uri);
+        Assert.Equal("https://acct.blob.core.windows.net/backups/ta", destination.Describe);
+    }
+
+    [Fact]
+    public async Task Writing_without_the_write_sas_says_which_key_to_set()
+    {
+        var destination = new AzureBlobBackupDestination(Address(), null, ReadSas, new HttpClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Created))));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => destination.Add("ta/x.bak", new MemoryStream([1]), TestContext.Current.CancellationToken));
+
+        Assert.Contains("Rask:Backups:Sas", refused.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("https://acct.blob.core.windows.net/backups", "https://acct.blob.core.windows.net/backups", "")]
     [InlineData("https://acct.blob.core.windows.net/backups/ta/prod", "https://acct.blob.core.windows.net/backups", "ta/prod/")]
@@ -140,6 +164,7 @@ public sealed class AzureBlobBackupDestinationTests
     [InlineData("http://acct.blob.core.windows.net/backups", "https")]
     [InlineData("https://acct.blob.core.windows.net/backups?sv=1&sig=x", "Rask:Backups:Sas")]
     [InlineData("https://acct.blob.core.windows.net/", "names no container")]
+    [InlineData("ftp://acct/backups", "not an http(s) URL")]
     public void An_address_that_would_leak_the_sas_or_names_no_container_is_refused(string destination, string said)
     {
         var address = AzureBlobAddress.Parse(destination, out var why);
