@@ -790,8 +790,9 @@ public sealed partial class JobProcessor<TContext>(
         var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
 
         // A job is work in progress like a request: the static facades (`Mail.Send`, `Jobs.Enqueue`) and the
-        // model's reads reach the app through this scope, with nothing injected into the handler.
-        using var work = Db.UseScope(scope.ServiceProvider);
+        // model's reads reach the app through this scope, with nothing injected into the handler — in the app's culture,
+        // since a job has no visitor: a bare OrderBy in it orders as the app's database does.
+        using var work = Db.UseBackgroundScope(scope.ServiceProvider);
 
         // Run AS the tenant the job was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no

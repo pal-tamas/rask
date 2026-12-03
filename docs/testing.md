@@ -636,7 +636,7 @@ public void A_visitor_is_sent_to_sign_in()
   side by side. The test's own reads and writes — `Accounts.Create(…)`, `await Product.Count()` — reach the same
   database the page does.
 - **`.As(user)`** — visit signed in, as a row of your app's user table (or any `ClaimsPrincipal`), exactly
-  as that user would be after signing in: `[Authorize]`, `Authorize.Roles(…)` and `Current.UserId` all see them.
+  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `Current.UserId` all see them.
   Without it the visitor is signed out, and a guarded page sends them to `/login`; signed in without the role,
   they stay on the page and see *You do not have permission to view this page.* inside its layout, as the
   running app does.
@@ -685,14 +685,20 @@ var lanes = new PumpLanes(clock);   // PumpLanes(TimeProvider time)
 clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:00
 ```
 
-**The tests keep time as the app does.** An app's zone and how its database keeps moments
+### Time and text, as the app keeps them
+
+**The tests keep time and text as the app does.** An app's language, its zone and how its database keeps moments
 ([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
-`Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does — the
-constants its code names (`AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local)`, `c.TimeZone`,
-`c.StoredTimes`; the build writes them into the app's assembly), else `Rask:TimeZone` and `Rask:StoredTimes` from the
-environment (`Rask__StoredTimes`), `appsettings.Test.json` and `appsettings.json` beside the tests. So a `Local` app's
-test database holds a moment as the wall clock of its zone, as its production database does, and `Clock.Zone` is the
-app's zone, as on its pages. A host a test boots (`Page.Visit`) says the same.
+`Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does —
+`Rask:Cultures`, `Rask:TimeZone` and `Rask:StoredTimes` from the environment (`Rask__StoredTimes`, `Rask__Cultures__0`),
+`appsettings.Test.json` and `appsettings.json` beside the tests (a test project that references the app gets its
+appsettings.json copied there), under any constant the app's code overrides them with (`AddRask(culture: "hu",
+timeZone: …, storedTimes: …)`, `c.Cultures`, `c.TimeZone`, `c.StoredTimes`; the build writes those into the app's
+assembly). So a `Local` app's test database holds a moment as the wall clock of its zone, as its production database
+does, and `Clock.Zone` is the app's zone, as on its pages; and a Hungarian app's test database orders and compares its
+text in Hungarian, and a bare `OrderBy(x => x.Name)` over a list in the test does too — each test begins in the app's
+culture (`RaskCulture.App`, the process's default as well), so a test never writes `TextOrder.In("hu")`. A host a test
+boots (`Page.Visit`) says the same.
 
 A test of the other mode says so for itself, until disposed — over a context type of its own, since EF Core builds one
 model per context type for the whole run:

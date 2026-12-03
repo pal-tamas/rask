@@ -457,7 +457,7 @@ Two things to know:
   around its `Outlet` when the title arrives. The page is remembered by its place in the route, not by the
   outlet that shows it, so it is not created again and what it loaded stays loaded. Nothing else about a routed
   page's life changed: it is constructed and mounted where the layout places the `Outlet` and only there, so a
-  layout that withholds it (`Authorize.Role("admin")[Outlet]`) keeps the page's hooks from running.
+  layout that withholds it (`Authorize(Roles.Admin)[Outlet]`) keeps the page's hooks from running.
 
 ### A page reached in place is sent at once
 

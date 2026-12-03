@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
+using Rask.Core.Authorization;
 using Rask.Core.Live;
 
 #pragma warning disable RASK014 // test harness instantiates StubComponent directly
@@ -11,97 +12,158 @@ namespace Rask.Core.Tests.Components;
 
 using static Rask.Core.Tests.Markup;
 
-// The headless Authorize component selects exactly one of three slots (Authorized / NotAuthorized /
-// Authorizing) off the current user (IUserProvider), plus optional role/policy gating. These pin that selection. The
-// gate is built INSIDE a render delegate so its generated factory runs under a live render context
-// (which fires OnMount/OnPropsChangedAsync) — building it eagerly would skip the lifecycle.
+// The headless Authorize gate shows its content to the user its rule admits, and otherwise exactly one of NotSignedIn /
+// Forbidden (NotAuthorized standing in for either) / Checking. The rule is a sign-in, roles, or an aggregate write's own
+// [Authorize] (OperationRules, seeded here as the generator seeds it at start-up). The gate is built INSIDE a render
+// delegate so its entry runs under a live render context (which fires OnMount/OnUpdated) — building it eagerly would
+// skip the lifecycle.
 public partial class AuthorizeTests
 {
-    [Fact]
-    public void Anonymous_without_not_authorized_renders_nothing()
+    public AuthorizeTests()
     {
-        var html = Render(Anonymous(), () => Authorize.Authorized(_ => Span["AUTHED"]));
+        OperationRules.Declare(typeof(Product), new Dictionary<string, IAuthorizeData[]>
+        {
+            ["Mark"] = [new AuthorizeAttribute("owns-it")],
+            ["Delete"] = [new AuthorizeAttribute { Roles = "admin" }],
+        });
+        OperationRules.Declare(typeof(Supplier), new Dictionary<string, IAuthorizeData[]>
+        {
+            ["Create"] = [new AuthorizeAttribute { Roles = "buyer" }],
+            ["List"] = [],
+        });
+    }
+
+    [Fact]
+    public void An_omitted_slot_renders_nothing_for_an_anonymous_visitor()
+    {
+        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]);
+
+        var html = Render(Anonymous(), gate);
 
         Assert.DoesNotContain("AUTHED", html);
         Assert.DoesNotContain("DENIED", html);
     }
 
     [Fact]
-    public void Anonymous_renders_not_authorized_slot()
+    public void An_anonymous_visitor_sees_the_NotSignedIn_slot()
     {
-        var html = Render(Anonymous(),
-            () => Authorize.Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]));
+        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
-        Assert.Contains("DENIED", html);
+        var html = Render(Anonymous(), gate);
+
+        Assert.Contains("SIGN IN", html);
+        Assert.DoesNotContain("FORBIDDEN", html);
         Assert.DoesNotContain("AUTHED", html);
     }
 
     [Fact]
-    public void Authenticated_renders_authorized_slot()
+    public void A_signed_in_user_sees_the_authorized_slot()
     {
-        var html = Render(User("alice"),
-            () => Authorize.Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]));
+        var gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]];
+
+        var html = Render(User("alice"), gate);
 
         Assert.Contains("AUTHED", html);
-        Assert.DoesNotContain("DENIED", html);
+        Assert.DoesNotContain("SIGN IN", html);
     }
 
     [Fact]
-    public void Authenticated_no_authorized_slot_renders_children_shorthand()
+    public void The_content_in_the_indexer_is_what_an_admitted_user_sees()
     {
-        // Authorize(Roles: "...")[ content ] — the children indexer is the authorized branch.
-        var html = Render(User("alice"), () => Authorize[Span["CHILD"]]);
+        var gate = () => Authorize()[Span["CHILD"]];
+
+        var html = Render(User("alice"), gate);
 
         Assert.Contains("CHILD", html);
     }
 
     [Fact]
-    public void Authorized_delegate_receives_current_principal()
+    public void The_authorized_slot_is_handed_the_current_user()
     {
-        // The delegate form is handed the signed-in principal, so authorized markup can read the user
-        // (e.g. a greeting) without injecting IUserProvider or subscribing to Changed.
-        var html = Render(User("alice"),
-            () => Authorize.Authorized(user => Span[$"Hi {user.Identity!.Name}"]));
+        var gate = () => Authorize().Authorized(user => Span[$"Hi {user.Identity!.Name}"]);
+
+        var html = Render(User("alice"), gate);
 
         Assert.Contains("Hi alice", html);
     }
 
     [Fact]
-    public void Anonymous_does_not_invoke_authorized_delegate()
+    public void A_refused_visitor_never_runs_the_authorized_slot()
     {
-        // Denied gate must not run the authorized delegate (it would NRE on the anonymous identity).
-        var html = Render(Anonymous(),
-            () => Authorize
-                .Authorized(user => Span[user.Identity!.Name!.ToUpperInvariant()])
-                .NotAuthorized(Span["DENIED"]));
+        var gate = () => Authorize()
+            .Authorized(user => Span[user.Identity!.Name!.ToUpperInvariant()])
+            .NotSignedIn[Span["DENIED"]];
+
+        var html = Render(Anonymous(), gate);
 
         Assert.Contains("DENIED", html);
     }
 
     [Fact]
-    public void Role_match_renders_authorized()
+    public void A_slots_indexer_hands_the_gate_back_so_its_own_content_follows()
     {
-        var html = Render(User("root", "admin"),
-            () => Authorize.Role("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]));
+        Func<Component> gate = () => Authorize("admin").Forbidden[Span["FORBIDDEN"]][Span["ADMIN PANEL"]];
+
+        var admin = Render(User("root", "admin"), gate);
+        var user = Render(User("ann", "user"), gate);
+
+        Assert.Contains("ADMIN PANEL", admin);
+        Assert.DoesNotContain("FORBIDDEN", admin);
+        Assert.Contains("FORBIDDEN", user);
+        Assert.DoesNotContain("ADMIN PANEL", user);
+    }
+
+    [Fact]
+    public void A_user_in_the_role_is_admitted()
+    {
+        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
+
+        var html = Render(User("root", "admin"), gate);
 
         Assert.Contains("AUTHED", html);
     }
 
     [Fact]
-    public void Role_miss_renders_not_authorized()
+    public void A_signed_in_user_outside_the_role_sees_the_Forbidden_slot()
     {
-        var html = Render(User("alice", "user"),
-            () => Authorize.Role("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]));
+        var gate = () => Authorize("admin").Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
 
-        Assert.Contains("DENIED", html);
+        var html = Render(User("alice", "user"), gate);
+
+        Assert.Contains("FORBIDDEN", html);
+        Assert.DoesNotContain("SIGN IN", html);
         Assert.DoesNotContain("AUTHED", html);
     }
 
     [Fact]
-    public void Any_of_roles_matches_on_either()
+    public void An_anonymous_visitor_of_a_role_gate_sees_the_NotSignedIn_slot()
     {
-        var html = Render(User("alice", "editor"),
-            () => Authorize.Roles("admin", "editor").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]));
+        var gate = () => Authorize("admin").NotSignedIn[Span["SIGN IN"]].Forbidden[Span["FORBIDDEN"]];
+
+        var html = Render(Anonymous(), gate);
+
+        Assert.Contains("SIGN IN", html);
+        Assert.DoesNotContain("FORBIDDEN", html);
+    }
+
+    [Fact]
+    public void NotAuthorized_stands_in_for_either_refusal_whose_slot_is_not_given()
+    {
+        var gate = () => Authorize("admin").NotAuthorized(Span["DENIED"]);
+
+        var anonymous = Render(Anonymous(), gate);
+        var outsider = Render(User("alice", "user"), gate);
+
+        Assert.Contains("DENIED", anonymous);
+        Assert.Contains("DENIED", outsider);
+    }
+
+    [Fact]
+    public void Any_one_of_comma_separated_roles_admits()
+    {
+        var gate = () => Authorize("admin, editor").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
+
+        var html = Render(User("alice", "editor"), gate);
 
         Assert.Contains("AUTHED", html);
     }
@@ -134,48 +196,169 @@ public partial class AuthorizeTests
     }
 
     [Fact]
-    public void Provider_loading_renders_authorizing_slot()
+    public void An_operation_with_no_resource_asks_the_writes_own_roles()
     {
-        var html = Render(new LoadingUser(),
-            () => Authorize
-                .Authorized(_ => Span["AUTHED"])
-                .NotAuthorized(Span["DENIED"])
-                .Authorizing(Span["LOADING"]));
+        var gate = () => Authorize<Supplier>(nameof(Supplier.Create)).Authorized(_ => Span["NEW"]).Forbidden[Span["FORBIDDEN"]];
 
-        Assert.Contains("LOADING", html);
-        Assert.DoesNotContain("AUTHED", html);
-        Assert.DoesNotContain("DENIED", html);
+        var buyer = Render(User("bea", "buyer"), gate);
+        var clerk = Render(User("carl", "clerk"), gate);
+
+        Assert.Contains("NEW", buyer);
+        Assert.Contains("FORBIDDEN", clerk);
     }
 
     [Fact]
-    public void Policy_allow_renders_authorized()
+    public void An_operation_whose_write_asks_nothing_admits_an_anonymous_visitor()
     {
-        var html = Render(User("root", "admin"),
-            () => Authorize.Policy("admins-only").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]),
-            WithAdminsPolicy);
+        var gate = () => Authorize<Supplier>("List")[Span["SUPPLIERS"]];
 
-        Assert.Contains("AUTHED", html);
+        var html = Render(Anonymous(), gate);
+
+        Assert.Contains("SUPPLIERS", html);
     }
 
     [Fact]
-    public void Policy_deny_renders_not_authorized()
+    public void An_operation_on_a_resource_whose_policy_succeeds_shows_the_content()
     {
-        var html = Render(User("alice", "user"),
-            () => Authorize.Policy("admins-only").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"]),
-            WithAdminsPolicy);
+        var product = new Product("alice");
+        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]];
 
-        Assert.Contains("DENIED", html);
-        Assert.DoesNotContain("AUTHED", html);
+        var html = Render(User("alice"), gate, WithOwnerPolicy);
+
+        Assert.Contains("MARK", html);
+        Assert.DoesNotContain("FORBIDDEN", html);
     }
 
-    // Register the policy provider (real) but override the authorization service with a synchronous
-    // role evaluator, so the policy verdict resolves within the single test render frame. (The real
-    // DefaultAuthorizationService completes on a continuation; in a live session that triggers a
-    // re-render, but a one-shot RenderAsLiveRoot would only capture the pre-resolution frame.)
+    [Fact]
+    public void An_operation_on_a_resource_whose_policy_fails_shows_the_Forbidden_slot()
+    {
+        var product = new Product("alice");
+        var gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]];
+
+        var html = Render(User("bob"), gate, WithOwnerPolicy);
+
+        Assert.Contains("FORBIDDEN", html);
+        Assert.DoesNotContain("MARK", html);
+    }
+
+    [Fact]
+    public void An_operation_on_a_resource_asks_the_roles_its_write_names()
+    {
+        var product = new Product("alice");
+        var gate = () => Authorize(product, nameof(Product.Delete)).Authorized(_ => Span["DELETE"]).Forbidden[Span["FORBIDDEN"]];
+
+        var owner = Render(User("alice"), gate);
+        var admin = Render(User("root", "admin"), gate);
+
+        Assert.Contains("FORBIDDEN", owner);
+        Assert.Contains("DELETE", admin);
+    }
+
+    [Fact]
+    public void The_Checking_slot_shows_while_a_policy_is_still_being_asked()
+    {
+        var product = new Product("alice");
+        var gate = () => Authorize(product, nameof(Product.Mark))
+            .Authorized(_ => Span["MARK"])
+            .Forbidden[Span["FORBIDDEN"]]
+            .Checking[Span["CHECKING"]];
+
+        var html = Render(User("alice"), gate, WithPendingPolicy);
+
+        Assert.Contains("CHECKING", html);
+        Assert.DoesNotContain("MARK", html);
+        Assert.DoesNotContain("FORBIDDEN", html);
+    }
+
+    [Fact]
+    public void The_Checking_slot_shows_while_the_user_is_still_loading()
+    {
+        var gate = () => Authorize()
+            .Authorized(_ => Span["AUTHED"])
+            .NotSignedIn[Span["SIGN IN"]]
+            .Checking[Span["CHECKING"]];
+
+        var html = Render(new LoadingUser(), gate);
+
+        Assert.Contains("CHECKING", html);
+        Assert.DoesNotContain("AUTHED", html);
+        Assert.DoesNotContain("SIGN IN", html);
+    }
+
+    [Fact]
+    public void A_named_policy_step_is_asked_on_top_of_the_sign_in()
+    {
+        var gate = () => Authorize().Policy("admins-only").Authorized(_ => Span["AUTHED"]).Forbidden[Span["FORBIDDEN"]];
+
+        var admin = Render(User("root", "admin"), gate, WithAdminsPolicy);
+        var user = Render(User("alice", "user"), gate, WithAdminsPolicy);
+
+        Assert.Contains("AUTHED", admin);
+        Assert.Contains("FORBIDDEN", user);
+    }
+
+    [Fact]
+    public void An_unknown_operation_names_the_writes_the_aggregate_has()
+    {
+        var gate = () => Authorize<Supplier>("Fly");
+
+        var error = Assert.Throws<ArgumentException>(() => gate());
+
+        Assert.Contains("Create", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_gate_shows_what_the_new_user_may_see_once_the_user_changes()
+    {
+        var provider = new SwitchableUser(new ClaimsPrincipal(new ClaimsIdentity()));
+        var sp = new ServiceCollection().AddSingleton<IUserProvider>(provider).BuildServiceProvider();
+        var host = new UserSwitchHost { Gate = () => Authorize().Authorized(_ => Span["AUTHED"]).NotSignedIn[Span["SIGN IN"]] };
+        Assert.Contains("SIGN IN", RenderAgain(host, sp), StringComparison.Ordinal);
+
+        provider.Become(Principal("alice"));
+        var html = RenderAgain(host, sp);
+
+        Assert.Contains("AUTHED", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("SIGN IN", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_user_change_asks_the_resource_policy_again()
+    {
+        var provider = new SwitchableUser(Principal("alice"));
+        var services = new ServiceCollection().AddSingleton<IUserProvider>(provider);
+        WithOwnerPolicy(services);
+        var sp = services.BuildServiceProvider();
+        var product = new Product("alice");
+        var host = new UserSwitchHost { Gate = () => Authorize(product, nameof(Product.Mark)).Authorized(_ => Span["MARK"]).Forbidden[Span["FORBIDDEN"]] };
+        Assert.Contains("MARK", RenderAgain(host, sp), StringComparison.Ordinal);
+
+        provider.Become(Principal("bob"));
+        var html = RenderAgain(host, sp);
+
+        Assert.Contains("FORBIDDEN", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("MARK", html, StringComparison.Ordinal);
+    }
+
+    // The policy provider is real; the authorization service is a synchronous evaluator, so the verdict lands within
+    // the single test render frame. (The real DefaultAuthorizationService completes on a continuation; in a live
+    // session that re-renders, but a one-shot RenderAsLiveRoot would only capture the pre-resolution frame.)
     private static void WithAdminsPolicy(IServiceCollection services)
     {
         services.AddAuthorizationCore(o => o.AddPolicy("admins-only", p => p.RequireRole("admin")));
-        services.AddSingleton<IAuthorizationService>(new SyncRoleAuthz());
+        services.AddSingleton<IAuthorizationService>(new SyncAuthz());
+    }
+
+    private static void WithOwnerPolicy(IServiceCollection services)
+    {
+        services.AddAuthorizationCore(o => o.AddPolicy("owns-it", p => p.AddRequirements(new OwnsIt())));
+        services.AddSingleton<IAuthorizationService>(new SyncAuthz());
+    }
+
+    private static void WithPendingPolicy(IServiceCollection services)
+    {
+        services.AddAuthorizationCore(o => o.AddPolicy("owns-it", p => p.AddRequirements(new OwnsIt())));
+        services.AddSingleton<IAuthorizationService>(new PendingAuthz());
     }
 
     private static string Render(IUserProvider provider, Func<Component> gate,
@@ -205,16 +388,45 @@ public partial class AuthorizeTests
         protected override Component? Render() =>
             Div[
                 AdminOnly
-                    ? Authorize.Role("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                    ? Authorize("admin").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
                     : Editors
-                        ? Authorize.Roles("admin", "editor").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
-                        : Authorize.Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                        ? Authorize("admin,editor").Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
+                        : Authorize().Authorized(_ => Span["AUTHED"]).NotAuthorized(Span["DENIED"])
             ];
     }
 
+    private sealed partial class UserSwitchHost : Component
+    {
+        internal Func<Component>? Gate;
+
+        protected override Component? Render() => Div[Gate!()];
+    }
+
+    private sealed record Product(string Owner)
+    {
+        public void Mark()
+        {
+        }
+
+        public void Delete()
+        {
+        }
+    }
+
+    private sealed class Supplier
+    {
+        public static void Create()
+        {
+        }
+    }
+
+    private sealed class OwnsIt : IAuthorizationRequirement;
+
     private static IUserProvider Anonymous() => new FixedUser(new ClaimsPrincipal(new ClaimsIdentity()));
 
-    private static IUserProvider User(string name, params string[] roles)
+    private static IUserProvider User(string name, params string[] roles) => new FixedUser(Principal(name, roles));
+
+    private static ClaimsPrincipal Principal(string name, params string[] roles)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, name) };
         foreach (var r in roles)
@@ -222,7 +434,7 @@ public partial class AuthorizeTests
             claims.Add(new Claim(ClaimTypes.Role, r));
         }
 
-        return new FixedUser(new ClaimsPrincipal(new ClaimsIdentity(claims, "test")));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
 
     private sealed class FixedUser(ClaimsPrincipal principal) : IUserProvider
@@ -233,6 +445,19 @@ public partial class AuthorizeTests
         {
             add { }
             remove { }
+        }
+    }
+
+    private sealed class SwitchableUser(ClaimsPrincipal principal) : IUserProvider
+    {
+        public ClaimsPrincipal Current { get; private set; } = principal;
+
+        public event EventHandler? Changed;
+
+        public void Become(ClaimsPrincipal next)
+        {
+            Current = next;
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -248,16 +473,21 @@ public partial class AuthorizeTests
         }
     }
 
-    // Synchronous role-requirement evaluator — faithful to RequireRole policies but completes inline.
-    private sealed class SyncRoleAuthz : IAuthorizationService
+    // Synchronous requirement evaluator — faithful to RequireRole and the owner requirement, but completes inline.
+    private sealed class SyncAuthz : IAuthorizationService
     {
         public Task<AuthorizationResult> AuthorizeAsync(
             ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements)
         {
             foreach (var req in requirements)
             {
-                if (req is RolesAuthorizationRequirement roles
-                    && !roles.AllowedRoles.Any(user.IsInRole))
+                var met = req switch
+                {
+                    RolesAuthorizationRequirement roles => roles.AllowedRoles.Any(user.IsInRole),
+                    OwnsIt => resource is Product product && product.Owner == user.Identity?.Name,
+                    _ => true,
+                };
+                if (!met)
                 {
                     return Task.FromResult(AuthorizationResult.Failed());
                 }
@@ -267,6 +497,17 @@ public partial class AuthorizeTests
         }
 
         // Not used by Authorize (it resolves the policy via IAuthorizationPolicyProvider first).
+        public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName) =>
+            throw new NotSupportedException();
+    }
+
+    // An authorization service that never answers, so the gate stays on its Checking slot.
+    private sealed class PendingAuthz : IAuthorizationService
+    {
+        public Task<AuthorizationResult> AuthorizeAsync(
+            ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements) =>
+            new TaskCompletionSource<AuthorizationResult>().Task;
+
         public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName) =>
             throw new NotSupportedException();
     }

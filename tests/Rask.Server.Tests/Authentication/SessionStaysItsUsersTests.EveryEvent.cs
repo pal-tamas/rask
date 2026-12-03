@@ -293,7 +293,7 @@ internal sealed partial class FollowPanel(
         P[$"clicks={_clicks}"],
         P[$"ticks={Volatile.Read(ref ticker.Ticks)}"],
         FollowWho,
-        Authorize.Role("admin").NotAuthorized(P["admins only"])[P["admin panel"]],
+        Authorize("admin").NotAuthorized(P["admins only"])[P["admin panel"]],
         Button.OnClick(Save)["save"]
     ];
 

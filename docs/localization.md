@@ -29,18 +29,21 @@ rather than replaced, so a language added in code joins the configured ones:
 builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
 ```
 
-An app written in **one** language says so in one line on a host wired by hand — the language joins the list and
-becomes the default, so every request renders in it whatever the browser asks for, and the kit's texts and a form's
-validation messages come from that language's catalog (`Rask.Ui` ships Hungarian):
+An app written in **one** language lists only it — the language is the default, so every request renders in it
+whatever the browser asks for, and the kit's texts and a form's validation messages come from that language's catalog
+(`Rask.Ui` ships Hungarian):
 
-```csharp
-builder.Services.AddRask(culture: "hu");
+```jsonc
+"Rask": { "Cultures": [ "hu" ] }
 ```
+
+Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services.AddRask()` on a host wired by hand).
+Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
+`RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
 It leaves automatic validation as it is: on by default, and off only where the app set
 `RaskValidation.AutoValidate = false` itself — and there is no longer a language reason to: a bare `[Required]`,
-`[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)). On `RaskApp` the same line is `app.Configure(c => c.Cultures.Add("hu"))`
-— the first language named in code is the default there too.
+`[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
@@ -275,11 +278,15 @@ Three things every page of a one-language app writes the same way, each said onc
 app read it in their own zone: name it once, and it is where a moment is shown (`Format.Moment`, the `Ui` tables,
 facts, pickers, an Excel export), taken in (`FromLocal`, a picker's input) and given its day (`Clock.Today`, `moment.Day`):
 
-```csharp
-builder.Services.AddRask(culture: "hu", timeZone: "Europe/Budapest");   // a hand-wired host
-app.Configure(c => c.TimeZone = "Europe/Budapest");                     // a RaskApp
-host.UseTimeZone("Europe/Budapest");                                    // a browser (WebAssembly) app
+```jsonc
+"Rask": { "TimeZone": "Europe/Budapest" }   // appsettings.json: a RaskApp and a hand-wired AddRask() both read it
 ```
+
+```csharp
+host.UseTimeZone("Europe/Budapest");        // a browser (WebAssembly) app, which has no configuration at run time
+```
+
+Code may override it on the server (`AddRask(timeZone: …)`, a RaskApp's `c.TimeZone`), but needs not.
 
 | Before | After |
 | --- | --- |
@@ -346,8 +353,8 @@ unspecified `DateTime` is a wall-clock time already and is written as it is.
 > with a `using` beside `Rask`, the two are ambiguous (CS0104) — delete the app's, or name it.
 
 **Text in the language's order.** The app's culture alone decides how its text is ordered and compared — the one
-`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture` names first (`DefaultCulture`, else
-the first language), and **English** when the app names none. There is nothing to say anywhere else:
+`Rask:Cultures` names first (`DefaultCulture`, else the first language; overridden in code by `AddRask(culture: "hu")`,
+a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture`), and **English** when the app names none. There is nothing to say anywhere else:
 
 ```csharp
 var page = await Driver.OrderBy(d => d.Name).ToListAsync();   // in the database, in Hungarian
@@ -362,7 +369,9 @@ on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY` of a databa
 [Data](data.md#app-wide-model-rules-one-iraskmodel) for each database, and what SQL Server's equality keeps). **In
 memory** a bare `OrderBy` reads the current culture, and Rask makes the app's culture the process's default as the
 host starts (`CultureInfo.DefaultThreadCurrentCulture`/`UICulture`; on the server the formatting one is the language's
-country, `hu-HU`), so a job, a handler and a page order alike. `RaskCulture.App` is that culture.
+country, `hu-HU`), so a job, a handler and a page order alike. A job, an outbox handler and a queued mail run in it
+whatever flow enqueued them — they have no visitor — and an app's tests begin in it with no host started
+([testing](testing.md#time-and-text-as-the-app-keeps-them)). `RaskCulture.App` is that culture.
 
 A render is still in the reader's culture: in a one-language app it is the app's, and in an app of several languages
 the page writes dates and numbers in the visitor's while the database orders in the app's. `TextOrder` names an order

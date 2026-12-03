@@ -234,8 +234,8 @@ mistake, the rule notes the ID.
   store in the browser. Don't reintroduce one by hand.
 - **Gate interactive WASM content that renders before its principal lands with the `Authorize`
   component, not route `[Authorize]`.** Route gating runs once, before the page renders; a WASM
-  provider is still hydrating then, so `Authorize.Authorized(…).NotAuthorized(…).Authorizing(…)` — whose
-  `Authorizing` slot covers exactly that window — is the right tool.
+  provider is still hydrating then, so `Authorize().Authorized(…).NotSignedIn[…].Checking[…]` — whose
+  `Checking` slot covers exactly that window — is the right tool.
 - **Lean on the built-in URL sanitization.** URL-bearing attributes neutralize dangerous schemes
   (`javascript:`, `vbscript:`) to `about:blank` by default; use `RaskUrl.Trusted(...)` only for URLs
   you control. Treat the **session id as a bearer secret** (HTTPS only, never logged), and set a
