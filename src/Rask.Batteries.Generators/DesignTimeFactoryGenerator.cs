@@ -42,9 +42,16 @@ namespace Rask.Batteries.Generators;
 /// as a RaskApp does — a new app's scaffold sets both in appsettings.json.
 /// </para>
 /// <para>
-/// The constants it reads are also written into the app's assembly as <c>AssemblyMetadata</c> (<c>Rask:TimeZone</c>,
-/// <c>Rask:StoredTimes</c>; <see cref="AppClockMetadataEmitter" />), with a context or none, so the app's tests — which do
-/// not run Program.cs either — keep moments as the app does.
+/// The app's language is read the same way — <c>AddRask(culture: "hu")</c> or a RaskApp's first <c>c.Cultures.Add("hu")</c>
+/// — and handed to <c>AddRask</c>, so the model's text columns are annotated with the language the app's database compares
+/// in. Where the code names none, <c>AddRask</c> reads <c>Rask:Cultures</c> from the configuration, as the app does.
+/// </para>
+/// <para>
+/// Configuration is where an app says all three (<c>"Rask": { "Cultures": [ "hu" ], "TimeZone": …, "StoredTimes": … }</c>);
+/// what the code names is an override. The constants it reads are also written into the app's assembly as
+/// <c>AssemblyMetadata</c> (<c>Rask:TimeZone</c>, <c>Rask:StoredTimes</c>, <c>Rask:Culture</c>; <see cref="AppMetadataEmitter" />),
+/// with a context or none, so the app's tests — which do not run Program.cs either — keep moments and order text as the
+/// app does.
 /// </para>
 /// </remarks>
 [Generator]
@@ -103,45 +110,59 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             .Select(static (z, _) => z!)
             .Collect();
 
-        RegisterAppClock(context, zones, stored);
+        var cultures = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => NamesACulture(node),
+                static (ctx, _) => CultureNamed(ctx))
+            .Where(static c => c is not null)
+            .Select(static (c, _) => c!)
+            .Collect();
+
+        RegisterAppMetadata(context, zones, stored, cultures);
 
         context.RegisterSourceOutput(
-            classes.Combine(handWired).Combine(zones).Combine(stored).Combine(enabled),
+            classes.Combine(handWired).Combine(zones).Combine(stored).Combine(cultures).Combine(enabled),
             static (spc, input) =>
             {
                 if (input.Right)
                 {
-                    var ((((found, wired), zones), stored), _) = input;
-                    Emit(spc, found, wired, new DesignTimeClock(AppZone(zones), AppStoredTimes(stored)));
+                    var (((((found, wired), zones), stored), cultures), _) = input;
+                    Emit(spc, found, wired, new DesignTimeClock(AppZone(zones), AppStoredTimes(stored)), AppCulture(cultures));
                 }
             });
     }
 
-    // The same clock, written into any assembly that wires a Rask server host — with a database or none — for the app's
-    // tests to adopt: they start no host, and a TestDatabase keeps moments as the app's database does.
-    private static void RegisterAppClock(
+    // The same clock and language, written into any assembly that wires a Rask server host — with a database or none — for
+    // the app's tests to adopt: they start no host, and a TestDatabase keeps moments and compares text as the app's does.
+    private static void RegisterAppMetadata(
         IncrementalGeneratorInitializationContext context,
         IncrementalValueProvider<ImmutableArray<ZoneFact>> zones,
-        IncrementalValueProvider<ImmutableArray<StoredTimesFact>> stored)
+        IncrementalValueProvider<ImmutableArray<StoredTimesFact>> stored,
+        IncrementalValueProvider<ImmutableArray<CultureFact>> cultures)
     {
         var hosted = context.CompilationProvider.Select(static (compilation, _) =>
             !string.Equals(compilation.AssemblyName, "Rask.Server", StringComparison.Ordinal)
             && compilation.GetTypeByMetadataName(AddRaskHost) is not null);
 
         context.RegisterSourceOutput(
-            zones.Combine(stored).Combine(hosted),
+            zones.Combine(stored).Combine(cultures).Combine(hosted),
             static (spc, input) =>
             {
-                var ((named, chosen), isHosted) = input;
-                if (isHosted && AppClockMetadataEmitter.Emit(new DesignTimeClock(AppZone(named), AppStoredTimes(chosen))) is { } source)
+                var (((named, chosen), languages), isHosted) = input;
+                if (isHosted
+                    && AppMetadataEmitter.Emit(new DesignTimeClock(AppZone(named), AppStoredTimes(chosen)), AppCulture(languages)) is { } source)
                 {
-                    spc.AddSource("__RaskAppClock.g.cs", SourceText.From(source, Encoding.UTF8));
+                    spc.AddSource("__RaskAppSettings.g.cs", SourceText.From(source, Encoding.UTF8));
                 }
             });
     }
 
     private static void Emit(
-        SourceProductionContext context, ImmutableArray<ClassFact> classes, ImmutableArray<string> providerRequired, DesignTimeClock clock)
+        SourceProductionContext context,
+        ImmutableArray<ClassFact> classes,
+        ImmutableArray<string> providerRequired,
+        DesignTimeClock clock,
+        string? culture)
     {
         // A factory the app wrote is the one EF uses; a second one beside it would make EF pick.
         var factored = new HashSet<string>(
@@ -158,7 +179,7 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             var target = fact.Context!;
             context.AddSource(
                 $"__RaskDesignTimeFactory.{HintOf(target.FullyQualifiedName)}.g.cs",
-                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName), clock), Encoding.UTF8));
+                SourceText.From(DesignTimeFactoryEmitter.Emit(target, required.Contains(target.FullyQualifiedName), clock, culture), Encoding.UTF8));
         }
     }
 
@@ -410,6 +431,63 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         };
     }
 
+    // Cheap, syntax-only: an AddRask(…) call, or an Add to a Cultures list. CultureNamed confirms whose they are.
+    private static bool NamesACulture(SyntaxNode node) => node is InvocationExpressionSyntax
+    {
+        Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddRask" }
+            or IdentifierNameSyntax { Identifier.ValueText: "AddRask" }
+            or MemberAccessExpressionSyntax
+            {
+                Name.Identifier.ValueText: "Add",
+                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Cultures" } or IdentifierNameSyntax { Identifier.ValueText: "Cultures" },
+            },
+    };
+
+    /// <summary>
+    /// The language <c>AddRask(culture: …)</c> or <c>RaskAppOptions.Cultures.Add(…)</c> names — its tag when a string
+    /// constant says it, a fact with none when only the running app can evaluate it — or null where the node names no
+    /// language of Rask's.
+    /// </summary>
+    private static CultureFact? CultureNamed(GeneratorSyntaxContext ctx)
+    {
+        var (value, listed) = ctx.SemanticModel.GetOperation(ctx.Node) switch
+        {
+            IInvocationOperation { TargetMethod: { Name: "AddRask", ContainingType: { } host } } call when Is(host, AddRaskHost) =>
+                (call.Arguments.FirstOrDefault(static a => a.ArgumentKind != ArgumentKind.DefaultValue && string.Equals(a.Parameter?.Name, "culture", StringComparison.Ordinal))?.Value, false),
+            IInvocationOperation
+            {
+                TargetMethod.Name: "Add",
+                Instance: IPropertyReferenceOperation { Property: { Name: "Cultures", ContainingType: { } options } },
+                Arguments.Length: 1,
+            } add when Is(options, RaskAppOptionsName) => (add.Arguments[0].Value, true),
+            _ => ((IOperation?)null, false),
+        };
+
+        return value switch
+        {
+            null => null,
+            { ConstantValue: { HasValue: true, Value: null } } => null,
+            { ConstantValue: { HasValue: true, Value: string tag } } => new CultureFact(tag, listed),
+            _ => new CultureFact(null, listed),
+        };
+    }
+
+    // The one language the app's code names: AddRask's, or the first a RaskApp lists, which is its default. None where it
+    // names none, names one only the running app can work out, or names two — configuration then says it.
+    private static string? AppCulture(ImmutableArray<CultureFact> cultures)
+    {
+        if (cultures.Any(static c => c.Tag is null))
+        {
+            return null;
+        }
+
+        var named = cultures.Where(static c => !c.Listed).Select(static c => c.Tag!)
+            .Concat(cultures.Where(static c => c.Listed).Select(static c => c.Tag!).Take(1))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return named.Count == 1 ? named[0] : null;
+    }
+
     private enum ClassKind
     {
         Context,
@@ -418,6 +496,12 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
 
     /// <summary>A zone the app's code names: its id, or null where only the running app can evaluate it.</summary>
     private sealed record ZoneFact(string? Id);
+
+    /// <summary>
+    /// A language the app's code names: its tag, or null where only the running app can evaluate it; and whether it is an
+    /// entry of a RaskApp's <c>Cultures</c> list, whose first is the default, rather than <c>AddRask</c>'s one.
+    /// </summary>
+    private sealed record CultureFact(string? Tag, bool Listed);
 
     /// <summary>A choice of how moments are stored the app's code makes: its value, or null where only the running app can evaluate it.</summary>
     private sealed record StoredTimesFact(int? Value);

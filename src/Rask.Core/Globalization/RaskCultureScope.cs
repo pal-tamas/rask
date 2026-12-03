@@ -52,6 +52,23 @@ internal static class RaskCultureScope
         return new PinnedScope(Push(formatting, culture.UICulture), formatting, culture.UICulture);
     }
 
+    /// <summary>
+    ///     Pushes the app's own culture (<see cref="RaskCulture.App" />) for background work — a job, an outbox handler, a
+    ///     mail — which has no visitor and so no request culture: what it formats, orders and writes is in the app's
+    ///     language, whatever flow enqueued it. Nothing where no host and no test has named the app's language yet.
+    /// </summary>
+    public static IDisposable PushApp() =>
+        AppLanguage.Started is null ? NullScope.Instance : PushApp(RaskCulture.App);
+
+    /// <summary>Pushes <paramref name="app" /> as <see cref="PushApp()" /> pushes the app's culture, and pins the thread's.</summary>
+    /// <param name="app">The app's culture: its values written in its country's culture, its text in its language.</param>
+    public static IDisposable PushApp(CultureInfo app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        var formatting = FormattingCulture.Of(app);
+        return new PinnedScope(Push(formatting, app), formatting, app);
+    }
+
     private sealed class NullScope : IDisposable
     {
         public static readonly NullScope Instance = new();

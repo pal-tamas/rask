@@ -177,12 +177,28 @@ public static class RaskCulture
     ///     language, else English.
     /// </summary>
     /// <returns>The app's culture.</returns>
-    internal static CultureInfo UseApp(RaskCultureOptions? options)
+    internal static CultureInfo UseApp(RaskCultureOptions? options) =>
+        UseAppLanguage(((IAppLanguageSource?)options)?.AppLanguage ?? AppLanguage.Unconfigured);
+
+    /// <summary>Makes <paramref name="language" /> the app's (<see cref="App" />).</summary>
+    /// <param name="language">A BCP&#160;47 tag.</param>
+    /// <returns>The app's culture.</returns>
+    internal static CultureInfo UseAppLanguage(string language)
     {
-        var language = ((IAppLanguageSource?)options)?.AppLanguage ?? AppLanguage.Unconfigured;
         App = Resolved(language);
         Rask.AppLanguage.Started = language;
         return App;
+    }
+
+    /// <summary>
+    ///     Makes the app's culture (<see cref="App" />) the process's default — values written in its country's culture,
+    ///     text in its language — so a bare <c>OrderBy</c> over a list in memory, on any thread that set no culture of its
+    ///     own, orders as the database does.
+    /// </summary>
+    internal static void UseAppAsProcessDefault()
+    {
+        CultureInfo.DefaultThreadCurrentCulture = FormattingCulture.Of(App);
+        CultureInfo.DefaultThreadCurrentUICulture = App;
     }
 
     // A runtime with no culture data (an English-only browser app) still answers: English as the invariant culture.

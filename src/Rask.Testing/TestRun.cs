@@ -25,8 +25,10 @@ public static class TestRun
     /// <summary>Opens this test's app — not booted until something needs it.</summary>
     public static void Begin()
     {
-        // The app's zone and how its database keeps moments, as the app says them, before the test renders or stores one.
+        // The app's zone and how its database keeps moments, as the app says them, before the test renders or stores one;
+        // and its language, so a bare OrderBy in the test orders as the app does.
         global::Rask.Core.AppClockAdoption.Adopt();
+        global::Rask.Core.AppLanguageAdoption.UseInThisFlow();
 
         var run = new Run();
         Open.Value = run;

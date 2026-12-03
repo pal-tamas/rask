@@ -1386,6 +1386,19 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The app's language reaches `dotnet ef`, its tests and its background work — said in appsettings.json** (Rask.Server,
+  Rask.Core, Rask.Data, Rask.Testing, Rask.Jobs, Rask.Outbox, Rask.Mail). The generated design-time factory now calls
+  `AddRask` over the configuration the app starts with, so `Rask:Cultures` (or a constant `AddRask(culture: "hu")` /
+  RaskApp `c.Cultures.Add("hu")`) decides the model's text collation: a Hungarian app's migration was annotated
+  `Rask:TextCollation` `"en"`, and PostgreSQL's `rask_text` step then refused its Hungarian database (`P0001`). A test
+  begins in the app's culture with no host started — `Rask:Cultures` from the environment, `appsettings.Test.json` and
+  `appsettings.json` beside the tests, under a code constant (written into the app's assembly as `Rask:Culture`) — so a
+  `TestDatabase` compares text, and a bare in-memory `OrderBy(x => x.Name)` orders, as the app does. Jobs, outbox
+  handlers and queued mail run in the app's culture whatever flow enqueued them. A host wired by hand reads
+  `Rask:TimeZone` and `Rask:StoredTimes` from its configuration too, so `AddRask()` with no arguments is the whole call
+  (code arguments override); the design-time factory leaves them to `AddRask` the same way. No app needs
+  `TextOrder.In("hu")` ([text order](docs/data.md#app-wide-model-rules-one-iraskmodel),
+  [testing](docs/testing.md#the-tests-keep-time-and-text-as-the-app-does)).
 - **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
   An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
