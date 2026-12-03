@@ -1401,6 +1401,15 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
+  overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
+  notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
+  popovers, a navbar's or a profile's, a select's list, a picker) and every open modal dialog (`Ui.Modal`, its flyout, a
+  command palette in one) now closes on a navigation to another path, on Back and Forward, and on a press on a link to
+  the page already shown — as Flux UI's do. It closes as the reader would close it, so a controlled one's `OnClose` /
+  `OnToggle` is told and its state follows; the app writes nothing. A move of the page's own query (a filter's
+  `Go.With(…)` from inside a popover, a `?edit=5` editor dialog), a fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
+  overlays share one navigation signal (`rask-navigated.ts`) ([ui-kit](docs/ui-kit.md)).
 - **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
   An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
