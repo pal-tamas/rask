@@ -43,8 +43,8 @@ namespace Rask.Data;
 ///         <b>Another aggregate's rows</b> — <c>public HasMany&lt;Transaction&gt; Transactions { get; } = [];</c>, where each
 ///         <c>Transaction</c> names this aggregate by its <c>BelongsTo&lt;TransactionFile&gt;</c> — are its <b>dependents</b>:
 ///         never loaded into it, held or saved by it, but asked as a query (<c>await Transactions.Count(t =&gt; …)</c>,
-///         <c>Any</c>, <c>Where</c>, in SQL and under the tenant in flight), and deleted with it, each as itself, when it is
-///         deleted. Such a <c>HasMany</c> holds no rows: adding to it, or reading it as a list, throws.
+///         <c>Any</c>, <c>Where</c>, in SQL and under the tenant in flight), and deleted with it when it is deleted — their
+///         rules asked first, then the database's cascade. Such a <c>HasMany</c> holds no rows: adding to it, or reading it as a list, throws.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TChild">The child: an <see cref="Entity{TId}" /> that is not an aggregate — or the dependent aggregate.</typeparam>

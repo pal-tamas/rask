@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
@@ -47,6 +48,28 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         var type = Nullable(declaration.Key);
         var id = Expression.Convert(Expression.Field(Expression.Constant(new StrongBox<object?>(key)), BoxedValue), type);
         return Expression.Lambda<Func<T, bool>>(Expression.Equal(Lift(Key(row, declaration), type), id), row);
+    }
+
+    /// <summary>
+    ///     <c>row =&gt; parents.Any(p =&gt; p.Id == row.Vehicle)</c>: the rows of <typeparamref name="T" /> whose reference
+    ///     <paramref name="declaration" /> names one of <paramref name="parents" /> — a subquery, so no key is read first.
+    /// </summary>
+    /// <typeparam name="T">The entity declaring the reference.</typeparam>
+    /// <typeparam name="TParent">The aggregate the reference names.</typeparam>
+    /// <param name="declaration">The reference.</param>
+    /// <param name="parents">The parents, as a query of the same context.</param>
+    /// <param name="parentKey">The parents' key.</param>
+    /// <returns>The predicate.</returns>
+    internal static Expression<Func<T, bool>> NamingAny<T, TParent>(
+        BelongsToDeclaration declaration, IQueryable<TParent> parents, IReadOnlyProperty parentKey)
+    {
+        var row = Expression.Parameter(typeof(T), "row");
+        var parent = Expression.Parameter(typeof(TParent), "parent");
+        var type = Nullable(declaration.Key);
+        var same = Expression.Lambda<Func<TParent, bool>>(
+            Expression.Equal(Lift(StoredProperty.Of(parent, parentKey), type), Lift(Key(row, declaration), type)), parent);
+        return Expression.Lambda<Func<T, bool>>(
+            Expression.Call(QueryableAny<TParent>.Method, parents.Expression, Expression.Quote(same)), row);
     }
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
@@ -120,4 +143,11 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         Justification = "Nullable<T> over a key type of the model, a value type the model already holds.")]
     private static Type Nullable(Type type) =>
         type.IsValueType && System.Nullable.GetUnderlyingType(type) is null ? typeof(Nullable<>).MakeGenericType(type) : type;
+
+    // Queryable.Any<TParent>(source, predicate), closed from a real expression, so the trimmer can follow it.
+    private static class QueryableAny<TParent>
+    {
+        internal static readonly MethodInfo Method =
+            ((MethodCallExpression)((Expression<Func<IQueryable<TParent>, bool>>)(q => q.Any(_ => true))).Body).Method;
+    }
 }

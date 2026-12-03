@@ -23,6 +23,19 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `BelongsToTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant)).
+- **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
+  Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
+  migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
+  asks the file's rules, then the transactions' — and deletes the file's row alone, the database taking the
+  transactions, their children and their own dependents with it. A delete rule written as
+  `yield return Problem.When(() => HeldBy != null, "…");` is query-shaped: the parent's delete asks all its dependents
+  in ONE `SELECT COUNT(*)` and refuses with the words and the count, nothing deleted; any other `DeletionRules()` is
+  asked of each dependent in a read pass, still before one `DELETE` (RASK223, info, suggests `Problem.When` for such a
+  dependent). `Problem.When` is asked of the row on a lone delete and in any `Rules()`, a value object's too. The 500-row
+  batches are gone with the interrupted-delete continuation, and so is the staging of every dependent on a `db:`
+  context. A `UseRaskSqlServer` context refuses a model with two cascading paths to one table, or a cycle, naming both
+  paths — what SQL Server would refuse as the migration runs (error 1785)
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`

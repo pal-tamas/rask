@@ -328,6 +328,12 @@ internal static class DomainValidation
         {
             await foreach (var problem in problems.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
+                // Problem.When(…): a problem only while its condition holds of the row the rules were asked of.
+                if (!problem.Holds())
+                {
+                    continue;
+                }
+
                 Failures.Add(new FieldFailure(problem.Message, problem.Field is { } field ? [path + field] : Row(path)));
             }
         }

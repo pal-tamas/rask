@@ -787,3 +787,4 @@ Rask.Data.ReadTenantValuesMapping.Navigation.get -> string!
 Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, string! navigation, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>! references) -> void
 Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
 Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!
+static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
