@@ -79,6 +79,13 @@ own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
 same `Auth.ActInTenant` call then reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
 
+To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
+`Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy
+asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the same with no instance, and
+`Authorize(Roles.Admin)[…]` / `Authorize()[…]` gate by role or sign-in. Its slots are `.NotSignedIn[…]`,
+`.Forbidden[…]` and `.Checking[…]`; the same question in code is `await user.IsAuthorized(…)`
+([declarative gating](authentication.md#declarative-gating)).
+
 ## Errors an app means the user to read
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the

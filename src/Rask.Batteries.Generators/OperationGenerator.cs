@@ -15,7 +15,7 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Gives every aggregate, for each public method it declares — an operation — a static extension entry of the same name
 /// that runs it as one write: <c>await Supply.Distribute(id, version, plan)</c> loads the aggregate at the version the
-/// caller read, asks the roles its <c>Configure</c> names, calls <c>Distribute(plan)</c> and saves, in one transaction
+/// caller read, asks what its <c>[Authorize]</c> says, calls <c>Distribute(plan)</c> and saves, in one transaction
 /// (<c>Rask.Data.GeneratedOperations</c>).
 /// </summary>
 /// <remarks>
@@ -38,8 +38,9 @@ namespace Rask.Batteries.Generators;
 /// over the entry (RASK173).
 /// </para>
 /// <para>
-/// Each operation and factory also gets <c>Supply.MayUpdate</c>: whether the signed-in principal holds one of its
-/// roles (always, for one that names none), for a page to hide what it may not do.
+/// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at
+/// start-up for the writes that are no entry and for <c>Authorize(supply, nameof(Supply.Update))[…]</c> and
+/// <c>Current.IsAuthorized(…)</c>.
 /// </para>
 /// <para>
 /// The entries are C# 14 extension members in <c>SupplyOperations</c>, beside the aggregate, so it needs no
@@ -62,7 +63,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
     private const string EditorDialogType = "Rask.UiEditorDialog";
-    private const string RolesParameter = "roles";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -142,10 +142,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return null;
         }
 
-        if (DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken) is not { } roles)
-        {
-            return null;
-        }
+        var roles = DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
 
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
@@ -164,8 +161,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         var delete = DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
-        // An aggregate with no entry still tells its write roles — a [WrittenBy] trait's — to the saves that are no entry.
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && roles.Told() is null)
+        // An aggregate with no entry still tells its writes' rules — an ISharedBy row's, a base class's — to the saves
+        // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
+        var rules = RulesTable(symbol, roles, operations);
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
         }
@@ -184,7 +183,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
             defaults?.Rows ?? new EquatableArray<RowType>([]),
-            roles.Told());
+            rules);
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
@@ -244,7 +243,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return new Operation(
             method.Name,
             factory ? FactoryCallOf(method, symbol)! : CallOf(method, symbol)!,
-            named?.Roles,
+            named?.Rule,
             new EquatableArray<OperationParameter>(method.Parameters.Select(p => Parameter(EntryValue.Of(p), symbol))),
             factory,
             named?.ManyAggregates,
@@ -270,7 +269,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         roles.TryGetValue(DeleteName, out var named);
-        return named is { Constant: false } ? null : new DeleteEntry(named?.Roles);
+        return named is { Constant: false } ? null : new DeleteEntry(named?.Rule);
     }
 
     internal static bool IsOperation(IMethodSymbol method, INamedTypeSymbol aggregate) =>
@@ -366,8 +365,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
-    // `b.Operation(x => x.M, roles: …, manyAggregates: …, forUpdate: …)` in the aggregate's own static Configure, read as
-    // KeepEmpty and IsUnique are.
+    // `b.Operation(x => x.M, manyAggregates: …, forUpdate: …)` in the aggregate's own static Configure, read as KeepEmpty and
+    // IsUnique are.
     private static Dictionary<string, NamedRoles> RolesOf(
         INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
     {
@@ -392,21 +391,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                var roles = RolesArgument(arguments);
-                var many = Named(arguments, ManyAggregatesParameter);
+                var many = ManyAggregatesArgument(arguments);
                 var forUpdate = Named(arguments, ForUpdateParameter) ??
                                 (arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null);
-                if (roles is null && many is null && forUpdate is null)
+                if (many is null && forUpdate is null)
                 {
                     continue;
                 }
 
-                var role = roles is null ? default : model.GetConstantValue(roles.Expression, cancellationToken);
                 var reason = many is null ? default : model.GetConstantValue(many.Expression, cancellationToken);
                 named[operation] = new NamedRoles(
-                    (roles is null || role is { HasValue: true, Value: string or null }) &&
-                    (many is null || reason is { HasValue: true, Value: string or null }),
-                    role.HasValue ? role.Value as string : null,
+                    many is null || reason is { HasValue: true, Value: string or null },
+                    null,
                     reason.HasValue ? reason.Value as string : null,
                     forUpdate is null ? null : LockOf(forUpdate.Expression, symbol, model, cancellationToken),
                     SymbolLocation.From(call.GetLocation()));
@@ -416,9 +412,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named;
     }
 
-    // The roles argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x => x.Parts`.
-    internal static ArgumentSyntax? RolesArgument(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
-        Named(arguments, RolesParameter) ??
+    // The manyAggregates argument: named, or the second one given in place — unless that is the lambda of `forUpdate: x =>
+    // x.Parts` (RASK227 asks for it named, as it once was the roles).
+    internal static ArgumentSyntax? ManyAggregatesArgument(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
+        Named(arguments, ManyAggregatesParameter) ??
         (arguments.Count > 1 && arguments[1] is { NameColon: null } second && second.Expression is not LambdaExpressionSyntax ? second : null);
 
     private static ArgumentSyntax? Named(SeparatedSyntaxList<ArgumentSyntax> arguments, string name) =>
@@ -469,16 +466,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
-            if (aggregate.Operations.Count == 0 && aggregate.Delete is null && aggregate.Told is null)
-            {
-                continue;
-            }
-
             var hint = aggregate.FullyQualifiedName.Replace("global::", "") + ".Operations.g.cs";
             context.AddSource(hint, SourceText.From(Render(aggregate), Encoding.UTF8));
 
             var unformed = new List<Unformed>();
-            if (aggregate.Forms && RenderForms(aggregate, signatures, unformed) is { } forms)
+            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null) &&
+                RenderForms(aggregate, signatures, unformed) is { } forms)
             {
                 context.AddSource(aggregate.FullyQualifiedName.Replace("global::", "") + ".OperationForms.g.cs", SourceText.From(forms, Encoding.UTF8));
             }
@@ -506,12 +499,16 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(OperationsClass(aggregate));
         s.AppendLine("{");
-        s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
-        s.AppendLine("    {");
-        s.AppendLine(Indented(EntryMembers(aggregate)));
-        s.AppendLine("    }");
+        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null)
+        {
+            s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
+            s.AppendLine("    {");
+            s.AppendLine(Indented(EntryMembers(aggregate)));
+            s.AppendLine("    }");
+        }
+
         AppendFactoryAccessors(s, aggregate);
-        AppendWrittenBy(s, aggregate);
+        AppendRules(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -558,12 +555,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             AppendDelete(s, aggregate, delete);
             AppendAggregateDelete(s, aggregate);
-        }
-
-        // One answer per name: overloads of an operation share its roles.
-        foreach (var operation in aggregate.Operations.GroupBy(static o => o.Name, StringComparer.Ordinal).Select(static g => g.First()))
-        {
-            AppendMay(s, operation);
         }
 
         return s.ToString().TrimEnd();
@@ -625,7 +616,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     {
         var version = aggregate.Versioned ? "int version, " : "";
         var given = aggregate.Versioned ? "version" : "null";
-        var roles = delete.Roles is { } named ? SymbolDisplay.FormatLiteral(named, quote: true) : "null";
+        var rule = RuleReference(aggregate, delete.Rule);
 
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
             .AppendLine("</c> as one write: its roles asked, loaded and deleted — its DeletionRules() asked — in one transaction.</summary>");
@@ -643,7 +634,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .Append("global::System.Threading.CancellationToken cancellationToken").AppendLine(aggregate.Versioned ? " = default) =>" : ") =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
-            .Append(roles).Append(", id!, ").Append(given).AppendLine(", cancellationToken);");
+            .Append(rule).Append(", id!, ").Append(given).AppendLine(", cancellationToken);");
         s.AppendLine();
         if (!aggregate.Versioned)
         {
@@ -673,7 +664,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(given).AppendLine(", cancellationToken);");
         s.AppendLine();
 
-        AppendMay(s, new Operation(DeleteName, "", delete.Roles, new EquatableArray<OperationParameter>([]), Factory: false));
     }
 
     // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
@@ -773,7 +763,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
             .Append(operation.Name).Append("\", ")
-            .Append(RolesLiteral(operation));
+            .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
         s.Append(", id!, ").Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
@@ -800,7 +790,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
             .Append(operation.Name).Append("\", ")
-            .Append(RolesLiteral(operation));
+            .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
         s.Append(", id!, null, ").Append(Self).Append(" => ").Append(call)
             .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
@@ -839,7 +829,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName)
-            .Append(">(\"").Append(operation.Name).Append("\", ").Append(RolesLiteral(operation))
+            .Append(">(\"").Append(operation.Name).Append("\", ").Append(RuleReference(aggregate, operation.Rule))
             .Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates))
             .Append(", () => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
@@ -902,19 +892,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
     }
 
-    private static void AppendMay(StringBuilder s, Operation operation)
-    {
-        s.Append("    /// <summary>Whether the signed-in principal may run <c>").Append(operation.Name)
-            .AppendLine("(…)</c>: holds one of the roles its <c>Configure</c> names, or any principal when it names none.</summary>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static bool May").Append(operation.Name).Append(" => ")
-            .Append(operation.Roles is null ? "true" : "global::Rask.Data.GeneratedOperations.Admits(" + RolesLiteral(operation) + ")")
-            .AppendLine(";");
-        s.AppendLine();
-    }
-
-    private static string RolesLiteral(Operation operation) => CodeText.LiteralOrNull(operation.Roles);
-
     // What locks the rows before the load: the aggregate's own, or one child collection's (GeneratedLocks).
     private static string LockLambda(OperatedAggregate aggregate, RowLock? rowLock) => rowLock switch
     {
@@ -964,15 +941,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
-        WrittenBy? Told);
+        EquatableArray<NamedRule> Rules);
 
-    /// <summary>The delete entry an aggregate that can be deleted gets, with the roles its Configure names.</summary>
-    private sealed record DeleteEntry(string? Roles);
+    /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
+    private sealed record DeleteEntry(WriteRule? Rule);
 
     private sealed record Operation(
         string Name,
         string Call,
-        string? Roles,
+        WriteRule? Rule,
         EquatableArray<OperationParameter> Parameters,
         bool Factory,
         string? ManyAggregates = null,
@@ -990,7 +967,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 
-    /// <summary>What <c>b.Operation(…)</c> says of one write, and where it says it (RASK214 points there).</summary>
+    /// <summary>
+    ///     What is said of one write — its <c>[Authorize]</c>, or the obsolete roles <c>b.Operation(…)</c> names, and how it
+    ///     runs — and where it is said (RASK214 points there).
+    /// </summary>
     private sealed record NamedRoles(
-        bool Constant, string? Roles, string? ManyAggregates = null, RowLock? ForUpdate = null, SymbolLocation? Location = null);
+        bool Constant, WriteRule? Rule, string? ManyAggregates = null, RowLock? ForUpdate = null, SymbolLocation? Location = null);
 }

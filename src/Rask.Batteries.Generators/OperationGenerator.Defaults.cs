@@ -72,7 +72,7 @@ public sealed partial class OperationGenerator
             created = new Operation(
                 CreateName,
                 TaskFqn + ".FromResult({0})",
-                createRoles?.Roles,
+                createRoles?.Rule,
                 new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
                 Factory: true,
                 createRoles?.ManyAggregates,
@@ -89,7 +89,7 @@ public sealed partial class OperationGenerator
             updated = new Operation(
                 UpdateName,
                 "{ " + Self + "." + DefaultPrefix + "{0}; return " + TaskFqn + ".CompletedTask; }",
-                updateRoles?.Roles,
+                updateRoles?.Rule,
                 new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, symbol))),
                 Factory: false,
                 updateRoles?.ManyAggregates,

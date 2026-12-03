@@ -29,7 +29,7 @@ New to Rask entirely? Start with [getting started](getting-started.md).
 | `InputDate` / `InputSelect` | the kit's `Ui.DatePicker.Bind(() => model.Day)` / `Ui.Select.Bind(() => model.Plan).Listbox[…]` ([UI kit](ui-kit.md#select)) |
 | `@bind` (writes on `change`) / `@bind:event="oninput"` | `.Bind(…)` writes with the next action; `.Blur()` on leaving the field; `.Live()` as it is typed |
 | `<DataAnnotationsValidator>` | nothing — a `Form` validates its model itself |
-| `<AuthorizeView>` (+ `Context="user"` / `@context.User`) | headless `Authorize` — its `.Authorized(user => …)` slot receives the `ClaimsPrincipal`, like `@context.User` |
+| `<AuthorizeView>` (+ `Context="user"` / `@context.User`) | headless `Authorize()` / `Authorize(roles)` — its `.Authorized(user => …)` slot receives the `ClaimsPrincipal`, like `@context.User`; `.NotSignedIn[…]` / `.Forbidden[…]` / `.Checking[…]` for the rest |
 | `AuthenticationStateProvider` | inject `IUserProvider` and read `.Current` |
 | `[Inject] T Svc { get; set; }` | constructor injection — `partial class Page(T svc) : Component` |
 | `<Virtualize Items="…" ItemSize="…">` | `Virtualize.Items(ctx => …, items, ItemSize: …)` — headless: you draw the box and the rows between `ctx.Above` and `ctx.Below`, and the rows are measured as Blazor's are ([lists](composition-lists.md#virtualize--windowed-lists)) |

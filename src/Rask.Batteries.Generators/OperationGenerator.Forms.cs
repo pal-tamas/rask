@@ -620,7 +620,7 @@ public sealed partial class OperationGenerator
         s.Append("                    await delete(id, ").Append(version).AppendLine("cancellationToken).ConfigureAwait(false);");
         s.AppendLine("                }");
         s.AppendLine("            },");
-        s.Append("            static () => ").Append(aggregate.FullyQualifiedName).AppendLine(".MayDelete);");
+        s.Append("            static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, aggregate.Delete?.Rule)).AppendLine("));");
         s.AppendLine("        return dialog;");
         s.AppendLine("    }");
         s.AppendLine();
@@ -767,7 +767,7 @@ public sealed partial class OperationGenerator
         s.Append("                ").Append(operation.Factory ? "null" : "id").AppendLine(",");
         AppendLoad(s, operation, input);
         AppendSubmit(s, aggregate, operation, marked);
-        s.Append("                static () => ").Append(aggregate.FullyQualifiedName).Append(".May").Append(operation.Name).AppendLine(");");
+        s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, operation.Rule)).AppendLine("));");
         s.AppendLine();
     }
 

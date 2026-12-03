@@ -1708,8 +1708,7 @@ Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.
 An aggregate is not *updated*: it is placed, paid, shipped or cancelled, and each of those is a public method on it
 that keeps its own rules. That method is the whole of a write — there is no handler to put around it and no service
 to call it from. Rask gives each one a static entry that loads the aggregate, runs the method and saves it in one
-transaction, a dry run a form asks while it is filled in, and a `May…` that says whether the signed-in user may run
-it.
+transaction, a dry run a form asks while it is filled in, and a rule — its `[Authorize]` — that says who may run it.
 
 ### CRUD names: Create, Update, Delete
 
@@ -1749,12 +1748,12 @@ step and the save in one call, called by the type's name — and **several steps
 - **`Create`** is the aggregate's own `private static Supply Create(…)`. An aggregate that writes **no factory at all**
   gets one generated from what it stores ([a generated Create and Update](#a-generated-create-and-update)).
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
-  makes. Its entry `Supply.Update(id, version, …)` and `Supply.MayUpdate` exist only for an aggregate that says
+  makes. Its entry `Supply.Update(id, version, …)` exists only for an aggregate that says
   **`IUpdatable`**, as `Supply.Delete(id, version)` exists only for an `IDeletable` one. `IUpdatable` without an
   `Update` gets one generated ([below](#a-generated-create-and-update)) — or, where none can be,
   [RASK136](diagnostics.md#rask136); an `Update` without `IUpdatable`
   [RASK137](diagnostics.md#rask137), whose quick-fix adds it.
-- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry and its `May…`
+- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry
   whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
 - **Two shapes side by side.** `Supply.Update(id, version, …)` (the static extension entry, by the type's name) and
   `supply.Update(…)` (the aggregate's own method, on an instance) never meet: called by the type, the entry; on an
@@ -1769,8 +1768,7 @@ step and the save in one call, called by the type's name — and **several steps
 
 An aggregate that is its fields — a category, a destination, a tank — needs no factory and no edit written out. One
 that declares **no factory** gets a `Create`, and one that says **`IUpdatable`** and declares **no `Update`** gets an
-`Update`, both generated from what it stores, and both entries like any other: `New`, the dry run, the roles, `May…`
-and `Form.For`.
+`Update`, both generated from what it stores, and both entries like any other: `New`, the dry run, the aggregate's `[Authorize]` and `Form.For`.
 
 ```csharp
 public sealed class Truck : Aggregate<TruckId>, IVersioned, IUpdatable, IDeletable
@@ -1804,8 +1802,8 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
 - **The update is the whole state**, as a form posts it: an optional value left out is written `null`. To change one
   thing from code, write the step that says so.
 - **Every rule is asked** as for a written one — the value objects as they are made, the attributes, `Rules()`, the
-  store's rules — and a refusal is under the parameter's field. The roles are named by string,
-  `b.Operation("Create", roles: …)`, as there is no method for `nameof` to name.
+  store's rules — and a refusal is under the parameter's field. Who may run it is the aggregate's `[Authorize]`, or
+  one on `Creating()` / `Updating()`, as there is no method of its own to carry it.
 - **What a default cannot set, it does not guess at**: an aggregate holding a secret, a child collection that is no
   `HasMany`, a child that holds children, or a child keyed by the caller gets neither — write its `Create` (and
   `Update`; [RASK136](diagnostics.md#rask136) says so for an `IUpdatable` one).
@@ -1831,7 +1829,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Rules()` / `DeletionRules()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
 | What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
-| Who may | `b.Operation(…, roles: …)` in its `Configure`; `b.Writes(roles: …)` for every write that names none ([who may write it](#who-may-write-it)) | by every write before anything is read — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)` | a `ForbiddenException` |
+| Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `ForbiddenException` |
 | What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
 | That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
@@ -1846,26 +1844,21 @@ one write — the load, the method and the save in one `Db.Transaction`. The ent
 Rask writes beside the aggregate (`SupplyOperations`), so the aggregate needs no `partial`:
 
 ```csharp
+[Authorize(Roles = Roles.Admin)]                                                            // every write, unless one says otherwise
 public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant>
 {
+    [Authorize(Roles = Roles.Buyer)]
     private static Supply Create(CompanyId company, SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) => …;   // the factory
     public void Update(SupplyDetails details, IReadOnlyList<SupplyPartSpec> parts) { … }   // the main edit (IUpdatable)
     public void SetOpening(Opening opening) { … }                                           // a step of its own
     public bool IsOpen() => …;                                                              // a question: no entry
-
-    public static void Configure(EntityTypeBuilder<Supply> b)
-    {
-        b.Operation(s => s.SetOpening, roles: Roles.Admin);
-        b.Operation(nameof(Create), roles: Roles.Buyer);
-        b.Operation("Delete", roles: Roles.Admin);
-    }
 }
 
 var supply = await Supply.Create(company, details, parts);   // generated: Create → Save(), the aggregate handed back
 await Supply.Update(id, version, details, parts);           // generated: Find(id, version) → Update → Save()
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
 await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
-if (Supply.MaySetOpening) { … }                             // generated: may the signed-in user run it?
+if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // may the signed-in user run it?
 ```
 
 - **What is an operation.** A public instance method declared on the aggregate, not generic, with no `ref`/`out`/`in`
@@ -1874,24 +1867,26 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
   [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
 - **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
-  its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its roles, builds the
+  its generated entry reaches it through an `[UnsafeAccessor]`, and `await Supply.Create(…)` asks its `[Authorize]`, builds the
   aggregate, saves it (its rules asked) in one `Db.Transaction` and hands it back. A factory the caller can see —
   `public` or `internal` — would win every call over its entry, so it gets none
-  ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Its roles are named with `nameof(Create)`, which
-  names the private method.
+  ([RASK173](diagnostics.md#rask173), an error with a quick-fix). Who may run it is the `[Authorize]` on the private
+  method, else the aggregate's.
 - **A delete of its own.** An aggregate that can be deleted (`IDeletable`, `ISoftDeletes`) gets
-  `await Supply.Delete(id, version)`: the roles of `b.Operation("Delete", roles: …)` asked (an extension member cannot
-  be named by `nameof`), then the aggregate
-  loaded at that version and deleted in one `Db.Transaction`, its `DeletionRules()` asked by the delete; a hidden
-  `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Supply.MayDelete` says who may. Called with
+  `await Supply.Delete(id, version)`: the roles of its `[Authorize]` asked — the one on `Deleting()` (or
+  `DeletionRules()`), else the aggregate's — then the aggregate loaded at that version, its policy asked of it, and
+  deleted in one `Db.Transaction`, its `DeletionRules()` asked by the delete; a hidden
+  `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Authorize(supply, "Delete")[…]` shows the
+  button only to someone it would let through. Called with
   no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. `Ui.EditorDialog`'s
   [`.Delete(Supply.Delete)`](ui-kit.md) is built on the three.
-- **`Supply.May…`** answers, for every operation and factory, whether the signed-in principal holds one of its roles —
-  always `true` for one that names none — so a page hides or disables what the entry would refuse.
-- **What the entry does**, in order: the roles of `b.Operation(x => x.M, roles: …)` are asked of the signed-in
-  principal — any one of them admits, comma-separated as `[Authorize(Roles = …)]` takes them — and anyone else is a
-  `ForbiddenException` before anything is read; then `Find(id, version)` (a save since is refused as the form's
-  whole-form failure), the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
+- **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
+  through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
+  asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)).
+- **What the entry does**, in order: the roles of its `[Authorize]` are asked of the signed-in principal — any one of
+  them admits, comma-separated — and anyone else is a `ForbiddenException` before anything is read; then
+  `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
+  the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
   anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
   the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
 - **The ids it is handed are asked first.** A parameter that is another aggregate's [typed id](#strongly-typed-ids) —
@@ -1917,17 +1912,16 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
   a relationship with a sentence (`WhenReferenced("…")`, `OnDelete(behavior, "…")`). Nothing is written, no version
   bumped, no event published, and a `Db.Lock` inside the rules is not taken. It is what a form over the operation asks while it is filled in, so the
   rules the form shows are the domain's own.
-- **The roles are read where the entry is generated**, as `[Authorize(Roles = …)]` is read by the compiler: written
-  in the aggregate's own static `Configure`, the operation as a lambda and the roles as a constant. Anywhere else the
-  entry would ask nothing, so the build stops ([RASK172](diagnostics.md#rask172)). A step's roles are asked by its
+- **`[Authorize]` is read where the entry is generated**, so it costs nothing at run time. A step's is asked by its
   entry; the method called on an aggregate in hand is your own code and runs as written — but its `Save()` asks the
-  roles of every write ([who may write it](#who-may-write-it)).
+  aggregate's ([who may write it](#who-may-write-it)).
 - **Two aggregates, or a row held while it runs:** `b.Operation(x => x.M, manyAggregates: "why")` runs the entry
   in `Db.Transaction(…, manyAggregates: "why")` ([one aggregate per transaction](#one-aggregate-per-transaction-manyaggregates));
   `forUpdate: true` reads the aggregate's row under an update lock before the load, and
   `forUpdate: s => s.Parts` the rows of that child collection — `UPDLOCK, HOLDLOCK` on SQL Server, `FOR UPDATE` on
   PostgreSQL, nothing more on SQLite, whose one writer serializes already — so a second operation on the same rows
-  waits for the first to commit instead of being refused as stale. The reason is a constant, read like the roles. In
+  waits for the first to commit instead of being refused as stale. The reason is a constant, read where the entry is
+  generated ([RASK172](diagnostics.md#rask172) says so when it is not). In
   a static method of your own, `await id.Load(version, forUpdate: true)` does the same: generated on a typed id that
   one aggregate alone is keyed by, it loads the aggregate whole (`KeyNotFoundException` when there is none, the
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold
@@ -1948,45 +1942,80 @@ if (Supply.MaySetOpening) { … }                             // generated: may 
 
 ### Who may write it
 
-Each write asks the roles `Configure` names for it, and a write that names none asks the roles of **every write** of
-the aggregate — `b.Writes(roles: …)`, or `[WrittenBy("…")]` on a base class or an interface it implements. A catalog
-row every tenant reads but only an administrator changes says it once:
+Who may write an aggregate is ASP.NET's own `[Authorize]` (`Microsoft.AspNetCore.Authorization`), as on a page or a
+handler. On the aggregate it is the rule of **every write**; on a step or a factory, of that one, overriding the
+aggregate's; `[AllowAnonymous]` opens one. Several `[Authorize]` must all be met, and the roles of one are any of them,
+comma-separated. A catalog row every tenant reads but only an administrator changes says it once:
 
 ```csharp
+[Authorize(Roles = Roles.Admin)]                    // Create, Update, Delete, every step, every save
 public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, IDeletable
 {
+    [Authorize(Roles = Roles.Customer)]             // …but a customer rates it
     public void Rate(Stars stars) { … }
 
-    public static void Configure(EntityTypeBuilder<Supplier> b)
+    [Authorize(Roles = Roles.Owner)]                // …and only an owner deletes it
+    private void Deleting() { }
+}
+```
+
+| The write | The rule it asks |
+|---|---|
+| `X.Create(…)`, `Form.For(X.Create)`, and every insert: `X.New(…)` then `Save()`, `X.Create(x)` | the factory's (or `Creating()`'s), else the aggregate's |
+| `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s (or `Updating()`'s), else the aggregate's |
+| `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Deleting()`'s (or `DeletionRules()`'s), else the aggregate's |
+| a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else the aggregate's |
+| `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | the aggregate's |
+
+- **Inherited.** An `[Authorize]` on a class the aggregate derives from is its default; the aggregate's own wins over
+  it. An interface cannot carry ASP.NET's `[Authorize]`, so a trait's default is an `AuthorizeAttribute` of the app's
+  own that allows interfaces (`[AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)] sealed class
+  CatalogOnly : AuthorizeAttribute;`). An [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) row asks
+  `admin` of every write unless the aggregate's own `[Authorize]` says otherwise.
+- **Roles before anything is read.** A principal the roles do not admit is refused with a `ForbiddenException` before
+  the row is loaded or anything is written.
+- **A policy is asked of the aggregate.** `[Authorize(Policy = nameof(OwnsSupplier))]` is ASP.NET's resource-based
+  authorization: `IAuthorizationService.AuthorizeAsync(user, supplier, policy)`, the supplier as it was loaded (a step,
+  `Update`, a delete), as it was built (a factory), or as it is saved. Rask registers every
+  `AuthorizationHandler<TRequirement>` and `AuthorizationHandler<TRequirement, TResource>` of the app, and a policy
+  named after its requirement (made by its parameterless constructor), so nothing is registered by hand; a policy
+  added by hand with `AddPolicy` still works, and one nothing registers is [RASK228](diagnostics.md#rask228).
+
+```csharp
+public sealed record OwnsSupplier : IAuthorizationRequirement;
+
+public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Supplier>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OwnsSupplier requirement, Supplier supplier)
     {
-        b.Writes(roles: Roles.Admin);                         // Create, Update, Delete, every step, every save
-        b.Operation(s => s.Rate, roles: Roles.Customer);       // …but a customer rates it
+        if (supplier.OwnerId == Current.UserId) context.Succeed(requirement);
+        return Task.CompletedTask;
     }
 }
 ```
 
-| The write | The roles it asks |
-|---|---|
-| `X.Create(…)`, `Form.For(X.Create)`, and every insert: `X.New(…)` then `Save()`, `X.Create(x)` | `Create`'s, else every write's |
-| `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s, else every write's |
-| `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Delete`'s, else every write's |
-| a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else every write's |
-| `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | every write's |
-
-- **Before anything is read.** A principal holding none of the roles is refused with a `ForbiddenException` before
-  the row is loaded or anything is written; `X.May…` answers the same question for a page.
+- **Shown only to who may.** `Authorize(supplier, nameof(Supplier.Rate))[Ui.Button["Rate"]]` draws what is inside only
+  for someone the write would let through — `Authorize<Supplier>(nameof(Supplier.Create))[…]` with no supplier yet,
+  `Authorize(Roles.Admin)[…]` by roles alone — with `.NotSignedIn[…]`, `.Forbidden[…]` and `.Checking[…]` for the
+  other outcomes; in code, `await Current.IsAuthorized(supplier, nameof(Supplier.Rate))`, or
+  `principal.IsAuthorized(…)` for a principal in hand. They ask the very rule the write asks. A name no write of the
+  aggregate takes is [RASK229](diagnostics.md#rask229).
 - **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
-  other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks every
-  write's roles, as a save cannot tell which steps ran.
-- **`roles: ""` opens one write to anyone** under `b.Writes`. `b.Writes` in `Configure` overrides an inherited
-  `[WrittenBy]`.
-- **A dry run asks none.** `DryRun…` and a form's checks write nothing; the entry asks the roles when it runs.
+  other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks the
+  aggregate's rule, as a save cannot tell which steps ran.
+- **A dry run asks nothing.** `DryRun…` and a form's checks write nothing; the entry asks when it runs. A form over a
+  write the roles do not admit is drawn with its controls disabled.
 - **Not asked:** `BulkInsert` (a seed or a migration, [data-writes](data-writes.md#what-it-asks--and-what-it-does-not)),
-  and the raw `DbContext`, which [RASK133](diagnostics.md#rask133) keeps out of app code.
-- **A job has no principal**, so it is refused a write that names roles: run it as the user it acts for
-  (`Current.UsePrincipal(…)`), or give the write it needs `roles: ""`.
-- **A name no write takes is an error.** Roles for `Save`, `Find`, a question, a method that does not exist, or the
-  `Delete` of an aggregate that cannot be deleted would be asked by nothing ([RASK214](diagnostics.md#rask214)).
+  a row `FindOrCreate` makes of a shared aggregate, and the raw `DbContext`, which
+  [RASK133](diagnostics.md#rask133) keeps out of app code.
+- **A job has no principal**, so it is refused a write `[Authorize]` guards: run it as the user it acts for
+  (`Current.UsePrincipal(…)`), or open the write it needs with `[AllowAnonymous]`.
+- **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
+  be deleted ([RASK214](diagnostics.md#rask214)).
+- **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
+  generated `X.May…` no longer compile; their quick-fixes move each to `[Authorize]` or `await Current.IsAuthorized(…)`,
+  and a second `b.Operation` argument given in place, where the roles once were, is
+  [RASK227](diagnostics.md#rask227).
 
 ### Refusing an operation: `Refuse`
 
@@ -2771,7 +2800,7 @@ entry `Update` and no generated `Delete`: its own columns, its read face, its `C
 |---|---|
 | `IHasTimestamps` — or `IHasCreatedAt` / `IHasUpdatedAt` for one | `CreatedAt` and `UpdatedAt`, stamped on save |
 | `IVersioned` | a `Version` concurrency token: a save from a stale copy is refused |
-| `IUpdatable` | the entry `X.Update(id, version, …)` and `X.MayUpdate` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
+| `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
 | `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |

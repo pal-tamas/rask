@@ -192,7 +192,7 @@ public partial class BuilderCallbackTests
 
     // The case the old `On`-dropping rule could never reach: a delegate prop whose name does not start
     // with `On` got a setter of the same name, which the invocable-member rule could never bind to — the
-    // property won and the setter was unreachable dead code. Authorize.Authorized, ErrorBoundary.Fallback
+    // property won and the setter was unreachable dead code. Authorize().Authorized, ErrorBoundary.Fallback
     // and DragDrop/VirtualizeModel's Body were all in that set; the chain receiver settles all of them.
     [Fact]
     public void A_non_On_delegate_prop_is_reachable_through_the_chain()
@@ -209,8 +209,8 @@ public partial class BuilderCallbackTests
     {
         Func<System.Security.Claims.ClaimsPrincipal, Component>? none = null;
 
-        Assert.Null(Authorize.Authorized);
-        Assert.Null(Authorize.Authorized(none).Authorized);
+        Assert.Null(Authorize().Authorized);
+        Assert.Null(Authorize().Authorized(none).Authorized);
     }
 
     // A component's OWN callback prop is a CARRIER, and its setter still keeps the property's name.
