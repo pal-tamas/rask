@@ -102,6 +102,16 @@ internal static class CodeFixHarness
         return match is not null && (await CollectActionsAsync(provider, document, match)).Count > 0;
     }
 
+    // Whether the provider offers a fix for the first COMPILER error of that id — to pin where it deliberately does not.
+    public static async Task<bool> IsCompilerFixOfferedAsync(
+        CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
+    {
+        var document = CreateDocument(source, extraAssemblies);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        var match = compilation.GetDiagnostics().FirstOrDefault(d => d.Id == diagnosticId);
+        return match is not null && (await CollectActionsAsync(provider, document, match)).Count > 0;
+    }
+
     // Fix All over the document for every `diagnosticId` the compiler reports, through the provider's FixAllProvider.
     public static async Task<string> ApplyCompilerFixAllAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
