@@ -125,7 +125,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         foreach (var entry in context.ChangeTracker.Entries()
                      .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            foreach (var root in RootsOf(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
+            foreach (var root in Touched(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
             {
                 (types ??= []).Add(root);
             }
@@ -136,6 +136,12 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
             _collected.AddOrUpdate(context, types);
         }
     }
+
+    // The aggregates a written row touches: its own root, and — when it is deleted — the dependents its delete cascades to.
+    private static IEnumerable<Type> Touched(EntityEntry entry) =>
+        entry.State == EntityState.Deleted && DeclaredDependents.Any
+            ? RootsOf(entry).Concat(DeclaredDependents.Cascaded(entry.Metadata.ClrType))
+            : RootsOf(entry);
 
     private void Saved(DbContext? context)
     {

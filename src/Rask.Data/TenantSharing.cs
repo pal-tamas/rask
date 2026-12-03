@@ -16,7 +16,8 @@ namespace Rask.Data;
 ///     <para>
 ///         The table is a shared-type entity of the model (a property bag, named <c>{Aggregate}Sharing</c>), so migrations
 ///         make it and the filter can ask it, while no code of the app maps, reads or writes it. Its key is both columns;
-///         its <c>ProductId</c> is a foreign key to the aggregate that never cascades, so a row a tenant uses is not deleted,
+///         its <c>ProductId</c> is a foreign key to the aggregate that cascades — deleting the shared row deletes the uses no
+///         row of a tenant backs, while a tenant's own row naming it still refuses the delete with its own foreign key —
 ///         and its <c>TenantId</c> refers to the tenant's key as every tenant table's does (<see cref="TenantReference" />).
 ///     </para>
 ///     <para>
@@ -95,7 +96,9 @@ internal static class TenantSharing
             var sharing = MapTable(modelBuilder, aggregate, key.ClrType, TenantValueOf(aggregate));
             sharing.HasAnnotation(SharingBackfill.Annotation, entityType.Name);
 
-            sharing.HasOne(aggregate).WithMany().HasForeignKey(KeyOf(aggregate)).OnDelete(DeleteBehavior.NoAction);
+            // A use is no reference of its own: the shared row's delete takes its uses along, in its own statement. What still
+            // refuses it is a tenant's row that names it, through that row's own foreign key and sentence.
+            sharing.HasOne(aggregate).WithMany().HasForeignKey(KeyOf(aggregate)).OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity(aggregate).HasQueryFilter(
                 ModelBuilderExtensions.TenantFilter,

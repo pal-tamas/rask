@@ -9,7 +9,8 @@ namespace Rask.Data;
 /// <remarks>
 ///     As the model is finalized, so it lands after Rask's own child rule (a cascade, below an explicit one) and after
 ///     each entity's <c>Configure</c>: an <c>OnDelete</c> stated there wins. An owned type's key is left alone — EF Core
-///     requires it to cascade.
+///     requires it to cascade — and so is a dependent's reference to the parent holding it in a <c>HasMany</c>, which is
+///     how the parent's delete deletes it.
 /// </remarks>
 internal sealed class DeleteBehaviorConvention(DeleteBehavior children, DeleteBehavior others) : IModelFinalizingConvention
 {
@@ -19,7 +20,8 @@ internal sealed class DeleteBehaviorConvention(DeleteBehavior children, DeleteBe
         {
             foreach (var key in entityType.GetDeclaredForeignKeys())
             {
-                if (key.IsOwnership || key.GetDeleteBehaviorConfigurationSource() == ConfigurationSource.Explicit)
+                if (key.IsOwnership || key.GetDeleteBehaviorConfigurationSource() == ConfigurationSource.Explicit ||
+                    DeclaredDependents.IsBackKey(key))
                 {
                     continue;
                 }

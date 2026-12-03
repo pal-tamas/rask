@@ -397,7 +397,7 @@ internal sealed partial class DeployCommand
         var runtimeEnv = WriteEnvFile(slug, env);
         try
         {
-            return await Run(BuildRunArguments(host, slug, domain: null, color: null, port, env, containerPort, tag, runtimeEnv, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release, rewrote: Rewrote), cancellationToken).ConfigureAwait(false);
+            return await Run(BuildRunArguments(host, slug, domain: null, color: null, port, env, containerPort, tag, runtimeEnv, stopTimeout: ShutdownBudget.PortModeStopTimeout, release: release, rewrote: Rewrote, volumes: Volumes), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -603,7 +603,7 @@ internal sealed partial class DeployCommand
         var runtimeEnv = WriteEnvFile(slug, env);
         try
         {
-            return await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release, Rewrote), cancellationToken).ConfigureAwait(false) == 0;
+            return await Run(BuildRunArguments(host, slug, domain, newColor, containerPort, env, containerPort, tag, runtimeEnv, redirects, StopBudget, release, Rewrote, Volumes), cancellationToken).ConfigureAwait(false) == 0;
         }
         finally
         {

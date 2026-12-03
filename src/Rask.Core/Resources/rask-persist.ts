@@ -22,7 +22,8 @@
 // localStorage can throw (a private window, a blocked origin); every touch of it is guarded and a failure
 // means the box behaves like any other.
 
-import {listen, own, page, seam, unasked} from "./rask-owned.js";
+import {onNavigated} from "./rask-navigated.js";
+import {listen, own, page, unasked} from "./rask-owned.js";
 
 const PERSIST = "data-rask-persist";
 const UNCHECK = "[data-rask-uncheck-on-navigate]";
@@ -91,50 +92,6 @@ if (page) {
         }
     };
 
-    // The page the reader is on, asked for again: a plain press on a link in this window whose address is
-    // this one, fragment apart. Heard on the way down, since a host that routes the link keeps the click.
-    listen("click", function (e) {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-            return;
-        }
-        const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
-        if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || (link.target && link.target !== "_self")) {
-            return;
-        }
-        if (link.href.indexOf("#") >= 0 || link.origin !== location.origin
-            || link.pathname !== location.pathname || link.search !== location.search) {
-            return;
-        }
-        uncheck();
-    }, true);
-
-    // A navigation inside the app is a history entry with another path. Both hosts make one with pushState
-    // (replaceState for a redirect), and Back and Forward arrive as popstate — so those three are the signal,
-    // read here rather than threaded through each host's navigation code.
-    let path = location.pathname;
-    const navigated = function (e?: Event): void {
-        if (e && e.cancelBubble) {
-            return; // a Back the reader called off (rask-leave.ts): nothing navigated
-        }
-        if (location.pathname === path) {
-            return; // the query or the fragment moved: the same page
-        }
-        path = location.pathname;
-        uncheck();
-    };
-    const wrap = function (name: "pushState" | "replaceState"): void {
-        const original = history[name];
-        history[name] = function (this: History) {
-            const result = original.apply(this, arguments as unknown as Parameters<History["pushState"]>);
-            navigated();
-            return result;
-        };
-    };
-    if (typeof history !== "undefined" && typeof history.pushState === "function") {
-        wrap("pushState");
-        wrap("replaceState");
-        // Ahead of the host's own popstate listener, as it was when the hooks were part of the runtime.
-        const place = seam.reserved.popstate;
-        if (place) place.push(navigated); else window.addEventListener("popstate", navigated);
-    }
+    // After a navigation (rask-navigated.ts) — at once, the link's press too: a box is no focus to move.
+    onNavigated(uncheck);
 }

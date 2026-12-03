@@ -590,7 +590,8 @@ timestamps — `Set<Job>().Where(j => j.RunAt <= Timestamp.At(Clock.Now))` — a
 On `SIGTERM` — a redeploy, a container recycle, `Ctrl+C` — the processor stops claiming **new** jobs at once,
 and does not start the next job of a batch either. The job already inside your handler is **not** cancelled:
 its token stays live until the host's own shutdown budget (`HostOptions.ShutdownTimeout`) runs out.
-`rask deploy` sizes that budget from the app's `stopTimeout` in `.rask/deploy.json` (default `30m`), and
+`rask deploy` sizes that budget from the app's `stopTimeout` in `.rask/deploy.json` (default `30m`, raised to its
+`"waitForWork"` when that is longer), and
 waits that long for the old container to exit — so a job that is sending 1282 settings to a fuel pump
 finishes on the container that started it, while the new container already serves every request.
 

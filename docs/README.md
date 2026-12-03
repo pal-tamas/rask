@@ -103,6 +103,7 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 | [Logging](logging.md) | A durable log store via `AddRaskLogging()` (standalone `Rask.Logging`) — the `ILogger` pipeline kept in a SQLite file of its own, or in a PostgreSQL or SQL Server app's own database, buffered off the request thread, with retention by age and row count and a searchable view in the dashboard. |
 | [Observability](observability.md) | Structured logging, the `Rask.Server` meter and activity source, health checks — what to export and what the numbers mean. |
 | [Configuration](configuration.md) | Every setting lives in `appsettings.json` under `Rask`: precedence, environment variables, value formats, every section and its options type, what stays in code, and migrating from the old keys. |
+| [Database backups](database-backups.md) | One way to back up every Rask database: SQLite's file copy and Litestream, and SQL Server's full + log backups on the app's own schedule, sent off the box with a create-only SAS, restored to a moment beside the database and swapped in, verified, and taken and rehearsed before every deploy that migrates. |
 | [Deployment](deployment.md) | Ship to a single box with `rask deploy`: Docker over SSH, a shared Caddy proxy for automatic HTTPS, zero-downtime blue-green swaps gated on `/health`, and bare-VPS setup. |
 | [Scaling](scaling.md) | How far one box goes — measured, in sessions and in events per second — what survives a restart or a deploy, where the wall actually is, and what it takes to get past it. |
 

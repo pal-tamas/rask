@@ -22,6 +22,37 @@ them until tagged releases begin.
   hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
   `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
   also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
+- **SQL Server backups: scheduled off the box, point-in-time restore, verify, and a rehearsal before every migration**
+  (Rask.Server, Rask.Cli). `Rask:Backups:Destination` (an Azure Blob container, or a directory) turns on a full backup a
+  day and the log every 15 minutes, taken by the app itself — Express has no Agent — `WITH CHECKSUM`, compressed by the
+  server or gzipped where it cannot (Express), sent with a CREATE-ONLY SAS (`Rask:Backups:Sas`, `sp=c`: every write is
+  `If-None-Match: *`, so the box can add backups and never read, change or delete one; retention is the storage
+  lifecycle's), with a `Heartbeat` URL pinged after every run that left nothing unsent. A backup that fails to go waits in
+  the staging directory and goes first next time. `rask db backup --remote` takes a `COPY_ONLY` one now;
+  `rask db backups --remote` lists them; `rask db restore --remote [--at <time>]` plans the chain from the names,
+  restores it BESIDE the database (`STOPAT` on the server's clock), checks it (exact row counts, `DBCC CHECKCONSTRAINTS`,
+  `DBCC CHECKDB`) and swaps it in, keeping the replaced database; `rask db verify-backup --remote` restores the newest into
+  a throwaway database, checks it and drops it (`VerifyEvery` schedules it). They run the app's own commands inside its
+  running container (`docker exec`), so the CLI holds no connection string, and the read SAS (`RASK_BACKUP_READ_SAS`)
+  reaches it through an owner-only env file. `rask deploy` now, when the new image brings migrations, takes a
+  `pre-deploy` backup and REHEARSES the migrations on a fresh copy of the database (`{db}_rehearsal_{stamp}`, dropped
+  either way) before it migrates the real one; a failure stops the deploy with nothing touched. `.rask/deploy.json`
+  takes `"volumes"` to mount the server's backup directory into the app. An app on SQLite answers the new commands
+  that it has none and is backed up as before. PostgreSQL is not covered yet
+  ([database backups](docs/database-backups.md)).
+- **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
+  Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
+  migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
+  asks the file's rules, then the transactions' — and deletes the file's row alone, the database taking the
+  transactions, their children and their own dependents with it. A delete rule written as
+  `yield return Problem.When(() => HeldBy != null, "…");` is query-shaped: the parent's delete asks all its dependents
+  in ONE `SELECT COUNT(*)` and refuses with the words and the count, nothing deleted; any other `DeletionRules()` is
+  asked of each dependent in a read pass, still before one `DELETE` (RASK223, info, suggests `Problem.When` for such a
+  dependent). `Problem.When` is asked of the row on a lone delete and in any `Rules()`, a value object's too. The 500-row
+  batches are gone with the interrupted-delete continuation, and so is the staging of every dependent on a `db:`
+  context. A `UseRaskSqlServer` context refuses a model with two cascading paths to one table, or a cycle, naming both
+  paths — what SQL Server would refuse as the migration runs (error 1785)
+  ([dependents](docs/domain.md#dependents-another-aggregates-rows-deleted-with-it)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`
@@ -724,6 +755,13 @@ them until tagged releases begin.
   and the aggregate (`Supplier.Paginate(…)`): `Page` is what Rask calls a routed component, so the list's step no longer
   shares its name. Rename the call — nothing else changes. A page number past the last page is now the last page (it
   was an empty page). `IChoiceSource.Page(typed, skip, take)` keeps its name.
+- **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
+  `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
+  a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
+  takes its sharing rows with it, in the delete's own statement. A tenant's row — or another shared row — that names it
+  still refuses the delete by its own foreign key, with the aggregate's `WhenReferenced("…")` sentence, and the rolled-back
+  delete keeps every use. **Upgrading:** the next migration changes each sharing table's foreign key to the aggregate
+  from `NO ACTION` to `CASCADE` ([multi-tenancy](docs/multi-tenancy.md#what-a-tenant-reads)).
 - **`x.Save()` and `x.Delete()` are Rask.Data's own, one generic extension block over every aggregate** (Rask.Data,
   Rask.Batteries.Generators). They were generated per aggregate into `{X}ModelExtensions`, identical but for the type;
   they need no id type, so `ModelSet` now carries them once (`Delete()` for an aggregate that says `IDeletable` or
@@ -1384,11 +1422,35 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`"waitForWork"` longer than `"stopTimeout"` is the stop's budget too** (Rask.Cli). An app with `"waitForWork": "40m"`
+  and no `"stopTimeout"` had its retiring colour stopped within the default 30 minutes — `rask deploy` printed
+  `ta-green is finishing 1 job: AtPump (1m9s) — waited 1m of 30m`, and a job claimed after the wait would have been
+  killed at 30 minutes, with the app's own `HostOptions.ShutdownTimeout` at 29m55s. The stop budget is now the longer
+  of the two — `docker stop -t`, `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS` and what the deploy prints (`waited 1m of 40m`) —
+  in `rask deploy` and `rask db restore --remote` alike; the config file keeps the `"stopTimeout"` the app wrote
+  ([the shutdown ladder](docs/deployment.md#the-shutdown-ladder)).
+- **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
+  overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
+  notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
+  popovers, a navbar's or a profile's, a select's list, a picker) and every open modal dialog (`Ui.Modal`, its flyout, a
+  command palette in one) now closes on a navigation to another path, on Back and Forward, and on a press on a link to
+  the page already shown — as Flux UI's do. It closes as the reader would close it, so a controlled one's `OnClose` /
+  `OnToggle` is told and its state follows; the app writes nothing. A move of the page's own query (a filter's
+  `Go.With(…)` from inside a popover, a `?edit=5` editor dialog), a fragment, a toast and a non-modal dialog are left alone. The drawer (`data-rask-uncheck-on-navigate`) and the
+  overlays share one navigation signal (`rask-navigated.ts`) ([ui-kit](docs/ui-kit.md)).
 - **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
   An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
   generators failed with RASK073, RASK011 and CS0234. A qualified name now counts, and places the id in the namespace it
   names; the project-wide alias of an id is skipped where the app already declares a global alias of that name (CS1537).
+- **An implied tenant or user id gives `Current.Tenant` and `Current.User`** (Rask.Batteries.Generators). The tenant's key
+  and its tables' `Tenants.TenantId?` columns were compared as written, so an implied `TenantId` read as a disagreement
+  (RASK114) and no `Current.Tenant` was generated; both now name the id by the full name it is generated with, as the
+  model registry's tenant column does. A member of the id's own name (`VehicleId? VehicleId`) no longer hides it either.
+- **A project referencing one with implied ids names them bare too** (Rask.Generators). An app's tests had to import each
+  feature's namespace again: the project-wide alias is a `global using`, which ends at its own project. The declaring
+  project now lists its public implied ids in its assembly metadata and every project referencing it writes the same
+  aliases for itself (not for a name it has, aliases or implies itself, nor one two references share).
 - **A `[RouteParam]` of an implied typed id is the struct it is** (Rask.Generators). The chain took
   `[RouteParam] public VehicleId Id` for a reference the router fills and reset it with `null!`, which a record struct
   cannot hold (CS0037, CS0176 in `RaskBuilderSetters.g.cs`); an implied id is now a value type to the chain too.

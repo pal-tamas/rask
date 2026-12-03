@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
@@ -44,7 +45,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         var entities = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
-                static (ctx, _) => GetRuled(ctx))
+                static (ctx, ct) => GetRuled(ctx, ct))
             .Where(static entity => entity is not null)
             .Select(static (entity, _) => entity!);
 
@@ -57,10 +58,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             entities.Collect().Combine(catalog), static (spc, pair) => Emit(spc, pair.Left, pair.Right));
     }
 
-    private static Ruled? GetRuled(GeneratorSyntaxContext ctx)
+    private static Ruled? GetRuled(GeneratorSyntaxContext ctx, CancellationToken cancellationToken)
     {
         if (ctx.Node is not ClassDeclarationSyntax declaration ||
-            ctx.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol symbol ||
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol symbol ||
             !AggregateShape.IsMappedEntity(symbol) ||
             !AggregateShape.IsNameableFromGeneratedCode(symbol))
         {
@@ -87,7 +88,8 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             new EquatableArray<RuledProperty>(properties),
             new EquatableArray<string>(typeChecks),
             validate,
-            validateDelete);
+            validateDelete,
+            validateDelete && IsQueryShapedDeletion(symbol, ctx.SemanticModel, cancellationToken));
     }
 
     // The entity and the app's own bases it derives from — never Rask.Data's, whose members are the framework's.
@@ -148,6 +150,21 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .SelectMany(t => t.GetMembers(name).OfType<IMethodSymbol>())
             .Any(static m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 });
 
+    // The delete rule in effect — the nearest override, on the entity or an app base — is nothing but Problem.When(…),
+    // read where this declaration's semantic model can see it; anything else is asked of each row as it is loaded.
+    private static bool IsQueryShapedDeletion(INamedTypeSymbol symbol, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var nearest = AppTypes(symbol)
+            .Select(t => t.GetMembers().OfType<IMethodSymbol>()
+                .FirstOrDefault(m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 } &&
+                                     QueryShapedRulesShape.DeleteRuleNames.Contains(m.Name, StringComparer.Ordinal)))
+            .FirstOrDefault(static m => m is not null);
+        return nearest?.DeclaringSyntaxReferences is { Length: 1 } references &&
+               references[0].SyntaxTree == model.SyntaxTree &&
+               references[0].GetSyntax(cancellationToken) is MethodDeclarationSyntax declaration &&
+               QueryShapedRulesShape.IsQueryShaped(declaration, model, cancellationToken);
+    }
+
     private static void Emit(SourceProductionContext context, ImmutableArray<Ruled> candidates, bool fromCatalog)
     {
         if (candidates.IsDefaultOrEmpty)
@@ -202,6 +219,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         s.Append("            ").Append(Rule(entity, entity.Validation, "RulesOf")).AppendLine(",");
         s.Append("            ").Append(Rule(entity, entity.DeleteValidation, "DeletionRulesOf")).AppendLine(",");
         s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
+        if (entity.QueryShapedDeletion)
+        {
+            s.Append("        global::Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<").Append(entity.FullyQualifiedName).AppendLine(">();");
+        }
     }
 
     // The delegate the registry keeps: the base's own call of the override, which is protected and so needs no accessor.
@@ -213,7 +234,8 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         EquatableArray<RuledProperty> Properties,
         EquatableArray<string> TypeChecks,
         bool Validation,
-        bool DeleteValidation);
+        bool DeleteValidation,
+        bool QueryShapedDeletion);
 
     private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
 
