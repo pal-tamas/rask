@@ -191,6 +191,31 @@ public static class GeneratedValueRules
         }
     }
 
+    /// <summary>
+    ///     One end of a <see cref="DayRange{TDay}" /> or a <see cref="MomentRange{TMoment}" /> made from the value it holds,
+    ///     inside the range's own attempt: what the end's type refuses is recorded under <paramref name="member" />
+    ///     (<c>From</c>, <c>To</c>), so the range's <c>TryCreate</c> answers for both ends at once.
+    /// </summary>
+    /// <typeparam name="TEnd">The end's value object.</typeparam>
+    /// <typeparam name="THeld">The value it holds.</typeparam>
+    /// <param name="make">The end's generated <c>TryCreate</c>.</param>
+    /// <param name="held">The value as given.</param>
+    /// <param name="member">The range's member the end is.</param>
+    /// <returns>The end, or null when its type refused it.</returns>
+    public static TEnd? End<TEnd, THeld>(ValueMaker<TEnd, THeld> make, THeld held, string member)
+        where TEnd : Value
+    {
+        ArgumentNullException.ThrowIfNull(make);
+
+        if (make(held, out var made, out var problems))
+        {
+            return made;
+        }
+
+        ValueAttempt.Refuse([.. problems.Select(p => p with { Field = string.IsNullOrEmpty(p.Field) ? member : member + "." + p.Field })]);
+        return null;
+    }
+
     private static string[] Path(string? field, string? member)
     {
         if (string.IsNullOrEmpty(member))

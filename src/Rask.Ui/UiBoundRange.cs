@@ -31,6 +31,10 @@ internal static class UiBoundRange
         [typeof(DateTimeOffset?)] = Moment<DateTimeOffset?>,
     };
 
+    // ValueEnd<T>, opened from a real call so the trimmer can follow it.
+    private static readonly System.Reflection.MethodInfo ValueEndMethod =
+        new Func<End, Component>(ValueEnd<object>).Method.GetGenericMethodDefinition();
+
     internal static Component Draw(Component owner, LambdaExpression bind, FieldShape shape, UiBoundLook look)
     {
         var id = UiFieldId.Derive(owner, null, bind, look.Label);
@@ -46,7 +50,7 @@ internal static class UiBoundRange
     {
         var control = Controls.TryGetValue(end.Member.Type, out var draw)
             ? draw(end)
-            : throw UiBoundMember.NoControlFor(end.Range, end.Member.Type);
+            : HeldEnd(end) ?? throw UiBoundMember.NoControlFor(end.Range, end.Member.Type);
 
         // Each end in a field of its own, so its message is said under it and its control is described by it.
         // The range's one label names the field; an end's own [Display] does not label it again.
@@ -68,6 +72,18 @@ internal static class UiBoundRange
 
         return Expression.Property(range, member);
     }
+
+    // An end that is a value object of one value — a DayRange's RegistrationDay, a MomentRange's moment, as a model's
+    // draft holds them — drawn as a field bound to it alone would be: the moment's pickers, the day's input.
+    [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Closed over a value object a module initializer registered, a class the app keeps.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Closed over a class: the shared canonical code, no new instantiation.")]
+    private static Component? HeldEnd(End end) =>
+        end.Member.Type.IsClass && Rask.Values.ValueFields.Of(end.Member.Type) is not null
+            ? (Component?)ValueEndMethod.MakeGenericMethod(end.Member.Type).Invoke(null, [end])
+            : null;
+
+    private static Component ValueEnd<T>(End end) =>
+        UiBoundControl.Draw(end.Bind<T>(), end.Shape, end.Look with { Label = null, Description = null }, null);
 
     private static UiInput<T> Number<T>(End end) =>
         UiBoundControl.Numbered(UiBoundControl.Input(end.Bind<T>(), end.Look with { Label = null, Description = null }), end.Shape)

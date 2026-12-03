@@ -765,3 +765,4 @@ static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDep
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
 static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
+static Rask.Data.ValueObjectColumnsBuilderExtensions.Columns<TEntity, TValue>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! member, string! from, string! to) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!

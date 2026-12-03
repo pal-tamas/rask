@@ -57,6 +57,9 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
         // `f.Vehicle == vehicleId` compares the reference's column.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));
 
+        // `f.Vehicle.Refund!.Contains(f.At)` compares the range's two columns.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(RangeQueryRewrite.Instance));
+
         // An optional value object whose members are all optional, on a provider Rask does not configure.
         OptionalComplexValueValidator.Register(services);
     }

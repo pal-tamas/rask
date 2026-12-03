@@ -120,6 +120,12 @@ public sealed partial class ValueObjectFactoryGenerator
             return;
         }
 
+        if (value.Range is { } range)
+        {
+            AppendRangeField(s, range);
+            return;
+        }
+
         var facets = value.Shape;
         var named = new List<string> { FieldKindType + "." + value.ValueBase };
         AddFacet(named, "MaxLength", facets.MaxLength);

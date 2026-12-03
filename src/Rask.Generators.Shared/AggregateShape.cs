@@ -315,9 +315,28 @@ internal static class AggregateShape
     ///     <c>Integer</c> (an <c>int</c> or a <c>long</c>) or <c>Value</c> stores its own positional members.
     /// </remarks>
     public static IEnumerable<IPropertySymbol> StoredProperties(INamedTypeSymbol type) =>
-        DeclaredValueBaseOf(type) is "Text" or "Number" or "Day" or "Moment"
-            ? HeldValue(type)
-            : OwnStoredProperties(type);
+        DeclaredValueBaseOf(type) switch
+        {
+            "Text" or "Number" or "Day" or "Moment" => HeldValue(type),
+            "DayRange" or "MomentRange" => RangeEnds(type),
+            _ => OwnStoredProperties(type),
+        };
+
+    /// <summary>
+    ///     The day or moment type each end of a range is — <c>RegistrationDay</c> for
+    ///     <c>record RefundWindow : DayRange&lt;RegistrationDay&gt;</c> — or null for a type declared from no range base.
+    /// </summary>
+    public static INamedTypeSymbol? RangeEndOf(INamedTypeSymbol type) =>
+        DeclaredValueBaseOf(type) is "DayRange" or "MomentRange" && type.BaseType is { TypeArguments.Length: 1 } range
+            ? range.TypeArguments[0] as INamedTypeSymbol
+            : null;
+
+    // A range's two ends, `From` then `To`, declared on its Rask base.
+    private static List<IPropertySymbol> RangeEnds(INamedTypeSymbol type)
+    {
+        var range = type.BaseType!;
+        return [.. new[] { "From", "To" }.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
+    }
 
     // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others.
     private static List<IPropertySymbol> HeldValue(INamedTypeSymbol type)
@@ -379,6 +398,11 @@ internal static class AggregateShape
         if (TextKindOf(type) is not null)
         {
             return "Text";
+        }
+
+        if (type.BaseType is { Name: "DayRange" or "MomentRange", Arity: 1, ContainingType: null } range && IsRaskValuesType(range))
+        {
+            return range.Name;
         }
 
         return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue", Arity: 0, ContainingType: null } valueBase &&

@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Ranges of days and of time as value objects: `DayRange<TDay>` and `MomentRange<TMoment>`** (Rask, Rask.Data, Rask.Ui,
+  generators). `public sealed partial record RefundWindow : DayRange<RegistrationDay>;` is the whole declaration: Rask
+  writes its constructor, `Create`/`TryCreate`/`CreateOptional` over the ends' own type and over the days they hold
+  (`RefundWindow.Create(from, to)` with two `DateOnly`, a `MomentRange` with UTC `DateTime`s), each end made through its
+  own type's rules and refused under `From` or `To`, a `To` before `From` refused under `To`, a null `To` open. A
+  `DayRange` holds both ends whole — `Contains(day | Day | Moment)` (a moment by its day in `Clock.Zone`, so the whole last
+  day counts), `Overlaps`, `Days`; a `MomentRange` is half-open `[From, To)` on UTC instants — `Contains`, `Overlaps`,
+  `Length` — so the hour October repeats is held twice. Stored as two columns named `<Property>From`/`<Property>To`
+  (`RefundFrom`, `RefundTo`: an existing pair is adopted with no data moved), any other pair kept with
+  `b.Columns(r => r.Period, "StartDate", "EndDate")` (new) or a `{Member}` pattern. `Contains` and `Overlaps` translate to
+  SQL on SQLite, SQL Server and PostgreSQL, a row's range or one handed to the query. `Ui.Field.Bind(() => m.Refund)` draws
+  a picker per end under one label, an operation form holds it as `f.Refund.From`/`f.Refund.To`, JSON and the CQRS codec
+  carry both ends.
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`

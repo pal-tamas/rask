@@ -747,4 +747,38 @@ public class ValueObjectFactoryGeneratorTests
 
         Assert.Empty(none);
     }
+
+    [Fact]
+    public void A_range_declared_from_DayRange_alone_gets_its_constructor_its_makers_over_the_days_and_columns_named_after_its_property()
+    {
+        var run = GeneratorHarness.Run(
+            Usings + """
+                public sealed partial record RegistrationDay(DateOnly Value) : Day(Value);
+                public sealed partial record RefundWindow : DayRange<RegistrationDay>;
+                public sealed partial record PeriodMoment(DateTime Value) : Moment(Value);
+                public sealed partial record ReportPeriod : MomentRange<PeriodMoment>;
+                public sealed class Vehicle : Aggregate<Guid>
+                {
+                    private Vehicle() { }
+                    public RefundWindow? Refund { get; private set; }
+                    public ReportPeriod Period { get; private set; } = ReportPeriod.Create(new DateTime(2026, 1, 1), null);
+                    public void Refunded(DateOnly from, DateOnly? to) => Refund = RefundWindow.Create(from, to, nameof(Refund));
+                    public bool Covers(PeriodMoment at) => Refund is { } refund && refund.Contains(at) && Period.Contains(at);
+                }
+                """,
+            [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
+            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+
+        var range = run.GeneratedSource("RefundWindow.Value.g.cs");
+        var period = run.GeneratedSource("ReportPeriod.Value.g.cs");
+        var registry = run.GeneratedSource("__RaskModelRegistry");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public RefundWindow(global::Shop.RegistrationDay From, global::Shop.RegistrationDay? To)", range, StringComparison.Ordinal);
+        Assert.Contains("public static RefundWindow Create(global::System.DateOnly From, global::System.DateOnly? To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("public static ReportPeriod Create(global::System.DateTime From, global::System.DateTime? To, string? field = null)", period, StringComparison.Ordinal);
+        Assert.Contains("(global::Shop.RegistrationDay v) => v.Value), \"RefundFrom\");", registry, StringComparison.Ordinal);
+        Assert.Contains("(global::Shop.RegistrationDay v) => v.Value), \"RefundTo\");", registry, StringComparison.Ordinal);
+        Assert.Contains("(global::Shop.PeriodMoment v) => v.Utc.UtcDateTime), \"PeriodFrom\");", registry, StringComparison.Ordinal);
+    }
 }

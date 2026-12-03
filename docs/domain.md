@@ -193,7 +193,7 @@ value's column, and one that holds several is an EF Core **complex type**.
 
 A value object is declared from the base record of what it holds, with its rules as the base's arguments, and is
 checked as it is made — no instance exists that its rules refuse. Rask writes the rest. The bases — `Value`, `Text`,
-`Number`, `Integer`, `Day`, `Range` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
+`Number`, `Integer`, `Day`, `Moment`, `Range`, `DayRange`, `MomentRange` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
 generator that writes `Create`, `TryCreate`, `CreateOptional` and `Check`: a browser app or a component library on
 `Rask` alone, with no data layer, declares its values the same way with a `using Rask.Values;`. Rask.Data maps them to
 columns and imports the namespace for you, with `Range` aliased over `System.Range`:
@@ -243,12 +243,57 @@ public sealed class Delivery : Aggregate<Guid>
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromWall(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `DayRange<TDay>` | `From`, `To` of a `Day` type of its own | `To` not before `From`, each end its own type's rules; both ends whole days, `To` null is open ([ranges](#ranges-of-days-and-of-time-dayrange-momentrange)) |
+| `MomentRange<TMoment>` | `From`, `To` of a `Moment` type of its own | `To` not before `From`, each end its own type's rules; half-open `[From, To)`, `To` null is open |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
 own words, said once however many rules it breaks (a `Range` says it under each end it is about) — instead of the
 framework's sentence for each, from Rask's strings catalog. A text left blank is still told it is required.
+
+#### Ranges of days and of time: DayRange, MomentRange
+
+A pair of days or moments that belong together — a refund from–to, a report's period, a chip held from–to — is ONE
+value object with a type of its own, declared from `DayRange` or `MomentRange` over the field's own `Day` or `Moment`
+type. The declaration is the whole of it; Rask writes the constructor and the makers:
+
+```csharp
+public sealed partial record RegistrationDay(DateOnly Value) : Day(Value);
+public sealed partial record RefundWindow : DayRange<RegistrationDay>;       // both ends included, the whole last day
+
+public sealed partial record ReportPeriodMoment(DateTime Value) : Moment(Value);
+public sealed partial record ReportPeriod : MomentRange<ReportPeriodMoment>; // half-open: [From, To)
+
+public RefundWindow? Refund { get; private set; }                            // RefundFrom, RefundTo
+
+public void Refunded(DateOnly from, DateOnly? to) => Refund = RefundWindow.Create(from, to, nameof(Refund));
+```
+
+- **`From` and `To`** are the ends, each of its own type; `To` null is a range open at its end. `Create(from, to)`
+  takes the days (`DateOnly`) or the UTC instants (`DateTime`) — or the end types themselves — and makes each end
+  through its own `TryCreate`, so an end its type refuses (`NotAfterToday`, `NotBefore`) is refused under that end
+  (`Refund.From`), and a `To` before `From` under `Refund.To`. `TryCreate` answers without an exception;
+  `CreateOptional(from, to)` is nothing when neither is given and refuses a `To` without a `From`.
+- **A `DayRange` holds both ends whole**: `Contains(day)`, `Contains(someDay)` and `Contains(moment)` — the moment's day
+  on the calendar of `Clock.Zone`, so a fueling at 23:59 on the last day is in, across the night summer time ends too.
+  `Days` counts them (null when open). `Overlaps(other)` is true when the two share a day.
+- **A `MomentRange` is half-open**, `[From, To)`, compared as UTC instants: a hold that ends at 10:00 and one that starts at
+  10:00 are neighbours, not an overlap — `NoOverlap`'s rule — and the hour the clocks repeat in October is held twice,
+  as it happened. `Contains(moment)`, `Contains(instant)`, `Overlaps(other)`, `Length`. A period a person picks as "to the
+  31st" is `To` = the 1st, 00:00 on the wall clock: `ReportPeriod.Create(from, ReportPeriodMoment.FromWall(lastDay.AddDays(1).ToDateTime(default)).Utc.UtcDateTime)`.
+- **Stored as two columns** named after the property and the end, `RefundFrom` and `RefundTo` — the pair a table held
+  before the range existed, so adopting the range moves no data. Other names stay as they are with one line in
+  `Configure`: `b.Columns(r => r.Period, "StartDate", "EndDate")`, or a pattern, `b.Columns(g => g.Period, "{Member}")`
+  for columns named `From` and `To`. The ends are each their own type's column (`date`, a UTC moment).
+- **In a query** `Contains` and `Overlaps` are SQL on every provider — `Fueling.Where(f => f.Vehicle.Refund!.Contains(f.At))`
+  is `RefundFrom <= day AND (RefundTo IS NULL OR day <= RefundTo)`, the day read in `Clock.Zone`; a moment range compares
+  `From <= at AND (To IS NULL OR at < To)` — whether the range is a row's columns or a value handed to the query
+  (`report.Period.Contains(f.At)`, its ends then parameters). Sort by `.From`, filter by `.To == null`.
+- **A form** binds the range whole: `Ui.Field.Bind(() => f.Refund)` draws a picker for each end under one label, each
+  saying its own message; a form over an operation that takes a `RefundWindow` holds it as the group `f.Refund.From`,
+  `f.Refund.To`. JSON writes `{"from":"2026-01-01","to":"2026-01-31"}`; the CQRS codec carries both ends; `Changed.Has(v =>
+  v.Refund)` compares both.
 
 #### Kinds of text: Email, Phone, Url, Password, Multiline
 
