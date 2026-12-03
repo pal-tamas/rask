@@ -1,4 +1,4 @@
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     What a query key is, and what matches it.

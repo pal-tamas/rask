@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Maps a persisted <see cref="Job.Type"/> name back to its CLR type so the

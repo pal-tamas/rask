@@ -78,6 +78,15 @@ internal static class CodeFixHarness
         return await ApplyAsync(provider, document, FirstOf(compilation.GetDiagnostics(), diagnosticId));
     }
 
+    // True when the provider offers a fix for the first `diagnosticId` the compiler reports — lets a test assert a fix is withheld.
+    public static async Task<bool> IsCompilerFixOfferedAsync(
+        CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)
+    {
+        var document = CreateDocument(source, extraAssemblies);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        return (await CollectActionsAsync(provider, document, FirstOf(compilation.GetDiagnostics(), diagnosticId))).Count > 0;
+    }
+
     // Fix All over the document for every `diagnosticId` the compiler reports, through the provider's FixAllProvider.
     public static async Task<string> ApplyCompilerFixAllAsync(
         CodeFixProvider provider, string diagnosticId, string source, params string[] extraAssemblies)

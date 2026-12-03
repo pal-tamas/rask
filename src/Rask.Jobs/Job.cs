@@ -2,7 +2,7 @@ using Rask.Batteries;
 using Rask.Data;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// A persisted background job awaiting (or having completed) execution. Written by <see cref="IJobs"/>
@@ -124,7 +124,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public Timestamp? StartedAt { get; private set; }
 
     /// <summary>
-    ///     What the job is, in words for the person who enqueued it — the title of <c>.Noticed("Import of prices.csv")</c> — or
+    ///     What the job is, in words for the person who enqueued it — the title of <c>.Shown("Import of prices.csv")</c> — or
     ///     null for a job its enqueuer does not watch. Set, its enqueuer sees it in <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c>.
     /// </summary>
     public string? Notice { get; private set; }
@@ -139,7 +139,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public int? Of { get; private set; }
 
     /// <summary>
-    ///     Whether its tenant shares the job's notice (<c>.Noticed(…).ByTenant()</c>): the tenant's other users who pass its
+    ///     Whether its tenant shares the job's notice (<c>.Shown(…).ByTenant()</c>): the tenant's other users who pass its
     ///     handler's <c>[Authorize]</c> see it in their bell too. False — its enqueuer alone — unless it says so.
     /// </summary>
     public bool Shared { get; private set; }
@@ -152,13 +152,13 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 
     /// <summary>
     ///     How its handler said it ended, when it said: <see cref="WorkState.Warned" /> (<c>Jobs.Warn</c>) or
-    ///     <see cref="WorkState.Failed" /> (<c>Jobs.Refuse</c>, a failure for good that is never retried). Null derives it as
+    ///     <see cref="WorkState.Failed" /> (<c>Jobs.Fail</c>, a failure for good that is never retried). Null derives it as
     ///     before — done, stopped, or failed by what it threw.
     /// </summary>
     public WorkState? Outcome { get; private set; }
 
     /// <summary>
-    ///     What its handler said of how it ended, for whoever watches it — <c>Jobs.Warn</c>, <c>Jobs.Refuse</c> or
+    ///     What its handler said of how it ended, for whoever watches it — <c>Jobs.Warn</c>, <c>Jobs.Fail</c> or
     ///     <c>Jobs.Note</c> — at most 1,024 characters, or null. Shown to them, unlike <see cref="Error" />.
     /// </summary>
     public string? Detail { get; private set; }
@@ -264,7 +264,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
         Of = of;
     }
 
-    /// <summary>Keeps how its handler said it ended, and what it said of it (<c>Jobs.Warn</c>, <c>Jobs.Refuse</c>, <c>Jobs.Note</c>).</summary>
+    /// <summary>Keeps how its handler said it ended, and what it said of it (<c>Jobs.Warn</c>, <c>Jobs.Fail</c>, <c>Jobs.Note</c>).</summary>
     /// <param name="outcome">Warned or Failed, or null when it only noted something.</param>
     /// <param name="detail">What it said, if anything.</param>
     internal void Concluded(WorkState? outcome, string? detail)
@@ -274,7 +274,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     }
 
     /// <summary>
-    ///     Records a job its handler refused (<c>Jobs.Refuse</c>): processed — so it is never tried again and is no dead letter —
+    ///     Records a job its handler failed (<c>Jobs.Fail</c>): processed — so it is never tried again and is no dead letter —
     ///     and failed, with what it said. The operator's board reads it as the row's error too, so a refusal is not taken there
     ///     for a job that ran to the end.
     /// </summary>

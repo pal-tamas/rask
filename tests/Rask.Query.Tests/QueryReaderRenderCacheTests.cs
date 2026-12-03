@@ -3,7 +3,7 @@ using Rask.Core;
 using Rask.Cqrs;
 using Rask.Testing;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     A component that reads a query stays in the render cache: a walk something else asked for serves its cached

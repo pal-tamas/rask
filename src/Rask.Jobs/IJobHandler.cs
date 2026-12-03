@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Runs one kind of <see cref="IJob"/>. Write one per job type; the build finds it, registers it, and the

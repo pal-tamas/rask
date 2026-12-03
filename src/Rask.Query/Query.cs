@@ -1,5 +1,5 @@
 using Rask.Core.Live;
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     A live view of one cached query: what it holds now, whether it is fetching, and what went wrong.

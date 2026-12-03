@@ -6,7 +6,7 @@ using Rask.Wire;
 namespace Rask.Core.Tests.Values;
 
 // A moment is always UTC — in storage and in code: .Utc is the value, local time only at display (Format.Moment) and
-// ingest (FromWall), its day the day of Clock.Zone.
+// ingest (FromLocal), its day the day of Clock.Zone.
 public sealed class MomentUtcTests
 {
     private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
@@ -30,8 +30,8 @@ public sealed class MomentUtcTests
         using var zone = AmbientClock.UseZone(Budapest);
 
         var earlier = PumpReading.Create(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc));
-        var later = PumpReading.FromWall(new DateTime(2026, 10, 25, 2, 30, 0), TimeZoneInfo.Utc);
-        var same = PumpReading.FromWall(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
+        var later = PumpReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), TimeZoneInfo.Utc);
+        var same = PumpReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
 
         Assert.True(earlier < later);
         Assert.Equal(earlier, same);
@@ -62,12 +62,12 @@ public sealed class MomentUtcTests
         using var zone = AmbientClock.UseZone(Budapest);
         var wall = DateTime.Parse(local, CultureInfo.InvariantCulture);
 
-        var reading = PumpReading.FromWall(wall);
+        var reading = PumpReading.FromLocal(wall);
         var back = PumpReading.Parse(reading.ToString());
 
         Assert.Equal(instant, reading.ToString());
         Assert.Equal(reading, back);
-        Assert.Equal(wall, back.WallIn(Budapest));
+        Assert.Equal(wall, back.LocalIn(Budapest));
     }
 
     [Fact]

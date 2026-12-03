@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.Data;
 

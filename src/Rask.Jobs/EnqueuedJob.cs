@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>One job a test enqueued.</summary>
 /// <typeparam name="TJob">The job's type.</typeparam>

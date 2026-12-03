@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The job an aggregate's <c>static Task On(E e)</c> runs as, once its <c>Configure</c> declared <c>b.Job&lt;E&gt;()</c>:
@@ -12,7 +12,10 @@ namespace Rask.Background;
 /// <param name="Payload">The event, as JSON.</param>
 internal sealed record AggregateEventJob(string Handler, string Event, string Payload) : IJob
 {
-    /// <summary>The name its rows carry, kept apart from any app's own job names.</summary>
+    /// <summary>
+    ///     The name its rows carry, kept apart from any app's own job names. Still the old namespace's: rows written before
+    ///     <c>Rask.Background</c> became <c>Rask.Jobs</c> carry it, and must read back.
+    /// </summary>
     public const string TypeName = "Rask.Background.AggregateEventJob";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

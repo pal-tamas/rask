@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The app's job queue, with nothing injected — from a handler, a render, a request, another job:
@@ -26,7 +26,7 @@ public static class Jobs
 
     /// <summary>
     ///     Runs every one of <paramref name="jobs" /> in the background, written together — all of them or, when the write
-    ///     fails, none: <c>var queued = await Jobs.Enqueue(files.Select(f =&gt; new ImportFile(f.Id))).Noticed(j =&gt; $"Import of {j.Name}");</c>.
+    ///     fails, none: <c>var queued = await Jobs.Enqueue(files.Select(f =&gt; new ImportFile(f.Id))).Shown(j =&gt; $"Import of {j.Name}");</c>.
     ///     The rows share one batch, which <c>Ui.WorkNotices</c> draws as one group with one bar, and toasts once when its
     ///     last job ends. Awaiting it answers how many rows were written. Inside <c>Db.Transaction</c> it commits with the work.
     /// </summary>
@@ -77,14 +77,14 @@ public static class Jobs
     /// <param name="progress">What the job has done so far, in words for a person.</param>
     /// <remarks>
     ///     Its row keeps the latest, written at most once a poll — what <see cref="LaneJob.Progress" /> reads. A job enqueued
-    ///     <c>.Noticed(…)</c> shows it to its enqueuer under a bar that moves without an end; <see cref="Report(int, int, string?)" />
+    ///     <c>.Shown(…)</c> shows it to its enqueuer under a bar that moves without an end; <see cref="Report(int, int, string?)" />
     ///     gives the bar one.
     /// </remarks>
     public static void Report(string progress) => JobInFlight.Run?.Report(JobNotice.Cut(progress), done: null, of: null);
 
     /// <summary>
     ///     Inside a job's handler: says how far along it is — <c>Jobs.Report(kept, total)</c>, or with words beside the count,
-    ///     <c>Jobs.Report(kept, total, $"{kept:N0} of {total:N0} rows")</c>. A job enqueued <c>.Noticed(…)</c> fills its
+    ///     <c>Jobs.Report(kept, total, $"{kept:N0} of {total:N0} rows")</c>. A job enqueued <c>.Shown(…)</c> fills its
     ///     enqueuer's bar to <paramref name="done" /> of <paramref name="of" />.
     /// </summary>
     /// <remarks>
@@ -104,27 +104,27 @@ public static class Jobs
 
     /// <summary>
     ///     Inside a job's handler: it ends WARNED — done, with something its starter should look at —
-    ///     <c>Jobs.Warn("No new rows in prices.csv")</c>. A job enqueued <c>.Noticed(…)</c> shows an amber badge with
+    ///     <c>Jobs.Warn("No new rows in prices.csv")</c>. A job enqueued <c>.Shown(…)</c> shows an amber badge with
     ///     <paramref name="detail" /> under its title. It still runs on to its end; it is not retried. Outside a job it does nothing.
     /// </summary>
-    /// <remarks>The worst outcome said stands: after <see cref="Refuse" /> a warning changes nothing.</remarks>
+    /// <remarks>The worst outcome said stands: after <see cref="Fail" /> a warning changes nothing.</remarks>
     /// <param name="detail">What to look at, in words for the person who started it — cut at 1,024 characters.</param>
     public static void Warn(string detail) => Conclude(WorkState.Warned, detail);
 
     /// <summary>
-    ///     Inside a job's handler: it ends FAILED FOR GOOD, for a reason it knows — <c>Jobs.Refuse("prices.csv has no header row");
+    ///     Inside a job's handler: it ends FAILED FOR GOOD, for a reason it knows — <c>Jobs.Fail("prices.csv has no header row");
     ///     return;</c> — then returns. Unlike a throw it is never tried again and is no dead letter: there is nothing a retry
-    ///     would change. A job enqueued <c>.Noticed(…)</c> shows Failed with <paramref name="detail" /> under its title, and an
+    ///     would change. A job enqueued <c>.Shown(…)</c> shows Failed with <paramref name="detail" /> under its title, and an
     ///     awaited <c>Jobs.Run(job)</c> throws <see cref="JobFailedException" /> with it. Outside a job it does nothing.
     /// </summary>
-    /// <remarks>Anything the handler throws after it is part of the refusal: the job is still not retried.</remarks>
+    /// <remarks>Anything the handler throws after it is part of the failure: the job is still not retried.</remarks>
     /// <param name="detail">Why, in words for the person who started it — cut at 1,024 characters.</param>
-    public static void Refuse(string detail) => Conclude(WorkState.Failed, detail);
+    public static void Fail(string detail) => Conclude(WorkState.Failed, detail);
 
     /// <summary>
     ///     Inside a job's handler: says one more thing about how it ended, without changing how —
     ///     <c>Jobs.Note($"{kept:N0} rows kept, {skipped:N0} skipped")</c> — shown under its title once it is done. A
-    ///     <see cref="Warn" /> or <see cref="Refuse" /> says its own words instead. Outside a job it does nothing.
+    ///     <see cref="Warn" /> or <see cref="Fail" /> says its own words instead. Outside a job it does nothing.
     /// </summary>
     /// <param name="detail">What to say, in words for the person who started it — cut at 1,024 characters.</param>
     public static void Note(string detail) => Conclude(outcome: null, detail);

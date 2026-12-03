@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The job this flow is running, if it is running one: what <c>Jobs.Stopped</c> and <c>Jobs.Report(…)</c> reach, and its

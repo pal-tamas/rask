@@ -1,4 +1,4 @@
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 public class QueryClientTests
 {

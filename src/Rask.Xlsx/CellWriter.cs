@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     One cell's XML. A text is ALWAYS an inline string, so one that begins with <c>=</c>, <c>+</c>, <c>-</c> or <c>@</c> is
@@ -32,8 +32,8 @@ internal static class CellWriter
         Xlsx.Strong { Value: decimal number } => $"<c r=\"{at}\" s=\"5\"><v>{CellValue.Invariant(number)}</v></c>",
         Xlsx.Strong { Value: { } number } when CellValue.IsNumber(number) => $"<c r=\"{at}\" s=\"3\"><v>{CellValue.Invariant(number)}</v></c>",
         string text => $"<c r=\"{at}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{XmlText.Escape(text)}</t></is></c>",
-        Xlsx.Moment moment => $"<c r=\"{at}\" s=\"1\"><v>{CellValue.Serial(moment.WallClock)}</v></c>",
-        Xlsx.Day day => $"<c r=\"{at}\" s=\"2\"><v>{CellValue.Serial(day.WallClock)}</v></c>",
+        Xlsx.Moment moment => $"<c r=\"{at}\" s=\"1\"><v>{CellValue.Serial(moment.Local)}</v></c>",
+        Xlsx.Day day => $"<c r=\"{at}\" s=\"2\"><v>{CellValue.Serial(day.Local)}</v></c>",
         bool flag => $"<c r=\"{at}\" t=\"b\"><v>{(flag ? 1 : 0)}</v></c>",
         decimal number => $"<c r=\"{at}\" s=\"4\"><v>{CellValue.Invariant(number)}</v></c>",
         { } number when CellValue.IsNumber(number) => $"<c r=\"{at}\"><v>{CellValue.Invariant(number)}</v></c>",

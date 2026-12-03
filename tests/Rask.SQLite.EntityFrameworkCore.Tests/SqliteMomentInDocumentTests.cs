@@ -71,7 +71,7 @@ public sealed class SqliteMomentInDocumentTests : IAsyncLifetime
 
         Assert.Contains("\"2026-10-25T00:30:00Z\"", stored, StringComparison.Ordinal);
         Assert.Equal([Utc(2026, 10, 25, 0, 30), Utc(2026, 10, 25, 1, 30)], read.Select(r => r.Utc.UtcDateTime));
-        Assert.Equal([new DateTime(2026, 10, 25, 2, 30, 0), new DateTime(2026, 10, 25, 2, 30, 0)], read.Select(r => r.WallIn(Budapest)));
+        Assert.Equal([new DateTime(2026, 10, 25, 2, 30, 0), new DateTime(2026, 10, 25, 2, 30, 0)], read.Select(r => r.LocalIn(Budapest)));
     }
 
     [Theory]

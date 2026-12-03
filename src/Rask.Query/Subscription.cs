@@ -2,7 +2,7 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     A live view of a stream of values — every notification published for what it watches, or whatever a function

@@ -1,25 +1,25 @@
 using System.Collections;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 public static partial class Xlsx
 {
     /// <summary>
-    ///     A moment shown as <c>yyyy.mm.dd hh:mm</c>; what it holds is the clock on the wall, written as it is. A UTC
+    ///     A moment shown as <c>yyyy.mm.dd hh:mm</c>; what it holds is a local time (of <see cref="Clock.Zone" />), written as it is. A UTC
     ///     instant (a <see cref="DateTimeOffset" />, a <see cref="DateTime" />) given to a cell as itself is written in
     ///     <see cref="Clock.Zone" /> instead.
     /// </summary>
-    public readonly struct Moment(DateTime wallClock)
+    public readonly struct Moment(DateTime local)
     {
-        /// <summary>The clock on the wall.</summary>
-        public DateTime WallClock { get; } = wallClock;
+        /// <summary>The local time, as the clocks of the app's zone (<see cref="Clock.Zone" />) show it.</summary>
+        public DateTime Local { get; } = local;
     }
 
     /// <summary>A moment shown as its day only, <c>yyyy.mm.dd</c>; the cell still holds the time of day.</summary>
-    public readonly struct Day(DateTime wallClock)
+    public readonly struct Day(DateTime local)
     {
-        /// <summary>The clock on the wall; the day is what shows.</summary>
-        public DateTime WallClock { get; } = wallClock;
+        /// <summary>The local time; the day is what shows.</summary>
+        public DateTime Local { get; } = local;
     }
 
     /// <summary>A cell in bold: what a row that sums others up is written in.</summary>

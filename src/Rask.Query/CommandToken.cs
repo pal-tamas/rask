@@ -1,7 +1,7 @@
 using Rask.Core.Live;
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     The token a sent command runs under — the host's limit on the event that sent it (its <c>HandlerTimeout</c>)

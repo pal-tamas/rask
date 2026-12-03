@@ -5,7 +5,7 @@ using Rask.Core.Authentication;
 using Rask.Core.Live;
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>The session's cache. One instance per live session, by DI scope.</summary>
 #pragma warning disable CA1001 // Stopped by SessionQueryClientOwner: an event's scope hands this client out, and would dispose it.

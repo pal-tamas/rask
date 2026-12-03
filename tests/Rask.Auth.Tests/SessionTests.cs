@@ -2,9 +2,9 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 
 namespace Rask.Auth.Tests;
 
@@ -240,7 +240,7 @@ public sealed class SessionTests
 
         Assert.Equal((first, first.AddHours(1)), (earlier.LastSeenAt.Utc, later.LastSeenAt.Utc));
         Assert.Equal((first.AddHours(1), first.AddHours(2)), (earlier.ExpiresAt.Utc, later.ExpiresAt.Utc));
-        Assert.Equal(earlier.LastSeenAt.WallIn(Clock.Zone), later.LastSeenAt.WallIn(Clock.Zone));
+        Assert.Equal(earlier.LastSeenAt.LocalIn(Clock.Zone), later.LastSeenAt.LocalIn(Clock.Zone));
         Assert.True(later.LastSeenAt > earlier.LastSeenAt);
         Assert.Equal(["2026-10-25 00:30:00", "2026-10-25 01:30:00"], stored);
     }

@@ -969,7 +969,7 @@ Ui.DayAndTime.Bind(() => _form.From).Validate(ChipRules.NotBefore).Live()
   loses seconds nobody changed); any other time has none.
 - **UTC held, local shown**: the bound moment is UTC — a `DateTime` (an unspecified one is UTC too) or an app's `Moment`
   record (`Ui.DayAndTime.Bind(() => shop.Opening)` over `OpeningMoment : Moment`) — and the pair shows and takes it on
-  the clocks of `Clock.Zone`, by the rule `FromWall` follows (`02:30` on the autumn night is its first occurrence). A
+  the clocks of `Clock.Zone`, by the rule `FromLocal` follows (`02:30` on the autumn night is its first occurrence). A
   record is made through its generated `TryCreate`: what its rules refuse is said under the pair and not written.
 - **Required-ness is the member's**, as for `.Choices`: a `DateTime?` the model does not require has the day's × and
   empties to `null`; a required one has none and, emptied, says "The … field is required." at the save; a `DateTime`
@@ -1368,14 +1368,14 @@ failed or stopped with a badge and the words its handler said, a batch as one gr
 in the page. Both take `.Lane(id)` for one lane's work; the bell takes `.Actions(…)`, a footer under its list.
 
 ```csharp
-await Jobs.Enqueue(new ImportPrices(file.Id)).Noticed($"Import of {file.Name}");   // what it shows
+await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");   // what it shows
 Jobs.Report(kept, total);                                                           // its bar, from the handler
 ```
 
 - **The user's own work, in their tenant** — and their tenant's work enqueued `.ByTenant()` that they may run themselves —
   read from the job rows every poll and moved live in between by `WorkReported`; see
   [Rask.Jobs](jobs.md#show-a-job-to-the-person-who-started-it).
-- **How it ended, in colour.** `Jobs.Warn(…)` draws an amber *Warning* badge, `Jobs.Refuse(…)` a red *Failed* one, and
+- **How it ended, in colour.** `Jobs.Warn(…)` draws an amber *Warning* badge, `Jobs.Fail(…)` a red *Failed* one, and
   the words the handler said (`Detail`) stand under the title in the badge's colour — grey for `Jobs.Note(…)` on a job
   that is done. The error a failure threw is never drawn.
 - **A batch is one group.** The jobs of one `Jobs.Enqueue(jobs)` stand under one heading — when it was started and how

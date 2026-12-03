@@ -1,6 +1,6 @@
 using System.IO.Compression;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     Writes an Excel workbook: a sheet is a row of headings, then rows of cells. A cell is a

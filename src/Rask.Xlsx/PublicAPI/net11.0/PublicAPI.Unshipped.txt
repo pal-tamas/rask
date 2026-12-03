@@ -1,53 +1,53 @@
 #nullable enable
-Rask.Workbooks.Xlsx
-Rask.Workbooks.Xlsx.Day
-Rask.Workbooks.Xlsx.Day.Day() -> void
-Rask.Workbooks.Xlsx.Day.Day(System.DateTime wallClock) -> void
-Rask.Workbooks.Xlsx.Day.WallClock.get -> System.DateTime
-Rask.Workbooks.Xlsx.Folded
-Rask.Workbooks.Xlsx.Folded.Count.get -> int
-Rask.Workbooks.Xlsx.Folded.Folded(System.Collections.Generic.IReadOnlyList<object?>! cells) -> void
-Rask.Workbooks.Xlsx.Folded.GetEnumerator() -> System.Collections.Generic.IEnumerator<object?>!
-Rask.Workbooks.Xlsx.Folded.this[int index].get -> object?
-Rask.Workbooks.Xlsx.Formula
-Rask.Workbooks.Xlsx.Formula.Formula() -> void
-Rask.Workbooks.Xlsx.Formula.Formula(string! text, decimal now, bool whole = false) -> void
-Rask.Workbooks.Xlsx.Formula.Now.get -> decimal
-Rask.Workbooks.Xlsx.Formula.Text.get -> string!
-Rask.Workbooks.Xlsx.Formula.Whole.get -> bool
-Rask.Workbooks.Xlsx.Moment
-Rask.Workbooks.Xlsx.Moment.Moment() -> void
-Rask.Workbooks.Xlsx.Moment.Moment(System.DateTime wallClock) -> void
-Rask.Workbooks.Xlsx.Moment.WallClock.get -> System.DateTime
-Rask.Workbooks.Xlsx.Sheet
-Rask.Workbooks.Xlsx.Sheet.Headings.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Rask.Workbooks.Xlsx.Sheet.Name.get -> string!
-Rask.Workbooks.Xlsx.Row
-Rask.Workbooks.Xlsx.Row.Count.get -> int
-Rask.Workbooks.Xlsx.Row.GetEnumerator() -> System.Collections.Generic.IEnumerator<object?>!
-Rask.Workbooks.Xlsx.Row.this[int index].get -> object?
-Rask.Workbooks.Xlsx.Row.this[string! heading].get -> object?
-Rask.Workbooks.Xlsx.Sheet.HeadingsOn(params int[]! rows) -> Rask.Workbooks.Xlsx.Sheet!
-Rask.Workbooks.Xlsx.Sheet.Rows.get -> System.Collections.Generic.IEnumerable<Rask.Workbooks.Xlsx.Row!>!
-static Rask.Workbooks.Xlsx.Read(byte[]! file) -> Rask.Workbooks.Xlsx.Sheet!
-static Rask.Workbooks.Xlsx.Read(byte[]! file, string! sheet) -> Rask.Workbooks.Xlsx.Sheet!
-Rask.Workbooks.Xlsx.Sheet.Sheet(string! name, System.Collections.Generic.IReadOnlyList<string!>! headings, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<object?>!>! rows, System.Collections.Generic.IReadOnlyList<object?>? total = null) -> void
-Rask.Workbooks.Xlsx.Sheet.Total.get -> System.Collections.Generic.IReadOnlyList<object?>?
-Rask.Workbooks.Xlsx.Strong
-Rask.Workbooks.Xlsx.Strong.Strong() -> void
-Rask.Workbooks.Xlsx.Strong.Strong(object? value) -> void
-Rask.Workbooks.Xlsx.Strong.Value.get -> object?
-Rask.Workbooks.Xlsx.Sum
-Rask.Workbooks.Xlsx.Sum.Sum() -> void
-static Rask.Workbooks.Xlsx.Write(params Rask.Workbooks.Xlsx.Sheet![]! sheets) -> byte[]!
-static Rask.Workbooks.Xlsx.Write(string! sheet, System.Collections.Generic.IReadOnlyList<string!>! headings, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<object?>!>! rows, System.Collections.Generic.IReadOnlyList<object?>? total = null) -> byte[]!
-const Rask.Workbooks.Xlsx.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> string!
-Rask.Workbooks.ReadLimits
-Rask.Workbooks.ReadLimits.MaxCells.get -> int
-Rask.Workbooks.ReadLimits.MaxCells.init -> void
-Rask.Workbooks.ReadLimits.MaxPartBytes.get -> long
-Rask.Workbooks.ReadLimits.MaxPartBytes.init -> void
-Rask.Workbooks.ReadLimits.ReadLimits() -> void
-static Rask.Workbooks.ReadLimits.Default.get -> Rask.Workbooks.ReadLimits!
-static Rask.Workbooks.Xlsx.Read(byte[]! file, Rask.Workbooks.ReadLimits! limits) -> Rask.Workbooks.Xlsx.Sheet!
-static Rask.Workbooks.Xlsx.Read(byte[]! file, string! sheet, Rask.Workbooks.ReadLimits! limits) -> Rask.Workbooks.Xlsx.Sheet!
+Rask.Xlsx.Xlsx
+Rask.Xlsx.Xlsx.Day
+Rask.Xlsx.Xlsx.Day.Day() -> void
+Rask.Xlsx.Xlsx.Day.Day(System.DateTime local) -> void
+Rask.Xlsx.Xlsx.Day.Local.get -> System.DateTime
+Rask.Xlsx.Xlsx.Folded
+Rask.Xlsx.Xlsx.Folded.Count.get -> int
+Rask.Xlsx.Xlsx.Folded.Folded(System.Collections.Generic.IReadOnlyList<object?>! cells) -> void
+Rask.Xlsx.Xlsx.Folded.GetEnumerator() -> System.Collections.Generic.IEnumerator<object?>!
+Rask.Xlsx.Xlsx.Folded.this[int index].get -> object?
+Rask.Xlsx.Xlsx.Formula
+Rask.Xlsx.Xlsx.Formula.Formula() -> void
+Rask.Xlsx.Xlsx.Formula.Formula(string! text, decimal now, bool whole = false) -> void
+Rask.Xlsx.Xlsx.Formula.Now.get -> decimal
+Rask.Xlsx.Xlsx.Formula.Text.get -> string!
+Rask.Xlsx.Xlsx.Formula.Whole.get -> bool
+Rask.Xlsx.Xlsx.Moment
+Rask.Xlsx.Xlsx.Moment.Moment() -> void
+Rask.Xlsx.Xlsx.Moment.Moment(System.DateTime local) -> void
+Rask.Xlsx.Xlsx.Moment.Local.get -> System.DateTime
+Rask.Xlsx.Xlsx.Sheet
+Rask.Xlsx.Xlsx.Sheet.Headings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Xlsx.Xlsx.Sheet.Name.get -> string!
+Rask.Xlsx.Xlsx.Row
+Rask.Xlsx.Xlsx.Row.Count.get -> int
+Rask.Xlsx.Xlsx.Row.GetEnumerator() -> System.Collections.Generic.IEnumerator<object?>!
+Rask.Xlsx.Xlsx.Row.this[int index].get -> object?
+Rask.Xlsx.Xlsx.Row.this[string! heading].get -> object?
+Rask.Xlsx.Xlsx.Sheet.HeadingsOn(params int[]! rows) -> Rask.Xlsx.Xlsx.Sheet!
+Rask.Xlsx.Xlsx.Sheet.Rows.get -> System.Collections.Generic.IEnumerable<Rask.Xlsx.Xlsx.Row!>!
+static Rask.Xlsx.Xlsx.Read(byte[]! file) -> Rask.Xlsx.Xlsx.Sheet!
+static Rask.Xlsx.Xlsx.Read(byte[]! file, string! sheet) -> Rask.Xlsx.Xlsx.Sheet!
+Rask.Xlsx.Xlsx.Sheet.Sheet(string! name, System.Collections.Generic.IReadOnlyList<string!>! headings, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<object?>!>! rows, System.Collections.Generic.IReadOnlyList<object?>? total = null) -> void
+Rask.Xlsx.Xlsx.Sheet.Total.get -> System.Collections.Generic.IReadOnlyList<object?>?
+Rask.Xlsx.Xlsx.Strong
+Rask.Xlsx.Xlsx.Strong.Strong() -> void
+Rask.Xlsx.Xlsx.Strong.Strong(object? value) -> void
+Rask.Xlsx.Xlsx.Strong.Value.get -> object?
+Rask.Xlsx.Xlsx.Sum
+Rask.Xlsx.Xlsx.Sum.Sum() -> void
+static Rask.Xlsx.Xlsx.Write(params Rask.Xlsx.Xlsx.Sheet![]! sheets) -> byte[]!
+static Rask.Xlsx.Xlsx.Write(string! sheet, System.Collections.Generic.IReadOnlyList<string!>! headings, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<object?>!>! rows, System.Collections.Generic.IReadOnlyList<object?>? total = null) -> byte[]!
+const Rask.Xlsx.Xlsx.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> string!
+Rask.Xlsx.ReadLimits
+Rask.Xlsx.ReadLimits.MaxCells.get -> int
+Rask.Xlsx.ReadLimits.MaxCells.init -> void
+Rask.Xlsx.ReadLimits.MaxPartBytes.get -> long
+Rask.Xlsx.ReadLimits.MaxPartBytes.init -> void
+Rask.Xlsx.ReadLimits.ReadLimits() -> void
+static Rask.Xlsx.ReadLimits.Default.get -> Rask.Xlsx.ReadLimits!
+static Rask.Xlsx.Xlsx.Read(byte[]! file, Rask.Xlsx.ReadLimits! limits) -> Rask.Xlsx.Xlsx.Sheet!
+static Rask.Xlsx.Xlsx.Read(byte[]! file, string! sheet, Rask.Xlsx.ReadLimits! limits) -> Rask.Xlsx.Xlsx.Sheet!

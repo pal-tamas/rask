@@ -2,17 +2,19 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Core;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Mailing;
+using Rask.Outbox;
 using Rask.Tests.Shared;
 
 namespace Rask.Batteries.Tests;
 
-// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Outbox.Fake()` with no alias.
-using Outbox = Rask.Cqrs.Outbox;
+// Inside Rask.* the bare words are the namespaces; an app, outside it, writes `Outbox.Fake()` and `Jobs.Fake()` with no alias.
+using Jobs = Rask.Jobs.Jobs;
+using Outbox = Rask.Outbox.Outbox;
 
 public sealed record OrderPlaced(string Customer) : IEvent;
 

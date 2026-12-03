@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>A sign-in that expires: what a prune clears once its time has passed.</summary>
 public sealed class Login : Aggregate<Guid>
