@@ -821,6 +821,7 @@ they read as the Rails and Laravel ones do:
 | `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
+| — (a per-tenant foreign key on a shared row) | — | `public BelongsToTenant<ProductCategory>? Category { get; private set; }` on an `ISharedBy<Tenant>` aggregate | **each tenant's own** reference on a row every tenant shares: kept on the tenant's sharing row, read and written for the tenant in flight only ([below](#each-tenants-own-reference-belongstotenant)) |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Sync(ids, …)` ([Children](#children)) | the other side reads it on its read face |
 
@@ -943,6 +944,31 @@ object. A required reference (`BelongsTo<Driver> FilledBy`) is a required field 
 create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
+
+### Each tenant's own reference: `BelongsToTenant`
+
+A product every tenant shares (`ISharedBy<Tenant>`) has one name for everybody, but each tenant files it under a category
+of its own. That reference is a `BelongsToTenant`:
+
+```csharp
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
+{
+    public ProductName Name { get; private set; }                            // shared by all tenants
+    public BelongsToTenant<ProductCategory>? Category { get; private set; }  // each tenant's own
+
+    public void Classify(ProductCategoryId category) => Category = category;
+}
+
+product.Category                                   // the current tenant's value
+await Product.Update(id, p => p.Classify(c));      // writes only the current tenant's value
+Product.Where(p => p.CategoryId == categoryId)     // the read face: the current tenant's value, in SQL
+```
+
+It reads and converts like a `BelongsTo` (`Category = categoryId`, `product.Category?.Id`, `== id` in a query of the
+aggregate, `Include(p => p.Category)` on the read face), but it is kept on the tenant's sharing row, never on the shared
+row. Only an `ISharedBy<Tenant>` aggregate can hold one ([RASK224](diagnostics.md#rask224)). What it reads in each tenant,
+how a save writes it, and who may write it:
+[per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant).
 
 ### Dependents: another aggregate's rows, deleted with it
 

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
 using Rask.Cqrs;
 
 namespace Rask.Data;
@@ -29,10 +30,11 @@ internal static class WriteRoles
     internal static void DemandCreate(Type type, object aggregate) => Demand(type, aggregate, "Create", static n => n.Create);
 
     /// <summary>A save over a stored <paramref name="aggregate" />, no step named: the roles every write asks.</summary>
-    internal static void DemandSave(Type type, object aggregate) => Demand(type, aggregate, "Save", static n => n.Writes);
+    internal static void DemandSave(Type type, object aggregate, DbContext? context = null) =>
+        Demand(type, aggregate, "Save", static n => n.Writes, context, waits: context is not null);
 
     /// <summary><c>X.Update(id, x =&gt; …)</c>: the roles of <c>Update</c>.</summary>
-    internal static void DemandUpdate(Type type) => Demand(type, aggregate: null, "Update", static n => n.Update);
+    internal static void DemandUpdate(Type type) => Demand(type, aggregate: null, "Update", static n => n.Update, waits: true);
 
     /// <summary>A delete, of the aggregate in hand or by its id: the roles of <c>Delete</c>.</summary>
     internal static void DemandDelete(Type type, object? aggregate) => Demand(type, aggregate, "Delete", static n => n.Delete);
@@ -53,13 +55,20 @@ internal static class WriteRoles
             signedIn);
     }
 
-    private static void Demand(Type type, object? aggregate, string write, Func<Named, string?> pick)
+    private static void Demand(
+        Type type, object? aggregate, string write, Func<Named, string?> pick, DbContext? context = null, bool waits = false)
     {
         if (DryRun.IsRunning ||
             (aggregate is not null && ReferenceEquals(Admitted.Value, aggregate)) ||
             !Declared.TryGetValue(type, out var named) ||
             pick(named) is not { } roles ||
             GeneratedOperations.Admits(roles))
+        {
+            return;
+        }
+
+        // A shared aggregate holding a tenant's own values: a save that changes only those is the tenant's, and says so.
+        if (waits && TenantOnlyWrites.Wait(type, write, roles, context))
         {
             return;
         }

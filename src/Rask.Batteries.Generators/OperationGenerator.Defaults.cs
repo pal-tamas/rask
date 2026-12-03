@@ -333,9 +333,9 @@ public sealed partial class OperationGenerator
         // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.
         private EntryValue? ReferenceValue(ModelMember member, string name)
         {
-            var optional = BelongsToShape.IsOptional(member.Property);
+            var optional = BelongsToShape.IsOptional(member.Property) || BelongsToTenantShape.Is(member.Property);
             var type = optional ? Nullable(member.Type) : member.Type;
-            if (BelongsToShape.TargetOf(member.Property.Type) is null)
+            if ((BelongsToShape.TargetOf(member.Property.Type) ?? BelongsToTenantShape.TargetOf(member.Property.Type)) is null)
             {
                 return null;
             }
@@ -346,19 +346,22 @@ public sealed partial class OperationGenerator
         // The reference an id makes, or the value as it is.
         private static string ReferenceOf(ModelMember member, string value)
         {
-            if (!member.IsReference || BelongsToShape.TargetOf(member.Property.Type) is not { } target)
+            var tenant = BelongsToTenantShape.TargetOf(member.Property.Type);
+            if (!member.IsReference || (BelongsToShape.TargetOf(member.Property.Type) ?? tenant) is not { } target)
             {
                 return value;
             }
 
-            var reference = "global::Rask.Data.BelongsTo.Of<" + Fqn(target) + ", " + member.Type.ToDisplayString(TypeFormat) + ">";
-            if (!BelongsToShape.IsOptional(member.Property))
+            // A BelongsToTenant is always optional: a tenant that does not use the row has none.
+            var kind = tenant is null ? "global::Rask.Data.BelongsTo" : "global::Rask.Data.BelongsToTenant";
+            var reference = kind + ".Of<" + Fqn(target) + ", " + member.Type.ToDisplayString(TypeFormat) + ">";
+            if (tenant is null && !BelongsToShape.IsOptional(member.Property))
             {
                 return reference + "(" + value + ")";
             }
 
             var given = "__" + member.Property.Name;
-            return value + " is { } " + given + " ? (global::Rask.Data.BelongsTo<" + Fqn(target) + ">?)" + reference + "(" + given + ") : null";
+            return value + " is { } " + given + " ? (" + kind + "<" + Fqn(target) + ">?)" + reference + "(" + given + ") : null";
         }
 
         // `HasMany<SupplyPart> Parts` with fields of its own: `IEnumerable<SupplyPartRow>? parts`, each row made into a child

@@ -37,15 +37,16 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        Collect(eventData.Context);
+        // The same work as the async path: a synchronous save has no other way to ask about a row a value names.
+        CollectAsync(eventData, CancellationToken.None).GetAwaiter().GetResult();
         return result;
     }
 
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        Collect(eventData.Context);
-        return new(result);
+        await CollectAsync(eventData, cancellationToken).ConfigureAwait(false);
+        return result;
     }
 
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
@@ -93,10 +94,11 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         return result;
     }
 
-    // What the save will record; and, with no transaction around it, a transaction of its own made to begin.
-    private static void Collect(DbContext? context)
+    // What the save will record — its uses, and the tenant values it writes — and, with no transaction around it, a
+    // transaction of its own made to begin. A value refused refuses the save, and the interceptors after this are told.
+    private static async Task CollectAsync(DbContextEventData eventData, CancellationToken cancellationToken)
     {
-        if (context is null || !ConventionRegistry.AnyShared)
+        if (eventData.Context is not { } context || !ConventionRegistry.AnyShared)
         {
             return;
         }
@@ -109,12 +111,24 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
             Collect(entry, uses);
         }
 
-        if (uses.Count == 0)
+        List<TenantValueWrite> values;
+        try
+        {
+            values = await TenantValueSave.CollectAsync(context, uses, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception refused)
+        {
+            await LaterSaveInterceptors.TellFailedAsync(Instance, LaterSaveInterceptors.Failed(eventData, refused), cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+
+        if (uses.Count == 0 && values.Count == 0)
         {
             return;
         }
 
-        var pending = new Pending(uses, context.Database.AutoTransactionBehavior);
+        var pending = new Pending(uses, values, context.Database.AutoTransactionBehavior);
         if (context.Database.CurrentTransaction is null)
         {
             context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
@@ -170,7 +184,27 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
 
         InFlight.Remove(context);
         context.Database.AutoTransactionBehavior = pending.Behavior;
-        await TenantSharingWrite.RunAsync(context, transaction, pending.Uses, cancellationToken).ConfigureAwait(false);
+        await WritePendingAsync(context, transaction.Connection!, transaction, pending, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The uses, then the values on the sharing rows those uses made sure of.
+    private static async Task WritePendingAsync(
+        DbContext context, DbConnection connection, DbTransaction transaction, Pending pending, CancellationToken cancellationToken)
+    {
+        await TenantSharingWrite.RunAsync(
+                context, connection, transaction, [.. pending.Uses, .. TenantSharingWrite.UsesOf(context, pending.Values)], cancellationToken)
+            .ConfigureAwait(false);
+
+        if (pending.Values.Count == 0)
+        {
+            return;
+        }
+
+        await TenantSharingWrite.SetValuesAsync(context, connection, transaction, pending.Values, cancellationToken).ConfigureAwait(false);
+        foreach (var write in pending.Values)
+        {
+            TenantValues.Remember(write.Entity);
+        }
     }
 
     // A save inside a transaction already open, which commits later: the uses go in now, inside it.
@@ -184,7 +218,14 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         InFlight.Remove(context);
         context.Database.AutoTransactionBehavior = pending.Behavior;
 
-        if (context.Database.CurrentTransaction?.GetDbTransaction() is not { } transaction)
+        if (context.Database.CurrentTransaction?.GetDbTransaction() is { } transaction)
+        {
+            await WritePendingAsync(context, transaction.Connection!, transaction, pending, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // A save that changed nothing EF Core writes — only a tenant's own values — began no transaction: one of its own.
+        if (pending.Values.Count == 0)
         {
             throw new InvalidOperationException(
                 "A save that names a shared row committed without the transaction its sharing is written in. Rask makes " +
@@ -192,7 +233,13 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
                 "record the tenant's use.");
         }
 
-        await TenantSharingWrite.RunAsync(context, transaction, pending.Uses, cancellationToken).ConfigureAwait(false);
+        var own = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (own.ConfigureAwait(false))
+        {
+            await WritePendingAsync(context, own.GetDbTransaction().Connection!, own.GetDbTransaction(), pending, cancellationToken)
+                .ConfigureAwait(false);
+            await own.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static void Forget(DbContext? context)
@@ -204,5 +251,5 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         }
     }
 
-    private sealed record Pending(List<TenantUse> Uses, AutoTransactionBehavior Behavior);
+    private sealed record Pending(List<TenantUse> Uses, List<TenantValueWrite> Values, AutoTransactionBehavior Behavior);
 }

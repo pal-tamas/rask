@@ -184,7 +184,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
             defaults?.Rows ?? new EquatableArray<RowType>([]),
-            roles.Told());
+            roles.Told(own: BelongsToTenantShape.Of(symbol).Any()));
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.

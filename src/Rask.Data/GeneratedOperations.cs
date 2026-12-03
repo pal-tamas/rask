@@ -101,7 +101,11 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        Demand<TAggregate>(operation, roles);
+        // A shared aggregate's step that changes only its tenant's own values may wait for its save to say so.
+        if (!Admits(roles) && !TenantOnlyWrites.Wait(typeof(TAggregate), operation, roles!, context: null))
+        {
+            throw WriteRoles.Forbidden(typeof(TAggregate), operation, roles);
+        }
 
         // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
         return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
@@ -466,6 +470,18 @@ public static class GeneratedOperations
     public static void WrittenBy<TAggregate>(string? create, string? update, string? delete, string? writes)
         where TAggregate : class, IAggregate =>
         WriteRoles.Declare(typeof(TAggregate), new WriteRoles.Named(create, update, delete, writes));
+
+    /// <summary>
+    ///     Tells Rask the roles <paramref name="operation" /> of <typeparamref name="TAggregate" /> names itself: what a save that
+    ///     changes nothing but a tenant's own values (<see cref="BelongsToTenant{TAggregate}" />) asks. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The shared aggregate.</typeparam>
+    /// <param name="operation">The write: a step's name, <c>Update</c>.</param>
+    /// <param name="roles">The roles it names, comma-separated.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void OwnRoles<TAggregate>(string operation, string roles)
+        where TAggregate : class, IAggregate =>
+        TenantOnlyWrites.DeclareOwn(typeof(TAggregate), operation, roles);
 
     private static void Demand<TAggregate>(string operation, string? roles)
     {

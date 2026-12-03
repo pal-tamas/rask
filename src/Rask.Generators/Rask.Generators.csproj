@@ -22,6 +22,7 @@
          so the wire model and the validator registry reconstruct that model from the same rules. -->
     <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.cs" Link="Shared\GeneratedModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\BelongsToTenantShape.cs" Link="Shared\BelongsToTenantShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\PartialPropertyShape.cs" Link="Shared\PartialPropertyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CSharpNames.cs" Link="Shared\CSharpNames.cs"/>
     <Compile Include="..\Rask.Generators.Shared\EquatableArray.cs" Link="Shared\EquatableArray.cs"/>

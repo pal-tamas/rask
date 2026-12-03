@@ -930,11 +930,91 @@ the migration that creates the table also fills it, after its other operations, 
 table that refers to the aggregate. A tenant's root gives its own `TenantId`, and a child gives its parent's. A tenant
 kept as text is left out; fill its sharing table by hand.
 
+### Per-tenant values on a shared aggregate: `BelongsToTenant`
+
+One product, shared, has one name. But each tenant files it under a category of its own, and a category is the tenant's
+own row. That reference is a `BelongsToTenant`: one value **per tenant**, on a row every tenant shares.
+
+```csharp
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
+{
+    public ProductName Name { get; private set; }                            // shared by all tenants
+    public BelongsToTenant<ProductCategory>? Category { get; private set; }  // each tenant's own
+
+    public void Classify(ProductCategoryId category) => Category = category;
+}
+
+public sealed class ProductCategory : Aggregate<ProductCategoryId>, IBelongsTo<Tenant>
+{
+    public CategoryName Name { get; private set; }
+}
+```
+
+**Where it is kept.** On the product's sharing row, as a column of the category's key type:
+`ProductSharing (TenantId, ProductId, CategoryId)`. The column is nullable, has a foreign key to `ProductCategory` that
+never cascades (a category a tenant still files a product under is not deleted), and an index. The product's own table
+holds no category. The migration that adds the reference adds the column; for ETL and reports, read a tenant's value as
+`SELECT p.*, s.CategoryId FROM Product p JOIN ProductSharing s ON s.ProductId = p.Id AND s.TenantId = @tenant`.
+
+**What each tenant reads.** Always the tenant in flight's value, and nobody else's:
+
+| The read | In a tenant | No tenant, or `Tenant.Across()` |
+|---|---|---|
+| `product.Category` after `Product.Find(id)`, `Product.Update(id, …)`, an operation | the tenant's value; `null` if it set none | `null` |
+| the read face: `p.CategoryId`, `p.Category` (navigation), `Product.Where(p => p.CategoryId == id)`, `OrderBy`, `GroupBy`, `Include(p => p.Category)` | the tenant's value, joined from its sharing row in SQL | `null` |
+| a query of the aggregate: `db.Set<Product>().Where(p => p.Category == id)`, `p.Category != null` | compared with the tenant's value in SQL | compares with `null` |
+
+The read face loads the tenant's sharing row with every row it reads (one `LEFT JOIN`, filtered to the tenant), so
+`ProductRead.CategoryId` and `ProductRead.Category` are plain properties on a loaded row. A tenant that does not use the
+product reads no product at all: the shared row's own filter keeps it out.
+
+**How a save writes it.** The save writes the value for the tenant in flight, after the save's own commands and inside
+its transaction: the sharing row is made if the tenant has none yet (as `ShareWith` makes it), then its `CategoryId` is
+set. Only a value the save changed is written. A save that changes nothing but the tenant's value writes nothing on the
+product's row, and still raises `ProductUpdated` with `Changed.Has(p => p.Category)` and asks the product's `Rules()`,
+where `IsChanged(() => Category)` is true.
+
+**The category must be the tenant's.** The value is asked like a tenant's own reference
+([a reference names a row of the same tenant](#a-reference-names-a-row-of-the-same-tenant)): a category of another tenant's,
+or none at all, refuses the save with a `RaskValidationException` under `Category`. A reference to a **shared** row (a
+`BelongsToTenant<Brand>` where `Brand : ISharedBy<Tenant>`) needs only that it exists, and makes the tenant use it, as any
+reference does ([a row is used by being named](#a-row-is-used-by-being-named)).
+
+**Writes need a tenant.** With no tenant in flight, or inside `Tenant.Across()`, there is no tenant to write the value
+for, and the save is refused with an `InvalidOperationException`. To write a given tenant's value from a job or an
+administrator's screen, choose the tenant:
+
+```csharp
+using (Tenant.Use(tenantId))
+{
+    await Product.Update(id, p => p.Classify(categoryId));
+}
+```
+
+**Who may write it.** A shared row's writes ask `admin` ([writing the shared rows](#writing-the-shared-rows)), but a
+tenant's own value changes nobody else's. So **a save that changes only the tenant's values is the tenant's own write**:
+it asks the roles its operation names itself (`b.Operation(p => p.Classify, roles: Roles.Clerk)`), and no role when it
+names none. A save that changes anything else of the product (its name, a child, its deletion) still asks the shared
+row's roles, as before.
+
+```csharp
+public static void Configure(EntityTypeBuilder<Product> b) =>
+    b.Operation(p => p.Classify, roles: Roles.Clerk);       // a clerk files products; renaming one stays admin's
+
+await Product.Classify(id, categoryId);                     // a clerk, in its tenant: writes its own category
+await Product.Rename(id, name);                             // the same clerk: ForbiddenException
+```
+
+**Deleting.** Deleting the product deletes its sharing rows, and the tenants' values with them
+([what a tenant reads](#what-a-tenant-reads)). Deleting a category a tenant still files a product under is refused by
+the column's foreign key.
+
 ### What the build refuses
 
 A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>` or
 `IBelongsToTenantThrough<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
-class cannot carry.
+class cannot carry. A `BelongsToTenant` on an aggregate that is not `ISharedBy<Tenant>`, or one that is not nullable, is
+[RASK224](diagnostics.md#rask224), an error.
 
 ## The batteries
 

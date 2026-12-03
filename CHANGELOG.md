@@ -8,6 +8,21 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Each tenant's own reference on a shared row: `BelongsToTenant<T>`** (Rask.Data). A product every tenant shares
+  (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
+  `public BelongsToTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
+  `ProductSharing.CategoryId` (a nullable foreign key to the category that never cascades, indexed; the migration that
+  adds it adds the column), never on the shared row. A load reads the tenant in flight's value (`null` for a tenant that
+  set none, with no tenant, or across them); the read face shows it as `ProductRead.CategoryId` and the navigation
+  `ProductRead.Category`, so `Product.Where(p => p.CategoryId == id)`, ordering, grouping and `Include(p => p.Category)`
+  read that tenant's value in SQL, and the write model compares it as `p.Category == id`. A save writes only the tenant
+  in flight's value, making its sharing row if it has none, and is refused with no tenant or across them (choose one
+  with `Tenant.Use`). The value must name the tenant's own row, or a shared one, which the tenant then uses. A save that
+  changes nothing but a tenant's own values is the tenant's write: it asks the roles its operation names itself
+  (`b.Operation(p => p.Classify, roles: …)`), never the shared row's `admin`. `IsChanged(() => Category)`, the
+  `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `BelongsToTenant`
+  on an aggregate that is not shared, or one not nullable, is RASK224
+  ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`

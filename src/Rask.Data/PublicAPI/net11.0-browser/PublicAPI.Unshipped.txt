@@ -764,3 +764,26 @@ static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDepen
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
+Rask.Data.BelongsToTenant
+Rask.Data.BelongsToTenant<TAggregate>
+Rask.Data.BelongsToTenant<TAggregate>.BelongsToTenant() -> void
+Rask.Data.BelongsToTenant<TAggregate>.Equals(Rask.Data.BelongsToTenant<TAggregate!> other) -> bool
+Rask.Data.BelongsToTenant<TAggregate>.Key.get -> object?
+override Rask.Data.BelongsToTenant<TAggregate>.Equals(object? obj) -> bool
+override Rask.Data.BelongsToTenant<TAggregate>.GetHashCode() -> int
+override Rask.Data.BelongsToTenant<TAggregate>.ToString() -> string!
+static Rask.Data.BelongsToTenant.FromKey<TAggregate>(object? key) -> Rask.Data.BelongsToTenant<TAggregate!>?
+static Rask.Data.BelongsToTenant.Of<TAggregate, TId>(TId id) -> Rask.Data.BelongsToTenant<TAggregate!>
+static Rask.Data.BelongsToTenant<TAggregate>.implicit operator Rask.Data.BelongsToTenant<TAggregate!>(TAggregate! aggregate) -> Rask.Data.BelongsToTenant<TAggregate!>
+static Rask.Data.BelongsToTenant<TAggregate>.implicit operator Rask.Data.BelongsToTenant<TAggregate!>?(TAggregate? aggregate) -> Rask.Data.BelongsToTenant<TAggregate!>?
+static Rask.Data.BelongsToTenant<TAggregate>.operator !=(Rask.Data.BelongsToTenant<TAggregate!> left, Rask.Data.BelongsToTenant<TAggregate!> right) -> bool
+static Rask.Data.BelongsToTenant<TAggregate>.operator ==(Rask.Data.BelongsToTenant<TAggregate!> left, Rask.Data.BelongsToTenant<TAggregate!> right) -> bool
+static Rask.Data.ConventionRegistry.DeclareBelongsToTenant<TEntity, TAggregate, TKey>(string! property, System.Func<TEntity!, Rask.Data.BelongsToTenant<TAggregate!>?>! read, System.Action<TEntity!, Rask.Data.BelongsToTenant<TAggregate!>?>! write) -> void
+static Rask.Data.GeneratedOperations.OwnRoles<TAggregate>(string! operation, string! roles) -> void
+Rask.Data.ReadEntityMapping.TenantValues.get -> Rask.Data.ReadTenantValuesMapping?
+Rask.Data.ReadEntityMapping.TenantValues.init -> void
+Rask.Data.ReadTenantValuesMapping
+Rask.Data.ReadTenantValuesMapping.Navigation.get -> string!
+Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, string! navigation, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>! references) -> void
+Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
+Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!

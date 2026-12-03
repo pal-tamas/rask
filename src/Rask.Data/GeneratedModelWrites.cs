@@ -450,6 +450,7 @@ public static class GeneratedModelWrites
         await AggregateChildren
             .LoadChildrenAsync(context, entity, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+        await TenantValueLoad.FillAsync(context, entity, cancellationToken).ConfigureAwait(false);
 
         return entity;
     }

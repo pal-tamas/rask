@@ -49,8 +49,15 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         return Expression.Lambda<Func<T, bool>>(Expression.Equal(Lift(Key(row, declaration), type), id), row);
     }
 
-    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData) =>
-        BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
+    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
+    {
+        var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
+
+        // A BelongsToTenant is the tenant in flight's value, kept on the sharing row: read where it is kept.
+        return TenantValues.Any && eventData.Context is { } context
+            ? new TenantValueQueryRewrite(context.Model).Visit(rewritten)
+            : rewritten;
+    }
 
     protected override Expression VisitBinary(BinaryExpression node)
     {

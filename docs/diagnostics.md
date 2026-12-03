@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222, RASK224, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -234,6 +234,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
+| [RASK224](#rask224) | Error | A `BelongsToTenant` cannot be mapped |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4986,3 +4987,38 @@ cannot name.
 **Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
 its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
 is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+
+## RASK224
+
+**A `BelongsToTenant` cannot be mapped** · Error
+
+`public BelongsToTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
+tenant shares. Rask keeps it on the aggregate's **sharing row**, the `ProductSharing (TenantId, ProductId)` row that
+[`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
+`CategoryId`. So it can only go on an aggregate that has sharing rows
+([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-belongstotenant)).
+It is reported, and nothing is registered, when:
+
+- the aggregate does not say `ISharedBy<Tenant>`, so there is no sharing row to keep each tenant's value on. Say it, or
+  make the reference a plain `BelongsTo<T>?`;
+- the class is no aggregate (a child has no sharing row), is generic, or is nested where generated code cannot see it;
+- the reference is not nullable: a tenant that does not use the row has no value;
+- it is `partial`, static, or has no setter (`{ get; private set; }` is what Rask writes each tenant's value back through);
+- the target is not an aggregate (a child is reached through its root), or is the tenant;
+- the aggregate already has a member named like the read face's id (`CategoryId`).
+
+```csharp
+public sealed class Product : Aggregate<ProductId>                                    // ✗ RASK224: not shared
+{
+    public BelongsToTenant<ProductCategory>? Category { get; private set; }
+}
+
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
+{
+    public BelongsToTenant<ProductCategory> Category { get; private set; }            // ✗ RASK224: not nullable
+    public BelongsToTenant<ProductCategory>? Category { get; private set; }           // ✓ each tenant's own
+}
+```
+
+**Fix:** declare the aggregate `ISharedBy<Tenant>` and the reference as the message says, or use a plain
+`BelongsTo<T>?` when the value is the same for every tenant.

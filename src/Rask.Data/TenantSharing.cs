@@ -32,13 +32,17 @@ internal static class TenantSharing
     /// <summary>The suffix of a sharing table's name: <c>ProductSharing</c>.</summary>
     internal const string Suffix = "Sharing";
 
-    private static readonly Type Bag = typeof(Dictionary<string, object>);
+    /// <summary>The name of the filter that reads a sharing table's per-tenant values as the tenant in flight's.</summary>
+    internal const string ValuesFilter = "TenantValues";
 
     // The sharing tables' entity names, each with the aggregate it shares.
     private static readonly ConcurrentDictionary<string, Type> Shared = new(StringComparer.Ordinal);
 
     private static readonly MethodInfo SetMethod =
         ((MethodCallExpression)((Expression<Func<DbContext, object>>)(c => c.Set<Dictionary<string, object>>(""))).Body).Method;
+
+    private static readonly MethodInfo TypedSetMethod =
+        ((MethodCallExpression)((Expression<Func<DbContext, object>>)(c => c.Set<object>())).Body).Method.GetGenericMethodDefinition();
 
     private static readonly MethodInfo AnyMethod =
         ((MethodCallExpression)((Expression<Func<IQueryable<Dictionary<string, object>>, bool>>)(q => q.Any(x => x != null))).Body)
@@ -99,6 +103,7 @@ internal static class TenantSharing
             // A use is no reference of its own: the shared row's delete takes its uses along, in its own statement. What still
             // refuses it is a tenant's row that names it, through that row's own foreign key and sentence.
             sharing.HasOne(aggregate).WithMany().HasForeignKey(KeyOf(aggregate)).OnDelete(DeleteBehavior.Cascade);
+            RelateValues(modelBuilder, sharing, aggregate, context);
 
             modelBuilder.Entity(aggregate).HasQueryFilter(
                 ModelBuilderExtensions.TenantFilter,
@@ -130,9 +135,22 @@ internal static class TenantSharing
 
             var face = modelBuilder.Entity(mapping.ReadType).Metadata;
             var key = KeyProperty(face);
+            var written = writeModel?.FindEntityType(NameOf(mapping.WriteType));
+
+            // A face that reads tenant values reads the sharing table through their row, its one entity on the table.
+            if (mapping.TenantValues is { } values && TenantValues.Of(mapping.WriteType).Count > 0)
+            {
+                var row = ReadTenantValueRows.Map(modelBuilder, mapping, values, key, written, TenantValueOf(mapping.WriteType));
+                row.HasQueryFilter(ValuesFilter, BuildValuesFilter(mapping.WriteType, row.Metadata, context));
+                modelBuilder.Entity(mapping.ReadType).HasQueryFilter(
+                    ModelBuilderExtensions.TenantFilter,
+                    BuildFilter(mapping.ReadType, key, row.Metadata, context));
+                continue;
+            }
+
             var sharing = MapTable(modelBuilder, mapping.WriteType, key.ClrType, TenantValueOf(mapping.WriteType));
 
-            if (writeModel?.FindEntityType(NameOf(mapping.WriteType)) is { } written)
+            if (written is not null)
             {
                 Mirror(sharing, written);
             }
@@ -199,6 +217,8 @@ internal static class TenantSharing
     [UnconditionalSuppressMessage("Trimming", "IL2067",
         Justification = "The columns are a tenant's key value (a Guid, an int, a long) and a mapped aggregate's own key type, " +
                         "which the model maps already.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2072",
+        Justification = "A BelongsToTenant's column is a mapped aggregate's key type, which the model maps already.")]
     private static EntityTypeBuilder<Dictionary<string, object>> MapTable(ModelBuilder modelBuilder, Type aggregate, Type key, Type tenant)
     {
         var name = NameOf(aggregate);
@@ -209,11 +229,49 @@ internal static class TenantSharing
         sharing.IndexerProperty(Nullable.GetUnderlyingType(key) ?? key, KeyOf(aggregate)).IsRequired();
         sharing.HasKey(Columns.TenantId, KeyOf(aggregate));
         sharing.ToTable(name);
+
+        // Each tenant's own value of a BelongsToTenant: a nullable column of the referenced aggregate's key.
+        foreach (var declaration in TenantValues.Of(aggregate))
+        {
+            sharing.IndexerProperty(declaration.Key, declaration.KeyName);
+        }
+
         return sharing;
     }
 
+    // A BelongsToTenant's column names a row of the aggregate it refers to, never cascading — and the sharing rows read
+    // as values are the tenant in flight's only: none with no tenant, none across them.
+    [UnconditionalSuppressMessage("Trimming", "IL2072",
+        Justification = "The aggregate a BelongsToTenant names is an entity type the model maps already.")]
+    private static void RelateValues(ModelBuilder modelBuilder, EntityTypeBuilder<Dictionary<string, object>> sharing, Type aggregate, DbContext context)
+    {
+        var declarations = TenantValues.Of(aggregate);
+        if (declarations.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var declaration in declarations.Where(d => modelBuilder.Model.FindEntityType(d.Aggregate) is not null))
+        {
+            sharing.HasOne(declaration.Aggregate).WithMany().HasForeignKey(declaration.KeyName).OnDelete(DeleteBehavior.NoAction);
+        }
+
+        ((EntityTypeBuilder)sharing).HasQueryFilter(ValuesFilter, BuildValuesFilter(aggregate, sharing.Metadata, context));
+    }
+
+    /// <summary>The filter that reads a sharing table's per-tenant values as the tenant in flight's: <c>TenantId = @tenant</c>.</summary>
+    internal static LambdaExpression BuildValuesFilter(Type aggregate, IReadOnlyEntityType sharing, DbContext context)
+    {
+        var shared = Expression.Parameter(sharing.ClrType, "sharing");
+        var scope = Expression.Convert(Expression.Constant(context), typeof(ITenantScoped));
+        var tenantColumn = sharing.FindProperty(Columns.TenantId)!;
+        var current = Expression.Call(ReaderFor(tenantColumn.ClrType), scope, Expression.Constant(aggregate.Name));
+        return Expression.Lambda(
+            Expression.Equal(Expression.Convert(StoredProperty.Of(shared, tenantColumn), current.Type), current), shared);
+    }
+
     // The read model's sharing table is the write model's: its table, schema and column names.
-    private static void Mirror(EntityTypeBuilder sharing, IEntityType written)
+    internal static void Mirror(EntityTypeBuilder sharing, IEntityType written)
     {
         sharing.ToTable(written.GetTableName()!, written.GetSchema());
         var store = StoreObjectIdentifier.Create(written, StoreObjectType.Table);
@@ -230,22 +288,30 @@ internal static class TenantSharing
     }
 
     // Every row when unrestricted, else the rows the sharing table holds for the tenant in flight: an EXISTS on its key.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Set<T>() and Any<T>() over a tenant-value row the read model maps, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "As above: a mapped entity type, always a reference type.")]
     private static LambdaExpression BuildFilter(Type clrType, IReadOnlyProperty key, IReadOnlyEntityType sharing, DbContext context)
     {
         var row = Expression.Parameter(clrType, "row");
-        var shared = Expression.Parameter(Bag, "sharing");
+        var shared = Expression.Parameter(sharing.ClrType, "sharing");
         var scope = Expression.Convert(Expression.Constant(context), typeof(ITenantScoped));
         var table = Expression.Constant(clrType.Name);
 
-        var sharedKey = sharing.FindProperty(KeyOf(AggregateOf(sharing)!))!;
+        var sharedKey = sharing.FindProperty(KeyOf(AggregateOf(sharing) ?? ReadTenantValueRows.AggregateOf(sharing)!))!;
         var tenantColumn = sharing.FindProperty(Columns.TenantId)!;
 
         var sameRow = Same(StoredProperty.Of(shared, sharedKey), StoredProperty.Of(row, key));
         var current = Expression.Call(ReaderFor(tenantColumn.ClrType), scope, table);
         var sameTenant = Expression.Equal(Expression.Convert(StoredProperty.Of(shared, tenantColumn), current.Type), current);
 
-        var rows = Expression.Call(Expression.Constant(context), SetMethod, Expression.Constant(sharing.Name));
-        var used = Expression.Call(AnyMethod, rows, Expression.Lambda(Expression.AndAlso(sameRow, sameTenant), shared));
+        // The property bag by its name; a tenant-value row of the read model by its own type.
+        var rows = sharing.HasSharedClrType
+            ? Expression.Call(Expression.Constant(context), SetMethod, Expression.Constant(sharing.Name))
+            : Expression.Call(Expression.Constant(context), TypedSetMethod.MakeGenericMethod(sharing.ClrType));
+        var any = sharing.HasSharedClrType ? AnyMethod : AnyMethod.GetGenericMethodDefinition().MakeGenericMethod(sharing.ClrType);
+        var used = Expression.Call(any, rows, Expression.Lambda(Expression.AndAlso(sameRow, sameTenant), shared));
 
         var unrestricted = Expression.Equal(
             Expression.Call(AsParameter, Expression.Call(MarkerReader, scope)),

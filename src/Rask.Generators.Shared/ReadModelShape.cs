@@ -345,7 +345,34 @@ internal static class ReadModelShape
             new EquatableArray<ReadChildCollection>([.. children]),
             new EquatableArray<ReadValueCollection>([.. valueCollections]),
             new EquatableArray<ReadRelationship>(relationships),
-            SymbolLocation.From(entity));
+            SymbolLocation.From(entity),
+            new EquatableArray<ReadTenantValue>(TenantValuesOf(entity)));
+
+    // Each BelongsToTenant of a shared aggregate, as the face reads it: the tenant's id and the row it names. One RASK224
+    // refuses is not mapped, and the face leaves it out.
+    private static IEnumerable<ReadTenantValue> TenantValuesOf(INamedTypeSymbol entity)
+    {
+        if (!BelongsToTenantShape.IsShared(entity))
+        {
+            yield break;
+        }
+
+        foreach (var reference in BelongsToTenantShape.Of(entity))
+        {
+            if (BelongsToTenantShape.KeyTypeOf(reference) is not { } key || BelongsToTenantShape.TargetOf(reference.Type) is not { } target ||
+                !AggregateShape.IsAggregate(target) || !AggregateShape.IsMappedEntity(target))
+            {
+                continue;
+            }
+
+            yield return new ReadTenantValue(
+                reference.Name,
+                BelongsToTenantShape.KeyName(reference),
+                TypeOf(key),
+                ReadFqn(target),
+                FieldShapeHints.ShownAttributes(reference) is { Length: > 0 } shown ? shown : null);
+        }
+    }
 
     /// <summary>What an entity offers the resolver: its read face and the key a reference must match.</summary>
     internal readonly struct ReadTarget(string name, string readTypeName, string keyTypeName, string ownerTypeName)
@@ -722,6 +749,7 @@ internal static class ReadModelShape
     // [NotMapped], or a BelongsTo: the face holds its column and its navigation (AddBelongsToKeys), never the reference.
     private static bool IsIgnored(IPropertySymbol property) =>
         BelongsToShape.Is(property) ||
+        BelongsToTenantShape.Is(property) ||
         property.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.ToDisplayString(), NotMappedAttribute, StringComparison.Ordinal));
 
     private static bool IsCollectionOfEntities(ITypeSymbol type) =>

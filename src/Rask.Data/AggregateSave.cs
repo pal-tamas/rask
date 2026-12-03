@@ -126,7 +126,7 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            DemandTracked(entry.State, aggregate);
+            DemandTracked(context, entry.State, aggregate);
             return;
         }
 
@@ -141,7 +141,7 @@ internal static class AggregateSave
         }
 
         // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
-        WriteRoles.DemandSave(typeof(TEntity), aggregate);
+        WriteRoles.DemandSave(typeof(TEntity), aggregate, context);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -175,7 +175,7 @@ internal static class AggregateSave
     }
 
     // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
-    private static void DemandTracked<TEntity>(EntityState state, TEntity aggregate)
+    private static void DemandTracked<TEntity>(DbContext context, EntityState state, TEntity aggregate)
         where TEntity : class, IAggregate
     {
         if (state == EntityState.Added)
@@ -184,7 +184,7 @@ internal static class AggregateSave
         }
         else
         {
-            WriteRoles.DemandSave(typeof(TEntity), aggregate);
+            WriteRoles.DemandSave(typeof(TEntity), aggregate, context);
         }
     }
 

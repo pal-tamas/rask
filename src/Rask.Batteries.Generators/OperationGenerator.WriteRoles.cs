@@ -35,7 +35,9 @@ public sealed partial class OperationGenerator
         helpLinkUri: DiagnosticHelp.Link("RASK214"));
 
     /// <summary>The roles the writes that are no entry ask, told to Rask at start-up; null fields ask none.</summary>
-    private sealed record WrittenBy(string? Create, string? Update, string? Delete, string? Writes);
+    // Own: each write's own roles, `name\u001froles` a line, told only for an aggregate holding a BelongsToTenant — a save
+    // that changes nothing but its tenant's values asks those, and no shared row's.
+    private sealed record WrittenBy(string? Create, string? Update, string? Delete, string? Writes, string? Own = null);
 
     /// <summary>
     ///     What an aggregate's Configure says of its writes' roles: <c>b.Operation(…)</c> by name, and the roles every write
@@ -65,10 +67,20 @@ public sealed partial class OperationGenerator
         public string? For(string name) => TryGetValue(name, out var roles) ? roles?.Roles : null;
 
         /// <summary>What the writes that are no entry ask, or null when none asks anything.</summary>
-        public WrittenBy? Told()
+        public WrittenBy? Told(bool own = false)
         {
-            var told = new WrittenBy(For(CreateName), For(UpdateName), For(DeleteName), writes);
-            return told is { Create: null, Update: null, Delete: null, Writes: null } ? null : told;
+            var told = new WrittenBy(For(CreateName), For(UpdateName), For(DeleteName), writes, own ? Own() : null);
+            return told is { Create: null, Update: null, Delete: null, Writes: null, Own: null } ? null : told;
+        }
+
+        // The roles each write names itself, b.Writes(roles: …)'s left out: `Classify\u001fclerk`, a line each.
+        private string? Own()
+        {
+            var own = Said.Where(static s => s.Value is { Constant: true, Roles: not null })
+                .OrderBy(static s => s.Key, StringComparer.Ordinal)
+                .Select(static s => s.Key + "\u001f" + s.Value.Roles)
+                .ToList();
+            return own.Count == 0 ? null : string.Join("\n", own);
         }
     }
 
@@ -193,9 +205,27 @@ public sealed partial class OperationGenerator
 
         s.AppendLine();
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        s.Append("    internal static void __WrittenBy() => global::Rask.Data.GeneratedOperations.WrittenBy<").Append(aggregate.FullyQualifiedName)
-            .Append(">(").Append(CodeText.LiteralOrNull(told.Create)).Append(", ").Append(CodeText.LiteralOrNull(told.Update))
-            .Append(", ").Append(CodeText.LiteralOrNull(told.Delete)).Append(", ").Append(CodeText.LiteralOrNull(told.Writes))
-            .AppendLine(");");
+        var call = "global::Rask.Data.GeneratedOperations.WrittenBy<" + aggregate.FullyQualifiedName + ">(" + CodeText.LiteralOrNull(told.Create) +
+                   ", " + CodeText.LiteralOrNull(told.Update) + ", " + CodeText.LiteralOrNull(told.Delete) + ", " +
+                   CodeText.LiteralOrNull(told.Writes) + ");";
+        if (told.Own is null)
+        {
+            s.Append("    internal static void __WrittenBy() => ").AppendLine(call);
+            return;
+        }
+
+        s.AppendLine("    internal static void __WrittenBy()");
+        s.AppendLine("    {");
+        s.Append("        ").AppendLine(call);
+
+        // A save that changes nothing but the tenant's own values asks the roles its write names itself, if any.
+        foreach (var line in told.Own.Split('\n'))
+        {
+            var parts = line.Split('\u001f');
+            s.Append("        global::Rask.Data.GeneratedOperations.OwnRoles<").Append(aggregate.FullyQualifiedName).Append(">(")
+                .Append(CodeText.Literal(parts[0])).Append(", ").Append(CodeText.Literal(parts[1])).AppendLine(");");
+        }
+
+        s.AppendLine("    }");
     }
 }
