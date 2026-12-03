@@ -783,6 +783,14 @@ them until tagged releases begin.
   **Upgrading:** an app that relied on the old disk default sets `Rask__Storage__Provider=Disk` (or
   `"Rask": { "Storage": { "Provider": "Disk" } }`) to keep serving its files — rows saved on disk are looked for
   only on disk — or moves the files into the database first.
+- **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
+  ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
+  like one stopped from outside and was rerun instead of fixed. Each gate step runs under
+  `scripts/lib/fail_fast.sh`: a red gate annotates `RED GATE: <gate>` with its first compiler errors or failed
+  test and the command for its whole log (also in the job summary), and uploads a `red-gate` artifact that stops
+  every gate still running elsewhere in the run (and any that starts later, at its first step); GitHub's own
+  matrix fail-fast stops its siblings. The gate jobs
+  ask `actions: read`, not `write`. How to read a red run: `docs/development-workflow.md`, "Reading a red run".
 - **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
   `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
   a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
