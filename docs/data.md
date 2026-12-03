@@ -898,14 +898,17 @@ public sealed class AppModel : IRaskModel
   [children](domain.md#children) (Rask's own rule is `Cascade`), `others` for every other foreign key. `ClientCascade` keeps
   the children going with their aggregate while the database's key says `NO ACTION` — what a schema another tool made
   usually has.
-- **Text is in the app's language — nothing to name.** The app's culture (`AddRask(culture: "hu")`, a `RaskApp`'s
-  `c.Cultures`, `Rask:Cultures`; **English** when it names none) decides how every text column orders and compares, on
+- **Text is in the app's language — nothing to name.** The app's culture (`"Rask": { "Cultures": [ "hu" ] }` in
+  appsettings.json, its first entry; `AddRask(culture: "hu")` or a `RaskApp`'s `c.Cultures` override it in code;
+  **English** when it names none) decides how every text column orders and compares, on
   every database and in memory: **case aside, accents kept apart, in the language's alphabet** — in Hungarian `Á` stands
   with `A` (after it on a tie), `Cs` after every `Cu`, `Dzs` after `Dz`, `Ö`/`Ő` and `Ü`/`Ű` after their vowels, and a
   doubled letter as two (`kassza` after `kasza`, `meggy` after `megy`). A bare `OrderBy(x => x.Name)` is that order in
   the database — through `ToList`, `Count` and a grid's paging alike — and a bare `OrderBy(r => r.Name)` over a list in
   memory is too, because Rask makes the app's culture the process's default culture as the host starts
-  (`RaskCulture.App`; `TextOrder.App` names it). `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
+  (`RaskCulture.App`; `TextOrder.App` names it), runs every job, outbox handler and queued mail in it, and an app's
+  tests adopt it from the appsettings.json beside them with no host started
+  ([testing](testing.md#time-and-text-as-the-app-keeps-them)) — so no app writes `TextOrder.In("hu")`. `"KOVÁCS"` equals `Kovács` and `kovács`, `Contains("kovács")` and
   `StartsWith("kov")` find them, `"kovacs"` does not, and a unique index refuses `KOVÁCS` beside `Kovács`.
   **Identifiers compare binary, text in the app's language** — decided by the column's type, never its name: a
   primary or alternate key, a foreign key (a `BelongsTo` among them), the tenant column and every column of a
@@ -995,8 +998,7 @@ public sealed class AppModel : IRaskModel
   // before — the collation named in the model, and asked for in every query
   c.OrderTextBy("Hungarian_100_CI_AS");
   .OrderBy(x => x.Name.InTextOrder())
-  // after — the app's culture says it, once, for everything
-  app.Configure(c => c.Cultures.Add("hu"));          // or AddRask(culture: "hu") on a host wired by hand
+  // after — the app's culture says it, once, for everything: appsettings.json's "Rask": { "Cultures": [ "hu" ] }
   .OrderBy(x => x.Name)
   ```
 
@@ -1519,12 +1521,15 @@ SQL Server and SQLite kept a moment as the wall clock. Each of their moment colu
 marking is in the migration snapshot, and a model whose snapshot lacks it has changes pending — so the app refuses to
 start over rows it would read an hour or two off, saying to add a migration. `rask db add MomentsInUtc` then writes one
 step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added — the zone the app
-NAMES, `AddRask(timeZone: "Europe/Budapest")` or a RaskApp's `c.TimeZone = "Europe/Budapest"`, never the zone of the
-machine that adds it: `TZ=UTC rask db add` writes `[Europe/Budapest]` just as a Budapest laptop does. Under `dotnet ef`
-Program.cs does not run — Rask's generated design-time factory builds the context — so the factory reads the zone from
-the code: the zone has to be a **string constant** there (an `IDesignTimeDbContextFactory` of the app's own names it
-by calling `services.AddRask(timeZone: …)` itself). An app that names no zone, or one only the running app can work
-out, has the migration **refused**, naming where to set it, rather than fixed in the machine's zone an hour or two off:
+NAMES, `"Rask": { "TimeZone": "Europe/Budapest" }` in appsettings.json (or, overriding it, `AddRask(timeZone: …)` or a
+RaskApp's `c.TimeZone`), never the zone of the machine that adds it: `TZ=UTC rask db add` writes `[Europe/Budapest]` just
+as a Budapest laptop does. Under `dotnet ef` Program.cs does not run — Rask's generated design-time factory builds the
+context — so the factory builds the configuration the app starts with (appsettings.json, `appsettings.{Environment}.json`,
+the environment, the command line) and hands it to `AddRask`, which reads `Rask:TimeZone`, `Rask:StoredTimes` and
+`Rask:Cultures` there as the running app does; a zone, a `StoredTimes` or a language the code names overrides them only
+as a **constant** (an `IDesignTimeDbContextFactory` of the app's own calls `services.AddRask(…)` itself). An app that
+names no zone, or one only the running app can work out, has the migration **refused**, naming where to set it, rather
+than fixed in the machine's zone an hour or two off:
 
 ```csharp
 migrationBuilder.Sql("-- rask:exclusive — Rask: this column's moments, kept as the app's wall clock until now, are rewritten to UTC as the migration applies: [dbo].[Fueling].[At].[Europe/Budapest]");
@@ -1586,10 +1591,9 @@ clock of the zone it was made in, in its appsettings.json — which a RaskApp re
 }
 ```
 
-```csharp
-RaskApp.Create(args).Configure(c => { c.TimeZone = "Europe/Budapest"; c.StoredTimes = StoredTimes.Local; });   // in code, which wins
-builder.Services.AddRask(timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);                          // a host wired by hand
-```
+A host wired by hand reads the same two keys: `builder.Services.AddRask()` takes them from the configuration the
+builder made. Code may still override them — `AddRask(timeZone: …, storedTimes: …)`, a RaskApp's `c.TimeZone` and
+`c.StoredTimes` — but Program.cs need say nothing: `RaskApp.Create(args).Run<App>()`.
 
 An app that says nothing — no setting, no code — keeps the UTC instant, as every app did before the choice existed, so
 upgrading Rask never changes how an existing database is read.

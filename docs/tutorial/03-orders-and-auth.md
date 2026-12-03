@@ -283,11 +283,11 @@ Restart `rask dev` and browse to `/orders`.
 ## 3. Who may change the catalog
 
 Anyone signed in can add a product right now. The rule belongs where the write is — on the operation — so it holds
-for this page, a future API and a job alike. Give `Product` a `Configure`; here is
+for this page, a future API and a job alike. Give `Product` an `[Authorize]`; here is
 `Features/Products/Product.cs` with it:
 
 ```csharp
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Shop.Features.Products;
 
@@ -309,53 +309,55 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public Attachment? Photo { get; private set; }
 
+    [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
         new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
 
+    [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
         (Name, Price, Stock) = (name, price, stock);
     }
 
+    [Authorize(Roles = "admin")]
     public void Discontinue() => Discontinued = true;
 
+    [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
 
-    public static void Configure(EntityTypeBuilder<Product> b)
-    {
-        b.Operation(nameof(Create), roles: "admin");
-        b.Operation(p => p.Update, roles: "admin");
-        b.Operation(p => p.Discontinue, roles: "admin");
-        b.Operation(p => p.Picture, roles: "admin");
-        b.Operation("Delete", roles: "admin");
-    }
+    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    [Authorize(Roles = "admin")]
+    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
 ```
 
-- **`b.Operation(…, roles: "admin")`** makes the generated entry ask the signed-in user for the role before anything
-  is read; anyone else gets a `ForbiddenException`. A factory is named with `nameof(Create)`, since its method group
-  holds the entry too, and so is the generated delete, `"Delete"`. The roles are read where the entry is
-  generated, so they are written here, as constants.
-- **`Product.MayCreate`, `Product.MayUpdate`, `Product.MayDelete`** are generated beside them, so a page shows only what
-  the reader may do. A form over an operation the reader may not run draws every control disabled, and the editor's
-  *Delete* is not drawn at all.
+- **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
+  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `ForbiddenException`.
+  The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
+  once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
+  handler needs open.
+- **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very
+  rule the write asks, so what a page offers and what it refuses never disagree. A form over an operation the reader
+  may not run draws every control disabled, and the editor's *Delete* is not drawn at all.
 
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
 ```
 
-and the row's last cell:
+(the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
+not edit:
 
 ```csharp
-Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
-operation's, the `Authorize` component does the same: `Authorize.Role("admin")[…]` renders its content for that
-role only ([authentication](../authentication.md)).
+operation's, the `Authorize(…)` gate does the same: `Authorize("admin")[…]` renders its content for that
+role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
+([authentication](../authentication.md#declarative-gating)).
 
 ## 4. Prove it
 

@@ -14,8 +14,9 @@ namespace Rask.Data;
 ///     before any of its rows names one, and taking it back.
 /// </summary>
 /// <remarks>
-///     Both ask the roles every write of the aggregate asks — <c>admin</c>, from <see cref="ISharedBy{TTenant}" />, unless
-///     its <c>Configure</c> says <c>b.Writes(roles: …)</c> — and refuse anybody else with a <see cref="ForbiddenException" />.
+///     Both ask what every write of the aggregate asks — the role <c>admin</c> for an <see cref="ISharedBy{TTenant}" />
+///     row, unless the aggregate's own <c>[Authorize]</c> says otherwise — and refuse anybody else with a
+///     <see cref="ForbiddenException" />; a policy is asked of the row.
 /// </remarks>
 public static class SharedRows
 {
@@ -37,7 +38,8 @@ public static class SharedRows
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(tenant);
-        var use = UseOf(row, tenant, "ShareWith");
+        var use = UseOf(row, tenant);
+        await WriteAuthorization.Demand(use.Aggregate, row, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
 
         var context = Db.CreateContext();
         await using var contextScope = context.ConfigureAwait(false);
@@ -69,7 +71,8 @@ public static class SharedRows
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(tenant);
-        var use = UseOf(row, tenant, "StopSharingWith");
+        var use = UseOf(row, tenant);
+        await WriteAuthorization.Demand(use.Aggregate, row, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
 
         var context = Db.CreateContext();
         await using var contextScope = context.ConfigureAwait(false);
@@ -102,11 +105,11 @@ public static class SharedRows
     }
 
     // The use the call is about, once the principal may make it.
-    private static TenantUse UseOf<TTenant>(ISharedBy<TTenant> row, TTenant tenant, string operation)
+    private static TenantUse UseOf<TTenant>(ISharedBy<TTenant> row, TTenant tenant)
         where TTenant : class, IAggregate
     {
         var aggregate = row.GetType();
-        WriteRoles.DemandShare(aggregate, operation);
+        WriteAuthorization.DemandNow(aggregate, aggregate: null, WriteAuthorization.Save);
 
         var id = (row as IKeyedEntity)?.Key
                  ?? throw new InvalidOperationException($"This {aggregate.Name} has no key yet: save it before sharing it.");

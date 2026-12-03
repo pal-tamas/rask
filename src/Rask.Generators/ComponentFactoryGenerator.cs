@@ -312,7 +312,7 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         string EnumMembers = "",
         // A public property whose setter is `internal`: still a prop of the component — reset when a render stops
         // naming it, copied when a Key claims another instance — but its step is emitted `internal`, for the
-        // assembly's own hand-written steps to call (`Authorize.Role("admin")` writes `Roles`). See IsInternalStep in ComponentModel.
+        // assembly's own hand-written steps to call. See IsInternalStep in ComponentModel.
         bool HasInternalStep = false)
     {
         // The factory-parameter / property identifier, '@'-escaped when Name is a reserved keyword.
