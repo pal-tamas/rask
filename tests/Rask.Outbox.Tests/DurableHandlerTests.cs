@@ -186,14 +186,14 @@ public sealed class DurableHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task A_bare_publish_stores_the_durable_rows_and_runs_the_in_memory_handler_now()
+    public async Task A_bare_publish_raised_in_no_save_runs_every_handler_in_memory_and_stores_no_row()
     {
         var provider = Build(Outbox);
 
         await provider.GetRequiredService<IDispatcher>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["dashboard"], _log.Ran);
-        Assert.Equal(2, (await Rows(provider)).Count);
+        Assert.Equal(["charge", "dashboard", "receipt"], _log.Ran.Order(StringComparer.Ordinal));
+        Assert.Empty(await Rows(provider));
     }
 
     [Fact]

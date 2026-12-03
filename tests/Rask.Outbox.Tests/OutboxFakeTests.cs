@@ -51,17 +51,6 @@ public sealed class OutboxFakeTests : IDisposable
     }
 
     [Fact]
-    public async Task A_published_event_is_recorded_instead_of_stored_as_a_row()
-    {
-        using var outbox = Outbox.Fake();
-
-        await _provider.GetRequiredService<IDispatcher>().Publish(new Shipped(Guid.NewGuid()), TestContext.Current.CancellationToken);
-
-        outbox.Stored<Shipped>().Once();
-        Assert.Empty(await Rows());
-    }
-
-    [Fact]
     public async Task The_in_memory_handler_still_runs_at_once()
     {
         using var outbox = Outbox.Fake();

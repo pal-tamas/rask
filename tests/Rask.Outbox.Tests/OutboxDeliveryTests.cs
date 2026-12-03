@@ -149,17 +149,14 @@ public sealed class OutboxDeliveryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_row_remembers_the_aggregate_that_raised_it_and_a_bare_publish_none()
+    public async Task A_row_remembers_the_aggregate_that_raised_it()
     {
         var provider = Build(static _ => { });
         var order = Order.PlaceRaisingAll(new Lined(1));
+
         await Save(provider, order);
 
-        await provider.GetRequiredService<IDispatcher>().Publish(new Lined(2), TestContext.Current.CancellationToken);
-
-        var streams = (await Rows(provider)).Select(static m => m.Stream).ToList();
-        Assert.Contains($"{CqrsRegistry.NameOf(typeof(Order))}:{order.Id}", streams);
-        Assert.Contains(null, streams);
+        Assert.Equal($"{CqrsRegistry.NameOf(typeof(Order))}:{order.Id}", Assert.Single(await Rows(provider)).Stream);
     }
 
     [Fact]
