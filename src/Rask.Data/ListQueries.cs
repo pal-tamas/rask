@@ -91,8 +91,7 @@ internal static class ListQueries
         {
             if (string.Equals(name, asked, StringComparison.OrdinalIgnoreCase))
             {
-                ArgumentNullException.ThrowIfNull(key);
-                return By(rows, key, SortDirection.Of(direction));
+                return By(rows, key ?? throw new ArgumentException($"The column '{name}' orders by nothing.", nameof(columns)), SortDirection.Of(direction));
             }
         }
 
