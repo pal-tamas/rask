@@ -18,6 +18,7 @@ namespace Rask.Jobs;
 ///         there instead.
 ///     </para>
 /// </remarks>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static class Jobs
 {
     /// <summary>Runs <paramref name="job" /> in the background, as soon as the processor next polls.</summary>

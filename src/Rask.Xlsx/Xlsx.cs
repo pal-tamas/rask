@@ -16,6 +16,7 @@ namespace Rask.Xlsx;
 ///     return Results.File(file, Xlsx.ContentType, "invoices.xlsx");
 ///     </code>
 /// </remarks>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static partial class Xlsx
 {
     /// <summary>The media type of an .xlsx file, for a download's <c>Content-Type</c>.</summary>
