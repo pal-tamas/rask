@@ -1005,6 +1005,19 @@ await Product.Classify(id, categoryId);                     // a clerk, in its t
 await Product.Rename(id, name);                             // the same clerk: ForbiddenException
 ```
 
+**Live pages.** A save that changes only a tenant's value tells the pages reading products, once it commits, as any save
+does: the tenant's list shows the new category.
+
+**What it does not do.**
+
+- A product read by a query of your own on the write context (`db.Set<Product>().ToListAsync()`) is not filled: its
+  `Category` reads `null`. Setting a value on it and saving writes that value, but clearing one it never read is not seen.
+  Load what you change with `Product.Find`, `Product.Update` or an operation, and read lists from the read face.
+- `ProductDeleted.Was` carries the product's own columns, not any tenant's values.
+- The sharing table read as an entity (`db.Set<Dictionary<string, object>>("ProductSharing")`, which no app needs) reads
+  only the tenant in flight's rows once the product holds a `BelongsToTenant`: the filter that picks the tenant's values
+  is on that table.
+
 **Deleting.** Deleting the product deletes its sharing rows, and the tenants' values with them
 ([what a tenant reads](#what-a-tenant-reads)). Deleting a category a tenant still files a product under is refused by
 the column's foreign key.

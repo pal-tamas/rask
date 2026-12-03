@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
@@ -284,6 +285,27 @@ public sealed class TenantValueTests : IDisposable
         Assert.Equal(0, await database.Context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"StockSharing\"").SingleAsync(Token));
     }
 
+    [Fact]
+    public async Task A_save_of_the_tenants_value_alone_tells_the_pages_that_read_it_once_it_committed()
+    {
+        var saved = new SavedTypes();
+        await using var database = await TestDatabase.Start(
+            o => o.UseSqlite(_sqlite.ConnectionString),
+            services: s => s.AddSingleton<ISavedTypeWatcher>(saved),
+            cancellationToken: Token);
+        var stock = await SharedStockAsync("oats");
+        var mine = await AisleInAsync(Acme, "A1");
+        saved.Clear();
+
+        using (Tenant.Use(Acme))
+        {
+            await PlaceAsync(stock.Id, mine.Id);
+        }
+
+        Assert.Contains(typeof(Stock), saved.Snapshot());
+        Assert.Equal(mine.Id, (await FindInAsync(Acme, stock.Id)).Aisle?.Id);
+    }
+
     // Found, changed by its own method and saved: the save that is no entry.
     private static async Task PlaceAsync(Guid stock, AisleId aisle)
     {
@@ -325,6 +347,37 @@ public sealed class TenantValueTests : IDisposable
         using (Tenant.Use(shop))
         {
             return (await Stock.Find(id, Token))!;
+        }
+    }
+
+    private sealed class SavedTypes : ISavedTypeWatcher
+    {
+        private readonly List<Type> _types = [];
+
+        public bool Watches(Type aggregate) => true;
+
+        public void Saved(IReadOnlyCollection<Type> aggregates)
+        {
+            lock (_types)
+            {
+                _types.AddRange(aggregates);
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_types)
+            {
+                _types.Clear();
+            }
+        }
+
+        public List<Type> Snapshot()
+        {
+            lock (_types)
+            {
+                return [.. _types];
+            }
         }
     }
 

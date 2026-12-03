@@ -132,6 +132,13 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         if (context.Database.CurrentTransaction is null)
         {
             context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+
+            // A save that changes nothing EF Core writes — only a tenant's own values — begins no transaction of EF Core's: it
+            // gets one now, which its values are written and committed in, so what waits for a commit (a page's refresh) waits.
+            if (values.Count > 0 && !WritesRows(context) && !context.Database.CreateExecutionStrategy().RetriesOnFailure)
+            {
+                pending.Own = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
 
         InFlight.AddOrUpdate(context, pending);
@@ -218,6 +225,18 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         InFlight.Remove(context);
         context.Database.AutoTransactionBehavior = pending.Behavior;
 
+        if (pending.Own is { } begun)
+        {
+            await using (begun.ConfigureAwait(false))
+            {
+                await WritePendingAsync(context, begun.GetDbTransaction().Connection!, begun.GetDbTransaction(), pending, cancellationToken)
+                    .ConfigureAwait(false);
+                await begun.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
         if (context.Database.CurrentTransaction?.GetDbTransaction() is { } transaction)
         {
             await WritePendingAsync(context, transaction.Connection!, transaction, pending, cancellationToken).ConfigureAwait(false);
@@ -248,8 +267,19 @@ internal sealed class TenantSharingInterceptor : SaveChangesInterceptor, IDbTran
         {
             InFlight.Remove(context);
             context.Database.AutoTransactionBehavior = pending.Behavior;
+            pending.Own?.Dispose();
         }
     }
 
-    private sealed record Pending(List<TenantUse> Uses, List<TenantValueWrite> Values, AutoTransactionBehavior Behavior);
+    // Whether EF Core itself writes a row in this save.
+    private static bool WritesRows(DbContext context) =>
+        context.ChangeTracker.Entries().Any(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+
+#pragma warning disable CA1001 // the transaction is the save's: committed and disposed by WriteLeftAsync, or disposed by Forget
+    private sealed record Pending(List<TenantUse> Uses, List<TenantValueWrite> Values, AutoTransactionBehavior Behavior)
+#pragma warning restore CA1001
+    {
+        // The transaction a save of tenant values alone began for itself; disposing it uncommitted rolls it back.
+        public IDbContextTransaction? Own { get; set; }
+    }
 }
