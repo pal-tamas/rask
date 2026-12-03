@@ -78,45 +78,16 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
             && compilation.GetTypeByMetadataName(WebApplicationName) is not null
             && compilation.GetTypeByMetadataName(FactoryInterfaceName) is not null);
 
-        var classes = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
-                static (ctx, _) => Classify(ctx))
-            .Where(static c => c is not null)
-            .Select(static (c, _) => c!)
-            .Collect();
+        var classes = Facts(
+            context, static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 }, static (ctx, _) => Classify(ctx));
+        var handWired = Facts(
+            context,
+            static (node, _) => node is InvocationExpressionSyntax invocation && IsAddRaskDataCall(invocation),
+            static (ctx, _) => HandWiredContext(ctx));
 
-        var handWired = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is InvocationExpressionSyntax invocation && IsAddRaskDataCall(invocation),
-                static (ctx, _) => HandWiredContext(ctx))
-            .Where(static c => c is not null)
-            .Select(static (c, _) => c!)
-            .Collect();
-
-        var zones = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => NamesAZone(node),
-                static (ctx, _) => ZoneNamed(ctx))
-            .Where(static z => z is not null)
-            .Select(static (z, _) => z!)
-            .Collect();
-
-        var stored = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => ChoosesStoredTimes(node),
-                static (ctx, _) => StoredTimesChosen(ctx))
-            .Where(static z => z is not null)
-            .Select(static (z, _) => z!)
-            .Collect();
-
-        var cultures = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => NamesACulture(node),
-                static (ctx, _) => CultureNamed(ctx))
-            .Where(static c => c is not null)
-            .Select(static (c, _) => c!)
-            .Collect();
+        var zones = Facts(context, static (node, _) => NamesAZone(node), static (ctx, _) => ZoneNamed(ctx));
+        var stored = Facts(context, static (node, _) => ChoosesStoredTimes(node), static (ctx, _) => StoredTimesChosen(ctx));
+        var cultures = Facts(context, static (node, _) => NamesACulture(node), static (ctx, _) => CultureNamed(ctx));
 
         RegisterAppMetadata(context, zones, stored, cultures);
 
@@ -131,6 +102,18 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
                 }
             });
     }
+
+    // Every fact of one kind the app's code states, where the node names one.
+    private static IncrementalValueProvider<ImmutableArray<T>> Facts<T>(
+        IncrementalGeneratorInitializationContext context,
+        Func<SyntaxNode, System.Threading.CancellationToken, bool> names,
+        Func<GeneratorSyntaxContext, System.Threading.CancellationToken, T?> fact)
+        where T : class =>
+        context.SyntaxProvider
+            .CreateSyntaxProvider(names, fact)
+            .Where(static f => f is not null)
+            .Select(static (f, _) => f!)
+            .Collect();
 
     // The same clock and language, written into any assembly that wires a Rask server host — with a database or none — for
     // the app's tests to adopt: they start no host, and a TestDatabase keeps moments and compares text as the app's does.
