@@ -20670,3 +20670,6 @@ Rask.Core.Shutdown.UninterruptibleCall
 Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
 Rask.Core.Shutdown.UninterruptibleCalls
 static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!
+Rask.RowPage<T, TSum>
+Rask.RowPage<T, TSum>.RowPage(System.Collections.Generic.IReadOnlyList<T>! rows, int total, int number, int size, TSum sum) -> void
+Rask.RowPage<T, TSum>.Sum.get -> TSum

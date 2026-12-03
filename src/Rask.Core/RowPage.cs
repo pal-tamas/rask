@@ -13,7 +13,7 @@ namespace Rask;
 /// <param name="total">How many rows the list has in all, this page's and every other page's.</param>
 /// <param name="number">Which page this is, counted from one.</param>
 /// <param name="size">How many rows a page holds.</param>
-public sealed class RowPage<T>(IReadOnlyList<T> rows, int total, int number, int size)
+public class RowPage<T>(IReadOnlyList<T> rows, int total, int number, int size)
 {
     /// <summary>The page's rows, in the list's order.</summary>
     public IReadOnlyList<T> Rows { get; } = rows ?? throw new ArgumentNullException(nameof(rows));

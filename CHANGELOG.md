@@ -8,6 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A list page's filters and order, one step each: `Between`, `AnyOf`, `SortBy`, `Page(…, sum:)`, `Occurring`** (Rask.Data).
+  A page queries its aggregate and says each filter once — no per-list store class:
+  `Fueling.Where(…).Between(f => f.Moment, From, FromTime, To, ToTime).AnyOf(f => f.DriverId, Drivers).SortBy(Sort, Dir,
+  f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Page(Page ?? 1, 15, sum: f => f.Quantity.Value)`.
+  `Between` takes days (and optional minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as
+  UTC or as the wall clock, a `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so
+  `02:00`–`02:59` on the night the clocks go back holds both passes of the repeated hour, and a window inside the hour
+  skipped in spring holds nothing. `AnyOf` is an `IN` (no values: no filter; nullable keys too); `SortBy` maps the
+  address's sort name to a declared column (any case; an unknown one orders by the default, in its own direction) and
+  then by the key; `Page(number, size, sum:)` hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count
+  and the sum read together; `Occurring(f => f.DriverId)` is the values present, for a filter's choices. `Between`,
+  `AnyOf` and `SortBy` also work on any `IQueryable` (`ListQueryableExtensions`). A page number past the last page is now
+  the last page for every `Page` (it was an empty page)
+  ([lists](docs/data.md#lists-between-anyof-sortby-page)).
 - **An aggregate's dependents: `HasMany<T>` of another aggregate, deleted with it** (Rask.Data). A transaction file and
   the transactions read from it — each an aggregate of its own, each naming the file by its
   `BelongsTo<TransactionFile>` — are now declared on the file as `public HasMany<Transaction> Transactions { get; } = [];`

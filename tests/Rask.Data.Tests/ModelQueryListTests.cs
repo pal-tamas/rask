@@ -56,7 +56,7 @@ public sealed class ModelQueryListTests : IDisposable
     }
 
     [Fact]
-    public async Task A_page_below_the_first_is_the_first_and_one_past_the_end_counts_every_row()
+    public async Task A_page_below_the_first_is_the_first_and_one_past_the_end_is_the_last()
     {
         await using var database = await StartWithRigsAsync();
 
@@ -66,8 +66,8 @@ public sealed class ModelQueryListTests : IDisposable
 
         Assert.Equal(1, below.Number);
         Assert.Equal(["Ada", "Bea"], below.Rows.Select(r => r.Driver.Value));
-        Assert.Equal((9, 5), (past.Number, past.Total));
-        Assert.Empty(past.Rows);
+        Assert.Equal((3, 5), (past.Number, past.Total));
+        Assert.Equal(["Eve"], past.Rows.Select(r => r.Driver.Value));
         Assert.Equal(5, last.Total);
         Assert.Equal(["Eve"], last.Rows.Select(r => r.Driver.Value));
     }
@@ -95,6 +95,157 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.IsType<ArgumentOutOfRangeException>(none);
         Assert.Contains("ForUpdate().Page()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
         Assert.Contains("ForUpdate().Sum()", Assert.IsType<InvalidOperationException>(lockedTotal).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_past_the_end_of_no_rows_is_the_first_and_empty()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var page = await Rig.Where(r => r.Tank.Value > 1000).OrderBy(r => r.Driver).Page(4, 2, Token);
+
+        Assert.Equal((1, 0), (page.Number, page.Total));
+        Assert.Empty(page.Rows);
+    }
+
+    // ---- Between ------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Between_two_days_holds_the_moments_of_both_days_and_those_between()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var between = await Rig.Between(r => r.Fueled, new DateOnly(2024, 1, 2), new DateOnly(2024, 1, 4)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var since = await Rig.Between(r => r.Fueled, new DateOnly(2024, 1, 4), null).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var until = await Rig.Between(r => r.Fueled, null, new DateOnly(2024, 1, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var open = await Rig.Between(r => r.Fueled, null, null).Count(Token);
+
+        Assert.Equal(["Bea", "Cid", "Dan"], between);
+        Assert.Equal(["Dan", "Eve"], since);
+        Assert.Equal(["Ada"], until);
+        Assert.Equal(5, open);
+    }
+
+    [Fact]
+    public async Task Between_two_days_of_a_day_column_holds_both_days()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var inspected = await Rig.Between(r => r.Inspected, new DateOnly(2024, 2, 1), new DateOnly(2024, 5, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var later = await Rig.Between(r => r.Inspected, new DateOnly(2024, 2, 2), null).Select(r => r.Driver.Value);
+
+        Assert.Equal(["Cid", "Dan"], inspected);
+        Assert.Equal(["Cid"], later);
+    }
+
+    [Fact]
+    public void Between_refuses_a_column_that_is_neither_a_moment_nor_a_day()
+    {
+        var day = new DateOnly(2024, 1, 1);
+
+        var refused = Record.Exception(() => Rig.Between(r => r.Driver, day, day));
+
+        Assert.Contains("Between reads a moment", Assert.IsType<ArgumentException>(refused).Message, StringComparison.Ordinal);
+    }
+
+    // ---- AnyOf --------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Any_of_the_chosen_values_narrows_and_no_values_narrow_nothing()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var four = await Rig.AnyOf(r => r.Axles.Value, [4L]).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var plates = await Rig.AnyOf(r => r.Plate, [RigPlate.Create("ABC-123"), RigPlate.Create("ABC-125")]).Count(Token);
+        var none = await Rig.AnyOf(r => r.Axles.Value, []).Count(Token);
+        var unset = await Rig.AnyOf(r => r.Axles.Value, (IEnumerable<long>?)null).Count(Token);
+
+        Assert.Equal(["Dan", "Eve"], four);
+        Assert.Equal((2, 5, 5), (plates, none, unset));
+    }
+
+    [Fact]
+    public async Task Any_of_the_chosen_values_is_an_in_list_in_the_sql()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var sql = await Sql(Rig.AnyOf(r => r.Axles.Value, [3L, 4L]));
+
+        Assert.Matches(@"""r""\.""axles"" IN \(", sql);
+    }
+
+    // ---- SortBy -------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_sort_named_in_the_address_orders_by_its_column_the_way_it_says()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var down = await Rig.All.SortBy("DRIVER", "desc", r => r.Id, ("driver", r => r.Driver), ("tank", r => r.Tank)).Take(2).Select(r => r.Driver.Value);
+        var up = await Rig.All.SortBy("tank", null, r => r.Id, ("driver", r => r.Driver), ("tank", r => r.Tank)).Take(2).Select(r => r.Driver.Value);
+
+        Assert.Equal(["Eve", "Dan"], down);
+        Assert.Equal(["Ada", "Bea"], up);
+    }
+
+    [Fact]
+    public async Task An_unknown_or_missing_sort_orders_by_the_default_its_own_way_and_ties_by_the_key()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var unknown = await Rig.All.SortBy("nope", "asc", r => r.Axles, SortDirection.Descending, ("driver", r => r.Driver)).Select(r => r.Id);
+        var missing = await Rig.All.SortBy(null, null, r => r.Axles, ("driver", r => r.Driver)).Select(r => r.Id);
+
+        Assert.Equal([4, 5, 1, 2, 3], unknown);
+        Assert.Equal([1, 2, 3, 4, 5], missing);
+    }
+
+    // ---- Page with a sum ----------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_summed_page_holds_its_rows_the_count_and_the_sum_over_every_page()
+    {
+        await using var database = await StartWithRigsAsync();
+        var shown = Rig.All.SortBy("driver", null, r => r.Id, ("driver", r => r.Driver));
+
+        var page = await shown.Page(2, 2, sum: r => r.Tank.Value, Token);
+        var past = await shown.Page(9, 2, sum: r => r.Axles.Value, Token);
+        var none = await shown.Where(r => r.Tank.Value > 1000).Page(3, 2, sum: r => r.Tank.Value, Token);
+
+        Assert.Equal(["Cid", "Dan"], page.Rows.Select(r => r.Driver.Value));
+        Assert.Equal((5, 2, 2, 120.5m), (page.Total, page.Number, page.Size, page.Sum));
+        Assert.Equal((3, 17L), (past.Number, past.Sum));
+        Assert.Equal(["Eve"], past.Rows.Select(r => r.Driver.Value));
+        Assert.Equal((1, 0, 0m), (none.Number, none.Total, none.Sum));
+        Assert.Empty(none.Rows);
+    }
+
+    [Fact]
+    public async Task A_summed_page_of_a_locked_read_is_refused()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Page(1, 2, sum: r => r.Tank.Value, Token));
+        var occurring = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Occurring(r => r.Axles.Value, Token));
+
+        Assert.Contains("ForUpdate().Page()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
+        Assert.Contains("ForUpdate().Occurring()", Assert.IsType<InvalidOperationException>(occurring).Message, StringComparison.Ordinal);
+    }
+
+    // ---- Occurring ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task The_values_occurring_are_each_there_once_and_none_is_left_out()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var axles = await Rig.All.Occurring(r => r.Axles.Value, Token);
+        var chips = await Rig.All.Occurring(r => r.Chip, Token);
+        var bigTanks = await Rig.Where(r => r.Tank.Value > 25).Occurring(r => r.Axles.Value, Token);
+
+        Assert.Equal([3L, 4L], axles.Order());
+        Assert.Equal(["C-1"], chips.Select(c => c!.Value));
+        Assert.Equal([3L, 4L], bigTanks.Order());
     }
 
     // ---- OrderBy / ThenBy with a direction -----------------------------------------------------------------------
@@ -239,13 +390,16 @@ public sealed class ModelQueryListTests : IDisposable
     private static async Task<TestDatabase> WithRigs(Task<TestDatabase> starting)
     {
         var database = await starting;
-        await Rig.Of("Ada", "ABC-123", 10.5m, 3).Save(cancellationToken: Token);
-        await Rig.Of("Bea", "ABC-124", 20, 3).Save(cancellationToken: Token);
-        await Rig.Of("Cid", "ABC-125", 30, 3, inspected: new DateOnly(2024, 5, 1)).Save(cancellationToken: Token);
-        await Rig.Of("Dan", "ABC-126", 25, 4, inspected: new DateOnly(2024, 2, 1)).Save(cancellationToken: Token);
-        await Rig.Of("Eve", "ABC-127", 35, 4).Save(cancellationToken: Token);
+        await Rig.Of("Ada", "ABC-123", 10.5m, 3, fueled: Noon(1)).Save(cancellationToken: Token);
+        await Rig.Of("Bea", "ABC-124", 20, 3, chip: "C-1", fueled: Noon(2)).Save(cancellationToken: Token);
+        await Rig.Of("Cid", "ABC-125", 30, 3, inspected: new DateOnly(2024, 5, 1), fueled: Noon(3)).Save(cancellationToken: Token);
+        await Rig.Of("Dan", "ABC-126", 25, 4, inspected: new DateOnly(2024, 2, 1), fueled: Noon(4)).Save(cancellationToken: Token);
+        await Rig.Of("Eve", "ABC-127", 35, 4, chip: "C-1", fueled: Noon(5)).Save(cancellationToken: Token);
         return database;
     }
+
+    // Noon in UTC on a day of January 2024: the same day on the wall clock of any zone the tests run in.
+    private static DateTime Noon(int day) => new(2024, 1, day, 12, 0, 0, DateTimeKind.Utc);
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));

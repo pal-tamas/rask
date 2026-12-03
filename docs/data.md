@@ -483,6 +483,65 @@ From Rails or Laravel:
 | `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
 | `.exists?` | `->exists()` | `.Any()` |
 
+### Lists: Between, AnyOf, SortBy, Page
+
+A list page with a dozen filters says each one in one step on the aggregate's own query — no store class of its own,
+no `if` around a filter, no hand-made order switch:
+
+```csharp
+[QueryParam("from")] public DateOnly? From { get; set; }
+[QueryParam("fromTime")] public TimeOnly? FromTime { get; set; }
+[QueryParam("to")] public DateOnly? To { get; set; }
+[QueryParam("toTime")] public TimeOnly? ToTime { get; set; }
+[QueryParam("drivers")] public List<DriverId> Drivers { get; set; } = [];
+[QueryParam("sort")] public string? Sort { get; set; }
+[QueryParam("dir")] public string? Dir { get; set; }
+[QueryParam("page")] public int? Page { get; set; }
+
+var listed = await Fueling
+    .Where(f => f.State == FuelingState.Normal)                 // what only this app knows: plain LINQ
+    .Between(f => f.Moment, From, FromTime, To, ToTime)
+    .AnyOf(f => f.DriverId, Drivers)
+    .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending,
+        ("driver", f => f.Driver!.Name),
+        ("vehicle", f => f.Vehicle!.Plate),
+        ("quantity", f => f.Quantity))
+    .Page(Page ?? 1, 15, sum: f => f.Quantity.Value);           // RowPage<FuelingRead, decimal>
+
+var drivers = await Fueling.All.Occurring(f => f.DriverId);    // the drivers a filter offers
+```
+
+- **`Between(when, from, to)`** and **`Between(when, from, fromTime, to, toTime)`** keep the rows whose moment falls on
+  those days, both included — to the minute when a time is given — on the wall clock of `Clock.Zone`. A side left out
+  is open; neither given filters nothing. It reads a `Moment` (kept as UTC or as the wall clock, `StoredTimes.Local`), a
+  `Day` (the times are not asked) or a `DateOnly`; anything else is refused when the query is built. The two days of the
+  year the clock changes are worked out on the wall clock, not by adding to an instant: the end is the wall clock's next
+  minute, made an instant only then. On the night summer time ends, `02:00`–`02:59` holds both passes of the repeated
+  hour (adding a minute to the instant of `02:59` would have ended the window inside it and lost the second pass); a
+  window inside the hour skipped in spring holds nothing, one across it holds what the clock showed on either side, and
+  that Sunday is 25 hours long, the spring one 23. A window that starts or ends inside the repeated hour starts at its
+  first pass and ends after its second: one stretch of time cannot tell the two apart, so it misses neither.
+- **`AnyOf(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL; no values (null or an
+  empty list) filters nothing. A nullable column (`DriverId?`) takes a list of the plain values, and a row with none is
+  not among them.
+- **`SortBy(sort, dir, byDefault, [defaultDirection,] columns…)`** orders by the column the address names, in any case,
+  the way `SortDirection.Of(dir)` reads (`desc` backwards, as `Ui.Table.SortIn` writes it). A name no column has — an old
+  address, a typo — or none orders by the default, in its own direction (ascending when left out). Then by the row's
+  key, so rows that tie keep one place and no row is on two pages.
+- **`Page(number, size, sum: …)`** is `Page` with the figure under the table: a `RowPage<T, TSum>` (a `RowPage<T>`, so the
+  pager draws from it as before) whose `Sum` is the column's sum over every page — 0 for no rows. The count and the sum
+  are one read, then the page is the second. `int`, `long`, `decimal` and `double` columns, a value object by its
+  `.Value`.
+- **A page past the last is the last page**, for every `Page`: an address kept from before a filter narrowed the list
+  shows the rows that are there, not an empty table. Below one is the first.
+- **`Occurring(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
+  what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Occurring(…)` offers only what
+  those rows hold.
+
+Each step reads the tenant and soft-delete filters as any query does. `Between`, `AnyOf` and `SortBy` are on any
+`IQueryable` too — `Product.AsQueryable()`, an EF Core set — as `ListQueryableExtensions`. On an EF Core set `SortBy`
+ties by the key as well; on `AsQueryable()` it cannot see the key yet, so end the order yourself (`.ThenBy(p => p.Id)`).
+
 ### Handing a query to a component: `AsQueryable()`
 
 A component that composes its own LINQ — sorting with `OrderBy`, paging with `Skip`/`Take`, counting with
