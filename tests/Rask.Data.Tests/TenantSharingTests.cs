@@ -18,6 +18,8 @@ public sealed class SharedSupplier : Aggregate<Guid>, ISharedBy<GuidShop>
 /// <summary>A fuel every shop may sell: one row, shared by the shops that use it.</summary>
 public sealed class SharedFuel : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletable
 {
+    public const string InUse = "The fuel is still sold.";
+
     private SharedFuel() { }
 
     public string Name { get; private set; } = "";
@@ -26,6 +28,8 @@ public sealed class SharedFuel : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletabl
 
     public static SharedFuel Named(string name, SharedSupplier? supplier = null) =>
         new() { Id = Guid.NewGuid(), Name = name, Supplier = supplier };
+
+    public static void Configure(EntityTypeBuilder<SharedFuel> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>A shop's sale of a shared fuel.</summary>
@@ -183,9 +187,35 @@ public sealed class TenantSharingTests : IDisposable
             refused = await Record.ExceptionAsync(async () => await SharedFuel.Delete(diesel.Id, cancellationToken: Token));
         }
 
-        Assert.NotNull(refused);
-        Assert.IsNotType<ForbiddenException>(refused);
+        Assert.Equal(SharedFuel.InUse, Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures).Message);
         Assert.Equal(2, await SharedFuel.Count(cancellationToken: Token));
+        Assert.Equal(1, await SharingRowsAsync(database));
+    }
+
+    [Fact]
+    public async Task A_shared_row_only_its_uses_hold_is_deleted_with_them()
+    {
+        await using var database = await StartDatabaseAsync();
+        var hydrogen = SharedFuel.Named("hydrogen");
+        using (AsAdmin())
+        {
+            using (Tenant.Use(Acme))
+            {
+                await hydrogen.Save(cancellationToken: Token);
+            }
+
+            await hydrogen.ShareWith(GuidShop.Open(Globex, "globex"), Token);
+        }
+
+        var shared = await SharingRowsAsync(database);
+        using (AsAdmin())
+        {
+            await SharedFuel.Delete(hydrogen.Id, cancellationToken: Token);
+        }
+
+        Assert.Equal(2, shared);
+        Assert.Equal(0, await SharedFuel.Count(cancellationToken: Token));
+        Assert.Equal(0, await SharingRowsAsync(database));
     }
 
     [Fact]
