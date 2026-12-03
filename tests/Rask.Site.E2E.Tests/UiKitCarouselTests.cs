@@ -23,6 +23,13 @@ public sealed class UiKitCarouselTests(WasmExampleAppFixture app, PlaywrightFixt
         + "if (performance.now() - started > 8000) return resolve('never: ' + Math.round(off) + 'px from slide ' + place); "
         + "requestAnimationFrame(look); }; look(); })";
 
+    // Resolves, once the track has stood still for six frames, with the place of the slide marked selected.
+    private const string StandsOn =
+        "carousel => new Promise(resolve => { const track = carousel.querySelector('[data-ui-carousel-track]'); "
+        + "let last = NaN, still = 0; const look = () => { still = Math.abs(track.scrollLeft - last) < 1 ? still + 1 : 0; last = track.scrollLeft; "
+        + "if (still >= 6) return resolve([...carousel.querySelectorAll('[data-ui-carousel-slide]')].findIndex(s => s.hasAttribute('data-selected')) + 1); "
+        + "requestAnimationFrame(look); }; look(); })";
+
     protected override string BaseUrl => app.BaseUrl;
     protected override string FixtureName => "Wasm";
     protected override string ServerLog => app.ServerLog;
@@ -42,10 +49,14 @@ public sealed class UiKitCarouselTests(WasmExampleAppFixture app, PlaywrightFixt
             await Expect(Slide(carousel, 2)).ToHaveAttributeAsync("data-selected", "", new LocatorAssertionsToHaveAttributeOptions { Timeout = 8_000 });
 
             await carousel.Locator("[data-ui-carousel-track]").HoverAsync();
+            // The hold starts where the hover lands, not on the slide seen a moment before: a busy runner can let the
+            // interval move it once more first. The mouseover stopped the timer; a move already begun still finishes.
+            var held = await carousel.EvaluateAsync<int>(StandsOn);
             await Page.WaitForTimeoutAsync(4_500);
-            await Expect(Slide(carousel, 2)).ToHaveAttributeAsync("data-selected", "");
+            await Expect(Slide(carousel, held)).ToHaveAttributeAsync("data-selected", "");
+            var slides = await carousel.Locator("[data-ui-carousel-slide]").CountAsync();
             await Page.Mouse.MoveAsync(2, 2);
-            await Expect(Slide(carousel, 3)).ToHaveAttributeAsync("data-selected", "", new LocatorAssertionsToHaveAttributeOptions { Timeout = 8_000 });
+            await Expect(Slide(carousel, held % slides + 1)).ToHaveAttributeAsync("data-selected", "", new LocatorAssertionsToHaveAttributeOptions { Timeout = 8_000 });
         });
 
         await StepAsync("every example on the page renders with a real size", () =>
