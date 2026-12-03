@@ -159,9 +159,9 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
                 .FirstOrDefault(m => m is { IsOverride: true, IsStatic: false, Parameters.Length: 0 } &&
                                      QueryShapedRulesShape.DeleteRuleNames.Contains(m.Name, StringComparer.Ordinal)))
             .FirstOrDefault(static m => m is not null);
-        return nearest?.DeclaringSyntaxReferences is [var only] &&
-               only.SyntaxTree == model.SyntaxTree &&
-               only.GetSyntax(cancellationToken) is MethodDeclarationSyntax declaration &&
+        return nearest?.DeclaringSyntaxReferences is { Length: 1 } references &&
+               references[0].SyntaxTree == model.SyntaxTree &&
+               references[0].GetSyntax(cancellationToken) is MethodDeclarationSyntax declaration &&
                QueryShapedRulesShape.IsQueryShaped(declaration, model, cancellationToken);
     }
 

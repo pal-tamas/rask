@@ -51,8 +51,9 @@ internal static class QueryShapedRulesShape
     private static bool IsWhen(InvocationExpressionSyntax invocation, SemanticModel model, CancellationToken cancellationToken) =>
         model.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol { Name: "When", IsStatic: true } when &&
         string.Equals(when.ContainingType?.ToDisplayString(), "Rask.Values.Problem", StringComparison.Ordinal) &&
-        invocation.ArgumentList.Arguments is [{ Expression: ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } }, { Expression: var message }] &&
-        !ReadsTheAggregate(message, model, cancellationToken);
+        invocation.ArgumentList.Arguments.Count == 2 &&
+        invocation.ArgumentList.Arguments[0].Expression is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } &&
+        !ReadsTheAggregate(invocation.ArgumentList.Arguments[1].Expression, model, cancellationToken);
 
     // The message is read off a blank aggregate when many rows are asked: it may name constants and statics, not the row —
     // no `this`, no `base`, and no instance member reached without a receiver (which is `this`).
