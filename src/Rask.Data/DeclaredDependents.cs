@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
@@ -37,6 +38,28 @@ internal static class DeclaredDependents
     /// </summary>
     public static bool IsBack(Type parent, Type entity, string column) =>
         _any && Array.Exists(Of(parent), d => d.IsBack(entity, column));
+
+    /// <summary>Whether <paramref name="key" /> is the reference by which dependents name the parent holding them.</summary>
+    public static bool IsBackKey(IReadOnlyForeignKey key) =>
+        _any && key.Properties is [var only] && IsBack(key.PrincipalEntityType.ClrType, key.DeclaringEntityType.ClrType, only.Name);
+
+    /// <summary>
+    ///     Every aggregate type the delete of <paramref name="parent" /> deletes through its dependents' cascade: its
+    ///     dependents, theirs, and so on — what the pages showing them hear of when it goes.
+    /// </summary>
+    public static IEnumerable<Type> Cascaded(Type parent)
+    {
+        HashSet<Type> seen = [];
+        Stack<Type> next = new([parent]);
+        while (next.TryPop(out var type))
+        {
+            foreach (var dependents in Of(type).Where(d => seen.Add(d.Dependent)))
+            {
+                next.Push(dependents.Dependent);
+                yield return dependents.Dependent;
+            }
+        }
+    }
 
     /// <summary>Points each <c>HasMany</c> of dependents <paramref name="aggregate" /> declares at the rows that name it.</summary>
     public static void Bind(object aggregate)

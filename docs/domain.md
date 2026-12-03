@@ -814,7 +814,7 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
-| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + deleting them first | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it, each as itself ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
+| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it by the database's cascade once their rules said yes ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
@@ -967,9 +967,14 @@ public sealed class Transaction : Aggregate<TransactionId>, IDeletable
 {
     public BelongsTo<TransactionFile>? File { get; private set; }
     public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
+    }
 }
 
-await TransactionFile.Delete(id);   // the transactions first, each as itself, then the file
+await TransactionFile.Delete(id);   // every rule asked, then ONE DELETE of the file: the database cascades the rest
 ```
 
 **It is a query, never a list.** A `HasMany` of children is loaded with its root; a `HasMany` of another aggregate is
@@ -980,42 +985,43 @@ without their children, as a list of any aggregate does). It holds no rows: `Add
 property throw and say so, and a file never saved has no transactions. A transaction is made, changed and deleted through
 its own writes, naming the file by its `BelongsTo` — the file never adds one.
 
-**Deleting the parent deletes its dependents, each as itself**, never by a cascade the database runs past their rules:
+**Deleting the parent deletes its dependents — the database does it, Rask asks the rules.** The dependent's reference
+to the parent is `ON DELETE CASCADE` (every other `BelongsTo` stays `NoAction`), and so are its children's keys to it, so
+the delete itself is the parent's one `DELETE`. Before it, in the delete's own transaction:
 
-1. **The parent's own rules first** — its `DeletionRules()` and the version it was read at. A refusal deletes nothing.
-2. **Every dependent's, before anything is deleted** — a read pass: each is loaded whole, the roles of its `Delete`
-   asked, and its own `DeletionRules()` (and a `WhenReferenced` of a row still pointing at it) tried as `DryRunDelete`
-   tries them. The first dependent that refuses stops the delete, and its words are the refusal — nothing is deleted.
-3. **Then the dependents go, 500 to a transaction**, each batch one save that asks their rules again — a dependent's own
-   dependents go before it, the same way.
-4. **Last, the parent.**
+1. **The parent's own rules first** — its roles, its `DeletionRules()` and the version it was read at. A refusal deletes
+   nothing.
+2. **Then every dependent's**, under the tenant in flight — the roles of its `Delete` (once, they need no row), its
+   `LockedBy` (one query over all of them), and its `DeletionRules()`:
+   - **Query-shaped rules are counted, not loaded.** A `DeletionRules()` made of nothing but
+     `yield return Problem.When(() => condition, "…");` statements — the condition over the dependent's own columns and
+     references, the words reading none of them — is asked of every dependent at once: one
+     `SELECT COUNT(*) … WHERE File = @id AND (condition)`. Any refuses → the delete is refused with the rule's words and
+     the count, `"A filed return holds the transaction: it stays. (3)"`, and nothing is deleted.
+   - **Any other rule is asked of each dependent**, loaded whole, as `DryRunDelete` asks it — the first refusal stops the
+     delete in its own words. This is the fallback for a rule that reads more than the row (a query, a service, an
+     `await`); [RASK223](diagnostics.md#rask223) suggests `Problem.When` where a dependent's rule could be one.
+   - **A dependent's own dependents** are asked the same way, under it — still one query per rule-holding type, the
+     parents a subquery.
+3. **Then the parent's `DELETE`**, which the database cascades to the dependents, their children and their own
+   dependents.
 
-The foreign key from the dependent to the parent never cascades (`NoAction`, as every `BelongsTo`'s): the framework
-deletes the dependents itself, and the database still refuses a parent a row names.
+`Problem.When` is asked of the row in hand too: deleting one transaction (`Transaction.Delete(id)`, `x.Delete()`, a dry
+run) asks `HeldBy != null` of it and refuses with the words alone. It works in `Rules()` and in a value object's
+`Rules()` the same way — a problem only while its condition holds.
 
-**Interrupted, it continues.** A delete stopped between two batches — the process stopped, a dependent changed between the
-read pass and its batch and now refuses — leaves the parent and the dependents not yet deleted, the batches before it
-committed. Deleting the parent again asks the rules of what is left and continues where it stopped. Inside a
-`Db.Transaction` the batches join it, and the whole delete is that one transaction; on a context of yours (`db:`) every
-dependent is staged beside the parent, and your save asks every rule at once.
+A parent that soft-deletes (`ISoftDeletes`) keeps its row, so it keeps its dependents and asks none of their rules. The
+dependents go by the database, so no `XDeleted` event is raised for each one; the pages showing them hear of the delete
+when it commits.
 
-**A large set is a job.** The delete runs where it is called; tens of thousands of dependents are better deleted by a job
-the deploy waits for ([`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible)), so a restart never
-cuts it in the middle — and one that is cut anyway continues when the job is run again:
+**SQL Server and cascade paths.** SQL Server refuses a table that a delete reaches by two cascading paths, or a cycle
+(error 1785) — a dependent that is also another dependent's child, two `HasMany`s of one type on one parent. A
+`UseRaskSqlServer` context refuses such a model as it is built, naming both paths, before a migration would fail on
+it; make one of the references `NoAction`. PostgreSQL and SQLite take such a model. Moving an existing database to the
+cascade is an ordinary migration: the foreign key is dropped and added again with `ON DELETE CASCADE`.
 
-```csharp
-public sealed record DeleteFile(TransactionFileId File) : IJob;
-
-public sealed class DeleteFileHandler : IJobHandler<DeleteFile>
-{
-    public Task Handle(DeleteFile job) => TransactionFile.Delete(job.File);
-}
-
-await Jobs.Enqueue(new DeleteFile(file.Id)).Uninterruptible();   // returns once it is enqueued
-```
-
-`TransactionFile.DryRunDelete(id)` asks the same two passes and deletes nothing, so a refusal can be shown before the
-delete is confirmed. `TransactionFile.DeleteWhere(…)` and a prune, which one statement would run past the dependents'
+`TransactionFile.DryRunDelete(id)` asks the same rules and deletes nothing, so a refusal can be shown before the delete
+is confirmed. `TransactionFile.DeleteWhere(…)` and a prune, which one statement would run past the dependents'
 rules, are refused and name `Delete(id)`.
 
 **What it cannot be**, each [RASK222](diagnostics.md#rask222), an error: a dependent that names the parent **no** time —

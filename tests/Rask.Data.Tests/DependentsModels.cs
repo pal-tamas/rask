@@ -79,48 +79,89 @@ public sealed class StatementNote : Aggregate<Guid>, IDeletable
     }
 }
 
-// A ledger whose many entries are deleted a batch to a transaction: an entry counts the deletes its rules are asked for.
-public sealed class EntryBook : Aggregate<Guid>, IDeletable
+// A ledger file and its entries, each entry an aggregate of its own with lines and marks: every rule of the entries and the
+// marks is a Problem.When(…), so the file's delete asks all of them in one query (DependentsTests).
+public sealed class LedgerFile : Aggregate<Guid>, IDeletable
 {
-    private EntryBook() { } // EF materialization
+    private LedgerFile() { } // EF materialization
 
-    public HasMany<BookEntry> Entries { get; } = [];
+    public HasMany<LedgerEntry> Entries { get; } = [];
 
-    public static EntryBook Open() => new() { Id = Guid.CreateVersion7() };
+    public static LedgerFile Open() => new() { Id = Guid.CreateVersion7() };
 }
 
-public sealed class BookEntry : Aggregate<Guid>, IDeletable
+// A claim that holds entries: an entry it holds may not go.
+public sealed class LedgerClaim : Aggregate<Guid>, IDeletable
 {
-    public const string Interrupted = "The delete was interrupted.";
+    private LedgerClaim() { } // EF materialization
 
-    private BookEntry() { } // EF materialization
+    public static LedgerClaim Open() => new() { Id = Guid.CreateVersion7() };
+}
 
-    public BelongsTo<EntryBook> Ledger { get; private set; }
+public sealed class LedgerEntry : Aggregate<Guid>, IDeletable
+{
+    public const string Held = "A claim holds the entry: it stays.";
 
-    // The entries a delete (not a dry run) has asked the rules of, and how many may go before the rest refuse: what
-    // interrupts a delete between its batches.
-    internal static HashSet<Guid> Deleting { get; } = [];
+    private LedgerEntry() { } // EF materialization
 
-    internal static int? RefuseAfter { get; set; }
+    public BelongsTo<LedgerFile>? File { get; private set; }
 
-    public static BookEntry In(EntryBook ledger) => new() { Id = Guid.CreateVersion7(), Ledger = ledger };
+    public BelongsTo<LedgerClaim>? HeldBy { get; private set; }
 
-    // Every time a delete asked, and whether it was only tried: what the test says when the batches do not behave.
-    internal static List<bool> Asked { get; } = [];
+    public HasMany<LedgerLine> Lines { get; } = [];
+
+    public HasMany<LedgerMark> Marks { get; } = [];
+
+    public static LedgerEntry In(LedgerFile file, int lines = 0)
+    {
+        var entry = new LedgerEntry { Id = Guid.CreateVersion7(), File = file };
+        for (var i = 0; i < lines; i++)
+        {
+            entry.Lines.Add(LedgerLine.Of(i + 1));
+        }
+
+        return entry;
+    }
+
+    public void HoldFor(LedgerClaim claim) => HeldBy = claim;
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
-        Asked.Add(DryRun.IsRunning);
-        if (DryRun.IsRunning)
-        {
-            yield break;
-        }
+        yield return Problem.When(() => HeldBy != null, Held);
+    }
+}
 
-        Deleting.Add(Id);
-        if (Deleting.Count > RefuseAfter)
-        {
-            yield return Problem.Whole(Interrupted);
-        }
+public sealed class LedgerLine : Entity<Guid>
+{
+    private LedgerLine() { } // EF materialization
+
+    public int Amount { get; private set; }
+
+    public static LedgerLine Of(int amount) => new() { Id = Guid.CreateVersion7(), Amount = amount };
+}
+
+// A mark on an entry: the entry's dependent, and so the file's too, through it.
+public sealed class LedgerMark : Aggregate<Guid>, IDeletable
+{
+    public const string Kept = "A pinned mark stays.";
+
+    public const string Flagged = "A flagged mark stays.";
+
+    private LedgerMark() { } // EF materialization
+
+    public bool Pinned { get; private set; }
+
+    public int Flags { get; private set; }
+
+    public BelongsTo<LedgerEntry> Entry { get; private set; }
+
+    public static LedgerMark On(LedgerEntry entry, bool pinned = false, int flags = 0) =>
+        new() { Id = Guid.CreateVersion7(), Entry = entry, Pinned = pinned, Flags = flags };
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()
+    {
+        yield return Problem.When(() => Pinned, Kept);
+        yield return Problem.When(() => Flags > 0, Flagged);
     }
 }
 

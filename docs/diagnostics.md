@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -234,6 +234,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
+| [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1742,8 +1743,8 @@ public sealed class Shipment : Aggregate<Guid>
 
 **Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
 (`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
-`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order, each
-as itself ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
+`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order by the
+database's cascade ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
 cannot be).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
@@ -4961,7 +4962,7 @@ method too; make the method non-generic, or return a `Task`. Long work is better
 
 `public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
 holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
-(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it, each as itself
+(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it by the database's cascade once their rules said yes
 ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
 dependent the delete can delete, and a property Rask's generated code can read:
 
@@ -4986,3 +4987,39 @@ cannot name.
 **Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
 its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
 is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+
+## RASK223
+
+**A dependent's delete rule the parent's delete asks row by row** · Info
+
+Deleting a parent asks the delete rule of every dependent it holds in a `HasMany` before its one cascading `DELETE`
+([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). A rule made of nothing but
+`Problem.When(…)` statements is asked of all of them in one `SELECT COUNT(*)`; any other rule loads each dependent to ask
+it — fine for a few, slow for a file of a hundred thousand transactions:
+
+```csharp
+public sealed class Transaction : Aggregate<TransactionId>, IDeletable
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }   // TransactionFile holds HasMany<Transaction>
+    public BelongsTo<GasReturn>? HeldBy { get; private set; }
+
+    protected override async IAsyncEnumerable<Problem> DeletionRules()   // ℹ RASK223 — asked of each Transaction
+    {
+        if (HeldBy is not null) yield return Problem.Whole("A filed return holds the transaction: it stays.");
+    }
+}
+```
+
+**Fix:** state each rule as a condition of the row's own columns and references:
+
+```csharp
+protected override async IAsyncEnumerable<Problem> DeletionRules()
+{
+    yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
+}
+```
+
+Query-shaped means: every statement is `yield return Problem.When(() => condition, message);`, the condition translates
+to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
+it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
+then be left alone.
