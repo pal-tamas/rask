@@ -76,6 +76,8 @@ internal sealed record DeployDeadlines(TimeSpan Step, TimeSpan Build, TimeSpan B
             "logs" when arguments.Contains("--follow", StringComparer.Ordinal) || arguments.Contains("-f", StringComparer.Ordinal) => null,
             "stop" when StopSeconds(arguments) is { } seconds => Step + TimeSpan.FromSeconds(seconds),
             "run" when IsAppCommand(arguments) => Step < AppCommand ? Step : AppCommand,
+            // The app's own backup, copy or restore inside the running container (AppExec): as long as a migration may take.
+            "exec" when arguments.Contains("rask", StringComparer.Ordinal) => Migrate,
             _ => Step,
         };
 
