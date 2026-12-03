@@ -33,7 +33,7 @@ public class ValueObjectFactoryGeneratorTests
         public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
         public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
         {
-            protected override IEnumerable<Problem> Creating()
+            protected override IEnumerable<Problem> Rules()
             {
                 if (Date is null != Quantity is null) yield return Problem.At(Quantity, "Both or neither.");
             }

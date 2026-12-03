@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK203 — a rule method under a name Rask no longer asks: an aggregate's or an entity's <c>Rules()</c> (or the older
 ///     <c>Validate()</c>), now <c>Saving()</c>; an aggregate's <c>DeletionRules()</c> (or <c>ValidateDelete()</c>), now
-///     <c>Deleting()</c>; a value object's <c>Rules()</c>, now <c>Creating()</c>.
+///     <c>Deleting()</c>. A value object's <c>Rules()</c> keeps its name: a value has no lifecycle.
 /// </summary>
 /// <remarks>
 ///     The hooks are named as the lifecycle events are, <c>-ing</c> before the save and <c>-ed</c> after it. An error, so no
@@ -25,9 +25,6 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
 
     /// <summary>The diagnostic property that names the hook the method becomes.</summary>
     internal const string HookProperty = "Hook";
-
-    /// <summary>The diagnostic property set for a value object's rule, whose signature is kept.</summary>
-    internal const string ValueObjectProperty = "ValueObject";
 
     /// <summary>The diagnostic property set for an aggregate's rule, which may be split.</summary>
     internal const string AggregateProperty = "Aggregate";
@@ -44,8 +41,8 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
         description: "The rule hooks are named as the lifecycle events are, -ing before the save and -ed after it: an "
                      + "aggregate's or an entity's Saving() on every save, an aggregate's Creating() on insert, "
                      + "Updating(changed) on a change and Deleting() on delete, each an IAsyncEnumerable<Problem> that may "
-                     + "ask the store; a value object's Creating() as it is made. Rules(), DeletionRules(), Validate() and "
-                     + "ValidateDelete() are not asked.",
+                     + "ask the store. Rules(), DeletionRules(), Validate() and ValidateDelete() on an aggregate or an "
+                     + "entity are not asked.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask203);
@@ -67,15 +64,6 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
         }
 
         var shape = sequence.OriginalDefinition.ToDisplayString();
-        if (AggregateShape.IsValueRecord(method.ContainingType))
-        {
-            // Only the override whose base went: a method of the record's own named Rules is no rule Rask asked.
-            return method is { Name: "Rules", IsOverride: true, OverriddenMethod: null } &&
-                   string.Equals(shape, "System.Collections.Generic.IEnumerable<T>", StringComparison.Ordinal)
-                ? "Creating"
-                : null;
-        }
-
         if (!AggregateShape.IsMappedEntity(method.ContainingType) ||
             shape is not ("System.Collections.Generic.IEnumerable<T>" or "System.Collections.Generic.IAsyncEnumerable<T>"))
         {
@@ -99,18 +87,12 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
         }
 
         var properties = ImmutableDictionary<string, string?>.Empty.Add(HookProperty, hook);
-        if (string.Equals(hook, "Creating", StringComparison.Ordinal))
-        {
-            properties = properties.Add(ValueObjectProperty, "true");
-        }
-        else if (AggregateShape.IsAggregate(method.ContainingType))
+        if (AggregateShape.IsAggregate(method.ContainingType))
         {
             properties = properties.Add(AggregateProperty, "true");
         }
 
-        var replacement = string.Equals(hook, "Creating", StringComparison.Ordinal)
-            ? "protected override IEnumerable<Problem> Creating()"
-            : "protected override async IAsyncEnumerable<Problem> " + hook + "()";
+        var replacement = "protected override async IAsyncEnumerable<Problem> " + hook + "()";
 
         context.ReportDiagnostic(Diagnostic.Create(
             Rask203, method.Locations.FirstOrDefault(), properties, method.ContainingType.Name, method.Name, replacement));

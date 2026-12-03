@@ -27,7 +27,7 @@ public sealed partial record BerthName(string Value) : Text(Value)
 
     // Everything about the name: the base refuses a blank one as required, in the reader's language, and no
     // attribute says any of it.
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (Value.Length == 0)
         {

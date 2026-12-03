@@ -24,7 +24,7 @@ public sealed partial record GiftNote(string Value) : Text(Value, MaxLength: 300
 
 public sealed partial record ShippingAddress(string Street, string City, string PostCode) : Value
 {
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (PostCode.Trim().Length is < 3 or > 10)
         {
@@ -119,7 +119,7 @@ What is new since chapter 2:
 
 - **A value object of several values.** `ShippingAddress` is a street, a city and a post code that only mean
   something together. It derives from `Value`, its members are columns on the order's row (`ShipTo_Street`,
-  `ShipTo_City`, `ShipTo_PostCode`), and its own `Creating()` says what a valid one is — a value object never changes, so being made is the one moment it is asked. A member it may not lack is
+  `ShipTo_City`, `ShipTo_PostCode`), and its own `Rules()` say what a valid one is. A member it may not lack is
   required under its own name, and `Problem.At(PostCode, …)` puts a message under the post code's field.
 - **Kinds of text.** `CustomerEmail` derives from `Email`, a `Text` that also checks the address's form and tells a
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
@@ -257,7 +257,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
 ```
 
 - **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
-  made through `ShippingAddress.Create` as they are filled, so its `Creating()` refuses under `ShipTo.PostCode` as the
+  made through `ShippingAddress.Create` as they are filled, so its `Rules()` refuse under `ShipTo.PostCode` as the
   field is left.
 - **Rows.** `f.Lines` is an editable list, a row per line the order holds. `rows.Add(new())` adds one and
   `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The two forms' rows are

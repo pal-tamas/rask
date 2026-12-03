@@ -46,7 +46,7 @@ public sealed partial record GiftNote(string Value) : Text(Value, MaxLength: 300
 
 public sealed partial record ShippingAddress(string Street, string City, string PostCode) : Value
 {
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (PostCode.Trim().Length is < 3 or > 10)
         {

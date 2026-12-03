@@ -4,8 +4,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     RASK203: a rule method under a retired name made the hook Rask asks — Saving(), Deleting(), a value object's
-///     Creating() — and an aggregate's Rules() that asks IsNew or IsChanged(…) split into Creating() and Updating(changed).
+///     RASK203: a rule method under a retired name made the hook Rask asks — Saving(), Deleting() — and an aggregate's Rules() that asks IsNew or IsChanged(…) split into Creating() and Updating(changed).
 /// </summary>
 public class RuleOverrideCodeFixTests
 {
@@ -146,28 +145,6 @@ public class RuleOverrideCodeFixTests
         Assert.Contains("protected override async IAsyncEnumerable<Problem> Saving()", fixed_, StringComparison.Ordinal);
         Assert.Contains("var fresh = IsNew;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("Creating()", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_value_objects_Rules_becomes_Creating_and_stays_synchronous()
-    {
-        const string source = """
-            using System.Collections.Generic;
-            using Rask.Values;
-            namespace Shop;
-            public sealed partial record Draught(decimal Metres) : Value
-            {
-                protected override IEnumerable<Problem> Rules()
-                {
-                    if (Metres < 0) yield return Problem.At(Metres, "Not below zero.");
-                }
-            }
-            """;
-
-        var fixed_ = await FixAsync(source);
-
-        Assert.Contains("protected override IEnumerable<Problem> Creating()", fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("Rules()", fixed_, StringComparison.Ordinal);
     }
 
     private static Task<string> FixAsync(string source) =>

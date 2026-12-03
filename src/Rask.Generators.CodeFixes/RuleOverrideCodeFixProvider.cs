@@ -16,8 +16,7 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK203 — makes a rule method under a retired name the hook Rask asks, the body kept as written (a sync one needs no
 ///     await): an entity's <c>Rules()</c> / <c>Validate()</c> → <c>protected override async IAsyncEnumerable&lt;Problem&gt;
-///     Saving()</c>, an aggregate's <c>DeletionRules()</c> / <c>ValidateDelete()</c> → <c>Deleting()</c>, a value object's
-///     <c>Rules()</c> → <c>Creating()</c>. An aggregate's rules that ask <c>IsNew</c> or <c>IsChanged(…)</c> are split
+///     Saving()</c>, an aggregate's <c>DeletionRules()</c> / <c>ValidateDelete()</c> → <c>Deleting()</c>. An aggregate's rules that ask <c>IsNew</c> or <c>IsChanged(…)</c> are split
 ///     into <c>Creating()</c> and <c>Updating(Changes changed)</c> where that is mechanical (<see cref="RuleSplit" />); what
 ///     is not is left in <c>Saving()</c> for RASK215 to point at.
 /// </summary>
@@ -42,30 +41,22 @@ public sealed class RuleOverrideCodeFixProvider : CodeFixProvider
             return;
         }
 
-        var valueObject = diagnostic.Properties.ContainsKey("ValueObject");
         var aggregate = diagnostic.Properties.ContainsKey("Aggregate");
         context.RegisterCodeFix(
             CodeAction.Create(
                 "Make it the hook Rask asks",
-                ct => FixAsync(context.Document, node, hook, valueObject, aggregate, ct),
+                ct => FixAsync(context.Document, node, hook, aggregate, ct),
                 EquivalenceKey),
             diagnostic);
     }
 
     private static async Task<Document> FixAsync(
-        Document document, MethodDeclarationSyntax node, string hook, bool valueObject, bool aggregate, CancellationToken cancellationToken)
+        Document document, MethodDeclarationSyntax node, string hook, bool aggregate, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         if (root is null)
         {
             return document;
-        }
-
-        if (valueObject)
-        {
-            // A value object's rules stay as they are written, sync and protected: only the name moves.
-            var renamed = node.WithIdentifier(SyntaxFactory.Identifier(hook).WithTriviaFrom(node.Identifier));
-            return document.WithSyntaxRoot(root.ReplaceNode(node, renamed));
         }
 
         if (aggregate && string.Equals(hook, "Saving", System.StringComparison.Ordinal) &&

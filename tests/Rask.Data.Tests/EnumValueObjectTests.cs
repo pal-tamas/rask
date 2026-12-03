@@ -19,7 +19,7 @@ public sealed partial record PumpFuelKind(PumpFuel Value) : Value
 {
     public const string Unknown = "Choose a fuel the pump knows.";
 
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (!Enum.IsDefined(Value))
         {

@@ -16,12 +16,12 @@ them until tagged releases begin.
   `changed.Has(() => Price)`, `changed.Was(() => Price)` (the old value), `changed.AnyExcept(() => HeldBy, () => FuelingId)`,
   `changed.Members` — the same answer the `XUpdated` event's `Changes<T>` carries (`Changes` is now its non-generic base);
   `Deleting()` (was `DeletionRules()`) by every delete. `IsNew`, `IsChanged(…)` and `IsChanged(except: …)` are gone
-  from the aggregate: the hook says which path the save is on. A value object's `Rules()` is now `Creating()` — it never
-  changes, so being made is its only moment (`Normalize` is unchanged and runs before it). Sync-or-async rules,
+  from the aggregate: the hook says which path the save is on. A value object's `Rules()` keeps its name — a value has no
+  lifecycle. Sync-or-async rules,
   `Current.Cancellation`, `Refuse.When` for a step's precondition and the store rules in `Configure` are unchanged.
   `UpdateWhere` is refused on an aggregate that overrides `Saving()` or `Updating(changed)`, `DeleteWhere` and a prune on
   one that overrides `Deleting()`. **Migration:** [RASK203](docs/diagnostics.md#rask203) (an error) now reports
-  `Rules()`, `DeletionRules()`, `Validate()`, `ValidateDelete()` and a value object's `Rules()` override; its quick-fix
+  `Rules()`, `DeletionRules()`, `Validate()` and `ValidateDelete()` on an aggregate or an entity; its quick-fix
   renames each to its hook, body kept (Fix all), and splits an aggregate's `Rules()` that asks `IsNew`/`IsChanged(…)`
   where the move is mechanical — a top-level `if (IsNew …)` into `Creating()`, `if (!IsNew …)` into `Updating(changed)`,
   `if (IsChanged(…) …)` into both (`IsChanged(a, b)` → `changed.Has(a) || changed.Has(b)`, `IsChanged(except: a)` →

@@ -54,7 +54,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
-| **RASK203** | makes a retired rule method the hook Rask asks: an aggregate's or an entity's `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, a value object's `Rules()` → `Creating()`, the body kept; an aggregate's `Rules()` that asks `IsNew` / `IsChanged(…)` is split into `Creating()` and `Updating(Changes changed)` where the move is mechanical (Fix all supported) |
+| **RASK203** | makes a retired rule method the hook Rask asks: an aggregate's or an entity's `Rules()` / `Validate()` → `protected override async IAsyncEnumerable<Problem> Saving()`, `DeletionRules()` / `ValidateDelete()` → `Deleting()`, the body kept (a value object's `Rules()` keeps its name); an aggregate's `Rules()` that asks `IsNew` / `IsChanged(…)` is split into `Creating()` and `Updating(Changes changed)` where the move is mechanical (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -3151,7 +3151,7 @@ as `[Display(Name = "X")]`, adds `using System.ComponentModel.DataAnnotations;` 
 **A value object's `Validate` is never asked: declare it from a base record** · Warning
 
 A value object states its rules in its constructor: one [declared from a base record](domain.md#declared-from-a-base-record)
-— `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Creating()` — is checked as it is made, and a
+— `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Rules()` — is checked as it is made, and a
 form over the aggregate's entry asks the same rules
 [with nothing written on the field](domain.md#what-a-form-over-an-entry-asks-by-itself). A `public static Validate`
 beside the value it holds was the earlier way to say it, and nothing reads it any more: no form asks it, and
@@ -3169,11 +3169,11 @@ public readonly record struct DriverName(string Value)
 > 'DriverName.Validate(string)' on value object 'DriverName' is never asked: no form and no generated write runs a
 > value object's Validate, only the rules of one declared from a Rask base record — declare it 'public sealed
 > partial record DriverName(string Value) : Text(Value, …);' with its rules as the base's arguments, or ': Value'
-> with them in 'protected override IEnumerable<Problem> Creating()', and make it with 'DriverName.Create(…)'
+> with them in 'protected override IEnumerable<Problem> Rules()', and make it with 'DriverName.Create(…)'
 
 **Fix:** declare it from the base that takes what it holds — `Text` for a `string`, `Number` for a `decimal`,
 `Integer` for a `long`, `Day` for a `DateOnly` — with the rules as arguments, and move a rule no argument says into
-`Creating()`; anything else derives from `Value`. Then make it with `X.Create(…)` ([RASK127](#rask127) points at each
+`Rules()`; anything else derives from `Value`. Then make it with `X.Create(…)` ([RASK127](#rask127) points at each
 `new X(…)` left behind):
 
 ```csharp
@@ -3880,7 +3880,7 @@ static void Rules(InlineValidator<Supplier> rules)
 }
 ```
 
-**Fix:** move the rule into the value object — an argument of its base record, its `Creating()` override, or its own static
+**Fix:** move the rule into the value object — an argument of its base record, its `Rules()` override, or its own static
 `Rules(InlineValidator<SupplierName> rules)`.
 
 ## RASK182
@@ -3911,18 +3911,18 @@ public sealed partial record SupplierName(string Value) : Text(Value, MaxLength:
 **A value object declares its rules twice** · Error
 
 A value object states the rules its base record cannot in one of two ways: a hand-written
-`protected override IEnumerable<Problem> Creating()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
-whose generated half overrides `Creating()` to run them. With both, the record would override `Creating()` twice.
+`protected override IEnumerable<Problem> Rules()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
+whose generated half overrides `Rules()` to run them. With both, the record would override `Rules()` twice.
 
 ```csharp
 public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200)
 {
-    protected override IEnumerable<Problem> Creating() { … }
+    protected override IEnumerable<Problem> Rules() { … }
     static void Rules(InlineValidator<SupplierName> rules) { … }    // ⛔ RASK183
 }
 ```
 
-**Fix:** keep one. A hand-written `Creating()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
+**Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
 
 ## RASK175
 
@@ -4644,7 +4644,6 @@ The rule hooks are named as the lifecycle events are — `-ing` is asked before 
 | `protected override async IAsyncEnumerable<Problem> Creating()` | only the save that inserts the aggregate | `if (IsNew)` inside `Rules()` |
 | `protected override async IAsyncEnumerable<Problem> Updating(Changes changed)` | only a change of a stored aggregate, told what changes | `if (!IsNew)`, `IsChanged(…)` inside `Rules()` |
 | `protected override async IAsyncEnumerable<Problem> Deleting()` | every delete | `DeletionRules()`, `ValidateDelete()` |
-| a value object's `protected override IEnumerable<Problem> Creating()` | as it is made — its only moment | `Rules()` |
 
 A method under an old name is asked no more, so one left behind would be a rule that silently stopped holding; the
 build stops instead.
@@ -4664,13 +4663,12 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable
 ```
 
 An aggregate's hooks are async, sync body or not: a rule may ask the store, and one that awaits nothing needs no
-`await` (the compiler does not ask for one). A value object's `Creating()` stays synchronous — it is pure. A rule that
+`await` (the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is pure, and keeps its name: a value has no lifecycle. A rule that
 only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule (`IsUnique`,
 `WhenMissing`, `WhenReferenced`).
 
-**Fix:** make it the hook (**quick-fix available**: the method is renamed and its body kept as written — an
-aggregate's or an entity's gets the `protected override async IAsyncEnumerable<Problem>` signature, a value object's
-keeps its own; **Fix all** does a document, a project or the solution). An aggregate's `Rules()` that asks `IsNew` or
+**Fix:** make it the hook (**quick-fix available**: the method is renamed and its body kept as written — it
+gets the `protected override async IAsyncEnumerable<Problem>` signature; **Fix all** does a document, a project or the solution). An aggregate's `Rules()` that asks `IsNew` or
 `IsChanged(…)` is split where the move is mechanical — each top-level `if` whose condition is a chain of `&&`:
 
 ```csharp

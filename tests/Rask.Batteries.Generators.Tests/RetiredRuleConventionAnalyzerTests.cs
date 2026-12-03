@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 // An aggregate's hooks (Saving, Creating, Updating(changed), Deleting) are async so they may ask the store, and one that asks
 // nothing yields with no await and no warning; a rule method under a retired name — Rules(), DeletionRules(), Validate(),
-// ValidateDelete(), a value object's Rules() — is RASK203, and a retired IsNew / IsChanged(…) is RASK215.
+// ValidateDelete() — is RASK203, and a retired IsNew / IsChanged(…) is RASK215.
 public class RetiredRuleConventionAnalyzerTests
 {
     private const string Voyage = """
@@ -68,13 +68,13 @@ public class RetiredRuleConventionAnalyzerTests
     }
 
     [Fact]
-    public async Task A_Rules_and_a_DeletionRules_override_are_RASK203_naming_Saving_and_Deleting()
+    public async Task An_old_rule_override_is_refused_and_named_after_the_hook_it_became()
     {
         var source = Voyage
             .Replace("IAsyncEnumerable<Problem> Saving()", "IAsyncEnumerable<Problem> Rules()", StringComparison.Ordinal)
             .Replace("IAsyncEnumerable<Problem> Deleting()", "IAsyncEnumerable<Problem> DeletionRules()", StringComparison.Ordinal);
 
-        var diagnostics = (await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source))
+        var diagnostics = (await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source, compiles: false))
             .Where(static d => d.Id == "RASK203")
             .OrderBy(static d => d.Flagged(), StringComparer.Ordinal)
             .ToList();
@@ -85,35 +85,11 @@ public class RetiredRuleConventionAnalyzerTests
     }
 
     [Fact]
-    public async Task A_value_objects_Rules_override_is_RASK203_naming_Creating()
-    {
-        const string source = """
-            using System.Collections.Generic;
-            using Rask.Values;
-            namespace Fleet;
-
-            public sealed partial record Draught(decimal Metres) : Value
-            {
-                protected override IEnumerable<Problem> Rules()
-                {
-                    if (Metres < 0) yield return Problem.At(Metres, "Not below zero.");
-                }
-            }
-            """;
-
-        var diagnostic = Assert.Single(
-            await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source), static d => d.Id == "RASK203");
-
-        Assert.Equal("Rules", diagnostic.Flagged());
-        Assert.Contains("'protected override IEnumerable<Problem> Creating()'", diagnostic.GetMessage(), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task An_IsNew_or_an_IsChanged_left_in_an_aggregate_is_RASK215_pointing_at_the_hooks()
     {
         var source = Voyage.Replace("if (Berth < 0)", "if (IsNew && IsChanged(() => Berth))", StringComparison.Ordinal);
 
-        var diagnostics = (await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), source))
+        var diagnostics = (await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), source, compiles: false))
             .Where(static d => d.Id == "RASK215")
             .ToList();
 

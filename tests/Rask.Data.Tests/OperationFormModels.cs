@@ -11,7 +11,7 @@ public sealed partial record ConvoyToll(decimal Value) : Value;
 /// <summary>When a convoy leaves, and for how many days: a day it must have, a length it may.</summary>
 public sealed partial record ConvoyWindow(DateOnly From, int? Days) : Value
 {
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (Days <= 0)
         {

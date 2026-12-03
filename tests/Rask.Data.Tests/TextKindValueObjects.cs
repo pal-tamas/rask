@@ -17,7 +17,7 @@ public sealed partial record ContactPassword(string Value) : Password(Value, Min
 {
     public const string NeedsDigit = "A password has a digit in it.";
 
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (!Value.Any(char.IsAsciiDigit))
         {

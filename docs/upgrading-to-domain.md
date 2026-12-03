@@ -155,7 +155,7 @@ What the quick-fixes do, and what they leave:
 
 **By hand:** choosing which ids get a type (all of them — an `int` passed where another table's `int` was meant is
 the bug this removes), a rule that reads another aggregate (a `Saving()` that awaits the store), and a value
-object of several values (`Range`, or `Value` with its own `Creating()`). An existing column whose length differs from
+object of several values (`Range`, or `Value` with its own `Rules()`). An existing column whose length differs from
 the new `MaxLength` is a decision per value object: keep the old length on the value object, or migrate the column.
 
 **Old rows still load.** A value object is not validated as it is read, and a save asks a property's rules only once

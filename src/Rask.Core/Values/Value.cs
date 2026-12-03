@@ -6,7 +6,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The constructor asks <see cref="Creating" /> and throws a <see cref="Rask.Cqrs.RaskValidationException" />
+///         The constructor asks <see cref="Rules" /> and throws a <see cref="Rask.Cqrs.RaskValidationException" />
 ///         with one failure per <see cref="Problem" /> it yields, so no instance exists that its rules refuse. The
 ///         generated half adds <c>Opening.Create(…)</c>, <c>TryCreate</c> and <c>CreateOptional</c>; <c>new</c> and
 ///         <c>with</c> outside the type are RASK127.
@@ -19,7 +19,7 @@ namespace Rask.Values;
 /// </remarks>
 public abstract partial record Value
 {
-    /// <summary>Checks <see cref="Creating" />, unless the value is being loaded from the database.</summary>
+    /// <summary>Checks <see cref="Rules" />, unless the value is being loaded from the database.</summary>
     /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the value.</exception>
     protected Value()
         : this(checkNow: true)
@@ -39,14 +39,12 @@ public abstract partial record Value
     /// <summary>What is wrong with the value, if anything: yield one <see cref="Problem" /> per broken rule.</summary>
     /// <returns>Each rule the value breaks; none when it may be kept.</returns>
     /// <remarks>
-    ///     A value object never changes, so being made is the only moment it is asked anything — <c>Creating()</c>, as
-    ///     an aggregate's <c>Creating()</c> is asked when it is inserted. Asked from the constructor, after the record's
-    ///     positional properties are set (and a <see cref="Text" />'s <c>Normalize</c> has run) — so they can be read
+    ///     Asked from the constructor, after the record's positional properties are set — so they can be read
     ///     here — and never when the value is loaded from a row.
     /// </remarks>
-    protected virtual IEnumerable<Problem> Creating() => [];
+    protected virtual IEnumerable<Problem> Rules() => [];
 
-    // The base's own problems, then the record's Creating(): refused together, or recorded by the TryCreate in flight.
+    // The base's own problems, then the record's Rules(): refused together, or recorded by the TryCreate in flight.
     private protected void Check(List<Problem>? problems)
     {
         if (RowLoading.IsOn)
@@ -55,7 +53,7 @@ public abstract partial record Value
         }
 
 #pragma warning disable S1699 // asking the derived record's rules as it is built is what a value object is
-        foreach (var problem in Creating())
+        foreach (var problem in Rules())
 #pragma warning restore S1699
         {
             (problems ??= []).Add(problem);

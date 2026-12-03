@@ -49,7 +49,7 @@ public abstract record Text : Value
     /// </param>
     /// <param name="Required">
     ///     Whether the text must be filled. With <c>false</c> an empty text (or only blanks) is a value of its own,
-    ///     kept as <c>""</c> and asked only its own <c>Creating()</c>; the lengths and the pattern are checked for a filled one.
+    ///     kept as <c>""</c> and asked only its own <c>Rules()</c>; the lengths and the pattern are checked for a filled one.
     /// </param>
     /// <param name="SingleSpaced">
     ///     Whether the text is trimmed and each run of blanks inside it — spaces, tabs, line breaks — kept as one space:

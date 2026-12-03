@@ -1130,7 +1130,7 @@ Form.For(Note.Rename, id)[f => [
   constructor naming every member (a positional record), else a public parameterless one and setters.
 - **A value object of several values** — `Range`, `record Opening(DateOnly? Date, decimal? Quantity) : Value` — is a
   group of fields, one per member: `Ui.Field.Bind(() => f.Opening.Date)`. It is made through its `Create`, so its
-  `Creating()` refuses under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
+  `Rules()` refuse under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
   name, and a nullable one (`Opening? opening`) left wholly empty is handed over as null, nothing in it required until
   one is filled. A range is one field: `Ui.Field.Bind(() => f.Km)` draws both ends under one
   label, each told the range's kind and bounds.

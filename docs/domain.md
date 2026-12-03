@@ -218,7 +218,7 @@ public sealed partial record KmReading(int StartKm, int EndKm) : Range(StartKm, 
 
 public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
 {
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (Date is null != Quantity is null) yield return Problem.At(Quantity, "Both or neither.");
     }
@@ -246,7 +246,7 @@ public sealed class Delivery : Aggregate<Guid>
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromWall(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
-| `Value` | its own members | whatever `Creating()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
+| `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
 own words, said once however many rules it breaks (a `Range` says it under each end it is about) — instead of the
@@ -275,7 +275,7 @@ Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocompl
 | `Email` | `[EmailAddress]`'s own check: one `@`, neither first nor last | 254 unless declared | `type="email"`, `autocomplete="email"` | `[EmailAddress]` |
 | `Phone` | `[Phone]`'s own check | 32 unless declared | `type="tel"`, `inputmode="tel"`, `autocomplete="tel"` | `[Phone]` |
 | `Url` | an absolute `http` or `https` address (`[Url]` also lets `ftp` and anything that only starts like one through) | 2048 unless declared | `type="url"` | `[Url]` |
-| `Password` | its lengths, its pattern and its `Creating()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
+| `Password` | its lengths, its pattern and its `Rules()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
 | `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]`, `[UIHint("MultilineText")]` |
 
 The two paths give the identical `FieldShape` (`Input`, `AutoComplete`, `InputMode`, `Hint`, the lengths), so a
@@ -353,7 +353,7 @@ CardNumber.Create(" ='ab12' ");   // "AB12"
 ```
 
 - **The order is fixed: trim (or `SingleSpaced`) → `Normalize` → `Upper`/`Lower` → the lengths and the pattern → the
-  record's own `Creating()`.** `Normalize` is given the
+  record's own `Rules()`.** `Normalize` is given the
   trimmed text (as given with `Trim: false`), so the rules check what is kept: `MaxLength: 4` takes `"='ab12'"`.
 - **A text it leaves blank is no text:** `CreateOptional("''")` is null, `Create("''")` is refused as required, and a
   `Required: false` text is `""`.
@@ -382,7 +382,7 @@ column, and `f.Moment >= since` reads as it means — and translates on the writ
 [value objects of any shape](#value-objects-of-any-shape). A record that writes its own `CompareTo` or operators keeps them.
 
 **An enum is a one-value record over `Value`**: `public sealed partial record FuelKind(Fuel Value) : Value;`, with
-any rule of its own in `Creating()`. It is one column of the enum's own type — EF Core's enum-to-number, or whatever
+any rule of its own in `Rules()`. It is one column of the enum's own type — EF Core's enum-to-number, or whatever
 `HasConversion` the app gives the enum — a form over an entry that takes it holds `Fuel? Fuel`, and a control bound to it is
 offered the enum's members, labelled by their `[Display(Name)]`, as for a bare enum.
 
@@ -1687,7 +1687,7 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 `Refuse.When(condition, …)` is for a step that cannot run at all — a precondition, the first refusal ends it;
 `Refuse.When(Problems(…))` refuses a step with every problem it finds at once; the hooks —
 `Saving()`, `Creating()`, `Updating(changed)`, `Deleting()` — tell every problem at once, as a value object's
-`Creating()` does.
+`Rules()` does.
 
 ### An operation, run as one write
 
@@ -2007,7 +2007,7 @@ is asked before the save, `-ed` what it announces after — `Creating()` before 
 `protected override async IAsyncEnumerable<Problem> Saving()`, `Creating()`, `Updating(Changes changed)`,
 `Deleting()` — every problem yielded at once, `Problem.At(member, "…")` or `Problem.Whole("…")`, so the aggregate
 needs no `partial` and nothing is found by name.
-**Why async, when a value object's `Creating()` is not:** a value object is pure — it knows only what it holds — while an
+**Why async, when a value object's `Rules()` is not:** a value object is pure — it knows only what it holds — while an
 aggregate's rule may have to ask the store; one shape serves both, and a body that awaits nothing needs no `await`
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
 exists, is taken or is still referenced is the store's to say**, in `Configure` — `IsUnique("…")`,
@@ -2536,15 +2536,15 @@ Form.For(Destination.Create)[f => [
 
 **The value object's own rules.** A parameter whose value object holds ONE value and is
 [declared from a base record](#declared-from-a-base-record) — `Text`, `Number`, `Integer`, `Day` or `Moment`, its base's
-arguments and any `Creating()` of its own, or `: Value` with ONE positional member (`record Rank(int Value) : Value`) and
-its `Creating()` — is a field of that value, made through the value object's `Create` as the field is committed, every
+arguments and any `Rules()` of its own, or `: Value` with ONE positional member (`record Rank(int Value) : Value`) and
+its `Rules()` — is a field of that value, made through the value object's `Create` as the field is committed, every
 refusal under the field. The control is told what the value object declares (`maxlength`, `min`, the input's type)
 through its generated `__Field`, so the form and the constructor cannot drift. A `public static Validate` on a value
 object an aggregate holds is never asked — the build says so ([RASK132](diagnostics.md#rask132)) rather than let it
 look like a rule that passed.
 
 **A value object of several values is a group.** `Range`, or `record Opening(DateOnly? Date, decimal? Quantity) : Value`
-with its own `Creating()`, is one field per member — `f.Opening.Date`, `f.Opening.Quantity` — made through its `Create`
+with its own `Rules()`, is one field per member — `f.Opening.Date`, `f.Opening.Quantity` — made through its `Create`
 with what the group holds, each `Problem` under the member it names: `Problem.At(Quantity, "Both or neither.")` is
 under `Opening.Quantity` as the field is left, not only on save. A member it may not lack is required under its own
 path; a nullable one (`Opening? opening`) left wholly empty is handed over as `null`, nothing in it required until one

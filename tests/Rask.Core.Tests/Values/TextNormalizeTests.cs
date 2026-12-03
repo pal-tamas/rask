@@ -29,10 +29,10 @@ public sealed partial record LowerContact(string Value) : Email(Value, Lower: tr
 /// <summary>A code in small letters, its pattern written for them.</summary>
 public sealed partial record LowerCode(string Value) : Text(Value, MaxLength: 5, Pattern: "^[a-z]+$", Lower: true);
 
-/// <summary>A person's name, single-spaced as it is made, and refused when it is one word: its own Creating() sees it tidied.</summary>
+/// <summary>A person's name, single-spaced as it is made, and refused when it is one word: its own Rules() see it tidied.</summary>
 public sealed partial record SpacedName(string Value) : Text(Value, MaxLength: 9, SingleSpaced: true)
 {
-    protected override IEnumerable<Problem> Creating()
+    protected override IEnumerable<Problem> Rules()
     {
         if (!Value.Contains(' ', StringComparison.Ordinal))
         {
@@ -61,7 +61,7 @@ public sealed class TextNormalizeTests
     }
 
     [Fact]
-    public void A_value_objects_Creating_is_asked_of_the_text_as_it_is_kept()
+    public void A_value_objects_Rules_are_asked_of_the_text_as_it_is_kept()
     {
         var accepted = SpacedName.TryCreate("Kiss      Anna", out var name, out _);
         var refused = SpacedName.TryCreate("  Kiss  ", out _, out var problems);

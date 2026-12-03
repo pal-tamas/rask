@@ -19,7 +19,7 @@ public class InlineRulesGeneratorTests
         namespace Rask.Values
         {
             public readonly record struct Problem(string? Field, string Message);
-            public abstract record Value { protected virtual System.Collections.Generic.IEnumerable<Problem> Creating() => []; }
+            public abstract record Value { protected virtual System.Collections.Generic.IEnumerable<Problem> Rules() => []; }
         }
         """;
 
@@ -136,7 +136,7 @@ public class InlineRulesGeneratorTests
                 {
                     static void Rules(FluentValidation.InlineValidator<Opening> rules) { }
 
-                    protected override System.Collections.Generic.IEnumerable<Rask.Values.Problem> Creating() => [];
+                    protected override System.Collections.Generic.IEnumerable<Rask.Values.Problem> Rules() => [];
                 }
             }
             """);
