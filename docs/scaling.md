@@ -102,9 +102,9 @@ In rough order of how much they buy for the effort:
    session waiting on a slow handler is a session holding its render lock.
 3. **Get a bigger box.** Unfashionable and frequently correct. The measurements above are per-core-ish
    work; vertical headroom is real and requires changing nothing.
-4. **Move the database.** Point EF Core at Postgres or SQL Server and the single-writer wall goes away.
-   Rask has no opinion about your provider — but the [pillars are SQLite-shaped](one-person-framework.md),
-   so this is where you start leaving the framework's happy path.
+4. **Move the database.** Set `Rask:Database:Provider` to `postgres` or `sqlserver`
+   ([choosing the database](data.md#choosing-the-database)) and the single-writer wall goes away: every battery
+   keeps its rows in that database too.
 5. **Then, and only then, more than one host.** See below for what would need to change.
 
 ## If you run more than one host anyway
@@ -112,9 +112,8 @@ In rough order of how much they buy for the effort:
 Some apps genuinely are read-mostly, or already on a client-server database. Nothing stops you putting
 several Rask hosts behind a load balancer. What you need to know:
 
-**Sessions no longer require sticky routing — but still prefer it.** A reconnect that lands on a host
-which has never heard of the session used to mean "session timed out, reload". It now means the page is
-rebuilt from the client's record. So affinity is an optimisation (an intact session is always better than
+**Sessions do not require sticky routing — but still prefer it.** A reconnect that lands on a host
+which has never heard of the session rebuilds the page from the client's record. So affinity is an optimisation (an intact session is always better than
 a rebuilt one), not a correctness requirement. For that to work across hosts, **every host must share a
 data-protection key ring** — the record is sealed with it.
 
@@ -130,9 +129,9 @@ data-protection key ring** — the record is sealed with it.
 Cookie-based affinity in the proxy covers all four. Rask does not configure one for you, and the
 `rask deploy` Caddy setup routes to a single container per app.
 
-**And the pillars assume one writer.** If jobs, the outbox or the cache are enabled and pointed at
-SQLite, more than one host will fight over the same file. Move them to a shared database first, or don't
-run them on more than one host. What the processors themselves do about several instances is below.
+**And the batteries write to the app's database.** Jobs, the outbox, mail and the cache keep their rows there, so
+on SQLite more than one host fights over the same file. Move the app to a server database first. What the
+processors themselves do about several instances is below.
 
 **And files kept on disk stay on the host that saved them.** [`Rask.Storage`](file-storage.md)'s default disk
 provider writes to the local filesystem, so a file saved on one host does not exist on the next. Affinity
@@ -196,21 +195,8 @@ shows `Attempts = 1`.
 
 This is about the *background processors*. Serving traffic from several instances is its own problem:
 [live sessions](architecture/live-rendering.md) hold an open WebSocket, a DI scope and a component tree in
-one process, so a reconnect must reach the same instance — see [above](#if-you-run-more-than-one-host-anyway).
-
-### Upgrading an existing app
-
-The lease adds two nullable columns to the jobs, mail and outbox tables. Additive, no backfill — but the
-migration is **not optional**:
-
-```bash
-rask db add AddLeases
-rask db update
-```
-
-Skip it and the processors fail on every poll with `no such column: ClaimedUntil`. That failure is caught
-and logged rather than crashing the app, so it looks healthy while doing nothing — which is why the log
-says exactly these two commands rather than printing a stack trace.
+one process, so a reconnect elsewhere rebuilds the page rather than resuming it — see
+[above](#if-you-run-more-than-one-host-anyway).
 
 ## Where to look when it's slow
 

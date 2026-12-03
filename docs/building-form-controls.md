@@ -174,7 +174,7 @@ public sealed partial class SegmentedControl<TValue> : Component, IFormControl<T
 }
 ```
 
-Both shapes now work, with the chain generated for you:
+Both shapes work, with the chain generated for you:
 
 ```csharp
 // Bound — TValue inferred from the expression; validation rides the field:
@@ -217,8 +217,8 @@ A control that draws itself from several elements and commits from a handler of 
 calendar, groups — cannot wait in the browser: the pick is an event the server hears. The kit's hand the
 value to Core, which holds it in the session and writes it — model, rules, `AfterBind` — before the next
 handler that is not such a control's own ([bind timing](forms.md#bind-timing)). That list is Core's and
-internal today; a control of yours that commits with `accessor.Setter(value)` and
-`Binding.NotifyAndValidateField(…)` writes as it is chosen, as before.
+internal; a control of yours that commits with `accessor.Setter(value)` and
+`Binding.NotifyAndValidateField(…)` writes as it is chosen.
 
 ---
 

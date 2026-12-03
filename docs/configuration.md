@@ -77,8 +77,8 @@ source: `rask deploy --env "Rask:Mail:Smtp:Password=…"`. See [Secrets](secrets
 | Number | A JSON number | `"MaxSessions": 1000` |
 | List | A JSON array, or an index per key | `"SupportedCultures": [ "en", "hu" ]`, `Rask__Cultures__0=en` |
 
-**A list that already has entries is appended to, not replaced.** This matters for three lists:
-`Rask:Cultures`, `Rask:Logs:ExcludedCategories` and `Rask:Spa:ImmutablePathPrefixes`.
+**A list that already has entries is appended to, not replaced.** This matters for four lists:
+`Rask:Cultures`, `Rask:Logs:ExcludedCategories`, `Rask:Spa:ImmutablePathPrefixes` and `Rask:Storage:AllowedTypes`.
 Configuration adds to whatever the defaults (or an earlier source) put there; index `0` in configuration is
 the first entry *configuration* adds, not the first entry of the list. To remove a default entry, do it in
 the callback.
@@ -97,16 +97,15 @@ Microsoft.Extensions.Options.OptionsValidationException: Rask:Jobs:PollInterval 
 A battery (Jobs, Mail, Outbox, Cache, Logging, the dashboard) reports every bad value in its section in that one
 exception, not just the first.
 
-A value the binder cannot convert at all — `"five"` for a `TimeSpan` — is reported the same way. Before this,
-most `AddRaskX` calls threw from the registration line itself; now nothing is read until the options are
-built, so a source added after the registration still counts.
+A value the binder cannot convert at all — `"five"` for a `TimeSpan` — is reported the same way. Nothing is
+read until the options are built, so a source added after the registration still counts.
 
 A few things to know:
 
 - **A bearer signing key that cannot sign refuses to start outside Development** (`Rask:Auth`). In
   Development the app stays on cookies, so a first run needs no configuration.
 - **A container with no `IConfiguration`** — a bare `ServiceCollection` in a unit test — reads no section
-  and gets the defaults plus the callback, exactly what it got before configuration existed.
+  and gets the defaults plus the callback.
 - **`Rask:Cqrs` is the one section read while services are registered**, because the handler lifetime and
   the validation switch decide which services exist. It is read from the host builder's configuration as
   it stands at the `AddRaskCqrs` call, so appsettings, user secrets and environment variables are all there;
@@ -133,7 +132,7 @@ A few things to know:
 | `Rask:Uploads` | `RaskUploadOptions` | `Rask.Server` | [File uploads](#file-uploads--raskuploads). `Rask:Uploads:<Name>:MaxSize` (bytes) and `:Types` (a list, or `".pdf,.jpg"`) override what the file value object `<Name>` declares ([a file the row holds](domain.md#a-file-the-row-holds-attachment)); read once at start. |
 | `Rask:Cached` | `CachedOptions` | `Rask.Server` | `SizeLimit`, `MaxEntrySize`, `DefaultLifetime` for `Cached[…]` fragments. See [cached fragments](cached-fragments.md#where-it-is-kept). |
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
-| `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
+| `Rask:Auth` | `AuthOptions` | `Rask.Auth.Api` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
 | `Rask:Api` | `ApiOptions` | `Rask.Api` | `NotFound`, `Controllers`. |
 | `Rask:Signaling` | `SignalingOptions` | `Rask.Signaling` | `Path`, `RequireAuthorization`, `AllowedOrigins` (other origins whose pages may connect; the host's own always may) and the relay limits. `AuthorizeRoom` is code-only. |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
@@ -181,9 +180,9 @@ Configuration carries values. Anything that is behaviour stays on the callback:
   `CqrsOptions.AddOpenBehavior`.
 - Removing an entry a list starts with.
 
-**Browser apps are code-only.** A WebAssembly app built with `WasmHostBuilder` has no `appsettings.json` to
-read — anything in its bundle is readable by every visitor anyway — so its options come from the callbacks
-alone.
+**Browser apps are code-only.** A WebAssembly app built with `WasmHostBuilder` reads no configuration at run
+time — anything in its bundle is readable by every visitor anyway — so its options come from the callbacks.
+The one exception is `Rask:Cultures`, which its build reads (above).
 
 ## Battery tables
 
@@ -205,9 +204,6 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |
 | Api, Pwa | `c.Api` / `c.Pwa.Configure(…)` | `Rask:Api` | needs nothing else |
 | Dashboard, CQRS, validation, UI kit | — | `Rask:Ops`, `Rask:Cqrs` | always on, nothing to set |
-
-An app that said `c.X.Off()` for one of them before deletes the line and adds a migration
-(`rask db add AddBatteryTables`) for the tables it lacked.
 
 - **An app whose migrations predate a table keeps working until it adds the migration.** Rask reads the app's own
   model snapshot, the one the next migration is diffed against, so the next `rask db add` creates exactly the tables
@@ -244,41 +240,6 @@ The `app.db` and `snapshots` defaults are SQLite's alone. With `Rask:Database:Pr
 `sqlserver` neither is added: a missing `Rask:ConnectionStrings:App` fails naming the key rather than handing a file
 path to a server driver, and any `Rask:Snapshots` value is one the app set — which, with no SQLite file to copy,
 refuses the start. See [choosing the database](data.md#choosing-the-database).
-
-> **Migrating from the old keys.** Before every options type read its own section, a handful of settings
-> lived at top-level keys. **Those keys are no longer read, and nothing warns you** — an app that still sets
-> them silently runs on the defaults.
->
-> | Old key | New key |
-> | --- | --- |
-> | `ConnectionStrings:App` | `Rask:ConnectionStrings:App` |
-> | `ConnectionStrings:Logs` | `Rask:ConnectionStrings:Logs` |
-> | `Litestream:ReplicaUrl` | `Rask:Litestream:ReplicaUrl` |
-> | `Sqlite:SnapshotDirectory` | `Rask:Snapshots:DestinationDirectory` |
-> | `WebPush:PublicKey` / `WebPush:PrivateKey` | `Rask:Push:VapidKeys:PublicKey` / `Rask:Push:VapidKeys:PrivateKey` |
-> | `WebPush:Subject` | `Rask:Push:Subject` |
-> | `Mail:PickupDirectory` | `Rask:Mail:PickupDirectory` |
-> | `Rask:<ServerOption>` (e.g. `Rask:MaxInboundFramesPerSecond`) | `Rask:Server:<ServerOption>` |
-> | `Storage:<StorageOption>` (e.g. `Storage:Provider`, `Storage:S3:Bucket`) | `Rask:Storage:<StorageOption>` |
->
-> Environment variables follow the same rename: `ConnectionStrings__App` is now
-> `Rask__ConnectionStrings__App`, and `Storage__Provider` is now `Rask__Storage__Provider`. **Upgrade the `rask` CLI together with the packages** — `rask deploy` now
-> sets `Rask__ConnectionStrings__App` and `Rask__ConnectionStrings__Logs`, which an older app does not read,
-> and an older CLI sets the old names, which a newer app does not read.
->
-> Five overloads lost their connection-string parameter; the connection string comes from configuration:
->
-> | Was | Now |
-> | --- | --- |
-> | `o.UseRaskSqlite(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskSqlite(sp, configure))` |
-> | `services.AddRaskSqlite(connectionString, configure)` | `services.AddRaskSqlite(configure)` |
-> | `services.AddRaskLogging(connectionString, configure)` | `services.AddRaskLogging(configure)` |
-> | `o.UseRaskPostgres(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskPostgres(sp, configure))` |
-> | `o.UseRaskSqlServer(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskSqlServer(sp, configure))` |
->
-> `AddRaskSqliteLitestream`, `AddRaskSqliteSnapshots` and `AddRaskWebPush` no longer require a callback.
-> And a `configureServer: o => builder.Configuration.GetSection("Rask").Bind(o)` written against the old
-> guidance can simply be deleted: `Rask:Server` is bound for you.
 
 ## Live runtime — `Rask:Live`
 
@@ -360,9 +321,8 @@ A host [assembled by hand](#assembling-the-host-by-hand) passes the same two cal
 ### Page compression
 
 The page handler compresses its own document, brotli or gzip, whichever the browser ranks higher in
-`Accept-Encoding`. You don't write anything to get it. Scoped CSS and TypeScript were already compressed
-by their own path. What remained was the page, and the page is the biggest thing the host serves. The
-cost at `CompressionLevel.Optimal` on that 78 KB page is 0.28 ms for brotli and 0.62 ms for gzip.
+`Accept-Encoding`. You don't write anything to get it. Scoped CSS and TypeScript are compressed by their own
+path. The cost at `CompressionLevel.Optimal` on that 78 KB page is 0.28 ms for brotli and 0.62 ms for gzip.
 
 **Only the page is compressed.** Rask adds no middleware and does not call `AddResponseCompression`.
 Your own endpoints, such as a JSON API, and your own `ResponseCompressionOptions` stay exactly as you set
@@ -394,7 +354,7 @@ wiring on your part:
 1. **Admission closes.** New sessions are refused with `503` + `Retry-After: 1`, and the `ready`-tagged
    health check goes unhealthy so a proxy or load balancer with active probes stops routing here.
 2. **Connected browsers are told.** Every live session gets a `{"type":"shutdown"}` frame, so the client
-   shows **"Updating…"** rather than the reconnect spinner — and, because the drop is now *expected* rather
+   shows **"Updating…"** rather than the reconnect spinner — and, because the drop is *expected* rather
    than guessed at, it reconnects immediately instead of walking a 500 ms → 5 s backoff ladder first.
 3. **In-flight handlers finish.** A click that is mid-`SaveChangesAsync` completes rather than being
    cancelled halfway.
@@ -410,9 +370,8 @@ Anything still connected when `ShutdownDrainTimeout` elapses is aborted, and
 > nothing reloads at all; if it reports the session unknown, the client reloads — in ~250 ms, saying
 > "Updating…", and restoring your scroll position, your focus, and whatever you had typed.
 >
-> The drain's job is to make that drop *expected*. Before it, the socket was aborted with no close frame,
-> so the browser could not tell a deployment from a crash: it froze, backed off, and eventually announced
-> a four-second "Your session timed out" for a session that had not timed out.
+> The drain's job is to make that drop *expected*: without a close frame the browser could not tell a
+> deployment from a crash.
 >
 > **What the user had typed comes back too, as a three-way merge.** Only fields they actually edited are
 > candidates, each carrying the value the server had rendered *before* they touched it. After the reload
@@ -431,10 +390,7 @@ Anything still connected when `ShutdownDrainTimeout` elapses is aborted, and
 >   one-time-code inputs, and anything with a `cc-*` / `current-password` / `new-password` `autocomplete`,
 >   are excluded unconditionally and never reach `sessionStorage` in the first place.
 >
-> `<select>` is not restored yet. The lagging-frame guard it needs — to hold off the replacement's first
-> catch-up render — now exists alongside the ones for `value` and `checked`, but the save/apply side does
-> not cover it. A `<select multiple>` needs one more thing first: the change dispatch reports the select's
-> single `value`, which is only its first selected option.
+> A `<select>` is not restored.
 
 `ShutdownDrainTimeout` must fit inside `HostOptions.ShutdownTimeout`, which must fit inside whatever your
 container runtime allows between `SIGTERM` and `SIGKILL` (`rask deploy` uses the app's `"stopTimeout"`, default
@@ -504,11 +460,8 @@ In the environment: `Rask__Uploads__MaxFileSize=10485760`. `AddRask` has no call
 A live session is a component tree, a DI scope and a set of cancellation tokens. None of that can be
 serialized, so a session cannot be moved or saved — when the process holding it goes away, it is gone.
 
-That used to be the end of the story: every `rask deploy` replaces the container, so every connected
-client got *"Your session timed out. Reload to continue."* The deploy was zero-downtime for HTTP and a
-full reload for everyone actually using the app.
-
-What travels instead is a small sealed record of **where the page was** and **what the app declared**, and
+Every `rask deploy` replaces the container, so without more every connected client would reload. What travels
+instead is a small sealed record of **where the page was** and **what the app declared**, and
 a host that receives it back **rebuilds** the page around it. Nothing resumes — the page is built again,
 which is exactly why what you declare is what comes back:
 

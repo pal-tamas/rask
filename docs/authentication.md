@@ -64,12 +64,9 @@ Reference one or the other, never both: `Rask.Auth` already contains `Rask.Auth.
 types in the `Rask.Auth` namespace and both call the battery `AddRaskAuth` / `MapRaskAuth`, so moving an
 app from one lane to the other changes a `PackageReference` and nothing else.
 
-The split exists because `Rask` — the core, with the renderer — is a dependency of the hosts that render
-components (`Rask.Server`, `Rask.Wasm`) and of nothing else, so a plain ASP.NET host
-ships no copy of it. Until #1069 the accounts battery reached for Core on every host, which meant a host
-without it could not start at all: the assembly was simply absent and the process aborted before `Main`,
-after a build that succeeded. `Rask.Auth.Api` is the battery with that
-dependency removed; it speaks the wire contract in `Rask.Wire` — the `/api/auth` paths, the request and
+`Rask` — the core, with the renderer — is a dependency of the hosts that render components (`Rask.Server`,
+`Rask.Wasm`) and of nothing else, so a plain ASP.NET host ships no copy of it. `Rask.Auth.Api` is the battery
+without that dependency; it speaks the wire contract in `Rask.Wire` — the `/api/auth` paths, the request and
 response shapes, `AuthResult` — which the browser-side `Rask.Auth.Client` also takes, so both halves
 agree without either one carrying the renderer.
 
@@ -172,13 +169,7 @@ answered with the token as plain text — keeps that contract while Rask does th
 password exactly as `POST /api/auth/login` does and issues the bearer token:
 
 ```csharp
-// Before: the app checked the hash itself, throttled by hand and minted its own JWT with its own key.
-app.MapPost("/api/auth", async (PartnerLogin body, AuthService auth) =>
-    await auth.Login(body.Username, body.Password) is { } user
-        ? Results.Text(JwtTokenGenerator.Generate(user))
-        : Results.Unauthorized());
-
-// After: the same URL and the same answer; the password check, the throttle and the token are Rask's.
+// The same URL and the same answer; the password check, the throttle and the token are Rask's.
 app.MapPost("/api/auth", async (PartnerLogin body, HttpContext http, IBearerSignIn bearer) =>
     await bearer.SignIn(body.Username, body.Password, AuthClient.Of(http)) is { Token: { } token }
         ? Results.Text(token)
@@ -280,8 +271,10 @@ and a deleted account has to free its address for the person to sign up again, s
 var me = Current.UserId is { } id
     ? await User.Where(u => u.Id == id).FirstOrDefault(CancellationToken)
     : null;
-await User.Update(id, u => u.Rename(name));
-await User.Update(id, u => u.GrantRole("editor"));
+var user = await User.Find(id);
+user.Rename(name);
+user.GrantRole("editor");
+await user.Save();
 ```
 
 Other aggregates refer to a user by that id rather than holding one, so it is never mistaken for another id
@@ -327,14 +320,7 @@ An app moving onto Rask often has a users table already: keyed by a Guid kept as
 name, passwords hashed with bcrypt. Derive from `Authenticatable<string>` and mark the name `[SignInName]`:
 
 ```csharp
-// Before: the app's own User, and its own sign-in, sessions, cookie and throttle beside it.
-public sealed class User : Aggregate<string>, IDeletable
-{
-    public Username Username { get; private set; }
-    public string Password { get; private set; } = "";   // bcrypt
-}
-
-// After: Rask.Auth's accounts, keyed by the same text, signing in by the same name.
+// Rask.Auth's accounts, keyed by the existing text ids, signing in by the existing name.
 public sealed record Username(string Value);
 
 public sealed class User : Authenticatable<string>
@@ -700,9 +686,7 @@ public sealed partial class LoginPage(Accounts accounts) : Component
 }
 ```
 
-Before, each app wrote this hand-over itself: a ticket table, an endpoint that set the cookie, a check that the next
-address was local, and its own idea of how long a ticket lives. Now the handler's call is the whole of it. Rask hands
-the browser a ticket, the page redeems it with its own `fetch`, the answer writes the token into the cookie, and the
+The handler's call is the whole of it. Rask hands the browser a ticket, the page redeems it with its own `fetch`, the answer writes the token into the cookie, and the
 browser loads `ReturnUrl` under it — the page the guard sent the reader from, since a guard's redirect to `/login`
 carries it as `?returnUrl=`. `Auth.SignOut()` clears the cookie the same way; an app with no `IAuth` signs out through
 the session alone, and its scheme is asked to sign out too only when it can.
@@ -798,7 +782,7 @@ public sealed class User : Aggregate<Guid>
     public Username Username { get; private set; }
     public PasswordHash Password { get; private set; }
 
-    public static User Register(Username name, SignInPassword password) =>
+    private static User Register(Username name, SignInPassword password) =>
         new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
 
     public void ChangePassword(SignInPassword password) => Password = PasswordHash.Of(password.Value);
@@ -918,6 +902,12 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuthSignIn` | Event-handler-only `SignIn(principal, returnUrl, scheme, persistent)` / `SignInWithToken(token, returnUrl)` / `SignOut(returnUrl, scheme)`. Server drives the cookie handshake; WASM signs out via `/auth/logout`. |
 | `[Authorize]` / `[AllowAnonymous]` | Route-level gating evaluated by `RouteAuthorizationGuard` → redirect to the auth scheme's `LoginPath` (401); a signed-in user it refuses gets [the forbidden sentence in the layout](#a-page-the-user-may-not-open) (403). |
 
+**The Server cookie handshake.** A WebSocket can't write a `Set-Cookie`, so sign-in is a four-step relay:
+`IAuthSignIn.SignIn(principal)` (in an event handler) → the framework issues a single-use,
+session-bound ticket → the browser `POST`s it to `/_rask/auth/redeem` → the endpoint calls
+`HttpContext.SignInAsync` (sets the cookie) → the WS reconnects and re-seeds `SessionUserProvider` from the
+now-authenticated `HttpContext.User`. You never touch this directly — just call `SignIn`.
+
 ## The first account is the administrator
 
 The first account to register gets the `admin` role; every one after it gets `user`. That removes the
@@ -948,25 +938,17 @@ predictable rather than reading it from the log, set `Rask:Auth:FirstRunToken` (
 An app whose accounts an administrator hands out closes sign-up in one line:
 
 ```csharp
-// Before: the app had to unmap /api/auth/register itself, or anybody could register once the first account existed.
-// After:
 app.Configure(c => c.Auth.Configure(o => o.Registration = Registration.Closed));   // or Rask:Auth:Registration=Closed
 ```
 
 - **`POST /api/auth/register` is not mapped**, so it answers exactly what any unknown path does — nothing says a
   sign-up exists here and is shut. A WebAssembly client's `IAuth.Register` reads that as `AuthError.NotAllowed`.
 - **`IAuth.Register` answers `AuthError.NotAllowed`** before it looks at the name or the password, and makes no
-  account. [`Accounts.Create`](#an-administrator-manages-accounts) keeps working: that is how accounts are made now.
+  account. [`Accounts.Create`](#an-administrator-manages-accounts) keeps working: that is how accounts are made.
 - **The first-run claim still works, once.** An instance with no accounts yet is claimed through `IAuth.Register` with
   its first-run token — the scaffolded `/register` page on the Server host — so a fresh deployment is never left
   without an administrator. From then on every registration is refused. With `FirstUserIsAdmin` off there is no claim,
   and nobody registers at all.
-
-**The Server cookie handshake.** A WebSocket can't write a `Set-Cookie`, so sign-in is a four-step relay:
-`IAuthSignIn.SignIn(principal)` (in an event handler) → the framework issues a single-use,
-session-bound ticket → the browser `POST`s it to `/_rask/auth/redeem` → the endpoint calls
-`HttpContext.SignInAsync` (sets the cookie) → the WS reconnects and re-seeds `SessionUserProvider` from the
-now-authenticated `HttpContext.User`. You never touch this directly — just call `SignIn`.
 
 ## Accounts and tenants
 
@@ -1021,16 +1003,7 @@ adding a colleague. An admin page creates, renames, re-passwords and removes acc
 or the injectable `IAccounts`, which reads the same:
 
 ```csharp
-// Before: the app kept its own user management beside Rask.Auth — its own hash, its own uniqueness check, and a
-// delete that had to remember the sessions table.
-await User.Create(User.Register(form.Username, form.Password));
-await Db.Transaction(async () =>
-{
-    await User.Delete(id, db: db);
-    await db.Set<LoginSession>().Where(s => s.UserId == id).ExecuteDeleteAsync();
-});
-
-// After: Rask.Auth does it, with the policy, the hashing and the sign-ins registering has.
+// Rask.Auth does it, with the policy, the hashing and the sign-ins registering has.
 [Authorize(Roles = RaskRoles.Admin)]
 private async Task Save()
 {
@@ -1211,10 +1184,10 @@ Authorize(Roles.Admin)
     .Authorized(user => Div.Class("panel")[ $"Welcome, {user.Identity!.Name}" ])  // or the content in [ … ]
     .NotSignedIn[A.Href("/login")[ "Please sign in" ]]                            // anonymous, refused
     .Forbidden[P[ "Admins only." ]]                                                // signed in, refused
-    .Checking[Spinner]                                                             // the user or a policy is resolving
+    .Checking[P[ "Checking…" ]]                                                    // the user or a policy is resolving
 ```
 
-- **`Authorized`** is `Func<ClaimsPrincipal, Component>` — it receives the signed-in principal and re-runs
+- **`Authorized`** is a delegate of the `ClaimsPrincipal` — it receives the signed-in principal and re-runs
   whenever the gate re-renders (i.e. on `IUserProvider.Changed`), so user-dependent markup stays fresh
   on its own. For static content that ignores the user, use the indexer: `Authorize(Roles.Admin)[ content ]`.
 - **`NotAuthorized(…)`** answers both refusals at once, where `NotSignedIn` / `Forbidden` is not given.
@@ -1277,7 +1250,7 @@ makes it safe.
 A page whose `[Authorize]` refuses a **signed-in** user is not left: the address stays, the layouts above it
 render as usual, and its outlet says *You do not have permission to view this page.* (`PageForbidden`) — on
 the first request (answered 403), on an in-app navigation, and on a page whose role was taken away while it
-was open. The layouts' own buttons keep working. Someone **not signed in** is still sent to sign in, as before.
+was open. The layouts' own buttons keep working. Someone **not signed in** is sent to sign in.
 With the UI kit on, the sentence is `Ui.Forbidden` — Flux's danger callout, an alert — and a page that decides for
 itself who may see it draws the same in place of its content, with the same words in a refused save's toast:
 
@@ -1333,7 +1306,7 @@ to a signed-in reader.
 
 ## Identity providers & production hardening
 
-The provider integrations and the hardening reference now live in focused companion pages:
+The provider integrations and the hardening reference have pages of their own:
 
 - **[Identity providers](authentication-providers.md)** — Keycloak / OpenID Connect, Auth0, AWS Cognito, and
   Duende IdentityServer.

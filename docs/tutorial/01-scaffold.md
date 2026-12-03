@@ -66,7 +66,7 @@ also have a working **`/login`** page and a protected **`/devices`** page (signe
 `/login`).
 
 > **The first build is slower and your IDE may look broken — that's expected.** The first build is when
-> Rask's source generators run; until then the IDE may flag generated methods (`HomePage()`, `Login()`, …)
+> Rask's source generators run; until then the IDE may flag generated members (`HomePage`, `Routes.LoginPage()`, …)
 > as undefined. Build once, reload the solution, and IntelliSense catches up. More in
 > [Getting started → Troubleshooting](../getting-started.md#troubleshooting).
 

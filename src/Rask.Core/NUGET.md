@@ -40,5 +40,5 @@ public sealed partial class ProductCard : Component
 
 ## Links
 
-- [Documentation](https://rask.sh/docs) · [Building components](https://rask.sh/docs/guides/building-components)
+- [Documentation](https://rask.sh/docs) · [Building components](https://rask.sh/docs/guides/building-components/)
 - [Source and issues](https://github.com/pal-tamas/rask)

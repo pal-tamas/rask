@@ -63,7 +63,7 @@ A job is a record marked `IJob` plus the class that does the work, an `IJobHandl
 
 ## 3. What's already wired
 
-Nothing to add: the jobs battery is on, and its tables — `Job` and `RecurringJobState` — were created by the first
+Nothing to add: the jobs battery is on, and its tables — `jobs` and `recurring_job_states` — were created by the first
 migration `rask new` applied. Its tuning has defaults; to change one, add a `Rask:Jobs` section:
 
 ```jsonc
@@ -184,8 +184,8 @@ public sealed class ReceiptTests
 
 ## Verify
 
-- *Send receipt* returns instantly, and a row appears in the `Job` table.
-- Within `PollInterval` the order's `ReceiptSent` is `1`, and pressing *Send receipt* again queues a job that does
+- *Send receipt* returns instantly, and a row appears in the `jobs` table.
+- Within `PollInterval` the order's `receipt_sent` column is `1`, and pressing *Send receipt* again queues a job that does
   nothing.
 - Throw from the handler once and watch it retry (up to `MaxAttempts`) rather than losing the work.
 - `dotnet test` passes.

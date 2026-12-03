@@ -17,8 +17,7 @@ Measured by the `coverage` job of every CI run on the unit shards (line % / bran
 excluded). The floor in `scripts/coverage-baseline.json` is the latest whole run's figure.
 
 Measured by CI run 46820275122 (2026-12-02, the whole set), with the gaps marked Done below filled; the thinnest
-first. The first measurement (runs 46610086899 and 46595820324, before them) had Rask.Auth at 28.9 / 3.0 and Rask.Wasm
-at 75.2 / 70.6.
+first.
 
 | Package | Line % | Branch % | Lines |
 |---|---:|---:|---:|
@@ -81,7 +80,7 @@ at 75.2 / 70.6.
 | Generators and analyzers | `Rask.Generators.Tests`, `Rask.Batteries.Generators.Tests`, `Rask.Api.Generators.Tests` (driver, contains-assertions, compile checks; no snapshots) | the generated code run for real in the data and server suites | none |
 | Rask.Server (live WS runtime, endpoints, auth wiring) | small | `Rask.Server.Tests` (TestServer, WebSocket frames), `Rask.Server.HotReload.Tests` | `Rask.Server.E2E.Tests` |
 | Rask.Wasm | `Rask.Wasm.Tests`, `Rask.Wasm.Invariant.Tests` | prerender runs in `Rask.Wasm.Tests` | `Rask.Wasm.E2E.Tests`, site journeys |
-| Rask.Ui | `Rask.Ui.Tests` (179 component tests) | live pages in `Rask.Ui.Tests` | site journeys, Flux parity |
+| Rask.Ui | `Rask.Ui.Tests` (component tests) | live pages in `Rask.Ui.Tests` | site journeys, Flux parity |
 | Rask.Auth / Auth.Api / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
 | Rask.Cqrs (+ Server, Client) | `Rask.Cqrs.Tests` | `Rask.Cqrs.Server.Tests` (`EndpointSecurityTests`), `Rask.Cqrs.Transport.Tests` | WASM journeys |
 | Rask.Outbox / Rask.Jobs | none | `Rask.Outbox.Tests`, `Rask.Jobs.Tests` (SQLite) | `PostgresClaimTests`, `JobStopProviderTests` |
@@ -90,7 +89,7 @@ at 75.2 / 70.6.
 
 ## The gaps, by risk
 
-Each line: the behaviour, where it lives, the layer that should prove it. **Done** names the commit
+Each line: the behaviour, where it lives, the layer that should prove it. **Done** names the test
 that closed it.
 
 ### 1. Data integrity
@@ -147,8 +146,8 @@ that closed it.
 5. **`/_rask/leave` from another site.** Mapped with antiforgery off; one explicit cross-site case in
    `HttpTransportSecurityTests`. Integration.
 
-6. **`ServerAuth`, the Server host's `IAuth`** (`src/Rask.Auth/ServerAuth.cs`, 117 of 125 lines unrun —
-   the reason Rask.Auth measured 28.9%): proven only through browser journeys. Integration over the auth
+6. **`ServerAuth`, the Server host's `IAuth`** (`src/Rask.Auth/ServerAuth.cs`): proven only through browser
+   journeys. Integration over the auth
    harness. **Done** (`Rask.Auth.Tests/ServerAuthTests`: a refused sign-in hands the host no principal,
    a passkey is never started for nobody, sign-out lets every battery let go first).
 

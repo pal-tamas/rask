@@ -204,7 +204,7 @@ raise the limit for a large upload fails here rather than on a real file.
 
 > **Register the backend, or the test proves nothing.** Without one, `FileListReader` hands the handler an
 > **empty list** — the handler still fires, and a test that asserts "no crash" passes while exercising the
-> empty branch. That silence is why `Rask.Core` now reports it through `RaskDiagnostics`.
+> empty branch. `Rask.Core` reports that through `RaskDiagnostics`.
 
 `Files` takes either specific files or the whole backend (`Files(files)`) when there is one input.
 For a file inside a submitted form, use `FormPayload`, which shapes the payload the way `FormData.Files`
@@ -271,7 +271,7 @@ interceptors, the version check, the domain events. Nothing is mocked: not the c
 public async Task An_unpaid_order_does_not_ship()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var order = (await Order.Find(await Order.Place(OrderReference.Create("PO-1"))))!;
+    var order = await Order.Create(OrderReference.Create("PO-1"));
 
     Test.Refuses(() => order.Ship(TrackingNumber.Create("1Z999"))).Whole();
 }
@@ -359,7 +359,7 @@ app assembly's module initializer, which is what registers its aggregates, befor
 
 ### A signed-in user: `Test.SignIn`
 
-Code that reads who is signed in — `Current.UserId`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
+Code that reads who is signed in — `Current.UserId`, `Current.IsInRole`, the tenant filter, the `[Authorize]` of a write — runs as
 a user inside `Test.SignIn` (from `Rask.Testing.Data`), until the scope is disposed:
 
 ```csharp
@@ -369,7 +369,7 @@ public async Task An_administrator_sees_every_tenant_s_orders()
     await using var database = await TestDatabase.Start<AppDbContext>();
     using var admin = Test.SignIn("admin@x.io", roles: ["Administrator"]);
 
-    var orders = await Order.Where(o => o.Open).ToList();
+    var orders = await Order.Where(o => o.Open);
     …
 }
 ```
@@ -536,7 +536,7 @@ what its handlers publish in turn; a durable handler the outbox stored in the sa
 outbox's to run (`Outbox.Fake()`). **`await Events.Deliver()`** runs every recorded event's handlers, its durable ones
 included, inline — the way to test what a save sets off, end to end. While a fake is open every
 [lifecycle event](domain.md#domain-events) a save makes is recorded, whether or not anything handles it.
-`Published<T>()` is the older name of `Raised<T>()`. `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
+`.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
 published instead.
 
 ### A real database server, in CI
@@ -608,7 +608,7 @@ public async Task An_admin_adds_a_product()
 {
     await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(RaskRoles.Admin));
     var admin = await User.Where(u => u.Email == "ann@example.com").First();
-    var page = Page.Visit("/products/new").As(admin);
+    var page = Page.Visit("/products?edit=new").As(admin);
 
     await page.Type("Tea").Into("Name");
     await page.Pick("Green").From("Category");
@@ -623,7 +623,7 @@ public async Task An_admin_adds_a_product()
 [Fact]
 public void A_visitor_is_sent_to_sign_in()
 {
-    var page = Page.Visit("/products/new");
+    var page = Page.Visit("/products");
 
     page.IsAt("/login");
 }
@@ -658,7 +658,7 @@ rearranged.
   **`page.DoesNotShow(text)`** waits for it to go if it is still there.
 - **`page.IsAt(path)`** — asserts where the app navigated to.
 
-The handler-id API in section 0 is still there underneath, and the two mix freely: reach for
+The handler-id API in section 0 is underneath, and the two mix freely: reach for
 `page.HandlerId`/`page.Invoke` when what you are testing genuinely is the wiring.
 
 
@@ -878,7 +878,7 @@ the client's `"type"` field, when that event cannot feed the handler the id reso
 frame landing on a parameterless `OnClick`). A component reuses its own handler slots when it renders a
 different set of handlers, so a frame that outlived its render could otherwise run whatever now occupies
 one. A payload with no `"type"` — the
-shape these examples use — makes no claim, so it dispatches on the id alone as before.
+shape these examples use — makes no claim, so it dispatches on the id alone.
 
 ---
 
@@ -966,13 +966,11 @@ Assert.StartsWith("<!DOCTYPE html>", html);
 
 ## 6. Build & test commands
 
-```bash
-dotnet build
-dotnet test                                                   # everything
+In an app, `dotnet test` runs everything; `dotnet test --filter FullyQualifiedName~ProductTests` runs one class.
 
-dotnet test --filter "FullyQualifiedName!~Rask.Site.E2E"  # skip e2e (faster inner loop)
-dotnet test --filter FullyQualifiedName~InputTests            # one class
-```
+In the Rask repository the Mac never builds, tests or formats: a change is proved by pushing it to a `ci/<topic>`
+branch, where `ci.yml` runs the gates it reaches (fail-fast), and it lands on `main` once that run is green
+([proving a change](development-workflow.md#proving-a-change)).
 
 ---
 
@@ -1043,10 +1041,6 @@ render every second (a clock, a progress bar, a notification bell) still settles
 task it arrives in — but a test that waits for a pushed value should assert it with Playwright's retrying
 `Expect(...)`, not with `WaitForRask`. A field bound with plain `.Bind(…)` waits for the reader's next action by
 design, so what is typed into it is not busy until that action is taken.
-
-This replaces a hand-rolled "settled" helper — counting sent and acknowledged events, waiting for
-`[aria-busy=true]` or a skeleton to go, and a "DOM quiet for 300 ms" window, which never settles on a live page and
-settles too early on a slow one.
 
 ---
 
@@ -1129,10 +1123,10 @@ public sealed class Site : RaskSite<Program>
 
     public Site()
     {
-        Environment["Rask__ConnectionStrings__App"] = System.Environment.GetEnvironmentVariable("TA_TEST_DATABASE_URL");
+        Environment["Rask__ConnectionStrings__App"] = System.Environment.GetEnvironmentVariable("SHOP_TEST_DB");
         HostLog = Path.Combine("artifacts", "host.log");     // survives a run that is cut short
         Health = "/version";                                  // an app that maps its own health check
-        Password = System.Environment.GetEnvironmentVariable("TA_SMOKE_PASSWORD") ?? "";  // its test accounts' password
+        Password = System.Environment.GetEnvironmentVariable("SHOP_TEST_PASSWORD") ?? "";  // its test accounts' password
         Contexts.ViewportSize = new() { Width = 1600, Height = 1000 };
         Contexts.Locale = "hu-HU";
         SignIn = async (page, name) =>                        // an app that signs in its own way
@@ -1156,51 +1150,7 @@ public sealed class Site : RaskSite<Program>
 `Environment` is the app's environment over the test process's own; a `null` value removes a variable, and
 `Rask__Section__Key` is the setting `Rask:Section:Key` — an app on SQL Server names its test database there (and
 `Environment["ASPNETCORE_ENVIRONMENT"]` its hosting environment, `Testing` unless set). A test
-that only reads the site runs side by side with others; xUnit's collections decide the rest, as before.
-
-**Before** — every app wrote its own host fixture (one app's was 280 lines) and a hand-kept list of its pages:
-
-```csharp
-public sealed class Site : IAsyncLifetime
-{
-    public async ValueTask InitializeAsync()
-    {
-        Address = $"http://localhost:{FreePort()}";
-        var app = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Shop"));
-        var host = Path.Combine(app, Path.GetRelativePath(/* … */), "Shop.dll");
-        var start = new ProcessStartInfo("dotnet", [host]) { WorkingDirectory = app, /* redirects… */ };
-        start.Environment["ASPNETCORE_URLS"] = Address;
-        _host = Process.Start(start)!;
-        _host.OutputDataReceived += (_, line) => Heard(line.Data, log);
-        await Answering();                                    // poll /version for three minutes
-        Microsoft.Playwright.Program.Main(["install", "chromium"]);
-        _playwright = await Playwright.CreateAsync();
-        Browser = await _playwright.Chromium.LaunchAsync();
-    }
-
-    public async Task<IPage> SignedIn(string username, IList<string>? problems = null) { /* storage-state cache, semaphore… */ }
-    private async Task<IPage> NewPage(string? state, IList<string>? problems) { /* PageError, Response >= 400… */ }
-    public async ValueTask DisposeAsync() { /* browser, playwright, Kill(entireProcessTree: true)… */ }
-    private async Task Answering() { /* … */ }
-    private static int FreePort() { /* … */ }
-}
-
-public static readonly string[] Pages = ["/home", "/orders", "/partners", /* … kept by hand */];
-```
-
-**After** — the site, the sign-in that is the app's own, and one line for the pages:
-
-```csharp
-public sealed class Site : RaskSite<Program>
-{
-    public Site() => SignIn = async (page, name) => { /* the app's sign-in form */ };
-}
-
-public static TheoryData<string> Pages() => [.. RaskSite.Pages<Program>()];
-
-[Theory, MemberData(nameof(Pages))]
-public Task Every_page_opens_whole(string path) => site.Walk(path).As("smoke-user");
-```
+that only reads the site runs side by side with others; xUnit's collections decide the rest.
 
 `new RaskSite("path/to/App.dll")` runs an app the test project does not reference — a publish folder, a scaffold a
 test just built — from that folder, or from `ContentRoot` when it is set.

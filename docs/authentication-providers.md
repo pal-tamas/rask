@@ -57,7 +57,7 @@ app.MapPost("/logout", (HttpContext ctx) =>
 ```
 
 A "Sign in" link (`A.Href("/login?returnUrl=/secure")`) sends the user through Keycloak; on return the
-cookie is set and the next Rask GET/WS sees the authenticated `User`. Route `[Authorize]` pages now
+cookie is set and the next Rask GET/WS sees the authenticated `User`. Route `[Authorize]` pages
 challenge to `/login` (`RouteAuthorizationGuard.ChallengePath`), which hands off to Keycloak.
 
 ---

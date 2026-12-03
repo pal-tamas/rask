@@ -85,12 +85,11 @@ And a test proves the rule on SQLite in memory, a database of its own:
 public async Task A_discontinued_product_keeps_its_price()
 {
     await using var database = await TestDatabase.Start();
-    var id = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));
-    var product = (await Product.Find(id))!;
+    var product = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));
     product.Discontinue();
     await product.Save();
 
-    var refusal = await Test.Refuses(() => Product.Reprice(id, product.Version, UnitPrice.Create(5m)));
+    var refusal = await Test.Refuses(() => Product.Reprice(product, UnitPrice.Create(5m)));
 
     refusal.Only("Price");
 }
@@ -228,7 +227,7 @@ public sealed class Delivery : Aggregate<Guid>
     public Litres Fuel { get; private set; }
     public KmRange Km { get; private set; }
 
-    public static Delivery Start(string driver) => new() { Driver = DriverName.Create(driver, nameof(Driver)), Fuel = Litres.Create(1), Km = KmRange.Create(0, 1) };
+    private static Delivery Start(string driver) => new() { Driver = DriverName.Create(driver, nameof(Driver)), Fuel = Litres.Create(1), Km = KmRange.Create(0, 1) };
 
     public void Fill(decimal litres) => Fuel = Litres.Create(litres, nameof(Fuel));
     public void Drive(int start, int end) => Km = KmRange.Create(start, end, nameof(Km));
@@ -363,8 +362,8 @@ It is called from the constructor, so it reads only the text it is given, never 
 
 **`Round: true` rounds a number to its `Scale` instead of refusing its extra digits** — half away from zero, as SQL
 Server rounds what it stores — before the bounds and the precision are checked. It is for a number nobody typed: a
-unit price or a share of a total computed in the domain, which used to be rounded silently by the column and would
-otherwise be refused for its fourteenth decimal. `UnitPrice.Create(1.0000000005m)` holds `1.000000001m`. A `Round`
+unit price or a share of a total computed in the domain, which would otherwise be refused for its fourteenth
+decimal. `UnitPrice.Create(1.0000000005m)` holds `1.000000001m`. A `Round`
 with no `Scale` throws as the value is made.
 
 **A one-value record of an ordered value orders like it.** Over a number, a whole number, a day, a moment or a
@@ -407,7 +406,7 @@ an outbox message writes a one-value value object — declared from `Text` or on
 `12.5`, `"2026-11-28"`, never `{"Value":"Ada"}`, the same as the wire codecs and the generated API client. The value
 object generator gives each record its own `[JsonConverter]` (System.Text.Json reads none off a base type) — no
 reflection, so it trims and runs AOT. Read, the value is made through the record's constructor, so its rules are
-asked; the object form written before, `{"Value":"Ada"}` in any casing, is still read. A `Password` (input only),
+asked. A `Password` (input only),
 a generic record, one over a nullable member and one that names its own `[JsonConverter]` keep their object form;
 a `Moment` is [its instant](#moment-and-day).
 
@@ -766,7 +765,7 @@ declares `OrderId`:
 ```csharp
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
-    public static Order Place(string reference)
+    private static Order Place(string reference)
     {
         var order = new Order { Id = OrderId.Create(), Reference = reference };
         order.Raise(new OrderPlaced(order.Id));          // the row's id, from the first line
@@ -882,7 +881,7 @@ database holds: [RASK135](diagnostics.md#rask135) says so — compare with `othe
 var rows = await Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner);
 var plates = await Fueling.Where(f => f.Vehicle!.Plate.StartsWith("AB")).Select(f => f.Vehicle!.Plate);
 var id = fueling.Vehicle?.Id;                                    // one row, by the id it holds
-VehicleRead? vehicle = await Vehicle.Where(v => v.Id == id).FirstOrDefault();
+VehicleRead? vehicle = await Vehicle.FirstOrDefault(v => v.Id == id);
 ```
 
 `ThenInclude` continues an `Include` on any read face — a reference, a child list
@@ -1045,7 +1044,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    public static Order Place(string reference) =>
+    private static Order Place(string reference) =>
         new() { Id = Uuid.Create(), Reference = reference };
 
     public OrderLine Add(string product, int quantity)   // the aggregate guards its own invariants
@@ -1164,7 +1163,7 @@ when you want them — listing a thousand orders should not drag in every line e
 await Order.Update(id, o => o.Add("anvil", 1));                      // loaded whole, changed, saved
 
 var open = await Order.Where(o => o.Reference.StartsWith("2026"));   // Lines EMPTY
-var withLines = await Order.Query((q, ct) => q.Include(o => o.Lines).ToListAsync(ct));
+var withLines = await Order.Include(o => o.Lines);
 
 // …and a child is queryable on its own, because the read side has no borders:
 var heavy = await OrderLine.Where(l => l.Quantity > 10 && l.Order.Reference.StartsWith("2026"));
@@ -1305,7 +1304,7 @@ part that names the holding aggregate when the save attaches it. Replacing the w
 is the usual shape, and the save matches the new rows to the stored ones **by key**:
 
 ```csharp
-await DeliveryNote.Update(id, n => n.Fill(rows));
+await DeliveryNote.Fill(id, rows);
 // stored (10, 12.5) (11, 3.25) (13, 2) ← rows (10, 12.5) (11, 4) (12, 1)
 // UPDATE DeliveryNoteTransactions SET Quantity = @p0 WHERE DeliveryNoteId = @p1 AND TransactionId = @p2   (11)
 // INSERT INTO DeliveryNoteTransactions (DeliveryNoteId, TransactionId, Quantity) VALUES (…)               (12)
@@ -1480,12 +1479,11 @@ public IReadOnlyList<Stop> Stops => _stops;                                  // 
 public List<Stop> Stops { get; private set; } = [];                          // NOT NULL: the property is the list
 ```
 
-The first shape is mapped the old way, as an owned collection, and EF Core makes an owned collection's column NULL and
-refuses `IsRequired()` on it.
+The first shape is mapped as an owned collection, and EF Core makes an owned collection's column NULL and refuses
+`IsRequired()` on it.
 
-**Moving an existing app onto `NOT NULL` is one migration, with no edit.** Every value-object collection used to be a
-NULL column, so the next `rask db add` writes an `AlterColumn` to `NOT NULL` for each non-nullable one, with
-`defaultValue: "[]"`. SQLite, SQL Server and PostgreSQL fill every NULL row with `[]` before the column turns
+**A NULL collection column becomes `NOT NULL` in one migration, with no edit.** For a non-nullable collection whose
+column is still NULL, the next `rask db add` writes an `AlterColumn` to `NOT NULL`, with `defaultValue: "[]"`. SQLite, SQL Server and PostgreSQL fill every NULL row with `[]` before the column turns
 `NOT NULL`, and an `AddColumn` of a new collection fills the rows already there the same way. EF Core on its own would
 write `"{}"`, an object that no collection can read back, so a context writes its migrations through Rask's differ
 when it is on `UseRaskSqlite`, `UseRaskPostgres` or `UseRaskSqlServer`, or is a RaskApp's. A context on plain
@@ -1617,13 +1615,13 @@ a **file value object**, declared like a `Text` with its rules as the base's arg
 ```csharp
 public sealed partial record InvoiceScan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg", ".jpeg"]);
 
-public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
+public sealed class Invoice : Aggregate<InvoiceId>, IVersioned
 {
     public Attachment? Scan { get; private set; }
 
     public void Attach(InvoiceScan scan)
     {
-        if (Scan is not null) Refuse("Már van feltöltve számla.");
+        Refuse.When(Scan is not null, () => Scan, "Már van feltöltve számla.");
         Scan = Attachment.Of(scan);   // stored through Rask.Storage when the operation saves
     }
 
@@ -1959,11 +1957,8 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **A job has no principal**, so it is refused a write `[Authorize]` guards: run it as the user it acts for
   (`Current.UsePrincipal(…)`), or open the write it needs with `[AllowAnonymous]`.
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
-  be deleted ([RASK214](diagnostics.md#rask214)).
-- **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
-  generated `X.May…` no longer compile; their quick-fixes move each to `[Authorize]` or `await Current.IsAuthorized(…)`,
-  and a second `b.Operation` argument given in place, where the roles once were, is
-  [RASK227](diagnostics.md#rask227).
+  be deleted ([RASK214](diagnostics.md#rask214)). A second `b.Operation` argument given in place rather than named
+  (`manyAggregates: "why"`) is [RASK227](diagnostics.md#rask227).
 
 ### Refusing an operation: `Refuse`
 
@@ -2013,7 +2008,8 @@ var order = await Order.Find(id) ?? throw new KeyNotFoundException();
 order.Ship("1Z999");
 await order.Save();
 
-await Order.Place("A-1001").Save();   // a new aggregate is inserted
+var draft = Order.New(OrderNumber.Create("A-1001"), customer);   // made in memory…
+await draft.Save();                                               // …and inserted
 ```
 
 It works the way Rails' and Laravel's models do: `Find` reads the row once and remembers what it read, and `Save()`
@@ -2054,7 +2050,8 @@ writes what changed since — it never reads the row again.
   [read face](data.md#reading-the-read-face) (`Order.Where(…)`); an edit form is `Form.For(Order.Update, id)`, which reads it itself. `Find` is for changing
   the aggregate through its own methods.
 
-`Order.Update(id, o => o.Ship("1Z999"))` does the same in one call when there is nothing to show in between.
+`await Order.Ship(id, version, "1Z999")` — the step's entry — does the same in one call when there is nothing to show
+in between.
 
 ### What every save asks
 
@@ -2062,19 +2059,17 @@ Every save — `Save()`, `Update(id, apply)`, an entry such as `Create(…)`, `D
 domain before anything is written. A rule is written once, on the aggregate, and holds however the row is changed:
 
 ```csharp
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Voyage : Aggregate<VoyageId>, IVersioned, IDeletable
 {
-    private readonly List<Leg> _legs = [];
-
     [Required, StringLength(80)] public string Title { get; private set; } = "";   // a DataAnnotations rule
     public bool Sealed { get; private set; }
-    public IReadOnlyCollection<Leg> Legs => _legs;
+    public HasMany<Leg> Legs { get; } = [];
 
     public void Seal() => Sealed = true;
 
     protected override async IAsyncEnumerable<Problem> Rules()           // the aggregate's own rules, over its rows
     {
-        if (Sealed && _legs.Count == 0) yield return Problem.At(Legs, "A sealed voyage needs a leg.");
+        if (Sealed && Legs.Count == 0) yield return Problem.At(Legs, "A sealed voyage needs a leg.");
     }
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()   // asked by a delete, in its place
@@ -2105,8 +2100,8 @@ aggregate's rule may have to ask the store; one shape serves both, and a body th
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
 exists, is taken or is still referenced is the store's to say**, in `Configure` — `IsUnique("…")`,
 `WhenMissing("…")`, `WhenReferenced("…")` — where no second save can slip between the question and the write; a
-query in `Rules()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
-no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
+query in `Rules()` is for what cannot be said that way. A method named `Validate()` or `ValidateDelete()` is never
+asked: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
 
 **What the save writes, asked from inside.** A rule that depends on the write — not on the state alone — asks the
 aggregate's own protected members, which answer only while the save asks its rules (anywhere else they throw):
@@ -2197,7 +2192,7 @@ not the database's. So the held aggregate carries it as state of its own, change
 rules hold to it:
 
 ```csharp
-public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, IDeletable
+public sealed class Transaction : Aggregate<TransactionId>, IVersioned, IDeletable
 {
     public decimal Litres { get; private set; }
     public BelongsTo<GasReturn>? HeldBy { get; private set; }
@@ -2250,7 +2245,7 @@ public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
 public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40, Upper: true);
 public sealed partial record TrackingNumber(string Value) : Text(Value, MaxLength: 60, Trim: true);
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // a factory, no IUpdatable, no IDeletable: operations only
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned   // a factory, no IUpdatable, no IDeletable: operations only
 {
     public OrderReference Reference { get; private set; }
     public OrderStatus Status { get; private set; }
@@ -2280,9 +2275,9 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 ```
 
 ```csharp
-OrderId id = await Order.Place(OrderReference.Create("a-1001"));   // the factory decides what a new order is
-await Order.Pay(id, version);                                       // load whole, run the rule, save
-await Order.Ship(id, version, TrackingNumber.Create("1Z999"));      // a stale version is refused
+var order = await Order.Place(OrderReference.Create("a-1001"));   // the factory decides what a new order is
+await Order.Pay(order);                                            // load whole, run the rule, save
+await Order.Ship(id, version, TrackingNumber.Create("1Z999"));     // from a form: a stale version is refused
 ```
 
 A page binds each step to a form or a button — `Form.For(Order.Ship, id)` asks for the tracking number and shows
@@ -2369,9 +2364,8 @@ offset reads it on the clocks of `Clock.Zone`, as `FromWall` does.
 `Z` — `"2026-10-25T00:30:00Z"` — so both `02:30`s of that October night arrive as the
 moments they were. The value object generator gives each record declared from `Moment` its own
 `[JsonConverter]` for that (System.Text.Json reads none off a base type); one the record names itself wins. Read, a
-text with `Z` or an offset is the instant it names, and one without is the form written before moments travelled as
-instants (a job stored then), a wall-clock time of `Clock.Zone`, read so. The object an older System.Text.Json wrote,
-`{"value":…,"instant":…}`, is still read for one release, through its instant. What the UI shows — a picker, `Format.Moment` — is in `Clock.Zone`.
+text with `Z` or an offset is the instant it names, and one without is a wall-clock time of `Clock.Zone`. What the UI
+shows — a picker, `Format.Moment` — is in `Clock.Zone`.
 
 **Rask obeys the same rule.** The stamps it writes on every entity — `CreatedAt`, `UpdatedAt`, `DeletedAt` — and the
 times of its own tables (a job's `RunAt`, a session's `ExpiresAt`) are a `Timestamp`, the framework's own `Moment`:
@@ -2396,27 +2390,25 @@ place. The build holds that line:
   value object one of them holds is refused, with a lightbulb that makes it `private`. EF Core and the generated
   writes both work through private setters. A positional record's parameters are exempt, so
   `record Money(decimal Amount, string Currency)` is never reported.
-- **No mutable collections of entities** ([RASK085](diagnostics.md#rask085)). A navigation to many
-  entities is exposed read-only, over a private field EF Core maps, and changed through a method. The
-  lightbulb rewrites it:
+- **No mutable collections of entities** ([RASK085](diagnostics.md#rask085)). Children are a
+  [`HasMany<T>`](#children), which every other type reads and only the aggregate changes
+  ([RASK180](diagnostics.md#rask180)):
 
 ```csharp
-public sealed class Order : Aggregate<Guid>
+public sealed class Order : Aggregate<OrderId>
 {
-    private readonly List<OrderLine> _lines = [];
+    public HasMany<OrderLine> Lines { get; } = [];
 
-    public IReadOnlyCollection<OrderLine> Lines => _lines;
-
-    public void AddLine(Guid productId, int quantity) => _lines.Add(OrderLine.For(productId, quantity));
+    public void AddLine(ProductId product, Quantity quantity) => Lines.Add(OrderLine.For(product, quantity));
 }
 
-public sealed class OrderLine : Entity<Guid>
+public sealed class OrderLine : Entity<OrderLineId>
 {
-    public Guid ProductId { get; private set; }
-    public int Quantity { get; private set; }
+    public BelongsTo<Product> Product { get; private set; }
+    public Quantity Quantity { get; private set; }
 
-    public static OrderLine For(Guid productId, int quantity) =>
-        new() { Id = Uuid.Create(), ProductId = productId, Quantity = quantity };
+    internal static OrderLine For(ProductId product, Quantity quantity) =>
+        new() { Id = OrderLineId.Create(), Product = product, Quantity = quantity };
 }
 ```
 
@@ -2429,7 +2421,8 @@ the save, by name, rather than inserted with an empty key. A key you configured 
 `ValueGeneratedNever()` is yours to assign like the rest: `0` is refused, and the aggregate takes its key
 [in `Create(id, …)`](#a-generated-create-and-update).
 
-**One aggregate refers to another by id.** `Order` holds a `Guid ProductId`, not a `Product`: each aggregate is
+**One aggregate refers to another by id.** `OrderLine` holds a [`BelongsTo<Product>`](#another-aggregate-belongsto) —
+the product's id, not a `Product`: each aggregate is
 loaded and saved on its own, and a change that spans two follows from an event — or, as [the last resort](#changing-two-aggregates-together--the-last-resort), is saved with it in one transaction.
 
 ### Domain events
@@ -2508,8 +2501,8 @@ public sealed partial class SupplyList : Component
 - **On an aggregate it changes that aggregate**, through its entry, without a version (the aggregate as it now stands);
   another aggregate is changed by its own entry, never by a method called on an instance the handler loaded
   ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
-- Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
-  `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
+- Its shape is checked at build ([RASK179](diagnostics.md#rask179)); an `IEventHandler<T>`, an `IDurableHandler<T>`
+  or an `OnDelete()` hook is an error with a quick-fix to this shape ([RASK204](diagnostics.md#rask204),
   [RASK206](diagnostics.md#rask206)).
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and
@@ -2820,8 +2813,7 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 A save refreshes the screen of the session that made it — `IDataChanges`, at no cost — and every other page whose live
 query reads what it wrote: the save is announced to the process once it commits, while a page is reading that aggregate,
 and to nothing otherwise. Nothing is declared on the aggregate or in the component; see
-[live queries](query.md#staying-fresh). `IBroadcasts`, which once had to say it, is retired
-([RASK208](diagnostics.md#rask208)).
+[live queries](query.md#staying-fresh). An `IBroadcasts` on the aggregate is [RASK208](diagnostics.md#rask208).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.
 - **It needs no session.** A background job's write announces itself too.
@@ -2842,8 +2834,7 @@ it can actually be expressed.
 
 Both are opt-in, and `rask new` says `IVersioned` and `IDeletable`. They look symmetrical and are not.
 
-Soft delete used to be the default and is not any more, because it costs an ordinary application more than the
-recovery is worth. A stamped row still occupies its UNIQUE constraints, so deleting the account `a@b.com` and
+Soft delete is opt-in because it costs an ordinary application more than the recovery is worth. A stamped row still occupies its UNIQUE constraints, so deleting the account `a@b.com` and
 letting that person sign up again fails on a row nobody can see. "Delete my account" has to be able to mean
 delete. And Rask already ships real recovery — [SQLite snapshots and Litestream](sqlite.md) — so keeping the
 row was solving that problem a second time, worse, while charging every query a predicate.
@@ -2858,10 +2849,10 @@ absorbs: a stale save is a `RaskValidationException` about the whole form, which
 `CreatedAt` and `UpdatedAt` — on a table that says `IHasTimestamps` — are normally the framework's, stamped by
 Rask's auditing interceptor on save. An
 entity in a package that does **not** own the `DbContext` cannot rely on that, and a column nobody stamped
-reads as `0001-01-01` — which is not obviously wrong anywhere it is used. Rask's own file store found this the
-hard way: an unstamped `CreatedAt` became a `Last-Modified` header and the cutoff of an orphan sweep.
+reads as `0001-01-01` — which is not obviously wrong anywhere it is used (a `Last-Modified` header, the cutoff of
+an orphan sweep).
 
-So `Entity<TId>` has a `protected void Stamp(DateTime at)`, and the interceptor fills only what is still
+So `Entity<TId>` has a `protected void Stamp(Timestamp at)`, and the interceptor fills only what is still
 unset. An entity that knows its own creation time says so; one that does not gets the framework's; neither can
 end up at `0001-01-01`.
 
@@ -2883,7 +2874,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
    ```csharp
    public sealed record OrderPlaced(OrderId Order, StockItemId Stock, Quantity Quantity) : IEvent;
 
-   public sealed partial class Order : Aggregate<OrderId>, IVersioned
+   public sealed class Order : Aggregate<OrderId>, IVersioned
    {
        public StockItemId Stock { get; private set; }
        public Quantity Quantity { get; private set; }
@@ -2891,7 +2882,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
        public void Confirm() => Raise(new OrderPlaced(Id, Stock, Quantity));   // what happened, said once
    }
 
-   public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
+   public sealed class StockItem : Aggregate<StockItemId>, IVersioned
    {
        public void Reserve(Quantity quantity) { /* its own rules */ }
 
@@ -2911,7 +2902,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 When neither a new boundary nor an event will do, the two entries run inside one `Db.Transaction`, and each joins it:
 
 ```csharp
-OrderId order = await Db.Transaction(async () =>
+var order = await Db.Transaction(async () =>
 {
     await StockItem.Reserve(stock, quantity);              // its rules, its version check — refused rolls both back
     return await Order.Place(reference, stock, quantity);  // joins the same transaction
@@ -3034,7 +3025,7 @@ and the write must still be put together by hand, `Db.Transaction` holds them �
 await Db.Transaction(async () =>
 {
     if (await Pistol.Count(p => ids.Contains(p.Id)) != ids.Count) return;   // runs in the same transaction
-    await Tank.Update(id, t => t.Change(...));                              // joins it, with no db:
+    await Tank.Change(id, ...);                                             // joins it, with no db:
 });                                                                         // provider default isolation
 
 await Db.Transaction(async () => { ... }, isolation: IsolationLevel.Serializable);
@@ -3112,7 +3103,7 @@ An operation's rule is asked of the aggregate itself — found, and its method c
 public async Task An_unpaid_order_does_not_ship()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var order = (await Order.Find(await Order.Place(OrderReference.Create("PO-1"))))!;
+    var order = await Order.Place(OrderReference.Create("PO-1"));
 
     Test.Refuses(() => order.Ship(TrackingNumber.Create("1Z999"))).Whole();
 }
@@ -3127,21 +3118,20 @@ the version check, the domain events:
 public async Task A_second_supply_of_one_delivery_note_is_refused()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    await Supply.Register(company, details, parts);
+    await Supply.Create(company, details, parts);
 
-    (await Test.Refuses(() => Supply.Register(company, details, parts))).At("Details.Number");
+    (await Test.Refuses(() => Supply.Create(company, details, parts))).At("Details.Number");
 }
 
 [Fact]
 public async Task Two_edits_from_one_version_keep_one()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var id = await Supply.Register(company, details, parts);
-    var version = (await Supply.Find(id))!.Version;   // both forms were filled from the same version
+    var supply = await Supply.Create(company, details, parts);   // both forms were filled from this version
 
     (await Test.Concurrently(
-        () => Supply.Update(id, version, details, partsA),
-        () => Supply.Update(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
+        () => Supply.Update(supply, details, partsA),
+        () => Supply.Update(supply, details, partsB))).Whole();   // one kept, the other refused as stale
 }
 ```
 

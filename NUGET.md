@@ -5,7 +5,7 @@
 ### The full-stack .NET web framework — for a team of one or fifty.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/pal-tamas/rask/blob/main/LICENSE)
-![.NET](https://img.shields.io/badge/.NET-10-512BD4)
+![.NET](https://img.shields.io/badge/.NET-11-512BD4)
 
 </div>
 
@@ -74,10 +74,10 @@ app.Run<App>();
 
 `rask new` writes it for you: `RaskApp.Create(args).Run<App>();` with every battery on, and the
 `Configure` line above when you scaffold with `--no-data`. There is no `DbContext` to write either —
-`RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes the way a
-Rails or Laravel model does — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the
-row once and writes only what changed, refusing a row someone else changed or deleted since; showing a row reads the
-read face (`Order.Where(…)`) or the form model (`Order.Model(id)`) instead.
+`RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes through its own
+methods — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the row once and writes
+only what changed, refusing a row someone else changed or deleted since; showing a row reads the read face
+(`Order.Where(…)`) instead.
 
 **The batteries, one by one** — each is also a package of its own, for a host assembled by hand: an
 `AddRaskX<AppDbContext>()` call plus a `modelBuilder.AddRaskX()` schema line:
@@ -152,13 +152,12 @@ the page). It's a craft project built in the open, deep on Roslyn source generat
 
 ## Links
 
-- 📖 **[Documentation](https://github.com/pal-tamas/rask/tree/main/docs)** ·
-  [Getting started](https://github.com/pal-tamas/rask/blob/main/docs/getting-started.md) ·
-  [Configuration](https://github.com/pal-tamas/rask/blob/main/docs/configuration.md) ·
-  [Observability](https://github.com/pal-tamas/rask/blob/main/docs/observability.md) ·
-  [Accessibility](https://github.com/pal-tamas/rask/blob/main/docs/accessibility.md)
-- 🚀 **[Live demo](https://rask.sh/docs/)**
+- 📖 **[Documentation](https://rask.sh/docs/)** ·
+  [Getting started](https://rask.sh/docs/guides/getting-started/) ·
+  [Tutorial](https://rask.sh/docs/guides/00-overview/) ·
+  [Domain modelling](https://rask.sh/docs/guides/domain/) ·
+  [Configuration](https://rask.sh/docs/guides/configuration/)
 - 💻 **[Source & README](https://github.com/pal-tamas/rask)**
-- 🤖 **[AI assistant guide](https://github.com/pal-tamas/rask/blob/main/llms.txt)**
+- 🤖 **[AI assistant guide](https://rask.sh/llms.txt)**
 
 Licensed under MIT.

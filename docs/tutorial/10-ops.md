@@ -13,15 +13,15 @@ query**. Queue depth is `SELECT count(*)`.
 
 ## 1. The tables
 
-| Pillar | Table | The question it answers |
+| Pillar | Type (table) | The question it answers |
 |--------|-------|------------------------|
-| `Rask.Outbox` | `OutboxMessage` | How many events are waiting, delivered, or erroring? |
-| `Rask.Jobs` | `Job`, `RecurringJobState` | Is anything queued, and did the recurring work fire? |
-| `Rask.Mail` | `QueuedMail` | Is mail going out, or piling up? |
-| `Rask.Cache` | `CacheEntry` | How much is cached right now? |
+| `Rask.Outbox` | `OutboxMessage` (`outbox_messages`) | How many events are waiting, delivered, or erroring? |
+| `Rask.Jobs` | `Job` (`jobs`), `RecurringJobState` (`recurring_job_states`) | Is anything queued, and did the recurring work fire? |
+| `Rask.Mail` | `QueuedMail` (`queued_mails`) | Is mail going out, or piling up? |
+| `Rask.Cache` | `CacheEntry` (`cache_entries`) | How much is cached right now? |
 
-They're ordinary EF entities, mapped into the same `RaskAppDbContext` as your products. They aren't
-aggregates, so there's no `OutboxMessage.Where(…)` — you reach them through the context itself. This is the one place
+They're mapped into the same `RaskAppDbContext` as your products, but they are Rask's types, not your app's, so
+the build writes no read face for them — there's no `OutboxMessage.Where(…)`; you reach them through the context itself. This is the one place
 the tutorial opens a context, and it only reads: the batteries' tables are Rask's own bookkeeping, not your domain.
 Your aggregates are still read through their read faces and written through their operations — a save on a context
 of your own would go around their rules ([RASK133](../diagnostics.md#rask133)). Inject

@@ -93,9 +93,9 @@ to compile. If you cannot split the namespace, write the type argument of a gene
 
 ### A picker's rows: `X.Choice`, `X.Choices`, `X.ChoicePage`
 
-A select over another table — a company, a driver, a vehicle — asks the read face for its rows, and every app used to
-write the same three helpers for it: the row the form holds, a page of rows for what was typed, and how many there are.
-The read face of every aggregate of the app has them, and so does every child entity keyed by an `Id` — a shooter's
+A select over another table — a company, a driver, a vehicle — asks the read face for three things: the row the form
+holds, a page of rows for what was typed, and how many there are. The read face of every aggregate of the app has
+them, and so does every child entity keyed by an `Id` — a shooter's
 pistol, a supply's part — read, as every read of a child is, [through its parent's tenant](multi-tenancy.md#a-child-belongs-to-its-roots-tenant)
 and soft delete (a battery package's own tables, built `RaskReadFacesOnly`, do not — nothing picks a stored file or a
 queued job, and Rask.Storage must not reference Rask.Core):
@@ -239,7 +239,7 @@ public sealed partial class ProviderCountry : Entity<(int TransactionTypeId, Cou
 | Configured | Navigation | The rows that point here |
 |---|---|---|
 | `ForeignTaxProductCategoryId` → `ForeignTaxCategory` | `ProductRead.ForeignTaxProductCategory` (`ForeignTaxCategoryRead?`) — named by the id, which ends in the target's last word | `ForeignTaxCategoryRead.Products` |
-| `ProductCategoryId`, nothing configured | `ProductRead.ProductCategory` — inferred, as before | `ProductCategoryRead.Products` |
+| `ProductCategoryId`, nothing configured | `ProductRead.ProductCategory` — inferred by the name rules | `ProductCategoryRead.Products` |
 | `TransactionTypeId` → `Provider` | `ProviderCountryRead.Provider` — named by the target, the id says nothing of it | `ProviderRead.ProviderCountries` |
 | `PayeeId` and `AuditorId` → `Payee` | `Payee` and `Auditor` — an id that names itself keeps its name, and a second one to the same target is named by its id | `PayeeRead.Payrolls`, `PayeeRead.PayrollsAuditor` |
 
@@ -548,17 +548,16 @@ is no constructor to inject the signed-in user into. `Current` answers from anyw
 injected:
 
 ```csharp
-public sealed class Product : Aggregate<Guid>
+public sealed class Product : Aggregate<ProductId>
 {
-    public string Name { get; private set; } = "";
+    public ProductName Name { get; private set; }
 
-    public Guid OwnerId { get; private set; }
+    public UserId Owner { get; private set; }
 
-    public static Product Create(string name) => new()
+    private static Product Create(ProductName name) => new()
     {
-        Id = Guid.NewGuid(),
         Name = name,
-        OwnerId = Current.RequiredUserId,
+        Owner = Current.RequiredUserId,
     };
 }
 ```
@@ -598,7 +597,7 @@ where a missing row is an answer you handle. It is read-only — to change the u
 `var me = await User.Find(Current.RequiredUserId);`. Two aggregates that say `IUser` are
 [RASK113](diagnostics.md#rask113).
 
-Inside a component, inject `IUserProvider` as before — it also raises `Changed` so the UI re-renders on sign-in.
+Inside a component, inject `IUserProvider` — it also raises `Changed` so the UI re-renders on sign-in.
 `Current` is for the code that has no constructor to inject into.
 
 ### An app whose users are numbered
@@ -616,16 +615,6 @@ public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
 | `Current.UserId` | `int?` — the signed-in user's number, or `null` for nobody |
 | `Current.RequiredUserId` | `int`, or an `InvalidOperationException` when nobody is signed in |
 | `Current.UseUser(12)` | a scope that runs the work for user 12 |
-
-Before, the number was read off the principal by hand; now it is the same `Current` every other app reads:
-
-```csharp
-// before
-var me = int.Parse(Current.Principal!.FindFirst("id")!.Value);
-
-// after
-var me = Current.RequiredUserId;
-```
 
 **Set `ClaimTypes.NameIdentifier` to the user's number on every request** — `"12"`, written out — which is where
 `Current.UserId` reads it from, in a live session, an HTTP request and a background job alike. The framework's own
@@ -672,7 +661,7 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 
 ## Mapping rules the conventions don't cover
 
-An index, a relationship, a lock, an operation's roles — put them in a **static `Configure`** on the entity
+An index, a relationship, a lock — put them in a **static `Configure`** on the entity
 itself. No attribute, no interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
 
@@ -867,7 +856,7 @@ public sealed class AppModel : IRaskModel
   context is configured, naming these — so every database an app may run on orders its text alike. One place decides
   it (`TextCollation`), and a later per-reader order would ask it for another culture.
 
-  **SQL Server, until the move to PostgreSQL.** A database made before keeps its columns' collations: rebuilding every
+  **SQL Server, on a database it did not create.** Such a database keeps its columns' collations: rebuilding every
   index of every text column is the migration this avoids. So `UseRaskSqlServer` writes the language's collation into
   every text `ORDER BY` instead — a column, a value object's text, an expression, a window function's — and leaves a key,
   a foreign key and a column the model collated itself (`UseCollation`) as they are. It reads the database's default
@@ -878,7 +867,7 @@ public sealed class AppModel : IRaskModel
   language's collation unless the model names one. **Equality stays the database's**: `=`, `LIKE` and a unique index
   compare by its default collation — on the usual `_CI_AS` ones case aside and accents apart, as above, but in that
   collation's alphabet. **Keys follow the database's default** there too: a key column collated otherwise than the
-  foreign keys to it is refused by SQL Server (error 1757), so they stay as the database makes them until PostgreSQL.
+  foreign keys to it is refused by SQL Server (error 1757), so they stay as the database makes them.
   SQL Server's Windows collations sort by word — a hyphen or an apostrophe counts only after the letters — so
   `Kis-Nagy` and `Kisnagy` sit side by side in either order there, while ICU (PostgreSQL, SQLite, memory) puts
   `Kis-Nagy` first. Inside a `SELECT DISTINCT`, whose `ORDER BY` must repeat the select list, the order is the column's
@@ -892,7 +881,7 @@ public sealed class AppModel : IRaskModel
   its next migration, which EF Core writes as a rebuild of each table (SQLite cannot alter a column's collation in
   place) — generate it with `dotnet ef migrations add`, and back the file up first. Every Guid on SQLite is one
   lower-case text — a plain `Guid`, a typed id, Rask's own tables — so they compare equal in a join and a foreign key;
-  a database an older build wrote in upper case is lowered by its next migration ([one Guid text](sqlite.md#one-guid-text)).
+  a database holding them in upper case is lowered by its next migration ([one Guid text](sqlite.md#one-guid-text)).
 
   On PostgreSQL through `UseRaskPostgres` the comparison is a *nondeterministic* ICU collation, `rask_text`
   (`CREATE COLLATION rask_text (PROVIDER = icu, LOCALE = 'hu-u-ks-level2', DETERMINISTIC = false)` — `ks-level2` ignores
@@ -930,17 +919,8 @@ public sealed class AppModel : IRaskModel
   still compares case aside. `lower()` maps `İ` to two characters, so `IndexOf` past one is off by one — Hungarian has
   none.
 
-  ```csharp
-  // before — the collation named in the model, and asked for in every query
-  c.OrderTextBy("Hungarian_100_CI_AS");
-  .OrderBy(x => x.Name.InTextOrder())
-  // after — the app's culture says it, once, for everything: appsettings.json's "Rask": { "Cultures": [ "hu" ] }
-  .OrderBy(x => x.Name)
-  ```
-
-  `OrderTextBy` is gone: there is one way to say it, the app's culture. `InTextOrder()` is obsolete — RASK200 says so
-  at each call, and its quick-fix (Fix all included) takes the calls out; until then it still writes the language's
-  collation.
+  The app's culture is the one way to say it. `InTextOrder()` is obsolete — RASK200 says so at each call, and its
+  quick-fix (Fix all included) takes the calls out.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no
@@ -954,14 +934,8 @@ public sealed class AppModel : IRaskModel
   | anything else | refused, naming the options that have it | |
 
   `==` and `OrderBy` on it compare the same way. On PostgreSQL the collation is created `IF NOT EXISTS` at the start of
-  every migration (and `EnsureCreated`); a database migrated before Rask had it gets it with its next migration.
-
-  ```csharp
-  // before — one database's collation, which SQLite has never heard of
-  .Where(d => EF.Functions.Collate(d.Name, "Latin1_General_100_CI_AI").Contains(typed))
-  // after
-  .Where(d => d.Name.Loosely().Contains(typed))
-  ```
+  every migration (and `EnsureCreated`), so a database that lacks it gets it with its next migration. Write
+  `Loosely()`, never `EF.Functions.Collate(d.Name, "Latin1_General_100_CI_AI")`, which only SQL Server understands.
 - `ConstraintNames` and `DeleteBehavior` are applied as the model is finalized, so they see every table — **and an
   entity's `Configure` still wins**: a `HasDatabaseName`, `HasConstraintName` or `OnDelete` written there is kept as
   written. A unique index's [message](#what-a-unique-indexs-violation-says) and a
@@ -981,7 +955,7 @@ breaking it means, on the index:
 ```csharp
 builder.HasIndex(d => new { d.Name, d.TenantId }).IsUnique("A destination with this name already exists.");
 
-await Destination.Named(model.Name).Save();   // nothing else at the call site
+await Destination.Create(model.Name);   // nothing else at the call site
 ```
 
 A save that violates the index then fails the way a [validator's rule](validation.md#a-rejected-request) does — a
@@ -1019,8 +993,8 @@ index names in index order — `TenantId` aside, which is never a field — and 
 
 - **The message is written as you wrote it.** Nothing is appended to it — not the value, and not which row it
   collided with. To name that row, say so with a function: [naming the row it collided with](#naming-the-row-it-collided-with).
-- **An index with no message keeps the provider's error**, exactly as before. `IsUnique()` and `IsUnique(false)`
-  are still EF Core's own; only a string is Rask's.
+- **An index with no message keeps the provider's error.** `IsUnique()` and `IsUnique(false)` are EF Core's own;
+  only a string is Rask's.
 - **The index is recognised by the provider's own error**, not by the text of a message a server may
   translate: SQLSTATE `23505` and the constraint name on PostgreSQL, error `2601` / `2627` and the index name on
   SQL Server, and on SQLite — which names no index — the table and columns it lists. It needs no provider
@@ -1214,8 +1188,8 @@ static void Configure(EntityTypeBuilder<Provider> b) => b.Property(p => p.Id).Fr
 ```
 
 The key of each new row is taken from a database sequence as the row is added — before its insert — so an aggregate
-that derives something from its own key (`"p" + Id`) saves once, and a key the app worked out as `MAX + 1` and
-retried on a collision is no longer needed. It is a real sequence on SQL Server and PostgreSQL, made by the
+that derives something from its own key (`"p" + Id`) saves once, with no `MAX + 1` worked out by the app and retried
+on a collision. It is a real sequence on SQL Server and PostgreSQL, made by the
 migration (the name defaults to the entity's and `Ids`); SQLite has none, so there it is a row of Rask's own
 `__RaskSequences` table, advanced in one statement under SQLite's writer lock and started above the highest key the
 table already holds. An `int` or `long` key, or a strongly-typed id over one.
@@ -1360,7 +1334,7 @@ read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
 - **The database still decides; only a refused delete pays** for the read — a count and the first row over the foreign
   key's columns — on a fresh read context after the rollback, through the tenant in flight with the soft delete's
   filter lifted (a row only marked deleted still points). It answers for a delete refused by a reference FROM
-  `Fueling`; any other reference says what it said before.
+  `Fueling`; any other reference answers with its own sentence.
 - **A row of another tenant is neither counted nor named.** When none is left to name — or the read fails, or the
   function throws — the relationship's own `OnDelete(behavior, "…")` answers, else the entity's `WhenReferenced("…")`,
   else the catalog's neutral `ValidationInUse` ("This is still in use, so it cannot be deleted.").
@@ -1373,11 +1347,7 @@ read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
 compare it with a `TimeSpan` and read its `TotalHours` the same way on every database:
 
 ```csharp
-// before — SQL Server's own function, which SQLite and PostgreSQL do not have
-.OrderBy(n => EF.Functions.DateDiffSecond(n.StartDate, n.EndDate))
-// after — the length of the trip, on every provider
-.OrderBy(n => n.EndDate - n.StartDate)
-
+.OrderBy(n => n.EndDate - n.StartDate)                                   // never EF.Functions.DateDiffSecond
 var slow = await DeliveryNote.Where(n => n.EndDate - n.StartDate > 90.Minutes);
 var hours = await DeliveryNote.AsQueryable().Select(n => (n.EndDate - n.StartDate).TotalHours).ToListAsync();
 ```
@@ -1452,8 +1422,8 @@ until every document of the table has been saved once, an older wall-clock value
 instant: filter and order by a moment column, not a moment in a document.
 
 **A database that kept moments as the wall clock is rewritten by its next migration** — under `StoredTimes.Utc`; an app
-that chooses [`StoredTimes.Local`](#how-moments-are-stored-utc-or-the-wall-clock) keeps them and owes none. Until Rask stored them as UTC,
-SQL Server and SQLite kept a moment as the wall clock. Each of their moment columns is now marked in the model, the
+that chooses [`StoredTimes.Local`](#how-moments-are-stored-utc-or-the-wall-clock) keeps them and owes none. On SQL Server
+and SQLite each moment column is marked in the model, the
 marking is in the migration snapshot, and a model whose snapshot lacks it has changes pending — so the app refuses to
 start over rows it would read an hour or two off, saying to add a migration. `rask db add MomentsInUtc` then writes one
 step per column, with the ZONE its wall clock was kept in fixed into it as the migration is added — the zone the app
@@ -1480,17 +1450,16 @@ instead: for each wall day the column holds, how far SQL Server's own `AT TIME Z
 and its last (`23:59:59.9999999`). A day whose two agree
 is in one offset, and its rows move by it in one set-based `DATEADD`; a day whose two differ is a day the clocks change,
 and its rows go through `AT TIME ZONE` itself — so the hour shown twice is its first occurrence and the hour skipped
-moves forward, exactly as before, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
+moves forward, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
 applying machine's .NET zone data, so a historical year the two disagree on is rewritten as SQL Server reads it. A
 column of a million moments takes seconds rather than tens of minutes (the provider suite measures both forms on a
 million rows and writes the times to its output). It stays ONE statement in the migration's transaction, not batches:
 an open transaction keeps its log anyway, and a rewrite stopped half way could not be told from one not begun — so
 leave the log room for one row version per moment (roughly 100 bytes a row). The SQL is written as the migration
-APPLIES, from the zone in the step: a migration added by an older Rask gets the faster form without being added again. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
+APPLIES, from the zone in the step. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
 UTC container write the same `UPDATE`s as the laptop that added it. An app that names a zone of its own
 (`c.TimeZone`, `AddRask(timeZone: …)`) other than the migration's is refused, naming both, rather than rewritten an
-hour off; a step added by an older Rask, which names no zone, is rewritten in the app's named zone and refused where
-none is named and the machine runs on UTC. The step marks the migration exclusive (`rask db pending` says so): an older
+hour off. The step marks the migration exclusive (`rask db pending` says so): an older
 release beside it would go on writing wall-clock times into the UTC column, so stop it first. Apply it at the app's
 start, or with `dotnet App.dll rask db migrate` ([a one-off migration](deployment.md#migrations-as-a-one-off-step)). PostgreSQL kept
 moments as UTC from the start and owes nothing.
@@ -1509,8 +1478,7 @@ name and no namespace is exempt: Rask's own tables hold their times as moments t
 **Rask's own times are moments.** `CreatedAt`, `UpdatedAt` and `DeletedAt` on every entity, and the times of Rask's
 own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Timestamp`, the
 framework's own `Moment` (`Rask.Values.Timestamp`), stored as the UTC instant on every database: `.Utc` is the
-instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person reads. Rask always wrote these columns as UTC, so the upgrade changes
-the CLR type only: the next migration has no operation for them, and no row is rewritten. In a query they are moments
+instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person reads. In a query they are moments
 like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Timestamp since`,
 `EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
 one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
@@ -1531,8 +1499,7 @@ A host wired by hand reads the same two keys: `builder.Services.AddRask()` takes
 builder made. Code may still override them — `AddRask(timeZone: …, storedTimes: …)`, a RaskApp's `c.TimeZone` and
 `c.StoredTimes` — but Program.cs need say nothing: `RaskApp.Create(args).Run<App>()`.
 
-An app that says nothing — no setting, no code — keeps the UTC instant, as every app did before the choice existed, so
-upgrading Rask never changes how an existing database is read.
+An app that says nothing — no setting, no code — keeps the UTC instant.
 
 | | `StoredTimes.Utc` (when nothing is said) | `StoredTimes.Local` (a new app's scaffold) |
 |---|---|---|
@@ -1553,7 +1520,7 @@ everywhere ([`FromWall`](domain.md#moment-and-day), SQL Server's `AT TIME ZONE`)
 hour's rows by wall time, so the second `02:30` sorts with the first.
 
 **`Timestamp`s are UTC under both.** `CreatedAt`, `UpdatedAt`, `DeletedAt` and every time in Rask's own tables (jobs,
-outbox, sessions, cache, logs, mail) are `Timestamp`s that Rask always wrote as UTC, so they stay UTC: no rewrite under
+outbox, sessions, cache, logs, mail) are `Timestamp`s, stored as UTC under both: no rewrite under
 either mode, and a job's `RunAt` stays monotonic across the October hour. A moment inside a JSON document keeps its
 instant with its `Z` under both.
 
@@ -1611,7 +1578,7 @@ is what lets an app run its own tests on SQLite in memory alone.
 
 A server leg exists only where Rask writes provider-specific SQL or translates a provider's error: collations, row and
 named locks, sequences, the DDL the conventions write, decimal scale, constraint violations, and migrations' and the
-batteries' own SQL. What is the same on every provider — audit rows, the bulk writes' rules, read-face shapes, value
+batteries' own SQL. What is the same on every provider — the bulk writes' rules, read-face shapes, value
 objects and collections EF Core translates — runs on SQLite alone.
 
 ## One holder at a time, across hosts: `Db.Lock`
@@ -1633,8 +1600,7 @@ await pump.Talk();
   with its connection. Disposing twice lets go once.
 - **SQL Server** takes it with `sp_getapplock` (owned by the session, names up to 255 characters), released with
   `sp_releaseapplock`. **PostgreSQL** takes `pg_advisory_lock(hashtextextended(name, 0))` — a 64-bit hash, so two names
-  would share one lock only if they hashed alike (about once in 2⁶⁴; the 32-bit `hashtext` before it collided at a
-  few tens of thousands of names) — bounded by `lock_timeout`, which is put back as it was. **SQLite** has no lock across
+  would share one lock only if they hashed alike (about once in 2⁶⁴) — bounded by `lock_timeout`, which is put back as it was. **SQLite** has no lock across
   connections and a SQLite app runs on one host, so there the lock is the process's own, one per database file and
   name. Any other provider throws `NotSupportedException`.
 
@@ -1712,7 +1678,7 @@ declared entity mapped as well. A context with a tenant-scoped table implements 
 
 ### Named sets: `db.Orders`
 
-Every mapped entity also gets an accessor on `DbContext`, beside the `Set<T>()` that always worked:
+Every mapped entity also gets an accessor on `DbContext`, beside `Set<T>()`:
 
 ```csharp
 await using var db = await contexts.CreateDbContextAsync(ct);
@@ -1828,7 +1794,7 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
     public int? TenantId { get; private set; }                // the column's own type: int?, long? or Guid?
     public string Name   { get; private set; } = "";
 
-    public static Destination Named(string name) => new() { Name = name };
+    private static Destination Create(string name) => new() { Name = name };
     public void Rename(string name) => Name = name;
 
     public static void Configure(EntityTypeBuilder<Destination> b)
@@ -1883,7 +1849,7 @@ without: the context factory with Rask's interceptors on it (the tenant stamp li
 the same database, who is signed in — for an HTTP request and for a live session — the scope a live page's
 work runs in, and the mediator and query cache a save refreshes. An `(sp, o) => …` overload hands the callback
 the app's services. `app.UseRaskData()` makes each request's services ambient and points the model surface at
-the context — the `Db.Configure(app.Services)` a host used to call.
+the context — `Db.Configure(app.Services)`, done for you.
 
 **Neither creates, migrates or checks anything** — until you say the context's migrations own the schema. No
 connection is opened until the first read, and `Rask:Database` is not read: the database is the one the callback
@@ -1895,9 +1861,9 @@ thing by hand: `AddRaskData<DomainContext>()`, the two context factories, `Db.Co
 around each unit of work.
 
 ```csharp
-await Destination.Named("Budapest").Save();                  // TenantId stamped with the resolved tenant
+await Destination.Create("Budapest");                        // TenantId stamped with the resolved tenant
 var first = await Destination.OrderBy(d => d.Name).Take(15); // only the resolved tenant's rows
-await Destination.Update(id, d => d.Rename("Pest"));         // no version to pass
+await Destination.Rename(id, "Pest");                        // its entry: no version to pass
 ```
 
 Three things keep the two contexts honest with each other:
@@ -2091,8 +2057,7 @@ and drop it later. Raw SQL, views and reports that name the old tables and colum
 
 ### Keys and indexes the database has already
 
-A migration snapshot can lose an object the database still has — one an older Rask did not write down, or a snapshot
-merged by hand — and the next migration then adds it again. For the keys and indexes Rask's own conventions make, that
+A migration snapshot can lose an object the database still has — a snapshot merged by hand, say — and the next migration then adds it again. For the keys and indexes Rask's own conventions make, that
 is no error: the tenant's key (`TenantId → Tenant`), a `BelongsTo`'s key, and the index over either's columns, added to
 a table already there, carry `.Annotation("Rask:IfMissing", true)` in the migration file, and each provider adds them
 only when the database has none of that name:
@@ -2122,12 +2087,6 @@ app.Configure(c => c.Data.OwnsSchema(s => s.TakesOverFrom("Init").WhenTable("Use
 or on the context a hand-wired host registered — the same word and the same `s => …` steps:
 
 ```csharp
-// Before: a SchemaOwner class of the app's own — sp_getapplock, a raw OBJECT_ID check, a hand-built history row,
-// SetCommandTimeout — called from Program.cs after Build(), and an *AtDesignTime factory beside it.
-builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection));
-await SchemaOwner.Take(app.Services.GetRequiredService<IDbContextFactory<ShopContext>>(), app.Logger);
-
-// After
 builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection))
     .OwnsSchema(s => s.TakesOverFrom("WallClockMoments").WhenTable("Tenant").Patience(20.Minutes));
 ```
@@ -2192,17 +2151,7 @@ A host wired by hand chooses its provider in code — `AddRaskData<ShopContext>(
 `dotnet ef` does not run that code. So there the factory requires the setting, and stops naming it rather than
 writing SQLite migrations for a SQL Server database:
 
-```csharp
-// Before: a factory of the app's own, beside the context
-public sealed class ShopContextAtDesignTime : IDesignTimeDbContextFactory<ShopContext>
-{
-    public ShopContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<ShopContext>().UseSqlServer("Server=nobody;Database=nothing").Options);
-}
-```
-
 ```jsonc
-// After: the class is deleted, and appsettings.json says what it said
 {
   "Rask": {
     "Database": { "Provider": "sqlserver" },
@@ -2268,8 +2217,8 @@ Moving an existing app is more than the setting:
 - **An app scaffolded by `rask new`** is a `RaskApp` on `RaskAppDbContext`, so the setting and a connection string
   are the whole switch — plus `dotnet add package Rask.Postgres` for PostgreSQL (`Rask.Server` carries SQL Server). Its `appsettings.json` has a
   `Rask:Snapshots` section, so delete that, as above, and regenerate the migrations against the new provider.
-- **`rask deploy` does not know about providers yet.** It points `Rask:ConnectionStrings:App` at a SQLite file on its
-  volume, so deploy a server-database app another way for now.
+- **`rask deploy` points `Rask:ConnectionStrings:App` at a SQLite file on its volume** unless you pass your own
+  connection string (`--env`), which replaces it ([what `rask deploy` sets](deployment.md#what-rask-deploy-sets-on-the-container)).
 
 ## PostgreSQL
 
@@ -2396,7 +2345,7 @@ No default is added: Rask assigns every key in the app.
 It applies where Rask's migrations do — every `UseRaskSqlServer` context, a `RaskApp`'s, and a plain `DbContext` that
 holds a battery's tables (`modelBuilder.AddRaskJobs()`, `AddRaskLogging()`) alike; a plain `UseSqlServer` context keeps
 SQL Server's own layout. The model carries a `Rask:GuidOrder`
-annotation, and **the first migration you add after upgrading rewrites the rows an existing database holds**, once —
+annotation, and **the next migration rewrites the rows a database still in SQL Server's layout holds**, once —
 every `uniqueidentifier` column of every table the context's migrations own, with the foreign keys between them
 switched off while it runs and checked again after. A database the first migration creates needs none. Until that
 migration exists, `MigrateOnStart` refuses to start the app (a pending model change), so the new code never reads
@@ -2404,7 +2353,7 @@ rows in the old layout; [`rask deploy`](deployment.md#one-command-deploy--rask-d
 the new one applies it.
 
 A context without migrations gets no rewrite: one that `EnsureCreated()` makes on an empty database is in the stored
-form from its first row, but a database it made before the upgrade still holds SQL Server's layout, and its rows read
+form from its first row, but one that holds rows in SQL Server's native layout reads them
 back as other ids. Make such a database again, or rewrite each `uniqueidentifier` column with the T-SQL below before
 the new version reads it.
 
@@ -2434,7 +2383,7 @@ without either.
 A table of Rask's own whose key moves from a store-numbered integer (an `IDENTITY`, a PostgreSQL identity, SQLite's
 rowid) to a Guid the app makes before the insert cannot be altered in place — SQL Server refuses to alter an identity,
 PostgreSQL has no cast from `bigint` to `uuid`, and SQLite's table rebuild would copy `1`, `2`, `3` in as ids. The
-battery marks such a table, and **the migration you add after upgrading rebuilds it** instead:
+battery marks such a table, and **the next migration rebuilds it** instead:
 
 1. **The rows carried set aside.** A row still waiting (a job, an outbox message or a queued mail not yet processed —
    claimed, scheduled for later, recurring or a dead letter) is always carried over, **without its claim**
@@ -2445,9 +2394,7 @@ battery marks such a table, and **the migration you add after upgrading rebuilds
    deterministic version-7 id made from what it holds — the Unix millisecond of its own time, version 7, then the old
    number as the last fifteen hex digits (`xxxxxxxx-xxxx-7000-8iii-iiiiiiiiiiii`) — so the ids sort by that time, then
    by the old number, and every id made afterwards sorts after them. They wait in a `<table>_rask_rebuild` table
-   beside it. A migration added on a Rask from before 2026-11-30 still refuses while a row waits (*"Rask cannot
-   rebuild the key of …: rows with no ProcessedAt are still waiting"*): on a busy queue it never runs, so remove it
-   and add it again (`rask db remove` + `rask db add`) — it has not applied anywhere it was refused.
+   beside it.
 2. **The guard**, only where no row can be carried (a table with no time to key one by): while a row waits the
    migration fails and changes nothing.
 3. **The table dropped and created again** from the current model, with its indexes.
@@ -2462,8 +2409,8 @@ battery marks such a table, and **the migration you add after upgrading rebuilds
 
 The SQLite **file** log store (`logs.db`) is not part of any migration, and it is keyed by a `Guid` too: a
 `WITHOUT ROWID` table whose primary key is the version-7 `Guid` made before the insert, with a `Sequence` column beside
-it that the full-text index addresses the row by. A `logs.db` from an earlier release is rebuilt into that shape when it
-is opened, every entry kept under the id it was shown with before ([docs/logging.md](logging.md)).
+it that the full-text index addresses the row by. A `logs.db` in another shape is rebuilt into that one when it is
+opened, every entry kept under its id ([docs/logging.md](logging.md)).
 
 The migration is **exclusive** (its SQL opens with `-- rask:exclusive`): `rask db pending` marks it, and
 [`rask deploy`](deployment.md#one-command-deploy--rask-deploy) stops the old version before the new one applies it,

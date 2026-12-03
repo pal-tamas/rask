@@ -43,19 +43,17 @@ probably meant.
 
 ## A CRUD slice, in one place
 
-A vertical slice under `Features/<Plural>/` is one aggregate and the components over it:
+A vertical slice under `Features/<Plural>/` is one aggregate and one page over it:
 
 | File | What it is |
 |---|---|
-| `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
-| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
-| `EditProductPage.cs` | `[Route("/products/{id:guid}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
-| `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
-| `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
+| `Product.cs` | the aggregate — `Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, value-object properties with `private set`, no constructor; its writes are its own methods, and `ProductId` is generated |
+| `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` of one page of `Product.OrderBy(…).Skip(…).Take(…)`, and `Ui.EditorDialog.In("edit")` over it holding `Form.For(Product.Create)` / `Form.For(Product.Update, id)`, with `.Delete(Product.Delete)` |
 
-Nothing else is written: the build generates `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
-rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a write refreshes every query keyed
-`QueryKey.For<Product>(…)` by itself. Then `rask db add AddProducts` — the app applies it when it starts.
+Nothing else is written: the build generates `Product.Create(…)` / `Product.Update(id, version, …)` /
+`Product.Delete(id, version)` and their forms, the queries off the type (`Product.Where(…)`, rows of `ProductRead`),
+`Product.Find(id)` + `product.Save()`; `RaskAppDbContext` maps the aggregate, and a write refreshes every query about
+`Product` by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
 
 ## Wiring
@@ -81,7 +79,7 @@ builder.Services.AddRaskCqrs();                        // the mediator (IDispatc
 builder.Services.AddRaskData<ProductsDbContext>();     // interceptors + names the context models use
 builder.Services.AddDbContextFactory<ProductsDbContext>((sp, o) => o
     .UseSqlite("Data Source=app.db")
-    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // audit/soft-delete/events/outbox
+    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // timestamps/soft-delete/events/outbox
 
 var app = builder.Build();
 Db.Configure(app.Services);                            // Product.Where(…) now knows which database
@@ -112,12 +110,12 @@ After any `modelBuilder.AddRask…` line: `rask db add <Name>`.
 ## Code idioms
 
 ```csharp
-// Dispatch a query or command — one method, result type inferred from the message:
-var view = await dispatcher.Query(new GetProducts(), CancellationToken);   // IDispatcher, ctor-injected
+// Dispatch a query or command (Rask.Cqrs) — one method, result type inferred from the message:
+var view = await Dispatcher.Query(new GetProducts());
 
 // Type-safe URL for a routed page — never a string path:
-NavLink.Href(Routes.ProductsPage())["Catalog"];       // a routed page ends in Page: ProductsPage, NewProductPage
-Routes.EditProductPage(Id: id).Go();                   // EditProductPage; a verb alone (EditProduct) names a command
+NavLink.Href(Routes.ProductsPage())["Catalog"];       // a routed page's class ends in Page
+Routes.ProductsPage().Go();                            // navigate, from a handler
 
 // Gate on auth — route-level attribute, or a component that renders only when signed in:
 [Authorize]                                            // redirects anonymous deep-links to /login
@@ -126,16 +124,16 @@ Authorize(Roles.Admin)[ DeleteProductButton.Id(id) ]  // a roles string; any one
 Authorize(product, nameof(Product.Mark))[ MarkButton ] // exactly when the write's own [Authorize] admits
 await user.IsAuthorized(product, nameof(Product.Mark)) // the same question in code
 
-// Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); value objects need no marker (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }
+// Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); its typed id is generated (Rask.Data):
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public ProductName Name { get; private set; } }
 
 // What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
-public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
+public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // the tutorial's product
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
+public sealed class Invoice : Aggregate<InvoiceId>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
+public sealed class Ticket : Aggregate<TicketId>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant> { }       // one row for all; each tenant reads the ones it uses
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
+public sealed class OrderLine : Entity<OrderLineId>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = Current.RequiredUserId,                   // Current.UserId is null when nobody is
@@ -153,11 +151,11 @@ b.WhenReferenced("Still in use.");                    // …and one any other ta
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
 var one = await Product.Where(p => p.Id == id).FirstOrDefault();   // ProductRead?, no token: cancelled with the work it runs in — First() throws on none
 var agg = await Product.Find(id);   // Product? — whole, untracked
-agg!.Rename("Anvil");
+agg!.Rename(ProductName.Create("Anvil"));
 await agg.Save();                     // only what changed; stale Version throws
 
 // A reusable query (a "scope") — a static on the aggregate returning what Product.Where(…) returns:
-public static ModelQuery<ProductRead> InStock => Product.Where(p => p.Stock > 0);   // await Product.InStock.OrderBy(p => p.Name)
+public static ModelQuery<ProductRead> InStock => Product.Where(p => p.Stock.Value > 0);   // await Product.InStock.OrderBy(p => p.Name)
 
 // Ranked full-text search — builder.HasFullTextSearch(p => new { p.Name, p.Description }) in static Configure, then:
 var hits = await Product.Search(query).Take(20);
@@ -167,7 +165,7 @@ public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 
 public void Reprice(UnitPrice price) { Refuse.When(Discontinued, () => Price, "Discontinued."); Price = price; }
 
 // Read and write it — no context injected, no service, one aggregate per transaction:
-var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
+var products = await Product.Where(p => p.Price.Value > 0).OrderBy(p => p.Name);
 Product product = await Product.Create(name, price);      // the private factory, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
 Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]

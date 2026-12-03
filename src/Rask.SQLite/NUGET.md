@@ -99,4 +99,4 @@ It's a separate package so the pragma engine stays free of an EF Core dependency
 - **Fully overridable / opt-outable.** Set any option to `null` to leave that pragma at SQLite's own
   default.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/sqlite.md>
+Full documentation: <https://rask.sh/docs/guides/sqlite/>

@@ -52,6 +52,7 @@ public sealed partial class SiteExampleTests
             // the same reason as the headline above: waiting would mean it was not prerendered.
             await Expect(page.Locator("#hosts a")).ToHaveCountAsync(3);
             await Expect(page.Locator("#hosts")).ToContainTextAsync("WebAssembly host");
+            await Expect(page.Locator("#hosts a.guide-link[href='/docs/guides/spa/']")).ToHaveCountAsync(1);
 
             // The whole stack leads: the back end sits directly under the hero, the C# frontend follows
             // it, and only then the hosts. Prerendered as well, so again no timeout extension.
@@ -626,6 +627,8 @@ public sealed partial class SiteExampleTests
 
         var full = await http.GetStringAsync("/llms-full.txt", TestContext.Current.CancellationToken);
         Assert.Contains("\nSource: https://rask.sh/docs/guides/getting-started/\n", full, StringComparison.Ordinal);
+        // The guide for an assistant writing an app is read first, not skipped as a contributor note.
+        Assert.Contains("\nSource: https://rask.sh/docs/guides/ai-agents/\n", full, StringComparison.Ordinal);
 
         // The prerendered guide carries its graph and advertises its twin.
         var guide = await http.GetStringAsync("/docs/guides/cqrs/index.html", TestContext.Current.CancellationToken);

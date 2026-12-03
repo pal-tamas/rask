@@ -61,7 +61,7 @@ is mapped on a different host from the app, name the app:
 ```
 
 An origin is scheme and host, with a port when it is not the default and no path. A client that sends no
-`Origin` — anything that is not a browser — connects as before.
+`Origin` — anything that is not a browser — connects.
 
 ## Client: joining a room
 

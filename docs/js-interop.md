@@ -104,12 +104,7 @@ The component that owns a scoped `.ts` calls its exports like its own private me
 `IJSRuntime` to inject, no string to spell, and a renamed or retyped export is a compile error:
 
 ```csharp
-// before
-public ElementRefDemo(IJSRuntime js) => _js = js;
-var width = await _js.InvokeAsync<double>("Rask.ElementRefDemo.width", _box);
-
-// after — Width is generated from `export function width(el: HTMLElement | null): number`
-var width = await Width(_box);
+var width = await Width(_box);   // generated from `export function width(el: HTMLElement | null): number`
 ```
 
 Each call returns a `ValueTask` (it crosses to the browser), and the export's JSDoc becomes the method's

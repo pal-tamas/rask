@@ -18,12 +18,14 @@ what you ship.
 An app made with `rask new` already has it. Run the app from a Debug build and the **Rask** pill is in the page's
 bottom-left corner. Click it, or press **Ctrl+Shift+D** (**Cmd+Shift+D** on a Mac), and the panel opens.
 
-An existing app adds the package. The panel is drawn with [the UI kit](ui-kit.md), so the app references that too:
+An existing app adds the package:
 
 ```bash
 dotnet add package Rask.DevTools
-dotnet add package Rask.Ui
 ```
+
+The panel is drawn with [the UI kit](ui-kit.md). `Rask.Server` brings it; a WebAssembly app that does not reference
+`Rask.Ui` yet adds it too (`dotnet add package Rask.Ui`).
 
 An app without the kit keeps running without the pill. On a Server host it logs a warning at startup naming the
 package to add.

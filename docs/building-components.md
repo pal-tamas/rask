@@ -55,22 +55,14 @@ Input.Bind(() => _form.Name).Validate(name => Rules.Text(name, 100)).Id("name") 
 Input.Value(_text).OnChange(v => _text = v)                           // controlled
 ```
 
-**The two openings are mutually exclusive**, and the compiler still says so. They live on the chain's
-entry and nowhere else, so taking one hands back the control itself and the other is simply not a member
-of it. A control bound to an expression *and* handed a value would have two sources of truth with nothing
+**The two openings are mutually exclusive.** They live on the chain's entry and nowhere else, so taking
+one hands back the control itself and the other is simply not a member of it. A control bound to an expression *and* handed a value would have two sources of truth with nothing
 to decide between them, and the chain cannot express it.
 
 Everything after the opening is an ordinary step on the control, in any order — `Validate`, `AfterBind`,
 `Checked`, `OnInput`, `OnChange`, `Placeholder`, `Type`, `Required`, and the whole `Class`/`Id`/`Aria`
-element surface.
-
-That is a change: each mode's steps used to be declared only on that mode, so a `Validate` on a
-controlled chain did not compile. The chain carried a `Bound` or `Controlled` type argument to arrange
-it, and that type argument had to be threaded through every generated signature, forced the ordering
-rules that came with it, and kept accumulating members that were silently unreachable. What it bought is
-narrower than it looks: choosing a mode is still enforced, because the openings are exclusive. What is
-no longer enforced is which steps *follow* one — a `Validate` on a controlled control compiles and does
-nothing, as an unread property always could.
+element surface. Which steps follow the opening is not checked: a `Validate` on a controlled control
+compiles and does nothing, as an unread property would.
 
 Both spellings infer the type from what you passed. A control you give no value at all names its type with
 `Of<T>()`:
@@ -92,10 +84,9 @@ Ui.Select.Bind(() => _m.Country)                       // T — what the model h
 ]
 ```
 
-**The opening step is the one that pins the type argument**, and for a form control it is also where the
-mode is chosen: `Bind` opens a bound control, `Value` a controlled one, and the two are mutually
-exclusive because a control with both would have two sources of truth for one field. Everything else —
-`Label`, `Placeholder`, `Listbox` — follows in any order, because none of them says anything about `T`.
+**The opening step is the one that pins the type argument** (and, for a form control, the
+[mode](#bound-and-controlled)). Everything else — `Label`, `Placeholder`, `Listbox` — follows in any order,
+because none of them says anything about `T`.
 
 That is a language constraint rather than a house rule: a step whose type mentions `T` cannot be
 written before something has said what `T` is.
@@ -244,8 +235,8 @@ initializer if it is genuinely optional. Skip one and [RASK095](diagnostics.md#r
 `'ProductCard' needs 'Title' before anything else — write ProductCard.Title(…).Subtitle(…)` — and its
 quick-fix inserts the step.
 
-**Never `= null!`** ([RASK199](diagnostics.md#rask199)). It made a non-nullable prop an optional step whose value is
-a lie. An optional prop says so with `?` — `public string? Subtitle { get; set; }` — which the lightbulb writes. A
+**Never `= null!`** ([RASK199](diagnostics.md#rask199)): it turns a non-nullable prop into an optional step whose
+value is a lie. An optional prop says so with `?` — `public string? Subtitle { get; set; }` — which the lightbulb writes. A
 prop something else fills is written bare: `[RouteParam] public Loader Loader { get; set; }` and
 `[QueryParam] public string Tab { get; set; }` (the router binds them, and the chain keeps them optional steps), or
 `[SkipFactory] public Grid Grid { get; set; }` (no step at all). Rask answers their CS8618, and the lightbulb deletes the
@@ -253,8 +244,7 @@ prop something else fills is written bare: `[RouteParam] public Loader Loader { 
 
 ## Lists of components
 
-A chain that ends at the `[...]` children indexer is already a component, so projecting one has always
-worked:
+A chain that ends at the `[...]` children indexer is already a component, so a projection of them is a list:
 
 ```csharp
 Tbody[rows.Select(r => Tr.Key(r.Id)[Td[r.Name], Td[r.Total]])]
@@ -279,8 +269,7 @@ exactly as a literal child does.
 This last overload takes `object?`, so it is the one place in the chain where a mistake is not a
 compile error: an element that is neither a component, nor a chain, nor a value with a text
 representation throws while rendering, naming the type. A generic indexer cannot express the typed
-version — C# forbids generic indexers, and a C# 14 extension block cannot declare one either
-(`CS9282`).
+version — C# forbids generic indexers, and an extension block cannot declare one either (`CS9282`).
 
 Keys still matter. [RASK022](diagnostics.md#rask022) reads a chain that ends at a step, so a list item
 without `.Key(…)` is reported in every one of the shapes above — as a build error when the item is a

@@ -6,8 +6,7 @@ real markup does not exist until several megabytes of runtime have downloaded an
 what a search engine indexes and what a social card previews.
 
 Prerendering renders each route to real HTML **at publish time** and writes it beside the bundle.
-The bundle still boots and takes the page over exactly as before; the difference is only what
-arrives before it does.
+The bundle still boots and takes the page over; the difference is only what arrives before it does.
 
 ## Enable it
 
@@ -105,12 +104,11 @@ by then the SDK has already compressed the boot shell and written a manifest des
   S3 behind a CDN, Rask's own `MapRaskSpa`) serves the spinner to every visitor and every
   crawler while a perfectly good prerendered page sits on disk beside it. A file with no sibling gains
   none: which assets are worth compressing is the SDK's decision.
-- **The endpoint manifest's `Content-Length`, `ETag`, `Last-Modified` and `integrity` are corrected.**
-  Measured here before the fix: a manifest promising `Content-Length: 7292` for a 76,579-byte file,
-  which is a wrong response rather than a stale one.
+- **The endpoint manifest's `Content-Length`, `ETag`, `Last-Modified` and `integrity` are corrected**, so
+  a manifest never promises the shell's length for the page's bytes.
 
-Pages the pass creates in NEW directories have no manifest entry to repair. A manifest-driven host
-reaches those through its SPA fallback exactly as it did before prerendering, so they are no worse off.
+Pages the pass creates in new directories have no manifest entry to repair; a manifest-driven host reaches
+them through its SPA fallback.
 
 ## The runtime boots after the page has painted
 
@@ -120,24 +118,16 @@ runtime take to instantiate. On a prerendered page that is the wrong trade: the 
 there.
 
 So when the pass has spliced a page, it marks the document `data-rask-prerendered`, and the boot script
-waits for `load` plus two animation frames before starting the runtime. Measured on
-[rask.sh](https://rask.sh), Lighthouse mobile profile:
-
-| | before | after |
-|---|---|---|
-| Largest contentful paint | 37.8 s | 1.4 s |
-| Time to interactive | 37.8 s | 5.4 s |
+waits for `load` plus two animation frames before starting the runtime (one frame is not enough: the
+runtime would take the thread while stylesheets and webfonts still arrive). On [rask.sh](https://rask.sh),
+Lighthouse mobile, that puts the largest contentful paint at 1.4 s.
 
 The wait is bounded two ways, because a page that looks finished and answers nothing is its own kind of
 broken: **any user input starts the boot immediately**, and a ceiling covers a backgrounded tab (where
 `requestAnimationFrame` never fires) or a page with a request that hangs.
 
-Waiting for one frame instead of `load` was tried and is worse than not deferring at all — the runtime
-takes the thread while the stylesheets and webfont are still arriving, so the text's final paint lands
-behind the boot's long tasks. That measured 8.4 s.
-
-An app that is **not** prerendered boots immediately, unchanged: there the runtime is the only thing
-between the visitor and any content at all.
+An app that is **not** prerendered boots immediately: there the runtime is the only thing between the
+visitor and any content at all.
 
 ### The page is not interactive until it boots — and you can style that
 
@@ -183,11 +173,9 @@ build log**:
 ### The skipped routes still work — through `404.html`
 
 A route that was skipped is still served by the bundle at run time, but only if the host hands the
-browser something that can boot. That is not automatic, and it used to be actively broken by
-prerendering itself: **the root route's own output IS `index.html`**, the same file a static host
-falls back to for an unknown path. Once the pass had run, a deep link to a skipped route got the
-**home page**, fully rendered, and the bundle booted into a document already describing a different
-page. Before prerendering, that same link got an empty shell and routed correctly.
+browser something that can boot. **The root route's own output is `index.html`**, the same file a static
+host falls back to for an unknown path — so a deep link to a skipped route would get the home page, fully
+rendered, with the bundle booting into a document that describes a different page.
 
 So the pass copies the untouched shell to **`404.html`** before it writes any page:
 
@@ -284,11 +272,8 @@ wants the tag anyway — and a second declaration of the same fact is the one th
 If the pass writes **no** pages at all, the build raises a warning — because the pass reports what it
 skipped and carries on, so "it ran" and "it produced something" are different questions.
 
-The warning asks the **pass** how many pages it wrote, not the filesystem. Asking the filesystem
-cannot work here: the root route's own output is `wwwroot/index.html`, which is exactly where the boot
-shell already is. That file is present whether the pass wrote every page, one page, or none — so a
-publish that prerendered nothing looked identical to one that worked, which is the single thing this
-guard exists to tell apart. The pass therefore prints a line the build reads back:
+The warning asks the **pass** how many pages it wrote, not the filesystem — `wwwroot/index.html` exists
+whether the pass wrote every page or none. The pass prints a line the build reads back:
 
 ```
 [Rask.Prerender] result written=19 skipped=3
@@ -325,16 +310,13 @@ The singleton tags are resolved rather than concatenated: a browser takes the **
 appending the page's head to the shell's would leave every page titled whatever the shell says. The
 page's title wins; the shell's `<base>` wins.
 
-**The shell's `<head>` comments stay in the source and are left out of the page.** A shell is a hand-written
-file, and its comments explain it to the next maintainer. Visitors had no use for them and downloaded them
-anyway: this repo's own shell spent 1,697 bytes raw (769 gzipped) of every page on its comments. The pass
-now drops them from the published head. It keeps what is not prose. `<script>` and `<style>` contents are
+**The shell's `<head>` comments stay in the source and are left out of the page** — they explain the shell
+to its maintainer, not to visitors. What is not prose is kept. `<script>` and `<style>` contents are
 raw text, so a `<!--` inside one is left alone. The comments every minifier keeps also stay: a conditional
 comment (`<!--[if IE]>`), and one marked important with `<!--!`, `@license` or `@preserve`. Nothing is
 stripped under `dotnet run`, since only a publish splices.
 
-The runtime then does what it always did — morphs its first real render onto the document, exactly as
-it morphed over the boot spinner. The prerendered body is the placeholder that morph replaces; it is
+The runtime then morphs its first real render onto the document, as it would over the boot spinner. The prerendered body is the placeholder that morph replaces; it is
 simply a useful one.
 
 If there is no shell in the output directory, the whole document is written instead and the pass says
@@ -346,9 +328,8 @@ so. That page will not boot, which is the right outcome for a caller driving
 The pass reads the shell from `index.html`, and the root route's own output **is** `index.html` — so
 publishing into a directory that already holds a publish hands the pass its own earlier output as the
 thing it splices into. The SDK does not rescue it: the prerendered `index.html` is newer than the
-staged shell, so the copy step calls it up to date and leaves it alone. Left unhandled that appended a
-second copy of every head asset — every stylesheet, preload, `meta` and canonical — and a third
-publish made three of each, on a green build nobody had reason to look at.
+staged shell, so the copy step calls it up to date and leaves it alone; splicing into it would repeat every
+head asset.
 
 The pass recognises the case and recovers from the untouched shell it already keeps at `404.html`:
 
@@ -414,19 +395,9 @@ its own; explaining it is not, and a skipped route is invisible until someone ch
 ```
 
 Twenty literal routes plus 135 guides; 151 in the sitemap, the other three being two `noindex` demo
-targets and an add form that canonicalises to its list.
-
-Two things worth repeating as shapes, both found here:
-
-- **16 of the first 20 routes were being skipped**, on a green publish, because the companion did not
-  carry the app's embedded sources. Nothing in a browser looked wrong; the count on the
-  `result written=` line was the only symptom.
-- **`/docs/guides/lifecycle` is the one page that does not settle.** It embeds two demos whose
-  `OnMount` runs an unbounded poll loop, so the hook's task never completes and the wave loop
-  waits out the whole budget. The page still serves at runtime. There is currently no way for a
-  component to declare ongoing background work as *not* something the first render is waiting for,
-  which is a framework gap rather than a fact about this page
-  ([#1030](https://github.com/pal-tamas/rask/issues/1030)).
+targets and an add form that canonicalises to its list. The one page not written is the lifecycle guide:
+two of its demos await an unbounded poll loop in `OnMount`, so the hook never completes and the page does
+not settle (see [do not run an unbounded loop in `OnMount`](lifecycle.md#do-not-run-an-unbounded-loop-in-onmount)).
 
 ## Limits
 

@@ -28,15 +28,19 @@ open alongside.
 
 ## Add a feature to an existing database
 
-Declare the aggregate under `Features/Orders/` and its pages beside it. Nothing goes on the context — no
+Declare the aggregate under `Features/Orders/` and its page beside it. Nothing goes on the context — no
 `DbSet`, no configuration class: `RaskDbContext` maps every aggregate you declare, and the build generates —
-from the traits the class says — its read face (`OrderRead`, queried as `Order.Where(…)`), `Order.Find(id)` + `order.Save()`, and, as it writes no factory and no edit, a generated `Order.Create(reference)` and `Order.Update(id, version, reference)` — the entries `Form.For(Order.Create)` and `Form.For(Order.Update, id)` take ([a generated Create and Update](domain.md#a-generated-create-and-update)).
+from the traits the class says — its typed id (`OrderId`), its read face (`OrderRead`, queried as `Order.Where(…)`),
+`Order.Find(id)` + `order.Save()`, and, as it writes no factory and no edit, a generated `Order.Create(reference)` and
+`Order.Update(id, version, reference)` — the entries `Form.For(Order.Create)` and `Form.For(Order.Update, id)` take
+([a generated Create and Update](domain.md#a-generated-create-and-update)).
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial record OrderReference(string Value) : Text(Value, MaxLength: 40);
+
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    [MaxLength(40)]
-    public string Reference { get; private set; } = "";
+    public OrderReference Reference { get; private set; }
 }
 ```
 
@@ -49,26 +53,26 @@ rask db add AddOrder && rask db update
 ## Add a related entity
 
 **Another aggregate** is referred to by its id, never held — a navigation from one aggregate to another is a
-build error ([RASK087](diagnostics.md#rask087)). The read face infers the join from the id's name:
+build error ([RASK087](diagnostics.md#rask087)). A `BelongsTo<T>` holds the id, and the read face navigates it:
 
 ```csharp
-public Guid CustomerId { get; private set; }            // on Order
+public BelongsTo<Customer> Customer { get; private set; }   // on Order: one CustomerId column
 
-var mine = await Order.Where(o => o.Customer.Country == "HU");   // navigation, inferred
+var mine = await Order.Where(o => o.Customer.Country == "HU");   // the read face's navigation
 ```
 
 **A part of the aggregate** — an order's lines — is an `Entity<TId>` kept in a private list and changed only
 through the root; loading the root by id loads it whole. Many-to-many between aggregates is a list of ids.
 
-→ Reference: [children](domain.md#children) · [the read face](data.md#what-the-read-face-is) · Learn it: [Tutorial Ch 3](tutorial/03-orders-and-auth.md)
+→ Reference: [`BelongsTo`](domain.md#another-aggregate-belongsto) · [children](domain.md#children) · [the read face](data.md#what-the-read-face-is) · Learn it: [Tutorial Ch 3](tutorial/03-orders-and-auth.md)
 
 ## Keep deleted rows, or forbid deleting
 
 `IDeletable` on the class generates a delete that removes the row. Say another trait, or none, to say otherwise:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }  // Order.Delete stamps DeletedAt; reads hide the row
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }            // no Order.Delete at all — cancel it instead
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }  // Order.Delete stamps DeletedAt; reads hide the row
+public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable { }            // no Order.Delete at all — cancel it instead
 ```
 
 Then `rask db add OrderDeletes && rask db update`. `Order.IgnoreQueryFilters()` brings soft-deleted rows
@@ -97,7 +101,7 @@ await Product.Search(query).Skip(20).Take(20);                   // best match f
 injected:
 
 ```csharp
-public static Note Create(string text) => new() { Id = Uuid.Create(), Text = text, OwnerId = Current.RequiredUserId };
+private static Note Create(NoteText text) => new() { Id = NoteId.Create(), Text = text, OwnerId = Current.RequiredUserId };
 ```
 
 `Current.UserId` is `null` when nobody is signed in, and `Current.RequiredUserId` throws. A component that
@@ -111,7 +115,7 @@ One trait partitions a table by tenant; every read filters to the signed-in user
 stamps it:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant> { }
+public sealed class Invoice : Aggregate<InvoiceId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<Tenant> { }
 
 using (Tenant.Use(tenantId)) { /* an admin working in one tenant */ }
 ```
@@ -136,7 +140,7 @@ Two gates, use both: `[Authorize]` at the route (redirects anonymous deep-links 
 
 ```csharp
 [Authorize]                                    // route-level; from Microsoft.AspNetCore.Authorization
-public sealed partial class NewProductPage : Component { … }
+public sealed partial class ProductsPage : Component { … }
 
 Authorize()[ NewProductButton ]              // rendered only for signed-in users
 Authorize(Roles.Admin)[ DeleteProductButton.Id(product.Id) ]
@@ -150,9 +154,8 @@ replace any of them by declaring your own page at the same route.
 
 ## Run work off the request thread
 
-Write a job record and handler, add one registration + its table, then enqueue. The enqueue returns as
-soon as the row is written, so the request finishes immediately; a background processor runs it
-at-least-once.
+Write a job record and its handler, then enqueue. The enqueue returns as soon as the row is written, so the
+request finishes immediately; a background worker runs it at-least-once. A `RaskApp` has jobs on already.
 
 ```csharp
 public sealed record SendOrderReceipt(Guid OrderId) : IJob;
@@ -163,33 +166,33 @@ public sealed class SendOrderReceiptHandler : IJobHandler<SendOrderReceipt>
 }
 ```
 ```csharp
-builder.Services.AddRaskJobs<ProductsDbContext>(o => { /* … */ });   // needs AddRaskCqrs()
-modelBuilder.AddRaskJobs();                                          // then: rask db add AddJobs && rask db update
 await Jobs.Enqueue(new SendOrderReceipt(order.Id));                  // or: .In(24.Hours)
 ```
+
+A hand-wired host adds `AddRaskCqrs()` + `AddRaskJobs<AppDbContext>()` and `modelBuilder.AddRaskJobs()`, then a
+migration.
 
 → Reference: [background jobs](jobs.md) · Learn it: [Tutorial Ch 4](tutorial/04-background-jobs.md)
 
 ## Send a transactional email
 
-Write an email whose body is a Rask component, add the mail queue, then send. Delivery happens off
-the request thread over SMTP with backoff.
+Write an email whose body is a Rask component, then send it. Delivery happens off the request thread over SMTP
+with backoff; the SMTP settings live in `Rask:Mail`.
 
 ```csharp
-builder.Services.AddRaskMail<ProductsDbContext>(o => { /* SMTP … */ });
-modelBuilder.AddRaskMail();                                          // then: rask db add AddMail && rask db update
+await Mail.Send(Mail.Message.To(order.Email).Subject("Your receipt").Body(Receipt.OrderId(order.Id)));
 ```
+
+A hand-wired host adds `AddRaskMail<AppDbContext>(…)` and `modelBuilder.AddRaskMail()`, then a migration.
 
 → Reference: [transactional email](mail.md) · Learn it: [Tutorial Ch 5](tutorial/05-email.md)
 
 ## Cache an expensive query
 
-One registration + one table, then remember the read and forget it on write.
+Remember the read, and forget it on write. A `RaskApp` has the cache on already; a hand-wired host adds
+`AddRaskCache<AppDbContext>()` and `modelBuilder.AddRaskCache()`, then a migration.
 
 ```csharp
-builder.Services.AddRaskCache<ProductsDbContext>();
-modelBuilder.AddRaskCache();                                         // then: rask db add AddCache && rask db update
-
 var products = await Cache.Remember("products", LoadProducts).For(10.Minutes);
 await Cache.Forget("products");                                      // when the catalog changes
 ```
@@ -202,10 +205,7 @@ Save the `IRaskFile` from the picker's handler with `Files.Save`, keep the retur
 to it. A `RaskApp` already has storage on; a hand-wired host adds the registration, the table and the routes.
 
 ```csharp
-builder.Services.AddRaskStorage<ProductsDbContext>();
-modelBuilder.AddRaskStorage();                                       // then: rask db add AddStorage && rask db update
-app.MapRaskStorage();                                                // after app.MapRask<App>()
-
+// hand-wired only: AddRaskStorage<AppDbContext>(), modelBuilder.AddRaskStorage(), app.MapRaskStorage()
 var saved = await Files.Save(file.OpenReadStream, file.Name, file.Size).Public();
 product.SetPhoto(saved.Id);
 Img.Src(Files.Url(saved.Id)).Alt(product.Name)                       // no I/O — safe inside Render
@@ -223,14 +223,17 @@ and it runs after the commit (crash-safe, at-least-once). Raise the event from t
 choose. A `RaskApp` has the outbox on already:
 
 ```csharp
-[LocalOnly] public sealed record OrderCreated(Guid Id) : IEvent;   // then Raise(new OrderCreated(Id)) in Create
+[LocalOnly] public sealed record OrderPlaced(OrderId Id) : IEvent;   // Raise(new OrderPlaced(Id)) in the operation
 
 public static class Warehouse
 {
-    static Task On(OrderCreated e, IWarehouse warehouse) => …;        // via the outbox, retried
-    [Immediate] static Task On(OrderCreated e, ITotals totals) => …;   // in memory, at once
+    static Task On(OrderPlaced e, IWarehouse warehouse) => …;        // via the outbox, retried
+    [Immediate] static Task On(OrderPlaced e, ITotals totals) => …;   // in memory, at once
 }
 ```
+
+Every save also raises the generated `OrderCreated` / `OrderUpdated` / `OrderDeleted`, heard the same way
+([domain events](domain.md#domain-events)).
 
 → Reference: [outbox](outbox.md) · Learn it: [Tutorial Ch 7](tutorial/07-outbox-events.md)
 
@@ -240,7 +243,7 @@ public static class Warehouse
 `busy_timeout` on every open). Add Litestream for continuous off-box backup.
 
 ```csharp
-.UseRaskSqlite(sp)                         // was .UseSqlite("Data Source=app.db"); reads Rask:ConnectionStrings:App
+.UseRaskSqlite(sp)                         // in place of .UseSqlite(…); reads Rask:ConnectionStrings:App
 builder.Services.AddRaskSqliteLitestream();   // reads Rask:Litestream — set ReplicaUrl to turn it on
 ```
 
@@ -264,19 +267,26 @@ Needs a `Dockerfile` — `rask new` writes one.
 
 ## Test a feature
 
-Add a sibling `<Project>.Tests` project and test the slice directly — the domain rules on the entity, and
-a SQLite round-trip through the real `DbContext`:
+`rask new` writes a `<Project>.Tests` project beside the app. Test the aggregate through its own entries, on a
+SQLite database in memory made from the app's context — nothing mocked:
 
 ```csharp
 [Fact]
-public void Create_sets_the_fields()
+public async Task A_discontinued_product_keeps_its_price()
 {
-    var product = Product.Create("Desk", 249m, inStock: true);
+    await using var database = await TestDatabase.Start();
+    var product = await Product.Create(ProductName.Create("Desk"), UnitPrice.Create(249m), StockLevel.Create(3));
+    await Product.Discontinue(product.Id, product.Version);
 
-    Assert.Equal("Desk", product.Name);
-    Assert.NotEqual(Guid.Empty, product.Id);
+    var refusal = await Test.Refuses(
+        () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+
+    refusal.Only("Price");
 }
 ```
+
+`Test.FormShows` proves the form says the same rule where it is typed, and `Page.Visit` drives the app as a person
+does.
 
 → Reference: [testing](testing.md)
 

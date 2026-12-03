@@ -64,4 +64,4 @@ enumerate, because callers can't tell "no snapshots yet" from "this store doesn'
 - **Dedicated directory.** Point `DestinationDirectory` at a directory used only for snapshots — pruning
   is scoped to this database's own files, but a dedicated directory keeps things tidy.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/sqlite.md#scheduled-snapshots>
+Full documentation: <https://rask.sh/docs/guides/sqlite/#scheduled-snapshots>

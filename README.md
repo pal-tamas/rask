@@ -95,7 +95,7 @@ and reset their password with no auth code written.
   relayed at-least-once, with no message broker.
 - **[Cache](docs/cache.md)** — the standard `IDistributedCache` plus `Cache.Remember(key, load).For(10.Minutes)`
   and `Cache.Forget(key)`.
-- **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — audit stamps, opt-in soft delete, optimistic
+- **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — timestamps, opt-in soft delete, optimistic
   concurrency and domain events on EF Core, and a source-generated, reflection-free mediator.
 - **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.

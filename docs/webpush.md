@@ -90,6 +90,13 @@ One client may also subscribe ten times a minute, then gets 429 (behind a proxy,
 so an endpoint that accepts and never answers costs it one timeout rather than holding every send behind
 it. A row is still dropped only when the push service says it is gone.
 
+**A browser's row is its user's.** Subscribing again renews it for that user; another user signing in on the same
+browser cannot take it over while it is still the first user's. Rask.Auth's sign-out hands it back by itself, before
+the cookie goes: on the Server host `IAuth.SignOut` reads the browser's subscription and calls `Push.Release(endpoint)`,
+and a WebAssembly client's sign-out (`IAuth`/`IAuthSignIn`) posts it to `POST /_rask/push/release` first. The row stays,
+as a visitor's, and the next user to sign in on that browser claims it by subscribing. Only the signed-in owner can
+release a row; a sign-out of your own calls `await Push.Release(endpoint)` the same way.
+
 ## Keys
 
 A scaffolded app already has a development pair: `rask new` mints one into `appsettings.Development.json`,

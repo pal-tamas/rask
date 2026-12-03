@@ -1375,6 +1375,16 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **The docs and the site, put in order.** Every guide's samples checked against `main`: code that would not compile
+  (`Refuse("…")`, `await X.Create(…)` taken as an id, public factories RASK173 refuses, `X.Update(id, x => x.Step())`
+  RASK186 flags, `Relation.Page(page)` without a size, `db.Posts.Get(id)`, `Spinner`/`Badge`/`Ui.Alert`) rewritten to
+  the current call sites; contradictions settled (the `AutoValidate` switch, the PWA and CQRS defaults, detached polling
+  loops); history narration ("used to", before/after blocks, upgrade notes of shipped migrations) removed from the
+  guides; `docs/README.md` follows the site's reading order; the diagnostics index is numeric and its titles and
+  severities match the descriptors; contributor pages say CI-only (`ci/<topic>`, then `main`). On rask.sh, the guide for
+  an assistant writing an app moved to *Start here* (and into `llms-full.txt`), the two browser-API reference pages
+  joined *Browser & devices*, and the WebAssembly-host card leads to the `spa` guide. Package readmes link the rask.sh
+  guides.
 - **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**
   A static call on a model type (`Silo.Query(…)`, `Silo.OrderBy(…)`) has the C# compiler infer the generic member of
   every model's read-access block in scope before it drops the ones whose receiver is not `Silo`, and every LINQ lambda

@@ -10,21 +10,11 @@ run, the indicator while one is pending and the message under its field — is
 [forms — validation](forms-validation.md). The rules this page describes are shown there by the same form, with
 nothing written on it.
 
-> Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. The
-> automatic validators are **always on** in a `RaskApp` (there is no `c.Validation.Off()`); a form that wants only its
-> inline rules says so with `Form.Model(m).AutoValidate(false)`, and `RaskValidation.AutoValidate = false` turns the
-> form pass off for every form on any host:
->
-> ```csharp
-> Form.Model(_model).AutoValidate(false)[ … ]   // this form only
-> ```
->
-> Inline `.Validate(…)` rules keep running either way, and so do the two kinds a data layer registers for
-> its forms: the rule a property's type carries, and the rule the store owns — a unique index, a range
-> that must not overlap — which a form [checks before the save](forms-validation.md#the-database-said-no).
-> A form over an aggregate's entry (`Form.For(Product.Create)`) asks both: a one-value value object's rules as
-> its field is committed, and each unique index declared with `IsUnique("…")` through the entry's dry run
-> ([what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself)).
+> Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. The automatic
+> validators are always on; `RaskValidation.AutoValidate = false` (every form, every endpoint, the browser's
+> pre-send check) or `Form.Model(m).AutoValidate(false)` (one form) turns them off — a dispatched request is still
+> validated on the server unless `CqrsOptions.ValidateRequests` is cleared — and inline `.Validate(…)` rules, a property type's
+> rule and the store's rules keep running ([turning the automatic validators off](forms-validation.md#turning-the-automatic-validators-off)).
 
 ## Which one do I write?
 
@@ -202,7 +192,7 @@ public sealed class NewOrderValidator : AbstractValidator<NewOrder>
 }
 ```
 
-That validator now runs in three places: in a `Form.Model(newOrder)` as each field's value arrives and on submit, on a `NewOrder`
+That validator runs in three places: in a `Form.Model(newOrder)` as each field's value arrives and on submit, on a `NewOrder`
 command when it is dispatched, and on both of these:
 
 ```csharp
@@ -247,15 +237,14 @@ builder.Services.AddRaskApiValidation();
 The Rask pass runs on every seam, endpoints included: the discovered `AbstractValidator<T>` runs on a controller action
 and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. `AddRaskApi` registers
 `AddMvcCore().AddDataAnnotations()`, so a controller's `[Required]` and `[Range]` are still enforced by
-`ModelState` exactly as in any ASP.NET app — dropping that would silently start accepting bodies the
-endpoint used to reject, which is worse than a heavier registration. For a controller, then, what
-turning validation off changes is the shape of the answer: on, the rejection is the Rask problem
+`ModelState` exactly as in any ASP.NET app — dropping that would silently start accepting bodies
+ASP.NET rejects, which is worse than a heavier registration. For a controller, then, what
+`RaskValidation.AutoValidate = false` changes is the shape of the answer: on, the rejection is the Rask problem
 document; off, it is MVC's own `ValidationProblemDetails`.
 
-A minimal API has no such platform pass to fall back on — .NET 10 ships one behind `AddValidation()`,
-which Rask does not switch on — so turning validation off leaves a minimal API's body unvalidated. If
-that is what you want for the app but not for one endpoint, keep the battery on and take the endpoint
-out of the group instead.
+A minimal API has no such platform pass to fall back on — ASP.NET ships one behind `AddValidation()`,
+which Rask does not switch on — so turning `AutoValidate` off leaves a minimal API's body unvalidated. To
+skip validation for one endpoint only, leave the switch on and map that endpoint outside `MapEndpoints`.
 
 ### On the client
 

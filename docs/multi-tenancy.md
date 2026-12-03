@@ -209,9 +209,7 @@ What follows from reading through the root:
 tenant — inside `Tenant.Across()` as well — and refused at the save if it disagrees with the root's. It is NOT
 filtered on: the child is still read through its root, so a legacy row whose column is NULL is its parent's, and
 editing one is not refused for it. **A member's name never turns tenant filtering on** — public or internal,
-declared or shadow, a `TenantId` on a child is data; only `IBelongsTo<Tenant>` on the aggregate root partitions. Before #1251 every child got a shadow `TenantId` column; one that relied on it and declares nothing now
-reads through its root, and the next migration Rask makes drops that column. Read the migration, and declare
-the property if the column should stay.
+declared or shadow, a `TenantId` on a child is data; only `IBelongsTo<Tenant>` on the aggregate root partitions.
 
 ### An aggregate that belongs to another one's tenant: `IBelongsToTenantThrough<T>`
 
@@ -402,17 +400,7 @@ if (Current.Tenant is { } tenant) title = tenant.Name;   // null when the work b
 | `Current.TenantId` | the same key without reading the row (`int?` here), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
 | `Current.RequiredTenantId` | the same key, or an `InvalidOperationException` with no tenant or inside `Tenant.Across()` |
 
-`Current.TenantId` is what to read instead of the tenant claim by hand:
-
-```csharp
-// before
-var tenant = int.Parse(Current.Claim(Tenant.ClaimType)!);
-
-// after
-var tenant = Current.RequiredTenantId;
-```
-
-A numbered tenant's claim may hold the number written out (`"12"`) or the `Guid` that carries it; both name
+Read `Current.TenantId`, never the tenant claim by hand. A numbered tenant's claim may hold the number written out (`"12"`) or the `Guid` that carries it; both name
 tenant 12.
 
 The build generates both from the `ITenant` declaration. Its key is a `Guid`, an `int`, a `long`, or a `string`
@@ -444,9 +432,6 @@ await tenant.Save();
 
 The save drops what every process-local copy held, so the next `Current.Tenant` reads the new row. Another server
 sees it within 60 seconds, which is how long a held row is trusted.
-
-`Current.Tenant` used to be the tenant's `Guid`. The framework keeps that internally — a job's row, a cache key, a
-stored file still record it — and your code reads the row's `Id` instead.
 
 ### Every table points at its tenant
 
@@ -653,18 +638,7 @@ An administrator who acts in a tenant — chosen for the sign-in, named by the r
   choose the tenant for the sign-in, or let the resolver name it.
 
 ```csharp
-// Before: an administrator's note was saved across tenants, stamped by hand, so the author's reference passed.
-public async Task SaveNew()
-{
-    TenantId = Current.TenantId;
-    using (Tenant.Across())
-    {
-        await this.Save();
-    }
-}
-
-// After: the tenant in flight is the partner's, and the author — of no tenant — is a reference any tenant may make.
-await note.Save();
+await note.Save();   // the tenant in flight is the partner's; the author, of no tenant, is a reference any tenant may make
 ```
 
 ## A read with no tenant throws
@@ -752,15 +726,7 @@ form shows it where the reader picked it and the method needs no guard of its ow
 public static void Configure(EntityTypeBuilder<Vehicle> b) =>
     b.HasOne<Company>().WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
 
-// Before: every method that sets the id asked first.
-public async Task Change(int? companyId, …)
-{
-    Refuse.When(companyId is { } company && await Company.Choice(company) is null, () => CompanyId, NoSuchCompany);
-    CompanyId = companyId;
-}
-
-// After: the save asks — for every reference it sets, at once.
-public void Change(int? companyId, …) => CompanyId = companyId;
+public void Change(int? companyId, …) => CompanyId = companyId;   // the save asks, for every reference it sets
 ```
 
 - **The sentence** is the relationship's `WhenMissing("…")`, else the referenced entity's — `b.WhenMissing("No such
@@ -857,7 +823,7 @@ product recorded the use.
 
 **Deleting a shared row** — `await Product.Delete(id)` — deletes its uses with it, in the delete's own statement (the
 sharing table's foreign key to the product cascades). A product an administrator just created is used at once by the
-tenant they acted in, and that use alone no longer holds it. The delete is refused only while a **real row** names the
+tenant they acted in, and that use alone does not hold it. The delete is refused only while a **real row** names the
 product — a tenant's transaction, another shared row — by that row's own foreign key, with the aggregate's
 [`WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) sentence; the refused delete rolls back, uses and
 all, so every tenant still reads the product.

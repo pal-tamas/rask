@@ -36,7 +36,7 @@ public sealed partial class Order : Aggregate<Guid>, IVersioned
 ```
 
 An event with no save behind it — a button that only announces something — goes through
-`dispatcher.Publish(new OrderPlaced(…))`, and reaches the same subscriptions.
+`await Dispatcher.Publish(new OrderPlaced(…))`, and reaches the same subscriptions.
 
 Subscribe in the component that shows it:
 
@@ -95,8 +95,8 @@ records that are equal are the same subscription, so building one per render cos
 ```csharp
 var shipped = QueryClient.Subscribe(new WatchOrder(Id));
 
-return shipped.IsLoading ? Spinner()
-     : Div[Badge[shipped.Data?.Status ?? order.Data?.Status], shipped.IsReconnecting ? Small["reconnecting…"] : null];
+return shipped.IsLoading ? P["Loading…"]
+     : Div[Span[shipped.Data?.Status ?? order.Data?.Status], shipped.IsReconnecting ? Small["reconnecting…"] : null];
 ```
 
 It starts with the **last value published** for what it watches, so a page opened after the fact still shows it. On a
@@ -272,26 +272,15 @@ the event stream's keep-alive is `Rask:Cqrs:Server:EventKeepAlive` (`00:00:15`).
   refresh.
 - **Not beyond its own process** — below.
 
-## One process, for now
+## One process
 
 Every publish and every subscription in a process meet in memory, and that is the whole of it: one app on one server
 needs no configuration, no broker and no backplane.
 
 What that means for more than one process — the two containers of a deploy, or several servers behind a load balancer —
 is that each hears only what it published itself. A page on the other one catches up when its queries refetch, not the
-moment the event happens. Carrying events between processes is [on the roadmap](roadmap.md); until then, keep anything
-that must reach every visitor in the database the pages already read.
-
-## Coming from `IBroadcast`
-
-`IBroadcast` and `Topic<T>` are gone; an event does what a topic did, and more.
-
-| Before | Now |
-|---|---|
-| `public static readonly Topic<OrderPlaced> Orders = new("orders", AppJson.Default.OrderPlaced);` | `public sealed record OrderPlaced(…) : IEvent;` — the record is the topic |
-| `await broadcast.PublishAsync(Topics.Orders, order, ct);` | `await dispatcher.Publish(order, ct);` |
-| `broadcast.Subscribe(this, Topics.Orders, o => _orders.Insert(0, o));` in `OnMount` | `var orders = QueryClient.Subscribe<OrderPlaced>().Keep(20);` in `Render` |
-| one tab only in a WebAssembly app | a wasm-hosted app subscribes on the server |
+moment the event happens. Carrying events between processes is [on the roadmap](roadmap.md); keep anything that must reach every
+visitor in the database the pages already read.
 
 → Related: [Rask.Query](query.md) for queries and commands · [CQRS](cqrs.md) for events and their handlers ·
 [scaling](scaling.md) for running more than one server · [composition](composition-callbacks-context.md) for

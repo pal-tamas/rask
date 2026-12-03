@@ -322,8 +322,7 @@ styleEl.setAttribute("data-rask-managed", "");
 
 A click leaves the browser naming a handler by the id in the markup it was read from (`data-rask-on-click="h3"`).
 The id is a position — the fourth handler its component rendered — so when an earlier button leaves or arrives,
-the id names another handler. An event that left before a re-render and arrived after it used to run whichever
-handler held the id by then.
+the id names another handler, and an event that left before a re-render can arrive after it.
 
 **The rule: such an event reaches the handler it was sent to, or nothing. Never another handler.** Every event
 says which page it was read from (`v`, a number the page carried when it was put on screen), and Rask finds the
@@ -381,7 +380,7 @@ A dropped event is counted in the `rask.handlers.stale` metric ([observability](
 Development it is logged on `Rask.Live` at Information, naming the component, the handler's position, the page
 the event was read from and the page as it is.
 
-Frames written by hand — a test, a script — that carry no `v` are read against the page as it is, as before.
+Frames written by hand — a test, a script — that carry no `v` are read against the page as it is.
 
 ## Behaviour hooks (`data-rask-*`)
 
@@ -392,7 +391,7 @@ an attribute; every hook is a delegated listener on the document.
 [Rask UI](ui-kit.md) is built on them, and they are just as usable from your own markup:
 `Div.Data("rask-tooltip", "tip-1")[…]`.
 
-They live in `src/Rask.Core/Resources/rask-hooks.ts` (one module per concern) beside the older ones in
+They live in `src/Rask.Core/Resources/rask-hooks.ts` (one module per concern) beside the ones in
 `rask-dom.ts` — `data-rask-dismiss`, `data-rask-dismiss-after`, `data-rask-dismiss-hold`, `data-rask-focus-trap`,
 `data-rask-popover-open`, `data-rask-dropzone`, `data-rask-shortcut`, `data-rask-contextmenu` — which are part
 of the runtime itself.
@@ -407,7 +406,7 @@ for a hook, and fetches the script the first time the page carries one — at mo
 | The attribute is… | What the network tab shows |
 | --- | --- |
 | nowhere on the page | `rask.js` only. No request for the hooks, however long the page lives. |
-| in the page the **server rendered** | `rask.js` and `/rask/rask-hooks.js?v=…` side by side: the server writes the second `<script>` after the first in that response, so the hooks run straight after the runtime, as when they were one file. A dialog rendered open is a modal, and a remembered checkbox is restored, by the time the page has been read. |
+| in the page the **server rendered** | `rask.js` and `/rask/rask-hooks.js?v=…` side by side: the server writes the second `<script>` after the first in that response, so the hooks run straight after the runtime. A dialog rendered open is a modal, and a remembered checkbox is restored, by the time the page has been read. |
 | added later, by a render or an in-app navigation | one request for `rask-hooks.js`, when the attribute arrives. What the reader did to the page in between — a hover, a key, a press — is kept and handed to the hooks when they run: the tooltip under the pointer shows, the character typed into a one-time code moves on. Only what fires per pixel (a drag in flight, a chart's cursor) picks up at the next move. |
 | in a **WebAssembly** app | `rask-hooks.js` from beside `rask.wasm.js`, requested when the runtime starts and finds one (a prerendered page usually has) or when a render adds one. |
 
@@ -518,7 +517,6 @@ after it opens, and focus then rests on the page.
 | `data-rask-on-pause="<handler>"` | a field with `data-rask-debounce="<ms>"` — written by the `Debounce(…)` of `Ui.SelectSearch`, `Ui.SelectInput`, `Ui.PillboxSearch`, `Ui.PillboxInput` and `Ui.Autocomplete` | A handler that hears the pause, where the row above is a bound value sent at one: a search field that asks a store. It is sent what the field says once typing has paused that long (`type: "input"`), and nothing else sends it — not the next action, not leaving the field. No handler reads a search before it runs, and sent ahead of the press on a result it would redraw the list under that press. A `data-rask-on-input` beside it hears every key, as if no pause were counted. No pause is counted while a character is being composed. |
 | `data-rask-bind-on="blur"` | a field with `data-rask-on-change` and no `data-rask-on-input` — written by `.Blur()` | As `"action"`, except that the `change` the browser fires on leaving the field sends it too, whichever comes first. The `change` fired afterwards for a value that already went is not sent twice. |
 | `data-rask-draws="<events>"` | an element of a control that draws itself on the page's side, beside its `data-rask-on-<event>` handlers — written by the kit, never by hand | The events named (`toggle`, `click`, `keydown`, `input`, `change`, `mouseenter`, …, by event name with a space between) are heard only to draw the control again: a list opened, the row under the pointer, the next month, what is typed into a list's search, the pick of a bound control that waits. Each is sent alone and marked `"unasked": true`: nothing that waits for the reader's next action is sent ahead of it, and the page writes none of what its own controls hold either. An event of the same element that is not named is an action as always. |
-| `data-rask-on-edit="<handler>"` | a waiting field while a validation message shows under it | The first keystroke is reported, once, as an `edit` with no value: the page takes the message away and runs no rule. The attribute goes with it. |
 | `data-rask-on-edit="<handler>"` | a waiting field, only while a message shows under it | The first `input` in the field is reported once (`type: "edit"`, no value) and the attribute is removed; C# takes the field's messages away and runs no rule. A valid field does not carry it. |
 | `data-rask-mask="(999) 999-9999"` | an `<input>` | Shapes what is typed: `9` a digit, `a` a letter, `*` either, anything else itself. The handler receives the shaped value; the caret stays where the reader was typing. |
 | `data-rask-mask-money` \| `=".,2"` | an `<input>` | Groups an amount: decimal mark, thousands mark, decimals. |
@@ -589,7 +587,7 @@ after it opens, and focus then rests on the page.
 | `data-autoplay="<ms>"` | the root | Advances on that interval and rewinds at the end; stops under the pointer and while focus is inside the root, starts afresh when both are gone, and never starts under `prefers-reduced-motion`. |
 | `data-rask-carousel-controls` + `data-name` | an element outside the root | Its wrappers and indicators drive the root with the same `data-name`. |
 
-### Scrolling
+### Scrolling, switches and other fields
 
 | Attribute | On | What the runtime does |
 | --- | --- | --- |

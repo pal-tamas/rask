@@ -83,7 +83,7 @@ machine.
 
 ## Verify
 
-- A WAL file (`app.db-wal`) appears next to `app.db`, and under concurrent writes you no longer see
+- A WAL file (`app.db-wal`) appears next to `app.db`, and concurrent writes do not fail with
   `database is locked`.
 - A `.db` file lands in the snapshot directory on the configured interval.
 - With Litestream configured against a real bucket, deleting `app.db` and restarting restores it from the

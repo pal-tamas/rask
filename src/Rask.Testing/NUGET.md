@@ -166,5 +166,5 @@ Reference from your **test project**. `Rask.Core` comes transitively from the ap
 dotnet add <YourApp>.Tests package Rask.Testing
 ```
 
-See the [testing guide](https://github.com/pal-tamas/rask/blob/main/docs/testing.md) for forms,
+See the [testing guide](https://rask.sh/docs/guides/testing/) for forms,
 validation, and DI examples.

@@ -25,12 +25,10 @@ raises it under `tests/`.
 None of the analyzer packages above reach an app built on Rask. What an app can switch on is `<RaskStrict>`, a
 quality gate made only of what the .NET SDK and Rask already ship — no third-party analyzer package. A new app has it
 already: `rask new` writes `<RaskStrict>errors</RaskStrict>` into its `Directory.Build.props`, and every template builds
-clean under it. An app made before that writes it in its own `Directory.Build.props`, so its test projects get it too:
+clean under it. An app without it writes it in its own `Directory.Build.props`, so its test projects get it too:
 
 ```xml
-<!-- before: nothing — nullable is whatever each project says, warnings never fail the build -->
-
-<!-- after: Directory.Build.props, beside the .slnx -->
+<!-- Directory.Build.props, beside the .slnx -->
 <Project>
   <PropertyGroup>
     <RaskStrict>warnings</RaskStrict>   <!-- day one; `errors` once the list is worked down -->
@@ -57,13 +55,13 @@ that is not ready yet sets `<RaskStrict>false</RaskStrict>` in its own csproj, w
 `Directory.Build.props`. Write the switch in `Directory.Build.props` rather than a csproj: the documentation file is
 settled before a csproj is read, so in a csproj alone IDE0005 reports only in the editor. Code a tool writes for you —
 EF Core's `Migrations/` — is marked generated in the `.editorconfig` `rask new` writes (`[Migrations/**.cs]`,
-`generated_code = true`), so the rules leave it alone; an older app adds that section too.
+`generated_code = true`), so the rules leave it alone; an app whose `.editorconfig` lacks that section adds it.
 
 What it looks like in an app that turned nullable off and never ran the analyzers:
 
 ```csharp
 public string Customer(int id) { string name = null; return name; }
-// before: builds clean
+// unset:    builds clean
 // warnings: warning CS8600: Converting null literal or possible null value to non-nullable type.
 // errors:   error CS8600: …  — the build stops
 ```
@@ -74,7 +72,7 @@ public string Customer(int id) { string name = null; return name; }
 ```
 
 The formatting and style rules come from the app's `.editorconfig`, never from MSBuild: `rask new` writes one into every
-app (`.editorconfig` at the root), and an app made before it copies that file from a fresh `rask new` app.
+app (`.editorconfig` at the root); an app without one copies it from a fresh `rask new` app.
 
 ## Where it is wired
 
@@ -87,7 +85,7 @@ app (`.editorconfig` at the root), and an app made before it copies that file fr
   projects `scripts/lib/analyzer-shards.txt` deals to shard K (an unlisted project is in shard 1) — the
   `analyzers K/N` jobs; a build without it analyses every project. It turns no rule off. Each of those jobs also checks the
   formatting of the same projects' files (`scripts/lib/format-scope.sh`; shard 1 takes the files in no project's
-  directory), so a change to the rules is formatted in four parts, not one. On such a change a shard runs
+  directory), so a change to the rules is formatted in five parts, not one. On such a change a shard runs
   `dotnet format whitespace` and `style`, not `analyzers`: its own analyzer build has just enforced those rules.
 - `BannedSymbols.txt` — each banned API with the reason and what to call instead:
   the clock is read through `TimeProvider`, never `DateTime.Now`/`DateTimeOffset.Now`/`DateTime.Today`; no
@@ -133,8 +131,10 @@ was unless the change is an API decision; render-hot-path moves bring `run-bench
 
 Because every finding is an error, adding a rule set turns its findings into build errors at once:
 
-1. Add the package (central version + the `src/` reference), build with
-   `-p:TreatWarningsAsErrors=false`, and tally the findings by rule.
+1. Add the package (central version + the `src/` reference) and push it to a `ci/<topic>` branch: the
+   `analyzers K/N` jobs fail with every finding, and their logs tally them by rule. Nothing is built on the Mac.
 2. Fix them. Where a fix changes a public name or shape, that is an API decision — record it in
    `PublicAPI/<tfm>/` and the CHANGELOG, and follow [Public API style](api-style.md).
-3. Run the `rask-ship` gate, including benchmarks when a fix touches the render hot path.
+3. Push again until that `ci/<topic>` run is green — the benchmark budgets run in it when a fix touches the render
+   hot path — then land it on `main` (the `rask-ship` and `land-on-main` skills;
+   [proving a change](development-workflow.md#proving-a-change)).

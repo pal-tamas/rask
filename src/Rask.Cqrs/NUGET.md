@@ -72,4 +72,4 @@ first-registered wrapping outermost.
 - **Host-agnostic** — the same `AddRaskCqrs()` works on a Rask Server or WASM host, or any plain
   .NET app.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/cqrs.md>
+Full documentation: <https://rask.sh/docs/guides/cqrs/>

@@ -5,7 +5,7 @@ OpenTelemetry-exportable out of the box. Five surfaces:
 
 1. **Structured logging** — framework faults flow into your `ILogger` pipeline.
 2. **Metrics** — a `Meter` named `Rask.Server` with session, handler, and frame counters/histograms, plus
-   one meter per DB-backed pillar (`Rask.Jobs`, `Rask.Outbox`, `Rask.Mail`) carrying throughput, failures
+   one meter per queue battery (`Rask.Jobs`, `Rask.Outbox`, `Rask.Mail`) carrying throughput, failures
    and **dead letters**.
 3. **Tracing** — an `ActivitySource` named `Rask.Server` spanning handler dispatch.
 4. **Health checks** — a live-session capacity check.
@@ -82,7 +82,7 @@ server says, one line per step — `Logging__LogLevel__Rask.Live=Debug` in the e
 
 A session is named by a fingerprint of its id (`#3f9a1c07`), never the id — that is what a holder drives it with —
 and no line carries a cookie, a claim or a value. The Information line for a tab that comes back to a session
-this host no longer has now says what happened to it, when this host removed it recently:
+this host no longer has says what happened to it, when this host removed it recently:
 
 ```text
 info: Rask.Live[0] Rask Live: refused to attach a connection to session #3f9a1c07: no session has that id: it was removed 4.2 s ago, after 10 s — no connection attached within the unconnected grace period (Rask:Server:UnconnectedSessionGracePeriod). The tab reloads.
@@ -93,8 +93,8 @@ With the level off, each step costs one `IsEnabled` check: no fingerprint, no cl
 ### Keeping the log
 
 Everything above is a *transport*: the diagnostics reach whatever sinks you configured, which on a
-single-box deployment usually means the container's stdout — gone with the next restart. Add
-[`Rask.Logging`](logging.md) to keep them:
+single-box deployment usually means the container's stdout — gone with the next restart.
+[`Rask.Logging`](logging.md) keeps them — always on in a `RaskApp`; a host wired by hand adds it:
 
 ```csharp
 builder.Services.AddRaskLogging();   // a SQLite file of its own, at Rask:ConnectionStrings:Logs
@@ -149,10 +149,10 @@ data-protection key ring is not surviving the deploy**, so every user is getting
 page back (and, if you use cookie auth, being signed out). See
 [surviving a restart](configuration.md#surviving-a-restart-or-a-redeploy).
 
-## Pillar metrics
+## Queue metrics
 
-Each DB-backed pillar publishes on its own meter, registered by its `AddRaskX` call. The shape is the same
-for all three — only the noun changes.
+Jobs, the outbox and mail each publish on their own meter. The shape is the same for all three — only the noun
+changes.
 
 | Instrument | Kind | Tags | Meaning |
 | --- | --- | --- | --- |
@@ -160,11 +160,12 @@ for all three — only the noun changes.
 | `rask.jobs.failed` | Counter | `job.type` | Attempts that threw — **every attempt**, not every job. |
 | `rask.jobs.deadlettered` | Counter | `job.type` | Jobs that exhausted `MaxAttempts`, counted once. |
 | `rask.jobs.interrupted` | Counter | `job.type` | Cancelled by shutdown past `ShutdownGracePeriod`. Re-runs on restart; counts **no** attempt. |
+| `rask.jobs.stopped` | Counter | `job.type`, `reason` = `asked` \| `time-limit` \| `idle` \| `done-elsewhere` | Stopped before it finished — not a failure, and not tried again. Jobs only. |
 | `rask.jobs.duration` | Histogram (ms) | `job.type` | Wall-clock duration of one execution. |
 | `rask.jobs.pending` | Gauge | | Not yet processed and not yet exhausted. |
 | `rask.jobs.deadletters` | Gauge | | **The number worth alerting on.** |
 
-`Rask.Outbox` publishes the same seven as `rask.outbox.*` tagged by `message.type`; `Rask.Mail` publishes
+`Rask.Outbox` publishes the same seven (all but `stopped`) as `rask.outbox.*` tagged by `message.type`; `Rask.Mail` publishes
 `rask.mail.sent` / `failed` / `deadlettered` / `interrupted` / `duration` / `pending` / `deadletters`.
 
 **`rask.*.interrupted` says your shutdown budget is too short.** It counts work that a `SIGTERM` cancelled
@@ -173,7 +174,7 @@ is repeating its side effects. For `rask.mail.interrupted` it is sharper than th
 conversation can be accepted by the server before the row is marked, it is the direct answer to *"did that
 deploy duplicate any mail?"* See [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
 
-**`rask.*.deadletters` is the alert.** Delivery is at-least-once with backoff, so a pillar retrying itself
+**`rask.*.deadletters` is the alert.** Delivery is at-least-once with backoff, so a queue retrying itself
 to death still shows a healthy `processed` rate — the dead-letter gauge is the one that says work has been
 abandoned. Pair it with the [dashboard](dashboard.md), which shows *which* rows and why.
 
@@ -236,7 +237,7 @@ healthy, because what a session costs is a property of the page rather than of t
 holds ~45,000 sessions of a trivial page or ~1,250 of a 200-row grid. A cap sized for the small page is no
 protection on the big one. The reading comes from `GCMemoryInfo`, which honours a container memory limit,
 so it reflects the ceiling a deployed app actually runs under — and an uncapped host, which is what most
-apps run, now reports something before an OOM does. A memory position the runtime won't disclose is
+apps run, reports something before an OOM does. A memory position the runtime won't disclose is
 treated as healthy, not as full: a host must not shed load because it can't measure itself.
 
 `activeSessions`, `connectedSessions`, `maxSessions` and `memoryLoad` are attached to the health-check

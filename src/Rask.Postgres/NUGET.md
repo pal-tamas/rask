@@ -102,4 +102,4 @@ Litestream continuous backup and file snapshots (`Rask.SQLite.Litestream`, `Rask
 SQLite-only by definition — they replicate and copy *a file*. On PostgreSQL, backup is your provider's
 snapshots or `pg_dump`. Migrations are unchanged: `dotnet ef` (and `rask db`) are provider-agnostic.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/data.md#postgresql>
+Full documentation: <https://rask.sh/docs/guides/data/#postgresql>

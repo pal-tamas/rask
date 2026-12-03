@@ -82,4 +82,4 @@ Litestream continuous backup and file snapshots (`Rask.SQLite.Litestream`, `Rask
 SQLite-only by definition — they replicate and copy *a file*. On SQL Server, backup is `BACKUP DATABASE` or your
 provider's snapshots. Migrations are unchanged: `dotnet ef` (and `rask db`) are provider-agnostic.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/data.md#sql-server>
+Full documentation: <https://rask.sh/docs/guides/data/#sql-server>

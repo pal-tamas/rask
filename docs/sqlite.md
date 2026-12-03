@@ -39,7 +39,7 @@ dotnet add package Rask.SQLite
 ```csharp
 builder.Services.AddRaskSqlite();
 
-// inject ISqlite, then:
+// inject ISqlite factory, then:
 await using var connection = await factory.CreateOpenAsync(ct);   // pragmas already applied
 ```
 
@@ -214,8 +214,7 @@ apart, in its alphabet — so the app's tests on SQLite mean what they would on 
 
 **An existing database** gets the collations through its next migration (`dotnet ef migrations add`), which EF Core
 writes as a rebuild of each table — SQLite cannot change a column's collation in place, so it copies the rows into a
-new table and swaps it in. Back the file up first. A Guid an older build wrote in upper case is lowered by the first
-migration after Rask kept every Guid as lower-case text ([one Guid text](#one-guid-text)).
+new table and swaps it in. Back the file up first.
 
 What it costs. Each comparison is a managed callback, as `EF_DECIMAL`'s is, and a `LIKE` pattern cannot use an index
 (it could not under SQLite's own `LIKE` either). The collation's name is in the schema: a tool that opens the file
@@ -260,8 +259,7 @@ battery's tables. A plain `DbContext` on a plain `UseSqlite` keeps EF Core's upp
 `dotnet ef migrations add`) writes one exclusive step, `UPDATE t SET c = lower(c) WHERE c <> lower(c)` for each Guid
 column, with the foreign keys deferred to its commit — the snapshot then records each column as lower-case text, so it
 never runs again. Until it is added, the app's start stops at the pending model change instead of missing rows by
-their id. SQL Server and PostgreSQL apps get no such migration. Rask's own `logs.db` is lowered by its own schema
-upgrade on the first write after the upgrade (about 0.7 s for 100,000 entries; its search index is untouched).
+their id. SQL Server and PostgreSQL apps get no such migration.
 
 ## Full-text search — FTS5 through EF Core
 
@@ -302,8 +300,7 @@ tests pin the query plan of EF's own SQL, not the DDL. Like the rest of this pag
 adding, changing or removing a declaration is a migration of its own, and a migration that rebuilds the table
 rebuilds the index with it. The index is named as Rask names one — `ix_`, the table, the column, then the path in
 snake case, its steps joined by `.` (`ix_orders_meta_status`, `ix_orders_meta_address.city`) — and cut to 63 bytes
-like every other name; a table built under the older `IX_Orders_Meta.Status` gets the new name with its next
-migration. A path that does not lead through a `ToJson()` navigation to a value is an error when
+like every other name. A path that does not lead through a `ToJson()` navigation to a value is an error when
 the migration is built, naming the path. SQLite only for now — on another provider `AddRaskData` refuses to boot a
 context that declares one, rather than let the filter scan without saying so.
 
@@ -560,14 +557,14 @@ which is the point: SQLite is not the bottleneck you should be designing around.
 
 Rask maps the [cache](cache.md), the [job queue](jobs.md), [mail](mail.md) and your own tables into one
 `DbContext`, so they share one file. SQLite's write lock is per *file*, so the obvious worry is that the
-cache purge sweep and the job-claim batch take the lock a request needs. The alternative is to give the
+cache prune and the job-claim batch take the lock a request needs. The alternative is to give the
 cache and the queue their own files. This measures what that is worth.
 
-Both arms carry **identical** background churn on their own threads — cache writes, the purge sweep,
+Both arms carry **identical** background churn on their own threads — cache writes, the cache prune,
 enqueues, and a 100-row claim batch — while app writers do the same `INSERT` as `raw-nonblocking` above.
 The only difference is whether the churn lands in the app's file or beside it. `idle` runs the batteries at
-their shipped defaults (`PollInterval` 5s, `SweepInterval` 5min, so the sweep never fires in the window);
-`busy` is ~500 cache writes/s and ~500 enqueues/s with the sweep compressed to 2s so it is actually
+their shipped defaults (`PollInterval` 5s, the cache prune every 5 min, so it never fires in the window);
+`busy` is ~500 cache writes/s and ~500 enqueues/s with the prune compressed to 2s so it is actually
 observed. 60s per level, same machine as above.
 
 **Read the `idle` pair first — it is the control.** Those two arms differ only in topology under almost no
@@ -622,7 +619,7 @@ Reproduce with `dotnet run -c Release --project tests/Rask.Benchmarks.Sqlite -- 
 
 ## Continuous backup with Litestream
 
-WAL mode (now on by default) is exactly what [Litestream](https://litestream.io) needs to
+WAL mode (on by default) is exactly what [Litestream](https://litestream.io) needs to
 continuously replicate a SQLite database to object storage. The companion package
 **`Rask.SQLite.Litestream`** supervises the Litestream sidecar from inside your app — no separate
 container to orchestrate:
@@ -911,7 +908,7 @@ one, and deliberately so. Its whole value is the production pragma set — WAL,
 `busy_timeout`, `synchronous` — which tames **concurrent** access to a file database. A browser app has
 one connection and no concurrency to tame, so those pragmas buy it nothing.
 
-Two things that used to make this impractical no longer do. Linking the native `e_sqlite3` takes no work:
+Linking the native `e_sqlite3` takes no work:
 the patched SQLitePCLRaw bundle this repo already pins resolves to a native package that ships the
 `browser-wasm` asset and adds the `NativeFileReference` itself. And the database living in memory — lost
 on every reload — is what [`Rask.SQLite.Browser`](#rasksqlitebrowser--keeping-a-browser-database) exists
@@ -960,8 +957,7 @@ work offline or own their data locally — not a way to avoid having a server.
 >
 > What that does *not* solve is durability: a database in the runtime's in-memory filesystem is gone on
 > reload, which is the right trade for a scratch sandbox and the wrong one for an app.
-> **[`Rask.SQLite.Browser`](#rasksqlitebrowser--keeping-a-browser-database) is the answer to that**, and it
-> ships today.
+> **[`Rask.SQLite.Browser`](#rasksqlitebrowser--keeping-a-browser-database) is the answer to that.**
 
 ### `Rask.SQLite.Browser` — keeping a browser database
 

@@ -96,7 +96,7 @@ no parent to name, does the diff set a force-full-HTML flag (`DiffScratch.ForceF
   than re-sending the body. Fall back to full HTML on the first render (no baseline),
   on untrusted structural ops (a change of shape directly under `<body>`), and on
   out-of-band side effects.
-- **`DisabledFull`** — always full HTML; bit-for-bit pre-codec behaviour.
+- **`DisabledFull`** — always full HTML.
 - **`Forced`** — always diff when one is computable, even when larger than the body;
   for tests/benchmarks.
 
@@ -187,13 +187,6 @@ module means both runtimes decode the C# `FrameDiffer` opcodes identically; they
 esbuild bundles each entry point into the runtime its host serves (`_RaskBundleClientJs` in
 `Rask.Server.csproj` and `Rask.Wasm.csproj`).
 
-This replaced an MSBuild `String.Replace` that pasted the shared files into each host at
-`// @@RASK_*@@` markers, in an order the build had to get right, with cross-module calls going
-through implicit `window.__rask*` globals. Nothing checked the order, the markers, or that a
-caller and its callee agreed — and the two constraints it imposed (no `export`/`import`, and
-top-level helpers kept as hoisted `function` declarations so splice order could not matter) are
-gone with it.
-
 ## Keyed reconciliation: trusted structural ops
 
 Give list items a stable `.Key(…)` (Blazor `@key` parity — an ordinary chain step)
@@ -218,9 +211,8 @@ if ((op.Kind == InsertSubtree || RemoveSubtree || MoveSubtree || PermutationBatc
     return false;   // → full HTML
 ```
 
-The reasoning (verbatim from the source): positional structural ops can replace
-mid-list elements the morph would have preserved — ungating them unconditionally broke
-83/430 E2E tests in an earlier iteration. So a **positional (keyless) replace never ships
+The reasoning: positional structural ops can replace mid-list elements the morph would have
+preserved. So a **positional (keyless) replace never ships
 as ops**: below the document's own level the differ rewrites it as a morph of its parent
 before the gate sees it (see [the fallback ladder](#the-fallback-ladder-fine-diff--one-run--subtree-morph--whole-page)),
 and what still reaches the gate untrusted falls back to full HTML. The
@@ -285,29 +277,27 @@ What the client does with op 8 (`rask-dom.ts`): it resolves the path, shallow-cl
 sets the clone's `innerHTML` to the fragment, and runs the same `morph()` a whole page goes through
 — no further than this one element. Cloning the element itself is what makes the fragment parse in
 context: table rows inside a `<tbody>`, options inside a `<select>`, and shapes inside an `<svg>` in
-the SVG namespace. So everything the whole-page morph guarantees holds inside the morphed parent,
-exactly as before — a focused field that streams its typing is left alone, a field holding what the
+the SVG namespace. So everything the whole-page morph guarantees holds inside the morphed parent — a focused field that streams its typing is left alone, a field holding what the
 server has not heard yet keeps it, `data-rask-managed` nodes are skipped, a `data-rask-opaque` subtree
 keeps its children, attributes a behaviour hook owns stay the hook's, an open `<dialog>` stays open,
 a keyed child keeps its node — and everything **outside** it is not touched at all: the focus, the
 caret, the scroll position and the expanded groups of a menu the navigation never named. An inline
 `<script>` inside the morphed parent runs when it is new or lands where a different node was, as in
 a whole-page morph, and the runtime's own tag never runs twice; a script elsewhere on the page is
-no longer re-run by a navigation, since nothing pairs it against a neighbour any more.
+not re-run by a navigation, since nothing pairs it against a neighbour.
 
-A navigation changes `<title>` too, and `<head>` is not in the frame stream. That was already
-solved for diffs: when the rendered `<head>` differs from the last one sent, the diff carries it
+A navigation changes `<title>` too, and `<head>` is not in the frame stream: when the rendered `<head>` differs from the last one sent, the diff carries it
 whole (`"head"`), and the client morphs `document.head` before the body ops. A page swap rides
 that — the outlet as a `MorphSubtree`, the title in the head fragment, the address in `history`.
 
 Measured on a replica of a reported app (a menu of 84 links, a header, the page in the outlet):
-a navigation between two pages of the layout went from 349,698 B to 5,859 B, a list arriving in
-place of its loading line from 417,357 B to 69,341 B (the table itself), a form in place of a
-"no such record" callout from 348,394 B to 4,398 B (`NavigationIsADiffTests`).
+a navigation between two pages of the layout sends 5,859 B where the whole page is 349,698 B, a
+list arriving in place of its loading line 69,341 B (the table itself) of 417,357 B, a form in place
+of a "no such record" callout 4,398 B of 348,394 B (`NavigationIsADiffTests`).
 
 **A morph is still by position.** Inside the morphed parent, children are paired by slot unless
 they carry keys, so a sibling after the child that changed shape is rebuilt when its tag no longer
-lines up. That is what a `.Key(…)` is for now: not bytes, but identity — the node that must stay
+lines up. That is what a `.Key(…)` is for: not bytes, but identity — the node that must stay
 the node it was (its focus, what was typed into it, its scroll) across a change of shape beside
 it. In Development each morphed level is logged on `Rask.Live` at Information — the parent's path,
 the size of its markup, and the child that changed shape — so a missing key can still be found.
@@ -349,6 +339,5 @@ accumulated as a flat `[dst0, src0, dst1, src1, …]` array and shipped as a **s
 `PermutationBatch` op carrying the shared parent path once**. The array order is
 load-bearing: each dst/src pair is computed against the live DOM as mutated by all
 preceding pairs, so the client replays it strictly left-to-right. This is what
-collapsed a 200-row reverse-sort from ~3.9 KB to ~1.1 KB (see the *Performance*
-section of the [README](../../README.md)). Like `MoveSubtree`, it only ever comes from
+brings a 200-row reverse-sort to ~1.1 KB, against ~3.9 KB as single moves. Like `MoveSubtree`, it only ever comes from
 the keyed path and is always `Trusted`.

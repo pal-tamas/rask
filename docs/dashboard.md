@@ -1,8 +1,8 @@
 # The batteries dashboard
 
-Every DB-backed pillar keeps its state in a table in your application's own database. That is what makes
-`Rask.Dashboard` possible: one package reference and one line mounts an operator dashboard at `/_rask` over
-the outbox, background jobs, queued mail, cache and stored files — no exporter, no second datastore, no agent.
+Every database-backed battery keeps its state in a table in your application's own database. That is what makes
+`Rask.Dashboard` possible: an operator dashboard at `/_rask` over the outbox, background jobs, queued mail, cache and
+stored files — no exporter, no second datastore, no agent.
 
 > Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database: there
 > is no `c.Ops.Off()`. Its **System** page lists every battery with a **Batteries** card — *configured*, or *not
@@ -17,7 +17,8 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("Admin")));
 ```
 
-`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on — and the dashboard is always on in a scaffolded app.
+`RaskApp` wires both lines for you — the policy as the `admin` role while accounts are on. The lines above are for a
+host [assembled by hand](configuration.md#assembling-the-host-by-hand).
 
 ## Where it can run
 
@@ -185,15 +186,15 @@ Litestream exiting, a job type that won't deserialize, a handler that threw.
 **On its own, it is a tail rather than a log store.** Memory-only, bounded by count, gone on restart. Log
 lines can contain secrets, which is another reason the policy is fail-closed.
 
-Install [`Rask.Logging`](logging.md) and the page grows a second mode:
+With [the log store](logging.md) (always on in a `RaskApp`), the page has a second mode:
 
 | Mode | Reads | Survives a restart | Cost |
 | --- | --- | --- | --- |
 | **Live** (default) | The in-memory buffer above | No | None — no query at all, and it renders on a real log line rather than a timer |
-| **History** | The durable store, paged, with level/category filters and an indexed substring search | Yes | One query per refresh, against the log store's **own** SQLite file — never the application database |
+| **History** | The durable store, paged, with level/category filters and an indexed substring search | Yes | One query per refresh, against the log store — its **own** SQLite file on SQLite, its table on a server database |
 
 ```csharp
-builder.Services.AddRaskLogging();   // opens Rask:ConnectionStrings:Logs
+builder.Services.AddRaskLogging();   // a hand-wired host: opens Rask:ConnectionStrings:Logs
 ```
 
 They are two modes rather than one merged view because the store's writer flushes on an interval: the newest
@@ -293,8 +294,8 @@ A link or a back-button step from one to the other loads the destination as a fu
 application's own root always draws it.
 
 The console's assembly carries `[assembly: MountOnlyRoutes]` (from `Rask.Core.Routing`), which is what keeps
-its pages out of your app's own route table even though every server app now carries the assembly: an app
-that turned the battery off answers `/_rask/…` with its 404, not with a page whose policy was never
+its pages out of your app's own route table even though every server app carries the assembly: an app
+with no database (`c.Data.Off()`) answers `/_rask/…` with its 404, not with a page whose policy was never
 registered. A package that ships a mounted surface of its own marks its assembly the same way.
 
 ## Related

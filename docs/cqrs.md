@@ -1,6 +1,6 @@
 # CQRS (`Rask.Cqrs`)
 
-`Rask.Cqrs` is an opt-in, **source-generated** CQRS/mediator. You define messages — queries, commands
+`Rask.Cqrs` is a **source-generated** CQRS/mediator. You define messages — queries, commands
 and events — and their handlers, then dispatch through `IDispatcher`. The generator wires every
 handler at compile time, so dispatch does **no runtime reflection and no assembly scanning**. That is
 the whole point: it publishes clean under the WASM/AOT trimmer, where a reflection-based mediator
@@ -41,7 +41,7 @@ public sealed class GetCounterStateHandler(CqrsCounterStore store)
 
 ## Register and dispatch
 
-Call `AddRaskCqrs` once at startup. It is **host-agnostic** — the same call works on the Rask Server
+A `RaskApp` and a WebAssembly host call `AddRaskCqrs` for you; anything else calls it once at startup. It is **host-agnostic** — the same call works on the Rask Server
 and WASM hosts (the dispatcher captures the per-session scope on Server, the root scope on WASM), so
 you never split registration per host. All discovered handlers are registered for you; you never list
 them.
@@ -50,22 +50,23 @@ them.
 builder.Services.AddRaskCqrs();
 ```
 
-Inject `IDispatcher` and say which of the three things you are doing: `Query` asks for data,
+Call the static `Dispatcher` and say which of the three things you are doing: `Query` asks for data,
 `Send` tells the system to do something, `Publish` announces that something happened. The
-result type is inferred from the message, so you never state it.
+result type is inferred from the message, so you never state it; the handler is cancelled with the work in progress (the page, the request, the job)
+and nothing is injected. (`IDispatcher` is the same surface, injected, for code that wants it as a dependency.)
 
 ```csharp
-public sealed partial class CounterView(IDispatcher dispatcher) : Component
+public sealed partial class CounterView : Component
 {
     private CounterState _view = new(0, []);
 
     protected override async Task OnMount() =>
-        _view = await dispatcher.Query(new GetCounterState(), CancellationToken);
+        _view = await Dispatcher.Query(new GetCounterState());
 
     private async Task Increment()
     {
-        await dispatcher.Send(new IncrementCounter(1), CancellationToken); // ICommand<int>
-        _view = await dispatcher.Query(new GetCounterState(), CancellationToken);
+        await Dispatcher.Send(new IncrementCounter(1)); // ICommand<int>
+        _view = await Dispatcher.Query(new GetCounterState());
     }
 }
 ```
@@ -81,13 +82,13 @@ order, so don't depend on it, and an event with no handlers reaches only its sub
 ([below](#subscribing)).
 
 ```csharp
-public sealed class IncrementCounterHandler(CqrsCounterStore store, IDispatcher dispatcher)
+public sealed class IncrementCounterHandler(CqrsCounterStore store)
     : ICommandHandler<IncrementCounter, int>
 {
     public async Task<int> Handle(IncrementCounter command)
     {
         var value = store.IncrementBy(command.By);
-        await dispatcher.Publish(new CounterIncremented(value));
+        await Dispatcher.Publish(new CounterIncremented(value));
         return value;
     }
 }
@@ -346,11 +347,6 @@ duplicating it, and there is still exactly one declaration:
 <Compile Include="..\MyApp.Browser\Shared\RemoteMessages.cs" Link="Shared\RemoteMessages.cs"/>
 ```
 
-A pair of sample projects held that arrangement end to end over cookie auth: the members page asked the
-server who was calling, and the answer was the identity the *server* saw — proof the session cookie rode
-the dispatch, since the message carries no name at all. They are gone, so the shape above is documented
-rather than exercised.
-
 ### Two endpoints, not one per message
 
 `GET` and `POST` on `/_rask/cqrs/request/{name}`. The verb carries what `IQuery` and `ICommand` already
@@ -435,10 +431,10 @@ file a user picked is passed straight to the handler, with nothing to convert an
 public sealed record AttachReceipt(int OrderId, IRaskFile File) : ICommand;
 
 // The call site. Identical whether this page is server-rendered or running in the browser.
-await dispatcher.Send(new AttachReceipt(orderId, picked));
+await Dispatcher.Send(new AttachReceipt(orderId, picked));
 
 // Download: the file the handler returned, saved by the browser.
-Download.File(await dispatcher.Query(new ExportOrders(year)));
+Download.File(await Dispatcher.Query(new ExportOrders(year)));
 ```
 
 The handler receives a `IRaskFile` too, and reads it exactly as it would in-process:
@@ -529,7 +525,7 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   **browser** reads what the server answers — a result, an event it pushes — inside the loading scope a row read
   from the database is built in: a value stored before a rule was tightened still reaches the page. A typed id is
   built with its constructor.
-- A one-value record **class** that is not a value object keeps its object shape (`{"text":"…"}`), as before.
+- A one-value record **class** that is not a value object keeps its object shape (`{"text":"…"}`).
 
 The generated API client (`Rask.Api.Client`) unwraps only what System.Text.Json itself writes bare, since its
 server reads the same body with System.Text.Json: a one-value value object is its value there too (the value object

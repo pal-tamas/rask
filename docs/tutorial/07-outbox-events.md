@@ -270,7 +270,7 @@ product's entry asks that role.
 
 ## Verify
 
-- Place an order on `/orders`: an `OutboxMessage` row per durable handler is written in the same transaction as the
+- Place an order on `/orders`: an `outbox_messages` row per durable handler is written in the same transaction as the
   order, the product's stock drops, and a receipt job follows — then the receipt in `mail-pickup`.
 - Kill the app immediately after placing an order, restart it — the stock is still taken and the receipt still goes.
 - **Go further:** watch the outbox, job and mail counters move, in that order, on `/ops`

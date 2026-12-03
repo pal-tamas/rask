@@ -74,7 +74,7 @@ it hands you the `data-rask-share` attribute to spread onto it:
 
 ```csharp
 Shareable.Data(new ShareData { Title = "Rask", Url = "https://…" })
-    .Template(share => Button.Type(ButtonType.Button).Class("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition disabled:cursor-default disabled:opacity-50 bg-violet-600 text-white hover:bg-violet-500").Data(share)["Share"])
+    .Template(share => Button.Type(ButtonType.Button).Data(share)["Share"])
 ```
 
 The shared client fires `navigator.share` **inside the click gesture** — no round-trip, so the transient
@@ -161,7 +161,7 @@ rooted for the WASM trimmer. A `Rask.Web` object's events are `On{Event}` subscr
 **Lifecycle.** Open from a lifecycle hook (e.g. `OnFirstRender()`) and **dispose** the
 returned handle on unmount (implement `IAsyncDisposable` on the component). A handler that updates state
 calls `StateHasChanged()` — the same pattern as subscribing to a background feed. That's a subscription
-handler, **not** a chain-set callback, so [RASK026](diagnostics.md) (which forbids
+handler, **not** a chain-set callback, so [RASK026](diagnostics.md#rask026) (which forbids
 `StateHasChanged` inside `OnChange`/`OnClick`/`Bind`/… callbacks) does not apply.
 
 ```csharp
@@ -194,7 +194,7 @@ public sealed partial class LazyImages : Component
 
 - **Secure context.** Clipboard, geolocation, notifications, push, `crypto.subtle`, and others require
   HTTPS or `localhost`.
-- **Permission/support gating.** Many APIs expose `IsSupported()`; ask
+- **Permission/support gating.** Ask `await X.IsSupported` (see [Asking whether the browser has it](web-apis.md#asking-whether-the-browser-has-it)) and
   `Navigator.Permissions.Query(…)` from [`Rask.Web`](web-apis.md) before triggering a prompt, and `try/catch` the call.
 - **Trimming (WASM).** Types these APIs deserialize are registered in source-gen JSON contexts, and the
   push APIs' `[JSInvokable]` methods are `[DynamicDependency]`-rooted, so everything stays correct in a

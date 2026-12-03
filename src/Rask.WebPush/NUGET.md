@@ -59,4 +59,4 @@ app.MapRaskPush();                                 // after MapRask
 `AddRaskWebPush()` without a context registers the sender alone — `IWebPush.Send(subscription, message)` —
 for an app that keeps its subscriptions somewhere of its own.
 
-Full documentation: <https://rask.sh/docs/guides/webpush>
+Full documentation: <https://rask.sh/docs/guides/webpush/>

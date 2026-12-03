@@ -151,8 +151,7 @@ app's static web assets from the package, so `dotnet publish` ships it. Nothing 
 into your tree. `<RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>` still copies the file into
 `wwwroot/css/rask-ui.css` for a host that serves only what is on disk.
 
-It must not sit in a document beside an app's own Tailwind output, which is how every Rask app used to
-be wired. Both sheets put utilities in `@layer utilities`, CSS layers do not merge across `<link>`
+It must not sit in a document beside an app's own Tailwind output. Both sheets put utilities in `@layer utilities`, CSS layers do not merge across `<link>`
 elements in any way that source order inside a sheet can settle, and the kit's `dark` variant is a
 `:where()` with no specificity of its own. So between a kit **variant** and any base utility the app
 wrote *anywhere*, layer and specificity tie and link order decides — the app's sheet, linked last:
@@ -495,7 +494,7 @@ reference: **[rask.sh/ui/tabs](https://rask.sh/ui/tabs/)**.
 
 ### A long form's tabs
 
-`Ui.FormTabs` is the kit's own (owner-approved, not Flux's): a long form split into Flux's tabs, each tab saying in a
+`Ui.FormTabs` is the kit's own, not Flux's: a long form split into Flux's tabs, each tab saying in a
 red `Ui.Badge` how many of the fields it holds are invalid, and every refused save opening the first tab that holds
 one — and, once that tab is shown, focusing its first invalid field (the runtime's, on every form; see
 [accessibility](accessibility.md#a-refused-submit-takes-the-reader-to-the-first-mistake)). It stands inside the `Form` and reads that form's messages itself, so the page hands it nothing — no
@@ -508,15 +507,6 @@ stays in the form. A correction counts once it reaches the form — with the nex
 catalog; „Javítandó mezők: 2” in Hungarian).
 
 ```csharp
-// Before (Eszaf): a FormTabs of its own, handed the form's context, field names as strings and a refusal counter.
-Form.Model(model).Context(form).OnSubmit(Save).OnInvalidSubmit(() => { _refused++; })[
-    FormTabs.Form(form).Refused(_refused).Tabs([
-        new("trip", "Törzs", [nameof(model.Number), nameof(model.VehicleId), nameof(model.DriverId), …], Trip(model)),
-        new("transactions", "Tranzakciók", [], Transactions(model)),
-    ]),
-    FormButtons.For(…)]
-
-// After: the kit's. No EditContext, no counter, no OnInvalidSubmit.
 Form.Model(model).OnSubmit(Save)[
     Ui.FormTabs[
         Ui.FormTab.Name("trip").Label("Törzs").Holds(() => model.Number, () => model.VehicleId, () => model.DriverId, …)[Trip(model)],
@@ -545,8 +535,8 @@ column casts its shadow once columns scroll under it, from marks the runtime wri
 sticky parts, bleed, whose class wins, and the reference of its steps:
 **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
-**`Ui.Table.Of(query)` draws it from a [Rask.Query](query.md) query, with skeleton rows while it loads** (not Flux's:
-an addition the owner approved, 2026-10-21). The headings never leave. The first load shows a skeleton row per row
+**`Ui.Table.Of(query)` draws it from a [Rask.Query](query.md) query, with skeleton rows while it loads** (not Flux's).
+The headings never leave. The first load shows a skeleton row per row
 the pager says the page holds; every later one (a page, by button or by link, a sort, a filter, a tab) turns the rows
 on screen into skeleton rows AT THE PRESS, in the browser, at their own count and heights, and the new rows replace
 them in one step, so nothing under the table moves. A query that found nothing shows one row saying so (`TableEmpty`).
@@ -585,8 +575,8 @@ Ui.Table.Loading(_rows is null)[
 ### Columns from the row's members
 
 `Ui.TableColumn.For<TRow>(r => r.X)` is a heading bound to a member of the row type, and `Ui.TableCell.For(() => row.X)`
-a cell bound to the same member of one row. They are Flux's heading and cell with the member read for them — not
-Flux's, an owner-approved addition (2026-11-24):
+a cell bound to the same member of one row. They are Flux's heading and cell with the member read for them (the
+kit's own addition):
 
 ```csharp
 Ui.Table.Of(Listed)[
@@ -619,8 +609,7 @@ reflected over; a row type of your own is read off its attributes.
 
 ### A list page
 
-**`SortIn`, `PageIn` and `Empty` are the list page every app writes** (not Flux's: an addition the owner approved,
-2026-11-04). `SortIn("sort", "dir")` keeps the sorted column (by its heading's `Key`) and its direction in the address:
+**`SortIn`, `PageIn` and `Empty` are the list page every app writes** (not Flux's). `SortIn("sort", "dir")` keeps the sorted column (by its heading's `Key`) and its direction in the address:
 a press on a heading writes them — another column ascending, the sorted one turned round, as Flux's — and takes the
 list to its first page; `SortIn("dir")` keeps the direction alone, for a list sorted by one column. `PageIn("page",
 total)` draws a pager of links under the rows — always, as Flux does, "Showing 1 to 3 of 3 results" on one page (`UiPaginator.DefaultPerPage`, 15, unless a third
@@ -635,21 +624,10 @@ narrows it except the table's own sort, direction and page; the key of a `Ui.Edi
 same keys as its own query parameters and reads that page of its rows; nothing else is wired.
 
 ```csharp
-// Before: the page wrote every heading's sort, the pager's links, the step back and the empty sentence itself.
 [QueryParam("sort")] public string? Sort { get; set; }
 [QueryParam("dir")] public string? Dir { get; set; }
 [QueryParam("page")] public int? Page { get; set; }
 
-Listed.Data is { Total: 0 }
-    ? EmptyList.Of("No suppliers yet.", "No supplier matches.", filtered: Name is not null)
-    : Ui.Table.Of(Listed).Paginate(Listed.Data?.Total > 15 ? Pager() : null)[
-        Ui.TableColumns[Heading("Name", null), Heading("VAT number", "vat")],
-        …
-    ]
-// …plus Heading(…) with its Sorted/Direction/OnSort, Pager() with its Href, and in Remove():
-// if (Listed.Data?.Rows.Count == 1 && Page > 1) Go.To(Address(Page - 1)).Replacing();
-
-// After: the same keys, read the same way; the table writes them.
 Ui.Table.Of(Listed)
     .SortIn("sort", "dir")
     .PageIn("page", Listed.Data?.Total)
@@ -674,7 +652,7 @@ For one long scroll of fixed-height rows, draw them with [`Virtualize.Items`](co
 
 ### Column widths, row actions and a form's buttons
 
-**Three pieces every list app copied, now the kit's** (not Flux's: additions the owner approved, 2026-11-04, #1298).
+**Column widths, row actions and a form's buttons are the kit's own** (not Flux's).
 
 `Ui.TableColumn.Width(Ui.ColumnWidth.…)` — or the step itself, `Ui.TableColumn.Day` — says what a column holds, and
 that alone sizes it: `Day` and `Number` 7rem, `Short` (a short code: a plate, a VAT number) 10, `Code` (an invoice
@@ -687,8 +665,8 @@ they take together (40rem at least) — each counted as wide as it really is, so
 a long label wraps, numbers and the row actions keep to the end, and on paper the widths give way. A `RowMenu`,
 `Actions` or `Buttons` heading with no words says "Actions" to a screen reader. `Ui.TableCell.Cut(text)` puts a value on one line, cut short
 with an ellipsis, the whole of it in the cell's tooltip. `.Whole()` keeps a cell on one line on
-paper too, where every other cell wraps — a day a wrap would split: `Ui.TableCell.Cut(day).Whole()`, Eszaf's
-`ListTable.Whole(day)`. `Ui.TableColumn.Actions` heads a pencil and a bin the page
+paper too, where every other cell wraps — a day a wrap would split: `Ui.TableCell.Cut(day).Whole()`.
+`Ui.TableColumn.Actions` heads a pencil and a bin the page
 draws itself, `Ui.Button.Ghost.Sm.Icon(…)` twice in a `Ui.TableCell.End.Class("py-0")`: 6rem is what two of Flux's
 small icon buttons and the cell's padding need, measured, not guessed.
 
@@ -706,15 +684,9 @@ does not know, Cancel is the list as given: a way back never leads to where the 
 **The app's own way back to a list is `.AsLeft()`** on the list's route (`UiListRoutes`): Rask notes every address a
 session moves to, so `Routes.SuppliersPage().AsLeft()` is the list as this reader last saw it — its filters, sort, page
 and search, an editor dialog's key left out — and the route as given when the session has not shown it. A save on a
-page of its own, a "Cancel" the page draws itself, and an old form address sending the reader on write it, with no
-list-address service of the app's own:
+page of its own, a "Cancel" the page draws itself, and an old form address sending the reader on write it:
 
 ```csharp
-// Before: an app service noting every address, injected into every form.
-Ui.Button.Ghost.Href(_lists.Back(Routes.LandParcelsPage()))["Mégse"]
-_lists.Back(Routes.SuppliersPage()).Go().Replacing();
-
-// After: Rask remembers it.
 Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Mégse"]
 Routes.SuppliersPage().AsLeft().Go().Replacing();
 Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();   // an old form address, on to the dialog
@@ -723,16 +695,6 @@ Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();   // an old f
 `Ui.FormButtons`' Cancel, `Ui.AppFrame`'s trail and a closing `Ui.EditorDialog` go there by themselves.
 
 ```csharp
-// Before: each app kept a FormButtons, a RowActions and a ListTable of its own.
-ListTable.Of([ColumnWidth.Rest, ColumnWidth.Day, ColumnWidth.Actions])[
-    Ui.TableColumns[ListTable.Column(ColumnWidth.Rest, "Supplier"), ListTable.Column(ColumnWidth.Day, "Since"), ListTable.Actions()],
-    Ui.TableRows[rows.Select(s => Ui.TableRow.Key(s.Id)[
-        ListTable.Strong(s.Name), Ui.TableCell[Format.Day(s.Since)],
-        Ui.TableCell.End[RowActions.For(Routes.EditSupplierPage(s.Id), () => Remove(s), "Szállító törlése", "Biztos törli?")]])]
-]
-FormButtons.For(Routes.SuppliersPage(), Remove, "Szállító törlése", "Biztos törli?")
-
-// After: the kit's.
 Ui.Table[
     Ui.TableColumns[
         Ui.TableColumn.Rest["Supplier"],
@@ -755,14 +717,6 @@ inside it stands before Cancel. `.Save("Book")` and `.Cancel("Back")` name them,
 `FormButtonsSave` / `FormButtonsCancel` (Mentés, Mégse). `Ui.FormButtons` stays the form's footer.
 
 ```csharp
-// Before: Ui.FormButtons' Cancel needs a route and its Save is a submit, so a dialog wrote its own row.
-Div.Class("flex gap-2")[
-    Ui.Spacer,
-    Ui.ModalClose[Ui.Button.Ghost["Mégse"]],
-    Ui.Button.Primary.OnClick(Book)["Foglalás"]
-]
-
-// After: the kit's.
 Ui.DialogButtons.OnSave(Book).Save("Foglalás")
 ```
 
@@ -772,13 +726,6 @@ action is busy while it is sent, and Enter in a field submits. Cancel still clos
 The form's handler is the action, so `.Submit()` beside `.OnSave(…)` throws when the row is drawn, naming both.
 
 ```csharp
-// Before: a validated form in a dialog could not use Ui.DialogButtons (its action is a click), so it kept its own row.
-Form.Model(m).OnSubmit(Merge)[
-    …fields…,
-    Div.Class("flex gap-2")[Ui.Spacer, Ui.ModalClose[Ui.Button.Ghost["Mégse"]], Ui.Button.Primary.Submit["Egyesítés"]]
-]
-
-// After:
 Form.Model(m).OnSubmit(Merge)[
     …fields…,
     Ui.DialogButtons.Submit().Save("Egyesítés")
@@ -789,20 +736,11 @@ Form.Model(m).OnSubmit(Merge)[
 `.Submit()`: `Ui.DialogButtons.Danger().OnSave(Delete).Save("Delete project")`.
 
 `Ui.Modal.Heading("…").Text("…")` writes the block every Flux modal example opens with — a large heading and the
-sentence two steps under it, six steps above what follows — so a modal no longer hand-builds it. The heading is an
+sentence two steps under it, six steps above what follows. The heading is an
 `h2`, clear of the close button in the corner (`pe-8`; none with `Closable(false)`), and names the dialog
-(`aria-labelledby`). Not Flux's: an addition the owner approved (2026-11-18, #1367).
+(`aria-labelledby`). Not Flux's: the kit's own addition.
 
 ```csharp
-// Before: every modal wrote its own heading block.
-Ui.Modal.Name("book")[
-    Div.Class("space-y-6")[
-        Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Book 12 pallets?"], Ui.Text.Class("mt-2")["They move in today."]],
-        Ui.DialogButtons.OnSave(Book).Save("Book")
-    ]
-]
-
-// After: the modal's own steps.
 Ui.Modal.Name("book").Heading("Book 12 pallets?").Text("They move in today.")[
     Ui.DialogButtons.OnSave(Book).Save("Book")
 ]
@@ -817,15 +755,9 @@ zinc-800 in the dark; your own `bg-*` on it wins), so it stays at the table's ri
 scroll under it on a phone; its column is `Ui.TableColumn.RowMenu` (4rem, sticky too, "Actions" to a screen reader). Each
 row's dropdown, button and items are keyed by the component itself, so nothing in it needs a `"row-menu-" + id` key
 of yours, and the `Ui.RowActions` itself needs none either: written inside a keyed row, an unkeyed component is that
-row's (#1309), so a delete pressed just as a row above it went still deletes its own row.
+row's, so a delete pressed just as a row above it went still deletes its own row.
 
 ```csharp
-// Before: each app kept a "⋯" helper, keying every dropdown and item by the row.
-Ui.TableColumn.Key("actions").End.Class(ListTable.Actions + " " + RowActions.AtTheEdge)[RowActions.Heading]
-Ui.TableCell.Key("actions").End.Class(RowActions.AtTheEdge + " py-0")[
-    RowActions.For(driver.Id, Editing(driver.Id), () => Remove(driver.Id), "Sofőr törlése", "Biztos törölni szeretné a sofőrt?")]
-
-// After: the kit's.
 Ui.TableColumn.RowMenu
 Ui.RowActions.View(Routes.DriverPage(driver.Id)).Edit(Editing(driver.Id))
     .Remove(() => Remove(driver.Id), "Sofőr törlése", "Biztos törölni szeretné a sofőrt?")
@@ -838,7 +770,7 @@ and the column widths on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
 ### Empty state, fold-out rows and a page's header
 
-**Three more every list app wrote by hand** (#1283). `Ui.Empty["No suppliers yet."]` is what a list says when it has
+`Ui.Empty["No suppliers yet."]` is what a list says when it has
 nothing to show. Flux has no empty state of its own; this is the one its account overview demo draws when a search
 matches nothing — a `<div role="status">`, centred, 24px above and below, with no ink or size of its own — measured
 there and held to it by `flux parity empty-state --prepare empty-state`. Put it in a row's
@@ -849,25 +781,15 @@ from a query writes that row itself (`Ui.Table.Of(query).Empty(nothingYet, noMat
 `Ui.TableCell.ColSpan(n)` spans a cell across columns, as Flux's cell forwards `colspan`: a row folded out beneath
 another, or the empty row.
 
-`Ui.PageHeader.Heading("Suppliers")` is the row a page opens with (not Flux's: an addition the owner approved,
-2026-10-20): the page's `<h1>` in the extra large size, `Subheading` 8px under it, `Breadcrumbs` above, and its children
+`Ui.PageHeader.Heading("Suppliers")` is the row a page opens with (not Flux's): the page's `<h1>` in the extra large size, `Subheading` 8px under it, `Breadcrumbs` above, and its children
 — the actions — at the end of the row, 8px apart. The row wraps; on a phone the title takes the whole line and the actions
 go 16px under it. It is always the page's one `<h1>`, and keeps no room around itself: `.Class("mb-6")` is the page's. Each value is measured on
 Flux's demos (the settings demo's title, the account overview's heading row). `.Beside(component)` puts something on
 the title's line, after the `<h1>` and centred with it, 8px on — a status badge, as Flux's account overview sets
 "Pending" beside a name — and the line wraps, so on a phone the badge goes 2px under a title that fills it:
-`Ui.PageHeader.Heading("Gázolaj visszaigénylés").Beside(Ui.Badge.Green["Beadva"])` (before: a hand-built
-`Div.Class("flex items-center gap-2")[Ui.Heading.Level(1).Xl[…], Ui.Badge…]` in place of the header).
+`Ui.PageHeader.Heading("Gázolaj visszaigénylés").Beside(Ui.Badge.Green["Beadva"])`.
 
 ```csharp
-// Before: an EmptyList, a RowFold's colspan and a PageHeadline of each app's own.
-Div.Class("mb-6 flex flex-wrap items-center gap-y-3")[
-    PageHeadline.Of("Kutak"), Ui.Spacer, Div.Class("flex flex-wrap gap-2")[Ui.Button.Primary["Új kút"]]
-],
-pumps is [] ? EmptyList.Of("Még nincs kút rögzítve.") : Ui.Table[…],
-Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.Attributes(("colspan", "3"))[Details(pump)]]
-
-// After: the kit's.
 Ui.PageHeader.Heading("Kutak").Class("mb-6")[Ui.Button.Primary["Új kút"]],
 pumps is [] ? Ui.Empty["Még nincs kút rögzítve."] : Ui.Table[…],
 Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(pump)]]
@@ -878,26 +800,20 @@ fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
 ### The editor over its list
 
-**A list's record is added or changed in a dialog over the list, at the list's own address** (not Flux's: an addition
-the owner approved, 2026-11-04, #1295, made of `Ui.Modal`). `Ui.EditorDialog.In("edit")` is open while the address
+**A list's record is added or changed in a dialog over the list, at the list's own address** (not Flux's; made of
+`Ui.Modal`). `Ui.EditorDialog.In("edit")` is open while the address
 holds `?edit=` — `UiEditorDialog.New` for a record not yet saved, its id otherwise — and holds its content only then.
 The link that opens it is the list's own address with the key set, `route.With("edit", id)`, so the search, sort and
 page stay, a reload reopens it and Back closes it. The cross, Escape, a press outside and Cancel take the key out
 (`Go.Without("edit")`, in the current history entry's place) and the list stands as the reader left it; a save ends
-with `Go.Without("edit")`, and the list, rendering again, reads its rows again. `.Flyout()` (it was `.Wide()`) opens a form with rows of its
+with `Go.Without("edit")`, and the list, rendering again, reads its rows again. `.Flyout()` opens a form with rows of its
 own as a sheet from the right, as wide as the screen allows (84rem at most); one list can hold both, each with its own
 key. Open it from a link — a row's Edit, a New button — never a row's double-click. An editor's old address keeps working
 when its page sends the reader on: `Go.To(Routes.DriversPage().With("edit", id)).Replacing()` in its `OnMount`.
 
 ```csharp
-// Before: each app kept an EditorDialog of its own, given the list's address to close back to.
 [QueryParam("edit")] public string? Edit { get; set; }
-Ui.Button.Primary.Href(EditorDialog.Editing(Here, EditorDialog.New))["New driver"]
-EditorDialog.For(Edit, DriverEditing.Key(Edit ?? "closed").Editing(Edit ?? EditorDialog.New).Back(Here), Here, wide: true)
-EditorDialog.Heading("Edit driver")   // inside the editor
 
-// After: the dialog reads and clears its own key.
-[QueryParam("edit")] public string? Edit { get; set; }
 Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
 Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
 Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
@@ -930,10 +846,6 @@ which the dialog's `aria-labelledby` names, so a screen reader (and `GetByRole(A
 finds the dialog by it; either heading names it. No text, or an empty one, draws nothing.
 
 ```csharp
-// Before: each app kept a heading of its own, copying the dialog's classes; the dialog had no accessible name.
-public static Component Of(string title) => Ui.Heading.Level(2).Lg.Class("mb-6 pe-8")[title];
-
-// After
 protected override Component? Render() => _read
     ? [Ui.EditorDialogHeading[Id is null ? "Új sofőr" : $"{_name} módosítása"], DriverEditor.DriverId(Id)]
     : null;
@@ -943,18 +855,11 @@ Live: **[rask.sh/ui/editor-dialog](https://rask.sh/ui/editor-dialog/)**.
 
 ## A day and a time
 
-**A moment a form asks for, as a day and a time of that day in one row** (#1297) — Flux's typed date picker and time
-picker side by side, the way both TA and Eszaf asked for one (the one-button `Ui.DatetimePicker` was not wanted for
-it). Not one of Flux's components; the owner's, 2026-11-04.
+**A moment a form asks for, as a day and a time of that day in one row** — Flux's typed date picker and time
+picker side by side (for one button over both, use `Ui.DatetimePicker`). Not one of Flux's components.
 
 ```csharp
-// before: two model properties taking the moment apart, and a helper drawing the two pickers
-public DateOnly? FromDay { get => Moments.Day(From); set => From = Moments.OnDay(From, value); }
-public TimeOnly? FromTime { get => Moments.Time(From); set => From = Moments.AtTime(From, value); }
-Moments.Pickers(() => _form.FromDay, () => _form.FromTime, rule: ChipRules.NotBefore, live: true)
-
-// after: one DateTime? bound whole
-Ui.DayAndTime.Bind(() => _form.From).Validate(ChipRules.NotBefore).Live()
+Ui.DayAndTime.Bind(() => _form.From).Validate(ChipRules.NotBefore).Live()   // one DateTime? bound whole
 ```
 
 - **One row, wrapping**: the day takes the room (`min-w-48 flex-1`), the time a third of it (`w-36`, `w-44` where the clock has AM/PM); where the row has
@@ -982,14 +887,10 @@ Ui.DayAndTime.Bind(() => _form.From).Validate(ChipRules.NotBefore).Live()
   "Enter a valid time." — Hungarian from the kit's catalog), the model's attributes and `Validate`; the save is refused
   while one shows.
 
-**A day and a time the model keeps apart** bind both (#1362, owner-approved 2026-11-18) — the day a `DateOnly?`, the
+**A day and a time the model keeps apart** bind both — the day a `DateOnly?`, the
 time a `TimeOnly?`, the same two pickers in the same row:
 
 ```csharp
-// before: a helper drawing two pickers, the time's disabled state and both messages by hand
-Moments.Pickers(() => _note.Day, () => _note.Time, rule: DeliveryRules.Day)
-
-// after: each part bound to its own member, each saying its own member's message under itself
 Ui.DayAndTime.Bind(() => _note.Day, () => _note.Time).Label("Delivered")
 ```
 
@@ -1058,7 +959,7 @@ text and no bounce of an installed app at its ends — all yours to change.
 ## Callouts
 
 `Ui.Callout` is [Flux's callout](https://fluxui.dev/components/callout), measured from that page and drawn the
-same in light and dark: something the page needs its reader to notice, in place. It replaces `Ui.Alert`.
+same in light and dark: something the page needs its reader to notice, in place.
 
 ```csharp
 Ui.Callout.Danger.Icon(Ui.IconName.XCircle).Heading("Payment failed").Text("Your card was declined.")
@@ -1088,8 +989,7 @@ Ui.Callout.Color(Ui.Color.Purple).Icon(Ui.IconName.Sparkles).Inline()      // ac
 | the `actions` and `controls` slots | `Actions(component)` and `Controls(component)`; several is a collection, `Actions([a, b])` |
 | `flux:callout.link` `href`, `external` | `Ui.CalloutLink.Href(route or "https://…")`, `.External()` |
 
-**A callout announces nothing by itself**, exactly as Flux's does not — `Ui.Alert` wrote `role="alert"` or
-`role="status"` from its tone. One that is on the page when it loads is content, and a live region there is
+**A callout announces nothing by itself**, exactly as Flux's does not. One that is on the page when it loads is content, and a live region there is
 read out over the page's own heading. One that APPEARS because something happened says so where it is written:
 
 ```csharp
@@ -1103,7 +1003,7 @@ their elements and take every element step.
 
 ### Not found and forbidden
 
-**What an address no page answers and a page the reader may not open say** (owner-approved, not Flux): one sentence
+**What an address no page answers and a page the reader may not open say** (the kit's own, not Flux's): one sentence
 in a Flux callout, inside the app's frame. They are the built-in 404 and 403 of an app on the kit — the not-found page
 lands in the root layout by itself ([routing](routing.md#not-found-and-auth-gating)), and a page whose `[Authorize]`
 refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authentication.md#a-page-the-user-may-not-open)).
@@ -1119,7 +1019,7 @@ The words are the catalog's `PageNotFound`, `NotFoundBackHome` and `PageForbidde
 
 ### Sign in
 
-**The sign-in card an app's `/login` page places** (owner-approved, not Flux): Flux's card, heading, inputs and
+**The sign-in card an app's `/login` page places** (the kit's own, not Flux's): Flux's card, heading, inputs and
 button composed as Flux's own sign-in example, centred on a plain page, signing in through `IAuth`
 ([authentication](authentication.md)).
 
@@ -1155,18 +1055,9 @@ browser sends keep only the tags and attributes the bundled extensions write (no
 cannot let script back in: a tag that runs, embeds or submits something, an `on…` handler, `style`, `srcdoc` and
 `srcset` are refused, a URL attribute is still held to http, https, mailto, tel or a path (`src` also to an inline
 PNG, GIF, JPEG or WebP), and an attribute the kit already rules keeps the kit's rule. Sanitize the value before you
-render it as markup anywhere else. Every example, the items and their keys,
-the extensions and the reference: **[rask.sh/ui/editor](https://rask.sh/ui/editor/)**.
-
-### Toolbar
-
-Every item, its shortcut, Markdown while typing, and composing a toolbar from the parts:
-**[rask.sh/ui/editor](https://rask.sh/ui/editor/)**.
-
-### Extensions
-
-The extensions that are on and off, and the `ui:editor` event that changes them (Flux's `flux:editor` under the
-kit's name): **[rask.sh/ui/editor](https://rask.sh/ui/editor/)**.
+render it as markup anywhere else. Every example, the toolbar's items, their shortcuts and Markdown while typing,
+the extensions and the `ui:editor` event that switches them (Flux's `flux:editor` under the kit's name), and the
+reference: **[rask.sh/ui/editor](https://rask.sh/ui/editor/)**.
 
 ## Composer
 
@@ -1256,7 +1147,7 @@ Ui.Text.Class("mt-2")["This information will be displayed publicly."]
 
 Ui.Text.Variant(Ui.TextVariant.Strong)["Total"]               // or .Subtle, or .Color(Ui.Color.Blue)
 Ui.Text["Visit our ", Ui.Link.Href(Routes.ProductsPage())["documentation"], " for more information."]
-Ui.Link.Href("https://example.com").External()["The spec"]    // new tab, rel="noopener noreferrer"
+Ui.Link.Href("https://example.com").External()["The spec"]    // new tab, rel="noopener noreferrer"; ignored on a route
 Ui.Link.As(Ui.LinkAs.Button).OnClick(Save)["Create account →"] // a <button type="button"> drawn as a link
 ```
 
@@ -1299,7 +1190,7 @@ protected override Component? Render() =>
 ```
 
 `Ui.Main` is the page's `<main>` landmark (`<main data-ui-main>`), where a screen reader's "skip to main" lands and
-where Rask puts focus after a navigation. Flux writes a `<div>` there; the kit departs (#1373), and the two draw alike.
+where Rask puts focus after a navigation. Flux writes a `<div>` there; the kit departs, and the two draw alike.
 It is the page's one `<main>`: put the outlet straight in it, never a `Main` of your own inside.
 
 A WebAssembly app adds `Ui.SidebarScript` to its `HeadAssets` beside `Ui.AppearanceScript`, so a remembered rail is
@@ -1312,7 +1203,7 @@ follows it to the far end of a row or a column.
 
 ### An app's whole frame
 
-**`Ui.AppFrame`** (not Flux's: the owner approved it, #1296) is the layout an app on the kit writes anyway, in one line:
+**`Ui.AppFrame`** (not Flux's) is the layout an app on the kit writes anyway, in one line:
 Flux's sidebar layout with the menu in the sidebar, breadcrumbs written from that menu in the header, who is signed in
 at the sidebar's foot with a sign-out that asks first, and the page in the main.
 
@@ -1361,7 +1252,7 @@ The live demo and its reference: **[rask.sh/ui/app-frame](https://rask.sh/ui/app
 
 ### Background work: the bell and the list
 
-**`Ui.WorkNotices`** (not Flux's — Flux has no notifications; the owner approved it, #1293) is the bell at the header's
+**`Ui.WorkNotices`** (not Flux's — Flux has no notifications) is the bell at the header's
 end, `.Notices(Ui.WorkNotices)`: Flux's `bell` on a ghost button with a red count, opening a flyout of the signed-in
 user's background work — each running job with Flux's progress bar and what it last said, each one lately done, warned,
 failed or stopped with a badge and the words its handler said, a batch as one group. **`Ui.WorkList`** is the same list
@@ -1383,19 +1274,8 @@ Jobs.Report(kept, total);                                                       
   the ten lately ended. When the last job of a batch the reader started ends, the bell raises **one toast** in the tone
   of its worst end (*3 items are done, some with a warning.*); a colleague's shared batch is never toasted, and the list
   in the page raises none.
-- **A footer:** `.Actions(…)` stands under the list in the flyout — the link to the page of all the work.
-
-Before — a bell of the app's own beside the kit's, because the kit's could not group a press, say amber, or link out:
-
-```csharp
-Ui.AppFrame.Notices(LoadNotices.For(partner))[ … ]       // the app's own bell, its own rows, its own toasts
-```
-
-After — the kit's bell, with the app's link under it:
-
-```csharp
-Ui.AppFrame.Notices(Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"]))[ … ]
-```
+- **A footer:** `.Actions(…)` stands under the list in the flyout — the link to the page of all the work:
+  `Ui.AppFrame.Notices(Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage())["All loads"]))[ … ]`.
 - **On either host.** On a Server page the rows are read in-process; in the browser half of a `wasm-hosted` app they are
   asked of the server, and the live watch opens there — the same rows, the same rules, nothing to wire.
 - **The count** is what runs, and what ended since the flyout was last opened; the badge is hidden from a screen reader,
@@ -1417,17 +1297,13 @@ Every example, what each step decides, headers outside a card, the bleed variabl
 **[rask.sh/ui/card](https://rask.sh/ui/card/)**.
 
 `Ui.Facts` is what a summary card says of a record: a description list (`<dl>`), each `Ui.Fact("Label", value)` a
-`<dt>` over its `<dd>`, grouped in a `<div>` as HTML allows. Flux has no description list (the kit's own, owner-approved
-2026-11-18, #1363), so it is drawn in Flux's typography: the label in its subtle small text, the value in its strong
-text, as `Ui.Text.Strong` draws it. A value is any markup — words, a number, a badge — and none shows a dash. The facts lie
+`<dt>` over its `<dd>`, grouped in a `<div>` as HTML allows. Flux has no description list (this is the kit's own), so
+it is drawn in Flux's typography: the label in its subtle small text, the value in its strong text, as
+`Ui.Text.Variant(Ui.TextVariant.Strong)` draws it. A value is any markup — words, a number, a badge — and none shows a dash. The facts lie
 in as many columns of 12rem at least as the card has room for, one on a phone; `.Class("sm:grid-cols-3")` on
 `Ui.Facts` wins, and `Ui.Fact(…).Class("col-span-full")` gives a long one the row.
 
 ```csharp
-// Before: each app kept a ViewField of its own, in a grid it set up on the card.
-Ui.Card.Class("grid gap-4 sm:grid-cols-3")[ViewField.Of("Company", _company), ViewField.Of("Driver card", card)]
-
-// After: the kit's.
 Ui.Card[Ui.Facts[Ui.Fact("Company", _company), Ui.Fact("Driver card", card)]]
 ```
 
@@ -1512,8 +1388,7 @@ Grouped by what each piece is for.
 | **Navigation** | `Ui.Navbar` `Ui.NavbarItem` `Ui.Navlist` `Ui.NavlistItem` `Ui.NavlistGroup` `Ui.Brand` `Ui.Profile` `Ui.Breadcrumbs` `Ui.BreadcrumbsItem` `Ui.Link` `Ui.Pagination` `Ui.TabGroup` `Ui.Tabs` `Ui.Tab` `Ui.TabPanel` |
 | **Feedback** | `Ui.Callout` `Ui.CalloutHeading` `Ui.CalloutText` `Ui.CalloutLink` `Ui.Progress` `Ui.Skeleton` `Ui.SkeletonLine` `Ui.SkeletonGroup` `Ui.Toast` `Ui.ToastGroup` `Ui.Tooltip` `Ui.TooltipContent` |
 | **Data input** | `Ui.Input` `Ui.Textarea` `Ui.Composer` `Ui.Select` `Ui.SelectOption` `Ui.SelectGroup` `Ui.SelectOptionCreate` `Ui.SelectOptionEmpty` `Ui.SelectButton` `Ui.SelectInput` `Ui.SelectSearch` `Ui.ColorPicker` `Ui.ColorPickerArea` `Ui.ColorPickerSlider` `Ui.ColorPickerInput` `Ui.ColorPickerSwatches` `Ui.ColorPickerSwatch` `Ui.ColorPickerDropper` `Ui.Autocomplete` `Ui.AutocompleteItem` `Ui.Pillbox` `Ui.PillboxOption` `Ui.PillboxOptionCreate` `Ui.PillboxOptionEmpty` `Ui.PillboxSearch` `Ui.PillboxTrigger` `Ui.PillboxInput` `Ui.FileUpload` `Ui.FileUploadDropzone` `Ui.FileItem` `Ui.FileItemRemove` `Ui.FilePicker` `Ui.Checkbox` `Ui.CheckboxGroup` `Ui.CheckboxAll` `Ui.CheckboxIndicator` `Ui.RadioGroup` `Ui.Radio` `Ui.RadioIndicator` `Ui.Switch` `Ui.Toggle` `Ui.Slider` `Ui.SliderTick` `Ui.Field` `Ui.Field.Bind` `Ui.Label` `Ui.Description` `Ui.Error` `Ui.Fieldset` `Ui.Legend` `Ui.Otp` `Ui.OtpInput` `Ui.OtpSeparator` `Ui.OtpGroup` `Ui.Phone` `Ui.Calendar` `Ui.DatePicker` `Ui.DatetimePicker` `Ui.DatetimePickerButton` `Ui.TimePicker` `Ui.DayAndTime` |
-| **Layout** | `Ui.Separator` |
-| **Layout** | `Ui.Header` `Ui.Main` `Ui.Sidebar` `Ui.SidebarHeader` `Ui.SidebarBrand` `Ui.SidebarCollapse` `Ui.SidebarSearch` `Ui.SidebarNav` `Ui.SidebarItem` `Ui.SidebarGroup` `Ui.SidebarSpacer` `Ui.SidebarProfile` `Ui.SidebarToggle` |
+| **Layout** | `Ui.Separator` `Ui.Header` `Ui.Main` `Ui.Sidebar` `Ui.SidebarHeader` `Ui.SidebarBrand` `Ui.SidebarCollapse` `Ui.SidebarSearch` `Ui.SidebarNav` `Ui.SidebarItem` `Ui.SidebarGroup` `Ui.SidebarSpacer` `Ui.SidebarProfile` `Ui.SidebarToggle` |
 | **Support** | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `Ui.AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
 
 ## Who owns the state
@@ -1595,7 +1470,7 @@ so it carries `pe-8` to keep clear of the close button; `Heading("…")` gives i
 has, Flux's: a short title, the question under it. Both are held to Flux's open confirmation by
 `flux parity-modal`; the answer field, and a Yes that is no submit button, are the two departures.
 
-`Lazy()` is the one modal step that is not Flux's (the owner's, 2026-10-21): the modal sends what it holds only
+`Lazy()` is the one modal step that is not Flux's: the modal sends what it holds only
 while it is open. Closed, the page carries the dialog alone — its id, its close button, its focus placeholder — and
 the trigger still opens it in the browser; the runtime tells the page it opened, and one frame brings the content.
 Closing takes it away again. With `Open(_field)` it holds its content exactly while the field is true. It is off by
@@ -1604,7 +1479,7 @@ content before anyone asks.
 
 ### Filters
 
-`Ui.Filters` is the kit's own — not a Flux component, the owner's (2026-10-21) — and is built from Flux's select,
+`Ui.Filters` is the kit's own — not a Flux component — and is built from Flux's select,
 date picker, modal and badge: a list's filters, each kept in the page's address.
 
 ```csharp
@@ -1657,8 +1532,6 @@ badge says what is set, its numbers in the reader's grouping: "Weight: at least 
 "legfeljebb 7 000"); a fraction keeps its digits ("20.5"). Its cross, Clear all and Clear filters take both keys out in
 one move. With no `.Label(…)` it is called by the first end's `[Display]` name. Live:
 **[rask.sh/ui/filters](https://rask.sh/ui/filters/)**.
-
-`Ui.Tooltip` is Flux's: a popover too, which the runtime shows under the pointer. See [Tooltips](#tooltips).
 
 **`Ui.Dropdown` and `Ui.Menu` are [Flux UI's dropdown](https://fluxui.dev/components/dropdown), exactly.** The
 first child is the trigger, any button, and the second is what it opens: a `Ui.Menu` of actions (`Ui.MenuItem`,
@@ -1748,8 +1621,8 @@ The lengths are the member's too: `Ui.Input` and `Ui.Textarea` bound to a field 
 `maxlength` and `minlength` on the control, so the browser stops at the most and refuses the fewest on submit.
 `.MaxLength(n)` (input) and `.MinLength(n)` (input and textarea) — the HTML attributes Flux forwards — win over them.
 
-**The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, approved by the
-owner (2026-11-23), made of Flux's parts: the label, help text and placeholder are its `[Display(Name, Description,
+**The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, made of
+Flux's parts: the label, help text and placeholder are its `[Display(Name, Description,
 Prompt)]`, the badge the automatic *Required*, and the control what the member's [field shape](forms-validation.md)
 (else its type) says it holds. Text is a `Ui.Input` (`email`, `tel`, `url`, `password` from the member's attributes;
 `.Multiline()` a `Ui.Textarea`); a number or whole number an input with its `min`, `max` and a step of 10^-scale; a day
@@ -1814,8 +1687,8 @@ Ui.Select.Bind(() => model.PartnerId).Placeholder("Choose a partner...").Search(
 ]
 ```
 
-**Rows of another table** — a company, a driver, a vehicle — are `.Choices(…)` rather than options (the owner's
-addition, not Flux's). Hand it `Ui.Choice<T>` rows in any order and the select is the picker both apps used to write:
+**Rows of another table** — a company, a driver, a vehicle — are `.Choices(…)` rather than options (the kit's
+addition, not Flux's). Hand it `Ui.Choice<T>` rows in any order and the select is a picker:
 a listbox with a search field, the rows in the **app's** alphabet (`TextOrder.App`, as its database orders them — in Hungarian `Á` stands
 with `A`, `Cs` after `Cu`, `Dzs` after `Dz`), a row's detail as the muted line under its words that a search finds
 too, and "Choose..." from the catalog ("Válasszon…" in Hungarian). Whether it can be cleared is the bound member's to
@@ -1840,30 +1713,23 @@ the last one here, it asks for the next page and puts it after them, so the box 
 arrive. An answer of fewer rows than `page.Take` is the end. Typing starts again from the first page, and a page asked
 for older words is dropped when it lands. **A source that says how many rows it has** — the page answered as
 `new Ui.ChoiceRows<T>(rows, total)`, which is still the `IReadOnlyList` the finder returns — makes the list that long
-from its first page on (the owner's, 2026-11-20): the scrollbar is the whole list's, as a native list's is, and stays
+from its first page on: the scrollbar is the whole list's, as a native list's is, and stays
 still as pages arrive; the rows not here yet are skeleton rows, and a drag of the scrollbar far down is answered with one
 question for every row up to there (at most a thousand at a time), not a page at a time behind the reader. A plain list
 says nothing of the rest, and a box of skeleton rows past the last row found shows the next page on its way. The rows are drawn in the order the store gives them, page after page, so
 order the query; the picked rows stay in the list as they do above. A page is fifty rows: five boxes of the ten a box
 shows, asked for a box's worth of scrolling before the reader gets there. Flux draws no "loading more" row, and nor does
-this. The one-list `.Choices(find, held:)` above is unchanged.
+this.
 
 ```csharp
-// Before: the first twenty, and the list cannot be scrolled past them.
-Ui.Pillbox.Bind(() => draft.ProductIds).Choices(typed => Products(typed), held: heldProducts)
-
-static async Task<IReadOnlyList<Ui.Choice<int>>> Products(string typed) =>
-    [.. (await Product.Where(p => p.Name.Contains(typed)).OrderBy(p => p.Name).Take(20).ToList())
-        .Select(p => new Ui.Choice<int>(p.Id, p.Name))];
-
-// After: a page at a time, as the list scrolls.
+// A page at a time, as the list scrolls.
 Ui.Pillbox.Bind(() => draft.ProductIds).Choices((typed, page) => Products(typed, page), held: heldProducts)
 
 static async Task<IReadOnlyList<Ui.Choice<int>>> Products(string typed, Ui.ChoicePage page) =>
     [.. (await Product.Where(p => p.Name.Contains(typed)).OrderBy(p => p.Name).Skip(page.Skip).Take(page.Take).ToList())
         .Select(p => new Ui.Choice<int>(p.Id, p.Name))];
 
-// Best: the scrollbar the whole list's from the first page — the page, and how many rows there are.
+// The scrollbar the whole list's from the first page: the page, and how many rows there are.
 static async Task<IReadOnlyList<Ui.Choice<int>>> Products(string typed, Ui.ChoicePage page)
 {
     var found = Product.Where(p => p.Name.Contains(typed));
@@ -1884,12 +1750,6 @@ drew — is asked again for its first page, without anything typed. The source s
 query and every value its lambdas close over, as they are when it is built.
 
 ```csharp
-// Before: each app's ChoicePages / PagedChoices, and the held row read by the page.
-Ui.Select.Bind(() => model.CompanyId)
-    .Choices((typed, page) => Company.Where(c => c.Name.Loosely().Contains(typed)).OrderBy(c => c.Name).Page(page, c => new Ui.Choice<int>(c.Id, c.Name)),
-        held: heldCompany)   // read by the page beforehand, so the button names the row
-
-// After: the read face's rows.
 Ui.Select.Bind(() => model.CompanyId).Choices(Company.Choices(c => c.Name))
 Ui.Select.Bind(() => model.DriverId).Choices(Driver.Where(d => d.Active).Choices(d => d.Id, d => d.Name, d => d.Licence))
 Ui.Pillbox.Bind(() => model.VehicleIds).Choices(Vehicle.Choices(v => v.Plate))
@@ -1897,8 +1757,7 @@ Ui.Field.Bind(() => f.SupplierId).Choices(Supplier.Choices(s => s.Name))
 ```
 
 **Rows pinned first** — "No company" above the companies — are `.Leading(…)` after `.Choices(…)`, on `Ui.Select` (a
-select of `int?` takes `Ui.Choice<int>` rows, as `.Choices` does) and `Ui.Pillbox`, over any of the three sources (the
-owner's addition, 2026-11-18). They stand in the order given, never sorted among the choices, and **every search keeps
+select of `int?` takes `Ui.Choice<int>` rows, as `.Choices` does) and `Ui.Pillbox`, over any of the three sources. They stand in the order given, never sorted among the choices, and **every search keeps
 them**, since a "none" row is what a reader looks for while typing a name: a list held whole never hides them for what
 is typed, and a searched or paged source has them put before every answer's first rows, whatever was typed. They are
 never asked of the source: a paged source's first page is asked for that many fewer rows (`page.Take` is 49 with one
@@ -1906,10 +1765,6 @@ leading row), so the list's first screen holds as many, and the pages after it s
 counted. A picked row a search left out still comes first. Give them values no choice holds.
 
 ```csharp
-// Before: the "none" row sorted in among the companies, and lost to a search.
-Ui.Select.Bind(() => filter.CompanyId).Choices([new Ui.Choice<int>(0, "Nincs cég"), .. companies])
-
-// After: first, whatever is typed.
 Ui.Select.Bind(() => filter.CompanyId).Choices(companies).Leading(new Ui.Choice<int>(0, "Nincs cég"))
 Ui.Select.Bind(() => filter.CompanyId).Choices((typed, page) => Company.Named(typed, page)).Leading(new Ui.Choice<int>(0, "Nincs cég"))
 ```
@@ -1917,13 +1772,13 @@ Ui.Select.Bind(() => filter.CompanyId).Choices((typed, page) => Company.Named(ty
 **A create row waits for the search, as Flux's does.** While a search's question is out, `Ui.SelectOptionCreate`
 greys, says `aria-disabled`, is stepped over by the arrows and Enter and refuses a click that reaches it anyway, so
 nothing is made of text the answer is about to change; pressed, it spins at once, refuses a second press and holds the list open until its handler is done.
-And one departure the owner chose: while a search is out an empty list says "Loading..." (`WhenLoading`), where
+And one departure from Flux: while a search is out an empty list says "Loading..." (`WhenLoading`), where
 Flux goes on saying "No results found" until the answer comes.
 
 Everything it fills in is a default: `.Placeholder(…)`, `.Clearable(…)`, `.Searchable(false)` or `.Combobox` say
 otherwise, `.AfterBind(…)` runs after a pick, and options written as children come after the rows.
 
-**A filter whose empty answer is every row** says so with `.NoneMeansAll()` (the owner's, 2026-11-30): the catalog's
+**A filter whose empty answer is every row** says so with `.NoneMeansAll()`: the catalog's
 "All" while nothing is picked (`SelectAll`, "Mind" in Hungarian), and on `Ui.Select` a clear button back to it. A
 `.Placeholder(…)` or `.Clearable(…)` written before or after it wins. It needs a member that can hold nothing — an
 `int?`, a `string?`, a pillbox's collection — and refuses an `int` with an `InvalidOperationException` naming what to
@@ -1932,11 +1787,6 @@ name themselves back: `companies.Name(filter.CompanyId)` (null for none or an un
 `vehicles.Names(filter.VehicleIds)` (in the order of the ids, `?` for an unknown one).
 
 ```csharp
-// Before: the app's own picker helpers.
-Ui.Select.Bind(() => filter.CompanyId).Choices(companies).Placeholder(Texts.All).Clearable(true)
-Ui.Filter.Label("Vehicles").Shown(Picker.Names(vehicles, filter.VehicleIds))
-
-// After.
 Ui.Select.Bind(() => filter.CompanyId).Choices(companies).NoneMeansAll()
 Ui.Filter.Label("Vehicles").Shown(vehicles, filter.VehicleIds)
 ```
@@ -2039,10 +1889,6 @@ reader hears the drawing as an image named by its kind, series and reach, descri
 and the reference of its steps:
 **[rask.sh/ui/chart](https://rask.sh/ui/chart/)**.
 
-**`Ui.Link.External()` opens in a new tab.** `target="_blank"` with `rel="noopener noreferrer"` (a new tab opened
-without it can reach back through `window.opener`). A generated route is one of your own pages and is never
-external, so it is ignored there.
-
 **`Ui.Skeleton` is Flux UI's skeleton, part for part.** A block the call site sizes and rounds, `Ui.SkeletonLine`
 for a line of text, and `Ui.SkeletonGroup` animating everything inside it with a shimmer or a pulse. Every example,
 the sizes and the shimmer's colour: **[rask.sh/ui/skeleton](https://rask.sh/ui/skeleton/)**.
@@ -2134,9 +1980,9 @@ ends. Min and max, unavailable days, week numbers, inputs over the months, the k
 `Ui.DatePicker` is Flux UI's date picker: the calendar in a popover, a day or a range (`Ui.DatePicker.Range`), typed
 in parts with `Ui.DatePickerInput` or `WithInputs()` (the browser's own date fields with `.Native` and
 `WithInputs(Ui.DatePickerInputVariant.Native)`), with presets, `Clearable()`, and Flux's sheet on a phone. A
-half-filled date is no date, by the owner's decision.
+half-filled date is no date.
 
-**Typed unless told otherwise** (owner-approved, not Flux's default): with no `Type` and no `Trigger`, the day is typed
+**Typed unless told otherwise** (not Flux's default): with no `Type` and no `Trigger`, the day is typed
 in the culture's own order and separators (hu `2026. 11. 06.`, en-US `11/06/2026`) or picked in a calendar whose
 header chooses the month and the year; a range is two fields, its start and its end. Flux's own looks are a `Type`
 away — `.Type(Ui.DatePickerType.Button)` is Flux's default, the field-shaped button and the plain header, and
@@ -2144,8 +1990,8 @@ away — `.Type(Ui.DatePickerType.Button)` is Flux's default, the field-shaped b
 keep Flux's button.
 
 ```csharp
-Ui.DatePicker.Bind(() => _form.InvoiceDay).Placeholder("Dátum")      // typed; was .Typed()
-Ui.DatePicker.Bind(() => _form.Day).Type(Ui.DatePickerType.Button)   // Flux's button, the old default
+Ui.DatePicker.Bind(() => _form.InvoiceDay).Placeholder("Dátum")      // typed
+Ui.DatePicker.Bind(() => _form.Day).Type(Ui.DatePickerType.Button)   // Flux's button
 ```
 
 **`Bind` takes the member as it is**, one overload per type: a `DateOnly` or `DateOnly?`; a `DateTime` or `DateTime?`
@@ -2159,11 +2005,7 @@ day past the bounds its base declares (`NotBefore`, `NotAfter`, `NotAfterToday`/
 picker, and `.Validate(…)` is asked of the day it holds. `.Value(day).OnChange(…)` stays the `DateOnly`'s.
 
 ```csharp
-// before: a DateOnly? copy of a DateTime, written back by hand
-Ui.DatePicker.Value(DateOnly.FromDateTime(_form.FueledAt)).OnChange(day => _form.FueledAt = day.ToDateTime(…))
-
-// after: the DateTime itself, keeping its time of day
-Ui.DatePicker.Bind(() => _form.FueledAt)
+Ui.DatePicker.Bind(() => _form.FueledAt)   // a DateTime, keeping its time of day
 ```
 
 A date typed outside `Min`/`Max`/`Unavailable`, or a range outside `MinRange`/`MaxRange`, is not taken, and the field
@@ -2215,10 +2057,9 @@ compiles against the same tokens the kit's components use.
 
 ## Two rules it holds itself to
 
-**Mobile-first, which is a different claim from responsive.** Every control takes a 44px touch target
-below `sm`. A dialog is a bottom sheet on a phone and a centred card above it, because a centred
-dialog at 360px either overflows or shrinks its content past reading. The tab bar scrolls sideways
-rather than wrapping, so the header is exactly one row tall however many tabs there are.
+**A phone is a first-class reader.** The pickers (date, datetime, colour) open as Flux's sheet on a phone, a row of
+form tabs scrolls sideways instead of wrapping, a table scrolls inside its own box, and the controls behave as an
+app's do ([Native feel](#native-feel)).
 
 **Every control has a name.** A field's `Label` becomes its accessible name, a real `<label for>`, rather
 than a placeholder — a placeholder disappears the moment typing starts, so the one thing saying
@@ -2255,6 +2096,6 @@ Each component lives in a file named after it, so the file list in `src/Rask.Ui`
 
 ## See also
 
-- [Dashboard](dashboard.md) — the operator console this kit was extracted from
+- [Dashboard](dashboard.md) — the operator console, drawn with the kit
 - [Tailwind](tailwind.md) — how the compiler is wired into a Rask build
 - [Building components](building-components.md) — the chain the kit is composed with

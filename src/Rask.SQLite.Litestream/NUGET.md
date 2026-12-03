@@ -95,4 +95,4 @@ it interrupts `litestream` and lets it flush (see `ShutdownGracePeriod`).
 - **Advanced config.** Point `ConfigPath` at a full `litestream.yml` for multiple databases or custom
   retention / sync intervals.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/sqlite.md>
+Full documentation: <https://rask.sh/docs/guides/sqlite/>

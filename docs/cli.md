@@ -63,15 +63,16 @@ them:
 A few options have no short name on purpose, because the letter belongs to something else: `rask dev
 --open` (`-o` is `--output`).
 
-`--force` means *overwrite files* (`rask new`). Skipping a destructive confirmation is
-`--yes` (`rask db drop`, `rask db restore`) — a different word, because it is a different power.
+`--force` overrides a safety stop: *overwrite files* on `rask new`, *cut uninterruptible jobs* on `rask deploy`.
+Skipping a destructive confirmation is `--yes` (`rask db drop`, `rask db restore`) — a different word, because it is
+a different power.
 
 A test enforces all of this, so a new option cannot quietly reuse a letter.
 
 ## `--dry-run` and `--json`
 
 **`--dry-run` lists what would happen and changes nothing**, in the same shape everywhere: one
-`[dry-run] would …` line per action. It is on `new`, `dev`, `db` and `deploy`.
+`[dry-run] would …` line per action. It is on `new`, `dev`, `db`, `deploy` and `host`.
 
 ```bash
 rask db drop --dry-run        # the exact `dotnet ef` command, without the database going anywhere
@@ -132,8 +133,7 @@ Each one is configured in one place, under `Rask` in `appsettings.json` (or in c
 **where the UI runs** — that is the **template**, not a flag. `server` renders pages live; `wasm-hosted`
 writes them into `Client/` as a WebAssembly app an ASP.NET host serves
 ([serving a WebAssembly app](deployment.md#serving-a-webassembly-app)); `wasm` is the same browser app with no backend at
-all. It used to be a `--wasm` flag on `server`, which asked the same question twice — once as a project
-type and again as a yes/no afterwards.
+all.
 
 ```csharp
 var app = RaskApp.Create(args);
@@ -207,9 +207,7 @@ inside the host package, so the build compiles `Styles/app.css` into `wwwroot/cs
 the project's own source (see [Tailwind](tailwind.md)), and the classes the kit's components write
 arrive with `Rask.Ui` — so a C# project gets the whole component vocabulary with **no npm and no
 `node_modules`**. There is no
-config file and no property that turns it off. `--bootstrap` and `--tailwind` are gone, and both are
-*refused* rather than ignored, because a flag the CLI accepts and then disregards is the most expensive
-kind to discover.
+config file and no property that turns it off, and `--bootstrap` / `--tailwind` are refused.
 
 **Every C# template draws the same starter page**, with the [UI kit](ui-kit.md)'s Flux components and
 plain Tailwind around them — a `Ui.Header` with the `Ui.Brand`, a `Ui.Heading`, a `Ui.Card` holding the
@@ -291,24 +289,16 @@ failing: the files on disk are correct either way.
 
 The batteries wire a feature up; they don't scaffold sample pages for you to delete.
 
-**The battery flags are gone.** `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`,
-`--no-logs`, `--no-ops`, `--no-cqrs` and, on `server`, `--no-pwa` switched a battery that is always on now; the
-positive `--data`, `--mail`, `--all-batteries` and the rest turned on something that is already on. A flag the CLI
-accepted and then disregarded would be the most expensive kind to discover, so each is rejected, with the answer:
+**A battery has no flag.** A flag that would switch one (`--no-mail`, `--no-cache`, `--no-push`, `--no-jobs`, on
+`server` `--no-pwa`, …) or turn one on (`--data`, `--mail`, `--all-batteries`) is refused, and the message says where
+the battery is configured instead:
 
 ```console
 $ rask new Shop --no-mail
 --no-mail is gone: every server battery is always on, and one whose external piece is not configured (an SMTP server, a bucket's keys, a VAPID pair) stays inert and the dashboard's System page says so. Configure it under Rask:Mail in appsettings.json, or with c.Mail in Program.cs's app.Configure.
-
-$ rask new Shop --data
---data is on by default now, so there is nothing to turn on. Pass --no-data to leave it out.
-
-$ rask new Shop --all-batteries
---all-batteries is gone: every server battery is always on now, and one whose external piece is not configured stays inert. The only one a project can leave out is the database: --no-data.
 ```
 
-**Background jobs have no flag at all**: they come with the database, so every app that has one has them, and
-`--jobs` / `--no-jobs` are rejected the same way, pointing at `--no-data` for an app without either.
+Background jobs come with the database: an app without them is `--no-data`.
 
 Every server app also gets `Features/Shared/ErrorPage.cs` and `app.UseExceptionHandler("/error")` outside
 Development. `ErrorBoundary` already catches anything thrown *inside* a component tree; this covers
@@ -413,7 +403,7 @@ Usage: rask new <name> [options]
 Run 'rask new --help' for details.
 
 $ rask db
-Specify a 'rask db' action: add, remove, list, update, drop, backup, restore.
+Specify a 'rask db' action: add, remove, list, update, drop, backup, restore, backups, verify-backup.
 ```
 
 `-h` is `--help` for every command, so no option has `-h` as a short name (`rask deploy --host`
@@ -479,7 +469,7 @@ To serve this app on https://appname.test, Rask needs permission once to:
 Set that up now? [Y/n]
 ```
 
-Say no and it serves on localhost as it always did. **Every later run is silent** — the plan is
+Say no and it serves on localhost. **Every later run is silent** — the plan is
 recomputed from the machine each time and comes back empty, so the password belongs to first-time setup
 rather than to starting an app. The certificate authority is trusted **once, ever**: every other project
 you run afterwards gets its own `.test` name with no prompt at all.
@@ -487,10 +477,7 @@ you run afterwards gets its own `.test` name with no prompt at all.
 **The authority can sign for `.test` and loopback, and nothing else.** A root in the system trust store is
 believed by every browser on the machine, and its key sits under `~/.rask`. So the certificate carries a
 critical name constraint — `.test`, `localhost`, `127.0.0.1`, `::1` — and cannot mint a subordinate
-authority: a copied key yields certificates for your own dev names and for no real site. An authority
-created before this was added is replaced the next time `rask dev` runs: one more prompt, naming the
-replacement, after which the old root is taken back out of the keychain (macOS) or certificate store
-(Windows); on Linux trusting the new one overwrites it.
+authority: a copied key yields certificates for your own dev names and for no real site.
 
 `.test` is not a stylistic choice. [RFC 6761 §6.2](https://www.rfc-editor.org/rfc/rfc6761#section-6.2)
 reserves it for exactly this and guarantees it is never delegated in the real DNS root, so a dev name
@@ -506,10 +493,8 @@ kind and only ever mints `CN=localhost` — so Rask issues the certificate itsel
 authority, using .NET's X.509 stack rather than an installed `openssl` or `mkcert`.
 
 The certificate covers the name, `*.appname.test` beneath it, and **the loopback names too** —
-`localhost`, `127.0.0.1` and `::1`. Kestrel binds loopback, so those reach the very same app, and a
-certificate that covered only the name turned every other way in — an older scaffold's launch profile, a
-bookmark, an IDE's run button, `--no-host` — into a name-mismatch interstitial on a page that *is* your
-app. A certificate issued before this covered the name alone, so `rask dev` re-mints it on the next run.
+`localhost`, `127.0.0.1` and `::1`. Kestrel binds loopback, so a launch profile, a bookmark, an IDE's run
+button or `--no-host` reach the very same app without a name-mismatch warning.
 
 Everything it stores lives in `~/.rask/certs`, with private keys readable only by you.
 
@@ -575,11 +560,6 @@ back to `http://localhost:5000` with a note. It is also skipped by design when:
 | `--dry-run` | Print the `dotnet` command that would run, where, and the environment it sets — and start nothing. |
 | `--json` | With `--dry-run`: print that plan as JSON — `command`, `arguments`, `workingDirectory`, `environment` — and nothing else. |
 
-> **Changed in this release.** `--no-hot-reload` used to mean "a plain `dotnet run`" — it stopped watching
-> altogether, and cleared `DOTNET_WATCH`, which is what the framework keys its own dev-time behaviour off.
-> It now means what it says: keep watching, restart instead of applying edits live. Use **`--once`** for
-> the old behaviour.
-
 ### What hot-reloads
 
 C# Hot Reload applies new IL to the running process; Rask then refreshes what the generators registered
@@ -621,9 +601,8 @@ and it looks and behaves the same on both transports — Server and WASM share o
 
 ### When the build fails
 
-A save that doesn't compile takes the app down — and until now the browser reported that as a *network*
-problem: "Reconnecting…", then "Still trying to reconnect…" and a **Retry now** button that could never
-succeed. It is a compile problem, and it now says so:
+A save that doesn't compile takes the app down, and the browser says it is a compile problem rather than
+showing the reconnect overlay:
 
 ```
 ┌───────────────────────────────────────────────────────────┐
@@ -644,7 +623,7 @@ learned from a small read-only endpoint on `127.0.0.1` that it owns for as long 
 URL is stamped onto every page the app serves (`data-rask-dev-status` on `<body>`), which is what lets the
 browser still ask after the server that sent it has gone. Development only: production HTML never carries
 the attribute, so there is nothing to poll and nothing to leak. If the endpoint can't be bound, `rask dev`
-runs exactly as before — the browser just falls back to the reconnect overlay.
+runs as usual — the browser just falls back to the reconnect overlay.
 
 ### When your code throws
 
@@ -1055,14 +1034,13 @@ rask doctor          # what's here, what's missing, and what only some commands 
 rask doctor --json   # the same verdict, for CI
 ```
 
-Every probe it runs already existed, each reachable only from the command that needed it — so the way
-to find out whether your machine could run something was to run it and see where it stopped, halfway
-through, having already done some of the work.
+It runs, up front, every probe the other commands need — so you find out what is missing before a command
+stops halfway through.
 
 ```
   ok    rask                0.20.1
   ok    os                  Darwin 25.6.0 Darwin Kernel Version 25.6.0…
-  ok    dotnet sdk          10.0.302
+  ok    dotnet sdk          11.0.100
   ok    dotnet-ef           installed
   warn  wasm-tools          not installed
                             Every browser-WASM build needs it — the wasm and wasm-hosted
@@ -1085,15 +1063,12 @@ through, having already done some of the work.
                             Until it parses, its remembered settings are silently ignored.
 ```
 
-**Everything the CLI shells out to, not three things.** It used to probe `dotnet`, `dotnet-ef` and
-Docker; the `wasm-tools` workload, `git` and `ssh` were each discovered by failure instead
-([#883](https://github.com/pal-tamas/rask/issues/883)). The workload was the worst of them: nothing
-checked for it anywhere, and a missing one surfaces as `NETSDK1147`, which reads like a broken machine
-rather than a missing install.
+**Everything the CLI shells out to**: `dotnet`, `dotnet-ef`, the `wasm-tools` workload (a missing one
+surfaces as `NETSDK1147`, which reads like a broken machine), `git`, `ssh` and Docker.
 
-**The SDK row compares a version, rather than echoing one.** A .NET 9 box used to show a green
-`dotnet sdk` row and then fail at the first build, because the row printed whatever string the tool
-returned.
+**The SDK row compares a version**: an SDK older than .NET 11, or a .NET 11 pre-release, is a warning that names
+the fix rather than a green row that fails at the first build; no SDK at all — or a `global.json` pin nothing
+installed satisfies — is a failure.
 
 **Docker is asked for buildx too.** Every scaffolded Dockerfile keeps its package caches in
 `RUN --mount=type=cache` steps, which only BuildKit reads; a docker CLI without the buildx plugin
@@ -1105,15 +1080,14 @@ builds with Buildah. `rask deploy` checks the same thing before it touches the h
 
 **Warnings aren't failures.** Docker missing is fatal to `rask deploy` and irrelevant to everyone else,
 so only a genuinely broken thing sets the exit code (`1`); a machine that can start every command exits
-`0`. Every row added above is a warning for the same reason — `dotnet` is the one dependency fatal to
+`0`. A missing workload, `git`, `ssh` or Docker is a warning for the same reason — `dotnet` is the one dependency fatal to
 everything, because every command shells out to it.
 
 **It is read-only.** It reports; it never installs or fixes. A doctor that quietly installed the tooling
 it found missing would be doing the thing you ran it to avoid.
 
-One thing it exists to catch: a corrupt `.rask/deploy.json` used to be swallowed — the loader falls
-back to defaults, so a typo'd file looked exactly like no file, and the remembered host vanished with
-nothing said. It now says so in passing, and `doctor` reports it as a failure.
+A `.rask/deploy.json` that does not parse is a failure: every command that reads it falls back to defaults
+(and says so in passing), so the remembered host would otherwise vanish silently.
 
 ## `rask info` — environment report
 
@@ -1123,7 +1097,7 @@ rask info
 
 ```text
   Rask CLI         0.17.0
-  .NET SDK         10.0.201
+  .NET SDK         11.0.100
   OS               macOS 26.5.1
 ```
 
@@ -1141,9 +1115,3 @@ rask completion fish > ~/.config/fish/completions/rask.fish
 Prints a completion script for `bash`, `zsh`, or `fish`. It's generated from the live command list and
 each command's option schema, so it always matches the installed CLI — completing command names and
 their `--options`. Re-run it after upgrading `rask` to pick up new commands and flags.
-
-## Roadmap
-
-The CLI is the front door to the whole Rask stack — from `rask new` through `rask db` to `rask deploy`,
-the whole lifecycle lives here. See the [development workflow](development-workflow.md) for how the
-framework is built.

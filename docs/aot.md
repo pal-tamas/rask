@@ -9,14 +9,15 @@ generation** on its own hot paths, so your AOT bundle is clean and predictable.
 
 ## Enable it
 
-Publish with `RaskWasmAot=true` (this flips on `RunAOTCompilation`):
+Publish with `RaskWasmAot=true`, which the project `rask new --template wasm` writes turns into
+`RunAOTCompilation` (an older project sets `<RunAOTCompilation Condition=" '$(RaskWasmAot)' == 'true' ">true</RunAOTCompilation>`
+itself):
 
 ```bash
 dotnet publish -c Release -p:RaskWasmAot=true
 ```
 
-That is the only knob. The default (`RaskWasmAot` unset) keeps the interpreter, so nothing changes
-for existing builds. AOT needs the WebAssembly build tools:
+That is the only knob. The default (`RaskWasmAot` unset) keeps the interpreter. AOT needs the WebAssembly build tools:
 
 ```bash
 dotnet workload install wasm-tools
@@ -86,10 +87,9 @@ AOT-safety rests on those analyzers.
 
 ## Why binding is faster
 
-`ExpressionAccessor.Parse` — which resolves a `Bind`/`For` target — used to compile a throwaway
-lambda (`Expression.Compile()`) on **every render** of **every bound control**, then invoke it once.
-It now walks the expression with plain reflection instead. Same result, no per-render lambda
-compilation, lower allocations on the form hot path. Route/form value parsing likewise consults the
+`ExpressionAccessor.Parse` — which resolves a `Bind`/`For` target — walks the expression with plain
+reflection rather than compiling a lambda (`Expression.Compile()`) on every render of every bound control:
+no per-render lambda compilation, lower allocations on the form hot path. Route/form value parsing likewise consults the
 reflection-free `TypedParserRegistry` first, only falling back to reflection for an unregistered
 custom type on the interpreter.
 

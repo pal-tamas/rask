@@ -87,9 +87,9 @@ A unique index the stored rows break makes the migration fail as the new contain
 database first, read only — a check that returns ids and counts, never what a row holds:
 
 ```sql
-SELECT COUNT(*) AS Products, MIN(Id) AS FirstId, MAX(Id) AS LastId
-FROM Products
-GROUP BY Name
+SELECT COUNT(*) AS products, MIN(id) AS first_id, MAX(id) AS last_id
+FROM products
+GROUP BY name
 HAVING COUNT(*) > 1;
 ```
 
@@ -116,7 +116,6 @@ C# codebase on one server**, with no PaaS, no broker, and no second language. Th
 
 Where to go next:
 
-- **Harden auth** → swap the demo credential store for a real one — [authentication](../authentication.md).
 - **Go deeper on any pillar** → [Rask.Data](../data.md) · [jobs](../jobs.md) · [mail](../mail.md) ·
   [cache](../cache.md) · [outbox](../outbox.md) · [production SQLite](../sqlite.md).
 - **See the roadmap** → what's shipped and what's next — [roadmap](../roadmap.md).

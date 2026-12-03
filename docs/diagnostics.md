@@ -1,11 +1,12 @@
 # Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
-but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
+but flag a real problem; Info and Hidden ones are suggestions, shown in the IDE only.
 
-These come from the Rask source generator and analyzers (`Rask.Generators`). The generated chain
-surface doesn't exist until a build runs, so if an ID below isn't recognised by your IDE yet,
-build once.
+These come from Rask's source generators and analyzers: `Rask.Generators` (in the `Rask` package that
+`Rask.Server` and `Rask.Wasm` bring), `Rask.Batteries.Generators` (in `Rask.Cqrs`) and `Rask.Api.Generators`
+(in `Rask.Api`). The generated chain surface doesn't exist until a build runs, so if an ID below isn't
+recognised by your IDE yet, build once.
 
 Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 
@@ -32,15 +33,17 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's rules (`[StringLength(200)]` or `RuleFor(s => s.Name).MaximumLength(200)` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the rules its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
+| **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
 | **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
-| **RASK173** | makes the factory `private` |
-| **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
 | **RASK150** | takes the made-up value off the required value object: no initializer on a private or init setter (RASKSUP004 answers CS8618), `= null!` on a public one |
+| **RASK166** | declares the property `{ get; }`: `public string Plate { get; private set; }` → `public string Plate { get; }` (Fix all supported) |
+| **RASK173** | makes the factory `private` |
+| **RASK178** | names the reason as a placeholder to fill in: `Db.Transaction(work)` → `Db.Transaction(work, manyAggregates: "TODO: why")` |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
@@ -49,17 +52,21 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
-| **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
-| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
+| **RASK204** | hears the event with `On(E e)`: a component's `Handle(E e)` becomes its `On(E e)`; a handler class holding only its constructor, the fields it fills and its `Handle` methods becomes a static class whose `static Task On(E e, …)` takes those services (`[Immediate]` for an `IEventHandler`) |
+| **RASK206** | turns `private void OnDelete() => Raise(new E(…))` into the handler of the generated delete event, `static Task On(XDeleted e) => Dispatcher.Publish(new E(…))`, reading the row as it was (`e.Was`); offered when the hook only raises events |
+| **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
+| **RASK208** | takes `IBroadcasts` off the aggregate's base list |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
+| **CS0119**, **CS0117**, **CS0021**, **CS1061** on the `Authorize` gate | writes the gate as the method it is: `Authorize.Role("x")` → `Authorize("x")`, `Authorize.Roles("a", "b")` → `Authorize("a,b")`, a bare `Authorize.…` / `Authorize[…]` → `Authorize()`, `.Authorizing(…)` → `.Checking[…]` (Fix all supported) |
 
-These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
-`Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
+These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the `Rask`
+package — no extra reference needed.
 
 A fix is offered only when the rewrite means exactly what you wrote. **RASK014's is withheld when the
 construction has arguments or an object initializer**: a chain sets each property by name in its own
@@ -80,10 +87,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK002](#rask002) | Warning | `required` property cannot be honored by the chain |
 | [RASK003](#rask003) | Error | Malformed route template |
 | [RASK004](#rask004) | Error | Route segment has no matching property |
-| [RASK005](#rask005) | Error | Property type does not match the route constraint |
+| [RASK005](#rask005) | Error | Property type does not match route constraint |
 | [RASK006](#rask006) | Error | `[QueryParam]` applied to a path-segment property |
 | [RASK007](#rask007) | Error | `[ParentRoute]` cycle |
-| [RASK008](#rask008) | Error | `[RouteParam]` without a matching path segment |
+| [RASK008](#rask008) | Error | `[RouteParam]` without matching path segment |
 | [RASK009](#rask009) | Error | `[RouteParam]` on a non-routed class |
 | [RASK010](#rask010) | Error | `[QueryParam]` on a non-routed class |
 | [RASK011](#rask011) | Error | Route/query param type must implement `IParsable<T>` |
@@ -94,22 +101,22 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK016](#rask016) | Error | Ambiguous scoped-CSS match |
 | [RASK017](#rask017) | Error | Orphan scoped-TS file |
 | [RASK018](#rask018) | Error | Ambiguous scoped-TS match |
-| [RASK019](#rask019) | Error | `<head>` is a framework-managed slot |
+| [RASK019](#rask019) | Error | `<head>` is a framework-managed slot — declare contents via `Component.HeadAssets` |
 | [RASK020](#rask020) | Warning | Scoped-TS simple-name collision |
 | [RASK021](#rask021) | Warning | Root component must not render the page shell |
 | [RASK022](#rask022) | Error | List item is missing a `Key` |
 | [RASK023](#rask023) | Warning | `Img` is missing `Alt` text |
-| [RASK024](#rask024) | Warning | `UseAuthentication()` must precede `MapRask()` |
+| [RASK024](#rask024) | Warning | `UseAuthentication` must precede `MapRask` |
 | [RASK026](#rask026) | Warning | Redundant `StateHasChanged` in a Rask callback |
-| [RASK028](#rask028) | Error | Ambiguous request handler (more than one handler for a query/command) |
+| [RASK028](#rask028) | Error | Ambiguous request handler |
 | [RASK029](#rask029) | Warning | Handler cannot be registered (open generic, no public constructor, or unnameable) |
-| [RASK031](#rask031) | Warning | Two pages resolve to the same route |
-| [RASK033](#rask033) | Warning | Hardcoded path for internal navigation instead of the generated route URL |
+| [RASK031](#rask031) | Warning | Duplicate route template |
+| [RASK033](#rask033) | Warning | Prefer the generated route URL over a hardcoded path |
 | [RASK035](#rask035) | Warning | Background job type cannot be registered |
 | [RASK036](#rask036) | Warning | A chain-entry host must be `partial` |
 | [RASK037](#rask037) | Warning | `using` alias is hidden by a chain entry |
 | [RASK038](#rask038) | Error | Chain does not set a required property |
-| [RASK039](#rask039) | Warning | Chain is split across statements, so its required properties can't be checked |
+| [RASK039](#rask039) | Warning | Chain is split across statements, so its required properties cannot be checked |
 | [RASK040](#rask040) | Warning | Two components share a simple name, so neither can have a chain entry |
 | [RASK041](#rask041) | Warning | The chain surface's shared pending-bit budget is exhausted |
 | [RASK043](#rask043) | Warning | A component name is used in a type that has no chain entries |
@@ -130,60 +137,60 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK074](#rask074) | Warning | More than one user type |
 | [RASK084](#rask084) | Error | Model state can be changed from outside the type |
 | [RASK085](#rask085) | Warning | Entity exposes a mutable collection of entities |
-| [RASK087](#rask087) | Error | Aggregate reaches across a boundary instead of holding an id |
+| [RASK087](#rask087) | Error | Aggregate reaches across a boundary |
 | [RASK089](#rask089) | Warning | Id looks like a reference but no navigation was inferred |
-| [RASK090](#rask090) | Warning | Two entities want one DbContext set name, so neither is generated |
-| [RASK092](#rask092) | Warning | A unit reads wrong for its count (`2.Hour`, `1.Hours`) |
-| [RASK093](#rask093) | Error | An awaitable result is dropped, so the call never runs |
-| [RASK094](#rask094) | Warning | A scoped TypeScript export gets no typed method on its component |
-| [RASK095](#rask095) | Error | A chain skips a required step |
-| [RASK096](#rask096) | Error | An event is declared as a delegate, so its chain setter is unreachable |
-| [RASK097](#rask097) | Error | A route helper's name collides with a nested `Routes` class |
-| [RASK098](#rask098) | Warning | A web API member is missing from a browser `<RaskBrowserTargets>` names |
-| [RASK099](#rask099) | Warning | A `<RaskBrowserTargets>` entry is not `<browser> >= <version>` |
-| [RASK101](#rask101) | Error | An authorization attribute on a handler or event is not one Rask reads |
+| [RASK090](#rask090) | Warning | DbContext set name cannot be generated |
+| [RASK092](#rask092) | Warning | Unit reads wrong for its count |
+| [RASK093](#rask093) | Error | Awaitable result is dropped |
+| [RASK094](#rask094) | Warning | Scoped TypeScript export has no typed method |
+| [RASK095](#rask095) | Error | Chain skips a required step |
+| [RASK096](#rask096) | Error | Event declared as a delegate |
+| [RASK097](#rask097) | Error | Route helper name collides |
+| [RASK098](#rask098) | Warning | Web API member is missing from a browser target |
+| [RASK099](#rask099) | Warning | Browser target not understood |
+| [RASK101](#rask101) | Error | Authorization attribute is not read |
 | [RASK103](#rask103) | Error | A constructor-built value object holds a value object of several values |
-| [RASK104](#rask104) | Warning | A static member keeps a component built from a chain entry, sharing one render's slot across pages |
+| [RASK104](#rask104) | Warning | A static member keeps a component built from a chain entry |
 | [RASK105](#rask105) | Error | A value object compares by reference |
-| [RASK106](#rask106) | Error | A key of several columns cannot be built, or an aggregate's form cannot carry a row keyed by one |
-| [RASK107](#rask107) | Error | An aggregate or a child entity is made with `new` outside the type that guards it |
-| [RASK108](#rask108) | Warning | A read face's collection of the rows that point at it would take a name already used |
-| [RASK109](#rask109) | Warning | A call to an `[Authorize]` component method cannot be checked where it is written |
-| [RASK110](#rask110) | Error | More than one class implements `IRaskModel` |
+| [RASK106](#rask106) | Error | A key of several columns cannot be built |
+| [RASK107](#rask107) | Error | An entity is created outside the type that guards it |
+| [RASK108](#rask108) | Warning | A collection of the rows that point at a read face has a name already taken |
+| [RASK109](#rask109) | Warning | A call to an `[Authorize]` method cannot be checked where it is written |
+| [RASK110](#rask110) | Error | More than one `IRaskModel` |
 | [RASK111](#rask111) | Warning | A collection of value objects with no list behind it is a NULL column |
-| [RASK112](#rask112) | Error | A relationship configured in `Configure` has no free name for its read navigation |
+| [RASK112](#rask112) | Error | A configured relationship's read navigation has no free name |
 | [RASK113](#rask113) | Error | More than one aggregate says `ITenant` or `IUser` |
 | [RASK114](#rask114) | Error | The tenant's or the user's key cannot be the current one |
 | [RASK115](#rask115) | Warning | Tenant-scoped tables and no tenant aggregate |
 | [RASK116](#rask116) | Warning (off unless `<RaskStrict>`) | Test is not named as a sentence |
-| [RASK117](#rask117) | Error | A cached fragment holds something interactive |
+| [RASK117](#rask117) | Error | A cached fragment cannot hold anything interactive |
 | [RASK118](#rask118) | Warning | A chain step is called on a component type outside a component |
-| [RASK119](#rask119) | Warning | Redundant `StateHasChanged` in `OnMount`/`OnUpdated` |
+| [RASK119](#rask119) | Warning | Redundant `StateHasChanged` in a lifecycle hook |
 | [RASK120](#rask120) | Warning | An event callback captures a `for` loop's variable |
-| [RASK121](#rask121) | Warning | A `[JSInvokable]` method is not `public` |
+| [RASK121](#rask121) | Warning | A `[JSInvokable]` method must be public |
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
-| [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
-| [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
-| [RASK125](#rask125) | Warning | An action with several `[Route]`s gets a client method for the first |
+| [RASK123](#rask123) | Error | `[OffThread]` message cannot run in a Web Worker |
+| [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it |
+| [RASK125](#rask125) | Warning | Action's client calls the first of its routes |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
 | [RASK128](#rask128) | Warning | A column is configured differently from its value object |
 | [RASK129](#rask129) | Error | A value object declared from a base record is not `sealed partial` |
-| [RASK130](#rask130) | Info | An aggregate stores a bare value where a value object would hold its rules |
-| [RASK131](#rask131) | Warning | A property is named by `[DisplayName]`, which Rask never reads |
+| [RASK130](#rask130) | Info (Warning under `<RaskStrict>`) | An aggregate stores a bare value where a value object would hold its rules |
+| [RASK131](#rask131) | Warning | `[DisplayName]` is not read by Rask |
 | [RASK132](#rask132) | Warning | A value object's `Validate` is never asked: declare it from a base record |
-| [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
+| [RASK133](#rask133) | Info (Warning under `<RaskStrict>`) | An aggregate is written on a DbContext around its own operations |
 | [RASK134](#rask134) | Error | Markup outside a component comes from the project's `Markup` class |
 | [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
-| [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update` |
+| [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update`, and none can be generated |
 | [RASK137](#rask137) | Warning | An aggregate's `Update` has no entry, as it does not say `IUpdatable` |
 | [RASK138](#rask138) | Info (Error under `<RaskStrict>`) | A form's write is not named `Create` or `Update` |
 | [RASK139](#rask139) | Warning | A `Rules` method is not the in-type FluentValidation convention |
-| [RASK140](#rask140) | Info | Domain code reads the machine's clock |
-| [RASK141](#rask141) | Info | Domain code looks up a service |
-| [RASK142](#rask142) | Info | Database work run side by side inside a transaction |
-| [RASK143](#rask143) | Info | `[Key]` on an aggregate or an entity |
-| [RASK144](#rask144) | Info | `[Compare]` names a property the model does not have |
+| [RASK140](#rask140) | Info (Warning under `<RaskStrict>`) | Domain code reads the machine's clock |
+| [RASK141](#rask141) | Info (Warning under `<RaskStrict>`) | Domain code looks up a service |
+| [RASK142](#rask142) | Info (Warning under `<RaskStrict>`) | Database work run side by side inside a transaction |
+| [RASK143](#rask143) | Info (Warning under `<RaskStrict>`) | `[Key]` on an aggregate or an entity |
+| [RASK144](#rask144) | Info (Warning under `<RaskStrict>`) | `[Compare]` names a property the model does not have |
 | [RASK145](#rask145) | Warning (Error under `<RaskStrict>`) | An event reads a key the database has not produced yet |
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
@@ -193,22 +200,22 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
-| [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
+| [RASK171](#rask171) | Warning | Operation parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
+| [RASK175](#rask175) | Error | An aggregate stores a password |
+| [RASK176](#rask176) | Error | A password is sent back |
+| [RASK177](#rask177) | Info (Warning under `<RaskStrict>`) | Code written for one database |
+| [RASK178](#rask178) | Info (Warning under `<RaskStrict>`) | A transaction writes two aggregates without saying why |
+| [RASK179](#rask179) | Error | An `On` is not an event handler |
+| [RASK180](#rask180) | Error | Children are changed outside their aggregate |
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
-| [RASK175](#rask175) | Error | An aggregate stores a password |
-| [RASK176](#rask176) | Error | A password is sent back |
-| [RASK177](#rask177) | Info | Code written for one database |
-| [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
-| [RASK179](#rask179) | Error | An `On` is not an event handler |
-| [RASK180](#rask180) | Error | Children are changed outside their aggregate |
-| [RASK184](#rask184) | Info | An aggregate refuses with an exception no form can show |
-| [RASK185](#rask185) | Info | An aggregate is loaded outside the transaction that changes it |
-| [RASK186](#rask186) | Info | An update runs an operation that has a generated entry |
-| [RASK187](#rask187) | Info | A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows |
+| [RASK184](#rask184) | Info (Warning under `<RaskStrict>`) | An aggregate refuses with an exception no form can show |
+| [RASK185](#rask185) | Info (Warning under `<RaskStrict>`) | An aggregate is loaded outside the transaction that changes it |
+| [RASK186](#rask186) | Info (Warning under `<RaskStrict>`) | An update runs an operation that has a generated entry |
+| [RASK187](#rask187) | Info (Warning under `<RaskStrict>`) | A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows |
 | [RASK188](#rask188) | Info | An operation gets no Form.For, as one of its parameters is no field a form holds |
 | [RASK191](#rask191) | Error | An event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
@@ -222,7 +229,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK200](#rask200) | Warning | `InTextOrder()` is obsolete: a bare `OrderBy` is in the app's language |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
 | [RASK202](#rask202) | Info | A type takes the name of an aggregate's lifecycle event |
-| [RASK203](#rask203) | Error | A `Validate()` or `ValidateDelete()` no save asks any more |
+| [RASK203](#rask203) | Error | A rule method no save asks any more |
 | [RASK204](#rask204) | Error | `IEventHandler` and `IDurableHandler` are retired |
 | [RASK205](#rask205) | Error | An event handler changes another aggregate itself |
 | [RASK206](#rask206) | Error | `OnDelete()` is retired |
@@ -237,7 +244,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
-| [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
+| [RASK227](#rask227) | Error | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
@@ -304,7 +311,7 @@ A `{segment}` in the route has no public settable property to bind to.
 **Fix:** add a matching property and annotate it: `[RouteParam] public int Id { get; set; }`.
 
 ## RASK005
-**Property type does not match the route constraint** · Error
+**Property type does not match route constraint** · Error
 
 The route constraint (e.g. `{id:int}`) is incompatible with the bound property's CLR type.
 
@@ -330,7 +337,7 @@ A property is bound by a `{path}` segment **and** marked `[QueryParam]`. A value
 **Fix:** break the cycle so the parent chain terminates at a top-level route.
 
 ## RASK008
-**`[RouteParam]` without a matching path segment** · Error
+**`[RouteParam]` without matching path segment** · Error
 
 A property is `[RouteParam]` but no `{segment}` in the template (or an ancestor's, via
 `[ParentRoute]`) matches its name.
@@ -434,7 +441,7 @@ As RASK016, for `{Name}.ts` matching multiple component classes.
 **Fix:** disambiguate so each `.ts` file maps to one component.
 
 ## RASK019
-**`<head>` is a framework-managed slot** · Error
+**`<head>` is a framework-managed slot — declare contents via `Component.HeadAssets`** · Error
 
 Children were passed to `Head[…]`. Rask collects, dedupes, and splices head content itself, so the
 `<head>` element doesn't take children.
@@ -490,14 +497,12 @@ a `Ui.*` part that draws its own markup) — position also decides which instanc
 its own handlers follow the slot rather than the item. That position is its order among the components
 of its type the same `Render()` writes. A row inserted at the top hands every row below it the state of
 the row above; and an event already on its way — a click on "Delete" on the second row, sent just as the
-first row was removed — runs on whichever record sits second **now**, deleting the wrong row (#1243).
+first row was removed — runs on whichever record sits second **now**, deleting the wrong row.
 Nothing about the handler moved, so the runtime cannot tell, and the build refuses the shape: **a
 component row without a `Key` is an error**. A plain HTML element row (`Li[…]`) has no instance of its
 own for an event to reach by mistake, so it stays a warning.
 
-Both chain spellings are recognised — `Li[…]` and `Li.Class("c")[…]`. The chain went unreported until
-#704, when the only surface this checked was a factory call: the check matched a method named after the
-component, and a chain has none.
+Both chain spellings are recognised — `Li[…]` and `Li.Class("c")[…]`.
 
 ```csharp
 // ✗ RASK022 (error) — the row component is reused by position
@@ -520,10 +525,7 @@ the [live-rendering architecture](architecture/live-rendering.md) for why identi
 An `Img` is built without naming `Alt`. Without a text alternative, screen readers fall back to
 announcing the file name (or nothing), failing [WCAG 1.1.1](https://www.w3.org/WAI/WCAG21/Understanding/non-text-content).
 
-Both chain spellings are recognised — `Img.Src("/x")` and the bare `Img`. **The chain went unreported
-until #704**, when the only surface this checked was a factory call: it matched a static method named
-`Img`, and on a chain the outermost call is the `Src` setter — so an accessibility check that the docs'
-own examples should have tripped never fired at all.
+Both chain spellings are recognised — `Img.Src("/x")` and the bare `Img`.
 
 ```csharp
 // ✗ Img.Src("/logo.png")
@@ -536,7 +538,7 @@ assistive technology skips it (**quick-fix available** — the IDE lightbulb app
 then fill in for informative images). See [accessibility](accessibility.md).
 
 ## RASK024
-**`UseAuthentication()` must precede `MapRask()`** · Warning
+**`UseAuthentication` must precede `MapRask`** · Warning
 
 `app.MapRask<App>()` is wired before `app.UseAuthentication()`. Rask seeds the live session from
 `HttpContext.User` during the initial GET render and the WebSocket upgrade — if the authentication
@@ -601,7 +603,7 @@ public sealed class HandlerTwo : IQueryHandler<GetValue, int> { /* ... */ } // �
 
 **Fix:** keep a single handler for the request type (merge the logic, or split into two distinct
 request types). Events are exempt — an `IEvent` may have any number of
-`IEventHandler`s.
+handlers.
 
 ## RASK029
 **Handler cannot be registered** · Warning
@@ -610,8 +612,7 @@ A discovered handler can't be registered in DI, so it is skipped and dispatching
 at runtime. The causes are an **open generic** handler (its type parameters can't be closed at
 registration time), a handler with **no public constructor** (the container can't build it), and a handler
 the generated registry can't **name** — one declared `file`-local, or `private`/`protected` at any level of
-its containing chain. That last group used to emit code that didn't compile (CS0234 / CS0122) instead of
-being skipped.
+its containing chain.
 
 ```csharp
 public sealed record GetValue : IQuery<int>;
@@ -628,7 +629,7 @@ accessibility to at least `internal` and move it out of a `file`-local declarati
 `InvalidOperationException` when dispatched.
 
 ## RASK031
-**Two pages resolve to the same route** · Warning
+**Duplicate route template** · Warning
 
 Two different top-level pages resolve to the same route, so both match the same URL and which one renders
 is arbitrary. Templates are compared the way the **runtime router** matches them, not by raw string — so
@@ -650,7 +651,7 @@ so upgrading Rask never hard-breaks a build that compiled before.
 first (ordered by fully-qualified name), naming the page it collides with.
 
 ## RASK033
-**Hardcoded path for internal navigation instead of the generated route URL** · Warning
+**Prefer the generated route URL over a hardcoded path** · Warning
 
 Rask generates a type-safe route helper — `Routes.<Page>()` — for every page's **primary** `[Route]`
 (see [Routing → type-safe URLs](routing.md)). Using the raw path string for internal navigation bypasses
@@ -833,7 +834,7 @@ type or a member initializer, which is what marks it optional for both surfaces.
 `#pragma warning disable RASK038` / `.editorconfig` (`dotnet_diagnostic.RASK038.severity = none`).
 
 ## RASK039
-**Chain is split across statements, so its required properties can't be checked** · Warning
+**Chain is split across statements, so its required properties cannot be checked** · Warning
 
 [RASK038](#rask038) is only sound while the chain is a single expression. Store it in a local or a
 field and the remaining setters can be applied anywhere — in a branch, a loop, another method — so
@@ -903,9 +904,8 @@ which is why the generator counts them.
 
 **Fix:** raise `Rask.Core.BuilderRuntime.OwnPendingBit` and the generator's mirrored `OwnPendingBit`
 constant **together** (they are a wire format between an app and the Rask it was built against), or
-make the new property non-folding. The budget was raised 16 → 32 when the global attributes landed
-(#693) and the shared surface reached 19 folding properties; because a component compiled against the
-old value numbered its own properties from 16, everything must be rebuilt against the new pair.
+make the new property non-folding. A component numbers its own properties from that value, so everything must
+be rebuilt against the new pair.
 
 ## RASK043
 **A component name is used in a type that has no chain entries** · Warning
@@ -962,7 +962,7 @@ written there — `OrderReceipt.OrderId(…)` — is [RASK118](#rask118). Suppre
 
 ## CS0108 (a member hides a chain entry)
 
-Not a Rask diagnostic, and — since RASKSUP001 — not something you have to answer. Because every
+Not a Rask diagnostic, and not something you have to answer: RASKSUP001 suppresses it. Because every
 component contributes an entry named after itself, and the HTML/SVG tags land on `RaskMarkup` which
 every component inherits, an ordinary member that happens to share a tag's name **hides** one:
 
@@ -1001,8 +1001,7 @@ shapes are recognised.
 > same tree's format verify pass. Rask's own `.editorconfig` therefore sets
 > `dotnet_diagnostic.CS0108.severity = none` for its own source. **Your project needs no such setting**:
 > RASKSUP001 is what answers CS0108 for you, and it keeps the genuine case. Set the same severity only
-> if you run `dotnet format` under warnings-as-errors yourself. This also replaces the old CS0108
-> quick-fix, which inserted the `new` for you and is now removed.
+> if you run `dotnet format` under warnings-as-errors yourself.
 
 The related `using`-alias collision cannot be fixed this way — it surfaces as a hard CS1061 after the
 alias has already lost the lookup, which is what [RASK037](#rask037) exists for.
@@ -1405,6 +1404,7 @@ taken out of the client with `.ExcludeFromDescription()`, the same call that kee
 on the endpoint or on the `MapGroup` it is mapped on — and this diagnostic does not fire for it.
 
 ---
+
 ## RASK071
 
 **ASP.NET route attribute on a Rask component** · Error
@@ -1472,6 +1472,7 @@ This does not fire on ordinary classes. A Rask server project is an ASP.NET proj
 genuine controllers; `[Route]` on one of those is correct and is never reported.
 
 ---
+
 ## RASK072
 
 **Entity `Configure` method will not be called** · Warning
@@ -1618,7 +1619,7 @@ public sealed class Product : Aggregate<Guid>
     public string Name { get; private set; } = "";    // ✓
     public int Stock { get; private set; }             // ✓
 
-    public static Product Create(string name) => new() { Name = name };
+    private static Product Create(string name) => new() { Name = name };
 
     public void Rename(string name) => Name = name;    // ✓ the aggregate changes itself
 }
@@ -1701,7 +1702,7 @@ RASK193's, and its fix declares `public HasMany<X> Xs { get; } = [];` instead.
 
 ## RASK087
 
-**Aggregate reaches across a boundary instead of holding an id** · Error
+**Aggregate reaches across a boundary** · Error
 
 An aggregate is a consistency boundary, and **the border is what one aggregate can see of another**. An
 aggregate may hold another's *id* and nothing else: that is what makes crossing a boundary by accident
@@ -1817,7 +1818,7 @@ longest.
 
 ## RASK090
 
-**Two entities want one DbContext set name, so neither is generated** · Warning
+**DbContext set name cannot be generated** · Warning
 
 Every mapped entity gets a named set on `DbContext` beside the `Set<T>()` that always worked — `db.Orders`,
 `db.OrderLines` — from one documented rule:
@@ -1852,6 +1853,313 @@ db.Set<Warehouse.Order>()
 ```
 
 ---
+
+## RASK092
+
+**Unit reads wrong for its count** · Warning · quick-fix
+
+Durations and sizes are written the way they are said — `3.Seconds`, `1.Hour`, `50.Megabytes` — and every
+whole-number unit has a singular and a plural with the same value. Both compile; only one reads.
+
+```csharp
+await Task.Delay(2.Second);        // ⚠ RASK092: '2.Second' reads wrong — write '2.Seconds'
+o.MaxFileSize = 1.Megabytes;       // ⚠ RASK092: '1.Megabytes' reads wrong — write '1.Megabyte'
+```
+
+It looks only at a literal count: `count.Hours` has nothing to read, and a fraction (`1.5.Hours`) has no
+singular.
+
+**Fix:** take the lightbulb, which writes the form that matches the count:
+
+```csharp
+await Task.Delay(2.Seconds);
+o.MaxFileSize = 1.Megabyte;
+```
+
+## RASK093
+
+**Awaitable result is dropped** · Error · quick-fix
+
+A call that hands back something awaitable has not run when it returns — awaiting it is what runs it.
+Rask's timing steps are built this way, so nothing is queued, stored or written until the `await`:
+
+```csharp
+void Register(User user)
+{
+    Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));   // ❌ RASK093: does nothing
+    Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);   // ❌ RASK093: does nothing
+}
+```
+
+Inside an `async` method the compiler already refuses this (CS4014, an error under
+warnings-as-errors). This rule covers the half it leaves open: anywhere that is not async, where the same
+line compiles clean, sends no mail, queues no job and reports nothing at all.
+
+**The one that bites hardest is an event handler.** Every event prop takes either a plain `Action` or a
+`Func<Task>`, so a lambda whose body is a builder binds to `Action` — the value is discarded, and the line
+looks exactly like the one that works:
+
+```csharp
+Button.OnClick(() => Mail.Send(email))["Send"]          // ❌ RASK093: binds to Action, sends nothing
+Button.OnClick(async () => await Mail.Send(email))["Send"]   // ✅ what you meant
+```
+
+It fires on any awaitable — Rask's builders, a `Task`, a `ValueTask`, one of your own — and on all three
+shapes that drop a value:
+
+```csharp
+Mail.Send(email);                      // ❌ a statement
+void Register() => Mail.Send(email);   // ❌ an expression body returning void
+El.OnClick(() => Mail.Send(email));    // ❌ a lambda bound to a void delegate
+```
+
+**Fix:** take the lightbulb, which offers the two honest intentions.
+
+*Await it* — you meant to wait. A `void` method becomes `async Task`, because `async void` swallows the
+exception and takes the process down with it:
+
+```csharp
+async Task Register(User user)
+{
+    await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));
+    await Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);
+}
+```
+
+*Discard it* — you meant to let it run unwatched, which is what a fire-and-forget continuation is:
+
+```csharp
+_ = Task.Run(() => Drain(queue));
+```
+
+The discard is not a way to silence the rule; it is the rule's point. Unwatched work is a real choice, and
+`_ =` is how C# writes it down so the next reader can see it was one.
+
+A builder held in a variable is left alone, because awaiting it later is a legitimate shape:
+
+```csharp
+var sending = Mail.Send(email).In(24.Hours);
+await sending;
+```
+
+## RASK094
+
+**Scoped TypeScript export has no typed method** · Warning
+
+Every exported function — `export function`, or an arrow in an `export const` — and every `export class` in a
+component's scoped `.ts` becomes a typed private member
+of that component — `export function width(el: HTMLElement): number` is `await Width(_box)` — see
+[Calling your script from C#](js-interop.md#calling-your-script-from-c). An export that cannot is left
+out, the rest still generate, and this names it with the reason:
+
+```ts
+export function pairs(): [number, string][] { … }   // ⚠ RASK094: 'pairs' … it returns a tuple inside other data
+export const PI = 3.14;                              // ⚠ RASK094: 'PI' … it is a value, not a function
+```
+
+The reasons, and what to write instead:
+
+| Reason | Fix |
+|---|---|
+| The component is not `partial` | `public sealed partial class Card : Component` |
+| A type with no C# counterpart — a tuple inside other data, a tuple with an optional or rest element, an intersection, a generic, `Map` | Return an exported `interface` instead; it becomes a nested record. A tuple on its own (`[number, string]`) is fine: it becomes `(double, string)` |
+| A value (`export const PI = 3.14`) | Nothing to call — export a function that returns it. A function in a const (`export const f = (x: number) => …`) is fine |
+| An inline object type (`(): { x: number }`) | Name it: `export interface Point { x: number }` |
+| An element (`HTMLElement`) as a return value | Elements only go *in*; return what you need from one (its size, its text) |
+| A callback that returns a value, or takes more than two arguments | A C# callback only runs; pass one object for many values |
+| Overloads | Keep one signature — optional parameters cover most |
+| A name the component already declares, or an interface of the same C# name (`Viewport` / `viewport()`) | Rename one of them |
+
+A name the component only *inherits* is not a clash: `export function stop()` becomes `Stop()` and hides the
+SVG `<stop>` entry inside that component, where `Markup.Stop` still reaches the tag.
+
+The string call still works for anything left out: `js.InvokeAsync<T>("Rask.Card.pairs")`.
+
+## RASK095
+
+**Chain skips a required step** · Error · quick-fix
+
+A non-nullable property with no initializer is a **required step** ([RASK001](#rask001)): the chain is not
+the component until every one is taken. The chain's type already enforces that, but the compiler says so
+in the names of generated types nobody wrote — and a half-built chain used as a **child** is not a compile
+error at all: the children indexer takes it and it throws while rendering. This says what is missing, in
+the chain's own words, at the same place:
+
+```csharp
+public sealed partial class Card : Component
+{
+    public string Title { get; set; }          // required
+    public string Body  { get; set; }          // required
+    public string? Note { get; set; }          // optional
+}
+
+Card.Note("x")            // ❌ RASK095: 'Card' needs 'Title' and 'Body' before anything else — write Card.Title(…).Body(…).Note(…)
+return Card.Title("Q3");  // ❌ RASK095: 'Card' needs 'Body' — write Card.Title(…).Body(…)
+Div[Card]                 // ❌ RASK095: 'Card' needs 'Title' and 'Body' — write Card.Title(…).Body(…)
+```
+
+Before, the same three lines read `CS1929 'RaskSeed_Card' does not contain a definition for 'Note'`,
+`CS0029 Cannot implicitly convert type 'RaskPending_Card_Title' to 'Component'`, and — for the child —
+nothing until the page threw.
+
+The required steps can come in any order and `Key` can go anywhere; a chain stored in a local
+(`var card = Card;`) is left alone until it is used as something other than itself.
+
+**Fix:** take the missing steps first (**quick-fix available** — the lightbulb inserts them right after the
+chain so far, with a placeholder for you to replace: `""` for a string, `default` for a value type,
+`default!` otherwise; a required step the chain takes *later* is moved up with its own argument instead,
+since the finished component has no setter for it):
+
+```csharp
+Card.Note("x")                  →  Card.Title("").Body("").Note("x")
+Card.Note("x").Title("Q3")      →  Card.Title("Q3").Body("").Note("x")
+```
+
+The fix is not offered when a missing step is overloaded or generic, where a placeholder would be
+ambiguous. A form control's bare entry (`Input`, owing `Bind` *or* `Value`) is not reported: its openings are
+alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind —
+`Form.For(Supply.Weigh, id)` for an operation no form is generated for ([RASK188](#rask188)): the compiler's error
+on the call, and the generator's diagnostic that says why, are the ones that explain it.
+
+## RASK096
+
+**Event declared as a delegate** · Error · quick-fix
+
+Every event on a component is a `Callback`, `Callback<T>` or `Callback<T1, T2>` — a struct, not a delegate.
+That is what keeps its chain step reachable: the chain receives on the component, so `Editor.OnSave(fn)`
+has to fall through member lookup to the generated setter, and a delegate-typed property is *invocable* —
+lookup stops at it and the call binds as an invocation of the property (CS1593).
+
+```csharp
+public sealed partial class Editor : Component
+{
+    public Action<Order>? OnSave { get; set; }        // ❌ RASK096: Declare 'OnSave' as Callback<Order>, not Action<Order>
+    public Func<Order, Task>? OnSubmit { get; set; }  // ❌ RASK096: Declare 'OnSubmit' as Callback<Order>, not Func<Order, Task>
+    public Func<Order, Component>? Row { get; set; }  // ✓ a template, not an event
+    public Func<Order, bool>? Filter { get; set; }    // ✓ a selector
+}
+```
+
+It reports a public settable property of a component whose type is `Action`, `Action<T>`,
+`Action<T1, T2>`, or a `Func` of up to two arguments returning a bare `Task` or `ValueTask`. A delegate
+that returns anything else is a template or a selector and is left alone, as is one with more than two
+arguments (no `Callback` takes them — pass one object).
+
+**Fix:** declare it non-nullable — an unset `Callback` is an empty slot whose `Invoke` does nothing — and
+fire it with `await OnSave.Invoke(order)` (**quick-fix available** — the lightbulb rewrites the type and,
+inside the same type declaration, `OnSave?.Invoke(x)` / `OnSave(x)` to `OnSave.Invoke(x)`, adding `await`
+where the statement is in an `async` method or lambda):
+
+```csharp
+public Callback<Order> OnSave { get; set; }
+
+async Task Save() => await OnSave.Invoke(order);
+```
+
+A caller's handler is unchanged: `Editor.OnSave(o => …)` and `Editor.OnSave(async o => …)` both bind.
+Null checks (`OnSave != null`) are not rewritten — use `OnSave.HasValue`, or just call `Invoke`.
+
+## RASK097
+
+**Route helper name collides** · Error
+
+The project has one `Routes` class, and pages that share a type name nest under the folders that tell them
+apart — `Features.Admin.HomePage` becomes `Routes.Admin.HomePage()`. A page whose own type name is one of
+those folder names would need `Routes.Admin()` *and* the class `Routes.Admin` side by side, which C# does not
+allow (CS0102), so the generator reports this instead of emitting code that cannot compile. The same holds
+for a helper or nested class that would share its enclosing class's name (CS0542).
+
+```csharp
+namespace MyApp.Features.Admin    { [Route("/admin")]    public sealed partial class HomePage : Component { } }
+namespace MyApp.Features.Shop     { [Route("/shop")]     public sealed partial class HomePage : Component { } }
+namespace MyApp.Features.Settings { [Route("/settings")] public sealed partial class Admin : Component { } }
+// ❌ RASK097: The route helper for 'MyApp.Features.Settings.Admin' cannot be generated as 'MyApp.Routes.Admin()' …
+```
+
+**Fix:** rename the page (`AdminSettingsPage`) or the folder, or give the clashing pages distinct type names
+so they stay flat.
+
+## RASK098
+
+**Web API member is missing from a browser target** · Warning
+
+Opt-in. A project that sets `<RaskBrowserTargets>` names the oldest browser of each engine it supports, and
+every call to a generated web API member (Rask.Web's globals and objects, an element ref's MDN members) is checked
+against MDN's browser-compat data for it: a member a named browser never shipped, or shipped only in a later
+version, is reported where it is called. Unset, nothing is checked.
+
+```xml
+<PropertyGroup>
+  <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>
+</PropertyGroup>
+```
+
+```csharp
+var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });
+// ⚠️ RASK098: 'RequestDevice' is not in Safari >= 16 (never shipped), Firefox >= 115 (never shipped) …
+
+if (await Navigator.Usb.IsSupported)
+{
+    var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });   // ✅ asked first
+    await device.Open();                                                     // ✅ reached from a guarded object
+}
+```
+
+A call is not reported inside the body of an `if` whose condition awaits an `IsSupported` (alone or with `&&`),
+on the right of `await X.IsSupported && …`, in the true branch of `await X.IsSupported ? … : …`, or after an
+early exit `if (!await X.IsSupported) return;` in the same block. Any `IsSupported` counts, so what a guarded
+object hands back needs no guard of its own. A check stored in a variable first is not followed: write it in the
+condition, or `#pragma warning disable RASK098` around the call.
+
+The browsers are `chrome`, `edge` (Chromium's version numbers), `firefox` and `safari`; mobile data counts for its
+engine where only the mobile browser ships a member. Entries are separated by `;` or `,`.
+
+**Fix:** guard the call with `IsSupported` and give that browser another path, or raise the target.
+
+## RASK099
+
+**Browser target not understood** · Warning
+
+An entry of `<RaskBrowserTargets>` that is not a known browser, `>=`, and a dotted version number is reported
+once per build, since it would otherwise check nothing.
+
+```xml
+<RaskBrowserTargets>safari >= 16; opera 90</RaskBrowserTargets>
+<!-- ⚠️ RASK099: <RaskBrowserTargets> entry 'opera 90' is not '<browser> >= <version>' … -->
+```
+
+**Fix:** write `chrome`, `edge`, `firefox` or `safari`, then `>=`, then the version: `safari >= 16`.
+
+## RASK101
+
+**Authorization attribute is not read** · Error
+
+Who may send a [`Rask.Cqrs`](cqrs.md#who-may-send-it) message is read off its handler at compile time:
+`[Authorize]` and `[AllowAnonymous]` on the handler class or a base class, and on an event or subscription
+record for who may subscribe. An attribute that derives from `AuthorizeAttribute`, or implements
+`IAuthorizeData`, sets its roles and policy in code the build cannot run, and an attribute on the `Handle`
+method is never looked at. Either would leave the handler open while reading as protected, so both are
+refused.
+
+```csharp
+public sealed class AdminOnlyAttribute : AuthorizeAttribute
+{
+    public AdminOnlyAttribute() => Roles = "admin";
+}
+
+[AdminOnly]                                          // ✗ RASK101 — derives from AuthorizeAttribute
+public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs>
+{
+    [Authorize(Roles = "admin")]                     // ✗ RASK101 — on Handle, not on the class
+    public Task Handle(PurgeLogs command) => /* … */;
+}
+
+[Authorize(Roles = "admin")]                         // ✅
+public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs> { /* … */ }
+```
+
+**Fix:** write `[Authorize(Roles = …, Policy = …)]` on the handler class itself. To share one rule between
+handlers, name a policy (`[Authorize(Policy = "admin")]`) or put the `[Authorize]` on a common base class.
 
 ## RASK103
 
@@ -2042,22 +2350,22 @@ await Report.Update(id, r => r.Lay([(1, [100, 101]), (2, [])]));   // matched by
 
 ## RASK107
 
-**An aggregate or a child entity is made with `new` outside the type that guards it** · Error
+**An entity is created outside the type that guards it** · Error
 
 An aggregate keeps its invariants by being born in one place: a member of its own type — its factory — or, for an
-aggregate that writes none, the [generated `Create`](domain.md#a-generated-create-and-update). A child is made by its own type or by the entity that holds it. This is
-what a `private` parameterless constructor used to say, so that constructor need not be written.
+aggregate that writes none, the [generated `Create`](domain.md#a-generated-create-and-update). A child is made by its own type or by the entity that holds it. So the type needs
+no `private` parameterless constructor.
 
 ```csharp
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public string Reference { get; private set; } = "";
 
-    public static Order Place(string reference) => new() { Id = Uuid.Create(), Reference = reference };   // ✓
+    private static Order Place(string reference) => new() { Id = Uuid.Create(), Reference = reference };   // ✓
 }
 
 var order = new Order();                       // ✗ RASK107
-var order = Order.Place("A-1");                // ✓ then: await order.Save();
+var order = await Order.Place("A-1");          // ✓ its generated entry: built, saved, handed back
 ```
 
 > 'Order' is an aggregate, so it is made only inside 'Order' — make it through 'Order.Place(…)' instead of 'new'
@@ -2066,7 +2374,7 @@ The message names the static factories the call site can reach — every static 
 or a `Task` or `ValueTask` of it, the generated `Create` included — or, with none, says one belongs on the type.
 Inside the type every `new` is allowed: its members, its other `partial` parts, the types nested in it. Tests are
 analyzed too: a test makes an aggregate through its factory, as the app does.
-The empty private constructor that used to say this is [RASK149](#rask149)'s, and can go.
+An empty private constructor written for this is [RASK149](#rask149)'s, and can go.
 
 Generated code is not analyzed — the generated writes start from `new Order()` on purpose — and EF Core builds a
 row through reflection, so loading is never affected.
@@ -2075,7 +2383,7 @@ row through reflection, so loading is never affected.
 
 ## RASK108
 
-**A read face's collection of the rows that point at it would take a name already used** · Warning
+**A collection of the rows that point at a read face has a name already taken** · Warning
 
 Every navigation the read face infers from an id gives its target the rows that point there, named after the
 referencing type and whatever the id says before the target's name: `Distribution.FromFuelingId` gives
@@ -2111,7 +2419,7 @@ way. Two ids that cannot be told apart are reported on both, each naming the oth
 
 ## RASK109
 
-**A call to an `[Authorize]` component method cannot be checked where it is written** · Warning
+**A call to an `[Authorize]` method cannot be checked where it is written** · Warning
 
 A component method with `[Authorize]` is checked wherever it is called ([handlers](authentication.md#authorize-on-an-event-handler)):
 a method group handed to a callback at run time, and every direct call — the one inside `.OnClick(() => Remove(id))`
@@ -2143,380 +2451,9 @@ parameter non-nullable or pass the method group.
 
 ---
 
-## RASKVAL001
-
-**Two validators for the same model** · Error
-
-A form asks for the validator of its model type and gets exactly one, so two
-`AbstractValidator<T>` for the same `T` in one compilation is ambiguous. Which one ran would depend
-on compilation order, and the rules in the other would silently never run — which reads as a
-validator that does not work rather than one that was never reached.
-
-```csharp
-public sealed class OrderValidator     : AbstractValidator<Order> { }   // ✗ RASKVAL001
-public sealed class OrderRulesValidator : AbstractValidator<Order> { }
-```
-
-**Fix:** combine the rules into one `AbstractValidator<Order>`. To switch between sets of rules, use
-FluentValidation's own rule sets inside that single validator rather than two validator classes.
-
-A `private` or `protected` validator is never discovered in the first place, so it does not collide —
-declaring it that way is itself the statement that nothing outside constructs it, and it has to be
-registered by hand with `RaskValidators.Register`.
-
----
-
-## RASKVAL002
-
-**Validator cannot be constructed automatically** · Warning
-
-Registration builds the validator for you: a parameterless constructor is called directly, and one
-taking parameters has each resolved from the render scope. Several public constructors leave no way
-to choose, so nothing is generated.
-
-```csharp
-public sealed class OrderValidator : AbstractValidator<Order>   // ⚠ RASKVAL002
-{
-    public OrderValidator() { }
-    public OrderValidator(IProductRepo repo) { }
-}
-```
-
-**Fix:** leave one public constructor, or register it yourself:
-
-```csharp
-RaskValidators.Register(typeof(Order), sp => new OrderValidator(Pick(sp)));
-```
-
-This is a warning rather than an error because the validator is still usable by hand — but until it
-is registered its rules never run, and a validator that silently does nothing is the failure worth
-naming.
-
-## RASK092
-
-**A unit reads wrong for its count** · Warning · quick-fix
-
-Durations and sizes are written the way they are said — `3.Seconds`, `1.Hour`, `50.Megabytes` — and every
-whole-number unit has a singular and a plural with the same value. Both compile; only one reads.
-
-```csharp
-await Task.Delay(2.Second);        // ⚠ RASK092: '2.Second' reads wrong — write '2.Seconds'
-o.MaxFileSize = 1.Megabytes;       // ⚠ RASK092: '1.Megabytes' reads wrong — write '1.Megabyte'
-```
-
-It looks only at a literal count: `count.Hours` has nothing to read, and a fraction (`1.5.Hours`) has no
-singular.
-
-**Fix:** take the lightbulb, which writes the form that matches the count:
-
-```csharp
-await Task.Delay(2.Seconds);
-o.MaxFileSize = 1.Megabyte;
-```
-
-## RASK093
-
-**An awaitable result is dropped** · Error · quick-fix
-
-A call that hands back something awaitable has not run when it returns — awaiting it is what runs it.
-Rask's timing steps are built this way, so nothing is queued, stored or written until the `await`:
-
-```csharp
-void Register(User user)
-{
-    Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));   // ❌ RASK093: does nothing
-    Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);   // ❌ RASK093: does nothing
-}
-```
-
-Inside an `async` method the compiler already refuses this (CS4014, an error under
-warnings-as-errors). This rule covers the half it leaves open: anywhere that is not async, where the same
-line compiles clean, sends no mail, queues no job and reports nothing at all.
-
-**The one that bites hardest is an event handler.** Every event prop takes either a plain `Action` or a
-`Func<Task>`, so a lambda whose body is a builder binds to `Action` — the value is discarded, and the line
-looks exactly like the one that works:
-
-```csharp
-Button.OnClick(() => Mail.Send(email))["Send"]          // ❌ RASK093: binds to Action, sends nothing
-Button.OnClick(async () => await Mail.Send(email))["Send"]   // ✅ what you meant
-```
-
-It fires on any awaitable — Rask's builders, a `Task`, a `ValueTask`, one of your own — and on all three
-shapes that drop a value:
-
-```csharp
-Mail.Send(email);                      // ❌ a statement
-void Register() => Mail.Send(email);   // ❌ an expression body returning void
-El.OnClick(() => Mail.Send(email));    // ❌ a lambda bound to a void delegate
-```
-
-**Fix:** take the lightbulb, which offers the two honest intentions.
-
-*Await it* — you meant to wait. A `void` method becomes `async Task`, because `async void` swallows the
-exception and takes the process down with it:
-
-```csharp
-async Task Register(User user)
-{
-    await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));
-    await Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);
-}
-```
-
-*Discard it* — you meant to let it run unwatched, which is what a fire-and-forget continuation is:
-
-```csharp
-_ = Task.Run(() => Drain(queue));
-```
-
-The discard is not a way to silence the rule; it is the rule's point. Unwatched work is a real choice, and
-`_ =` is how C# writes it down so the next reader can see it was one.
-
-A builder held in a variable is left alone, because awaiting it later is a legitimate shape:
-
-```csharp
-var sending = Mail.Send(email).In(24.Hours);
-await sending;
-```
-
-
-## RASK094
-
-**A scoped TypeScript export gets no typed method** · Warning
-
-Every exported function — `export function`, or an arrow in an `export const` — and every `export class` in a
-component's scoped `.ts` becomes a typed private member
-of that component — `export function width(el: HTMLElement): number` is `await Width(_box)` — see
-[Calling your script from C#](js-interop.md#calling-your-script-from-c). An export that cannot is left
-out, the rest still generate, and this names it with the reason:
-
-```ts
-export function pairs(): [number, string][] { … }   // ⚠ RASK094: 'pairs' … it returns a tuple inside other data
-export const PI = 3.14;                              // ⚠ RASK094: 'PI' … it is a value, not a function
-```
-
-The reasons, and what to write instead:
-
-| Reason | Fix |
-|---|---|
-| The component is not `partial` | `public sealed partial class Card : Component` |
-| A type with no C# counterpart — a tuple inside other data, a tuple with an optional or rest element, an intersection, a generic, `Map` | Return an exported `interface` instead; it becomes a nested record. A tuple on its own (`[number, string]`) is fine: it becomes `(double, string)` |
-| A value (`export const PI = 3.14`) | Nothing to call — export a function that returns it. A function in a const (`export const f = (x: number) => …`) is fine |
-| An inline object type (`(): { x: number }`) | Name it: `export interface Point { x: number }` |
-| An element (`HTMLElement`) as a return value | Elements only go *in*; return what you need from one (its size, its text) |
-| A callback that returns a value, or takes more than two arguments | A C# callback only runs; pass one object for many values |
-| Overloads | Keep one signature — optional parameters cover most |
-| A name the component already declares, or an interface of the same C# name (`Viewport` / `viewport()`) | Rename one of them |
-
-A name the component only *inherits* is not a clash: `export function stop()` becomes `Stop()` and hides the
-SVG `<stop>` entry inside that component, where `Markup.Stop` still reaches the tag.
-
-The string call still works for anything left out: `js.InvokeAsync<T>("Rask.Card.pairs")`.
-
-## RASK095
-
-**A chain skips a required step** · Error · quick-fix
-
-A non-nullable property with no initializer is a **required step** ([RASK001](#rask001)): the chain is not
-the component until every one is taken. The chain's type already enforces that, but the compiler says so
-in the names of generated types nobody wrote — and a half-built chain used as a **child** is not a compile
-error at all: the children indexer takes it and it throws while rendering. This says what is missing, in
-the chain's own words, at the same place:
-
-```csharp
-public sealed partial class Card : Component
-{
-    public string Title { get; set; }          // required
-    public string Body  { get; set; }          // required
-    public string? Note { get; set; }          // optional
-}
-
-Card.Note("x")            // ❌ RASK095: 'Card' needs 'Title' and 'Body' before anything else — write Card.Title(…).Body(…).Note(…)
-return Card.Title("Q3");  // ❌ RASK095: 'Card' needs 'Body' — write Card.Title(…).Body(…)
-Div[Card]                 // ❌ RASK095: 'Card' needs 'Title' and 'Body' — write Card.Title(…).Body(…)
-```
-
-Before, the same three lines read `CS1929 'RaskSeed_Card' does not contain a definition for 'Note'`,
-`CS0029 Cannot implicitly convert type 'RaskPending_Card_Title' to 'Component'`, and — for the child —
-nothing until the page threw.
-
-The required steps can come in any order and `Key` can go anywhere; a chain stored in a local
-(`var card = Card;`) is left alone until it is used as something other than itself.
-
-**Fix:** take the missing steps first (**quick-fix available** — the lightbulb inserts them right after the
-chain so far, with a placeholder for you to replace: `""` for a string, `default` for a value type,
-`default!` otherwise; a required step the chain takes *later* is moved up with its own argument instead,
-since the finished component has no setter for it):
-
-```csharp
-Card.Note("x")                  →  Card.Title("").Body("").Note("x")
-Card.Note("x").Title("Q3")      →  Card.Title("Q3").Body("").Note("x")
-```
-
-The fix is not offered when a missing step is overloaded or generic, where a placeholder would be
-ambiguous. A form control's bare entry (`Input`, owing `Bind` *or* `Value`) is not reported: its openings are
-alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind —
-`Form.For(Supply.Weigh, id)` for an operation no form is generated for ([RASK188](#rask188)): the compiler's error
-on the call, and the generator's diagnostic that says why, are the ones that explain it.
-
-## RASK096
-
-**An event is declared as a delegate** · Error · quick-fix
-
-Every event on a component is a `Callback`, `Callback<T>` or `Callback<T1, T2>` — a struct, not a delegate.
-That is what keeps its chain step reachable: the chain receives on the component, so `Editor.OnSave(fn)`
-has to fall through member lookup to the generated setter, and a delegate-typed property is *invocable* —
-lookup stops at it and the call binds as an invocation of the property (CS1593).
-
-```csharp
-public sealed partial class Editor : Component
-{
-    public Action<Order>? OnSave { get; set; }        // ❌ RASK096: Declare 'OnSave' as Callback<Order>, not Action<Order>
-    public Func<Order, Task>? OnSubmit { get; set; }  // ❌ RASK096: Declare 'OnSubmit' as Callback<Order>, not Func<Order, Task>
-    public Func<Order, Component>? Row { get; set; }  // ✓ a template, not an event
-    public Func<Order, bool>? Filter { get; set; }    // ✓ a selector
-}
-```
-
-It reports a public settable property of a component whose type is `Action`, `Action<T>`,
-`Action<T1, T2>`, or a `Func` of up to two arguments returning a bare `Task` or `ValueTask`. A delegate
-that returns anything else is a template or a selector and is left alone, as is one with more than two
-arguments (no `Callback` takes them — pass one object).
-
-**Fix:** declare it non-nullable — an unset `Callback` is an empty slot whose `Invoke` does nothing — and
-fire it with `await OnSave.Invoke(order)` (**quick-fix available** — the lightbulb rewrites the type and,
-inside the same type declaration, `OnSave?.Invoke(x)` / `OnSave(x)` to `OnSave.Invoke(x)`, adding `await`
-where the statement is in an `async` method or lambda):
-
-```csharp
-public Callback<Order> OnSave { get; set; }
-
-async Task Save() => await OnSave.Invoke(order);
-```
-
-A caller's handler is unchanged: `Editor.OnSave(o => …)` and `Editor.OnSave(async o => …)` both bind.
-Null checks (`OnSave != null`) are not rewritten — use `OnSave.HasValue`, or just call `Invoke`.
-
-## RASK097
-
-**Route helper name collides** · Error
-
-The project has one `Routes` class, and pages that share a type name nest under the folders that tell them
-apart — `Features.Admin.HomePage` becomes `Routes.Admin.HomePage()`. A page whose own type name is one of
-those folder names would need `Routes.Admin()` *and* the class `Routes.Admin` side by side, which C# does not
-allow (CS0102), so the generator reports this instead of emitting code that cannot compile. The same holds
-for a helper or nested class that would share its enclosing class's name (CS0542).
-
-```csharp
-namespace MyApp.Features.Admin    { [Route("/admin")]    public sealed partial class HomePage : Component { } }
-namespace MyApp.Features.Shop     { [Route("/shop")]     public sealed partial class HomePage : Component { } }
-namespace MyApp.Features.Settings { [Route("/settings")] public sealed partial class Admin : Component { } }
-// ❌ RASK097: The route helper for 'MyApp.Features.Settings.Admin' cannot be generated as 'MyApp.Routes.Admin()' …
-```
-
-**Fix:** rename the page (`AdminSettingsPage`) or the folder, or give the clashing pages distinct type names
-so they stay flat.
-
-## RASK098
-
-**Web API member is missing from a supported browser** · Warning
-
-Opt-in. A project that sets `<RaskBrowserTargets>` names the oldest browser of each engine it supports, and
-every call to a generated web API member (Rask.Web's globals and objects, an element ref's MDN members) is checked
-against MDN's browser-compat data for it: a member a named browser never shipped, or shipped only in a later
-version, is reported where it is called. Unset, nothing is checked.
-
-```xml
-<PropertyGroup>
-  <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>
-</PropertyGroup>
-```
-
-```csharp
-var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });
-// ⚠️ RASK098: 'RequestDevice' is not in Safari >= 16 (never shipped), Firefox >= 115 (never shipped) …
-
-if (await Navigator.Usb.IsSupported)
-{
-    var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });   // ✅ asked first
-    await device.Open();                                                     // ✅ reached from a guarded object
-}
-```
-
-A call is not reported inside the body of an `if` whose condition awaits an `IsSupported` (alone or with `&&`),
-on the right of `await X.IsSupported && …`, in the true branch of `await X.IsSupported ? … : …`, or after an
-early exit `if (!await X.IsSupported) return;` in the same block. Any `IsSupported` counts, so what a guarded
-object hands back needs no guard of its own. A check stored in a variable first is not followed: write it in the
-condition, or `#pragma warning disable RASK098` around the call.
-
-The browsers are `chrome`, `edge` (Chromium's version numbers), `firefox` and `safari`; mobile data counts for its
-engine where only the mobile browser ships a member. Entries are separated by `;` or `,`.
-
-**Fix:** guard the call with `IsSupported` and give that browser another path, or raise the target.
-
-## RASK099
-
-**Supported browser not understood** · Warning
-
-An entry of `<RaskBrowserTargets>` that is not a known browser, `>=`, and a dotted version number is reported
-once per build, since it would otherwise check nothing.
-
-```xml
-<RaskBrowserTargets>safari >= 16; opera 90</RaskBrowserTargets>
-<!-- ⚠️ RASK099: <RaskBrowserTargets> entry 'opera 90' is not '<browser> >= <version>' … -->
-```
-
-**Fix:** write `chrome`, `edge`, `firefox` or `safari`, then `>=`, then the version: `safari >= 16`.
-
-## RASK101
-
-**Authorization attribute is not read** · Error
-
-Who may send a [`Rask.Cqrs`](cqrs.md#who-may-send-it) message is read off its handler at compile time:
-`[Authorize]` and `[AllowAnonymous]` on the handler class or a base class, and on an event or subscription
-record for who may subscribe. An attribute that derives from `AuthorizeAttribute`, or implements
-`IAuthorizeData`, sets its roles and policy in code the build cannot run, and an attribute on the `Handle`
-method is never looked at. Either would leave the handler open while reading as protected, so both are
-refused.
-
-```csharp
-public sealed class AdminOnlyAttribute : AuthorizeAttribute
-{
-    public AdminOnlyAttribute() => Roles = "admin";
-}
-
-[AdminOnly]                                          // ✗ RASK101 — derives from AuthorizeAttribute
-public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs>
-{
-    [Authorize(Roles = "admin")]                     // ✗ RASK101 — on Handle, not on the class
-    public Task Handle(PurgeLogs command) => /* … */;
-}
-
-[Authorize(Roles = "admin")]                         // ✅
-public sealed class PurgeLogsHandler : ICommandHandler<PurgeLogs> { /* … */ }
-```
-
-**Fix:** write `[Authorize(Roles = …, Policy = …)]` on the handler class itself. To share one rule between
-handlers, name a policy (`[Authorize(Policy = "admin")]`) or put the `[Authorize]` on a common base class.
-
-## Build errors from MSBuild
-
-These come from Rask's other build targets rather than from an analyzer, so they have no severity to configure
-and no quick-fix.
-
-| Code | What happened | Fix |
-| --- | --- | --- |
-| `RASKLANG001` | The project pins a `<LangVersion>` below C# 15 (`14`, `13.0`, `ISO-2`, …). Rask's generated code — the per-page `Url()`/`Go()` extension members among it — needs C# 15. | Remove `<LangVersion>` (.NET 11 defaults to C# 15) or set it to `15`, `latest` or `preview`. |
-| `RASKSPA006` | A host references more than one WebAssembly client. | A host serves one client — give each its own host. |
-| `RASKSPA008` | The WebAssembly client reported no target framework, so its bundle cannot be located. | Give the client project a `<TargetFramework>`. |
-| `RASKSPA009` | The WebAssembly client targets several frameworks. | Give it exactly one, such as `net11.0-browser`. |
-| `RASKDOM001` | Contributors only: the MDN snapshot could not be turned into element types. | The message names the member that collides. |
-| `RASKDOM002` | Contributors only: an event name has a part the emitter cannot split into words. | Add the word to `DomEventEmitter.Words`. |
-
 ## RASK110
 
-**More than one class implements `IRaskModel`** · Error
+**More than one `IRaskModel`** · Error
 
 An app's model-wide rules — a string length, constraint names, what a delete does — live in
 [one class implementing `IRaskModel`](data.md#app-wide-model-rules-one-iraskmodel), which the source generator finds
@@ -2573,7 +2510,7 @@ never reported.
 
 ## RASK112
 
-**A relationship configured in `Configure` has no free name for its read navigation** · Error
+**A configured relationship's read navigation has no free name** · Error
 
 A relationship the entity's own `Configure` declares — `b.HasOne<Provider>().WithMany().HasForeignKey(c => c.TransactionTypeId)`
 — gives the read face a navigation to the configured target
@@ -2662,8 +2599,7 @@ or leave it out, and `IBelongsTo<Tenant>` gives them the tenant's.
 **Tenant-scoped tables and no tenant aggregate** · Warning
 
 A project with tables that belong to a tenant (`IBelongsTo<Tenant>`) and no aggregate that says `ITenant` has no
-`Current.Tenant`. It used to be the tenant's `Guid`; it is now the app's own tenant row, generated once one aggregate says
-so.
+`Current.Tenant`: that is the app's own tenant row, generated once one aggregate says `ITenant`.
 
 ```csharp
 public sealed class Tenant : Aggregate<int> { }
@@ -2703,7 +2639,7 @@ app's test projects; `dotnet_diagnostic.RASK116.severity = warning` in an `.edit
 
 ## RASK117
 
-**A cached fragment holds something interactive** · Error
+**A cached fragment cannot hold anything interactive** · Error
 
 [`Cached`](cached-fragments.md) stores the markup it drew and serves it to every later request as plain HTML. An
 event handler (`OnClick`, `OnSubmit`, any `On…` step), a binding (`Bind`) or an element reference (`Ref`) written into
@@ -2782,7 +2718,7 @@ reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
 
 ## RASK119
 
-**Redundant `StateHasChanged` in `OnMount`/`OnUpdated`** · Warning
+**Redundant `StateHasChanged` in a lifecycle hook** · Warning
 
 `OnMount` and `OnUpdated` run in the render walk, *before* the component renders: what a hook with no `await` sets
 is drawn by that render. A hook that awaits is rendered again after each `await` and once more when it completes.
@@ -2846,7 +2782,7 @@ Ul[_items.Select(item => Li.Key(item.Id)[Button.OnClick(() => _items.Remove(item
 
 ## RASK121
 
-**A `[JSInvokable]` method is not `public`** · Warning
+**A `[JSInvokable]` method must be public** · Warning
 
 Both hosts answer the browser's `DotNet.invokeMethodAsync` through `Microsoft.JSInterop`'s dispatcher, which looks
 only at **public** methods. A private, protected or internal `[JSInvokable]` compiles, and the browser's call to it
@@ -2924,7 +2860,7 @@ private void OnUserChanged(object? sender, EventArgs e)
 
 ## RASK123
 
-**An `[OffThread]` message cannot run in a Web Worker** · Error
+**`[OffThread]` message cannot run in a Web Worker** · Error
 
 In a browser app an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) query or command runs in a Web Worker
 beside the page: a second .NET runtime with the app's Rask.Cqrs handlers and nothing of the page — no DOM, no
@@ -2970,7 +2906,7 @@ public sealed class ReserveStock : IEventHandler<OrderPlaced> { … }     // a r
 
 ## RASK125
 
-**An action with several `[Route]`s gets a client method for the first** · Warning
+**Action's client calls the first of its routes** · Warning
 
 A verb attribute with no template of its own (`[HttpGet]`) takes the action's `[Route]`, and ASP.NET serves the action
 at every `[Route]` it carries. A generated client method calls one URL, so it calls the **first** one declared, and
@@ -3135,7 +3071,7 @@ To keep a bare value on purpose, set `dotnet_diagnostic.RASK130.severity = none`
 
 ## RASK131
 
-**A property is named by `[DisplayName]`, which Rask never reads** · Warning
+**`[DisplayName]` is not read by Rask** · Warning
 
 Rask has ONE way to name a field for its readers — a control's label, a `Ui.Filters` chip, a column header, the `{0}`
 of a validation message, a FluentValidation message and a Rask.Data model's generated server checks — and it is
@@ -3167,7 +3103,7 @@ A value object states its rules in its constructor: one [declared from a base re
 — `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Rules()` — is checked as it is made, and a
 form over the aggregate's entry asks the same rules
 [with nothing written on the field](domain.md#what-a-form-over-an-entry-asks-by-itself). A `public static Validate`
-beside the value it holds was the earlier way to say it, and nothing reads it any more: no form asks it, and
+beside the value it holds is read by nothing: no form asks it, and
 neither does any entry, generated or written. A rule that is never asked looks exactly like one
 that was asked and passed, so a one-value value object an aggregate holds, not declared from a base record, with a
 static `Validate` of any shape, is reported on that method with the declaration that would hold its rule:
@@ -3265,469 +3201,6 @@ await Db.Transaction(async () =>
     await db.SaveChangesAsync();
 }, manyAggregates: "A load and its bales are only valid together");
 ```
-
-## RASK140
-
-**Domain code reads the machine's clock** · Info (Warning under `<RaskStrict>`) · quick-fix
-
-`DateTime.Now`, `DateTime.Today`, `DateTime.UtcNow`, `DateTimeOffset.Now`, `DateTimeOffset.UtcNow` or `.ToLocalTime()`
-inside an aggregate, an entity or a value object declared from a [base record](domain.md#declared-from-a-base-record)
-(and any type nested in one). The machine's clock is not the app's: a test's `Clock.Fake(at: …)` does not freeze it,
-and its zone is the server's — a container's is UTC — not the one the app named with `AddRask(timeZone: …)` or
-`c.TimeZone`. Rask's [`Clock`](domain.md#time-in-the-domain) is both.
-
-```csharp
-public sealed class Delivery : Aggregate<Guid>
-{
-    public DateTime Stamped { get; private set; }
-
-    public void Stamp() => Stamped = DateTime.Now;        // ℹ RASK140
-    public void Stamp2() => Stamped = Clock.Now.UtcDateTime;  // ✓ now, in UTC as all time is, frozen by Clock.Fake
-}
-```
-
-**Fix:** read `Clock` (**quick-fix available** — every replacement keeps the expression's type: `DateTime.Now` →
-`Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)` (and `DateOnly.FromDateTime(DateTime.Today)` → `Clock.Today`),
-`DateTime.UtcNow` → `Clock.Now.UtcDateTime`, `DateTimeOffset.Now`/`UtcNow` → `Clock.Now`, `x.ToLocalTime()` →
-`TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` and, on a `DateTimeOffset`, `TimeZoneInfo.ConvertTime(x, Clock.Zone)`;
-`Clock` is written `global::Rask.Clock` where `using Rask;` is missing; a conditional `x?.ToLocalTime()` gets no fix).
-`DateTime.Now` was the machine's local time; `Clock.Now` is UTC, and a moment is shown locally with `Format.Moment`. Code outside
-the domain — a page, a handler, a job — is not reported. A suggestion by default; a warning under `<RaskStrict>`.
-
-## RASK141
-
-**Domain code looks up a service** · Info (Warning under `<RaskStrict>`)
-
-`Current.Service<T>()` inside an aggregate, an entity or a value object declared from a base record. The domain
-decides from the state it holds and what its caller hands it: a service it reaches for itself is a dependency no
-caller can see, one a test has to stand a whole scope up for, and one that throws outside a scope.
-
-```csharp
-public sealed class Order : Aggregate<Guid>
-{
-    public void Price(Sku sku) => Total = Current.Service<IPrices>().Of(sku);   // ℹ RASK141
-    public void Price(Sku sku, Money price) => Total = price;                   // ✓ the caller looked it up
-}
-```
-
-**Fix:** hand what the operation needs in as a parameter — the caller (a page, a handler) has the service — or
-raise a domain event and let its handler use the service. No quick-fix: which of the two is the app's call.
-
-## RASK142
-
-**Database work run side by side inside a transaction** · Info (Warning under `<RaskStrict>`)
-
-`Task.WhenAll` inside the work of a [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction)
-over database work: an entity's generated reads and writes (`Order.Find`, `Tank.Count`, `order.Save()` …), a
-Rask.Data call or an EF Core one — in the `WhenAll`'s arguments, a method handed on (`ids.Select(Tank.Find)`), or the
-initializer of a local it names. The transaction's work runs on its one connection, which takes one command at a
-time, so EF Core refuses the second command at run time ("a second operation was started on this context").
-A `WhenAll` over anything else — HTTP calls, say — is not reported, nor one outside a transaction.
-
-```csharp
-await Db.Transaction(async () =>
-{
-    await Task.WhenAll(Tank.Count(), Pistol.Count());      // ℹ RASK142
-    var tanks = await Tank.Count();                         // ✓ one after the other
-    var pistols = await Pistol.Count();
-});
-```
-
-**Fix:** await the reads one after the other. No quick-fix: what the code does with the results decides the shape.
-
-## RASK143
-
-**`[Key]` on an aggregate or an entity** · Info (Warning under `<RaskStrict>`)
-
-`System.ComponentModel.DataAnnotations.KeyAttribute` on a member of a type that derives from `Entity<TId>` (an
-aggregate included). Its key is the `Id` it inherits, and every generated read, write and route finds a row by it;
-EF Core honours the attribute and keys the table on the marked member too.
-
-```csharp
-public sealed class Order : Aggregate<Guid>
-{
-    [Key] public OrderNumber Number { get; private set; }   // ℹ RASK143
-}
-```
-
-**Fix:** remove the attribute. A value that may not repeat is a unique index with a message in the aggregate's own
-`Configure` (`builder.HasIndex(o => o.Number).IsUnique("…")`, see
-[what a unique index's violation says](data.md#what-a-unique-indexs-violation-says)); a child keyed by the pair of
-aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
-
-## RASK144
-
-**`[Compare]` names a property the model does not have** · Info (Warning under `<RaskStrict>`)
-
-`[Compare("X")]` on a property, where neither the type it is written on nor its bases has a property named exactly
-`X`. `CompareAttribute` looks the other property up by name when it validates, and a name it does not find refuses
-every value ("Could not find a property named X") — a form nobody can send. It matches properties only, by exact
-case, as the attribute does at run time. Reported on any type.
-
-```csharp
-public sealed class SignUp
-{
-    public string Password { get; set; } = "";
-    [Compare("password")] public string Again { get; set; } = "";          // ℹ RASK144 — the case differs
-    [Compare(nameof(Password))] public string Again2 { get; set; } = "";   // ✓
-}
-```
-
-**Fix:** name the property with `nameof(…)`, which the compiler checks.
-
-## RASK145
-
-**An event reads a key the database has not produced yet** · Warning (Error under `<RaskStrict>`)
-
-`Raise(new OrderPlaced(Id))` takes the value `Id` holds when it runs. An integer key — `Aggregate<int>`, `Entity<long>`,
-a typed id over an `int` or a `long` — is the database's identity: EF Core keeps a temporary value in its own entry
-until the insert, so the entity's `Id` is still `0`, and the event the handlers are handed after the commit carries `0`
-for good. A key the entity makes itself is there from the start.
-
-Reported where the entity is certainly new, so an operation on a stored aggregate, whose `Id` is its row's, never is:
-
-- `Id` (or `this.Id`) read in the aggregate's **constructor**;
-- `x.Id` of a **local the same method made** — `var x = new T(…)`, `T x = new() { … }`, or a static factory of `T`
-  (`var line = OrderLine.For(…)`): the aggregate a factory builds, or a child an operation adds.
-
-The key is the database's when it is an integer the entity's own `Configure` does not mark
-`b.Property(x => x.Id).ValueGeneratedNever()`, or any key it marks `ValueGeneratedOnAdd()`. An instance method a factory
-calls (`order.Open()` raising with `Id`) is not followed, since it runs on stored aggregates too.
-
-```csharp
-public sealed class Order : Aggregate<int>
-{
-    public static Order Place(string reference)
-    {
-        var order = new Order { Reference = reference };
-        order.Raise(new OrderPlaced(order.Id));      // ⚠ RASK145 — order.Id is 0 until the insert
-        return order;
-    }
-}
-```
-
-> The event raised in 'Order' reads 'order.Id', which the database produces only on insert: raised before the first
-> save, it carries 0 — give 'Order' a client-generated key (a typed id over a Guid, made with Create())
-
-**Fix:** key the entity on the client — a typed id over a `Guid`, made with its generated `Create()` (a time-ordered
-version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
-
-```csharp
-public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
-{
-    public static Order Place(string reference)
-    {
-        var order = new Order { Id = OrderId.Create(), Reference = reference };
-        order.Raise(new OrderPlaced(order.Id));      // ✓ the id is the row's from the start
-        return order;
-    }
-}
-```
-
-A table that must stay numbered by the database (an existing schema) raises the event from an operation that runs once
-the row is stored, or names the row by something the code already holds.
-
-## RASK146
-
-**A trait the class cannot carry** · Error
-
-A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
-type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
-
-- an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
-  `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
-- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
-  tenant's, or shared by every tenant that uses it;
-- `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
-- `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
-
-```csharp
-public sealed class Tenant : Aggregate<int>, ITenant { }
-public sealed class Branch : Aggregate<int> { }
-public sealed class Invoice : Aggregate<int>, IBelongsTo<Branch> { }   // ✗ RASK146
-```
-
-```text
-'Invoice' says IBelongsTo<Branch>, but 'Tenant' is the app's tenant, the aggregate that says ITenant; say IBelongsTo<Tenant>
-```
-
-**Fix:** say the trait where it belongs — on the aggregate, once, and `IBelongsTo<T>` of the app's tenant.
-
-## RASK147
-
-**The domain holds a bare `DateTime`** · Warning (Error under `<RaskStrict>`) · quick-fix
-
-Rask holds time one way: a [`Moment`](domain.md#moment-and-day) for an instant — stored as UTC on every database —
-and a `Day` for a calendar day. A bare `DateTime` or `DateTimeOffset` says neither which it is nor which clock it was
-read on (the app's wall clock, UTC, the machine's), and PostgreSQL refuses a `DateTime` that is not UTC only when the
-row is saved. Reported for the state of an aggregate, an entity, a value object, a domain event (an `IEvent`) or a read
-model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
-not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
-Rask's own stamps (`CreatedAt`, `UpdatedAt`, `DeletedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
-files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
-
-```csharp
-public sealed class Delivery : Aggregate<DeliveryId>
-{
-    public DateTime FueledAt { get; private set; }     // ⚠ RASK147
-    public DateTime? DueDate { get; private set; }     // ⚠ RASK147
-}
-```
-
-> 'FueledAt' in 'Delivery' is a bare DateTime — hold an instant as a Moment and a calendar day as a Day
-
-**Fix:** a value object of Rask's, which the quick-fix declares and types the member as — the reads and writes of the
-member are then the compiler's to name:
-
-```csharp
-public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);
-public sealed partial record DeliveryDueDate(DateOnly Value) : Day(Value);
-
-public DeliveryFueledAt FueledAt { get; private set; }
-public DeliveryDueDate? DueDate { get; private set; }
-```
-
-A moment is always UTC: the code computes with `FueledAt.Utc`, groups by `FueledAt.Day` (the day in `Clock.Zone`) and
-shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pump's local time without an offset, a time
-typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
-entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
-
-## RASK148
-
-**An entity is keyed by a Guid that is not strictly increasing** · Info (Error under `<RaskStrict>`)
-
-An entity's `Id` is set to `Guid.CreateVersion7()` or `Guid.NewGuid()` — directly, or inside a typed id
-(`new OrderId(Guid.CreateVersion7())`). `Guid.CreateVersion7()` fills the 12 bits after the millisecond at random, so
-two rows made in one millisecond sort either way; `Guid.NewGuid()` is not time-ordered at all. Either way the key's
-index stops being append-only, and ordering or paging by the key is not the order the rows were made.
-
-```csharp
-public static Order Place(string reference) =>
-    new() { Id = new OrderId(Guid.CreateVersion7()), Reference = reference };   // ℹ RASK148
-```
-
-> 'Order' keys 'Id' with 'Guid.CreateVersion7()', which two rows made in one millisecond do not sort by — use 'OrderId.Create()'
-
-**Fix:** a typed id's generated `Create()`, or `Uuid.Create()` for a plain `Guid` key (**quick-fix available**, Fix all
-included — `Guid.CreateVersion7(time.GetUtcNow())` becomes `Uuid.Create(time)`; a `CreateVersion7` of any other moment
-gets none). Both are version-7 `Guid`s whose 12 bits after the millisecond count (RFC 9562's method 1), so every id is
-later than the one before it:
-
-```csharp
-public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };   // ✓
-public static Note Write(string text) => new() { Id = Uuid.Create(), Text = text };              // ✓ a Guid key
-```
-
-A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
-stamps them, counting within its millisecond on a sequence of its own.
-
-## RASK149
-
-**A constructor Rask does not need** · Info
-
-An aggregate or an entity [declares no constructor](domain.md#aggregates-entities-and-value-objects). The empty `private X() { }` that used to
-keep `new X()` out of the code outside the type is [RASK107](#rask107)'s job now — `new Chip()` outside `Chip` is an
-error — and EF Core materialises a row through the implicit parameterless constructor just as it did through the
-private one.
-
-```csharp
-public sealed class Chip : Aggregate<Guid>
-{
-    private Chip() { }                             // ℹ RASK149 — delete it
-
-    public string Name { get; private set; } = "";
-
-    public static Chip For(string name) => new() { Id = Uuid.Create(), Name = name };
-}
-```
-
-> 'Chip' is an aggregate, and its empty private constructor is one Rask does not need — 'new Chip()' outside it is RASK107 already, and EF Core builds it without one; delete it
-
-**Fix:** delete the line (**quick-fix available**, Fix all included — a comment on the line goes with it).
-
-Only the constructor that does nothing is reported: no parameters, an empty body, no `: this(…)` or `: base(…)`, no
-attribute, and no other constructor beside it — deleting the parameterless one next to one that takes arguments
-would leave the type with none EF Core can use. A value object is not an
-entity: a plain-class one keeps its private constructor, since no rule guards its `new`.
-
-## RASK150
-
-**A required value object starts from a placeholder** · Warning
-
-A non-nullable value-object property of an aggregate or an entity — declared from one of Rask's base records — with
-an initializer that makes a value. The initializer is what every new row holds before anything sets it, so it is
-what the save's rules are asked about when a path forgets to set it, and what an edit form then reads back (the field
-says `Unknown`): a made-up value passing as a real one. A nullable property, a get-only one (a constant of the type), one with no initializer or `null!`, and any type that is not an entity are left
-alone.
-
-```csharp
-public sealed class Delivery : Aggregate<Guid>
-{
-    public DriverName Driver { get; private set; } = DriverName.Create("Unknown");   // ⚠ RASK150
-    public DriverName? Mate { get; private set; }                                     // ✓ optional
-    public Litres Fuel { get; private set; }                                          // ✓ no value until its factory gives one
-}
-```
-
-> 'Driver' on 'Delivery' starts as a made-up 'DriverName': the rules are asked about it as though someone gave it —
-> leave it without an initializer and set it in the factory
-
-**Fix:** take the initializer off and set it where the aggregate is made (its factory, or the generated
-`Delivery.Create(…)`, which takes it as a required parameter); a create form then starts the field empty, and required. No `= null!` is needed: on a private or
-init setter Rask suppresses CS8618 (RASKSUP004, EF Core fills the member on a load) and [RASK198](#rask198) checks every
-factory sets it. The quick-fix deletes the initializer, or writes `= null!` on a public setter.
-A placeholder that stands for "none" — `Opening Start = Opening.None` over `Opening(DateTime? Date, decimal? Quantity)`
-— is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
-loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
-
-## RASK165
-
-**A configuration call the generators read is written where they cannot see it** · Warning
-
-The generated writes and read face exist before any EF model is built, so three calls are read from the
-source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
-`''`), `Columns(c => c.Member, "{Member}Km")` (the columns of a value object of several members), `Json(c => c.Member)`
-(a value object kept whole in one JSON column, which the read face then leaves out) and
-`IsUnique("message")` on an aggregate's index (a form asks the store before it saves). Written anywhere else — a
-helper method, another class, `OnModelCreating`, an `IEntityTypeConfiguration` — or called as a static method, with
-the member in a variable rather than a lambda, or with a pattern that is not a constant, the call still configures
-the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, the read
-face keeps the default column names, a taken name is told only by the save.
-
-```csharp
-public static void Configure(EntityTypeBuilder<Company> b)
-{
-    b.KeepEmpty(c => c.VatNumber);                       // ✓
-    Texts.KeepAll(b);                                    // the helper's KeepEmpty: ⚠ RASK165
-    var pattern = "{Member}Km";
-    b.Columns(c => c.Km, pattern);                       // ⚠ RASK165 — not a constant
-    b.HasIndex(c => c.Name).IsUnique("That name is taken.");   // ✓
-}
-```
-
-**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda and the pattern as a
-constant.
-
-## RASK166
-
-**A property only its constructors set can be `{ get; }`** · Info (also under `<RaskStrict>`)
-
-On an aggregate or an entity, `{ get; private set; }` says a business step of the type changes the value, and
-`{ get; }` says nothing does after it is built. A `{ get; private set; }` that nothing in the type assigns — no method,
-no factory's object initializer, no partial half or generated code, only its constructors setting their own — has a
-setter that says something the type never does.
-
-```csharp
-public sealed class Destination : Aggregate<DestinationId>
-{
-    public DestinationName Name { get; private set; }   // ℹ RASK166: no step of its own sets it
-    public bool Closed { get; private set; }             // ✓ Close() sets it
-
-    public void Close() => Closed = true;
-}
-```
-
-Rask maps `{ get; }` through the compiler's backing field: EF Core loads, saves and change-tracks it there, a generated
-form write reaches it through an `[UnsafeAccessor]`, and the column is the one the setter had — no migration. A type
-with a nested type is left alone, since the nested type could reach the setter too.
-
-**Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
-project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in
-a factory's object initializer is **CS0200** — give it `private set`, since a step of the type now changes it.
-
-## RASK167
-
-**A moment of the app's own clock is written into a column kept as UTC** · Warning (Error under `<RaskStrict>`)
-
-In an app that keeps its moments as the wall clock (`AddRask(timeZone: …, storedTimes: StoredTimes.Local)`,
-[the two modes](data.md#how-moments-are-stored-utc-or-the-wall-clock)), `b.Property(x => x.At).StoredInUtc()` marks a
-column whose values really ARRIVE as UTC from an external source — a tachograph's card download, whose activity times
-are UTC by regulation. Everything the app makes itself — `Clock.Now`, a time a person typed, a wall time read off a file
-— is stored as its other moments are, on the wall clock. A write into a marked member whose value reads the app's own
-clock (`Clock.Now`, or the machine's `DateTime.UtcNow`/`Now`) is flagged:
-
-```csharp
-public sealed class CardActivity : Aggregate<CardActivityId>
-{
-    public ActivityAt StartedAt { get; private set; }     // from the card: UTC
-    public ActivityAt LoadedAt { get; private set; }      // when this app loaded it: the app's own clock
-
-    public static void Configure(EntityTypeBuilder<CardActivity> b) => b.Property(a => a.StartedAt).StoredInUtc();
-
-    public void Load(DateTime utcOnTheCard)
-    {
-        StartedAt = ActivityAt.Create(utcOnTheCard);           // ✓ an external UTC time
-        LoadedAt = ActivityAt.Create(Clock.Now.UtcDateTime);   // ✓ an unmarked column, stored on the wall clock
-        StartedAt = ActivityAt.Create(Clock.Now.UtcDateTime);  // ⚠ RASK167
-    }
-}
-```
-
-The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
-analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
-column the app fills itself.
-
-## RASK170
-
-**Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
-members now (`SupplyOperations`), which a bare call never reaches, so the mistake can no longer be written.
-
-## RASK171
-
-**An operation's parameter takes a name its generated entry needs** · Warning
-
-The entry of an operation takes `id`, `version` and `cancellationToken` around the method's own parameters. An
-operation whose parameter has one of those names would make the entry ambiguous, so it gets none.
-
-```csharp
-public void Bump(int version) => Level = version;   // ⚠ RASK171: no Tag.Bump(id, version, …)
-```
-
-**Fix:** rename the parameter.
-
-## RASK172
-
-**How an operation runs is written where its generated entry cannot read it** · Error
-
-`b.Operation(x => x.M, manyAggregates: "…", forUpdate: …)` is read from the aggregate's own static `Configure` where the
-entry is generated. Written in a helper, another class, `OnModelCreating` or an `IEntityTypeConfiguration`, called as a
-static method, with the operation in a variable, or with a reason that is no constant, the entry would neither lock the
-rows nor say why it writes a second aggregate, so the build stops. A reason that is no constant leaves no entry at all.
-
-```csharp
-private static readonly string Why = "A supply books its tank";
-public static void Configure(EntityTypeBuilder<Supply> b)
-{
-    b.Operation(s => s.Book, manyAggregates: "A supply books its tank");   // ✓ a const string
-    b.Operation(s => s.Close, manyAggregates: Why);                        // ⛔ RASK172 — not a constant
-}
-```
-
-**Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the reason as a
-`const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#who-may-write-it)).
-
-## RASK173
-
-**A factory is not private, so its generated entry cannot be called** · Error
-
-A static method of an aggregate that returns it is its factory, and gets a public static extension entry of the same
-name — `var supply = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
-and hands it back. A member the caller can see wins over an extension, so a public or internal factory would take
-every call and the entry would never run; no entry is generated for it. The entry reaches a private factory through an
-`[UnsafeAccessor]`, so the aggregate needs no `partial`.
-
-```csharp
-public static Supply Create(CompanyId company, SupplyDetails details) => …;     // ⛔ RASK173
-internal static Supply Create(CompanyId company, SupplyDetails details) => …;   // ⛔ RASK173
-private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ var supply = await Supply.Create(…)
-```
-
-**Fix:** make the factory `private` (the quick-fix does). Code inside the aggregate still calls it by name; code
-outside calls the entry, or — in a test fixture that wants a row built and not saved — keeps a public factory and turns
-RASK173 off for its tests.
 
 ## RASK134
 
@@ -3870,68 +3343,467 @@ public sealed partial class Supplier : Aggregate<SupplierId>
 **Fix:** declare it `static void Rules(InlineValidator<T> rules)` on the type it validates, or, for a generic type, write
 an `AbstractValidator<T>` for each closed type instead.
 
-## RASK181
+## RASK140
 
-**A FluentValidation rule rules a value object** · Warning
+**Domain code reads the machine's clock** · Info (Warning under `<RaskStrict>`) · quick-fix
 
-A value object declared from a `Rask.Values` base record checks its own rules as it is made, wherever that is. A
-FluentValidation rule on an aggregate's or entity's value-object member — in its in-type `Rules` or in an
-`AbstractValidator<T>` — restates them on that one owner: the two drift apart, and a value made anywhere else is never
-asked. `NotNull` and `NotEmpty`, which say only that the member is given, are the owner's to say and are not reported.
+`DateTime.Now`, `DateTime.Today`, `DateTime.UtcNow`, `DateTimeOffset.Now`, `DateTimeOffset.UtcNow` or `.ToLocalTime()`
+inside an aggregate, an entity or a value object declared from a [base record](domain.md#declared-from-a-base-record)
+(and any type nested in one). The machine's clock is not the app's: a test's `Clock.Fake(at: …)` does not freeze it,
+and its zone is the server's — a container's is UTC — not the one the app named with `AddRask(timeZone: …)` or
+`c.TimeZone`. Rask's [`Clock`](domain.md#time-in-the-domain) is both.
 
 ```csharp
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);
-
-static void Rules(InlineValidator<Supplier> rules)
+public sealed class Delivery : Aggregate<Guid>
 {
-    rules.RuleFor(s => s.Name).Must(n => !n.Value.Contains('@'));   // ⚠ RASK181
-    rules.RuleFor(s => s.Contact).NotNull();                         // ✓ — whether it is given is the aggregate's
+    public DateTime Stamped { get; private set; }
+
+    public void Stamp() => Stamped = DateTime.Now;        // ℹ RASK140
+    public void Stamp2() => Stamped = Clock.Now.UtcDateTime;  // ✓ now, in UTC as all time is, frozen by Clock.Fake
 }
 ```
 
-**Fix:** move the rule into the value object — an argument of its base record, its `Rules()` override, or its own static
-`Rules(InlineValidator<SupplierName> rules)`.
+**Fix:** read `Clock` (**quick-fix available** — every replacement keeps the expression's type: `DateTime.Now` →
+`Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)` (and `DateOnly.FromDateTime(DateTime.Today)` → `Clock.Today`),
+`DateTime.UtcNow` → `Clock.Now.UtcDateTime`, `DateTimeOffset.Now`/`UtcNow` → `Clock.Now`, `x.ToLocalTime()` →
+`TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` and, on a `DateTimeOffset`, `TimeZoneInfo.ConvertTime(x, Clock.Zone)`;
+`Clock` is written `global::Rask.Clock` where `using Rask;` is missing; a conditional `x?.ToLocalTime()` gets no fix).
+`DateTime.Now` was the machine's local time; `Clock.Now` is UTC, and a moment is shown locally with `Format.Moment`. Code outside
+the domain — a page, a handler, a job — is not reported. A suggestion by default; a warning under `<RaskStrict>`.
 
-## RASK182
+## RASK141
 
-**A FluentValidation rule disagrees with its column** · Warning
+**Domain code looks up a service** · Info (Warning under `<RaskStrict>`)
 
-The FluentValidation analogue of [RASK128](#rask128). A `[MaxLength]`, `[StringLength]` or `[Precision]` on a property —
-and, inside a value object, the `MaxLength`, `Precision` and `Scale` it hands its `Text` or `Number` base — gives the
-column its length and precision. A `MaximumLength`, `Length` or `PrecisionScale` that says otherwise leaves the rule and
-the column disagreeing: a value the rule accepts does not fit, or one that fits is refused. Only constants are
-compared, on both sides.
+`Current.Service<T>()` inside an aggregate, an entity or a value object declared from a base record. The domain
+decides from the state it holds and what its caller hands it: a service it reaches for itself is a dependency no
+caller can see, one a test has to stand a whole scope up for, and one that throws outside a scope.
 
 ```csharp
-[MaxLength(100)] public string Name { get; private set; } = "";
-rules.RuleFor(s => s.Name).MaximumLength(200);                      // ⚠ RASK182 — the column holds 100
-
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 100)
+public sealed class Order : Aggregate<Guid>
 {
-    static void Rules(InlineValidator<SupplierName> rules) =>
-        rules.RuleFor(n => n.Value).MaximumLength(200);             // ⚠ RASK182 — its base says 100
+    public void Price(Sku sku) => Total = Current.Service<IPrices>().Of(sku);   // ℹ RASK141
+    public void Price(Sku sku, Money price) => Total = price;                   // ✓ the caller looked it up
 }
 ```
 
-**Fix:** make the two agree — or drop one: the attribute (or the base argument) already gives the rule the column has.
+**Fix:** hand what the operation needs in as a parameter — the caller (a page, a handler) has the service — or
+raise a domain event and let its handler use the service. No quick-fix: which of the two is the app's call.
 
-## RASK183
+## RASK142
 
-**A value object declares its rules twice** · Error
+**Database work run side by side inside a transaction** · Info (Warning under `<RaskStrict>`)
 
-A value object states the rules its base record cannot in one of two ways: a hand-written
-`protected override IEnumerable<Problem> Rules()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
-whose generated half overrides `Rules()` to run them. With both, the record would override `Rules()` twice.
+`Task.WhenAll` inside the work of a [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction)
+over database work: an entity's generated reads and writes (`Order.Find`, `Tank.Count`, `order.Save()` …), a
+Rask.Data call or an EF Core one — in the `WhenAll`'s arguments, a method handed on (`ids.Select(Tank.Find)`), or the
+initializer of a local it names. The transaction's work runs on its one connection, which takes one command at a
+time, so EF Core refuses the second command at run time ("a second operation was started on this context").
+A `WhenAll` over anything else — HTTP calls, say — is not reported, nor one outside a transaction.
 
 ```csharp
-public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200)
+await Db.Transaction(async () =>
 {
-    protected override IEnumerable<Problem> Rules() { … }
-    static void Rules(InlineValidator<SupplierName> rules) { … }    // ⛔ RASK183
+    await Task.WhenAll(Tank.Count(), Pistol.Count());      // ℹ RASK142
+    var tanks = await Tank.Count();                         // ✓ one after the other
+    var pistols = await Pistol.Count();
+});
+```
+
+**Fix:** await the reads one after the other. No quick-fix: what the code does with the results decides the shape.
+
+## RASK143
+
+**`[Key]` on an aggregate or an entity** · Info (Warning under `<RaskStrict>`)
+
+`System.ComponentModel.DataAnnotations.KeyAttribute` on a member of a type that derives from `Entity<TId>` (an
+aggregate included). Its key is the `Id` it inherits, and every generated read, write and route finds a row by it;
+EF Core honours the attribute and keys the table on the marked member too.
+
+```csharp
+public sealed class Order : Aggregate<Guid>
+{
+    [Key] public OrderNumber Number { get; private set; }   // ℹ RASK143
 }
 ```
 
-**Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
+**Fix:** remove the attribute. A value that may not repeat is a unique index with a message in the aggregate's own
+`Configure` (`builder.HasIndex(o => o.Number).IsUnique("…")`, see
+[what a unique index's violation says](data.md#what-a-unique-indexs-violation-says)); a child keyed by the pair of
+aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
+
+## RASK144
+
+**`[Compare]` names a property the model does not have** · Info (Warning under `<RaskStrict>`)
+
+`[Compare("X")]` on a property, where neither the type it is written on nor its bases has a property named exactly
+`X`. `CompareAttribute` looks the other property up by name when it validates, and a name it does not find refuses
+every value ("Could not find a property named X") — a form nobody can send. It matches properties only, by exact
+case, as the attribute does at run time. Reported on any type.
+
+```csharp
+public sealed class SignUp
+{
+    public string Password { get; set; } = "";
+    [Compare("password")] public string Again { get; set; } = "";          // ℹ RASK144 — the case differs
+    [Compare(nameof(Password))] public string Again2 { get; set; } = "";   // ✓
+}
+```
+
+**Fix:** name the property with `nameof(…)`, which the compiler checks.
+
+## RASK145
+
+**An event reads a key the database has not produced yet** · Warning (Error under `<RaskStrict>`)
+
+`Raise(new OrderPlaced(Id))` takes the value `Id` holds when it runs. An integer key — `Aggregate<int>`, `Entity<long>`,
+a typed id over an `int` or a `long` — is the database's identity: EF Core keeps a temporary value in its own entry
+until the insert, so the entity's `Id` is still `0`, and the event the handlers are handed after the commit carries `0`
+for good. A key the entity makes itself is there from the start.
+
+Reported where the entity is certainly new, so an operation on a stored aggregate, whose `Id` is its row's, never is:
+
+- `Id` (or `this.Id`) read in the aggregate's **constructor**;
+- `x.Id` of a **local the same method made** — `var x = new T(…)`, `T x = new() { … }`, or a static factory of `T`
+  (`var line = OrderLine.For(…)`): the aggregate a factory builds, or a child an operation adds.
+
+The key is the database's when it is an integer the entity's own `Configure` does not mark
+`b.Property(x => x.Id).ValueGeneratedNever()`, or any key it marks `ValueGeneratedOnAdd()`. An instance method a factory
+calls (`order.Open()` raising with `Id`) is not followed, since it runs on stored aggregates too.
+
+```csharp
+public sealed class Order : Aggregate<int>
+{
+    private static Order Place(string reference)
+    {
+        var order = new Order { Reference = reference };
+        order.Raise(new OrderPlaced(order.Id));      // ⚠ RASK145 — order.Id is 0 until the insert
+        return order;
+    }
+}
+```
+
+> The event raised in 'Order' reads 'order.Id', which the database produces only on insert: raised before the first
+> save, it carries 0 — give 'Order' a client-generated key (a typed id over a Guid, made with Create())
+
+**Fix:** key the entity on the client — a typed id over a `Guid`, made with its generated `Create()` (a time-ordered
+version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
+
+```csharp
+public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
+{
+    private static Order Place(string reference)
+    {
+        var order = new Order { Id = OrderId.Create(), Reference = reference };
+        order.Raise(new OrderPlaced(order.Id));      // ✓ the id is the row's from the start
+        return order;
+    }
+}
+```
+
+A table that must stay numbered by the database (an existing schema) raises the event from an operation that runs once
+the row is stored, or names the row by something the code already holds.
+
+## RASK146
+
+**A trait the class cannot carry** · Error
+
+A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
+ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
+
+- an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
+  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
+- `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
+- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
+  tenant's, or shared by every tenant that uses it;
+- `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
+- `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
+
+```csharp
+public sealed class Tenant : Aggregate<int>, ITenant { }
+public sealed class Branch : Aggregate<int> { }
+public sealed class Invoice : Aggregate<int>, IBelongsTo<Branch> { }   // ✗ RASK146
+```
+
+```text
+'Invoice' says IBelongsTo<Branch>, but 'Tenant' is the app's tenant, the aggregate that says ITenant; say IBelongsTo<Tenant>
+```
+
+**Fix:** say the trait where it belongs — on the aggregate, once, and `IBelongsTo<T>` of the app's tenant.
+
+## RASK147
+
+**The domain holds a bare `DateTime`** · Warning (Error under `<RaskStrict>`) · quick-fix
+
+Rask holds time one way: a [`Moment`](domain.md#moment-and-day) for an instant — stored as UTC on every database —
+and a `Day` for a calendar day. A bare `DateTime` or `DateTimeOffset` says neither which it is nor which clock it was
+read on (the app's wall clock, UTC, the machine's), and PostgreSQL refuses a `DateTime` that is not UTC only when the
+row is saved. Reported for the state of an aggregate, an entity, a value object, a domain event (an `IEvent`) or a read
+model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
+not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
+Rask's own stamps (`CreatedAt`, `UpdatedAt`, `DeletedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
+files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
+
+```csharp
+public sealed class Delivery : Aggregate<DeliveryId>
+{
+    public DateTime FueledAt { get; private set; }     // ⚠ RASK147
+    public DateTime? DueDate { get; private set; }     // ⚠ RASK147
+}
+```
+
+> 'FueledAt' in 'Delivery' is a bare DateTime — hold an instant as a Moment and a calendar day as a Day
+
+**Fix:** a value object of Rask's, which the quick-fix declares and types the member as — the reads and writes of the
+member are then the compiler's to name:
+
+```csharp
+public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);
+public sealed partial record DeliveryDueDate(DateOnly Value) : Day(Value);
+
+public DeliveryFueledAt FueledAt { get; private set; }
+public DeliveryDueDate? DueDate { get; private set; }
+```
+
+A moment is always UTC: the code computes with `FueledAt.Utc`, groups by `FueledAt.Day` (the day in `Clock.Zone`) and
+shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pump's local time without an offset, a time
+typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
+entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
+
+## RASK148
+
+**An entity is keyed by a Guid that is not strictly increasing** · Info (Error under `<RaskStrict>`)
+
+An entity's `Id` is set to `Guid.CreateVersion7()` or `Guid.NewGuid()` — directly, or inside a typed id
+(`new OrderId(Guid.CreateVersion7())`). `Guid.CreateVersion7()` fills the 12 bits after the millisecond at random, so
+two rows made in one millisecond sort either way; `Guid.NewGuid()` is not time-ordered at all. Either way the key's
+index stops being append-only, and ordering or paging by the key is not the order the rows were made.
+
+```csharp
+private static Order Place(string reference) =>
+    new() { Id = new OrderId(Guid.CreateVersion7()), Reference = reference };   // ℹ RASK148
+```
+
+> 'Order' keys 'Id' with 'Guid.CreateVersion7()', which two rows made in one millisecond do not sort by — use 'OrderId.Create()'
+
+**Fix:** a typed id's generated `Create()`, or `Uuid.Create()` for a plain `Guid` key (**quick-fix available**, Fix all
+included — `Guid.CreateVersion7(time.GetUtcNow())` becomes `Uuid.Create(time)`; a `CreateVersion7` of any other moment
+gets none). Both are version-7 `Guid`s whose 12 bits after the millisecond count (RFC 9562's method 1), so every id is
+later than the one before it:
+
+```csharp
+private static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };   // ✓
+private static Note Write(string text) => new() { Id = Uuid.Create(), Text = text };              // ✓ a Guid key
+```
+
+A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
+stamps them, counting within its millisecond on a sequence of its own.
+
+## RASK149
+
+**A constructor Rask does not need** · Info
+
+An aggregate or an entity [declares no constructor](domain.md#aggregates-entities-and-value-objects). Keeping `new X()` out
+of the code outside the type is [RASK107](#rask107)'s job — `new Chip()` outside `Chip` is an error — and EF Core
+materialises a row through the implicit parameterless constructor, so an empty `private X() { }` adds nothing.
+
+```csharp
+public sealed class Chip : Aggregate<Guid>
+{
+    private Chip() { }                             // ℹ RASK149 — delete it
+
+    public string Name { get; private set; } = "";
+
+    private static Chip For(string name) => new() { Id = Uuid.Create(), Name = name };
+}
+```
+
+> 'Chip' is an aggregate, and its empty private constructor is one Rask does not need — 'new Chip()' outside it is RASK107 already, and EF Core builds it without one; delete it
+
+**Fix:** delete the line (**quick-fix available**, Fix all included — a comment on the line goes with it).
+
+Only the constructor that does nothing is reported: no parameters, an empty body, no `: this(…)` or `: base(…)`, no
+attribute, and no other constructor beside it — deleting the parameterless one next to one that takes arguments
+would leave the type with none EF Core can use. A value object is not an
+entity: a plain-class one keeps its private constructor, since no rule guards its `new`.
+
+## RASK150
+
+**A required value object starts from a placeholder** · Warning
+
+A non-nullable value-object property of an aggregate or an entity — declared from one of Rask's base records — with
+an initializer that makes a value. The initializer is what every new row holds before anything sets it, so it is
+what the save's rules are asked about when a path forgets to set it, and what an edit form then reads back (the field
+says `Unknown`): a made-up value passing as a real one. A nullable property, a get-only one (a constant of the type), one with no initializer or `null!`, and any type that is not an entity are left
+alone.
+
+```csharp
+public sealed class Delivery : Aggregate<Guid>
+{
+    public DriverName Driver { get; private set; } = DriverName.Create("Unknown");   // ⚠ RASK150
+    public DriverName? Mate { get; private set; }                                     // ✓ optional
+    public Litres Fuel { get; private set; }                                          // ✓ no value until its factory gives one
+}
+```
+
+> 'Driver' on 'Delivery' starts as a made-up 'DriverName': the rules are asked about it as though someone gave it —
+> leave it without an initializer and set it in the factory
+
+**Fix:** take the initializer off and set it where the aggregate is made (its factory, or the generated
+`Delivery.Create(…)`, which takes it as a required parameter); a create form then starts the field empty, and required. No `= null!` is needed: on a private or
+init setter Rask suppresses CS8618 (RASKSUP004, EF Core fills the member on a load) and [RASK198](#rask198) checks every
+factory sets it. The quick-fix deletes the initializer, or writes `= null!` on a public setter.
+A placeholder that stands for "none" — `Opening Start = Opening.None` over `Opening(DateTime? Date, decimal? Quantity)`
+— is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
+loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
+
+## RASK165
+
+**A configuration call the generators read is written where they cannot see it** · Warning
+
+The generated writes and read face exist before any EF model is built, so three calls are read from the
+source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
+`''`), `Columns(c => c.Member, "{Member}Km")` (the columns of a value object of several members), `Json(c => c.Member)`
+(a value object kept whole in one JSON column, which the read face then leaves out) and
+`IsUnique("message")` on an aggregate's index (a form asks the store before it saves). Written anywhere else — a
+helper method, another class, `OnModelCreating`, an `IEntityTypeConfiguration` — or called as a static method, with
+the member in a variable rather than a lambda, or with a pattern that is not a constant, the call still configures
+the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, the read
+face keeps the default column names, a taken name is told only by the save.
+
+```csharp
+public static void Configure(EntityTypeBuilder<Company> b)
+{
+    b.KeepEmpty(c => c.VatNumber);                       // ✓
+    Texts.KeepAll(b);                                    // the helper's KeepEmpty: ⚠ RASK165
+    var pattern = "{Member}Km";
+    b.Columns(c => c.Km, pattern);                       // ⚠ RASK165 — not a constant
+    b.HasIndex(c => c.Name).IsUnique("That name is taken.");   // ✓
+}
+```
+
+**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda and the pattern as a
+constant.
+
+## RASK166
+
+**A property only its constructors set can be `{ get; }`** · Info (also under `<RaskStrict>`)
+
+On an aggregate or an entity, `{ get; private set; }` says a business step of the type changes the value, and
+`{ get; }` says nothing does after it is built. A `{ get; private set; }` that nothing in the type assigns — no method,
+no factory's object initializer, no partial half or generated code, only its constructors setting their own — has a
+setter that says something the type never does.
+
+```csharp
+public sealed class Destination : Aggregate<DestinationId>
+{
+    public DestinationName Name { get; private set; }   // ℹ RASK166: no step of its own sets it
+    public bool Closed { get; private set; }             // ✓ Close() sets it
+
+    public void Close() => Closed = true;
+}
+```
+
+Rask maps `{ get; }` through the compiler's backing field: EF Core loads, saves and change-tracks it there, a generated
+form write reaches it through an `[UnsafeAccessor]`, and the column is the one the setter had — no migration. A type
+with a nested type is left alone, since the nested type could reach the setter too.
+
+**Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
+project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in
+a factory's object initializer is **CS0200** — give it `private set`, since a step of the type now changes it.
+
+## RASK167
+
+**A moment of the app's own clock is written into a column kept as UTC** · Warning (Error under `<RaskStrict>`)
+
+In an app that keeps its moments as the wall clock (`AddRask(timeZone: …, storedTimes: StoredTimes.Local)`,
+[the two modes](data.md#how-moments-are-stored-utc-or-the-wall-clock)), `b.Property(x => x.At).StoredInUtc()` marks a
+column whose values really ARRIVE as UTC from an external source — a tachograph's card download, whose activity times
+are UTC by regulation. Everything the app makes itself — `Clock.Now`, a time a person typed, a wall time read off a file
+— is stored as its other moments are, on the wall clock. A write into a marked member whose value reads the app's own
+clock (`Clock.Now`, or the machine's `DateTime.UtcNow`/`Now`) is flagged:
+
+```csharp
+public sealed class CardActivity : Aggregate<CardActivityId>
+{
+    public ActivityAt StartedAt { get; private set; }     // from the card: UTC
+    public ActivityAt LoadedAt { get; private set; }      // when this app loaded it: the app's own clock
+
+    public static void Configure(EntityTypeBuilder<CardActivity> b) => b.Property(a => a.StartedAt).StoredInUtc();
+
+    public void Load(DateTime utcOnTheCard)
+    {
+        StartedAt = ActivityAt.Create(utcOnTheCard);           // ✓ an external UTC time
+        LoadedAt = ActivityAt.Create(Clock.Now.UtcDateTime);   // ✓ an unmarked column, stored on the wall clock
+        StartedAt = ActivityAt.Create(Clock.Now.UtcDateTime);  // ⚠ RASK167
+    }
+}
+```
+
+The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
+analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
+column the app fills itself.
+
+## RASK170
+
+**Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
+members now (`SupplyOperations`), which a bare call never reaches, so the mistake can no longer be written.
+
+## RASK171
+
+**Operation parameter takes a name its generated entry needs** · Warning
+
+The entry of an operation takes `id`, `version` and `cancellationToken` around the method's own parameters. An
+operation whose parameter has one of those names would make the entry ambiguous, so it gets none.
+
+```csharp
+public void Bump(int version) => Level = version;   // ⚠ RASK171: no Tag.Bump(id, version, …)
+```
+
+**Fix:** rename the parameter.
+
+## RASK172
+
+**How an operation runs is written where its generated entry cannot read it** · Error
+
+`b.Operation(x => x.M, manyAggregates: "…", forUpdate: …)` is read from the aggregate's own static `Configure` where the
+entry is generated. Written in a helper, another class, `OnModelCreating` or an `IEntityTypeConfiguration`, called as a
+static method, with the operation in a variable, or with a reason that is no constant, the entry would neither lock the
+rows nor say why it writes a second aggregate, so the build stops. A reason that is no constant leaves no entry at all.
+
+```csharp
+private static readonly string Why = "A supply books its tank";
+public static void Configure(EntityTypeBuilder<Supply> b)
+{
+    b.Operation(s => s.Book, manyAggregates: "A supply books its tank");   // ✓ a const string
+    b.Operation(s => s.Close, manyAggregates: Why);                        // ⛔ RASK172 — not a constant
+}
+```
+
+**Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the reason as a
+`const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#who-may-write-it)).
+
+## RASK173
+
+**A factory is not private, so its generated entry cannot be called** · Error
+
+A static method of an aggregate that returns it is its factory, and gets a public static extension entry of the same
+name — `var supply = await Supply.Create(…)` — that builds it, asks its roles and rules, saves it in one transaction
+and hands it back. A member the caller can see wins over an extension, so a public or internal factory would take
+every call and the entry would never run; no entry is generated for it. The entry reaches a private factory through an
+`[UnsafeAccessor]`, so the aggregate needs no `partial`.
+
+```csharp
+public static Supply Create(CompanyId company, SupplyDetails details) => …;     // ⛔ RASK173
+internal static Supply Create(CompanyId company, SupplyDetails details) => …;   // ⛔ RASK173
+private static Supply Create(CompanyId company, SupplyDetails details) => …;    // ✓ var supply = await Supply.Create(…)
+```
+
+**Fix:** make the factory `private` (the quick-fix does). Code inside the aggregate still calls it by name; code
+outside calls the entry, or — in a test fixture that wants a row built and not saved — keeps a public factory and turns
+RASK173 off for its tests.
 
 ## RASK175
 
@@ -4105,6 +3977,69 @@ supply.Take(part);                                           // ✓
 
 **Fix:** call the aggregate's method that changes the children, or write one.
 
+## RASK181
+
+**A FluentValidation rule rules a value object** · Warning
+
+A value object declared from a `Rask.Values` base record checks its own rules as it is made, wherever that is. A
+FluentValidation rule on an aggregate's or entity's value-object member — in its in-type `Rules` or in an
+`AbstractValidator<T>` — restates them on that one owner: the two drift apart, and a value made anywhere else is never
+asked. `NotNull` and `NotEmpty`, which say only that the member is given, are the owner's to say and are not reported.
+
+```csharp
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);
+
+static void Rules(InlineValidator<Supplier> rules)
+{
+    rules.RuleFor(s => s.Name).Must(n => !n.Value.Contains('@'));   // ⚠ RASK181
+    rules.RuleFor(s => s.Contact).NotNull();                         // ✓ — whether it is given is the aggregate's
+}
+```
+
+**Fix:** move the rule into the value object — an argument of its base record, its `Rules()` override, or its own static
+`Rules(InlineValidator<SupplierName> rules)`.
+
+## RASK182
+
+**A FluentValidation rule disagrees with its column** · Warning
+
+The FluentValidation analogue of [RASK128](#rask128). A `[MaxLength]`, `[StringLength]` or `[Precision]` on a property —
+and, inside a value object, the `MaxLength`, `Precision` and `Scale` it hands its `Text` or `Number` base — gives the
+column its length and precision. A `MaximumLength`, `Length` or `PrecisionScale` that says otherwise leaves the rule and
+the column disagreeing: a value the rule accepts does not fit, or one that fits is refused. Only constants are
+compared, on both sides.
+
+```csharp
+[MaxLength(100)] public string Name { get; private set; } = "";
+rules.RuleFor(s => s.Name).MaximumLength(200);                      // ⚠ RASK182 — the column holds 100
+
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 100)
+{
+    static void Rules(InlineValidator<SupplierName> rules) =>
+        rules.RuleFor(n => n.Value).MaximumLength(200);             // ⚠ RASK182 — its base says 100
+}
+```
+
+**Fix:** make the two agree — or drop one: the attribute (or the base argument) already gives the rule the column has.
+
+## RASK183
+
+**A value object declares its rules twice** · Error
+
+A value object states the rules its base record cannot in one of two ways: a hand-written
+`protected override IEnumerable<Problem> Rules()`, or FluentValidation's `static void Rules(InlineValidator<T> rules)`,
+whose generated half overrides `Rules()` to run them. With both, the record would override `Rules()` twice.
+
+```csharp
+public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200)
+{
+    protected override IEnumerable<Problem> Rules() { … }
+    static void Rules(InlineValidator<SupplierName> rules) { … }    // ⛔ RASK183
+}
+```
+
+**Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
+
 ## RASK184
 
 **An aggregate refuses with an exception no form can show** · Info (Warning under `<RaskStrict>`) · quick-fix
@@ -4175,14 +4110,14 @@ a load that awaits needs an `async` work. A suggestion by default; a warning und
 
 **An update runs an operation that has a generated entry** · Info (Warning under `<RaskStrict>`) · quick-fix
 
-`X.Update(id, x => x.M(…))` where `M` is an [operation](domain.md#an-operation-run-as-one-write) of a `partial`
+`X.Update(id, x => x.M(…))` where `M` is an [operation](domain.md#an-operation-run-as-one-write) of an
 aggregate, which has a generated entry `X.M(id, version, …)`. The entry loads, runs and saves in one transaction just
-as the update does — and also asks the roles the aggregate's `Configure` names for the operation, which the update
+as the update does — and also asks the operation's `[Authorize]`, which the update
 does not. It is the call the operation's form makes, so code and form go through the same door.
 
 ```csharp
 await Supply.Update(id, s => s.Change(details), version: read);   // ℹ RASK186
-await Supply.Change(id, read, details);                           // ✓ its roles asked
+await Supply.Change(id, read, details);                           // ✓ its [Authorize] asked
 ```
 
 Reported only when the rewrite means the same: the lambda does nothing but call the operation on the aggregate it is
@@ -4488,7 +4423,7 @@ an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` 
 A non-nullable member of an aggregate, an entity or a value object that is a class (derived from `ValueObject`, or a
 plain class an entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
 from two places only: EF Core, when a row is loaded, and the type's factories, when one is made. Rask suppresses CS8618
-on it (**RASKSUP004**), so the compiler no longer asks — and this rule checks the second place instead: every static
+on it (**RASKSUP004**), so the compiler does not ask — and this rule checks the second place instead: every static
 method of the type that answers the type and makes one with an object initializer (`new() { … }`, `new Chip { … }`)
 sets every such member, in the initializer, as `chip.Member = …` on the local it is held in before the return, or in a
 method of the type called on that local.
@@ -4499,7 +4434,7 @@ public sealed class Chip : Aggregate<ChipId>
     public ChipCode Code { get; private set; }
     public ChipValidity Valid { get; private set; }
 
-    public static Chip For(ChipCode code) => new() { Code = code };   // ⚠ RASK198
+    private static Chip For(ChipCode code) => new() { Code = code };   // ⚠ RASK198
 }
 ```
 
@@ -4599,8 +4534,8 @@ db.Drivers.OrderBy(d => d.Name);                 // ✓ in the app's language, o
 
 **Fix:** take the call out (**quick-fix available**, Fix all included — a solution's ~150 calls in one pass). Until
 then it still orders as it did, by the language's collation (`COLLATE Hungarian_100_CI_AS_SC` on SQL Server,
-`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). `c.OrderTextBy(…)`, which named that collation, is gone: name
-the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).
+`"RASK_TEXT"` on SQLite, `rask_text` on PostgreSQL). The language is the app's culture
+(`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.Add("hu")`).
 
 ## RASK201
 
@@ -4608,8 +4543,8 @@ the app's language instead (`AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures.
 
 An aggregate's children have one declaration — `public HasMany<Chip> Chips { get; } = [];`, plain C#
 ([children](domain.md#children)) — and this reports the other ways of saying it: `= new()`, `= new HasMany<Chip>()`, and
-a `partial HasMany<Chip> Chips { get; }` with no other half (the partial form, which no generator completes, and which no
-longer compiles on its own). All of them are the same property over the same backing field, so EF Core maps them alike:
+a `partial HasMany<Chip> Chips { get; }` with no other half (the partial form, which no generator completes, and which does
+not compile on its own). All of them are the same property over the same backing field, so EF Core maps them alike:
 the move is **no migration** and changes nothing that loads, tracks or saves the children. A `HasMany` with a setter, a
 body, a collection initializer (`new() { chip }`) or a collection expression with children in it is not reported.
 
@@ -4642,7 +4577,7 @@ only where the app raises it.
 
 ## RASK203
 
-**A `Validate()` or `ValidateDelete()` no save asks any more** · Error · quick-fix
+**A rule method no save asks any more** · Error · quick-fix
 
 An aggregate's and an entity's rules are overrides of Rask's bases — `protected override async IAsyncEnumerable<Problem>
 Rules()`, asked by every save, and an aggregate's `DeletionRules()`, asked by every delete
@@ -4789,8 +4724,7 @@ await using var turn = await Db.Lock("pump").For(30.Seconds);                   
 [data step](data-writes.md#moving-data-in-c-with-bdata), `b.Data(…)`, in C#.
 
 **Not reported:** what [RASK177](#rask177) leaves out — a migration, a file under a `Migrations` folder, generated code,
-and the call that selects the provider. A migration's own SQL is [RASK213](#rask213). A suggestion by default (raw SQL
-was RASK177 until it got its own id; a `#pragma warning disable RASK177` around one is now dead); an error under
+and the call that selects the provider. A migration's own SQL is [RASK213](#rask213). A suggestion by default; an error under
 `<RaskStrict>`. No quick-fix: each replacement is a different shape.
 
 ## RASK210
@@ -5090,3 +5024,66 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASKVAL001
+
+**Two validators for the same model** · Error
+
+A form asks for the validator of its model type and gets exactly one, so two
+`AbstractValidator<T>` for the same `T` in one compilation is ambiguous. Which one ran would depend
+on compilation order, and the rules in the other would silently never run — which reads as a
+validator that does not work rather than one that was never reached.
+
+```csharp
+public sealed class OrderValidator     : AbstractValidator<Order> { }   // ✗ RASKVAL001
+public sealed class OrderRulesValidator : AbstractValidator<Order> { }
+```
+
+**Fix:** combine the rules into one `AbstractValidator<Order>`. To switch between sets of rules, use
+FluentValidation's own rule sets inside that single validator rather than two validator classes.
+
+A `private` or `protected` validator is never discovered in the first place, so it does not collide —
+declaring it that way is itself the statement that nothing outside constructs it, and it has to be
+registered by hand with `RaskValidators.Register`.
+
+---
+
+## RASKVAL002
+
+**Validator cannot be constructed automatically** · Warning
+
+Registration builds the validator for you: a parameterless constructor is called directly, and one
+taking parameters has each resolved from the render scope. Several public constructors leave no way
+to choose, so nothing is generated.
+
+```csharp
+public sealed class OrderValidator : AbstractValidator<Order>   // ⚠ RASKVAL002
+{
+    public OrderValidator() { }
+    public OrderValidator(IProductRepo repo) { }
+}
+```
+
+**Fix:** leave one public constructor, or register it yourself:
+
+```csharp
+RaskValidators.Register(typeof(Order), sp => new OrderValidator(Pick(sp)));
+```
+
+This is a warning rather than an error because the validator is still usable by hand — but until it
+is registered its rules never run, and a validator that silently does nothing is the failure worth
+naming.
+
+## Build errors from MSBuild
+
+These come from Rask's other build targets rather than from an analyzer, so they have no severity to configure
+and no quick-fix.
+
+| Code | What happened | Fix |
+| --- | --- | --- |
+| `RASKLANG001` | The project pins a `<LangVersion>` below C# 15 (`14`, `13.0`, `ISO-2`, …). Rask's generated code — the per-page `Url()`/`Go()` extension members among it — needs C# 15. | Remove `<LangVersion>` (.NET 11 defaults to C# 15) or set it to `15`, `latest` or `preview`. |
+| `RASKSPA006` | A host references more than one WebAssembly client. | A host serves one client — give each its own host. |
+| `RASKSPA008` | The WebAssembly client reported no target framework, so its bundle cannot be located. | Give the client project a `<TargetFramework>`. |
+| `RASKSPA009` | The WebAssembly client targets several frameworks. | Give it exactly one, such as `net11.0-browser`. |
+| `RASKDOM001` | Contributors only: the MDN snapshot could not be turned into element types. | The message names the member that collides. |
+| `RASKDOM002` | Contributors only: an event name has a part the emitter cannot split into words. | Add the word to `DomEventEmitter.Words`. |

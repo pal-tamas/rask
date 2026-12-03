@@ -61,7 +61,7 @@ lifecycle hook above, so the reloaded list paints automatically:
 private async Task Discontinue(ProductId id, int version)
 {
     await Product.Discontinue(id, version);   // one aggregate, one transaction
-    await Load();
+    _products = await Product.OrderBy(p => p.Name);
 }
 ```
 
@@ -174,7 +174,7 @@ entity.Property(p => p.Price)
 ```
 
 It is also the conventional way to represent money. Reach for it when the shape of
-the data calls for it — not, any longer, to dodge a correctness problem.
+the data calls for it; correctness does not need it.
 
 ## Schema & seeding
 

@@ -18,11 +18,10 @@ The object form takes the other settings beside the list:
 `"Cultures": { "SupportedCultures": [ "en", "hu" ], "DefaultCulture": "hu" }`.
 
 The first entry is the default a visitor falls back to. **That list is where languages are configured** —
-there is no CLI flag for it, because the file is where the answer lives and stays
-([#854](https://github.com/pal-tamas/rask/issues/854)). In the environment it is one variable per entry
+there is no CLI flag for it, because the file is where the answer lives and stays. In the environment it is one variable per entry
 (`Rask__Cultures__0=en`).
 
-A `configureCulture` callback on `AddRask` still works and runs after the section. The list is appended to
+A `configureCulture` callback on `AddRask` runs after the section. The list is appended to
 rather than replaced, so a language added in code joins the configured ones:
 
 ```csharp
@@ -41,9 +40,8 @@ Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services
 Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
-It leaves automatic validation as it is: on by default, and off only where the app set
-`RaskValidation.AutoValidate = false` itself — and there is no longer a language reason to: a bare `[Required]`,
-`[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
+Automatic validation stays on: a bare `[Required]`, `[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too
+([below](#a-models-validation-attributes)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
@@ -288,7 +286,7 @@ host.UseTimeZone("Europe/Budapest");        // a browser (WebAssembly) app, whic
 
 Code may override it on the server (`AddRask(timeZone: …)`, a RaskApp's `c.TimeZone`), but needs not.
 
-| Before | After |
+| Instead of | Write |
 | --- | --- |
 | `DateTime.Now`, `TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone)` to compute with | `Clock.Now` (UTC) |
 | `DateOnly.FromDateTime(…that…)` | `Clock.Today` |
@@ -417,8 +415,7 @@ In an app with [a URL per language](#a-url-per-language) the switcher is links i
 because there the address is the language: `Set` alone would leave the URL saying another one, and the next
 navigation would put the URL's language back.
 
-**No template scaffolds this, deliberately** ([#854](https://github.com/pal-tamas/rask/issues/854)).
-A new project starts with English in `Rask:Cultures`; adding a language is another
+**No template scaffolds this, deliberately.** A new project starts with English in `Rask:Cultures`; adding a language is another
 entry there. That is the whole configuration surface — there is
 no `--culture` flag, because a flag would only restate what the file already says, and it would say it
 once at scaffold time while the file goes on being the truth.
@@ -502,17 +499,14 @@ To decide yourself — a language added only in code, with `UseCulture` — set 
 `false` under a non-English list is obeyed, with a build warning, since every language would then format as
 English.
 
-Measured on the WASM showcase, publishing the same trimmed app with and without it:
+Measured on the WASM showcase, publishing the same trimmed app with and without it (the cost of the three ICU
+**shards**, [below](#what-ships-and-the-one-thing-to-know-about-it)):
 
 | | raw | brotli (what a host serves) |
 | --- | --- | --- |
 | without ICU | 12.44 MB | 3.28 MB |
 | with ICU | 16.36 MB | 4.33 MB |
 | **cost** | **+3.92 MB** | **+1.05 MB (+32%)** |
-
-Re-measured for [#853](https://github.com/pal-tamas/rask/issues/853) and still right: +3.90 MB raw /
-+1.06 MB brotli (+33%) on the current tree. The figures were always the cost of the **shards** — see
-below — which is what has shipped all along.
 
 Roughly a third of that is the `icudt*.dat` files themselves; the rest is a larger `dotnet.native.wasm`
 and `System.Private.CoreLib`, because turning globalization on brings back runtime code that invariant
@@ -528,7 +522,7 @@ a culture (the build turns `PredefinedCulturesOnly` off for that), and negotiati
 strings, so `hu-HU` still finds your `hu`. Only date/number *formatting* falls back to the invariant
 culture's — except English's.
 
-**English needs no ICU (#1305).** An English-only app (no `Rask:Cultures`, or English alone) ships no ICU, the
+**English needs no ICU.** An English-only app (no `Rask:Cultures`, or English alone) ships no ICU, the
 smallest bundle there is, and still formats as US English: `en` and `en-US` are written with US English's currency
 sign, number, percent and date/time patterns, which Rask carries built in — a handful of values, where ICU is a
 megabyte. `{price:C}` is `$1,234.50`, a date `3/14/2026`, a month `March 2026`, exactly as on the server. Any other
@@ -539,7 +533,7 @@ prerendered without culture data too, so the baked page is the one the browser t
 English, the invariant culture's formatting for anything else. Turn ICU on (`Rask:Cultures` with another language,
 or `RaskGlobalization`) and both bake and browser format with real culture data.
 
-One property covers all three halves of this, because each default is a trap on its own:
+The build sets both halves of this, because each default is a trap on its own:
 
 - `PredefinedCulturesOnly` would otherwise default to `true` under invariant globalization, and
   `CultureInfo.GetCultureInfo("hu-HU")` **throws** rather than falling back — so the build turns it off
@@ -562,12 +556,9 @@ for a visitor whose browser is already set to it, and an `en`+`hu` app opened in
 loads EFIGS — which has no Hungarian. With `PredefinedCulturesOnly=false`, `hu-HU` then resolves, does
 not throw, and formats dates in English.
 
-> **Known limitation**, tracked in [#853](https://github.com/pal-tamas/rask/issues/853). Rask set
-> `WasmIncludeFullIcu` intending to ship full ICU and avoid this; the SDK's property is
-> `WasmIncludeFullIcuData`, so it was never read. Correcting the spelling turns out **not** to help
-> either: that property is honoured only by the `WasmAppBuilder` bundle path, and a Rask app publishes
-> through `Microsoft.NET.Sdk.WebAssembly`, whose pipeline has no ICU handling of its own. Measured —
-> publishing with the property `true` and `false` produces byte-identical output.
+> **Known limitation**, tracked in [#853](https://github.com/pal-tamas/rask/issues/853). Rask sets the SDK's
+> `WasmIncludeFullIcuData`, but only the `WasmAppBuilder` bundle path honours it; a Rask app publishes through
+> `Microsoft.NET.Sdk.WebAssembly`, whose output is byte-identical with it `true` or `false`, so full ICU cannot ship.
 >
 > If your app ships more than one language and its speakers may arrive with a different browser
 > language, be aware of this. A single-language app is unaffected.
@@ -657,7 +648,7 @@ them a layer under the app's catalog instead of in its place.
 ### A model's validation attributes
 
 .NET writes the message of a DataAnnotations attribute in English only — it ships no Hungarian for
-`System.ComponentModel.Annotations` — so a `[Required]` with no `ErrorMessage` used to say "The Name field is
+`System.ComponentModel.Annotations`, so a `[Required]` with no `ErrorMessage` would say "The Name field is
 required." to a Hungarian reader. Rask words those failures from this catalog instead, in the Server and the
 WebAssembly host alike, in a form and in a dispatched request's validation:
 

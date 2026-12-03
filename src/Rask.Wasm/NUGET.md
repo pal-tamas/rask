@@ -48,5 +48,5 @@ public sealed partial class Home : Component
 
 The WebAssembly build tooling is a one-time install: `dotnet workload install wasm-tools`.
 
-Guides: [getting started](https://rask.sh/docs/guides/getting-started) ·
-[prerendering](https://rask.sh/docs/guides/prerendering) · [Mobile & PWA](https://rask.sh/docs/guides/pwa)
+Guides: [getting started](https://rask.sh/docs/guides/getting-started/) ·
+[prerendering](https://rask.sh/docs/guides/prerendering/) · [Mobile & PWA](https://rask.sh/docs/guides/pwa/)

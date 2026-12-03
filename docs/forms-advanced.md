@@ -148,8 +148,6 @@ Ui.CheckboxGroup.Values(_interests).Label("Interests").OnChange(next => _interes
   its render cache automatically, so a message produced later in the submit pipeline always repaints. No
   `StateHasChanged()`, no `BypassRenderCache` override (the same auto-opt-out `Context.Get` consumers get).
 
-`Ui.RadioGroup` (single value) and `Ui.CheckboxGroup` (a collection), live:
-
 **A drawn single-select.** [`UiSelect<T>`](ui-kit.md#select) binds one `T`, takes its options as children
 (`Ui.SelectOption`) and renders the platform's `<select>` by default; `.Listbox` draws the list itself
 instead — a native `popover` `role="listbox"` under a `role="combobox"` button, with the arrow keys, Enter,
@@ -219,13 +217,13 @@ Two things to know when building a form:
 
 ```csharp
 Div.Data("rask-no-restore")[
-    Input.Bind(() => _model.CouponCode).Class("w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100")   // never carried across a reload
+    Ui.Input.Bind(() => _model.CouponCode).Label("Coupon")   // never carried across a reload
 ]
 ```
 
 Passwords, file, hidden and one-time-code inputs, and anything with a `cc-*` / `current-password` /
 `new-password` `autocomplete`, are excluded unconditionally — they never reach `sessionStorage` at all.
-`<select>` isn't restored yet.
+A `<select>` is not restored.
 
 ## Building your own form controls
 

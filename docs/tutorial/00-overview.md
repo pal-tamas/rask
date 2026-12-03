@@ -16,7 +16,7 @@ By the last chapter, Shop has:
 - a **Products** catalog — an aggregate with value objects and a typed id, its operations, and one page that adds,
   edits, pictures and deletes through forms over those operations, backed by SQLite;
 - an **Orders** feature — an order with lines, a shipping address and a gift note — on the same database;
-- **roles on the operations**, so only an administrator can change the catalog;
+- **`[Authorize]` on the catalog's writes**, so only an administrator can change it;
 - **tests on SQLite in memory** for every rule: a database per test, run side by side;
 - a **background job** that works off the request thread through the order's own operation;
 - **transactional email** (an order receipt) whose body is a Rask component;
@@ -37,7 +37,7 @@ whole product.
 |---|---------|--------|-----------|
 | 1 | [Scaffold the app](01-scaffold.md) | CLI · Auth | `rask new Shop` |
 | 2 | [Your first feature](02-first-feature.md) | Data · SQLite | a `Product` aggregate · `Form.For` · its tests |
-| 3 | [A second feature + locking it down](03-orders-and-auth.md) | Auth | an `Order` with lines · operation roles |
+| 3 | [A second feature + locking it down](03-orders-and-auth.md) | Auth | an `Order` with lines · `[Authorize]` on the writes |
 | 4 | [Background jobs](04-background-jobs.md) | Jobs | an `IJob` whose handler calls an operation |
 | 5 | [Transactional email](05-email.md) | Mail | an email component + `IMail` |
 | 6 | [Caching the catalog](06-cache.md) | Cache | a cached read · a domain event |
@@ -51,8 +51,8 @@ Read them in order — each chapter builds on the app the previous one left behi
 a **Verify** section (how to confirm it works) and a **Learn more** link to that pillar's reference doc.
 
 One command in Chapter 1 wires every pillar in; each chapter then teaches you what one of them is *for* and
-how to use it. If you'd rather add them one at a time, every flag works on its own —
-Every server battery is always on, and one whose external piece is not configured stays inert; `rask new Shop --no-data` is the one way to leave something out — the database.
+how to use it. Every server battery is always on, and one whose external piece (an SMTP server, a bucket's keys) is
+not configured stays inert; `rask new Shop --no-data` is the one way to leave something out — the database.
 
 ## Before you start
 

@@ -123,7 +123,7 @@ pauses) before the build fails naming the cache folder; on CI, keep that folder 
 ([Caching the build's tools in CI](deployment.md#caching-the-builds-tools-in-ci)). `RaskPdfChromeBaseUrl` points the
 fetch at a mirror; the pinned SHA-256 is checked either way.
 
-An app scaffolded before Rask.Pdf existed adds the same lines to its Dockerfile: copy them from any template's
+A Dockerfile of your own takes the same lines: copy them from any template's
 (`src/Rask.Templates/server/Dockerfile`). The pin moves with Rask's daily dependency run, only ever to a Stable
 release at least a week old.
 
@@ -166,7 +166,7 @@ prints in under a second on Linux.
 The page is loaded **held out of rendering**, then styled and laid out once, in print media. A browser drawing a page
 as it parses restyles the table grown so far at every frame — a cost that grows with the square of the rows — so the
 hold is what keeps a long table linear: 10,000 kit table rows (14 columns, 250 pages) print in about 6 seconds on a
-laptop, where they took 22. What is left grows with the rows: the HTML the page renders (every class on every cell
+laptop. What is left grows with the rows: the HTML the page renders (every class on every cell
 is sent and parsed once per cell) and Chromium paginating the table.
 
 A table longer than ten pages is **cut into a table per page** before it prints, where Chromium breaks the pages

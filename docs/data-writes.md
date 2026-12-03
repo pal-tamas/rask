@@ -230,7 +230,7 @@ await Db.Transaction(async () =>
 {
     foreach (var row in rows)
     {
-        await Supply.New(row).Save();      // Create's roles, the tenant, Rules(), the events — as Supply.Create(row)
+        await Supply.New(row).Save();      // Create's [Authorize], the tenant, Rules(), the events — as Supply.Create(row)
     }
 }, manyAggregates: "One file's supplies are loaded together");
 ```
@@ -376,7 +376,7 @@ tenant and soft-delete filters apply, the declared locks and the unique and refe
 pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
 operation, row by row, with [`UpdateEach`](#writes-over-many-rows).
 
-A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events, no audit,
+A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events,
 and a `DELETE` where a soft delete was meant — so on an aggregate the build points at it
 ([RASK187](diagnostics.md#rask187)) and its quick-fix rewrites it into `X.UpdateWhere(…)` / `X.DeleteWhere(…)`. It stays
 for a table that is no aggregate: a migration step's, or one an [adopted schema](data.md#mapping-tables-that-already-exist)

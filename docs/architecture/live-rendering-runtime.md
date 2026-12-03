@@ -135,13 +135,12 @@ that handler (`Component.HandlerOutlivesRender`): is its component, or any compo
 page is rendered first — exactly as when each event was a frame of its own — and the handler that runs is the
 one that render registers. Only a handler whose whole path to the root is clean runs ahead of the render. In
 practice: events that land in *different* components (charts, rows, cells that each own their state) are one
-render; events that land in the *same* component, or under one an earlier event dirtied, are rendered between,
-as before. These still render at once, mid-batch:
+render; events that land in the *same* component, or under one an earlier event dirtied, are rendered between. These still render at once, mid-batch:
 
 - a handler that navigates or signs in or out — the frame with the address is sent before the next event runs;
 - a handler that awaits — the render made while it waits is sent as it always was (`RenderInScopeAsync`);
 - a handler that throws into an error boundary — the boundary is dirty, so the fallback is rendered before the
-  next event, which then finds no handler, as before.
+  next event, which then finds no handler.
 
 One thing does differ, and only for a handler that ran ahead of a render: side effects of *another*
 component's lifecycle hooks (`OnRendered`, a mount) that the skipped render would have run first have not

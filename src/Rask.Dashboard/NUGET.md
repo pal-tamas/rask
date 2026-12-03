@@ -86,4 +86,4 @@ SQLite provider bundle onto every consumer and tie a provider-agnostic dashboard
 `IDashboardBackupProbe` (about ten lines over `LitestreamStatus.Current` and
 `ISqliteSnapshotStore.List`) and register it to light the card up.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/dashboard.md>
+Full documentation: <https://rask.sh/docs/guides/dashboard/>

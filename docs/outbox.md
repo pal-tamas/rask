@@ -44,7 +44,7 @@ transaction of its own. From that moment it is just as crash-safe; it just isn't
 because there is none:
 
 ```csharp
-await dispatcher.Publish(new OrderPlaced(id));   // the durable On → outbox row, the [Immediate] one → now
+await Dispatcher.Publish(new OrderPlaced(id));   // the durable On → outbox row, the [Immediate] one → now
 ```
 
 ### A handler on the aggregate
@@ -195,39 +195,6 @@ Add a migration for the table before running: `rask db add AddOutbox && rask db 
 (or `dotnet ef migrations add AddOutbox` directly). Without an outbox (a browser app, or `Rask.Cqrs` on its own) a
 durable handler runs in memory like any other.
 
-## Upgrading
-
-**One subscription shape.** `IEventHandler<T>` and `IDurableHandler<T>` are retired ([RASK204](diagnostics.md#rask204),
-with a quick fix): a handler class becomes a static class with `static Task On(E e, …services)` — durable, or
-`[Immediate]` for a former `IEventHandler`. A durable handler's rows name it `{Type}:{Event}` either way, so the fix keeps
-the rows that wait for it. `b.Job<E>()` is gone: `[Job(…)]` sits on the handler.
-
-Two changes arrive together.
-
-- **Durability moved to the handler.** `IOutboxEvent` is gone. Declare the event `: IEvent`, and give the handler that
-  must not be lost a durable `static Task On(E e)`. `c.Outbox.Off()` is gone as well, since
-  there is nothing to switch off.
-- **The table gained a `Handler` column**, holding one row per durable handler. Add it with
-  `rask db add AddOutboxHandler && rask db update`. Until you do, the processor logs exactly that line on every
-  poll. A row stored before the upgrade has no handler, and runs every handler of its event once, as it would have
-  then. The processor drains only while the app has a durable handler, so keep at least one until those rows are
-  gone.
-
-**Per-aggregate order and retry backoff added two columns**, `Stream` and `NextAttemptAt` (and an index over
-`Stream`). Add them with `rask db add AddOutboxStream && rask db update`; the processor logs that line until you do.
-A row stored before has no stream and waits for nothing, as before. The same release turned the inbox on
-(`HandlerInTransaction` now defaults to `true`); set it to `false` to keep the old behaviour.
-
-A later release added a `UserId` column, the user a handler runs for. Add it with
-`rask db add AddOutboxUser && rask db update`; the processor logs that line until you do.
-
-**The key became a `Guid` Rask makes before the insert** (version 7, so the drain still takes the oldest first), and
-`DurableEvent.Current.MessageId` with it. The next migration (`rask db add RaskGuidKeys && rask db update`) rebuilds
-the `OutboxMessage` table as an [exclusive migration](deployment.md): `rask deploy` stops the old version first. It
-refuses to run while a message is pending, dead letters included — let the outbox drain, retry or delete what the
-dashboard shows failed, then deploy. Processed rows are history and are not carried over, so no idempotency key a
-partner has already seen is ever handed out again. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
-
 ## How it works
 
 - **`OutboxInterceptor`**: in `SavingChanges`, writes an `OutboxMessage` row for each durable handler of each event
@@ -278,7 +245,7 @@ for hosted services, so a longer grace silently does not happen. `TimeSpan.Zero`
 - **Server-side.** The processor is a hosted service and the store is your EF Core database; this is not a
   browser/WASM concern.
 - **Mark a domain event `[LocalOnly]`.** An event travels from a browser like any message, so without it a signed-in
-  user could publish `OrderPlaced` for an order nobody placed, and `SendReceipt` would run. See
+  user could publish `OrderPlaced` for an order nobody placed, and its receipt would be sent. See
   [`[LocalOnly]`](cqrs.md#localonly).
 - **An event with a durable handler is stored as JSON**, so it should be a plain record of values. It is read back
   by the name of its type, so keep that name, or register the old one when you rename it (above).

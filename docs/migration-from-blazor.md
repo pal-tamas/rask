@@ -38,7 +38,7 @@ New to Rask entirely? Start with [getting started](getting-started.md).
 | `@ref` + `ScrollToItemAsync(i)` | `Scroller: _scroller` (`VirtualScroller.New()` in a field) + `await _scroller.ScrollTo(i)` |
 | `SpacerElement="tr"` | `ctx.AboveRow` / `ctx.BelowRow` inside the `Tbody` |
 | `Component.razor.css` | sibling `{Component}.css` next to `{Component}.cs` |
-| `IJSRuntime` | `IJSRuntime` (injected via the constructor) |
+| `IJSRuntime` | `IJSRuntime` (injected via the constructor); a sibling `{Component}.ts`'s exports are the component's own typed methods ([calling your script](js-interop.md#calling-your-script-from-c)) |
 
 ## Side-by-side examples
 
@@ -238,5 +238,5 @@ stylesheet linked from your root's `HeadAssets` override.
   hot reload.
 - **`IJSRuntime`** — the same interop surface (`InvokeAsync`, `InvokeVoidAsync`).
   Rask adds element refs (`new ElementRef<HTMLInputElement>()` + a `.Ref(…)` step on every element, carrying MDN's members: `await _name.Focus()`)
-  and a sibling `{Component}.ts` convention bundled and dispatched as
-  `window.Rask["{TypeName}"]`.
+  and a sibling `{Component}.ts` whose exports the component calls as its own typed methods
+  (`await Width(_box)`).

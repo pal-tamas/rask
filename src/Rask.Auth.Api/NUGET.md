@@ -128,4 +128,4 @@ cannot send a reset link rather than silently queueing one nowhere.
 
 ---
 
-Part of [Rask](https://rask.sh). Full documentation: <https://rask.sh/docs/guides/authentication>.
+Part of [Rask](https://rask.sh). Full documentation: <https://rask.sh/docs/guides/authentication/>.

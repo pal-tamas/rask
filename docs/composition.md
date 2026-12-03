@@ -6,8 +6,8 @@ sending events up, nesting children, and rendering windowed or reorderable lists
 ## On this page
 
 - [Children & fragments](#children--fragments)
-- [Component tiers: static method · stateless · stateful](#component-tiers-static-method--stateless--stateful)
 - [Hosting a component you built yourself](#hosting-a-component-you-built-yourself)
+- [Component tiers: static method · stateless · stateful](#component-tiers-static-method--stateless--stateful)
 - [Callbacks & context](composition-callbacks-context.md) — child→parent callbacks (each runs for the component that wrote it), provide/consume context.
 - [Lists, toasts, drag & error boundaries](composition-lists.md) — virtualize, keyed lists, toasts, drag-and-drop, error boundaries.
 
@@ -79,7 +79,7 @@ Div.Class("panel")[
 > record sits in its place by then. The same holds for a repeated key, and for the unkeyed children beside keyed
 > ones: among themselves they are told apart by order alone.
 >
-> **Inside a keyed row, the order counts within that row only** (#1309). A component written without a key under a
+> **Inside a keyed row, the order counts within that row only.** A component written without a key under a
 > node that has one — an element or a component row keyed by its item — is the *n*-th of its type *in that row*, not
 > among everything its owner writes. So the cells, buttons and menus of a list row stay with the row when rows above
 > it come, go or reorder, and a press made on one row's delete a moment before can only reach that row:
@@ -87,7 +87,7 @@ Div.Class("panel")[
 > ```csharp
 > Ui.TableRows[suppliers.Select(s => Ui.TableRow.Key(s.Id)[
 >     Ui.TableCell[s.Name],
->     Ui.RowActions.Edit(Routes.EditSupplierPage(s.Id)).Remove(() => Delete(s))   // Bothman's, whatever goes above it
+>     Ui.RowActions.Edit(Routes.EditSupplierPage(s.Id)).Remove(() => Delete(s))   // this row's, whatever goes above it
 > ])]
 > ```
 >
@@ -228,4 +228,4 @@ a stateful component when you need mutable local state.
 ---
 
 See also: [Lifecycle](lifecycle.md) for when `OnUpdated` refires, and
-[JS interop](js-interop.md) for element refs and scoped JS.
+[element refs](js-interop-runtime.md#element-refs) and [scoped CSS & TypeScript](js-interop.md).

@@ -152,17 +152,13 @@ Sign out from any event handler: `await auth.SignOut(returnUrl: "/");`
 The WASM client has no server pipeline of its own, so the **API host** owns the cookie. The client hydrates
 its principal from `/api/me`.
 
-> **By hand, and unexercised.** No template scaffolds this two-project shape — the `wasm-hosted` template
-> no longer does — so the pieces below are yours to write: the host's `/api/login` + `/api/me` +
-> `/auth/logout`, and the browser client's `ApiUserProvider`, login page and protected `/members` page.
-> A pair of sample projects used to hold exactly this arrangement, kept building and covered by a browser
-> E2E; they are gone, so this page is now the whole of it and nothing verifies it end to end. Read it as
-> a design, not as tested code.
+> **By hand, and unexercised.** No template scaffolds this shape, so the pieces below are yours to write:
+> the host's `/api/login` + `/api/me` + `/auth/logout`, and the browser client's `ApiUserProvider`, login
+> page and protected `/members` page. Nothing verifies it end to end — read it as a design, not as tested code.
 >
 > Building something new? The `wasm-hosted` template serves its browser app from the same origin, so the
-> cookie is simply the host's, as in the section above — one project, one pipeline. What it does not have
-> yet is sign-in pages of its own: Rask.Auth's are server-rendered, so the browser app's UI for them is
-> yours to write against `IAuth` from `Rask.Auth.Client`.
+> cookie is simply the host's — one project, one pipeline — and the browser app signs in through `IAuth`
+> (`Rask.Auth.Client`), on which `Ui.SignIn` already works.
 
 **On the API host** (`MyApp.Server` / your ASP.NET server):
 

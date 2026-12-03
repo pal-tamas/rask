@@ -59,19 +59,16 @@ workload — all under `$HOME`, no `sudo`. With the SDK already in place,
 | `wasm`              | One browser-WASM project that publishes to a static `wwwroot/` you can host anywhere (GitHub Pages, S3, nginx). Bring your own API. |
 | `wasm-hosted`       | A WebAssembly app in `Client/`, served by its own ASP.NET host — the browser runs the UI, the server keeps the database, the handlers and every battery. |
 
-All three emit the same starter pages in C#, so the rest of this guide applies whichever of them you chose.
+All three start from the same welcome page in C#, so the rest of this guide applies whichever of them you chose.
 
 **Each arrives with every battery it can carry.** On `server` that is a SQLite database, the
 [Rask.Cqrs](cqrs.md) mediator, background jobs, transactional email, a cache, a transactional outbox,
 [file storage](file-storage.md) for uploads, scheduled backups, a durable log store, the [operator dashboard](dashboard.md), an installable
 [PWA](pwa.md) with Web Push, a Dockerfile for [`rask deploy`](cli.md), and the localization machinery —
 wiring, not sample pages. `wasm` takes the PWA and the Dockerfile; the rest need a host to put a
-database in. Languages are configured rather than chosen on the command line — a server app starts
-with English in `appsettings.json` (`Rask:Cultures`), and adding another is an entry in
-that list. A browser-WASM
-app keeps the same list in `wwwroot/appsettings.json`, starting with English alone, because any other
-language there means shipping ICU: roughly a megabyte of extra download that an app formatting nothing
-culture-sensitive should not pay by default. See [localization](localization.md).
+database in. Languages are configured, not chosen on the command line: every app starts with English in
+`Rask:Cultures` (`appsettings.json`, or `wwwroot/appsettings.json` for `wasm`), and another language is one more
+entry ([localization](localization.md)).
 
 Almost nothing is left to you. Sign-in comes with the app — register, sign in and sign out work out of
 the box, and the first account you create is the administrator (see [authentication](authentication.md)).
@@ -374,13 +371,6 @@ stylesheet, a preload. `<title>` and `<base>` are singleton tags, and the last c
 > [diagnostics](diagnostics.md)) — **RASK021** if the root renders the shell itself, and **RASK019** if
 > you pass children to `Head[…]` instead of using the override.
 
-> **Already have an app?** Delete the shell from your root's `Render()` and return what was inside
-> `<body>` (usually just `Router`). Its pieces move to the overrides that own them: the `lang` on
-> `Html` becomes `HtmlLang`, the `Class` on `Body` becomes `BodyClass`, the `Head[…]` slot just
-> goes away (your head contributions belong in the `HeadAssets` override), and anything left over
-> becomes a `Shell` override. `Doctype`, `Html`, `Head`, and `Body` are still ordinary tag components —
-> they're what you build a document out of by hand (`ToHtml()`, an email body), just not the app's page.
-
 ## 8. Add a route
 
 Put `[Route("/path")]` on a component to register it as a page (`Rask.Core.Routing` comes in through the scaffold's
@@ -418,7 +408,7 @@ The snags you're most likely to hit on a fresh project:
   solution / restart the language server.
 
 - **`net11.0` / `net11.0-browser` won't restore, or a WASM publish fails.** You're missing the .NET
-  SDK (`dotnet --version` must be ≥ `10.0`) or, for WASM, the workload — install it with
+  SDK (`dotnet --version` must be ≥ `11.0`) or, for WASM, the workload — install it with
   `dotnet workload install wasm-tools`.
 
 - **A scoped `.css` / `.ts` file isn't taking effect.** The sibling file must sit in the **same folder**
@@ -439,10 +429,11 @@ step by step (database, auth, jobs, email, cache, events, and deployment). In sh
 
 1. **Build a feature** → [tutorial chapter 2](tutorial/02-first-feature.md) builds a database-backed
    Products catalog by hand: declare the aggregate and its value objects, read it off its face
-   (`Product.Where(…)`), build list, create, edit and delete pages, then `rask db add` —
+   (`Product.Where(…)`), build one page that lists, creates, edits and deletes through forms over its
+   operations, then `rask db add` —
    the app applies the migration itself when it starts. The database is a
    battery like the rest, so there is nothing to register.
-2. **Make SQLite production-ready** → [Why one server, no PaaS](sqlite.md) — WAL, busy-timeout, and
+2. **Make SQLite production-ready** → [production SQLite](sqlite.md) — WAL, busy-timeout, and
    continuous backup so one SQLite file is your production database.
 3. **Ship to one server** → the scaffold already carries a production Dockerfile; [`rask deploy`](cli.md)
    puts the whole app on one box.
@@ -451,14 +442,14 @@ Read **[the doctrine](one-person-framework.md)** for the why. Reference guides f
 
 - **Model the business** → [domain modelling](domain.md) — aggregates, one-line value objects that carry their
   rules, typed ids, operations as the aggregate's methods, one aggregate per transaction, no service layer.
-- **Build a form** → [forms](forms.md) — `Form.For(Product.Reprice, id)` over an operation, `Ui.Field.Bind(() => f.Price)`.
+- **Build a form** → [forms](forms.md) — `Form.For(Product.Update, id)` over an operation, `Ui.Field.Bind(() => f.Price)`.
 - **Add more routes / layouts** → [routing](routing.md) — nested layouts, route/query params, `Go`.
 - **Query and store it** → [Rask.Data — storage](data.md) — the read face, mapping rules, indexes, migrations, the
   same model on SQLite, SQL Server and PostgreSQL.
 - **Run code on mount / after render** → [lifecycle](lifecycle.md) — `OnMount`, `OnUpdated`, `OnFirstRender`, `OnRendered`, `OnUnmount`.
 - **Share state without prop-drilling** → [composition](composition.md) — context, callbacks, `VirtualizeModel`.
 - **Add a login** → [authentication](authentication.md) — cookie sessions and OIDC on Server and WASM.
-- **Test it** → [testing](testing.md) — the domain on SQLite in memory (`TestDatabase.Start<T>()`,
+- **Test it** → [testing](testing.md) — the domain on SQLite in memory (`TestDatabase.Start()`,
   `Test.Refuses`), components and rendered HTML.
 - **Write idiomatic Rask** → [best practices](best-practices.md) — patterns and pitfalls that keep an app correct, secure, and fast.
 - **Decode a build error** → [diagnostics](diagnostics.md) — every RASK0xx analyzer ID and its fix.

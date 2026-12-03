@@ -4,6 +4,8 @@
 invalidation, for Rask components. It is TanStack Query's model in C#, down to the defaults — so
 anyone who knows TanStack Query already knows how it behaves.
 
+A `RaskApp` and a WebAssembly host register it for you; a host wired by hand calls it once:
+
 ```csharp
 builder.Services.AddRaskQuery();
 ```
@@ -272,8 +274,7 @@ On each host:
   that navigates inside the app does not abort the fetch. The only answer the browser can lose is the
   reply, and a page that is gone has nothing to show it on.
 
-`QueryClient.Send` is not affected: it passes your token straight to the dispatcher and throws, as
-before.
+`QueryClient.Send` is not affected: it passes your token straight to the dispatcher and throws.
 
 ### Optimistic updates
 

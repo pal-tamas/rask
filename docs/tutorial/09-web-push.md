@@ -14,7 +14,7 @@ the app has a VAPID key pair a send reaches nobody, and the dashboard's System p
 ## 1. What the battery gives you
 
 Nothing to register, and nothing in `Program.cs`. The battery keeps every browser that subscribed in a
-`PushSubscriber` table in `app.db` — mapped by `RaskAppDbContext`, created by the first migration — and it
+`push_subscribers` table in `app.db` — mapped by `RaskAppDbContext`, created by the first migration — and it
 remembers who was signed in when each one subscribed, so you can reach one person's phone and laptop at once.
 It reads `Rask:Push` from `appsettings.json`: the key pair, and the contact address the scaffold put there:
 
@@ -310,7 +310,7 @@ in line, and the fake saw the push.
 
 - `GET /_rask/push/key` returns your public key as JSON — and an empty string before you configure one,
   rather than failing.
-- Clicking **Notify me** prompts, then a row appears in the `PushSubscriber` table, with your user id on it.
+- Clicking **Notify me** prompts, then a row appears in the `push_subscribers` table, with your user id on it.
 - Shipping an order from its editor shows a system notification, with the app closed.
 - `dotnet test` passes.
 - Real delivery needs a browser push service, so a local run can only take you as far as the subscription.

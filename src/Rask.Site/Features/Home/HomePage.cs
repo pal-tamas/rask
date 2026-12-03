@@ -188,7 +188,7 @@ public sealed partial class HomePage : Component
                         "ASP.NET host. State lives on the server; a live diff streams to the browser over a WebSocket. Nothing to compile client-side."),
                     LaneCard(Ui.IconName.GlobeAlt, "Rask.Wasm", "WebAssembly", "pwa", "WasmHostBuilder.CreateDefault()",
                         "The same component runs fully client-side on the browser's Mono/WASM runtime via JSImport/JSExport. Ships as an installable, offline PWA."),
-                    LaneCard(Ui.IconName.ServerStack, "Rask.Spa.Hosting", "WebAssembly host", "deployment", "AddRaskSpaHost() · MapRaskSpa()",
+                    LaneCard(Ui.IconName.ServerStack, "Rask.Spa.Hosting", "WebAssembly host", "spa", "AddRaskSpaHost() · MapRaskSpa()",
                         "Serves a Rask WebAssembly app from the ASP.NET host that answers its API, cached by what its publish guarantees, with pre-compressed variants.")
                 ]
             ]

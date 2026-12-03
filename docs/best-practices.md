@@ -5,7 +5,7 @@ collects the patterns that keep a Rask app correct, secure, and fast as it grows
 framework rewards, the foot-guns it can't stop for you, and where each one is enforced.
 
 Every item is short on purpose: a rule, *why* it matters, and a link to the deep dive. Many of these
-are also compile-time diagnostics ([RASK001–115](diagnostics.md)) — when the analyzer can catch a
+are also compile-time diagnostics ([RASK0xx](diagnostics.md)) — when the analyzer can catch a
 mistake, the rule notes the ID.
 
 - [Component design](#component-design)
@@ -199,11 +199,13 @@ mistake, the rule notes the ID.
   long-lived and a context is not, so Rask opens one per read and per write. A rule is a value object's or the
   aggregate's (`Refuse`, `Rules()`), never re-checked on the page; another aggregate changes from a domain event.
   See [domain modelling](domain.md).
-- **Load in a lifecycle hook, store in a field, render the field** — never query in `Render()`
-  (which runs on every event the page hears). For an event-handler mutation, do the work and reload; the awaited
-  handler re-renders on completion automatically. See [data access](data-access.md).
-- **Keep EF Core on the Server.** The SQLite provider isn't a fit for the trimmed WASM runtime — a
-  WASM app should reach data through an API. A [`decimal` is safe to use](data-access.md#does-sqlite-support-decimal):
+- **Read through `QueryClient.Query` in `Render()`, or load in a hook into a field** — never `await` a query in
+  `Render()` (which runs on every event the page hears). `QueryClient.Query(QueryKey.For<Product>("count"), () =>
+  Product.Count())` is cached for the session and refetched by itself after any `Product` write; a hook-loaded field
+  is reloaded by the handler that changed it. See [Rask.Query](query.md) and [data access](data-access.md).
+- **Keep data access behind the server for most apps.** EF Core can run in the browser
+  ([SQLite in the browser](sqlite.md#sqlite-in-the-browser-wasm)), but a Server host, or an API the WASM app calls, is
+  the usual shape. A [`decimal` is safe to use](data-access.md#does-sqlite-support-decimal):
   `UseRaskSqlite` fixes the upstream collation bug that otherwise mis-sorts it on `de-DE` and crashes
   the process on `en-HU`. Model money as integer minor units when the table is large and often sorted,
   for the native `INTEGER` index — not to dodge a correctness problem.
@@ -213,9 +215,10 @@ mistake, the rule notes the ID.
 - **Type an element ref to its MDN interface, in a field.** `new ElementRef<HTMLDialogElement>()` keeps its id
   stable across renders (a local resets each render) and carries the element's MDN members:
   `await _dialog.ShowModal()`, `await _name.Focus()`. See [JS interop → element refs](js-interop-runtime.md#element-refs).
-- **Inject `IJSRuntime` through the constructor and call from a hook or handler** — interop is only
-  live once the session is up (after `OnMount`, or inside handlers). One scoped `{Component}.css` /
-  `{Component}.ts` sits next to `{Component}.cs` and is auto-included and isolated; orphan or
+- **Call a scoped script's exports as the component's own methods, from a hook or handler** — interop is only
+  live once the session is up (after `OnMount`, or inside handlers); a `{Component}.ts` export `width` is
+  `await Width(_box)`, with no `IJSRuntime` to inject ([calling your script](js-interop.md#calling-your-script-from-c)).
+  One scoped `{Component}.css` / `{Component}.ts` sits next to `{Component}.cs` and is auto-included and isolated; orphan or
   ambiguous assets are **RASK015–018**, a `.js` sibling is **RASK055**, and two scoped components sharing a simple type name
   collide at `window.Rask[Name]` (**RASK020**).
 - **Put global styles in `wwwroot`, not a scoped CSS file.** Scoped CSS has no opt-out selector, so a
@@ -274,20 +277,18 @@ mistake, the rule notes the ID.
   doesn't refire `OnUpdated`.
 - **Use a `[...]` collection expression to avoid a wrapper node** for sibling lists, and `null` for a
   "render nothing" branch (`show ? Panel() : null`).
-- **Benchmark every render-hotpath or live-runtime change.** Diff codec, frame writer, serializer,
-  and dispatch are under measurement — run `tests/Rask.Benchmarks` before/after and quote the
-  `Allocated` delta. See [development workflow](development-workflow.md).
+- **(Contributing to Rask) a render-hotpath or live-runtime change is measured.** Diff codec, frame writer,
+  serializer and dispatch have benchmark budgets that CI runs on the change's `ci/<topic>` push; quote the
+  `Allocated` delta. See [development workflow](development-workflow.md#proving-a-change).
 
 ## Testing
 
 - **Unit-test first; reach for E2E only when a path is genuinely unreachable** by a unit test (the
   real JS transports, `rask.js` DOM application, real auth handshakes, browser layout). E2E is heavy.
-- **Render with the right entry point.** `ToHtml()` for a standalone component; wrap in
-  `StubComponent` and call `RenderAsLiveRoot()` for anything needing a live context (handlers, forms,
-  DI). Drive handlers via the `data-rask-on-*` id + `TryInvokeHandlerAsync`, and assert exact
-  attribute order. See [testing](testing.md).
-- **Every `src/Rask.Site` change gets an E2E test.** Add a Playwright journey to
-  `tests/Rask.Site.E2E.Tests`.
+- **Render with the right entry point.** `Page.Render(() => Counter)` for one component, driven by
+  `page.On("button").Click()`; `Page.Visit("/orders")` for a feature, driven by what the reader sees
+  (`page.Type("Tea").Into("Item")`, `await page.Click("Save")`, `page.Shows("Saved")`); `TestDatabase.Start()` for
+  the domain. See [testing](testing.md).
 
 ## Common pitfalls
 

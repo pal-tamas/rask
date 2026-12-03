@@ -136,5 +136,5 @@ of every row. Added, changed and removed through migrations.
 Not using EF Core? Use `Rask.SQLite` directly: `services.AddRaskSqlite()` + inject
 `ISqlite`.
 
-Full documentation: <https://github.com/pal-tamas/rask/blob/main/docs/sqlite.md> and
-<https://github.com/pal-tamas/rask/blob/main/docs/full-text-search.md>
+Full documentation: <https://rask.sh/docs/guides/sqlite/> and
+<https://rask.sh/docs/guides/full-text-search/>

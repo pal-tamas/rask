@@ -1,7 +1,7 @@
 # Building Rask apps with AI assistants
 
-Rask ships first-class guidance for AI coding tools, so an assistant can scaffold and extend a
-Rask app correctly without you re-explaining the conventions.
+This page is for an assistant writing an app **on** Rask, and for the person pointing it there: where Rask's guidance
+for AI tools lives, and the rules an assistant most often gets wrong.
 
 ## What's included
 
@@ -18,19 +18,12 @@ Rask app correctly without you re-explaining the conventions.
   file, and each guide's Markdown sits at its page's address plus `.md` — for example
   [`https://rask.sh/docs/guides/cqrs.md`](https://rask.sh/docs/guides/cqrs.md). They are generated from the
   same `docs/` at every site publish, with the links rewritten to resolve on the site.
-- **The `docs/` set** — a task guide for each subsystem (getting-started, elements & the DSL, routing,
-  lifecycle, composition (every element event as MDN's type, keyboard values as the generated `Keys`/`Codes`
-  constants), subscriptions, forms, js-interop, browser APIs, authentication, data access, HTTP & files,
-  PWA, CQRS, diagnostics, testing, accessibility — typed `Aria*` steps and `AriaRole` constants generated from
-  the WAI-ARIA spec, so an assistant writes `.AriaExpanded(open)` rather than guessing at `.Aria("expanded", "true")`
-  strings, … — the full curated list is in the on-site guides index) plus the
-  Tailwind, compiled at build time (`docs/tailwind.md`: utilities scanned from your own C# source, zero-JS
-  interactivity, typed utility classes). Each guide embeds its examples as live demos, so the source
-  a user reads on GitHub and the running showcase stay in lockstep.
+- **The `docs/` set** — a task guide for each subsystem; [the docs index](README.md) lists them. Each guide embeds
+  its examples as live demos, so the source a user reads on GitHub and the running showcase stay in lockstep.
 
 ## The one way to write an app
 
-An assistant writes every Rask app in one style ([domain modelling](domain.md)), never "the old way" beside it:
+An assistant writes every Rask app in one style ([domain modelling](domain.md)):
 
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. No service layer, no application or domain service, no context injected into a page
@@ -51,11 +44,12 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   column header, a DataAnnotations message and "Nincs ilyen jármű." all read it — write no `.Label(…)` that repeats it,
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
-- **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
+- **Another aggregate changes from a domain event** (`Raise` + a `static Task On(E e)` handler calling that aggregate's
+  entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)).
-- **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
+- **Tests run on SQLite in memory**: `TestDatabase.Start()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
 
 ## The current tenant and user
@@ -64,13 +58,13 @@ An assistant that reaches for "the current tenant" or "the current user" should 
 `Current.Tenant` and `Current.User`, not query them by id. They exist once the tenant aggregate says `ITenant` and
 the user aggregate says `IUser` (`Authenticatable` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
-event and job. `Current.Tenant` is no longer a `Guid`: compare `Current.Tenant?.Id`, and to change the tenant load
+event and job. `Current.Tenant` is the row, not its id: compare `Current.Tenant?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Current.RequiredTenant.Id)`) and save it. See
 [your tenant row](multi-tenancy.md#your-tenant-row-currenttenant). For the ids alone, read `Current.UserId` and
 `Current.TenantId` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
 `int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
 
-An administrator (a user of no tenant) who switches partner calls `await auth.ActInTenant(id, returnUrl)` —
+An administrator (a user of no tenant) who switches partner calls `await Auth.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
 session, so `Current.Tenant` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). An app with its own sign-in maps
@@ -119,6 +113,5 @@ save changes, so old data that a rule tightened since still saves for its other 
 
 ## Keeping it accurate
 
-The repo-root `llms.txt` and this guide are part of the public API surface: when a user-facing
-behavior changes, they're updated in the same commit (see `docs/development-workflow.md`). GitHub is
-the single source of truth — these files are committed, not local-only.
+`llms.txt` and the guides are updated in the same commit as the behaviour they describe, so the copy on `main` and on
+rask.sh is the current API.

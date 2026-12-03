@@ -126,7 +126,7 @@ is the same reconciliation identity the diff uses everywhere — not a reactive 
 
 What a keyed row holds is the row's: an unkeyed component inside it — a cell, a counter, a row's delete menu — is
 told apart by its order among that row's children, so its state and its handlers follow the row when rows above it
-are removed or reordered ([composition](composition.md), #1309).
+are removed or reordered ([composition](composition.md#children--fragments)).
 
 <!-- demo:keyed-lists-reorder -->
 
@@ -226,9 +226,15 @@ toasts.Shown("Payment failed").Never();
 
 ## Drag and drop
 
-A headless drag-and-drop primitive lives in `Rask.Core/DragAndDrop`. It tracks the
-dragged item and the drop target and raises a callback when an item is dropped; you own
-the visuals — a sortable list and a kanban board built on the same primitive:
+`DragDrop` is headless: its `Body` receives a `DragDropContext` that tracks the dragged item and the drop
+target (`DragStart(zone, index)`, `DragOver(…)`, `Drop(…)`, `IsSource(…)`, `IsDropTarget(…)`), and `OnDrop`
+receives a `DragDropMove` (`FromZone`/`FromIndex` → `ToZone`/`ToIndex`). You own the visuals:
+
+```csharp
+protected override Component? Render() => DragDrop.Body(SortableBody).OnDrop(Reorder);
+```
+
+A sortable list and a kanban board built on the same primitive:
 
 <!-- demo:drag-drop-sortable -->
 
@@ -334,7 +340,7 @@ Which of the two a fault gets is decided by where the handler was **written**:
 | throws after an `await` | the same as before one |
 | is a form's submit | [the form's own sentence](forms-validation.md#a-save-that-fails), *The save failed. Please try again.* |
 | throws `OperationCanceledException` | nothing: the work was called off |
-| runs where no toast can be drawn (a hand-wired host with no outlet) | the boundary, as before — a fault is never swallowed |
+| runs where no toast can be drawn (a hand-wired host with no outlet) | the boundary — a fault is never swallowed |
 
 A `Render` or a lifecycle hook that throws is never a toast: there is no page left to keep, so the nearest
 boundary — yours, or the app's own error page — takes it. To say something of your own for one failure,

@@ -100,9 +100,8 @@ rows then load is two waves, not one longer wait.
 { "Rask": { "Server": { "QuiescenceTimeout": "00:00:05" } } }   // default; "00:00:00" disables the wait
 ```
 
-It is also an environment variable (`Rask__Server__QuiescenceTimeout=00:00:05`), and
-`AddRask(configureServer: o => o.QuiescenceTimeout = 5.Seconds)` still works, running after the
-section.
+It is also an environment variable (`Rask__Server__QuiescenceTimeout=00:00:05`); a hand-wired host's
+`AddRask(configureServer: o => o.QuiescenceTimeout = 5.Seconds)` runs after the section and wins.
 
 Blowing the budget is not an error. The page is served as it stands, and the load finishes over the live
 connection. It does mean a slow page holds a request open for up to that long, so size it together with
@@ -112,8 +111,9 @@ connection. It does mean a slow page holds a request open for up to that long, s
 its data follow in the next frame: see
 [a page reached in place is sent at once](routing.md#a-page-reached-in-place-is-sent-at-once).
 
-**Work you deliberately detach is not waited on.** A polling loop started with `_ = Loop()` returns
-immediately from the hook, so the response goes out and the loop keeps pushing over the connection.
+**Work you deliberately detach is not waited on** — a task the hook starts and does not await. Ongoing work
+(polling, a feed) belongs in a polling query or a background producer, not in a hook: see
+[do not run an unbounded loop in `OnMount`](lifecycle.md#do-not-run-an-unbounded-loop-in-onmount).
 
 **Work blocked on JavaScript is not waited on either**, and cannot be. A JS call made during a render queues
 onto a frame, and during the `GET` there is no client to send that frame to — so the awaiting task completes

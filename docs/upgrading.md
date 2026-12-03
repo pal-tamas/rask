@@ -7,8 +7,28 @@ lists what a released version took away and what replaces it, so an app written 
 answer written from one — finds its way to the current API. The guides describe only the current API; the
 [CHANGELOG](../CHANGELOG.md) has the reasons and the full detail of every change.
 
-Everything below was gone by **0.24.0**. A removal still on `main` and not yet in a release is noted in the guide it
-belongs to and in the CHANGELOG's *Unreleased* section until the next release ships it.
+The first section lists what `main` has removed since the last release (0.24.0) — what the next release takes away.
+Everything after it was gone by **0.24.0**.
+
+## On `main`, not yet released
+
+Most of these are a compile error or a diagnostic whose IDE quick-fix rewrites the call site; the CHANGELOG's
+*Unreleased* section has the detail.
+
+| Removed | Use instead |
+| --- | --- |
+| `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` | ASP.NET's `[Authorize(Roles = …)]` on the aggregate, a step, the factory or `DeletionRules()`. See [who may write it](domain.md#who-may-write-it). |
+| The generated `X.MayY` | `await Current.IsAuthorized<X>(nameof(X.Y))`, or `Authorize<X>(nameof(X.Y))[…]` in markup. |
+| `Authorize.Role("x")`, `Authorize.Roles("a", "b")`, a bare `Authorize[…]`, `.Authorizing(…)` | `Authorize("x")`, `Authorize("a,b")`, `Authorize()[…]`, `.Checking[…]`. See [declarative gating](authentication.md#declarative-gating). |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm`, the generated `XModel`, `X.Model(id)`, `x.ToModel()` | `IUpdatable`, and `Form.For(X.Create)` / `Form.For(X.Update, id)` (RASK207). |
+| `Validate()`, `ValidateDelete()` found by name | `protected override async IAsyncEnumerable<Problem> Rules()` / `DeletionRules()` (RASK203). |
+| `await x.Delete()` deleting at once | `x.Delete(); await x.Save();` |
+| `IEventHandler<T>`, `IDurableHandler<T>`, `OnDelete()` | `static Task On(E e, …)` on the aggregate or a static class (durable), `[Immediate]` for in memory, `static Task On(XDeleted e)` for a delete (RASK204, RASK206). |
+| `IBroadcasts` | Nothing: a live query refreshes after a save that touches what it read (RASK208). |
+| `Rask.Core.Forms.PickedFile` | `Rask.Values.Upload` (same members). |
+| `RASK177` covering raw SQL under `<RaskStrict>` | `RASK209`; a project with migrations that call `Sql(…)` sets `<RaskLegacyMigrationsThrough>`. |
+
+`events.Published<T>()` in a test is `events.Raised<T>()` now; the old name still compiles.
 
 ## The CLI
 
@@ -29,14 +49,14 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | Removed | Use instead |
 | --- | --- |
 | `Notify` | Inject `IDispatcher` where one is to hand. |
-| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and hands it to every open subscription (`QueryClient.Subscribe<T>()`). See [Subscriptions](subscriptions.md). |
-| `IOutboxEvent`, `RaskDataOptions.DispatchDomainEventsInProcess` | `IEventHandler<T>` runs in memory after the commit; `IDurableHandler<T>` gets its own outbox row in the same transaction. See [the outbox](outbox.md). |
+| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `On(E e)` handlers and hands it to every open subscription (`QueryClient.Subscribe<T>()`). See [Subscriptions](subscriptions.md). |
+| `IOutboxEvent`, `RaskDataOptions.DispatchDomainEventsInProcess` | A `static Task On(E e)` handler gets its own outbox row in the same transaction; `[Immediate]` on it runs it in memory after the commit. See [the outbox](outbox.md). |
 
 ## Data
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IUpdatable`, …), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IHasTimestamps`, `IVersioned`, `ISoftDeletes`, `IUpdatable`, …), read like a sentence. See [Domain modelling](domain.md). |
 
 ## The UI kit
 

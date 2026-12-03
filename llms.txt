@@ -2,7 +2,7 @@
 
 > Rask is the full-stack .NET web framework — for a team of one or fifty. UI, data, auth, background
 > work, realtime and deploy, all in C#, in one codebase built on standard ASP.NET Core and EF Core.
-> The stack: Rask.Data (aggregates, audit stamps, soft delete, concurrency, domain events, multi-tenancy,
+> The stack: Rask.Data (aggregates, timestamps, soft delete, concurrency, domain events, multi-tenancy,
 > full-text search) on SQLite by default or PostgreSQL / SQL Server; source-generated Rask.Cqrs and the
 > cached Rask.Query layer; authentication with accounts out of the box; background jobs, transactional
 > email, an outbox, cache and file storage (disk, S3, Azure or the database) on the app's own database — no broker, no
@@ -1026,7 +1026,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   in the handler, set db.Entry(x).Property(e=>e.Version).OriginalValue to the caller's version before SaveChanges → DbUpdateConcurrencyException on a stale save.
   BULK INSERT: `db.BulkInsert(entities, o => o.BatchSize = 5000)` (also on DbSet<T>) fills the gap EF Core leaves — ExecuteUpdate/ExecuteDelete exist but bulk INSERT is explicitly out of EF's scope.
   Runs THROUGH the context so the interceptors still stamp/publish per row (tenant stamped, Rules() asked, events published);
-  NOT A CREATE: BulkInsert never asks Create's `[Authorize]`, and SkipChangeTracking asks no Rules()/attributes (tenant + audit stamps only) — a loader that needs every rule uses `X.New(row)` + `await x.Save()` inside ONE `Db.Transaction(…, manyAggregates: "why")` (Create's [Authorize], tenant, VO rules, Validate(), events after commit; one refusal rolls all back) or `X.Import(rows, r => X.New(r))`.
+  NOT A CREATE: BulkInsert never asks Create's `[Authorize]`, and SkipChangeTracking asks no Rules()/attributes (tenant + timestamps only) — a loader that needs every rule uses `X.New(row)` + `await x.Save()` inside ONE `Db.Transaction(…, manyAggregates: "why")` (Create's [Authorize], tenant, VO rules, Validate(), events after commit; one refusal rolls all back) or `X.Import(rows, r => X.New(r))`.
   batches the adds, turns AutoDetectChanges off, CLEARS the change tracker between batches (keeps a large load flat instead of quadratic — 100k rows: 942ms/1.16GB batched vs 1.25s/1.37GB for AddRange+SaveChanges vs 5.2s/2.59GB save-per-row).
   EACH BATCH COMMITS ON ITS OWN by default (SQLite has one write lock — a single transaction over a long import makes every other writer wait and the WAL hold every uncommitted page;
   the cost is that a failure leaves the committed batches).

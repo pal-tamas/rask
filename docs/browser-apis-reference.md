@@ -1,6 +1,6 @@
 # Browser APIs — reference & live demos
 
-Every typed browser wrapper, and the MDN calls from [Rask.Web](web-apis.md) that replaced the rest, with a runnable
+Every typed browser wrapper, and the MDN calls from [Rask.Web](web-apis.md) for everything else, with a runnable
 demo showing its C# source beside the live result.
 
 ‹ Back to [Browser APIs](browser-apis.md)
@@ -103,7 +103,7 @@ DOM mutation, and the mutation is the framework's morph — there is no point in
 around it. Enabling routes the live runtime's own commit (diff apply and full-document apply, on both
 hosts) through `document.startViewTransition`.
 
-**Off by default**, and off is exactly the previous behaviour: the commit stays synchronous. Style it
+**Off by default**: the commit stays synchronous. Style it
 with the standard `::view-transition-*` pseudo-elements; give an element a stable
 `view-transition-name` and the browser morphs it between routes rather than cross-fading it, which is
 what makes a shared header travel. `prefers-reduced-motion` is honoured for you — the animation is the

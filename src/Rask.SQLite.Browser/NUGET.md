@@ -89,5 +89,5 @@ compiled into the SQLite build that is linked into the WebAssembly app.
 ## Links
 
 - [Repository](https://github.com/pal-tamas/rask)
-- [SQLite guide](https://github.com/pal-tamas/rask/blob/main/docs/sqlite.md)
-- [Full-text search guide](https://github.com/pal-tamas/rask/blob/main/docs/full-text-search.md)
+- [SQLite guide](https://rask.sh/docs/guides/sqlite/)
+- [Full-text search guide](https://rask.sh/docs/guides/full-text-search/)

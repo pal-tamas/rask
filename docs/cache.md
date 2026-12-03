@@ -11,7 +11,7 @@ anything else built on the abstraction) and adds a typed cache you reach the way
 var rates = await Cache.Remember("rates", LoadRates).For(10.Minutes);
 ```
 
-Entries carry **absolute** and **sliding** expirations; a background worker sweeps expired rows.
+Entries carry **absolute** and **sliding** expirations; a prune job deletes expired rows.
 
 > Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database: it
 > needs nothing else, so there is no `c.Cache.Off()`. Configure it with `c.Cache.Configure(o => …)` or `Rask:Cache`.
@@ -24,7 +24,7 @@ recomputing an expensive value or re-calling a slow upstream on every request. S
 WAL enabled, is fast enough for that — and keeping the cache in the same database means one thing to operate,
 one thing to back up.
 
-`Rask.Cache` persists each entry to a table and a hosted worker purges expired rows, so there's nothing else
+`Rask.Cache` persists each entry to a table and a prune job deletes expired rows, so there's nothing else
 to run. Because it implements `IDistributedCache`, framework features that expect that abstraction work
 unchanged.
 
@@ -89,9 +89,8 @@ it with `builder.Services.AddSession()` and `AddRaskCache` provides the store.
   concurrent second caller may also run the loader (the cache is not a lock), so keep loaders idempotent.
 - **`Prune:CacheEntry`** — `CacheEntry`'s own [`b.Prune(…)`](data-writes.md#pruning-old-rows), which Rask.Jobs
   runs every 5 minutes: it deletes the rows past `ExpiresAt`, 1000 to a statement. Reads already evict lazily; the
-  prune is the backstop for entries that are simply never read again. `Rask:Jobs:Prune:CacheEntry:Every` moves it
-  (it replaced `CacheOptions.SweepInterval` and `CachePurger`); a hand-wired host prunes its cache only with
-  `AddRaskJobs<AppDbContext>()`.
+  prune is the backstop for entries that are simply never read again. `Rask:Jobs:Prune:CacheEntry:Every` moves it;
+  a hand-wired host prunes its cache only with `AddRaskJobs<AppDbContext>()`.
 
 `CacheEntry` is a Rask.Data entity with a read face, so the table can be looked at like any other —
 `CacheEntry.OrderBy(e => e.Key)` — without a context of your own.
@@ -105,7 +104,7 @@ the key is stored as given, which is what keeps anonymous requests working: ASP.
 caching write through `IDistributedCache` with nobody signed in.
 
 It is isolated by the **key** rather than by a query filter, the way the rest of tenancy works, for two
-reasons. The purger has to sweep every tenant's expired rows, and a filter would hide them from it, so the
+reasons. The prune has to delete every tenant's expired rows, and a filter would hide them from it, so the
 table would only grow. And a tenant-partitioned table refuses a row with no tenant, so an anonymous page with
 output caching would fail the moment tenancy was switched on. Scoping the key also makes the isolation exact:
 a tenant cannot form another tenant's key, so there is nothing to get wrong in code written by hand.
@@ -162,17 +161,16 @@ To cache what a part of a page *draws* rather than a value it reads, wrap it in
 
 ## Notes
 
-- **Server-side.** The store is your EF Core database and the purger is a hosted service — this is not a
+- **Server-side.** The store is your EF Core database and the prune is a server job — this is not a
   browser/WASM concern. (For client-side browser storage, see `LocalStorage` in [Web APIs from MDN](web-apis.md).)
 - **No `ShutdownGracePeriod`, on purpose.** Jobs, the outbox and mail each take one, because they run *your*
-  code and cancelling it halfway is destructive. The purger's only in-flight work is a single bulk delete of
-  expired rows: cancel it and either the statement rolls back (the next sweep redoes it) or it committed (the
+  code and cancelling it halfway is destructive. The prune's only in-flight work is a bulk delete of
+  expired rows: cancel it and either the statement rolls back (the next run redoes it) or it committed (the
   work is done). There is no user code, no external side effect and no per-row state to lose, so the purge is
   abort-safe by construction and a knob would be pure surface area. See
   [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
 - **SQLite is single-writer**, so writes serialize. Use [`UseRaskSqlite`](sqlite.md) (WAL + a `busy_timeout`)
-  on your context so a concurrent write waits for the lock instead of failing with `SQLITE_BUSY`. Run **one
-  purger per app**.
+  on your context so a concurrent write waits for the lock instead of failing with `SQLITE_BUSY`.
 - **What to cache.** This is a value cache for expensive computations and slow upstream calls — not a hot
   per-request key/value store handling tens of thousands of writes a second. For that scale, reach for a
   dedicated cache; for the one-server app it's designed for, the database is enough.

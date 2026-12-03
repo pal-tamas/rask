@@ -324,7 +324,7 @@ public sealed class DeliveryNoteDraft
 }
 
 Ui.DatePicker.Bind(() => draft.StartDay).Label("Start"),
-Ui.DatePicker.Bind(() => draft.EndDay).Label("End").Validate(_ => TripTime.Validate(draft.Start, draft.End)),
+Ui.DatePicker.Bind(() => draft.EndDay).Label("End").Validate(_ => TripTime.Validate(draft.StartDay, draft.EndDay)),
 ```
 
 Empty is nothing at all (`null`), blank text, no item in a collection, or the unset day of a `DateOnly`,
@@ -763,7 +763,7 @@ public sealed class UniqueEmailAttribute() : AsyncValidationAttribute("{0} is al
 
 <!-- demo:validation-async-attribute -->
 
-- **Synchronous rules first.** `[Required]` and `[EmailAddress]` run as before; the lookup is asked only once
+- **Synchronous rules first.** `[Required]` and `[EmailAddress]` run first; the lookup is asked only once
   they pass, so an empty or malformed address never reaches the database.
 - **While it runs** the field reads `IsValidating` and the `Validation.Indicator` shows — the same as any
   [async validator](#async-validators-and-the-validating-indicator). A field with no async rule stays synchronous.
@@ -990,7 +990,7 @@ One public constructor is the rule. Several leaves no way to choose, which is
 A model can carry `[Required]` **and** have an `AbstractValidator<T>`. Both run: DataAnnotations is
 the sync stage and the discovered validator the async one, so the existing pipeline order already
 puts attributes first, and per-field first-error-wins means an attribute message shadows a
-FluentValidation one on the same field. Nothing was reordered to make this work.
+FluentValidation one on the same field.
 
 ### Turning the automatic validators off
 
@@ -1003,15 +1003,16 @@ Form.Model(_model).AutoValidate(false)[ … ]   // this form only
 ```
 
 Inline `.Validate(…)` rules keep running: the switch only stops what was never written in the app, and a rule a
-property's type carries or the store owns keeps running too ([what the switch leaves on](validation.md)). It is one
-switch for the app, so it also stops the same two passes on a [dispatched request](validation.md#requests). The
-global off wins — a form cannot opt back in.
+property's type carries or the store owns keeps running too. The global switch also stops the two passes on an
+[HTTP endpoint](validation.md#http-endpoints) and the browser's check of a dispatched request before it is sent; the
+server still validates every [dispatched request](validation.md#requests) (`CqrsOptions.ValidateRequests`,
+`Rask:Cqrs:ValidateRequests`, turns that off). The global off wins — a form cannot opt back in.
 
 ---
 
 ## Async validators and the validating indicator
 
-Three ways to validate asynchronously:
+Four ways to validate asynchronously:
 
 1. **Inline async `.Validate(…)`** — `async v => …`, [above](#an-async-rule). The next change cancels
    the check in flight (latest wins).

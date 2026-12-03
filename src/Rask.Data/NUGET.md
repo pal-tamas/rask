@@ -44,7 +44,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   `TestDatabase.FromEnvironment<AppDbContext>("APP_TEST_DB", (o, cs) => o.UseSqlServer(cs))` takes the real database
   server from an environment variable — a database per test, or a shared standing one taken in turns — and skips the
   test where the variable is unset.
-- **Three `ISaveChangesInterceptor`s**: auditing timestamps and versions, **opt-in soft delete** (for an aggregate
+- **Three `ISaveChangesInterceptor`s**: timestamps and versions, **opt-in soft delete** (for an aggregate
   that says `ISoftDeletes`, a delete becomes a `DeletedAt` stamp behind a global query filter), and **after-commit domain-event publication**
   through [Rask.Cqrs](https://www.nuget.org/packages/Rask.Cqrs).
 - **`Current` and multi-tenancy**: `Current.UserId`, `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
@@ -125,8 +125,8 @@ stays flat. The interceptors above still run for every row. Each batch commits o
 does not hold SQLite's only write lock end to end; `o.SingleTransaction = true` makes it all-or-nothing.
 
 For the fastest load, `o.SkipChangeTracking = true` writes the rows with one prepared `INSERT` and no entity
-entries at all. It is opt-in because it runs **no** `ISaveChangesInterceptor` — the writer stamps the audit
-columns itself, but entities carrying domain events are rejected rather than silently losing them, and
+entries at all. It is opt-in because it runs **no** `ISaveChangesInterceptor` — the writer stamps the
+timestamp columns itself, but entities carrying domain events are rejected rather than silently losing them, and
 anything it cannot map faithfully throws and names the reason.
 
 ## Non-overlapping ranges
@@ -174,6 +174,6 @@ boot a context that declares an index.
 A value inside a JSON column gets its own index the same way: `HasJsonIndex(o => o.Meta.Status)` adds an
 expression index spelled exactly as EF Core writes the filter, so the filter is an index search. SQLite only
 for now, and refused at boot elsewhere. See the
-[full-text search guide](https://github.com/pal-tamas/rask/blob/main/docs/full-text-search.md).
+[full-text search guide](https://rask.sh/docs/guides/full-text-search/).
 
 Part of the [Rask](https://github.com/pal-tamas/rask) framework. MIT licensed.

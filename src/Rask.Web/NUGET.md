@@ -30,4 +30,4 @@ var wide = await mql.Matches;
 - **The DOM stays Rask's.** Nothing that returns or rewrites DOM nodes is generated; use an element ref for an
   element's own members.
 
-Part of [Rask](https://rask.sh). Docs: [browser APIs](https://rask.sh/docs/guides/browser-apis).
+Part of [Rask](https://rask.sh). Docs: [browser APIs](https://rask.sh/docs/guides/browser-apis/).

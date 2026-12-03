@@ -41,4 +41,4 @@ app.MapGet("/invoices/{id}", (Guid id) => Files.Download(id));       // behind y
   `StoredFile.Where(…)` lists uploads with no context of your own.
 
 Included in [`Rask.Server`](https://www.nuget.org/packages/Rask.Server) and on by default. See the
-[file storage guide](https://rask.sh/docs/guides/file-storage).
+[file storage guide](https://rask.sh/docs/guides/file-storage/).

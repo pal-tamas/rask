@@ -111,5 +111,5 @@ Requires .NET 11. Runs on both the ASP.NET host and browser-WebAssembly.
 ## Links
 
 - [Repository](https://github.com/pal-tamas/rask)
-- [Documentation](https://rask.sh/docs/guides/ui-kit)
+- [Documentation](https://rask.sh/docs/guides/ui-kit/)
 - [Live components and their reference](https://rask.sh/ui/)

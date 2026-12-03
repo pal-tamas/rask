@@ -151,8 +151,7 @@ event handler, or from a page's lifecycle hook to
 > Nothing warns you, because nothing is wrong with the markup — the link works, it is just not client-side.
 > `target="_blank"` has the same effect from the other end: interception deliberately skips a link with a
 > target, because the reader asked for a new browsing context. Reserve both for URLs that genuinely leave the
-> app. This is worth being blunt about because it cost the framework's own site every internal link on its
-> front door, and the symptom — a boot screen and a re-render on a link that "works" — reads as a
+> app. The symptom of getting it wrong — a boot screen and a re-render on a link that "works" — reads as a
 > performance problem rather than a markup one.
 
 > **Inside a component — or below a `using static <Root>.Markup;` — the bare page name is the chain's builder entry, not the type.** Every component —
@@ -171,7 +170,7 @@ event handler, or from a page's lifecycle hook to
 > `HomePage.Go()` unqualified is at its best from code that does not import the entries — a service, a handler
 > class, `Program.cs`.
 
-> **These need the page's namespace imported.** They are C# 14 static extension members, which resolve only
+> **These need the page's namespace imported.** They are static extension members, which resolve only
 > when their containing namespace is in scope — a fully-qualified `My.Features.HomePage.Go()` with no `using`
 > does not compile. The `using` that lets you name the page type is the same one that brings `Url`/`Go` along,
 > so this only bites when you fully qualify. Rask requires C# 15 (the .NET 11 default), so they are always
@@ -195,12 +194,7 @@ name), so code anywhere under it reaches every page with no `using` — a page i
 one in `Features.Home` directly:
 
 ```csharp
-// before: Routes was per-namespace, so another folder needed an alias
-using HomeRoutes = MyApp.Features.Home.Routes;
-NavLink.Href(HomeRoutes.HomePage())["Home"];
-
-// after: one Routes for the whole project
-NavLink.Href(Routes.HomePage())["Home"];
+NavLink.Href(Routes.HomePage())["Home"];   // from any folder of the project
 ```
 
 A page whose type name is unique in the project is a flat method (`Routes.ProductPage(id)`). Pages that share a
@@ -330,7 +324,7 @@ Other binding-related analyzers worth knowing:
 - [RASK009](diagnostics.md#rask009) / [RASK010](diagnostics.md#rask010) — `[RouteParam]` / `[QueryParam]` on a class
   that isn't a routed page (carries no `[Route]`).
 
-Route/query binding feeds the lifecycle: `Updated*` fires on first render and whenever a bound param actually
+Route/query binding feeds the lifecycle: `OnUpdated` fires on first render and whenever a bound param actually
 changes value. See [lifecycle.md](lifecycle.md).
 
 A worked example: the kit's **table** page at `/ui/table` keeps its list's UI state — the search filter,
@@ -419,8 +413,8 @@ page, say — cannot name the page. So the routed page owns the load that names 
 `OnUpdated`, state `PageTitle` there, and hand the record down to the form as a prop. A page whose record is
 missing answers `null`: the tab shows the layout's fallback and the trail ends at the list.
 
-**If your app already has a component called `PageTitle`,** rename it: inside a component the bare name now
-means this member, not your component's chain entry.
+**Do not name a component of your own `PageTitle`:** inside a component the bare name means this member, not
+your component's chain entry.
 
 **The first HTML already carries it.** A page is mounted where its layout places the `Outlet`, so the layout
 has rendered by the time the page's title is known. When the title turns out to have changed, Rask renders
@@ -455,9 +449,8 @@ Two things to know:
   only once the read has answered.
 - **The page keeps its place.** A layout that renders a breadcrumb only once there is a title changes shape
   around its `Outlet` when the title arrives. The page is remembered by its place in the route, not by the
-  outlet that shows it, so it is not created again and what it loaded stays loaded. Nothing else about a routed
-  page's life changed: it is constructed and mounted where the layout places the `Outlet` and only there, so a
-  layout that withholds it (`Authorize(Roles.Admin)[Outlet]`) keeps the page's hooks from running.
+  outlet that shows it, so it is not created again and what it loaded stays loaded. A routed page is
+  constructed and mounted where the layout places the `Outlet` and only there, so a layout that withholds it (`Authorize(Roles.Admin)[Outlet]`) keeps the page's hooks from running.
 
 ### A page reached in place is sent at once
 
@@ -469,7 +462,7 @@ is cancelled. Only the first request waits for the page's reads
 is the whole document a crawler sees.
 
 ```csharp
-protected override async Task OnUpdated() => (_rows, _total) = await Relation.Page(Page);   // follows the page
+protected override async Task OnUpdated() => _rows = await Relation.Page(Page, 20);   // follows the page
 
 private async Task Save()
 {
@@ -497,13 +490,12 @@ private async Task Save()
   address ([redirects](#redirecting-from-a-lifecycle-hook)).
 - **The page's `autofocus` field has focus when it arrives**, as it has when the address is loaded: the first
   one on screen, in place of the move to the page's `<main>`, with the route announced all the same
-  ([accessibility](accessibility.md#autofocus-on-a-page-reached-in-place)). A page with none is focused as before.
+  ([accessibility](accessibility.md#autofocus-on-a-page-reached-in-place)). A page with none moves focus to its `<main>`.
 - **A save's own repaint waits for the address.** A handler that has called `Go()` is not repainted while it is
   still running, so the destination never appears before the address bar says it.
 
-There is no setting: `NavigationQuiescenceTimeout`, which once held the page back for up to 150 ms so it
-arrived in one frame with its reads, was removed. Measured in production, holding the page back showed the
-reader nothing for 250–480 ms per click; sent at once, the new page is on screen in 110–160 ms.
+There is no setting: holding the page back for its reads would show the reader nothing for longer than the
+reads themselves take.
 
 ### A handler's work reaches the screen once
 
@@ -513,13 +505,13 @@ together, however the page loads them:
 
 ```csharp
 // the handler awaits the read itself
-.OnPage(async page => { _page = page; _rows = await Orders.Page(page); })
+.OnPage(async page => { _page = page; _rows = await Order.Page(page, 20); })
 
 // the handler only moves the number, and a child reads again in OnUpdated
 .OnPage(page => _page = page)          // … OrderRows.Page(_page)
 
 // or a query's key moves
-Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_page));
+Query<RowPage<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_page));
 
 // or the address does: sort and filter that live in the query string
 .OnSort(() => Go.With("sort", "date"))
@@ -534,15 +526,14 @@ Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_pa
   render after it started. Spending it cancels nothing: the page is sent as it stands at that moment, and the
   rest follows when it arrives. So a slow page change shows the
   pager ahead of the old rows for a while, and a long save shows its "Saving…" — at 150 ms rather than at
-  once. Past the budget every later `await` repaints as it lands, as before.
+  once. Past the budget every later `await` repaints as it lands.
 - **Every frame is drawn as the page, never inside the handler's scopes.** A repaint between two awaits is
   made in the flow the handler was dispatched in, so a handler that reads inside `using (Tenant.Across())` or a
   `Db.Transaction` keeps them for its own code, while `Render()` still sees the session's `Current.Tenant`,
   user and services — the same as the render after the handler.
 - **The reader is told the event is done only when the rows are there.** The pressed control's busy mark
   (200 ms) and the bar across the top (150 ms) end with the server's acknowledgement, and that is sent after
-  the reads the page went without — so a slow sort by `Go.With` is busy until its rows arrive, where the mark
-  used to end at the budget. The next event is not held up by it, and the wait lasts **at most two seconds**
+  the reads the page went without — so a slow sort by `Go.With` is busy until its rows arrive. The next event is not held up by it, and the wait lasts **at most two seconds**
   from that frame: a read that takes longer, or never returns, is told done then, and what it brings later is
   an ordinary frame.
 - **A handler with nothing to wait for is answered at once.** A keystroke, a toggle, a counter: there is no
@@ -721,7 +712,7 @@ router subtree.)
 the one route at `/` with no parent that other pages nest under through `[ParentRoute]` — so the menu stays in reach
 and the app writes no not-found page of its own. With the UI kit on it is [`Ui.NotFound`](ui-kit.md#not-found-and-forbidden):
 Flux's warning callout with one sentence from the catalog (`PageNotFound`, „A kért oldal nem található.” in Hungarian)
-and a button home. An app with no such layout (or two of them) gets the page on its own, as before.
+and a button home. An app with no such layout (or two of them) gets the page on its own.
 
 Mark a component `[NotFound]` to replace it; yours always wins, and is placed where its own `[ParentRoute]` says:
 
@@ -742,9 +733,9 @@ the request is shown.
 Only one `[NotFound]` component is allowed ([RASK012](diagnostics.md#rask012)), and `[NotFound]` cannot be combined
 with `[Route]` on the same class ([RASK013](diagnostics.md#rask013)).
 
-On the Server host that page is served with a real **404** status. It used to answer `200`, which
-told every cache, crawler and uptime check that a missing page was fine. The body is unchanged — the
-page still renders and the live session still attaches — so navigating away from it still works.
+On the Server host that page is served with a real **404** status, so caches, crawlers and uptime checks see
+a missing page as missing. The page still renders and the live session still attaches, so navigating away
+from it works.
 
 An app that declares its **own** catch-all `[Route("/{**rest}")]` is deliberately serving those
 paths, so it stays `200`. And a page that matches a real route but finds no data — `/products/9999` —

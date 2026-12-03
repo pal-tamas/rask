@@ -33,11 +33,12 @@ component code runs on two hosts — you pick per project, not per component:
 - **Server** — rendered server-side, updated live over a WebSocket with a minimal diff.
 - **WASM** — the same component running fully client-side in the browser (and installable as an offline PWA).
 
-Behind the UI, features are **vertical slices**: [`Rask.Cqrs`](cqrs.md) gives you source-generated
-commands/queries/events, and [`Rask.Data`](data.md) gives every aggregate a base with identity,
-audit stamps, opt-in soft delete, optimistic concurrency, and domain events — driven by EF Core interceptors, not
-boilerplate you copy into each feature. You don't wire a mediator or write a repository; you describe the
-slice and the framework assembles it.
+Behind the UI, features are **vertical slices** around an aggregate ([domain modelling](domain.md)): its
+properties are value objects, every write is one of its methods, and the build generates the entry that runs it in
+one transaction, the read face that queries it and the form over each operation. [`Rask.Data`](data.md) gives every
+aggregate timestamps, opt-in soft delete, optimistic concurrency and domain events through EF Core interceptors, and
+[`Rask.Cqrs`](cqrs.md) is there for the commands, queries and events that are no aggregate's. You don't wire a
+mediator or write a repository or a service layer.
 
 ## SQLite-first: one server, no PaaS
 
@@ -67,8 +68,8 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 | Battery | What it does |
 |---------|--------------|
 | **[The `rask` CLI](cli.md)** | `rask new` (scaffold), `rask dev` (watch + hot reload), `rask db`, `rask deploy`. The front door. |
-| **[A CRUD vertical slice](tutorial/02-first-feature.md)** | Encapsulated entity, forms over its entries (`Form.For`), EF mapping, CQRS commands/queries, and list/create/edit pages — written once in the tutorial and repeated per feature. |
-| **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: audit stamps, opt-in soft delete, optimistic concurrency, domain events. |
+| **[A CRUD vertical slice](tutorial/02-first-feature.md)** | An aggregate with value objects, its operations, one page of forms over them (`Form.For`) and the tests that prove its rules — written once in the tutorial and repeated per feature. |
+| **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: timestamps, opt-in soft delete, optimistic concurrency, domain events. |
 | **[`Rask.Cqrs`](cqrs.md)** | Source-generated, reflection-free CQRS/mediator — trim/AOT-safe, zero runtime scanning. |
 | **[`Rask.Jobs`](jobs.md)** | Durable background jobs on the app's own database — enqueue, delayed, and recurring, run by a hosted worker. |
 | **[`Rask.Mail`](mail.md)** | Transactional email queued in the same database and delivered by a background worker (SMTP/MailKit). |
@@ -79,7 +80,7 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 | **[`Rask.Dashboard`](dashboard.md)** | An operator dashboard at `/_rask` over the pillars above: queue depth, dead letters and the error behind each, one-click retry, and the log. |
 | **[Production SQLite](sqlite.md)** | WAL + busy-timeout pragmas, continuous backup (Litestream), scheduled snapshots. |
 | **[Auth](authentication.md)** | Accounts, on by default: register, sign in, sign out, email confirmation, password reset and passkeys, with the first account as administrator. Cookie sessions, claims and authorization. MFA beyond passkeys and built-in external providers are still [ahead](roadmap.md#not-shipped). |
-| **[PWA](pwa.md)** | Installable, offline, native-feeling apps from the same components. |
+| **[PWA](pwa.md)** | Installable apps from the same components — fully offline on the WASM host. |
 | **[Web Push](webpush.md)** | Server-sent Web Push on your own VAPID keys (RFC 8292/8291), zero external deps — the browser subscribes with MDN's `PushManager` from `Rask.Web`. |
 | **[Secrets](secrets.md)** | Environment variables, remembered by name so a redeploy can't silently drop one. No vault or rotation. |
 | **[Deploy](deployment.md)** | `rask deploy` takes a bare VPS to a live HTTPS site — installs Docker, a non-root deploy login, a firewall and SSH hardening, then builds on the box and swaps in with zero downtime. No SSH session of your own required. |
@@ -88,8 +89,8 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 
 The [tutorial](tutorial/00-overview.md) wires **every battery above into one app**, starting from the
 CLI's own output rather than a hand-written showcase: `rask new Shop` plus one slice per chapter. Place
-an order and watch `/ops`: the domain event commits with the order through the outbox, the relay queues
-the confirmation email and schedules a follow-up job, and every pillar's state sits in the same SQLite
+an order and watch `/ops`: the domain event commits with the order through the outbox, its handlers take the
+stock and queue the receipt job, the job sends the email, and every pillar's state sits in the same SQLite
 file.
 
 ## What isn't in the box
@@ -104,8 +105,8 @@ you'd reach for instead. Knowing that before you start is worth more than a long
 
 The through-line for everything stateful: **it rides the app's own SQLite database.** No external broker,
 no Redis, no separate infrastructure to stand up for a hello-world. Background jobs, the transactional
-outbox, cache, and mail are all designed to persist to the same database the app already has — so adding
-one is a package reference, not a new service to operate.
+outbox, cache, and mail all persist to the same database the app already has — so each is on in a new app,
+not a new service to operate.
 
 See the **[roadmap](roadmap.md)** for what's shipped and what's next along this line.
 

@@ -120,12 +120,8 @@ so `Rask__Mail__Smtp__Host` in the environment is enough to start. Nothing else 
   the tenant in flight when it was queued, and the processor re-enters it before sending — so anything the
   send reads is scoped as the page that queued it was. A message queued by the host itself records none.
 - **So does the user.** Each row records `Current.UserId` when it was queued, and a custom `IMailSender` reads the
-  same value. **Upgrading adds that column:** `rask db add AddMailUser && rask db update`; the processor logs
-  that line until you do.
-- **Its key is a `Guid` Rask makes before the insert** — version 7, so the oldest is still sent first. A database
-  from before that is rebuilt by its next migration (`rask db add RaskGuidKeys && rask db update`), an
-  [exclusive one](deployment.md): it carries every mail over — a queued one without its claim, so the new version
-  sends it — each with the deterministic id of its `CreatedAt` and old number. See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+  same value.
+- **Its key is a `Guid` Rask makes before the insert** — version 7, so the oldest is still sent first.
 - **`QueuedMail` has a read face**, like every Rask.Data entity: `QueuedMail.Where(m => m.ProcessedAt ==
   null).Count()` is the queue's depth, with no context of your own.
 - **`IMailSender`** — the delivery seam. `AddRaskMail` picks `MailKitSender` (SMTP) when `Smtp` is set,

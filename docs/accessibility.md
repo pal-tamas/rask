@@ -9,6 +9,11 @@ element, plus the analyzer that catches missing image alt text.
 - [Language of parts (`Lang` and `Dir`)](#language-of-parts-lang-and-dir)
 - [Attribute order](#attribute-order)
 - [Images and alt text (RASK023)](#images-and-alt-text-rask023)
+- [Form validation](#form-validation)
+- [Focus trapping (overlays)](#focus-trapping-overlays)
+- [The focus ring](#the-focus-ring)
+- [Menus](#menus) · [Tooltips](#tooltips) · [Tabs](#tabs) · [Tables and charts](#tables-and-charts)
+- [Controls that are waiting](#controls-that-are-waiting) · [Toasts](#toasts) · [Navigation](#navigation)
 - [What's not covered yet](#whats-not-covered-yet)
 
 ---
@@ -194,17 +199,16 @@ focus to what opened it. While one is open the runtime also stops the page behin
 
 As Flux UI's does, a `Ui.Modal` opens with focus on nothing: an empty `autofocus` placeholder inside the dialog
 takes the focus the browser would hand the first field, then leaves, so no control is ringed before the reader
-chose one and the first `Tab` lands on the first control. A modal has no title of its own — its content
-carries the heading, exactly as Flux's does. Its close button is named "Close modal".
-
-A dialog should opt in deliberately: an open modal traps focus, is labelled (`aria-labelledby`
-its title, or `aria-label` from the title text), and dismisses on `Escape` (except with a static backdrop,
-which keeps `Escape` inert). Build your own overlay the same way — add `data-rask-focus-trap`
-(via the `Data` dictionary) and mark your close control with `data-rask-dismiss`.
+chose one and the first `Tab` lands on the first control. Its close button is named "Close modal" (the
+catalog's `ModalClose`). Name a modal by its heading: `Ui.Modal.Heading("…")` writes one and points
+`aria-labelledby` at it.
+`Escapable(false)` keeps Escape from closing it, and `Dismissible(false)` a press outside. An overlay of your own
+that is not a `<dialog>` takes `data-rask-focus-trap` (via the `Data` dictionary), with `data-rask-dismiss` on its
+close control.
 
 A menu that must escape an `overflow: hidden/auto` ancestor uses the platform's own answer instead:
 a `[popover]`, which the browser lifts into the top layer, dismisses on Escape and on a click outside,
-and gives a real `::backdrop`. `Ui.Select`'s `.Listbox` and `.Combobox` variants, `Ui.Menu` and `Ui.Modal` are all
+and gives a real `::backdrop`. `Ui.Select`'s `.Listbox` and `.Combobox` variants, `Ui.Menu` and `Ui.Popover` are
 built that way. C# hears the browser's own dismissal through `OnToggle`, which is what lets a control
 keep `aria-expanded` truthful rather than drifting the moment Escape is pressed.
 
@@ -267,7 +271,7 @@ changes — how a controlled menu opens from C#, which cannot call `showPopover(
 are the browser's and win until the server has answered them: a reply rendered before it heard of one does not
 open the popover again, and the toggle the runtime's own show or hide raises is not reported as the reader's.
 Once the page has its answers the runtime brings every such popover and dialog back to what the server last said,
-so a show or hide the browser declined mid-transition is not lost (docs/js-interop-runtime.md).
+so a show or hide the browser declined mid-transition is not lost ([the runtime](js-interop-runtime.md)).
 
 ## Tooltips
 
@@ -283,7 +287,7 @@ it (`data-rask-tooltip`). A `Ui.Button` with a `Tooltip` is wired the same way: 
 The trigger has to be one element for this — an HTML element or a kit component that is one; around a
 composite nothing is wired, as Flux wires nothing but the trigger. And a tooltip is a hint: a touch
 screen has no hover, so what matters there is `Toggleable()`, which a tap opens. See
-[ui-kit.md](ui-kit.md#tooltips) for the little that is left undone.
+[ui-kit.md](ui-kit.md#tooltips).
 
 ## Tabs
 
@@ -292,7 +296,7 @@ tab stop (`tabindex="0"`, the rest `-1`), and the runtime gives it the arrow key
 [behaviour hook](js-interop-runtime.md#keys-and-focus), loaded by a page that carries a tablist): **ArrowRight** and
 **ArrowDown** move to the next tab, **ArrowLeft** and **ArrowUp** to the previous, past any tab that is
 `disabled` and around the ends; **Home** and **End** go to the first and the last tab that is not disabled (the
-WAI-ARIA tabs pattern's — Flux's own tabs leave them to the page; an addition the owner approved, 2026-11-10). The tab
+WAI-ARIA tabs pattern's — Flux's own tabs leave them to the page). The tab
 arrived at is focused **and pressed**, so its own click handler runs
 exactly as a pointer would run it: selection follows focus, with no Enter or Space. The key's default is
 prevented, so an arrow does not scroll the page behind the row. From a button in the row that is not a tab —
@@ -409,7 +413,6 @@ Ui.Input.Bind(() => Model.Name).Label("Name").Autofocus(true)   // focused by a 
 
 ## What's not covered yet
 
-This is the framework primitive layer. Higher-level affordances — skip links and automated axe-core scans in
-the sample E2E suite — are tracked as follow-up work. Today you build those from the typed `Aria*`/`Role`/`TabIndex`
+This is the framework primitive layer. There is no skip link and no automated axe-core scan yet; build a skip link from the typed `Aria*`/`Role`/`TabIndex`
 primitives above (plus the focus trap) and standard semantic HTML (`Nav`, `Main`, `Aside`, `Label.For(…)`,
 `Th.Scope(…)`, …).

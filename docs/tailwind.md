@@ -10,7 +10,7 @@ cd Shop
 rask dev
 ```
 
-That is the whole setup — and there was no step you skipped. Styling is
+That is the whole setup. Styling is
 [not a choice `rask new` offers](cli.md#rask-new--scaffold-a-project): every project is a Tailwind
 project, with no flag to pass, nothing to turn on, and nothing to turn off.
 
@@ -36,7 +36,7 @@ One file and one link — the whole of it, and all of it already there:
       @theme work, and the output still contains only what this project actually uses. */
    ```
 
-   Still no config file, no `content` array and no `tailwind.config.js` — v4 detects its own sources.
+   No config file, no `content` array and no `tailwind.config.js` — v4 detects its own sources.
    That one import is Tailwind **and** [the UI kit](ui-kit.md), so the app compiles **one stylesheet**,
    the way a [Flux](https://fluxui.dev) app does. `rask-ui.css` is four lines:
 
@@ -89,17 +89,11 @@ no switch for the kit: the import in `Styles/app.css` is the whole opt-in. The b
 
 ### One sheet, not two
 
-Until this arrangement an app linked two: the kit's precompiled sheet, then its own. Both put utilities
-in `@layer utilities`, and between two sheets the cascade has nothing left to rank them by but link
-order — so any base utility *you* wrote anywhere beat a kit **variant** of the same property. On
-rask.sh a Flux card (`bg-white dark:bg-white/4`) computed `rgb(255, 255, 255)` in dark mode because the
-site writes `bg-white` on some other element, and a kit `sm:flex-row` lost to the site's `flex-col`.
-Every class in the markup was right.
-
-In one sheet every utility exists once and Tailwind's own order holds: a base utility before its
-variants, a shorthand before its longhands. So the build **refuses** the old pairing —
-`<RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>` in a project that compiles its own Tailwind
-stylesheet is an error, with the line to write instead.
+Do not also link the kit's precompiled sheet (`UiStylesheet.Href()`) beside your own: between two sheets the
+cascade can rank a kit **variant** only by link order, so a base utility you wrote anywhere beats it. In one sheet
+every utility exists once and Tailwind's own order holds, so the build **refuses** the pairing —
+`<RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>` in a project that compiles its own Tailwind stylesheet is an
+error that names the line to write instead. [The UI kit](ui-kit.md#one-sheet-never-two) shows what goes wrong with two.
 
 ### Without Tailwind's preflight, or with a layer of your own
 

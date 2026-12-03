@@ -20,8 +20,7 @@ deserialize, a handler that threw on the one request that mattered — those are
 they live in a container's stdout that the next restart takes with it. `stdout` is a fine transport and a
 terrible archive.
 
-The dashboard has always had a **live tail**, but it says so plainly: it is bounded by count and gone on
-restart. This is the other half — the log you can still read tomorrow, and search.
+The dashboard's **live tail** is bounded by count and gone on restart. This is the other half — the log you can still read tomorrow, and search.
 
 ## Use
 
@@ -80,17 +79,11 @@ still applies. A model that never mapped the table fails the boot with the line 
 
 On SQLite, keep the file store: there every writer shares one lock, and a file of its own is the point.
 
-The table is keyed by a version-7 `Guid` the writer makes for each entry, never a number the database hands out. A
-`RaskLog` table from before that is rebuilt by the app's next migration (`rask db add RaskGuidKeys && rask db
-update`), an [exclusive one](deployment.md): the old entries are history and are not carried over, so read what you
-need from them first. The file store is keyed the same way: `logs.db`'s `RaskLog` is a `WITHOUT ROWID` table whose
-primary key is the entry's `Guid`, made before the insert. Beside it each row has a `Sequence`, its place in the write
-order — the integer the full-text index addresses it by (FTS5 can address a row by nothing else) and what a page is
-ordered by. It is never part of an entry, and `VACUUM` never changes it. A `logs.db` from an earlier release, keyed by
-its rowid, is rebuilt into this shape the first time it is opened, in one transaction: every entry is kept, under the
-same id it was shown with before (the Unix millisecond and the old rowid, `xxxxxxxx-xxxx-7000-8nnn-nnnnnnnnnnnn`), and
-the search index is rebuilt — expect a few seconds for a file of a million entries. See
-[docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+The table is keyed by a version-7 `Guid` the writer makes for each entry, never a number the database hands out.
+The file store is keyed the same way: `logs.db`'s `RaskLog` is a `WITHOUT ROWID` table whose primary key is the
+entry's `Guid`, made before the insert. Beside it each row has a `Sequence`, its place in the write order — the
+integer the full-text index addresses it by (FTS5 can address a row by nothing else) and what a page is ordered by.
+It is never part of an entry, and `VACUUM` never changes it.
 
 An app built with `RaskApp` gets this without writing it: when `Rask:Database:Provider` is `postgres` or
 `sqlserver`, the log store moves into the application database and `RaskAppDbContext` maps the table. On SQLite it
@@ -183,21 +176,18 @@ to pick a connection — so there the batteries log at `Information` like everyt
 ### Reading it back
 
 ```csharp
-public sealed partial class IncidentPage : Component
+// Nothing injected: Logs reaches the store of the work this code runs in (a page, a handler, a job).
+var page = await Logs.Search(new LogQuery
 {
-    // … nothing injected: Logs reaches the store of the work this render runs in
-    var page = await Logs.Search(new LogQuery
-    {
-        MinimumLevel = LogLevel.Error,
-        Category = "Shop.Checkout",
-        Search = "declined",
-        ScopeKey = "RequestId",       // entries captured under this scope key…
-        ScopeValue = "0HN7…",         // …with this value. Key alone finds every entry that carried it.
-        From = DateTimeOffset.UtcNow.AddHours(-6),
-        Page = 1,
-        PageSize = 50,
-    });
-}
+    MinimumLevel = LogLevel.Error,
+    Category = "Shop.Checkout",
+    Search = "declined",
+    ScopeKey = "RequestId",       // entries captured under this scope key…
+    ScopeValue = "0HN7…",         // …with this value. Key alone finds every entry that carried it.
+    From = DateTimeOffset.UtcNow.AddHours(-6),
+    Page = 1,
+    PageSize = 50,
+});
 ```
 
 Each `LogRecord` carries an `Id` — a version-7 `Guid`, the stable key of a list row — and its `Scopes` as key/value pairs. The scope filter matches the stored key and value
@@ -216,8 +206,8 @@ await Logs.Trim().OlderThan(30.Days).KeepingNewest(100_000); // both, in one pas
 ```
 
 A `Trim()` with neither step removes nothing, and each step refuses a value that would empty the store —
-`Logs.Clear()` says that out loud. Inject `ILogs` where there is no work in progress to reach it through,
-and it words the same sentences.
+`Logs.Clear()` says that out loud. Inject `ILogs` where there is no work in progress to reach it through; it
+offers the same operations (`Search`, `Categories`, `Count`, `Clear`, `Trim(olderThan, keepNewest)`).
 
 ## How it works
 
@@ -258,15 +248,14 @@ replication cheap. If you need the log archived, copy the file like any other ar
 
 ## In the dashboard
 
-With `Rask.Dashboard` installed, `/_rask/logs` gains a **History** mode beside the existing **Live** tail:
+The [dashboard](dashboard.md)'s `/_rask/logs` has a **History** mode beside the **Live** tail:
 paged, filterable by level and category, with a substring search over the message and the exception. Live
 stays the default and still reads nothing from disk.
 
 The search is served by an index rather than a scan. Logs are searched for fragments — an order id, a path, half an
 exception type — not words, so the store keeps an FTS5 table with the `trigram` tokenizer beside the log, kept
 current by triggers as entries arrive and as retention removes them; a search of three or more characters is a
-case-insensitive substring match looked up in it, and a shorter one falls back to the scan. A `logs.db` written by an
-earlier version is indexed once, the first time it is opened.
+case-insensitive substring match looked up in it, and a shorter one falls back to the scan.
 
 Two modes rather than one merged view because the writer flushes on an interval — the newest lines are in the
 buffer but not yet on disk, and a merged view would quietly disagree with itself for a second at a time.
@@ -302,9 +291,6 @@ very restart it exists to survive.
   reflection serializer, so the file store is free of IL2026/IL3050. The application-database store runs EF Core
   LINQ queries and is exactly as trim- and AOT-ready as EF Core itself — which for a server app is not a concern.
   The package depends on `Microsoft.Data.Sqlite`, EF Core and the logging/hosting abstractions.
-- **The schema upgrades itself.** The `Scopes` column is added to a store created by an earlier version on
-  first use — this database is framework-owned and deliberately outside your migration history, so there is
-  nothing for you to run.
 
 ## See also
 

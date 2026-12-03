@@ -81,9 +81,9 @@ inline `onclick=` handlers), so you don't need `script-src 'unsafe-inline'`.
 
 Two things do shape the policy:
 
-- **Inline style attributes.** The `Style:` parameter renders `style="…"` attributes, which CSP
+- **Inline style attributes.** The `.Style(…)` step renders `style="…"` attributes, which CSP
   governs via `style-src` — so a strict policy needs `style-src 'self' 'unsafe-inline'`. (`'unsafe-inline'`
-  for *style attributes* is far weaker than for scripts; if you avoid `Style:` entirely in favour of
+  for *style attributes* is far weaker than for scripts; if you avoid `.Style(…)` entirely in favour of
   scoped CSS classes you can drop it.)
 - **The WebSocket (Server host).** The live runtime opens a **same-origin** WebSocket to `/rask/ws`,
   covered by `connect-src 'self'`.
@@ -96,7 +96,7 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; " +
         "script-src 'self'; " +          // runtime + scoped scripts are external; no inline JS
-        "style-src 'self' 'unsafe-inline'; " + // inline style="" from the Style: parameter
+        "style-src 'self' 'unsafe-inline'; " + // inline style="" from .Style(…)
         "img-src 'self' data:; " +
         "connect-src 'self'; " +         // same-origin WebSocket (/rask/ws)
         "base-uri 'self'; " +
@@ -122,7 +122,7 @@ origins you actually use, and consider `report-uri`/`report-to` to catch violati
 - ☑ Keep the session short — `AuthOptions.ExpireTimeSpan` with `SlidingExpiration`, rather than a long-lived one.
 - ☑ Keep `UseAuthentication()` **before** `MapRask()`.
 - ☑ Validate redirect targets — Rask sanitizes the `returnUrl` to local same-origin paths (rejects `//`, `/\`, and backslash/control-char variants).
-- ☑ Set a **[Content-Security-Policy](#content-security-policy)** — Rask runs under a strict policy (`script-src 'self'`, plus `'wasm-unsafe-eval'` on WASM); only `style-src` needs `'unsafe-inline'` for `Style:` attributes.
+- ☑ Set a **[Content-Security-Policy](#content-security-policy)** — Rask runs under a strict policy (`script-src 'self'`, plus `'wasm-unsafe-eval'` on WASM); only `style-src` needs `'unsafe-inline'` for `.Style(…)` attributes.
 - ☑ Where **who has an account** is sensitive, turn on `Rask:Auth:RequireConfirmedEmail` — without it, registering a taken address answers "already exists" ([why](authentication.md#passwords-and-throttling)).
 - ☑ Treat the **session id as a bearer secret** — HTTPS only, never logged or placed in URLs that leak via `Referer`.
 - ☑ Behind a reverse proxy, wire **ForwardedHeaders** (`Rask:BehindProxy`) so the same-origin checks (redeem + WS) see the public scheme and host — or name the public origin(s) with `Rask:PublicOrigin`.

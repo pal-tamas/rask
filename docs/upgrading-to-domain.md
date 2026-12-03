@@ -106,7 +106,7 @@ public sealed class SupplierTests
   production does. Hand-built test contexts that skipped some of it go.
 - **Why it is safe to trust:** Rask runs one conformance suite on SQLite, SQL Server and PostgreSQL for everything it
   translates (text order, decimals, unique and filtered indexes, locks, JSON columns), and step 1 removed what it
-  does not translate. A "reads only" comparison test against the real server is no longer needed.
+  does not translate. A "reads only" comparison test against the real server is not needed.
 - **Test data through the app's own entries:** the hand-kept builders that wrote rows go — a test makes its data with
   the aggregate's generated entries and the value objects' `Create`, the values written out
   ([test data](testing.md#test-data-written-out-through-the-apps-own-entries)).
@@ -135,7 +135,7 @@ public readonly partial record struct SupplierId(int Value);
 public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);
 public sealed partial record Discount(decimal Value) : Number(Value, Min: 0, Max: 100, Scale: 2);
 
-public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps
+public sealed class Supplier : Aggregate<SupplierId>, IHasTimestamps
 {
     public SupplierName Name { get; private set; }
     public Discount Discount { get; private set; }
@@ -188,7 +188,7 @@ public sealed class SupplierService(IDbContextFactory<AppDbContext> contexts)
 }
 
 // After: the method is the write
-public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IVersioned
+public sealed class Supplier : Aggregate<SupplierId>, IHasTimestamps, IVersioned
 {
     public SupplierName Name { get; private set; }
     public bool Blocked { get; private set; }

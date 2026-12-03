@@ -56,9 +56,8 @@ A verb means the same thing in every package. Ask for data with `Query`, tell th
 something with `Send`, announce that something happened with `Publish` — in `Rask.Cqrs`, and
 in anything that comes later.
 
-This is the rule the codebase broke worst. One `DispatchAsync` did three jobs, distinguished only by
-parameter type, and the same operations were called `MutateAsync`, `Fetch` and `Query` one package
-over — four words for two ideas, so moving between two first-party packages meant relearning both.
+One method doing three jobs, told apart only by parameter type, or the same operation under a different word
+one package over (`Fetch` here, `Query` there), makes a reader relearn every package.
 
 **Different semantics earn a different verb.** `Rask.Query`'s `Query(...)` deliberately does *not*
 share the mediator's `Query`: it returns an observable `Query<T>` that re-renders its component,
@@ -213,7 +212,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Web Push | `Push` (static) / `IPush` | `Subscribe`, `Send`, `Unsubscribe` |
 | Is the battery running | every static | `IsOn` |
 | Battery settings | `JobsOptions`, `LogsOptions`, `PushOptions`, `OpsOptions`… | `PollInterval`, `ShutdownGracePeriod`, `DefaultLifetime`; a prune's `Prune["QueuedMail"].Keep` / `.At` / `.Every` / `.Off` |
-| Test fakes | `Jobs.Fake()`, `Mail.Fake()`, `Outbox.Fake()`, `Events.Fake()`… | `Run()`, `Enqueued<T>()`, `Sent()`, `Stored<T>()`, `Published<T>()`; `.Once()`, `.Twice()`, `.None()`, `.Exactly(n)` |
+| Test fakes | `Jobs.Fake()`, `Mail.Fake()`, `Outbox.Fake()`, `Events.Fake()`… | `Run()`, `Enqueued<T>()`, `Sent()`, `Stored<T>()`, `Raised<T>()`; `.Once()`, `.Twice()`, `.None()`, `.Exactly(n)` |
 
 The browser subscribes through MDN's own `PushManager` from `Rask.Web`; `Push.Subscribe` keeps what its
 `ToJSON()` answers.
@@ -259,8 +258,7 @@ a control that requires the clean tree to be green.
 
 ### Working with it
 
-Rules 2, 4, 11, 12 and 13 are newer than most of the surface, and it is being brought to them package by
-package; the vocabulary above lists what already obeys.
+Rules 2, 4, 11, 12 and 13 do not yet hold for every package; the vocabulary above lists what obeys them.
 
 Pre-1.0, everything lives in `PublicAPI.Unshipped.txt` and `PublicAPI.Shipped.txt` is empty. Nothing
 here is frozen yet, and saying otherwise in a filename would be a claim the project has not earned;

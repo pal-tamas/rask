@@ -15,8 +15,8 @@ That installs the `rask` CLI **and the dependencies the CLI actually shells out 
 [`rask doctor`](cli.md) so you can see the result. Everything lands in your home directory: no
 `sudo`, no elevated prompt, no distro package manager, and nothing written outside `$HOME`.
 
-Already have the .NET 11 SDK and want only the tool? `dotnet tool install -g Rask.Cli` is still the
-whole story — the script exists for the case where you don't.
+Already have the .NET 11 SDK and want only the tool? `dotnet tool install -g Rask.Cli` is the whole
+story — the script exists for the case where you don't.
 
 ## What it installs
 
@@ -112,7 +112,7 @@ Re-run the same one-liner. The script is idempotent: it updates the tool rather 
 existing install, rewrites its `PATH` block instead of appending a second copy, and leaves every
 dependency that is already current untouched.
 
-`dotnet tool update -g Rask.Cli` still works and is faster if the tool is all you want to move.
+`dotnet tool update -g Rask.Cli` is faster if the tool is all you want to move.
 
 ## Uninstalling
 
@@ -157,10 +157,6 @@ it on a machine whose SDK lives elsewhere would break the SDK that was working.
 **"installing the .NET SDK needs `bash`."** Microsoft's `dotnet-install.sh` is a bash script, even
 though `rask.sh` itself is POSIX `sh`. Nearly every system has bash; a minimal container may not.
 Install it, or install the SDK yourself and re-run with `--no-sdk`.
-
-**Which profile does it write?** `~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, `~/.bash_profile`
-for bash on macOS (a Terminal tab there is a login shell, which never reads `.bashrc`),
-`~/.config/fish/config.fish` for fish, and `~/.profile` otherwise. `--no-path` skips it entirely.
 
 **"could not install the wasm-tools workload."** You have a machine-wide .NET SDK, so its workload
 directory is root-owned. Run `sudo dotnet workload install wasm-tools` (Windows: an Administrator

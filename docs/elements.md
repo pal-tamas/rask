@@ -115,6 +115,11 @@ for anything not named here. They render in a fixed order, ahead of any tag-spec
 
 <!-- demo:props-id-class-style -->
 
+`Title` is the global `title` attribute — the browser's hover tooltip. Reach for it where a cell shows an
+abbreviated value and the exact one belongs behind it (a relative timestamp over the precise instant, a
+truncated string over its full text). It is **not** a label: `title` is invisible to touch users,
+unreliable with screen readers, and unfocusable — use `.AriaLabel(…)` for an accessible name.
+
 `Style` takes text, or `Css` — the same declarations written as steps, one per CSS property browsers
 ship, generated from MDN's data:
 
@@ -142,18 +147,13 @@ the same way boolean attributes like `disabled` work. Name the pair directly, or
 Div.Data("rask-no-restore")                                            // bare: data-rask-no-restore
 Div.Data("test-id", "primary")
 Div.Data(("test-id", "primary"), ("state", "idle"))
-Div.Data(new Dictionary<string, string?> { ["test-id"] = "primary" })   // still accepted
 ```
 
 The name-only form is the *bare* attribute, not an empty one — `.Data("flag")` renders `data-flag`
 and `.Data("flag", "")` renders `data-flag=""`, which are different attributes.
 
-Prefer the pair form over a dictionary. It is not only shorter: a `Dictionary` for one attribute is
-three allocations — the dictionary, its bucket array and its entry array — and a chain step re-assigns
-its property on every render, so that is a per-render cost on every element carrying one. The pair
-form is a single object the element writer knows by type and writes without materialising an
-enumerator. Measured over 100 elements each carrying one `data-*`: **80.7 KB → 63.52 KB, alloc ratio
-0.79**, and ~11% faster. With three attributes each it is still ahead (87.15 KB → 75.43 KB).
+A dictionary is accepted too, but prefer the pair forms: a chain step re-assigns its property on every
+render, and a pair is one object where a dictionary is three allocations.
 
 <!-- demo:props-data -->
 
@@ -168,10 +168,9 @@ already wrote. See the [accessibility guide](accessibility.md) and the RASK023 i
 
 ### The rest of the global attributes
 
-`Lang` and `Dir` are the two that matter most, and they are why this section exists: before them, `lang`
-was reachable on `<html>` only — so the page's language worked and a phrase inside it did not. Marking a
-run of text in another language is [WCAG 3.1.2 *Language of Parts*][wcag312],
-and without it a screen reader reads a French quotation with English phonetics:
+`Lang` and `Dir` matter most. Marking a run of text in another language is
+[WCAG 3.1.2 *Language of Parts*][wcag312], and without it a screen reader reads a French quotation with
+English phonetics:
 
 ```csharp
 P["The exhibition is called ", Span.Lang("fr")["Les Demoiselles"], "."]
@@ -235,31 +234,13 @@ Div.Attributes(("itemscope", null), ("itemtype", "https://schema.org/Person"))
 Span.Attributes("itemprop", "name")
 ```
 
-**Prefer a typed property wherever one exists** — it is checked, documented and discoverable, and for
-`Hidden`/`Inert` it is also free, where a dictionary is an allocation. `lang`, `dir`, `hidden`, `inert`,
-`popover`, `contenteditable`, `spellcheck` and `translate` all have typed properties now (above), so
-reach for `Attributes` for the rest. Nothing here is validated or de-duplicated: naming an attribute a
+**Prefer a typed property wherever one exists** — it is checked, documented and discoverable. Nothing here is validated or de-duplicated: naming an attribute a
 typed property already emits renders it twice and the browser takes the first.
 
 `Attributes` renders last within the universal block, so a typed property always wins the ordering
 argument.
 
 <!-- demo:props-attributes -->
-
-### What the globals cost
-
-One reference per node, and nothing at all on the static path.
-
-`Hidden` and `Inert` are two bits each of the flags byte every component already carries, so they are
-free. The other six share **one** reference on the lazy live state — a side object allocated only by an
-element that actually names one of them — rather than a typed field each, because that state is
-allocated per node on a mounted page and a field there is paid for by every node of every live session.
-
-Measured against the commit before them: a static render is unchanged (35.31 KB either way), since a
-plain element keeps its live state null; a live render grows by 8 B per node for the single added
-reference. `Element.WriteAttributes` reads the side object once into a local rather than once per
-attribute, so an element naming no global does *less* work than a typed-field-each layout would have.
-
 
 ### Commands and loading priority
 
@@ -296,14 +277,8 @@ Link.Rel("preload").Href("/hero.png").As("image")
 
 **Attribute order** is fixed: `id`, `class`, `style`, `title`, the plain globals (`lang`, `dir`,
 `hidden`, `inert`, `popover`, `contenteditable`, `spellcheck`, `translate`), `data-*`, `role`,
-`tabindex`, `aria-*` (typed, then the Aria bag), then `Attributes`, then tag-specific. Tests enforce it, so the output is
-predictable for diffing and DOM tooling:
-
-`Title` is the global `title` attribute — the browser's hover tooltip. Reach for it where a cell shows an
-abbreviated value and the exact one belongs behind it (a relative timestamp over the precise instant, a
-truncated string over its full text). It is **not** a label: `title` is invisible to touch users,
-unreliable with screen readers, and unfocusable, so it may carry supplementary detail but never the only
-copy of something the reader needs — use `Aria` for an accessible name.
+`tabindex`, `aria-*` (typed, then the Aria bag), then `Attributes`, then tag-specific — predictable for
+diffing and DOM tooling:
 
 <!-- demo:props-attribute-order -->
 
@@ -339,7 +314,7 @@ as the rest of the page:
 
 <!-- demo:svg-clickable -->
 
-Text with `<text>` and `<tspan>` — `SvgText` is the `<text>` tag (renamed to avoid colliding with the
+Text with `<text>` and `<tspan>` — `SvgText` is the `<text>` tag (prefixed so it does not collide with the
 `Text` primitive); `Tspan` styles a run inside it:
 
 <!-- demo:svg-text -->

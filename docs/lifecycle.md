@@ -12,15 +12,15 @@ All five are `protected virtual` on `Component`:
 
 ```csharp
 protected override async Task OnMount()       => _items = await LoadItems();          // once, before the first render
-protected override async Task OnUpdated()     => _product = await Product.Where(p => p.Id == Id).FirstOrDefault();   // new props arrived (and on mount)
+protected override async Task OnUpdated()     => _product = await Product.Find(Id);   // new props arrived (and on mount)
 protected override async Task OnFirstRender() => await _map.Init(_center);            // once, after the first render
 protected override async Task OnRendered()    => await _map.Refresh(_markers);        // after every render
 protected override async Task OnUnmount()     => await _socket.Close();               // once, on the way out
 ```
 
 There is one hook per moment, not a synchronous and an asynchronous twin. The part of a hook before its first
-`await` runs synchronously — before the first render, for `OnMount` — so work that used to go in a separate
-synchronous hook simply goes above the `await`:
+`await` runs synchronously — before the first render, for `OnMount` — so synchronous setup goes above the
+`await`:
 
 ```csharp
 protected override async Task OnMount()
@@ -137,7 +137,7 @@ The first `GET` carries the placeholder. The moment any of it is in the viewport
 the page answers with the widget in its place — on both hosts. `Lazy[SalesWidget]` puts an empty `div` there, as
 Livewire does. Each lazy is a frame of its own, so a slow one holds no other back, and a lazy inside a loaded one
 waits for its own turn. It is Livewire's `#[Lazy]`; Livewire's `defer` — load right after the page, wherever it
-is — has no Rask spelling yet.
+is — has no Rask spelling.
 
 ### When `OnUpdated` refires
 
@@ -163,8 +163,8 @@ is then reported as timed out; under [prerendering](prerendering.md) the page is
 to a crawler as a boot shell.
 
 Splitting the loop does not rescue it either. Letting the hook return before the first tick paints an empty
-widget, and starting the loop detached lets it outlive the render pass and re-render against a session scope
-that has already been disposed.
+widget, and a loop started detached (`_ = Loop()`) is not the hook's: the hook's scope is gone under it
+([work a hook detaches](#each-event-gets-its-own-scoped-services)), so it has to open and manage its own.
 
 Data to keep fresh is a polling query, above. Any other ongoing work goes in a **service with its own lifetime**
 that the component subscribes to — which is what [Background service](#background-service) below shows. The component's own hooks then do what they are for:
@@ -216,8 +216,7 @@ So an intermediate state — `_saving`, `_loading` — is what a *slow* handler 
 flashes it. An async validator's "Checking…" follows the same rule: a slow check shows it at the budget, and a
 quick one shows it only beside its verdict, for the indicator's own 200 ms tail. The button that was pressed says it is busy by itself after
 200 ms ([buttons that wait](ui-kit.md#buttons-that-wait)), so most handlers need no flag at all. Call
-`StateHasChanged()` when something must be painted regardless: it is honoured when the handler ends, as
-before. The budget is `Rask:Server:HandlerQuiescenceTimeout` (`RaskWasmOptions.HandlerQuiescenceTimeout` in the
+`StateHasChanged()` when something must be painted regardless: it is honoured when the handler ends. The budget is `Rask:Server:HandlerQuiescenceTimeout` (`RaskWasmOptions.HandlerQuiescenceTimeout` in the
 browser); zero paints at every `await`. See
 [a handler's work reaches the screen once](routing.md#a-handlers-work-reaches-the-screen-once).
 
@@ -249,7 +248,7 @@ and so is every transient, which is how the CQRS dispatcher an event reaches, an
 event's context. A few services are the **session's**, because they *are* the open page: its route and navigator,
 its connection (`IJSRuntime`), its user (`IUserProvider`), its toaster, its language, its query cache and the
 tenant its resolver named. A service made for the event that takes one of those is handed the session's own, so
-a scoped service of yours can inject `IToaster` or `IUserProvider` as it always could. The scope is opened only
+a scoped service of yours can inject `IToaster` or `IUserProvider`. The scope is opened only
 when something asks for a per-event service, so an event that asks for none costs nothing.
 
 **Each component's part of an event is its own.** As a Livewire component's action is a request of its own, every
@@ -278,13 +277,12 @@ reading.
 Two rules follow:
 
 - **A component's constructor is the session's.** A component outlives every event, so what it takes in its
-  constructor comes from the session, as before. Reach the event's own with `Current.Service<T>()` inside the
+  constructor comes from the session. Reach the event's own with `Current.Service<T>()` inside the
   handler — or through the calls that take no service, `await Dispatcher.Send(command)`, `Cache.Remember(…)`, and the
   handler they reach.
 - **Do not keep a scoped service past its event.** A field that holds a `DbContext` it was handed in one event
-  finds it disposed in the next. This is a behaviour change: an app that kept scoped state across events (a
-  scoped "unit of work" collecting changes over several clicks) now gets a fresh one per event — keep such state
-  on the component, or in a singleton keyed by the user.
+  finds it disposed in the next. State that spans several clicks (a "unit of work" collecting changes) lives on
+  the component, or in a singleton keyed by the user.
 
 **An event's scope lives as long as the work the event started.** A lifecycle hook — `OnMount`, `OnUpdated`,
 `OnRendered` — belongs to the event whose render started it, and so does every `Current.Service<T>()` it makes,
@@ -474,7 +472,7 @@ With request tracing on, the same log line carries the host's trace id as usual.
 [prerender](prerendering.md) shows its pages to nobody: what a boundary takes there — typically a hook reaching for a
 browser that is not there — is one Information line, and the pass itself reports a page it could not write.
 
-In **Development** the page shows everything it always has — type, message, each cause, the stack with source
+In **Development** the page shows everything — type, message, each cause, the stack with source
 excerpts — and the reference beside them, for a render and for a lifecycle hook alike. A handler's fault is shown
 over the running app instead ([`rask dev`](cli.md)), and a handler's toast adds the exception's type and message
 after its sentence.
@@ -549,13 +547,13 @@ status:
 | anything else | 500, the reference and nothing of the exception |
 
 Only a refusal's message is ever shown, whatever status the app gives it. On `RaskApp` a browser's navigation (a GET
-that accepts `text/html`) is still re-executed onto `ErrorPath` (`/error`) as before; every other request gets the
+that accepts `text/html`) is re-executed onto `ErrorPath` (`/error`); every other request gets the
 problem document — a POST is never re-executed, since a page that answers GET alone would answer it 405. An
 `IExceptionHandler` of the app's own, registered before `AddRask`, is asked first. In **Development** the developer
-exception page answers instead, as ASP.NET's always has.
+exception page answers instead.
 
 **Your own `Fallback` is handed the exception — do not print it.** `ex.Message` and `ex.GetType().Name` on a page are
-exactly what the built-in page no longer shows. Say what the visitor can do, as the example above does, and branch on
+exactly what the built-in page keeps off the screen. Say what the visitor can do, as the example above does, and branch on
 the exception's type if the wording depends on it. It is already in the log.
 
 ## Gotcha: don't `StateHasChanged()` in unmount
@@ -706,7 +704,7 @@ holds; a browser app hears what is published in that tab.
 
 ### Following a plain .NET event
 
-`source.Changed += StateHasChanged` still works for anything that raises an ordinary event, and `StateHasChanged()`
+`source.Changed += StateHasChanged` works for anything that raises an ordinary event, and `StateHasChanged()`
 may be called **from any thread**: a `BackgroundService` raising its event straight from the pool, several threads
 at once, with no dispatcher and no `await`. It never renders on top of a render in flight — it marks the component
 and asks its session, which draws under its own lock. It does not run your code in the page's session, though: reach

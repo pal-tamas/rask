@@ -277,12 +277,10 @@ var answer = await _deferred.Prompt();                            // PromptRespo
 var accepted = answer.UserChoice == Types.AppBannerPromptOutcome.Accepted;
 ```
 
-The spec moved the outcome from the old `userChoice` promise onto what `prompt()` answers with, so it is read there.
-
 **A hot event is throttled on the subscription.** A sensor fires ~60 times a second, and each one would cross to C#
 and re-render; `every:` coalesces them in the browser before they cross. The first event goes at once, then at most one
 per interval — the latest, so the last reading always arrives (the ones between are dropped before any payload is
-built). Without `every` each event crosses, as before; disposing of the subscription clears its timer.
+built). Without `every` each event crosses; disposing of the subscription clears its timer.
 
 ```csharp
 _tilt = await Window.OnDeviceOrientation(e => _angle = e.Alpha, every: 100.Milliseconds);

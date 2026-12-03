@@ -21,7 +21,7 @@ dotnet add package Rask.Server
 ```
 
 Or scaffold a complete app with the CLI — `rask new Shop` — see
-[installation](https://rask.sh/docs/guides/installation).
+[installation](https://rask.sh/docs/guides/installation/).
 
 ## Use
 
@@ -66,9 +66,9 @@ public sealed partial class Home : Component
 ```
 
 `RaskApp` wraps `WebApplicationBuilder` rather than replacing it: `app.Services` is the same collection, and
-`AddRask()` / `MapRask<App>()` stay public for a host assembled by hand ([advanced](https://rask.sh/docs/guides/configuration#assembling-the-host-by-hand)) — the package imports `Rask.Server`
+`AddRask()` / `MapRask<App>()` stay public for a host assembled by hand ([advanced](https://rask.sh/docs/guides/configuration/#assembling-the-host-by-hand)) — the package imports `Rask.Server`
 for the project, so they need no `using`; a page file adds `using Rask.Core.Routing;` for `[Route]`.
 
-Guides: [getting started](https://rask.sh/docs/guides/getting-started) ·
-[live pages](https://rask.sh/docs/guides/render-modes) · [routing](https://rask.sh/docs/guides/routing) ·
-[configuration](https://rask.sh/docs/guides/configuration)
+Guides: [getting started](https://rask.sh/docs/guides/getting-started/) ·
+[live pages](https://rask.sh/docs/guides/render-modes/) · [routing](https://rask.sh/docs/guides/routing/) ·
+[configuration](https://rask.sh/docs/guides/configuration/)

@@ -42,6 +42,8 @@ public sealed partial class RatingDemo : Component
 }
 ```
 
+<!-- demo:callback-rating -->
+
 **When a callback is auto-wrapped** (so invoking it re-renders the owner): its handler
 returns `void` or `Task`, it takes **0 or 1** arguments, and the declaring component is
 **not** an `Element` subclass (so DOM handlers like `Button.OnClick` stay on the free
@@ -88,9 +90,7 @@ Declare the event non-nullable — `public Callback<int> OnRate { get; set; }` �
 `await OnRate.Invoke(i);`. An unset callback is a no-op, so there is nothing to null-check, and it is never a
 required step: leaving `.OnRate(…)` off the chain is how a caller says it does not care. `Invoke` returns a
 `ValueTask` that is already complete for a synchronous handler, so the sync path never acquires a `Task`.
-Ask `OnRate.HasValue` only when *whether* anyone listens changes what you render. A `Callback<int>?` you
-already wrote still works. **Wrapping is unchanged:** a component callback is auto-wrapped, a DOM handler
-is not.
+Ask `OnRate.HasValue` only when *whether* anyone listens changes what you render.
 
 **DOM events on elements.** The events are **generated from MDN's data**: every event MDN's
 `GlobalEventHandlers` lists that ships in two browser engines, on **every** element, named the way MDN
@@ -145,11 +145,9 @@ The quirks come from MDN's data too: an event that does not bubble (`focus`, `sc
 events) reaches only the element it fired on, and only `contextmenu`/`dragover`/`drop` — which need it
 to work at all — are `preventDefault`-ed; every other listener is passive.
 
-You never name the `Callback`: you pass the lambda or method group and the step does the rest. It exists
-so a property and its builder setter can share a name — a delegate-typed property *is* invocable, which would make
-`.OnClick(Save)` try to call the handler (CS1593). Reading a handler back off an element is the one
-place it shows: `await el.OnClick.Invoke(e)`. DOM handlers are **never** auto-wrapped — they go straight to the
-DOM, where handler-owner resolution already re-renders the owner.
+You never name the `Callback` on an element: reading a handler back (`await el.OnClick.Invoke(e)`) is the one
+place it shows. DOM handlers are **never** auto-wrapped — they go straight to the DOM, where handler-owner
+resolution already re-renders the owner.
 
 All of these are delegated by a single capture-phase listener per event in the shared client module
 (`rask-events.ts`, imported by both the Server and WASM runtimes), so there is no per-element JS. The
@@ -186,11 +184,6 @@ Button.OnClick(async () =>
 It is cooperative: a handler that ignores the token (or runs unbounded synchronous work) can't be
 force-aborted — that's a .NET reality, not a Rask limitation. In a lifecycle hook (no handler
 dispatch) the token is simply the component's lifetime token.
-
-A child raises an event through a `Callback<T>` prop, fired with `await OnRate.Invoke(n)`; the framework wraps
-the parent's handler so the click re-renders the owning parent — no `StateHasChanged`:
-
-<!-- demo:callback-rating -->
 
 ---
 

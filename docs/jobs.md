@@ -26,10 +26,8 @@ build time, nothing to register. The worker hands each job it takes off the tabl
 
 > **Under the hood a job travels as a [Rask.Cqrs](cqrs.md) command.** `IJob` derives from `ICommand` and
 > `IJobHandler<TJob>` from `ICommandHandler<TJob>`, so a job gets the dispatcher's pipeline (validation,
-> behaviors, `[Authorize]`) and its one-handler-per-type rule ([RASK028](diagnostics.md#rask028)). That is
-> also why a handler written as `ICommandHandler<TJob>` keeps working — it is the same registration under
-> the older name. Write `IJobHandler`; it says what the class is for. A job is never reachable over HTTP:
-> `IJob` is `[LocalOnly]`.
+> behaviors, `[Authorize]`) and its one-handler-per-type rule ([RASK028](diagnostics.md#rask028)). Write
+> `IJobHandler`; it says what the class is for. A job is never reachable over HTTP: `IJob` is `[LocalOnly]`.
 
 ## Use
 
@@ -104,16 +102,15 @@ await Jobs.Enqueue(new AskStatus(other.Id)).InLane(other.Id); // runs now, besid
   instances too: a lane with a job in flight anywhere is not claimed again until that job lets go.
 - **Different lanes** run side by side, and the poll goes on while they do.
 - A lane is a name on the row, not something to set up: one per pump, per customer, per mailbox.
-- A job with **no lane** runs as before - a batch, one after the other, one batch at a time per instance.
+- A job with **no lane** runs in a batch, one after the other, one batch at a time per instance.
 - The lease is what keeps a lane's place; the running instance renews it while the job runs, so a long job keeps it.
 
 A recurring job has no lane of its own; let it enqueue the laned jobs (`foreach pump -> InLane(pump.Id)`).
-Upgrading adds the `Lane` column: `rask db add AddJobLane && rask db update`.
 
 ### One tenant at a time: `.InTenantLane()`
 
 A partner's loads must not run two at once — one may read what the other is writing — but another partner's loads
-should not wait for them. Before, an app kept its own per-partner turn beside the queue. Now it is one step:
+should not wait for them. One step gives each tenant its own lane:
 
 ```csharp
 await Jobs.Enqueue(new ImportFile(file.Id)).InTenantLane("loads");   // this tenant's loads, one at a time
@@ -147,10 +144,9 @@ var asked = await Jobs.Enqueue(new AskStatus(pump.Id)).InLane(pump.Id).UnlessWai
 - **The job table decides, not the host's memory.** The waiting row carries a key (`Job.WaitingKey`, a SHA-256
   of the above) under a unique index, and the claim clears it. Two hosts enqueueing at once - a blue/green switch,
   a scaled-out app - still leave one waiting row; the loser's await answers `false`.
-- **No sweeper, and no key outlives its work.** A key left on a row that was claimed or finished - which is
-  what a host still on an older Rask.Jobs leaves during a blue/green switch, since it claims without knowing the
-  column - is cleared by the next `.UnlessWaiting()` that meets it, and that enqueue writes its row. The clear
-  is conditional and the index still decides, so two hosts meeting the same stale key leave one new waiting row.
+- **No sweeper, and no key outlives its work.** A key left on a row that was claimed or finished is cleared by the
+  next `.UnlessWaiting()` that meets it, and that enqueue writes its row. The clear is conditional and the index still
+  decides, so two hosts meeting the same stale key leave one new waiting row.
 - A plain `Enqueue` (no `.UnlessWaiting()`) always writes a row, and its await answers `true`.
 - `Jobs.Fake()` keeps the same promise: a copy recorded and not yet `Run()` makes the next one answer `false`.
 - Inside [`Db.Transaction`](domain.md#a-check-and-the-writes-it-guards-dbtransaction) a collision answers
@@ -171,11 +167,6 @@ var queued = await Jobs.Enqueue(new Redistribute(company, Current.UserId)).Unles
   job never share a key, and a keyed job is never the same as an unkeyed copy of itself.
 - Everything else is `.UnlessWaiting()`'s: only an unclaimed copy counts, the unique index decides across hosts, and
   `Jobs.Fake()` keeps the same promise. A key is at most 1,024 characters; it is hashed, so it costs the row nothing.
-
-Upgrading adds the `WaitingKey` column and its unique index: `rask db add AddJobWaitingKey && rask db update`.
-The column is nullable and every existing row leaves it empty, so adding it rewrites nothing; on SQL Server the
-index is filtered to rows that carry a key, so it starts empty, and on SQLite and PostgreSQL the build is one
-pass over the table. Until the migration runs, the processor logs exactly that command.
 
 ### An event handler as a job
 
@@ -207,6 +198,8 @@ public static void Configure(EntityTypeBuilder<LoginSession> b) =>
 
 public static void Configure(EntityTypeBuilder<QueuedFile> b) =>
     b.Prune((f, keep) => f.Done && f.DoneAt < Clock.Now - keep, keep: 30.Days);   // daily at 03:00
+
+public static void Configure(EntityTypeBuilder<Line> b) =>
     b.Prune<Line, Order>((l, orders) => !orders.Any(o => o.Id == l.OrderId));       // an orphan: its order is gone
 ```
 
@@ -245,10 +238,8 @@ Most apps configure none of it:
 | the log store's own sweep (not a prune; see below) | a log entry past its retention, then all but the newest `MaxRows` | 30 days, at most 100,000 rows (`Rask:Logs:Retention`, `MaxRows`) | every hour |
 | an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
 
-All of them delete 1000 rows to a statement, in a transaction each. They replace the old `JobsOptions.Retention`,
-`OutboxOptions.Retention`, `MailOptions.Retention`, `CacheOptions.SweepInterval`, `CachePurger` and the auth session
-sweep: `Rask:Jobs:Prune:<Aggregate>:Keep` (or `Every` for the cache) is the one knob, and `Off=true` is what a
-retention of zero used to mean. A hand-wired host runs a battery's own prunes only when it registers
+All of them delete 1000 rows to a statement, in a transaction each. `Rask:Jobs:Prune:<Aggregate>:Keep` (or `Every`
+for the cache) is the one knob, and `Off=true` keeps the rows. A hand-wired host runs a battery's own prunes only when it registers
 `AddRaskJobs<TContext>()`; without it, those rows are kept, and the boot says nothing.
 
 ### What still sweeps on its own
@@ -278,9 +269,7 @@ public sealed class AtPumpHandler : IJobHandler<AtPump, Done>
 var done = await Jobs.Run(new AtPump(pump.Id, settings)).InLane(pump.Id);        // waits for this pump's turn, then for the answer
 ```
 
-Before, the same thing took a named lock and a queue of your own — `sp_getapplock` on a raw connection, held while the
-work ran, and a second mechanism for the work that did not wait. Now it is one lane: the awaited job and the enqueued
-ones for that pump take turns, on every host.
+The awaited job and the enqueued ones for that pump take turns in one lane, on every host.
 
 - **It is a job.** A row in the `Job` table, in its lane, one at a time with every other job of that lane on every host,
   run as the user and tenant who awaited it. A job of `IJob<TResult>` answers a `TResult`; one of plain `IJob` can be
@@ -303,10 +292,6 @@ ones for that pump take turns, on every host.
   see before the commit that waits for it. Enqueue the job there instead.
 - `Jobs.Fake()` runs an awaited job at once through its real handler and hands back its answer (or lets its exception
   out); `jobs.Enqueued<AtPump>().InLane(id).Once()` sees it, and `jobs.Run()` does not run it again.
-
-Upgrading adds the `Awaited` and `Result` columns: `rask db add AddJobResult && rask db update`. `Awaited` defaults to
-false in the database too, so a host still on an older Rask.Jobs during a blue/green switch keeps enqueuing ordinary
-jobs. Until the migration runs, the processor logs exactly that command.
 
 ### Stop a job, give it a limit, read a lane
 
@@ -354,8 +339,8 @@ Jobs.Report($"{kept} of {total} fuelings");
   `Rask:Jobs:Limit:AtPump:IdleFor`, by the short type name — and code wins, part by part.
 - **Marked done or deleted from outside, a running job stops** within one `PollInterval`: the host looks at the rows of
   the jobs it runs, by id, on every poll, so the same work enqueued again is never taken for it. The row is left as
-  whoever ended it left it (`JobStop.DoneElsewhere` is never written), and the dashboard's Delete of a running row now
-  really stops its work. Until that look, the lane's next job waits on this host, so two jobs of a lane never run at
+  whoever ended it left it (`JobStop.DoneElsewhere` is never written), and the dashboard's Delete of a running row
+  stops its work. Until that look, the lane's next job waits on this host, so two jobs of a lane never run at
   once here; across hosts the gap is that one poll.
 - **A handler that ignores its token holds its lane** until it returns — one at a time is what a lane is for. The
   dashboard shows it as `stopping`, and the processor logs `JobIgnoresStop` once a minute, naming it.
@@ -381,9 +366,6 @@ progress), `JobDoneElsewhere`, `JobIgnoresStop`, and `JobWatchFailed` when the p
 it stops nothing then, and looks again on the next poll. The metric `rask.jobs.stopped` counts stops, tagged
 `reason` = `asked`, `time-limit`, `idle` or `done-elsewhere`.
 
-Upgrading adds the `Stopped` and `StartedAt` columns: `rask db add AddJobStop && rask db update`. Until the migration
-runs, the processor logs exactly that command.
-
 ### Show a job to the person who started it
 
 An import, an export, a report — work a person started and waits for — is shown to them with one step, and moved
@@ -403,8 +385,7 @@ Ui.AppFrame.Brand("Shop").Notices(Ui.WorkNotices)[ … ]
 Ui.WorkList.Lane("imports")
 ```
 
-Before, both apps that needed this wrote it three times over — a progress table, a board, a bell — around a job that
-could only say words nobody else saw. Now the job's row carries its title and its latest count, and the kit draws it.
+The job's row carries its title and its latest count, and the kit draws it.
 
 - **Only its enqueuer sees it, in the tenant they enqueued it in** — unless it is
   [shared](#share-it-with-the-tenant-say-how-it-ended-start-several-at-once). `.Noticed(…)` (on `Enqueue` and on `Run`)
@@ -414,7 +395,7 @@ could only say words nobody else saw. Now the job's row carries its title and it
 - **The row is the truth.** `Ui.WorkNotices` and `Ui.WorkList` read the user's rows again every `PollInterval`, so work
   that runs on another host, or ended while nobody looked, is on the screen within one poll. Between reads, the
   `WorkReported` events a job publishes move its bar on the page at once — in this process; events reach
-  [one process](subscriptions.md#one-process-for-now).
+  [one process](subscriptions.md#one-process).
 - **In the browser too.** The browser half of a `wasm-hosted` app (a client of its server, `AddRaskCqrsClient()`) shows
   the same bell: its rows are asked of the server, which reads them for whoever is signed in on the request, and its
   live watch opens on the server, under the same rules. Nothing to wire — Rask.Wasm's batteries do it with the kit and
@@ -432,23 +413,10 @@ could only say words nobody else saw. Now the job's row carries its title and it
 - **In a test**, `Jobs.Fake()` runs a noticed job as the processor would: it publishes running, its latest report and
   how it ended, for the user who enqueued it.
 
-Upgrading adds the `Notice`, `Progress`, `Done` and `Of` columns and an index on `(UserId, ProcessedAt)`:
-`rask db add AddJobProgress && rask db update`. Until the migration runs, the processor logs exactly that command.
-
 ### Share it with the tenant, say how it ended, start several at once
 
 A partner-wide load is one press that starts several files, which the whole office watches, and which can end with
-something to look at rather than plainly done. Before, an app wrote its own queue for that — a table of files, its own
-events, its own bell, green/amber/red computed by hand:
-
-```csharp
-// Before: the app's own queue, events and bell, beside Rask.Jobs.
-foreach (var file in files) db.QueuedFiles.Add(new QueuedFile(partner.Id, file.Name, pressId));
-await db.SaveChangesAsync();
-await dispatcher.Publish(new LoadMoved(partner.Id, pressId));          // and LoadNotices/LoadProgress to draw it
-```
-
-Now it is three steps on the enqueue and one line in the handler:
+something to look at rather than plainly done. It is three steps on the enqueue and one line in the handler:
 
 ```csharp
 // One press: every file in one save (all or none), shown as one group with one bar, to the tenant.
@@ -481,12 +449,7 @@ Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"])
   it was started and how many it holds, the worst way one ended, one bar for all of it — counts it once among the ten
   lately ended, and raises **one toast** for the person who started it when its last job ends, in the tone of its worst
   end. A colleague's shared batch is shown, never toasted.
-- **`WorkReported`** carries `Batch` and `Detail`, and `WorkState` gains `Warned`. A browser tab opened before the deploy
-  that added it reads a warned job as done, so nothing breaks across the upgrade.
-
-Upgrading adds the `Shared`, `Batch`, `Outcome` and `Detail` columns and an index on `(TenantId, ProcessedAt)`:
-`rask db add AddJobOutcomes && rask db update` (SQLite, SQL Server and PostgreSQL alike). Until the migration runs, the
-processor logs exactly that command.
+- **`WorkReported`** carries `Batch` and `Detail`, and `WorkState` has `Warned`.
 
 ## Inside `Db.Transaction`
 
@@ -535,16 +498,6 @@ write a job for work that may roll back.
 - **The `Rask.Jobs` source generator** registers every `IJob` type (name → CLR type) at module load, so the
   processor rehydrates a stored job with no runtime `Type.GetType` or assembly scanning.
 
-### Upgrading to `Guid` keys
-
-A database made before Rask keyed its own rows by `Guid` has a `Job` table numbered by the database (`bigint`
-identity, `INTEGER` rowid). Its next migration (`rask db add RaskGuidKeys && rask db update`) rebuilds the table: an
-[exclusive migration](deployment.md), so `rask deploy` stops the old version before the new one migrates. It refuses
-to run while a job is pending — waiting, running or a dead letter: let the queue drain, retry or delete the dead
-letters on the dashboard, then deploy. Processed jobs are kept, each with the deterministic id of its `CreatedAt` and
-old number, so the bell's recently ended work and the dashboard's history survive. See
-[docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
-
 ## The user and tenant a job runs for
 
 A job runs later, on another thread, with nobody signed in — but its handler usually needs to know whom the
@@ -553,10 +506,6 @@ work is for. So the `Job` row records the user in flight when it was enqueued (`
 before it calls the handler, so the handler reads [`Current.UserId`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
 itself — a recurring job, work at startup — records nobody, and runs for nobody.
-
-**Upgrading adds a column.** The `UserId` column is new; generate and apply its migration —
-`rask db add AddJobUser && rask db update`. Until then the processor logs exactly that, instead of a generic
-failure, once it loads a pending job.
 
 ### Signed in as that user, never with more rights
 
@@ -571,10 +520,6 @@ still have now, never one more:
 - A user whose account no longer exists runs signed in as nobody. A job enqueued under `Current.UseUser(other)`
   carries none of the signed-in user's rights to that other user.
 - An app without the auth battery has no account to ask; its jobs run with the recorded rights alone.
-
-**Upgrading adds a column.** `UserClaims` is new and nullable: `rask db add AddJobUserClaims && rask db update`.
-A job enqueued before the migration runs signed in with no rights beyond being that user. Until the migration
-runs, the processor logs exactly that command.
 
 `Job` and `RecurringJobState` are Rask.Data entities with read faces, so the queue can be queried with no
 context of your own — `Job.Where(j => j.ProcessedAt == null).Count()` for the backlog. The
@@ -647,11 +592,7 @@ what is long and must not restart; mark every enqueue of it — a job that enque
 a full download) marks that one too.
 
 `rask jobs busy` exits 0 when nothing marked runs, 3 while something does (one line a job), and 1 when it could not read
-the jobs — which a deploy never takes for "nothing runs". A running version from before the command (it answers
-`Unknown command`) is deployed over as before: it could not have marked anything.
-
-Upgrading adds the `Uninterruptible` column (default false): `rask db add AddJobUninterruptible && rask db update`.
-Until the migration runs, the processor logs exactly that command.
+the jobs — which a deploy never takes for "nothing runs".
 
 ### Uninterruptible work in a call: `[Uninterruptible]`
 
@@ -693,7 +634,7 @@ and `rask deploy`, stopping it, repeats it: `app-blue is finishing 1 call: PumpW
   to its rule. No wrapper type, no registration, no decorator: the method stays what it was, and a call to it from a
   test runs it as before.
 - **What it cannot reach.** An interceptor holds a call *where it is written*. The method **taken as a delegate**
-  (`.OnClick(pumps.Restart)`, `Func<Task> f = Restart`), a call through an **interface member or base method that is
+  (`.OnClick(pumps.Reset)`, `Func<…> f = pumps.Reset`), a call through an **interface member or base method that is
   not marked**, and a call no interceptor can be written for (a generic method, a call through `base`, a method of a
   struct, one that hands back an awaitable other than `Task`/`ValueTask`) run unheld — each is
   [RASK215](diagnostics.md#rask215), a warning where it is written. Mark the interface member too, or call the method
@@ -705,14 +646,11 @@ and `rask deploy`, stopping it, repeats it: `app-blue is finishing 1 call: PumpW
   deploy stops the old container within 20 seconds (the app gets 15): use `--domain` for an app whose marked calls
   can run longer.
 
-
+### A host that died on the last attempt
 
 The claim counts an attempt before the handler runs, so a job that takes its host down every time still reaches
 `MaxAttempts` instead of looping for ever. But the host that died on the **last** attempt wrote nothing, and nobody
-claims the job again — before, it read as running for ever: in the bell, on the dashboard, and to a `Jobs.Run`
-awaiting it.
-
-Now every processor sweeps, at most once a minute, for exactly those rows — claimed, out of lease, no attempt left,
+claims the job again. So every processor sweeps, at most once a minute, for exactly those rows — claimed, out of lease, no attempt left,
 never ended — and makes each the dead letter it is: its `Error` says the host stopped while it ran, its claim is let
 go, the bell says *Failed*, an awaiting `Jobs.Run` throws `JobFailedException`, and the dashboard's Retry runs it
 again. The processor logs `Job {Id} ({Type}) is a dead letter: …` and counts it in `rask.jobs.deadlettered`.
@@ -725,7 +663,7 @@ again. The processor logs `Job {Id} ({Type}) is a dead letter: …` and counts i
 ## Notes
 
 - **It runs in the browser too, unchanged.** The processor is a hosted service and the store is your EF Core
-  database, and both of those now exist on the WASM host: `AddHostedService` starts what it registers (see
+  database, and both exist on the WASM host: `AddHostedService` starts what it registers (see
   [lifecycle.md](lifecycle.md#hosted-services)), and [`Rask.SQLite.Browser`](sqlite.md#sqlite-in-the-browser-wasm)
   gives a browser app a real SQLite database that survives a reload. So `AddRaskJobs<AppDbContext>()` is the
   same line on both hosts, and a job plus its handler compiles and runs on either:

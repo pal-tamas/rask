@@ -22,15 +22,15 @@ anyone can open issues and PRs — but **only the owner (@pal-tamas) can merge**
 
 ### Why the required-checks list is empty
 
-**CI runs the gates after the push, and blocks nothing.** The owner's own work lands on `main` by a
-direct push, so a required check would have nothing to hold: by the time `ci.yml` runs, the commit is
-already there. It runs the gates each change can reach — the warnings-as-errors build and unit suite,
-the analyzer and format shards, the browser E2E journeys, the CLI build and the template gate — on every
-push to `main` and on every pull request (`full.yml` runs all of them once a day), and a red `main` is
-fixed forward. See [development-workflow.md](development-workflow.md#ci).
+**The gate is a `ci/<topic>` run, not a branch rule.** The owner's own work is pushed to a `ci/<topic>` branch,
+and lands on `main` by a direct push once that `ci` run is green — no pull request, so a required check would
+have nothing to hold. `ci.yml` runs the gates each change can reach — the warnings-as-errors build with the
+analyzers and the formatter, the unit shards, the browser E2E journeys, the CLI build and the template gate — on
+every push to `main` or a `ci/**` branch and on every pull request (`full.yml` runs all of them once a day), and a
+red `main` is fixed forward. See [development-workflow.md](development-workflow.md#proving-a-change).
 
 **What a red run does stop is publishing.** `pages.yml` publishes only from a commit a push run of `ci` on
-`main` passed, and `nightly.yml` only from one whose run has a green `build` job (until 1.0; see
+`main` passed, and `nightly.yml` only from one whose run has green `analyzers K/N` and `unit K/N` shards (until 1.0; see
 [Loosened until 1.0](development-workflow.md#loosened-until-10)); `release.yml` runs every gate, the release-only
 ones included, before it packs. That is in the workflows, not in a branch setting, so it needs
 nothing configured here.
@@ -68,17 +68,6 @@ Only ever require a check that actually runs on every PR. A required check that 
 filter, or because its workflow was deleted — blocks the branch for ever with no way to satisfy it.
 The gate jobs are named by `gates.yml`'s matrix (`unit 1/4`, `analyzers 1/5`, `browser E2E 1/4`, …); requiring one
 means keeping that name in step with the list there.
-
-The reviews-and-restrictions half, set once (example):
-```bash
-gh api -X PUT repos/pal-tamas/rask/branches/main/protection \
-  -H "Accept: application/vnd.github+json" \
-  -f required_pull_request_reviews.require_code_owner_reviews=true \
-  -F required_pull_request_reviews.required_approving_review_count=1 \
-  -F enforce_admins=true \
-  -F required_status_checks.strict=true \
-  -F restrictions.users[]=pal-tamas -F 'restrictions.teams[]' -F 'restrictions.apps[]'
-```
 
 ## Secrets used by workflows
 - No key for the nuget.org push: `nightly.yml` and `release.yml` publish through nuget.org **trusted

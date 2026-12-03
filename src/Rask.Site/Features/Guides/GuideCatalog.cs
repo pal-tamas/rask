@@ -15,36 +15,41 @@ public static class GuideCatalog
             SearchTitle = "Getting started: a full-stack C# web app in .NET",
             Description = "Scaffold and run your first app, then write a C# component, handle events and add a route. Components render on the server over WebSocket or in WebAssembly.",
         },
-        new("cheatsheet", "Cheat sheet", "Every CLI command, flag, and wiring one-liner on one page.", "Start here")
+        new("one-person-framework", "Philosophy: the One Person Framework",
+            "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
         {
-            SearchTitle = "Cheat sheet: CLI commands and .NET wiring lines",
-            Description = "One dense page of every rask CLI command and flag, a CRUD slice in one place, and the idioms for data, CQRS, jobs, mail, cache, outbox, auth and routing.",
+            SearchTitle = "The .NET One Person Framework: one codebase, one app",
+            Description = "The philosophy behind Rask: one C# codebase on one server, SQLite-first data, built-in batteries and a one-command deploy, for one developer or a team.",
         },
-        new("recipes", "Recipes", "Task-first: how do I add a feature, gate a page, run a job, deploy?", "Start here")
+        new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Start here")
         {
-            SearchTitle = "Recipes: common tasks in a .NET web app",
-            Description = "Task-first answers for an existing app: add a CRUD feature, relate entities, require login, run background work, send email, cache queries, deploy and test.",
-        },
-        new("best-practices", "Best practices", "Production patterns for state, forms, security, and perf.", "Start here")
-        {
-            SearchTitle = "C# web component best practices: security and perf",
-            Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
+            SearchTitle = "Building .NET apps with AI coding assistants",
+            Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
         },
         new("migration-from-blazor", "Migrating from Blazor", "Concept mapping and behavioural differences.", "Start here")
         {
             SearchTitle = "Blazor alternative: migrating from Blazor to C#",
             Description = "Map Blazor concepts to plain C# components: .razor to Render(), [Parameter] to properties, cascading values to Context, lifecycle, routing and forms.",
         },
+        new("recipes", "Recipes", "Task-first: how do I add a feature, gate a page, run a job, deploy?", "Start here")
+        {
+            SearchTitle = "Recipes: common tasks in a .NET web app",
+            Description = "Task-first answers for an existing app: add a CRUD feature, relate entities, require login, run background work, send email, cache queries, deploy and test.",
+        },
+        new("cheatsheet", "Cheat sheet", "Every CLI command, flag, and wiring one-liner on one page.", "Start here")
+        {
+            SearchTitle = "Cheat sheet: CLI commands and .NET wiring lines",
+            Description = "One dense page of every rask CLI command and flag, a CRUD slice in one place, and the idioms for data, CQRS, jobs, mail, cache, outbox, auth and routing.",
+        },
+        new("best-practices", "Best practices", "Production patterns for state, forms, security, and perf.", "Start here")
+        {
+            SearchTitle = "C# web component best practices: security and perf",
+            Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
+        },
         new("upgrading", "Upgrading Rask", "What each release removed, and what replaces it.", "Start here")
         {
             SearchTitle = "Upgrading a C# web app across framework releases",
             Description = "Upgrade a Rask app across releases: every API a release removed, from CLI flags to Ui components, beside the call that replaces it today.",
-        },
-        new("one-person-framework", "Philosophy: the One Person Framework",
-            "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
-        {
-            SearchTitle = "The .NET One Person Framework: one codebase, one app",
-            Description = "The philosophy behind Rask: one C# codebase on one server, SQLite-first data, built-in batteries and a one-command deploy, for one developer or a team.",
         },
         new("roadmap", "Roadmap", "The full-stack pillars — shipped and planned.", "Start here")
         {
@@ -438,13 +443,12 @@ public static class GuideCatalog
             Description = "Turn a C# WebAssembly app into an installable Progressive Web App: web app manifest, offline service worker, background sync, push notifications, device APIs.",
         },
 
-        // ---- Browser API reference ----
-        new("indexeddb", "IIndexedDb", "Typed browser API: IIndexedDb.", "Browser API reference", "apis/indexeddb.md")
+        new("indexeddb", "IIndexedDb", "Typed browser API: IIndexedDb.", "Browser & devices", "apis/indexeddb.md")
         {
             SearchTitle = "IndexedDB in C# and .NET (IIndexedDb)",
             Description = "Store strings and byte arrays in IndexedDB from C# through an async key/value store. Works on Server and WebAssembly; bytes are kept as a real Uint8Array.",
         },
-        new("webauthn", "IWebAuthn", "Typed browser API: IWebAuthn.", "Browser API reference", "apis/webauthn.md")
+        new("webauthn", "IWebAuthn", "Typed browser API: IWebAuthn.", "Browser & devices", "apis/webauthn.md")
         {
             SearchTitle = "WebAuthn Passkeys in C# and .NET (IWebAuthn)",
             Description = "Register and sign in users with passkeys from C# through IWebAuthn, a typed Web Authentication API (WebAuthn) wrapper for Server and WebAssembly hosts.",
@@ -508,11 +512,6 @@ public static class GuideCatalog
             SearchTitle = "GitHub branch protection and repository settings",
             Description = "The GitHub settings behind the repository: branch protection on main, required code owner review, why no status checks are required, and workflow secrets.",
         },
-        new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
-        {
-            SearchTitle = "Building .NET apps with AI coding assistants",
-            Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
-        },
         new("live-rendering", "Live-rendering internals", "The diff codec and the live-render pipeline.", "Contributing & internals", "architecture/live-rendering.md")
         {
             SearchTitle = "Live rendering over WebSocket and WebAssembly",
@@ -532,7 +531,7 @@ public static class GuideCatalog
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
-         "Deploy & operate", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
+         "Deploy & operate", "Browser & devices", "Advanced", "Contributing & internals"];
 
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>

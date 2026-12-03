@@ -43,4 +43,4 @@ await host.Run<App>();
 var orders = QueryClient.Query(new GetOrders(Page));
 ```
 
-Guide: [CQRS — remote dispatch](https://rask.sh/docs/guides/cqrs)
+Guide: [CQRS — remote dispatch](https://rask.sh/docs/guides/cqrs/)

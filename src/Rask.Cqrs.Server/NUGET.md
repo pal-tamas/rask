@@ -32,4 +32,4 @@ builder.Services.AddRaskCqrsServer();   // calls AddRaskCqrs() for you
 Then map its endpoints once the app is built, before any `index.html` fallback, so an API call is
 never answered with a page. The browser half is **Rask.Cqrs.Client**.
 
-Guide: [CQRS — remote dispatch](https://rask.sh/docs/guides/cqrs)
+Guide: [CQRS — remote dispatch](https://rask.sh/docs/guides/cqrs/)

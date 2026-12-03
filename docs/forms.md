@@ -186,8 +186,8 @@ Ui.DatePicker.Bind(() => m.From).Live()          // a price that follows the dat
   select's `OnInput` — which finds the model written.
 - **Two controls that wait do not write each other.** A pick in the calendar leaves the listbox's pick
   waiting: a waiting control drawing itself is never an action, whichever control it is.
-- **A listbox's pick is checked when it is written.** A bound `Ui.Select.Listbox` used to run its member's
-  rules on submit only; they now run when the value arrives, like any bound control's.
+- **A listbox's pick is checked when it is written**: its member's rules run when the value arrives, like any
+  bound control's.
 - **Not preceded: a callback that captures no component.** The waiting picks are written ahead of a callback
   by way of the component that wrote it. A `static` lambda, or one that closes over locals only
   (`.OnComplete(_ => row.Done = true)` in a loop over rows), belongs to no component and runs without them;
@@ -202,7 +202,7 @@ Ui.DatePicker.Bind(() => m.From).Live()          // a price that follows the dat
   where a waiting input keeps what was typed in the browser.
 
 A controlled input is not bound and none of this applies to it: `Input.Value(_filter).OnInput(v => _filter = v)`
-hears every keystroke, as before.
+hears every keystroke.
 
 ### The two modes are exclusive
 
@@ -227,22 +227,16 @@ else, so taking one hands back the control and the other is not a member of it.
 Input.Bind(() => _model.Name).Value(_typed)   // ✗ no such step: Bind already answered this
 ```
 
-The steps that FOLLOW an opening are not gated, and that is a deliberate trade. Each mode's steps used
-to be declared only on that mode, which took a `Bound`/`Controlled` type argument threaded through every
-generated signature to arrange — for a rule that only ever caught a property being set and then not
-read. So this compiles now, and does nothing:
+The steps that FOLLOW an opening are not gated — gating them would thread a mode type argument through every
+generated signature, for a rule that only catches a property set and never read. So this compiles, and does
+nothing:
 
 ```csharp
 Input.Bind(() => _model.Name).OnInput(v => _log = v)   // compiles; the handler never runs
 ```
 
-The reason it does nothing is that bound mode already owns those: it derives the rendered value (and a
-checkbox's `checked`) from the model and installs its own `oninput`/`onchange` write-back. Want a side
-effect on
-each bound write? That is what `AfterBind` is for.
-
-The openings themselves stay exclusive: `Input.Bind(…)` and `Input.Value(…)` both live on the chain's
-entry, so once you have taken one the other is not there to take.
+Bound mode already owns those: it derives the rendered value (and a checkbox's `checked`) from the model and
+installs its own `oninput`/`onchange` write-back. For a side effect on each bound write, use `AfterBind`.
 
 Beyond the constraint/affordance attributes shared with plain HTML (`Min`/`Max`/`Step`/`Pattern`/
 `MaxLength`/`MinLength`/`Multiple`/`Accept`/`List`/`Autocomplete`/`Autofocus`), the core `Input` also
@@ -449,7 +443,7 @@ model, **2753 B** hoisted against a property on the component — so hoisting do
 expensive shape, it erases the difference. What remains is the binding machinery (`FieldIdentifier`,
 validator registration, owner tracking), which is shared with the plain-model case.
 
-Every number on this page is pinned by `BuilderEntryAllocationPinTests`, so none of them can drift
+Each of these shapes has an allocation ceiling in `BuilderEntryAllocationPinTests`, so none of them can grow
 without a test going red.
 
 The other move is simply **to bind a plain model rather than a property on the component**
@@ -554,12 +548,6 @@ own sentence — in `Validation.Summary`, or as the error toast when the form ha
 *The save failed*. A cancelled save says nothing. See
 [a save that fails](forms-validation.md#a-save-that-fails).
 
-The fixed-list forms are untouched and still bind exactly as before:
-
-```csharp
-Form.Model(_model)[Input.Bind(() => _model.Username), Button.Type(ButtonType.Submit)["Sign up"]]
-```
-
 Only a form offers the function form. It is an indexer declared on `Form` itself, so
 `Div[f => …]` does not compile — there is no submit state behind a `<div>` to report. See
 [`Form`](../src/Rask.Core/Dom/HTMLFormElement.cs).
@@ -628,7 +616,7 @@ which replaces the layout's for that question alone:
 Ui.Button.Danger.OnClick(() => Delete(row)).Confirm("Biztosan törli a céget?", heading: "Cég törlése")["Törlés"]
 ```
 
-Without `Ui.Confirm` the browser asks, as before, and `heading:` is not shown. The words default from the [string catalog](localization.md) (`ConfirmHeading`, `ConfirmNo`,
+Without `Ui.Confirm` the browser asks, and `heading:` is not shown. The words default from the [string catalog](localization.md) (`ConfirmHeading`, `ConfirmNo`,
 `ConfirmYes`). `Ui.Confirm.Primary()` draws Yes as the primary button, for questions that lose nothing.
 
 A question that only a check in the handler can raise is asked from code, in the same dialog, with
@@ -817,7 +805,7 @@ public sealed partial class TrailerEditPage : Component
     private TrailerModel? _trailer;
     private bool _read;
 
-    [RouteParam] public int Id { get; set; }
+    [RouteParam] public TrailerId Id { get; set; }
 
     protected override async Task OnUpdated()
     {

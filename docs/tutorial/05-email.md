@@ -53,7 +53,7 @@ section `rask new` wrote into `appsettings.json`:
 
 > **Zero-config in development.** With no `Smtp` section, Rask.Mail doesn't try to reach a server — it writes each
 > message to `mail-pickup` as an `.eml` file, so you can build and test the flow with no mail account. The SMTP
-> password comes from the environment — user-secrets on your machine, the deploy's environment file in production
+> password comes from the environment (`Rask__Mail__Smtp__Password`) — the deploy's environment file in production
 > ([Chapter 11](11-deploy.md)) — never from `appsettings.json` or `Program.cs`.
 
 ## 3. Send it from the job

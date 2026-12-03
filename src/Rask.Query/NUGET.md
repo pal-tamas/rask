@@ -49,4 +49,4 @@ public sealed partial class OrdersPage : Component
 }
 ```
 
-Guide: [Rask.Query](https://rask.sh/docs/guides/query) · [subscriptions](https://rask.sh/docs/guides/subscriptions)
+Guide: [Rask.Query](https://rask.sh/docs/guides/query/) · [subscriptions](https://rask.sh/docs/guides/subscriptions/)

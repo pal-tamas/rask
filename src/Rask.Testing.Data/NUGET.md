@@ -21,7 +21,7 @@ test-only way to make an aggregate, so a test exercises the same rules a page do
 using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id);
 ```
 
-`Current.UserId`, `Current.IsInRole`, the tenant filter and the audit stamps all see Ann until the scope is disposed.
+`Current.UserId`, `Current.IsInRole`, the tenant filter and the timestamps all see Ann until the scope is disposed.
 
 ## A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 
@@ -36,4 +36,4 @@ await database.ArrangeGone<User>(u => u.Id == anna);
 Every tenant's rows, no filter, no lock, no `UpdatedAt`/`Version` stamp, no live notice — setup, never the write under
 test, which goes through the aggregate (`X.UpdateWhere`, `X.DeleteWhere`). RASK187 does not report them.
 
-See the [testing guide](https://github.com/pal-tamas/rask/blob/main/docs/testing.md).
+See the [testing guide](https://rask.sh/docs/guides/testing/).

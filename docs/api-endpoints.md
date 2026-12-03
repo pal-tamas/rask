@@ -9,7 +9,7 @@ one when the caller is somebody else.
 So write the endpoint the ordinary ASP.NET way. Rask does two things with it: hosts it properly, and
 generates a typed client so *your* code never writes the URL twice.
 
-- [Hosting](#hosting) — `AddRaskApi()` / `MapRaskApi()`, and the 404 that was missing
+- [Hosting](#hosting) — `AddRaskApi()` / `MapRaskApi()`, and a 404 for an unmatched API path
 - [The typed client](#the-typed-client) — one client per controller, generated from the declaration
 - [Minimal APIs](#minimal-apis) — the same, read from the `MapGet` calls themselves
 - [Validation](#validation) — `[Required]` and your `AbstractValidator<T>`, async rules included
@@ -36,13 +36,13 @@ public sealed class PostsController(AppDb db) : ControllerBase
 {
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Post>> Get(int id) =>
-        await db.Posts.Get(id) is { } post ? post : NotFound();
+        await db.Posts.FindAsync(id) is { } post ? post : NotFound();
 }
 ```
 
 ### Order is not what makes this work
 
-It is worth being blunt about this, because Rask's own docs used to say the opposite. Endpoint routing
+Endpoint routing
 matches on **precedence**, never on registration order, and every route you write is more specific than
 Rask's `/{**path}` catch-all. Your endpoints answer from either side of `MapRask`. `MapEndpoints` is a
 readable place to put them, not a fix for a bug.
@@ -179,9 +179,9 @@ Your app still calls `AddAuthentication`/`AddAuthorization` and `UseAuthenticati
 the [accounts battery](authentication.md) registers them, so a scaffolded app already has them. Their
 absence fails loudly at startup rather than quietly per request.
 
-On the client side, attach the token with `ApiClientOptions.ConfigureRequest` — it receives the
-request rather than the `HttpClient`, so a token is scoped to the call instead of becoming ambient state
-shared by everything that resolves the same client.
+On the client side, attach a bearer token or a tenant header with `ApiClientOptions.ConfigureRequest` — it
+receives the request rather than the `HttpClient`, so a token is scoped to the call instead of becoming ambient
+state shared by everything that resolves the same client.
 
 Unlike CQRS remote dispatch, none of this is re-implemented: there, two shared endpoints cannot carry
 per-message metadata, so `Rask.Cqrs.Server` reads `[Authorize]` off the handler at compile time and
@@ -218,10 +218,6 @@ answers an RFC 9457 problem — a 500 that carries only a `reference` to the `Ra
 `RefusedException` a 400 whose `detail` is its message, and the app's own exceptions whatever
 `server.Answer<T>(status)` says. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
 
-`ApiClientOptions.ConfigureRequest` is the hook for a bearer token or a tenant header. It receives
-the *request* rather than the `HttpClient`, deliberately: a token on the client is ambient state shared
-by everything that resolves it, while a token here is scoped to the call being made.
-
 ---
 
 ## Minimal APIs
@@ -231,8 +227,8 @@ Read from the `MapGet`/`MapPost`/… invocations themselves, with no attribute a
 ```csharp
 app.MapEndpoints(e =>
 {
-    e.MapGet("/api/widgets/{id:int}", async (int id, AppDb db) =>
-        await db.Widgets.Get(id) is { } w ? TypedResults.Ok(w) : Results.NotFound());
+    e.MapGet("/api/widgets/{id:int}", async Task<Results<Ok<Widget>, NotFound>> (int id, AppDb db) =>
+        await db.Widgets.FindAsync(id) is { } w ? TypedResults.Ok(w) : TypedResults.NotFound());
 
     e.MapPost("/api/widgets", (Widget body, AppDb db) => db.Add(body));
 });

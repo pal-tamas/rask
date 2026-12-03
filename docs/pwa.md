@@ -6,7 +6,7 @@ full-screen, works offline, sends push notifications, and reaches device capabil
 share sheet, geolocation, clipboard) through typed C# — the same component code you already write.
 
 > **WASM vs Server.** A WASM app gets the *full* PWA: install, **true offline**, push, and every device
-> API. A **Server** app (opt in with `AddRaskPwa`) is **installable + push-capable** — manifest, Web Push
+> API. A **Server** app (`RaskApp` turns it on; `AddRaskPwa` on a hand-wired host) is **installable + push-capable** — manifest, Web Push
 > subscribe, local notifications, app badge, and wake lock all work — but it is **not an offline app**:
 > it renders over a live WebSocket, so offline navigations show a static offline page, a custom install button
 > uses the declarative `Trigger.Install` (the imperative `Prompt()` stays WASM-only), and there is no
@@ -28,7 +28,7 @@ share sheet, geolocation, clipboard) through typed C# — the same component cod
 
 ## Make your app a PWA
 
-Every template is a PWA from the start (`--no-pwa` leaves it out):
+Every template is a PWA from the start (`--no-pwa` leaves it out of a WASM template):
 
 ```bash
 rask new MyApp --template wasm                # standalone browser-WASM PWA (full offline)
@@ -120,12 +120,11 @@ public sealed partial class InstallButton : Component
 
     protected override Component? Render() => _prompt is not null
         ? Button.OnClick(Prompt)["Install app"]
-        : Text("");
+        : null;
 
     private async Task Prompt()
     {
-        var answer = await _prompt!.Prompt();
-        var accepted = answer.UserChoice == Types.AppBannerPromptOutcome.Accepted;
+        var answer = await _prompt!.Prompt();             // answer.UserChoice: Accepted or Dismissed
         _prompt = null;                                    // the prompt is one-shot
     }
 
@@ -255,34 +254,13 @@ The default `rask-sw.js` receives a push and shows a notification from its JSON 
 
 ### Sending from your backend (`Rask.WebPush`)
 
-> Full reference: **[Rask.WebPush](webpush.md)**. The essentials:
-
-> Included in [`Rask.Server`](../README.md) — nothing to install, and always on: without a VAPID key pair it is inert
-> and the dashboard lists Push as not configured.
-
-The subscriptions live in a table on the app's own database, so a send is one line:
+`Rask.WebPush` is included in `Rask.Server` and keeps the subscriptions on the app's own database, so a send is one line:
 
 ```csharp
-await Push.Send(WebPushMessage.Text("New message", "You have one unread item.", "/inbox"));
 await Push.Send(WebPushMessage.Text("Your order shipped")).To(userId);   // one person's devices
 ```
 
-A subscription the push service says is gone is dropped as the send finds it. A WebAssembly client posts its
-`subscription.ToJSON()` to `POST /_rask/push/subscribe` instead of calling `Push.Subscribe`, and reads the public key
-from `GET /_rask/push/key`.
-
-**A browser's row is its user's.** Subscribing again renews it for that user; another user signing in on the same
-browser cannot take it over while it is still the first user's. Rask.Auth's sign-out hands it back by itself, before
-the cookie goes: on the Server host `IAuth.SignOut` reads the browser's subscription and calls `Push.Release(endpoint)`,
-and a WebAssembly client's sign-out (`IAuth`/`IAuthSignIn`) posts it to `POST /_rask/push/release` first. The row stays,
-as a visitor's, and the next user to sign in on that browser claims it by subscribing. Only the signed-in owner can
-release a row; a sign-out of your own calls `await Push.Release(endpoint)` the same way. An app without Web Push, or a
-browser that never subscribed, signs out as before.
-
-The keys come from `Rask:Push`: `rask new` wrote a development pair to the gitignored
-`appsettings.Development.json`, and deployed they come from the environment
-(`Rask__Push__VapidKeys__PublicKey` / `__PrivateKey`). The contact is `Rask:Push:Subject`, a `mailto:` or
-`https:` address. `VapidKeys.Generate()` mints a pair; never regenerate a live one.
+Keys, endpoints, sign-out and testing: **[Rask.WebPush](webpush.md)**.
 
 ---
 
