@@ -228,12 +228,22 @@ public sealed partial class OperationGenerator
     // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
     // Moment or FileValue (its Upload), or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.
     private static ITypeSymbol? OneValueOf(INamedTypeSymbol type) =>
-        AggregateShape.DeclaredValueBaseOf(type) switch
-        {
-            "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" => PositionalValueOf(type),
-            "Value" when AggregateShape.HoldsOneValue(type) && PositionalValueOf(type) is { } held && IsFormValue(held) => held,
-            _ => null,
-        };
+        AggregateShape.SecretKindOf(type) is not null
+            ? TextOf(type)
+            : AggregateShape.DeclaredValueBaseOf(type) switch
+            {
+                "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" => PositionalValueOf(type),
+                "Value" when AggregateShape.HoldsOneValue(type) && PositionalValueOf(type) is { } held && IsFormValue(held) => held,
+                _ => null,
+            };
+
+    // A secret is typed as text: the string its base is made from (its own generated constructor, which another
+    // generator writes, is not seen here).
+    private static ITypeSymbol? TextOf(INamedTypeSymbol type) =>
+        type.BaseType?.InstanceConstructors
+            .SelectMany(static c => c.Parameters)
+            .Select(static p => p.Type)
+            .FirstOrDefault(static t => t.SpecialType == SpecialType.System_String);
 
     private static ITypeSymbol? PositionalValueOf(INamedTypeSymbol type) =>
         type.InstanceConstructors
@@ -243,7 +253,8 @@ public sealed partial class OperationGenerator
 
     // Only the bases a control is drawn for declare what it is told (`__Field`); a `: Value` one declares nothing.
     private static bool DeclaresShape(INamedTypeSymbol type) =>
-        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue";
+        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" ||
+        AggregateShape.SecretKindOf(type) is not null;
 
     // A value a field holds as it is: text, a number, a day, a bool, an enum, an id — any value type, and a string.
     private static bool IsFormValue(ITypeSymbol type) =>

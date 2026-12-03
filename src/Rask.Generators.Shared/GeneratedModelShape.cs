@@ -533,7 +533,7 @@ internal static class GeneratedModelShape
             return null;
         }
 
-        // A secret is set by an operation that takes the plain value (Secret.Applied) and is never a form's: a model that
+        // A secret is set by an operation that takes it (Change<TaApiKey>, empty keeps) and is never a form's: a model that
         // carried it would be filled with it, and a save from the model would write it back. A hashed value (PasswordHash,
         // SecretToken) is made from what was typed or handed out, so it is never a form's either.
         if (HasAttribute(property, NotMappedAttribute) || IsNavigationOrCollection(property.Type) || AggregateShape.IsSecret(property.Type) ||

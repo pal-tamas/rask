@@ -403,27 +403,37 @@ internal static class AggregateShape
         type is INamedTypeSymbol named && string.Equals(TextKindOf(named), "Password", StringComparison.Ordinal);
 
     /// <summary>
-    ///     The <c>T</c> of a <c>Rask.Values.Secret&lt;T&gt;</c>, or null for any other type: a value stored as its
-    ///     ciphertext and never read back to a page.
+    ///     The Rask.Values base a secret value object is declared from — <c>Secret</c> (kept encrypted, revealed where it
+    ///     is used) or <c>SecretHash</c> (kept as its hash, only checked) — or null for any other type.
     /// </summary>
-    public static ITypeSymbol? SecretValueOf(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "Secret", Arity: 1, ContainingType: null } named &&
-        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal)
-            ? named.TypeArguments[0]
+    public static string? SecretKindOf(ITypeSymbol type) =>
+        type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol
+        {
+            BaseType: { Name: "Secret" or "SecretHash", Arity: 0, ContainingType: null } secretBase,
+        } && IsRaskValuesType(secretBase)
+            ? secretBase.Name
             : null;
 
-    /// <summary>
-    ///     Whether <paramref name="type" /> is stored but never shown: a <c>Rask.Values.Secret&lt;T&gt;</c>, or a
-    ///     <c>Rask.Auth.PasswordHash</c> — a hash of a password a person chose, which an offline guess could still open.
-    /// </summary>
-    public static bool IsSecret(ITypeSymbol type) => SecretValueOf(type) is not null || IsAuthValue(type, PasswordHashName);
+    /// <summary>Whether <paramref name="type" /> is declared from Rask.Values' <c>Secret</c>: stored as its ciphertext.</summary>
+    public static bool IsEncryptedSecret(ITypeSymbol type) => string.Equals(SecretKindOf(type), "Secret", StringComparison.Ordinal);
+
+    /// <summary>Whether <paramref name="type" /> is declared from Rask.Values' <c>SecretHash</c>: stored as its hash.</summary>
+    public static bool IsSecretHash(ITypeSymbol type) => string.Equals(SecretKindOf(type), "SecretHash", StringComparison.Ordinal);
 
     /// <summary>
-    ///     Whether <paramref name="type" /> is one of Rask.Auth's hashed values — <c>PasswordHash</c> or
-    ///     <c>SecretToken</c> — each a column of the hash text through its own converter (<c>{Type}Converter</c>), and never
-    ///     a form's field: it is made from what a person typed or was handed, never edited.
+    ///     Whether <paramref name="type" /> is stored but never shown: a value object declared from Rask.Values'
+    ///     <c>Secret</c>, or a <c>Rask.Auth.PasswordHash</c> — a hash of a password a person chose, which an offline guess
+    ///     could still open.
     /// </summary>
-    public static bool IsHashedValue(ITypeSymbol type) => IsAuthValue(type, PasswordHashName) || IsAuthValue(type, SecretTokenName);
+    public static bool IsSecret(ITypeSymbol type) => IsEncryptedSecret(type) || IsAuthValue(type, PasswordHashName);
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is a hashed value — Rask.Auth's <c>PasswordHash</c> or <c>SecretToken</c>, or a
+    ///     value object declared from Rask.Values' <c>SecretHash</c> — a column of the hash text through its own converter,
+    ///     and never a form's field: it is made from what a person typed or was handed, never edited.
+    /// </summary>
+    public static bool IsHashedValue(ITypeSymbol type) =>
+        IsAuthValue(type, PasswordHashName) || IsAuthValue(type, SecretTokenName) || IsSecretHash(type);
 
     private const string PasswordHashName = "PasswordHash";
     private const string SecretTokenName = "SecretToken";
@@ -434,7 +444,7 @@ internal static class AggregateShape
         string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     /// <summary>
-    ///     Whether <paramref name="type" /> is a <c>Secret&lt;T&gt;</c> or holds one — a member of a value object, however
+    ///     Whether <paramref name="type" /> is a secret (<see cref="IsSecret" />) or holds one — a member of a value object, however
     ///     deep — so whatever is read for a page leaves it out.
     /// </summary>
     public static bool HoldsSecret(ITypeSymbol type) => HoldsSecret(type, 0);

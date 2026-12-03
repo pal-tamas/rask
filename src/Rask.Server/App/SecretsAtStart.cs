@@ -1,23 +1,24 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting;
 using Rask.Data;
 
 namespace Rask;
 
 /// <summary>
-///     Hands the host's <see cref="ISecrets" /> to what runs outside any work — a seeder at start, a migration's data
-///     step — so a <c>Secret&lt;T&gt;</c> column written there is encrypted with the same keys as one written by a page.
+///     Hands the host's Data Protection key ring to what runs outside any work — a seeder at start, a job's first read — so
+///     a <c>Secret</c> column written there is encrypted with the same keys as one written by a page.
 /// </summary>
-internal sealed class SecretsAtStart(ISecrets secrets) : IHostedService
+internal sealed class SecretsAtStart(IDataProtectionProvider keys) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        SecretKeeping.Default ??= secrets;
+        SecretKeeping.Default ??= keys;
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        if (ReferenceEquals(SecretKeeping.Default, secrets))
+        if (ReferenceEquals(SecretKeeping.Default, keys))
         {
             SecretKeeping.Default = null;
         }

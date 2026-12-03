@@ -1,11 +1,13 @@
-using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-public sealed partial record WellKey(string Value) : Text(Value, MaxLength: 200);
+public sealed partial record WellKey : Secret;
+
+public sealed partial record WellToken : Secret;
 
 public sealed record WellPair(string FileId, int DbId);
 
@@ -14,11 +16,11 @@ public sealed record WellSettings
 {
     private WellSettings() { }
 
-    public WellSettings(string provider, Secret<WellKey>? key, ValueList<WellPair> pairs) => (Provider, Key, Pairs) = (provider, key, pairs);
+    public WellSettings(string provider, WellKey? key, ValueList<WellPair> pairs) => (Provider, Key, Pairs) = (provider, key, pairs);
 
     public string Provider { get; private init; } = "";
 
-    public Secret<WellKey>? Key { get; private init; }
+    public WellKey? Key { get; private init; }
 
     public ValueList<WellPair> Pairs { get; private init; } = [];
 }
@@ -33,7 +35,7 @@ public sealed class WellPartner : Aggregate<Guid>
 
     public ValueList<WellPair> Pairs { get; private set; } = [];
 
-    public Secret<string>? Token { get; private set; }
+    public WellToken? Token { get; private set; }
 
     public WellSettings? Settings { get; private set; }
 
@@ -43,7 +45,7 @@ public sealed class WellPartner : Aggregate<Guid>
 
     public void Pair(params WellPair[] pairs) => Pairs = [.. pairs];
 
-    public void Connect(Change<string> token) => Token = Secret.Applied(token, Token);
+    public void Connect(Change<WellToken?> token) => Token = token.Applied(Token);
 
     public void Settle(WellSettings settings) => Settings = settings;
 
@@ -57,8 +59,10 @@ public sealed class WellPartner : Aggregate<Guid>
 public sealed class JsonValueSecretTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
-    // The test's own secrets, for its flow alone: the constructor runs in the flow the test does.
-    public JsonValueSecretTests() => SecretKeeping.UseInFlow(new ReversedSecrets());
+    private readonly EphemeralDataProtectionProvider _keys = new();
+
+    // The test's own key ring, for its flow alone: the constructor runs in the flow the test does.
+    public JsonValueSecretTests() => SecretKeeping.UseInFlow(_keys);
 
     public void Dispose() => _sqlite.Dispose();
 
@@ -69,7 +73,7 @@ public sealed class JsonValueSecretTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var partner = WellPartner.Called("Derby");
-        partner.Settle(new WellSettings("ta", Secret.Of(WellKey.Create("k-123")), [new WellPair("7", 1), new WellPair("8", 2)]));
+        partner.Settle(new WellSettings("ta", WellKey.Create("k-123"), [new WellPair("7", 1), new WellPair("8", 2)]));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
 
@@ -79,7 +83,7 @@ public sealed class JsonValueSecretTests : IDisposable
 
         Assert.Contains("\"Pairs\":[", stored, StringComparison.Ordinal);
         Assert.DoesNotContain("k-123", stored, StringComparison.Ordinal);
-        Assert.Equal("k-123", loaded.Settings!.Key!.Reveal().Value);
+        Assert.Equal("k-123", loaded.Settings!.Key!.Reveal());
         Assert.Equal([("7", 1), ("8", 2)], loaded.Settings.Pairs.Select(p => (p.FileId, p.DbId)));
         Assert.Equal(partner.Settings, loaded.Settings);
     }
@@ -89,17 +93,18 @@ public sealed class JsonValueSecretTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var partner = WellPartner.Called("Derby");
-        partner.Connect(Change<string>.Set("s3cr3t"));
+        partner.Connect(Change<WellToken?>.Set(WellToken.Create("s3cr3t")));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
 
-        partner.Connect(Change<string>.Keep);
+        partner.Connect(Change<WellToken?>.Keep);
         await database.Context.SaveChangesAsync(Cancel);
         var stored = await Column(partner.Id, "Token");
         await using var fresh = Fresh();
         var loaded = await fresh.Set<WellPartner>().SingleAsync(Cancel);
 
-        Assert.Equal(new ReversedSecrets().Protect("s3cr3t"), stored);
+        Assert.DoesNotContain("s3cr3t", stored, StringComparison.Ordinal);
+        Assert.Equal("s3cr3t", _keys.CreateProtector("Rask.Values.Secret", nameof(WellToken)).Unprotect(stored));
         Assert.Equal("s3cr3t", loaded.Token!.Reveal());
         Assert.Equal("••••", loaded.Token.ToString());
     }
@@ -178,12 +183,4 @@ public sealed class JsonValueSecretTests : IDisposable
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
-
-    // Reversible and visibly not the plaintext: what a real key ring is to the test, without one.
-    private sealed class ReversedSecrets : ISecrets
-    {
-        public string Protect(string plaintext) => "enc:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(new string(plaintext.Reverse().ToArray())));
-
-        public string Unprotect(string stored) => new(Encoding.UTF8.GetString(Convert.FromBase64String(stored["enc:".Length..])).Reverse().ToArray());
-    }
 }

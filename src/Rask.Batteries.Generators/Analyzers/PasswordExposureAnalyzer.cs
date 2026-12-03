@@ -118,7 +118,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
 
     // The password value object a type is, or holds however deep: in a nullable, an array, a type argument
     // (List<T>, a dictionary's values) or a public property of a type of the app's own. A stored one held in a
-    // Secret<T> is kept as its ciphertext, which is what a secret the app must send on (an API key) asks for.
+    // A Secret is kept as its ciphertext, which is what a secret the app must send on (an API key) asks for.
     private static INamedTypeSymbol? PasswordIn(ITypeSymbol type, bool stored)
     {
         var seen = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);

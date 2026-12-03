@@ -7,13 +7,15 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// Every Secret<T> a model holds — on an entity, inside a value object, inside a JSON collection's elements — is stored as
-// its ciphertext, and every hashed value of Rask.Auth's (PasswordHash, SecretToken) as its hash text. One pre-convention
+// Every secret a model holds — a value object declared from Rask.Values' Secret, on an entity, inside a value object,
+// inside a JSON collection's elements — is stored as its ciphertext, and every hashed value (Rask.Auth's PasswordHash and
+// SecretToken, a value object declared from SecretHash) as its hash text. One pre-convention
 // registration per closed type reaches all of those places at once, JSON included, which a per-property mapping could
 // not: EF Core configures a JSON column's members itself.
 public sealed partial class ModelRegistryGenerator
 {
-    // The T of each Secret<T> the entity holds, however deep, fully qualified — and, apart, each hashed value it holds.
+    // Each secret type the entity holds, however deep, fully qualified — and, apart, each hashed value it holds, as
+    // "{type}|{its converter}".
     private static (EquatableArray<string> Secrets, EquatableArray<string> HashedValues) StoredOnlyHeldBy(INamedTypeSymbol entity)
     {
         var secrets = new SortedSet<string>(StringComparer.Ordinal);
@@ -34,15 +36,16 @@ public sealed partial class ModelRegistryGenerator
                 return;
             }
 
-            if (AggregateShape.SecretValueOf(named) is { } held)
+            if (AggregateShape.IsEncryptedSecret(named))
             {
-                secrets.Add(QualifiedName(held));
+                secrets.Add(QualifiedName(named));
                 return;
             }
 
             if (AggregateShape.IsHashedValue(named))
             {
-                hashed.Add(QualifiedName(named));
+                var held = QualifiedName(named);
+                hashed.Add(held + "|" + (AggregateShape.IsSecretHash(named) ? "global::Rask.Data.SecretHashConverter<" + held + ">" : held + "Converter"));
                 return;
             }
 
@@ -81,15 +84,17 @@ public sealed partial class ModelRegistryGenerator
     {
         foreach (var held in entities.SelectMany(static e => e.Secrets).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
         {
-            source.Append("        configurationBuilder.Properties<global::Rask.Values.Secret<").Append(held).AppendLine(">>()");
+            source.Append("        configurationBuilder.Properties<").Append(held).AppendLine(">()");
             source.Append("            .HaveConversion<global::Rask.Data.SecretConverter<").Append(held).AppendLine(">>();");
         }
 
-        // Each hashed value's converter sits beside it and carries the column's shape (its length, whether it is fixed).
+        // Rask.Auth's hashed values each have a converter beside them carrying the column's shape (its length, whether it
+        // is fixed); a SecretHash of the app's own is stored by Rask.Data's one, which carries the same.
         foreach (var hashed in entities.SelectMany(static e => e.HashedValues).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
         {
-            source.Append("        configurationBuilder.Properties<").Append(hashed).AppendLine(">()");
-            source.Append("            .HaveConversion<").Append(hashed).AppendLine("Converter>();");
+            var split = hashed.IndexOf('|');
+            source.Append("        configurationBuilder.Properties<").Append(hashed, 0, split).AppendLine(">()");
+            source.Append("            .HaveConversion<").Append(hashed, split + 1, hashed.Length - split - 1).AppendLine(">();");
         }
     }
 }

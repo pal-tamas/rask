@@ -17,6 +17,11 @@
     <Compile Include="..\..\src\Rask.Data\Browser\QueryDataChanges.cs" Link="Browser\QueryDataChanges.cs"/>
   </ItemGroup>
 
+  <!-- A Secret column is encrypted with a real Data Protection key ring (SecretColumnTests): rotated, revoked, swapped. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
     <!-- Offline only: the SQL a lock read is sent as on SQL Server (ForUpdateSqlServerReadTests), and a prune's DELETE

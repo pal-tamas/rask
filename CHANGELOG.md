@@ -8,6 +8,20 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Secrets are value objects: `Secret` (encrypted at rest) and `SecretHash` (kept as its hash)** (Rask, Rask.Data,
+  Rask.Server) — BREAKING: `Secret<T>`, `Secret.Of`, `Secret.Applied`, `ISecrets` and `SecretConverter<T>`'s reflection are
+  gone. One type per field, `public sealed partial record TaApiKey : Secret;`, made with the generated
+  `TaApiKey.Create(text)` (trimmed, filled, its own `Rules(string)`), read only with `Reveal()`; stored as the host's ASP.NET
+  Core Data Protection ciphertext under `Rask.Values.Secret` + the type's name (`public static string Purpose` keeps a renamed
+  one's), on its own column or inside a JSON one. `public sealed partial record AccessKey : SecretHash;` keeps the SHA-256
+  of a key of 32+ characters (64 hex, fixed ASCII column), checked with `Matches(presented)` in constant time and found
+  with `Where(p => p.Access == AccessKey.Of(presented))`; `AccessKey.New("ta_")` hands out a 256-bit key with its hash.
+  Both print, log, serialize and debug as `••••`, are never read from JSON, never on the read face (a hash is, to find a
+  row by), and an operation's `Change<TaApiKey?>` is an empty password field that keeps the stored key. New RASK168
+  (error) refuses a query that compares a `Secret` (a ciphertext is new each write); RASK129 refuses a secret with a
+  parameter list. Data steps `Secrets.Encrypt`, `Secrets.Hash` and `Secrets.Reencrypt` move a plain-text column into one,
+  or a ring's secrets onto its current key before a revocation. `SecretKeeping.Default` is now an
+  `IDataProtectionProvider`; Rask.Data references `Microsoft.AspNetCore.DataProtection.Abstractions`.
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`

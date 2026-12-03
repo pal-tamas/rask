@@ -156,7 +156,7 @@ from a form.
 **The face holds what the aggregate holds; the columns are untouched.** `Price` is the same complex property on the
 same `Price_Amount` and `Price_Currency` columns, `Plate` the same converted column, so no migration is involved in any of
 this. A value object kept whole as JSON (`b.Json(…)`) is its JSON column; only one holding a
-[`Secret<T>`](domain.md#secrets-secrett) is still its columns, the secret left out.
+[`Secret`](domain.md#secrets-secret-and-secrethash) is still its columns, the secret left out.
 
 A query reads a value object where the aggregate would: compared whole, ordered, or by what it holds, and every one of
 these runs in the database, on SQLite, SQL Server and PostgreSQL alike:

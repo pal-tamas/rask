@@ -8,9 +8,10 @@ whole story for a Rask app: where they live, how they reach the server, and what
 > `rask deploy --env-file .env.production`, and read them through `IConfiguration`. Rask remembers the
 > *names* of the variables your app needs and refuses to deploy without them.
 
-> **A secret the app stores** — a partner's API key a user types in, kept on a row — is a different thing: declare it
-> `Secret<T>` on the aggregate and it is stored encrypted with the host's key ring, never shown and never sent to a
-> browser. See [Secrets in the data model](domain.md#secrets-secrett).
+> **A secret the app stores** — a partner's API key a user types in, kept on a row — is a different thing: declare it a
+> value object of its own, `record TaApiKey : Secret;`, and it is stored encrypted with the host's key ring, never shown
+> and never sent to a browser; a key the app hands out and only checks is `record AccessKey : SecretHash;`, kept as its
+> hash. See [Secrets the app stores](#secrets-the-app-stores) and [the data model](domain.md#secrets-secret-and-secrethash).
 
 ## Reading a secret in your app
 
@@ -103,6 +104,41 @@ Being explicit, because "secret management" means a lot of different things:
 For a single-operator product this is usually the right amount of machinery. If you outgrow it, the
 environment-variable interface is the standard one — any secret store that can populate env vars at deploy
 time drops in without changing your app.
+
+## Secrets the app stores
+
+A key a person types into the app, or one the app hands a partner, lives in the database, not in the environment. Two
+value-object bases cover it, and the choice between them is a security decision:
+
+| | `Secret` | `SecretHash` |
+|---|---|---|
+| For | a key the app **sends on** (a partner's API key) | a key the app **hands out and checks** (a partner calls in with it) |
+| Stored as | ASP.NET Core Data Protection ciphertext (AES-256-CBC + HMACSHA256, keys from the ring) | SHA-256 of the key, 64 hex characters |
+| Read back | `key.Reveal()`, in the one place it is used | never — `key.Matches(presented)`, constant time |
+| Found by | never in a query ([RASK168](diagnostics.md#rask168)): every write is a new ciphertext | `Where(p => p.Access == AccessKey.Of(presented))` |
+
+Neither is ever printed, logged, serialized or read from JSON (`••••` everywhere), sent to a browser, or prefilled into a
+form. Nothing here is home-made cryptography: the ciphertext is Data Protection's, the hash .NET's `SHA256`, and every
+comparison `CryptographicOperations.FixedTimeEquals`.
+
+**Why a fast hash for `SecretHash`.** A password needs a slow, salted hash because a person chooses it and an attacker
+can guess it; an API key is 128 bits of randomness or more (the base refuses a key under 32 characters; `X.New()` draws
+256 bits), so a dump of its hashes gives nothing to guess, and a slow hash would only spend CPU on every request — a
+lever for anyone flooding the endpoint. Being unsalted is what lets a presented key find its row without the app storing
+the key or a lookup prefix. A password a person chooses is `Rask.Auth`'s `PasswordHash`.
+
+**The key ring.** A Rask server keeps its Data Protection keys on its volume (`rask deploy` persists them), and the same
+ring encrypts the antiforgery tokens and the sign-in cookie. Data Protection makes a new key every 90 days and keeps the
+old ones, so a rotation needs nothing: what an old key wrote still opens, and the next write uses the new key.
+
+- **Back the ring up with the database.** A ciphertext opens only with the key that wrote it: a restored database
+  without its ring has secrets nobody can read — the partners' keys must then be typed in again.
+- **Revoking a key** (a leaked ring): first move every secret to the current key with a data step,
+  `b.Data(() => Secrets.Reencrypt((Partner p) => p.ApiKey))`, then revoke — a ciphertext under a revoked key no longer opens.
+- **A column that held plain text** is moved in the migration that makes it a secret:
+  `Secrets.Encrypt((Partner p) => p.ApiKey)` or `Secrets.Hash((Partner p) => p.Access)` — each writes nothing a row
+  already holds the right way, in the data step's transaction. Rehearse it on a copy of production first
+  ([the data model](domain.md#secrets-secret-and-secrethash)).
 
 ## See also
 

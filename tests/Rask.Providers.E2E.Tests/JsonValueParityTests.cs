@@ -1,7 +1,12 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Providers.E2E.Tests;
+
+public sealed partial record WellKey : Secret;
+
+public sealed partial record WellToken : Secret;
 
 public sealed record WellLink(string FileId, int DbId);
 
@@ -10,11 +15,11 @@ public sealed record WellDocument
 {
     private WellDocument() { }
 
-    public WellDocument(string provider, Secret<string>? key, ValueList<WellLink> links) => (Provider, Key, Links) = (provider, key, links);
+    public WellDocument(string provider, WellKey? key, ValueList<WellLink> links) => (Provider, Key, Links) = (provider, key, links);
 
     public string Provider { get; private init; } = "";
 
-    public Secret<string>? Key { get; private init; }
+    public WellKey? Key { get; private init; }
 
     public ValueList<WellLink> Links { get; private init; } = [];
 }
@@ -27,12 +32,12 @@ public sealed class WellHolder : Aggregate<Guid>
 
     public ValueList<string> Codes { get; private set; } = [];
 
-    public Secret<string>? Token { get; private set; }
+    public WellToken? Token { get; private set; }
 
     public WellDocument? Wells { get; private set; }
 
     public static WellHolder Called(string name, WellDocument wells, params string[] codes) =>
-        new() { Id = Guid.NewGuid(), Name = name, Wells = wells, Codes = [.. codes], Token = Secret.Of("t-" + name) };
+        new() { Id = Guid.NewGuid(), Name = name, Wells = wells, Codes = [.. codes], Token = WellToken.Create("t-" + name) };
 
     public static void Configure(EntityTypeBuilder<WellHolder> b) => b.Json(h => h.Wells, column: "LocalSettings");
 }
@@ -59,7 +64,7 @@ public sealed class WellHolderDbContext(DbContextOptions<WellHolderDbContext> op
 }
 
 /// <summary>
-///     <c>b.Json(…)</c>, <c>ValueList&lt;T&gt;</c> and <c>Secret&lt;T&gt;</c>: a secret inside the JSON survives as its
+///     <c>b.Json(…)</c>, <c>ValueList&lt;T&gt;</c> and a <c>Secret</c>: a secret inside the JSON survives as its
 ///     ciphertext. The per-provider translation (<c>json_extract</c>, <c>JSON_VALUE</c>, <c>jsonb</c>) is EF Core's, not SQL
 ///     Rask writes, so the round trip runs on SQLite alone; the container column's type is held on every server by
 ///     <see cref="JsonColumnParityTests" />.
@@ -100,13 +105,13 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
 
     private protected override WellHolderDbContext Open()
     {
-        SecretKeeping.Default ??= new MarkedSecrets();
+        SecretKeeping.Default ??= new MarkedKeys();
         return Leg.Open<WellHolderDbContext>(o => new WellHolderDbContext(o));
     }
 
     private async Task SeedAsync()
     {
-        var derby = WellHolder.Called("derby", new WellDocument("ta", Secret.Of("k-derby"), [new("7", 1), new("8", 2)]), "A1", "B2");
+        var derby = WellHolder.Called("derby", new WellDocument("ta", WellKey.Create("k-derby"), [new("7", 1), new("8", 2)]), "A1", "B2");
         var other = WellHolder.Called("other", new WellDocument("mol", null, []), "C3");
 
         await using var db = Open();
@@ -115,11 +120,15 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
     }
 
     // A ciphertext a test can see is not the plaintext, without a key ring.
-    private sealed class MarkedSecrets : ISecrets
+    private sealed class MarkedKeys : IDataProtectionProvider, IDataProtector
     {
-        public string Protect(string plaintext) => "enc:" + new string(plaintext.Reverse().ToArray());
+        private static ReadOnlySpan<byte> Mark => "enc:"u8;
 
-        public string Unprotect(string stored) => new(stored["enc:".Length..].Reverse().ToArray());
+        public IDataProtector CreateProtector(string purpose) => this;
+
+        public byte[] Protect(byte[] plaintext) => [.. Mark, .. Enumerable.Reverse(plaintext)];
+
+        public byte[] Unprotect(byte[] protectedData) => [.. Enumerable.Reverse(protectedData.Skip(Mark.Length))];
     }
 }
 

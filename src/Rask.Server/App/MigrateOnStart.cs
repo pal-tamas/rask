@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -29,7 +30,8 @@ namespace Rask;
 internal sealed class MigrateOnStart<TContext>(
     IDbContextFactory<TContext> contexts,
     ILoggerFactory loggers,
-    OwnedSchema<TContext>? owned = null)
+    OwnedSchema<TContext>? owned = null,
+    IDataProtectionProvider? keys = null)
     : IHostedLifecycleService, IAppMigration
     where TContext : DbContext
 {
@@ -112,6 +114,9 @@ internal sealed class MigrateOnStart<TContext>(
 
     private async Task RunDataStepsAsync(TContext db, CancellationToken cancellationToken)
     {
+        // A step that moves a Secret column (Secrets.Encrypt) runs before the hosted services start, and so before
+        // SecretsAtStart hands the key ring on: it is handed on here.
+        SecretKeeping.Default ??= keys;
         try
         {
             foreach (var migration in await DataSteps.RunPendingAsync(db, cancellationToken).ConfigureAwait(false))

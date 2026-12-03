@@ -30,6 +30,9 @@
          model to build its INSERT. Every relational provider already brings this in; the reference only makes
          the dependency this package actually has explicit. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational"/>
+    <!-- A Secret column is encrypted with the host's ASP.NET Core Data Protection key ring: the abstraction alone
+         (IDataProtectionProvider), which a server host fills and a browser app never asks. -->
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.Abstractions"/>
     <!-- AddRaskData<TContext> registers a startup check (ProviderFeatureCheck) refusing a NoOverlap rule the provider
          would silently ignore; it runs as an IHostedService, like the batteries' model checks. -->
   </ItemGroup>

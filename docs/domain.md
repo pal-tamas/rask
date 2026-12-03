@@ -1548,11 +1548,11 @@ named in the entity's `Configure`:
 public sealed record LocalWell
 {
     private LocalWell() { }                                            // EF Core builds a holder of a list
-    public LocalWell(LocalWellProvider provider, Secret<ApiKey>? key, ValueList<Pair> tanks) =>   // through its members
+    public LocalWell(LocalWellProvider provider, TaApiKey? key, ValueList<Pair> tanks) =>   // through its members
         (Provider, Key, Tanks) = (provider, key, tanks);
 
     public LocalWellProvider Provider { get; private init; }
-    public Secret<ApiKey>? Key { get; private init; }
+    public TaApiKey? Key { get; private init; }
     public ValueList<Pair> Tanks { get; private init; } = [];
 }
 
@@ -1574,37 +1574,89 @@ renames its JSON column. The read face holds a value object kept as JSON as itse
 EF Core builds a value object that holds another, or a list, through its members rather than its constructor — so
 such a holder has a private parameterless constructor and `private init` members, as above.
 
-### Secrets: `Secret<T>`
+### Secrets: `Secret` and `SecretHash`
 
-An API key a partner issued, a token the app must send on: a value the app **stores and uses but never shows**.
-Declare it `Secret<T>` — over a `string`, or over a value object that holds one text (its rules checked as it is
-made):
+A key the app **stores and uses but never shows** — an API key a partner issued, a token it sends on — and a key it
+**hands out and only checks** — the key a partner presents to call the app — are value objects of their own, one type
+per field, declared from two bases with no parameter list:
 
 ```csharp
-public sealed partial record ApiKey(string Value) : Text(Value, MaxLength: 200);
+public sealed partial record TaApiKey : Secret;              // kept encrypted, revealed where it is used
+public sealed partial record EszafAccessKey : SecretHash;    // kept as its hash, only checked
+
+public sealed partial record PartnerToken : Secret           // its own rules, as any value object
+{
+    protected override IEnumerable<Problem> Rules(string token)
+    {
+        if (!token.StartsWith("pt_", StringComparison.Ordinal)) yield return Problem.Whole("A partner token starts with pt_.");
+    }
+}
 
 public sealed partial class Partner
 {
-    public Secret<ApiKey>? Key { get; private set; }
+    public TaApiKey? ApiKey { get; private set; }
+    public EszafAccessKey? Access { get; private set; }
 
-    public void Connect(Change<ApiKey> key) => Key = Secret.Applied(key, Key);   // empty field: keep; typed: replace
+    public void Connect(Change<TaApiKey?> key) => ApiKey = key.Applied(ApiKey);   // empty field: keep; typed: replace
+    public string Issue() { var (key, stored) = EszafAccessKey.New("ta_"); Access = stored; return key; }   // shown once
+}
+
+string plain = partner.ApiKey!.Reveal();                                       // the request to the partner, and nowhere else
+bool ok = partner.Access!.Matches(presented);                                  // constant time
+var whose = await Partner.Where(p => p.Access == EszafAccessKey.Of(presented)).Select(p => p.Id);   // found by the key
+```
+
+Both are made like every value object — `TaApiKey.Create(typed, field)`, `TryCreate`, `CreateOptional`, `Check` — from
+text that is trimmed and must be filled, then their own `Rules(string)`. `new` and `with` outside the type are
+[RASK127](diagnostics.md#rask127); a parameter list, or a record that is not `sealed partial`, is
+[RASK129](diagnostics.md#rask129) — a positional `Value` would be a public property, and what a secret holds is read only
+through `Reveal()`.
+
+**`Secret` — encrypted at rest.**
+
+- The column — and a secret inside a [JSON column](#one-value-object-kept-whole-as-json-bjson) — holds the text encrypted
+  with the host's **ASP.NET Core Data Protection** key ring, the one a Rask deploy persists to its volume, under the
+  purpose `Rask.Values.Secret` + the type's name (a record that is renamed keeps reading what it wrote by declaring
+  `public static string Purpose => "OldName";`). A dump, a backup or a logged SQL parameter shows nothing usable; a row stored
+  before a rule was tightened still loads. **Keep the key ring as long as the data**: a ciphertext opens only with the keys
+  that wrote it ([secrets: what the key ring is](secrets.md#secrets-the-app-stores)).
+- Every write makes a new ciphertext, so **no query can compare one**: `Where(p => p.ApiKey == key)` would find nothing,
+  and is [RASK168](diagnostics.md#rask168) — an error. A key the app finds a row by is a `SecretHash`.
+- **Never shown.** `ToString()`, an interpolation, `Convert.ToString`, the debugger and System.Text.Json say `••••`; JSON
+  is never read into one (a command that brings a key in takes it as text, or as a `Password`, and makes the secret in
+  its handler). The read face leaves it out, an aggregate holding one gets no generated `Create` or `Update`, and the form
+  over an operation that takes `Change<TaApiKey?>` draws an **empty password field** (`autocomplete="off"`, never
+  prefilled): left empty it keeps the stored key, typed it replaces it, and the Clear beside a nullable one takes it away.
+- A host wired by hand calls `services.AddDataProtection()`; a test sets `SecretKeeping.Default` to an
+  `IDataProtectionProvider` (`new EphemeralDataProtectionProvider()`).
+
+**`SecretHash` — kept as its hash.**
+
+- Stored as the SHA-256 of the key (trimmed, UTF-8): 64 lowercase hex characters in a fixed-length ASCII column.
+  Unsalted and fast **on purpose**: a key is machine-made randomness — the base refuses one under 32 characters, and
+  `X.New(prefix)` draws 256 bits — so there is nothing to guess, and the same key hashes the same way, so a presented key
+  finds its row by an equality of the column with no key and no lookup prefix stored. A salted, slow hash (PBKDF2) is for
+  what a person chooses — a password, `Rask.Auth`'s `PasswordHash` — and would cost every API request its CPU.
+- `X.Of(presented)` is the stored form of a presented key, whatever its rules say (a key they refuse finds no row);
+  `key.Matches(presented)` compares in constant time (`CryptographicOperations.FixedTimeEquals`), and so does equality.
+- Never shown or read from JSON, as a `Secret`; the read face keeps it (its type, masked) so a lookup reads as above.
+
+**A column that held plain text** becomes one with a [data step](data-writes.md#moving-data-in-c-with-bdata) in the
+migration that changes its type, run once, in the step's transaction, writing nothing a row already holds the right way:
+
+```csharp
+protected override void Up(MigrationBuilder b)
+{
+    // … the schema change rask db add wrote …
+    b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey));    // plain text → ciphertext; a row that already opens is left
+    b.Data(() => Secrets.Hash((Partner p) => p.Access));       // plain keys → their hash; 64 hex characters are taken as a hash
 }
 ```
 
-- **Stored as ciphertext.** The column — and a `Secret<T>` inside a JSON column, as `LocalWell.Key` above — holds the
-  value encrypted through `ISecrets`, which Rask.Server backs with the host's ASP.NET Core Data Protection key ring
-  (the ring a Rask deploy persists to its volume, under a purpose of its own). A dump, a backup or a logged SQL
-  parameter shows nothing usable. A row stored before a rule was tightened still loads. **Keep the key ring as long
-  as the data**: a ciphertext is only readable with the keys that wrote it.
-- **Never shown.** `ToString()` and the debugger say `••••`, and it has no public member, so a serializer writes `{}`.
-  The read face leaves it out, and an aggregate holding one gets no generated `Create` or `Update` — no form has a
-  field for it unless an operation takes one: it is never prefilled into a form and never sent to a browser.
-- **Set through an operation** that takes the plain value object. `Change<ApiKey>` gives the form an empty field that
-  keeps the stored key unless something is typed, and `Secret.Applied` wraps what was typed. Read `Key.Reveal()` in
-  the one place the key is used — the request to the partner.
-- **A host wired by hand** registers its own `ISecrets`; a test sets `SecretKeeping.Default` to one. A
-  `Secret<T>` of a `Password` value object is not [RASK175](diagnostics.md#rask175): it is kept as ciphertext, which is
-  what a password the app must send on asks for. A sign-in password is still hashed, never kept.
+Rehearse it on a copy of production (`rask db migrate` against the copy, then read a few rows through the app).
+`Secrets.Reencrypt((Partner p) => p.ApiKey)` writes every value again under the ring's current key — the step to run
+before a key is revoked. A secret inside a JSON column, or a table keyed by several columns, is moved by a step of the
+app's own.
 
 ### A file the row holds: `Attachment`
 

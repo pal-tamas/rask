@@ -37,7 +37,7 @@ public sealed partial class OperationGenerator
                 optional,
                 !optional && !(text && AggregateShape.AllowsEmptyText(named)),
                 text,
-                AggregateShape.IsPassword(named) ? null : FillOf(held, owner, named, inner, nullable: true))
+                AggregateShape.IsPassword(named) || AggregateShape.SecretKindOf(named) is not null ? null : FillOf(held, owner, named, inner, nullable: true))
             {
                 Shape = DeclaresShape(named) ? valueObject + ".__Field" : null,
             };
@@ -74,7 +74,8 @@ public sealed partial class OperationGenerator
     // where it holds none, so a field that may not be empty is only filled off a value object it always holds.
     private static string? FillOf(IPropertySymbol? held, string owner, ITypeSymbol type, ITypeSymbol? inner, bool nullable)
     {
-        if (held is null)
+        // A secret is never read into a form: its field starts empty, whatever the aggregate holds.
+        if (held is null || AggregateShape.SecretKindOf(held.Type) is not null || AggregateShape.IsSecret(held.Type))
         {
             return null;
         }

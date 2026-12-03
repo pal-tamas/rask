@@ -62,13 +62,14 @@ public class PasswordExposureAnalyzerTests
     }
 
     [Fact]
-    public async Task A_password_kept_as_a_secret_is_stored_as_its_ciphertext_and_not_reported()
+    public async Task A_key_kept_as_a_secret_is_stored_as_its_ciphertext_and_not_reported()
     {
         var diagnostics = await Run("""
+            public sealed partial record PartnerKey : Secret { private PartnerKey(string text) : base(text) { } }
             public sealed class Partner : Aggregate<Guid>
             {
                 private Partner() { }
-                public Secret<SignInPassword>? ApiKey { get; private set; }
+                public PartnerKey? ApiKey { get; private set; }
             }
             """);
 

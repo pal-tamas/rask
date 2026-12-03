@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK168, RASK171–RASK215, RASK222–RASK223, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -191,6 +191,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
+| [RASK168](#rask168) | Error | A query compares a secret |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | The roles of an operation are written where its generated entry cannot read them |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
@@ -3067,7 +3068,12 @@ public record DriverName(string Value) : Text(Value, MaxLength: 1000);          
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);  // ✓
 ```
 
-**Fix:** declare it `sealed partial` (**quick-fix available** — the lightbulb adds whichever is missing).
+A secret — a record deriving from `Secret` or `SecretHash` — is the same, and is declared with **no parameter list**
+(`public sealed partial record TaApiKey : Secret;`): a positional `Value` would be a public property, and what a secret
+holds is read only through `Reveal()`.
+
+**Fix:** declare it `sealed partial` (**quick-fix available** — the lightbulb adds whichever is missing); drop a secret's
+parameter list.
 
 ## RASK130
 
@@ -3665,6 +3671,26 @@ The marks are gathered over the whole compilation, so the warning is reported as
 analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
 column the app fills itself.
 
+## RASK168
+
+**A query compares a secret** · Error
+
+A value object declared from `Secret` ([secrets](domain.md#secrets-secret-and-secrethash)) is stored as its Data
+Protection ciphertext, and every write of the same text makes a different one. A query that compares one — `==`, `!=`,
+an ordering, `Equals`, `Contains` — inside a LINQ lambda is translated into SQL that compares ciphertexts, and silently
+finds nothing:
+
+```csharp
+public sealed partial record PartnerKey : Secret;
+
+db.Set<Partner>().Where(p => p.ApiKey == key);              // ⛔ RASK168
+db.Set<Partner>().Where(p => keys.Contains(p.ApiKey!));     // ⛔ RASK168
+partner.ApiKey == key;                                       // ✓ in memory, on a loaded row
+```
+
+**Fix:** find the row by another column and compare in memory — or, for a key the app finds a row by, declare it from
+`SecretHash`, whose stored hash is the same every time: `Where(p => p.Access == AccessKey.Of(presented))`.
+
 ## RASK170
 
 **Retired.** It said a bare call inside an aggregate landed on an operation's generated entry. The entries are extension
@@ -3804,7 +3830,7 @@ no `HasMany`, a child that holds children of its own, a child keyed by the calle
 public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
 {
     public string Name { get; private set; } = "";
-    public Secret<string> ApiKey { get; private set; }
+    public PartnerKey ApiKey { get; private set; }                      // record PartnerKey : Secret
 }
 ```
 
