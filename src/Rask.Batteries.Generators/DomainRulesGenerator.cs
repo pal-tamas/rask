@@ -61,7 +61,7 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
     private static Ruled? GetRuled(GeneratorSyntaxContext ctx, CancellationToken cancellationToken)
     {
         if (ctx.Node is not ClassDeclarationSyntax declaration ||
-            ctx.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol symbol ||
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol symbol ||
             !AggregateShape.IsMappedEntity(symbol) ||
             !AggregateShape.IsNameableFromGeneratedCode(symbol))
         {

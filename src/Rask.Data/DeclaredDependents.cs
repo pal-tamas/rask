@@ -53,10 +53,10 @@ internal static class DeclaredDependents
         Stack<Type> next = new([parent]);
         while (next.TryPop(out var type))
         {
-            foreach (var dependents in Of(type).Where(d => seen.Add(d.Dependent)))
+            foreach (var dependent in Of(type).Select(static d => d.Dependent).Where(seen.Add))
             {
-                next.Push(dependents.Dependent);
-                yield return dependents.Dependent;
+                next.Push(dependent);
+                yield return dependent;
             }
         }
     }
