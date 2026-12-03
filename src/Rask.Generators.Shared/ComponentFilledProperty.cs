@@ -23,8 +23,11 @@ internal static class ComponentFilledProperty
     public static bool IsFilled(IPropertySymbol property) =>
         IsNonNullableReference(property) && Has(property, RouteParam, QueryParam, SkipFactory);
 
+    // An implied id is a record struct its error type cannot say it is (an error type answers IsReferenceType): a
+    // `[RouteParam] VehicleId Id` holds no null for a `= null!` to stand for.
     private static bool IsNonNullableReference(IPropertySymbol property) =>
-        property.Type is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.Annotated } and not ITypeParameterSymbol;
+        property.Type is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.Annotated } and not ITypeParameterSymbol &&
+        !TypedIdShape.IsImplied(property.Type);
 
     private static bool Has(IPropertySymbol property, params string[] attributes) =>
         property.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() is { } name && attributes.Contains(name, System.StringComparer.Ordinal));

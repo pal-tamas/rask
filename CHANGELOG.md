@@ -1366,6 +1366,14 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An implied typed id is generated even when the app aliases its full name** (Rask.Generators, Rask.Batteries.Generators).
+  An app's own `global using StationId = Fleet.Stations.StationId;` makes every bare `StationId` an unresolved
+  qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
+  generators failed with RASK073, RASK011 and CS0234. A qualified name now counts, and places the id in the namespace it
+  names; the project-wide alias of an id is skipped where the app already declares a global alias of that name (CS1537).
+- **A `[RouteParam]` of an implied typed id is the struct it is** (Rask.Generators). The chain took
+  `[RouteParam] public VehicleId Id` for a reference the router fills and reset it with `null!`, which a record struct
+  cannot hold (CS0037, CS0176 in `RaskBuilderSetters.g.cs`); an implied id is now a value type to the chain too.
 - **A save refetches its own session's queries once, whichever way the session hears of it first** (Rask.Query,
   Rask.Data). The writing session hears its save twice: announced to the process (`DataChanged`) and told by its own
   `IDataChanges`. When the announcement's listener ran first and the refetch it started had already landed, the session's
