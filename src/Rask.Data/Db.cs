@@ -295,6 +295,18 @@ public static partial class Db
         }
     }
 
+    /// <summary>
+    ///     <see cref="UseScope" /> as background work opens it — a job, an outbox handler, a mail — which also runs in the
+    ///     app's own culture (<see cref="global::Rask.Core.Globalization.RaskCulture.App" />): it has no visitor, so a bare
+    ///     <c>OrderBy</c>, a <c>{price:C}</c> and a text it writes are in the app's language, whatever flow enqueued it.
+    /// </summary>
+    /// <param name="scope">The work's own service scope.</param>
+    internal static IDisposable UseBackgroundScope(IServiceProvider scope)
+    {
+        var binding = UseScope(scope);
+        return new BackgroundScope(binding, global::Rask.Core.Globalization.RaskCultureScope.PushApp());
+    }
+
     /// <summary>The scope <see cref="UseScope" /> opened — the live session's — or null outside one.</summary>
     internal static IServiceProvider? ScopeServices => AmbientScope.Value;
 
@@ -374,6 +386,16 @@ public static partial class Db
             {
                 Flow.Value = _previous;
             }
+        }
+    }
+
+    // The culture is pushed after the scope is bound, and so popped before it is unbound.
+    private sealed class BackgroundScope(IDisposable binding, IDisposable culture) : IDisposable
+    {
+        public void Dispose()
+        {
+            culture.Dispose();
+            binding.Dispose();
         }
     }
 

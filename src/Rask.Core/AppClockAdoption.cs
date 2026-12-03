@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.Json;
 
 namespace Rask.Core;
 
@@ -23,11 +22,6 @@ namespace Rask.Core;
 /// </remarks>
 internal static class AppClockAdoption
 {
-    /// <summary>The environment a test boots its app in (<c>Page.Visit</c>), whose appsettings file is read over the base one.</summary>
-    private const string TestEnvironment = "Test";
-
-    private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-
     private static readonly Lazy<bool> Adopted = new(AdoptOnce, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Makes the app's clock the process's, once, where nothing has said one yet.</summary>
@@ -47,8 +41,10 @@ internal static class AppClockAdoption
         ArgumentNullException.ThrowIfNull(environment);
 
         var code = metadata.ToList();
-        var zone = Coded(code, StoredTimesSetting.TimeZoneKey) ?? Configured(directory, environment, StoredTimesSetting.TimeZoneKey);
-        var stored = Coded(code, StoredTimesSetting.StoredTimesKey) ?? Configured(directory, environment, StoredTimesSetting.StoredTimesKey);
+        var zone = AppSettingsBesideTests.Coded(code, StoredTimesSetting.TimeZoneKey)
+                   ?? AppSettingsBesideTests.Read(directory, environment, StoredTimesSetting.TimeZoneKey);
+        var stored = AppSettingsBesideTests.Coded(code, StoredTimesSetting.StoredTimesKey)
+                     ?? AppSettingsBesideTests.Read(directory, environment, StoredTimesSetting.StoredTimesKey);
         return new AppClockSettings(zone, StoredTimesSetting.Parse(stored));
     }
 
@@ -72,61 +68,5 @@ internal static class AppClockAdoption
         var metadata = AppUnderTest.Assembly?.GetCustomAttributes<AssemblyMetadataAttribute>() ?? [];
         Apply(Read(metadata, AppContext.BaseDirectory, Environment.GetEnvironmentVariable));
         return true;
-    }
-
-    private static string? Coded(List<AssemblyMetadataAttribute> metadata, string key) =>
-        metadata.LastOrDefault(m => string.Equals(m.Key, key, StringComparison.Ordinal))?.Value is { Length: > 0 } value ? value : null;
-
-    // As WebApplication layers them: the environment over appsettings.Test.json over appsettings.json.
-    private static string? Configured(string directory, Func<string, string?> environment, string key)
-    {
-        if (environment(key.Replace(":", "__", StringComparison.Ordinal)) is { Length: > 0 } fromEnvironment)
-        {
-            return fromEnvironment;
-        }
-
-        return FromFile(Path.Combine(directory, $"appsettings.{TestEnvironment}.json"), key)
-               ?? FromFile(Path.Combine(directory, "appsettings.json"), key);
-    }
-
-    private static string? FromFile(string path, string key)
-    {
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
-        using var settings = JsonDocument.Parse(File.ReadAllText(path), Lenient);
-        var node = settings.RootElement;
-        foreach (var part in key.Split(':'))
-        {
-            if (Child(node, part) is not { } child)
-            {
-                return null;
-            }
-
-            node = child;
-        }
-
-        return node.ValueKind == JsonValueKind.String ? node.GetString() : null;
-    }
-
-    // Configuration keys are matched without regard to case, as IConfiguration matches them.
-    private static JsonElement? Child(JsonElement node, string name)
-    {
-        if (node.ValueKind != JsonValueKind.Object)
-        {
-            return null;
-        }
-
-        foreach (var property in node.EnumerateObject())
-        {
-            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return property.Value;
-            }
-        }
-
-        return null;
     }
 }

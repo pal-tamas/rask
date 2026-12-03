@@ -346,7 +346,7 @@ public sealed partial class MailProcessor<TContext>(
 
         // A custom sender is work in progress like a request: the static facades and the model's reads
         // reach the app through this scope, with nothing injected.
-        using var work = Db.UseScope(scope.ServiceProvider);
+        using var work = Db.UseBackgroundScope(scope.ServiceProvider);
 
         // Send AS the tenant this mail was queued for: a custom IMailSender that reads a
         // tenant-scoped table would otherwise throw, since background work carries no principal.

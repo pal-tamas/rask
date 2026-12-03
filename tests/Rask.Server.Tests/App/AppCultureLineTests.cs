@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Forms;
@@ -80,6 +81,30 @@ public sealed class AppCultureLineTests
         // As it is written into the page: the HTML encoder escapes the accented letters.
         Assert.Contains(System.Text.Encodings.Web.HtmlEncoder.Default.Encode("Egész számot adjon meg."), html, StringComparison.Ordinal);
         Assert.DoesNotContain("Enter a whole number.", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_AddRask_naming_nothing_takes_the_app_s_language_from_the_host_s_configuration()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:Cultures:0"] = "hu", ["Rask:Cultures:1"] = "en" })
+            .Build();
+
+        using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddRask().BuildServiceProvider();
+
+        Assert.Equal("hu", AppLanguage.Of(services));
+    }
+
+    [Fact]
+    public void The_language_named_in_the_line_overrides_the_configuration_s()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:Cultures:0"] = "en" })
+            .Build();
+
+        using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddRask(culture: "hu").BuildServiceProvider();
+
+        Assert.Equal("hu", AppLanguage.Of(services));
     }
 
     [Fact]

@@ -1441,6 +1441,26 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The app's language reaches `dotnet ef`, its tests and its background work — said in appsettings.json** (Rask.Server,
+  Rask.Core, Rask.Data, Rask.Testing, Rask.Jobs, Rask.Outbox, Rask.Mail). The generated design-time factory now calls
+  `AddRask` over the configuration the app starts with, so `Rask:Cultures` (or a constant `AddRask(culture: "hu")` /
+  RaskApp `c.Cultures.Add("hu")`) decides the model's text collation: a Hungarian app's migration was annotated
+  `Rask:TextCollation` `"en"`, and PostgreSQL's `rask_text` step then refused its Hungarian database (`P0001`). A test
+  begins in the app's culture with no host started — `Rask:Cultures` from the environment, `appsettings.Test.json` and
+  `appsettings.json` beside the tests, under a code constant (written into the app's assembly as `Rask:Culture`) — so a
+  `TestDatabase` compares text, and a bare in-memory `OrderBy(x => x.Name)` orders, as the app does. Jobs, outbox
+  handlers and queued mail run in the app's culture whatever flow enqueued them. A host wired by hand reads
+  `Rask:TimeZone` and `Rask:StoredTimes` from its configuration too, so `AddRask()` with no arguments is the whole call
+  (code arguments override); the design-time factory leaves them to `AddRask` the same way. No app needs
+  `TextOrder.In("hu")` ([text order](docs/data.md#app-wide-model-rules-one-iraskmodel),
+  [testing](docs/testing.md#time-and-text-as-the-app-keeps-them)).
+- **`"waitForWork"` longer than `"stopTimeout"` is the stop's budget too** (Rask.Cli). An app with `"waitForWork": "40m"`
+  and no `"stopTimeout"` had its retiring colour stopped within the default 30 minutes — `rask deploy` printed
+  `ta-green is finishing 1 job: AtPump (1m9s) — waited 1m of 30m`, and a job claimed after the wait would have been
+  killed at 30 minutes, with the app's own `HostOptions.ShutdownTimeout` at 29m55s. The stop budget is now the longer
+  of the two — `docker stop -t`, `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS` and what the deploy prints (`waited 1m of 40m`) —
+  in `rask deploy` and `rask db restore --remote` alike; the config file keeps the `"stopTimeout"` the app wrote
+  ([the shutdown ladder](docs/deployment.md#the-shutdown-ladder)).
 - **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
   overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
   notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and

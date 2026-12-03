@@ -2,8 +2,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Testing.LocalTime.Tests;
 
-// The app these tests reference keeps its moments as the wall clock of Budapest (c.StoredTimes = StoredTimes.Local), and
-// its Program.cs never runs for them: a TestDatabase keeps a moment as the app's database does all the same.
+// The app these tests reference keeps its moments as the wall clock of Budapest ("TimeZone" and "StoredTimes": "Local" in
+// its appsettings.json), and its Program.cs never runs for them: a TestDatabase keeps a moment as the app's database does
+// all the same.
 public sealed class AdoptedStoredTimesTests
 {
     private static readonly DateTime SummerNoon = new(2026, 7, 8, 10, 0, 0, DateTimeKind.Utc);
