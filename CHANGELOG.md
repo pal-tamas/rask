@@ -20,7 +20,7 @@ them until tagged releases begin.
   `b.Columns(r => r.Period, "StartDate", "EndDate")` (new) or a `{Member}` pattern. `Contains` and `Overlaps` translate to
   SQL on SQLite, SQL Server and PostgreSQL, a row's range or one handed to the query. `Ui.Field.Bind(() => m.Refund)` draws
   a picker per end under one label, an operation form holds it as `f.Refund.From`/`f.Refund.To`, JSON and the CQRS codec
-  carry both ends.
+  carry both ends. RASK225 (info) suggests one for an aggregate's `XFrom`/`XTo` pair of one `Day` or `Moment` type.
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`

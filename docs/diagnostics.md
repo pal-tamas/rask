@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK225, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -235,6 +235,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
+| [RASK225](#rask225) | Info | Two properties are the ends of one range |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5023,3 +5024,31 @@ Query-shaped means: every statement is `yield return Problem.When(() => conditio
 to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
 it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
 then be left alone.
+
+## RASK225
+
+**Two properties are the ends of one range** · Info
+
+An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of one `Day` or `Moment` type: two properties for
+what is one value — the start and the end of a range — kept in order by hand, and asked "is this day in it?" by hand at
+each query.
+
+```csharp
+public RegistrationDay? RefundFrom { get; private set; }   // ℹ RASK225
+public RegistrationDay? RefundTo { get; private set; }
+```
+
+**Fix:** hold them as one [range value object](domain.md#ranges-of-days-and-of-time-dayrange-momentrange). It is stored
+in the same two columns, `RefundFrom` and `RefundTo`, so no data moves:
+
+```csharp
+public sealed partial record RefundWindow : DayRange<RegistrationDay>;
+
+public RefundWindow? Refund { get; private set; }
+
+Fueling.Where(f => f.Vehicle.Refund!.Contains(f.At))   // RefundFrom <= day AND (RefundTo IS NULL OR day <= RefundTo)
+```
+
+A pair of `Moment`s is a `MomentRange`, half-open `[From, To)`. A pair that is not one range — when a row was made and
+when it was revoked — can be left alone.
+
