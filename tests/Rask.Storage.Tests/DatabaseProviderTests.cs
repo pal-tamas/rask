@@ -122,7 +122,11 @@ public sealed class DatabaseProviderTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddRaskStorage<StoredFileOnlyContext>(o => o.Disk.Root = Path.GetTempPath());
+        services.AddRaskStorage<StoredFileOnlyContext>(o =>
+        {
+            o.Provider = StorageProvider.Disk;
+            o.Disk.Root = Path.GetTempPath();
+        });
         services.AddDbContextFactory<StoredFileOnlyContext>(o => o.UseSqlite("Data Source=:memory:"));
         await using var provider = services.BuildServiceProvider();
         var check = provider.GetServices<IHostedService>().OfType<StorageBytesModelCheck<StoredFileOnlyContext>>().Single();
