@@ -63,20 +63,47 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
     private static BinaryExpression InDays(Expression range, Expression day) =>
         Expression.AndAlso(
             Expression.LessThanOrEqual(DayOf(From(range)), day),
-            Expression.OrElse(IsOpen(range), Expression.LessThanOrEqual(day, DayOf(To(range)))));
+            Expression.OrElse(IsOpen(range), Compare(Expression.LessThanOrEqual, day, EndOf(range, DayOf))));
 
     // From <= at AND (To IS NULL OR at < To): half-open.
     private static BinaryExpression InTime(Expression range, Expression instant) =>
         Expression.AndAlso(
             Expression.LessThanOrEqual(InstantOf(From(range)), instant),
-            Expression.OrElse(IsOpen(range), Expression.LessThan(instant, InstantOf(To(range)))));
+            Expression.OrElse(IsOpen(range), Compare(Expression.LessThan, instant, EndOf(range, InstantOf))));
 
     // (other.To IS NULL OR From ≤/< other.To) AND (To IS NULL OR other.From ≤/< To).
     private static BinaryExpression Overlapping(
         Expression range, Expression other, Func<Expression, Expression> end, Func<Expression, Expression, BinaryExpression> before) =>
         Expression.AndAlso(
-            Expression.OrElse(IsOpen(other), before(end(From(range)), end(To(other)))),
-            Expression.OrElse(IsOpen(range), before(end(From(other)), end(To(range)))));
+            Expression.OrElse(IsOpen(other), Compare(before, end(From(range)), EndOf(other, end))),
+            Expression.OrElse(IsOpen(range), Compare(before, end(From(other)), EndOf(range, end))));
+
+    // The range's last end as it compares. A row's columns compare as they are; a range the query was handed is read into
+    // parameters before the query runs, so its open end reads as no value instead of reaching through a missing one.
+    private static Expression EndOf(Expression range, Func<Expression, Expression> end)
+    {
+        var to = end(To(range));
+        if (!Handed.Is(range))
+        {
+            return to;
+        }
+
+        var lifted = to.Type == typeof(DateOnly) ? typeof(DateOnly?) : typeof(DateTimeOffset?);
+        return Expression.Condition(IsOpen(range), Expression.Constant(null, lifted), Expression.Convert(to, lifted));
+    }
+
+    // A comparison of an end with a handed range's lifted end, the other side lifted to match.
+    private static BinaryExpression Compare(Func<Expression, Expression, BinaryExpression> before, Expression left, Expression right)
+    {
+        if (left.Type == right.Type)
+        {
+            return before(left, right);
+        }
+
+        return Nullable.GetUnderlyingType(left.Type) is null
+            ? before(Expression.Convert(left, right.Type), right)
+            : before(left, Expression.Convert(right, left.Type));
+    }
 
     private static MemberExpression From(Expression range) => Expression.Property(range, End(range.Type, nameof(DayRange<>.From)));
 
@@ -127,4 +154,23 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
     // What a moment range's Contains was handed, as the instant it compares: an instant itself, or a Moment's.
     private static Expression InstantFrom(Expression argument) =>
         argument.Type == typeof(DateTimeOffset) ? argument : Expression.Property(argument, MomentUtc);
+
+    // A range read off no row: it reaches no lambda's parameter, so EF Core reads it into the query's parameters.
+    private sealed class Handed : ExpressionVisitor
+    {
+        private bool _row;
+
+        public static bool Is(Expression range)
+        {
+            var finder = new Handed();
+            finder.Visit(range);
+            return !finder._row;
+        }
+
+        protected override Expression VisitParameter(ParameterExpression node)
+        {
+            _row = true;
+            return node;
+        }
+    }
 }
