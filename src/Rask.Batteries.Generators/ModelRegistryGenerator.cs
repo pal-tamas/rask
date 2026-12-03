@@ -143,7 +143,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             valueObjects,
             StronglyTypedId.For(idType, ctx.SemanticModel.Compilation),
             AggregateShape.TraitsOf(symbol),
-            AggregateShape.TenantKeyOf(symbol),
+            AggregateShape.TenantKeyOf(symbol, ctx.SemanticModel.Compilation),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             AggregateShape.TenantParentOf(symbol),
             AggregateShape.SharedByOf(symbol),

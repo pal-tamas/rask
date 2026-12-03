@@ -56,13 +56,17 @@ internal static class TypedIdShape
     ///     <c>Aggregate&lt;VehicleId&gt;</c>, which TypedIdGenerator writes as <c>VehicleId(Guid Value)</c>.
     /// </summary>
     /// <remarks>
-    ///     Read off the error type alone: a bare, non-generic name ending in <c>Id</c> that binds to nothing. If no entity
+    ///     Read off the error type alone: a non-generic name ending in <c>Id</c> that binds to nothing. If no entity
     ///     names it as its key, nothing generates it and the author's own reference already fails to compile (CS0246), so
-    ///     taking it for an id cannot make a program that compiled stop compiling.
+    ///     taking it for an id cannot make a program that compiled stop compiling. The name may be written qualified —
+    ///     most often by an app's own <c>global using VehicleId = Fleet.VehicleId;</c>, which every bare
+    ///     <c>VehicleId</c> then binds through — and the error type keeps that namespace (CS0234 rather than CS0246), so
+    ///     <see cref="ImpliedTypedId" /> writes the id there. A member of the same name (<c>VehicleId? VehicleId</c>) is
+    ///     the only thing the name finds then, a candidate that is no type, and the id is still the type it means.
     /// </remarks>
     public static bool IsImplied(ITypeSymbol? type) =>
-        type is IErrorTypeSymbol { Arity: 0, ContainingType: null, CandidateSymbols.IsEmpty: true } error &&
-        error.ContainingNamespace is null or { IsGlobalNamespace: true } &&
+        type is IErrorTypeSymbol { Arity: 0, ContainingType: null } error &&
+        (error.CandidateSymbols.IsEmpty || error.CandidateReason == CandidateReason.NotATypeOrNamespace) &&
         error.Name.Length > Suffix.Length &&
         error.Name.EndsWith(Suffix, StringComparison.Ordinal);
 

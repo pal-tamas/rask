@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Rask.Wire;
 
@@ -11,8 +10,9 @@ namespace Rask.Data;
 ///     the query its <c>HasMany</c> answers, and what deleting the parent does to the rows that name it.
 /// </summary>
 /// <remarks>
-///     Each dependent is deleted as itself — loaded whole, its roles and its <c>DeletionRules()</c> asked, its children with
-///     it — never by a cascade the database runs past those rules.
+///     The database deletes the dependents: their reference to the parent cascades (<c>ON DELETE CASCADE</c>), and so do
+///     their children's to them. What Rask asks before the parent's one <c>DELETE</c> is their rules — every row at once
+///     when they are only <c>Problem.When(…)</c>, each loaded row otherwise — their locks and the roles of their delete.
 /// </remarks>
 /// <typeparam name="TParent">The aggregate declaring the <c>HasMany</c>.</typeparam>
 /// <typeparam name="TDependent">The dependent aggregate.</typeparam>
@@ -45,26 +45,42 @@ internal sealed class Dependents<
             ? new ModelQuery<TDependent>().Where(BelongsToQueryRewrite.Naming<TDependent>(Back, key))
             : new ModelQuery<TDependent>().Where(static _ => false);
 
-    public async Task<IReadOnlyList<FieldFailure>> Refusals(object key, bool demandRoles, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<FieldFailure>> Refusals(DbContext context, object key, bool demandRoles, CancellationToken cancellationToken) =>
+        RefusedAsync(context, context.Set<TDependent>().Where(BelongsToQueryRewrite.Naming<TDependent>(Back, key)), demandRoles, cancellationToken);
+
+    public Task<IReadOnlyList<FieldFailure>> RefusalsUnder(
+        DbContext context, IQueryable parents, bool demandRoles, CancellationToken cancellationToken)
     {
-        foreach (var dependent in await KeysAsync(key, cancellationToken).ConfigureAwait(false))
+        var parentKey = context.Model.FindEntityType(typeof(TParent))!.FindPrimaryKey()!.Properties[0];
+        var rows = context.Set<TDependent>()
+            .Where(BelongsToQueryRewrite.NamingAny<TDependent, TParent>(Back, (IQueryable<TParent>)parents, parentKey));
+        return RefusedAsync(context, rows, demandRoles, cancellationToken);
+    }
+
+    // The dependents' own rules — counted in SQL when they are only Problem.When(…), asked of each loaded row otherwise —
+    // then their locks, then their own dependents', under them.
+    private static async Task<IReadOnlyList<FieldFailure>> RefusedAsync(
+        DbContext context, IQueryable<TDependent> rows, bool demandRoles, CancellationToken cancellationToken)
+    {
+        if (demandRoles)
         {
-            if (await GeneratedModelWrites.Find<TDependent>(dependent, cancellationToken).ConfigureAwait(false) is not { } found)
-            {
-                continue;
-            }
+            WriteRoles.DemandDelete(typeof(TDependent), aggregate: null);
+        }
 
-            if (demandRoles)
-            {
-                WriteRoles.DemandDelete(typeof(TDependent), found);
-            }
+        var refused = await OwnRulesAsync(context, rows, cancellationToken).ConfigureAwait(false);
+        if (refused.Count == 0 && !AskedOfEach)
+        {
+            refused = await LockedAsync(context, rows, cancellationToken).ConfigureAwait(false);
+        }
 
-            var refused = await DryRun.OfDelete(() => Task.FromResult(found), cancellationToken).ConfigureAwait(false);
-            if (refused.Count == 0)
-            {
-                refused = await DependentDeletion.Refusals(typeof(TDependent), dependent, demandRoles, cancellationToken).ConfigureAwait(false);
-            }
+        if (refused.Count > 0)
+        {
+            return refused;
+        }
 
+        foreach (var dependents in DeclaredDependents.Of(typeof(TDependent)))
+        {
+            refused = await dependents.RefusalsUnder(context, rows, demandRoles, cancellationToken).ConfigureAwait(false);
             if (refused.Count > 0)
             {
                 return refused;
@@ -74,44 +90,66 @@ internal sealed class Dependents<
         return [];
     }
 
-    public async Task Delete(object key, CancellationToken cancellationToken)
-    {
-        var reason = $"{typeof(TParent).Name}.{property}: each {typeof(TDependent).Name} goes as itself, " +
-                     $"{DependentDeletion.BatchSize} to a transaction";
-        foreach (var batch in (await KeysAsync(key, cancellationToken).ConfigureAwait(false)).Chunk(DependentDeletion.BatchSize))
-        {
-            // A dependent's own dependents go first, as it would take them with it.
-            foreach (var dependent in batch)
-            {
-                await DependentDeletion.Delete(typeof(TDependent), dependent, cancellationToken).ConfigureAwait(false);
-            }
+    // A rule asked of each loaded row is asked by a dry run of its delete, which asks its locks too.
+    private static bool AskedOfEach =>
+        GeneratedDomainRules.Of(typeof(TDependent))?.ValidateDelete is not null &&
+        !GeneratedDomainRules.HasQueryShapedDeletionRules(typeof(TDependent));
 
-            await Db.Transaction(() => DeleteBatchAsync(batch, cancellationToken), reason, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+    private static async Task<IReadOnlyList<FieldFailure>> OwnRulesAsync(
+        DbContext context, IQueryable<TDependent> rows, CancellationToken cancellationToken)
+    {
+        if (GeneratedDomainRules.Of(typeof(TDependent))?.ValidateDelete is null)
+        {
+            return [];
         }
+
+        return AskedOfEach
+            ? await AskedOfEachAsync(context, rows, cancellationToken).ConfigureAwait(false)
+            : await CountedAsync(rows, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task Stage(DbContext context, object key, CancellationToken cancellationToken)
+    // One COUNT of the rows any Problem.When(…) refuses; only when some do, one per rule, to say each with its count.
+    private static async Task<IReadOnlyList<FieldFailure>> CountedAsync(IQueryable<TDependent> rows, CancellationToken cancellationToken)
     {
-        foreach (var dependent in await KeysAsync(key, cancellationToken).ConfigureAwait(false))
+        var rules = await QueryShapedDeletion<TDependent>.RulesAsync(cancellationToken).ConfigureAwait(false);
+        if (rules.Count == 0)
         {
-            if (await GeneratedModelWrites.Find<TDependent>(dependent, cancellationToken).ConfigureAwait(false) is not { } found)
-            {
-                continue;
-            }
-
-            await DependentDeletion.Stage(context, typeof(TDependent), dependent, cancellationToken).ConfigureAwait(false);
-            WriteRoles.DemandDelete(typeof(TDependent), found);
-            await AggregateSave.StageDeleteAsync(context, found, cancellationToken).ConfigureAwait(false);
+            return [];
         }
+
+        var count = await rows.CountAsync(QueryShapedDeletion<TDependent>.AnyOf(rules), cancellationToken).ConfigureAwait(false);
+        if (count == 0)
+        {
+            return [];
+        }
+
+        if (rules.Count == 1)
+        {
+            return [Refused(rules[0].Message, count)];
+        }
+
+        List<FieldFailure> failures = [];
+        foreach (var rule in rules)
+        {
+            if (await rows.CountAsync(rule.Refused, cancellationToken).ConfigureAwait(false) is > 0 and var each)
+            {
+                failures.Add(Refused(rule.Message, each));
+            }
+        }
+
+        return failures;
     }
 
-    // Each loaded whole and staged on one context, saved once: the batch's rules asked together, as one save asks them.
-    private static async Task DeleteBatchAsync(object[] keys, CancellationToken cancellationToken)
-    {
-        var context = Db.CreateContext();
-        await using var contextScope = context.ConfigureAwait(false);
+    // The rule's own words, and how many dependents it holds back.
+    private static FieldFailure Refused(string message, int count) =>
+        new($"{message} ({count})", [], Source: $"{typeof(TDependent).Name}.DeletionRules()");
 
+    // A rule that is no condition of the row's columns is asked of each dependent, loaded whole, as its own delete asks it.
+    private static async Task<IReadOnlyList<FieldFailure>> AskedOfEachAsync(
+        DbContext context, IQueryable<TDependent> rows, CancellationToken cancellationToken)
+    {
+        var primaryKey = BulkKeys.Of<TDependent>(context, $"{typeof(TDependent).Name}.DeletionRules()");
+        var keys = await BulkKeys.Read(rows, primaryKey).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var key in keys)
         {
             if (await GeneratedModelWrites.Find<TDependent>(key, cancellationToken).ConfigureAwait(false) is not { } found)
@@ -119,21 +157,37 @@ internal sealed class Dependents<
                 continue;
             }
 
-            WriteRoles.DemandDelete(typeof(TDependent), found);
-            await AggregateSave.StageDeleteAsync(context, found, cancellationToken).ConfigureAwait(false);
+            var refused = await DryRun.OfDelete(() => Task.FromResult(found), cancellationToken).ConfigureAwait(false);
+            if (refused.Count > 0)
+            {
+                return refused;
+            }
         }
 
-        await StaleWrite.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+        return [];
     }
 
-    // The keys of the parent's dependents as they are now, in key order: a dependent deleted since is passed over.
-    private async Task<List<object>> KeysAsync(object key, CancellationToken cancellationToken)
+    // The dependents' declared locks (LockedBy), one query each over all of them, as a set delete asks them.
+    private static async Task<IReadOnlyList<FieldFailure>> LockedAsync(
+        DbContext context, IQueryable<TDependent> rows, CancellationToken cancellationToken)
     {
-        var context = Db.CreateContext();
-        await using var contextScope = context.ConfigureAwait(false);
-        var primaryKey = BulkKeys.Of<TDependent>(context, $"{typeof(TParent).Name}.Delete");
-        return await BulkKeys.Read(context.Set<TDependent>().Where(BelongsToQueryRewrite.Naming<TDependent>(Back, key)), primaryKey)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var locks = ParentLocks.Of(typeof(TDependent));
+        if (locks.IsEmpty)
+        {
+            return [];
+        }
+
+        var type = context.Model.FindEntityType(typeof(TDependent))!;
+        List<FieldFailure> failures = [];
+        foreach (var rule in locks)
+        {
+            if (await rule.CheckSet(context, type, rows, LockedWriteKind.Delete, touched: null, cancellationToken).ConfigureAwait(false) is { } failure)
+            {
+                failures.Add(failure);
+            }
+        }
+
+        return failures;
     }
 
     private BelongsToDeclaration FindBack()

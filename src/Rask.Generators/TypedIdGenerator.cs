@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Rask.Generators.Shared;
@@ -47,6 +49,13 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
             .Select(static (id, _) => id!)
             .Collect();
 
+        // The names the app's own `global using X = …;` lines already claim: an alias of ours beside one is CS1537.
+        var aliased = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is UsingDirectiveSyntax { Alias: not null } directive && directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword),
+                static (ctx, _) => ((UsingDirectiveSyntax)ctx.Node).Alias!.Name.Identifier.ValueText)
+            .Collect();
+
         context.RegisterSourceOutput(ids, static (spc, all) =>
         {
             // A typed id split over two partial files is matched once per file; it is completed once.
@@ -56,18 +65,25 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
             }
         });
 
-        context.RegisterSourceOutput(implied, static (spc, all) => EmitImplied(spc, all));
+        context.RegisterSourceOutput(implied.Combine(aliased), static (spc, pair) => EmitImplied(spc, pair.Left, pair.Right));
+
+        // A referenced project's implied ids by their bare names here too — an app's tests name them as the app does.
+        var referenced = context.CompilationProvider.Select(static (compilation, _) => ReferencedImplied(compilation));
+        context.RegisterSourceOutput(referenced.Combine(implied).Combine(aliased),
+            static (spc, all) => EmitReferenced(spc, all.Left.Left, all.Left.Right, all.Right));
     }
 
     // One id per namespace and name, however many partial declarations of however many entities name it; public when
     // any entity naming it is.
-    private static void EmitImplied(SourceProductionContext spc, ImmutableArray<ImpliedId> all)
+    private static void EmitImplied(SourceProductionContext spc, ImmutableArray<ImpliedId> all, ImmutableArray<string> aliasedByApp)
     {
         var ids = all
             .GroupBy(static id => id.FullName, StringComparer.Ordinal)
             .Select(static g => g.First() with { IsPublic = g.Any(static id => id.IsPublic) })
             .OrderBy(static id => id.FullName, StringComparer.Ordinal)
             .ToList();
+
+        ExportImplied(spc, ids);
 
         foreach (var id in ids)
         {
@@ -78,9 +94,10 @@ public sealed partial class TypedIdGenerator : IIncrementalGenerator
 
         // Each one by its bare name from everywhere in the project, as other generators — which see only the name the
         // author wrote — write it into their own namespaces. Not for a name another type of this project already has, nor
-        // one two namespaces each get an id of.
+        // one two namespaces each get an id of, nor one the app already aliases itself (to this id, most often).
+        var taken = new HashSet<string>(aliasedByApp, StringComparer.Ordinal);
         var aliases = ids
-            .Where(static id => id.Namespace is not null && !id.NameTaken)
+            .Where(id => id.Namespace is not null && !id.NameTaken && !taken.Contains(id.Name))
             .GroupBy(static id => id.Name, StringComparer.Ordinal)
             .Where(static g => g.Count() == 1)
             .Select(static g => g.First())

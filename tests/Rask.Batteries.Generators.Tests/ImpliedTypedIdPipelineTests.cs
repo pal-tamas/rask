@@ -127,4 +127,113 @@ public class ImpliedTypedIdPipelineTests
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
         Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)) + "\n" + run.GeneratedSource("__RaskCqrsCodecs"));
     }
+
+    [Fact]
+    public void Ids_an_app_aliases_by_their_full_names_compile_with_every_data_generator()
+    {
+        var aliased = """
+            global using StationId = Fleet.Stations.StationId;
+            global using CardId = Fleet.Cards.CardId;
+            using Rask.Data;
+
+            namespace Fleet.Stations
+            {
+                public sealed class Station : Aggregate<StationId>, IUpdatable
+                {
+                    private Station() { }
+                    public string Name { get; private set; } = "";
+                }
+            }
+
+            namespace Fleet.Cards
+            {
+                public sealed class Card : Aggregate<CardId>, IUpdatable
+                {
+                    private Card() { }
+                    public BelongsTo<Fleet.Stations.Station>? Home { get; private set; }
+                    public HasMany<Swipe> Swipes { get; } = [];
+
+                    public bool HomeIs(StationId station) => Home == station;
+                }
+
+                public sealed class Swipe : Entity<SwipeId>
+                {
+                    private Swipe() { }
+                    public StationId? At { get; private set; }
+                }
+            }
+            """;
+
+        var run = RunData(aliased);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error || d.Id is "RASK073");
+        Assert.Contains("ValueConverter<global::Fleet.Stations.StationId, global::System.Guid>", run.GeneratedSource("__RaskModelRegistry"), StringComparison.Ordinal);
+        Assert.Contains("global::Fleet.Cards.Card, global::Fleet.Stations.Station, global::Fleet.Stations.StationId?>",
+            run.GeneratedSource("Fleet.Cards.Card.BelongsTo"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_implied_tenant_id_its_tables_name_qualified_gives_Current_Tenant_and_no_RASK114()
+    {
+        var src = """
+            using Rask.Data;
+
+            namespace Shop.Tenants
+            {
+                public sealed class Tenant : Aggregate<TenantId>, ITenant
+                {
+                    private Tenant() { }
+                    public string Name { get; private set; } = "";
+                }
+            }
+
+            namespace Shop.Companies
+            {
+                public sealed class Company : Aggregate<CompanyId>, IUpdatable, IBelongsTo<Shop.Tenants.Tenant>
+                {
+                    private Company() { }
+                    public Tenants.TenantId? TenantId { get; private set; }
+                }
+            }
+
+            namespace Shop.Users
+            {
+                public sealed class User : Aggregate<UserId>, IUser
+                {
+                    private User() { }
+                }
+            }
+
+            namespace Shop.Auth
+            {
+                public sealed class LoginSession : Aggregate<LoginSessionId>, IDeletable
+                {
+                    private LoginSession() { }
+                    public Users.UserId UserId { get; private set; }
+                    public Users.UserId? ActingFor { get; private set; }
+                }
+
+                public static class Reads
+                {
+                    public static Tenants.TenantId? Tenant() => Rask.Current.TenantId;
+                }
+            }
+            """;
+
+        var run = GeneratorHarness.Run(
+            src,
+            [
+                new Rask.Generators.TypedIdGenerator(), new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(),
+                new ReadModelGenerator(), new OperationGenerator(), new ValueObjectFactoryGenerator(), new CurrentRowsGenerator(),
+            ],
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK114" or "RASK073");
+        Assert.Contains("global::Shop.Tenants.TenantId", run.GeneratedSource("__RaskCurrentTenantId"), StringComparison.Ordinal);
+        Assert.True(run.HasGeneratedSource("__RaskCurrentTenant.g.cs"));
+    }
 }

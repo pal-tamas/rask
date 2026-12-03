@@ -1,3 +1,6 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
 namespace Rask.Generators.Tests;
 
 /// <summary>
@@ -159,5 +162,169 @@ public class ImpliedTypedIdGeneratorTests
         Assert.Contains("RegisterParsable<global::Fleet.Garage.VehicleId>()", run.GeneratedSource("__RaskRoutesRegistry.g.cs"), StringComparison.Ordinal);
         Assert.Contains("VehiclePage(global::Fleet.Garage.VehicleId Id", run.GeneratedSource("Routes.g.cs"), StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void An_app_alias_naming_an_ids_full_name_still_gets_the_id_and_no_second_alias()
+    {
+        var aliases = """
+                      global using StationId = Fleet.Stations.StationId;
+                      global using TrailerId = Fleet.Trailers.TrailerId;
+                      """;
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Data;
+                  namespace Fleet.Stations
+                  {
+                      public sealed class Station : Aggregate<StationId>
+                      {
+                          public static StationId Next() => StationId.Create();
+                      }
+                  }
+
+                  namespace Fleet.Trailers
+                  {
+                      public sealed class Trailer : Aggregate<TrailerId>;
+                  }
+
+                  namespace Fleet.Garage
+                  {
+                      public sealed class Vehicle : Aggregate<VehicleId>;
+                  }
+
+                  namespace Fleet.Pages
+                  {
+                      [Route("/stations/{id:guid}")]
+                      public sealed class StationPage : Component
+                      {
+                          [RouteParam] public StationId Id { get; set; }
+                          [QueryParam] public TrailerId? Trailer { get; set; }
+                          protected override Component? Render() => this;
+                      }
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.Run([("TypedIds.cs", aliases), ("Fleet.cs", src)], [new RoutesGenerator(), new TypedIdGenerator()]);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Severity >= Microsoft.CodeAnalysis.DiagnosticSeverity.Warning);
+        Assert.Contains("public readonly partial record struct StationId(global::System.Guid Value);",
+            run.GeneratedSource("Fleet.Stations.StationId.TypedId.g.cs"), StringComparison.Ordinal);
+        Assert.True(run.HasGeneratedSource("Fleet.Trailers.TrailerId.TypedId.g.cs"));
+        var generatedAliases = run.GeneratedSource("Rask.ImpliedTypedIds.g.cs");
+        Assert.Contains("global using VehicleId = global::Fleet.Garage.VehicleId;", generatedAliases, StringComparison.Ordinal);
+        Assert.DoesNotContain("StationId", generatedAliases, StringComparison.Ordinal);
+        Assert.DoesNotContain("TrailerId", generatedAliases, StringComparison.Ordinal);
+        Assert.Contains("RegisterParsable<global::Fleet.Stations.StationId>()", run.GeneratedSource("__RaskRoutesRegistry.g.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_qualified_by_hand_places_the_id_in_the_namespace_it_names()
+    {
+        var src = """
+                  using Rask.Data;
+                  namespace Fleet.Ids { public static class Marker; }
+                  namespace Fleet.Garage
+                  {
+                      public sealed class Vehicle : Aggregate<Fleet.Ids.VehicleId>
+                      {
+                          public static Fleet.Ids.VehicleId Next() => Fleet.Ids.VehicleId.Create();
+                      }
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.Run([("Vehicle.cs", src)], [new TypedIdGenerator()]);
+
+        Assert.True(run.HasGeneratedSource("Fleet.Ids.VehicleId.TypedId.g.cs"));
+        Assert.False(run.HasGeneratedSource("Fleet.Garage.VehicleId.TypedId.g.cs"));
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void A_route_param_and_nullable_props_of_an_implied_id_build_into_steps_of_the_struct_it_is()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Data;
+                  namespace Fleet.Garage
+                  {
+                      public sealed class Vehicle : Aggregate<VehicleId>;
+
+                      [Route("/vehicles/{id:guid}/edit")]
+                      public sealed partial class EditVehiclePage : Component
+                      {
+                          [RouteParam] public VehicleId Id { get; set; }
+                          protected override Component? Render() => null;
+                      }
+
+                      public sealed partial class VehicleForm : Component
+                      {
+                          public VehicleId? Id { get; set; }
+                          public VehicleId? VehicleId { get; set; }
+                          public string? Heading { get; set; }
+                          public Callback OnDone { get; set; }
+                          protected override Component? Render() => null;
+                      }
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.Run([("Fleet.cs", src)], [new ComponentFactoryGenerator(), new RoutesGenerator(), new TypedIdGenerator()]);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.DoesNotContain("Id = null!", run.GeneratedSource("RaskBuilderSetters"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_project_referencing_one_with_implied_ids_names_its_public_ones_bare()
+    {
+        var library = CompiledWithIds("""
+                                      using Rask.Data;
+                                      namespace Fleet.Garage
+                                      {
+                                          public sealed class Vehicle : Aggregate<VehicleId>;
+                                          internal sealed class Shed : Aggregate<ShedId>;
+                                      }
+                                      """);
+        var tests = CSharpSyntaxTree.ParseText("""
+                                               namespace Fleet.Tests;
+                                               public static class Given
+                                               {
+                                                   public static VehicleId Vehicle() => VehicleId.Create();
+                                               }
+                                               """, new CSharpParseOptions(LanguageVersion.Latest), path: "Given.cs", cancellationToken: TestContext.Current.CancellationToken);
+        var compilation = CSharpCompilation.Create(
+            "Fleet.Tests", [tests], GeneratorDriverFixture.BuildReferences().Add(library),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var run = new GeneratorRun(
+            CSharpGeneratorDriver.Create(new TypedIdGenerator()).WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
+                .RunGenerators(compilation, TestContext.Current.CancellationToken).GetRunResult(),
+            compilation);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        var aliases = run.GeneratedSource("Rask.ReferencedImpliedTypedIds.g.cs");
+        Assert.Contains("global using VehicleId = global::Fleet.Garage.VehicleId;", aliases, StringComparison.Ordinal);
+        Assert.DoesNotContain("ShedId", aliases, StringComparison.Ordinal);
+    }
+
+    // The library as its own build leaves it: its sources and what TypedIdGenerator added, compiled.
+    private static MetadataReference CompiledWithIds(string source)
+    {
+        var compilation = CSharpCompilation.Create(
+            "Fleet", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: "Fleet.cs", cancellationToken: TestContext.Current.CancellationToken)],
+            GeneratorDriverFixture.BuildReferences(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        CSharpGeneratorDriver.Create(new TypedIdGenerator()).WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
+            .RunGeneratorsAndUpdateCompilation(compilation, out var built, out _, TestContext.Current.CancellationToken);
+
+        using var stream = new MemoryStream();
+        var emit = built.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(emit.Success, string.Join("\n", emit.Diagnostics));
+        return MetadataReference.CreateFromImage(stream.ToArray());
     }
 }

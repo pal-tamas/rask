@@ -20240,6 +20240,9 @@ Rask.Values.Number.Number(decimal Value, decimal? Min = null, decimal? Max = nul
 Rask.Values.Problem
 Rask.Values.Problem.Deconstruct(out string? Field, out string! Message) -> void
 Rask.Values.Problem.Equals(Rask.Values.Problem other) -> bool
+Rask.Values.Problem.Condition.get -> System.Linq.Expressions.Expression<System.Func<bool>!>?
+Rask.Values.Problem.Condition.init -> void
+Rask.Values.Problem.Holds() -> bool
 Rask.Values.Problem.Field.get -> string?
 Rask.Values.Problem.Field.init -> void
 Rask.Values.Problem.Message.get -> string!
@@ -20670,3 +20673,4 @@ Rask.Core.Shutdown.UninterruptibleCall
 Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
 Rask.Core.Shutdown.UninterruptibleCalls
 static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!
+static Rask.Values.Problem.When(System.Linq.Expressions.Expression<System.Func<bool>!>! condition, string! message) -> Rask.Values.Problem

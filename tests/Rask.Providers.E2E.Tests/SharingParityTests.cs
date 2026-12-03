@@ -122,6 +122,45 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
         Assert.Equal(1, await db.Set<SharedGrade>().IgnoreQueryFilters().CountAsync(Ct));
     }
 
+    [Fact]
+    public async Task A_shared_row_only_its_uses_hold_is_deleted_with_them_and_a_named_one_is_refused()
+    {
+        RequireServer();
+        var (diesel, _) = await GradesAsync();
+        var lpg = SharedGrade.Coded("lpg");
+
+        var (refused, left) = await OnTheSurface(async () =>
+        {
+            await using (var db = Open())
+            {
+                using (Tenant.Use(Acme))
+                {
+                    db.Add(lpg);
+                    await db.SaveChangesAsync(Ct);
+                    await GradeSale.Of(diesel).Save(cancellationToken: Ct);
+                }
+            }
+
+            await using (var db = Open())
+            {
+                db.Remove(await db.Set<SharedGrade>().SingleAsync(g => g.Id == lpg.Id, Ct));
+                await db.SaveChangesAsync(Ct);
+            }
+
+            await using var again = Open();
+            again.Remove(await again.Set<SharedGrade>().SingleAsync(g => g.Id == diesel.Id, Ct));
+            var error = await Record.ExceptionAsync(() => again.SaveChangesAsync(Ct));
+
+            await using var read = Open();
+            return (error, await read.Set<Dictionary<string, object>>("SharedGradeSharing").CountAsync(Ct));
+        });
+
+        await using var db = Open();
+        Assert.NotNull(refused);
+        Assert.Equal(1, left);
+        Assert.Equal(["diesel", "petrol"], await db.Set<SharedGrade>().Select(static g => g.Code).OrderBy(static c => c).ToListAsync(Ct));
+    }
+
     private protected override SharingDbContext Open() => Leg.Open<SharingDbContext>(o => new SharingDbContext(o));
 
     private async Task<List<string>> CodesIn(Guid tenant)
