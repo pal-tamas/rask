@@ -14,7 +14,7 @@ public sealed class Pour
 
     public decimal Litres { get; set; }
 
-    public ReadingAt At { get; set; }
+    public ReadingAt At { get; set; } = null!;
 }
 
 /// <summary>The pours, their moment mapped as a Rask context maps one: kept as the UTC instant.</summary>
