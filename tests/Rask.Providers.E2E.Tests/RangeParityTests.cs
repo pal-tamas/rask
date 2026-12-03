@@ -32,7 +32,7 @@ public sealed class RangeFueling
 
     public string Code { get; set; } = "";
 
-    public FuelingAt At { get; set; }
+    public FuelingAt At { get; set; } = null!;
 }
 
 public sealed class RangeShift
@@ -41,7 +41,7 @@ public sealed class RangeShift
 
     public string Name { get; set; } = "";
 
-    public ShiftTime Time { get; set; }
+    public ShiftTime Time { get; set; } = null!;
 }
 
 /// <summary>Ranges mapped as a Rask context's generated model maps them: two columns, each its end's own.</summary>
