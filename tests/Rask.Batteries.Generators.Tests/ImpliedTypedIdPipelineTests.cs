@@ -127,4 +127,50 @@ public class ImpliedTypedIdPipelineTests
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
         Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)) + "\n" + run.GeneratedSource("__RaskCqrsCodecs"));
     }
+
+    [Fact]
+    public void Ids_an_app_aliases_by_their_full_names_compile_with_every_data_generator()
+    {
+        var aliased = """
+            global using StationId = Fleet.Stations.StationId;
+            global using CardId = Fleet.Cards.CardId;
+            using Rask.Data;
+
+            namespace Fleet.Stations
+            {
+                public sealed class Station : Aggregate<StationId>, IUpdatable
+                {
+                    private Station() { }
+                    public string Name { get; private set; } = "";
+                }
+            }
+
+            namespace Fleet.Cards
+            {
+                public sealed class Card : Aggregate<CardId>, IUpdatable
+                {
+                    private Card() { }
+                    public BelongsTo<Fleet.Stations.Station>? Home { get; private set; }
+                    public HasMany<Swipe> Swipes { get; } = [];
+
+                    public bool HomeIs(StationId station) => Home == station;
+                }
+
+                public sealed class Swipe : Entity<SwipeId>
+                {
+                    private Swipe() { }
+                    public StationId? At { get; private set; }
+                }
+            }
+            """;
+
+        var run = RunData(aliased);
+
+        var errors = run.GeneratedCompileErrors();
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(20)));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error || d.Id is "RASK073");
+        Assert.Contains("ValueConverter<global::Fleet.Stations.StationId, global::System.Guid>", run.GeneratedSource("__RaskModelRegistry"), StringComparison.Ordinal);
+        Assert.Contains("global::Fleet.Cards.Card, global::Fleet.Stations.Station, global::Fleet.Stations.StationId?>",
+            run.GeneratedSource("Fleet.Cards.Card.BelongsTo"), StringComparison.Ordinal);
+    }
 }
