@@ -53,7 +53,7 @@ public sealed class NewKeyTests : IDisposable
     [Fact]
     public async Task A_loaded_row_keeps_the_key_it_was_stored_under()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         var ledger = KeyedLedger.Named("gate");
         var mark = ledger.Mark("one");
         var parcel = Parcel.New("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
