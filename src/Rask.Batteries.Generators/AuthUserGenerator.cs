@@ -294,7 +294,14 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
     // Register, sign in, sign out and the rest of an account's flows, on the user itself: each is IAuth's, on the host the
     // work is running on. The app's one way to them — Rask.Core's Auth keeps only what an app without accounts calls.
-    private static void AppendAccountCalls(StringBuilder source, Candidate user) =>
+    private static void AppendAccountCalls(StringBuilder source, Candidate user)
+    {
+        AppendSignIns(source, user);
+        AppendAccountUpkeep(source);
+    }
+
+    // Register, sign in and sign out.
+    private static void AppendSignIns(StringBuilder source, Candidate user) =>
         source.Append(
             $$"""
                 /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.Register(string, string, string, string)" />
@@ -329,6 +336,12 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                 public static global::System.Threading.Tasks.Task SignOutEverywhere(string? returnUrl = null) =>
                     global::Rask.Core.Authentication.AccountsInFlight.Auth.SignOutEverywhere(returnUrl);
 
+            """);
+
+    // What a signed-in account, or one that forgot its password, does to itself; and the tenant it acts in.
+    private static void AppendAccountUpkeep(StringBuilder source) =>
+        source.Append(
+            """
                 /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SendPasswordReset(string)" />
                 public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> SendPasswordReset(string email) =>
                     global::Rask.Core.Authentication.AccountsInFlight.Auth.SendPasswordReset(email);
