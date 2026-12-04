@@ -126,7 +126,7 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
         lock (_gate)
         {
             return Task.FromResult(_held.TryGetValue(id, out var held)
-                ? held.Row
+                ? held.Stored
                 : null);
         }
     }
@@ -181,5 +181,5 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
         return row.Holding(contentType, size, sha256: "", StorageProvider.Disk, key: row.Id.ToString("n"), Clock.Now.UtcDateTime);
     }
 
-    private sealed record Held(byte[] Content, StoredFile Row);
+    private sealed record Held(byte[] Content, StoredFile Stored);
 }
