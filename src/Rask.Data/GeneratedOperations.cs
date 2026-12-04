@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Rask.Core.Authorization;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -21,7 +20,7 @@ namespace Rask.Data;
 ///         principal, before anything is read; the aggregate is loaded at the version the caller read
 ///         (<c>Find(id, version)</c>) and its policy, if any, asked of it; the method runs on it; and it is saved, which asks its
 ///         <c>Validate()</c> first. A refusal anywhere — a stale version, a rule, a <c>Refuse</c> — rolls back the
-///         whole operation and reaches the caller as the <see cref="RaskValidationException" /> a form shows.
+///         whole operation and reaches the caller as the <see cref="UnprocessableContent" /> a form shows.
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -36,9 +35,9 @@ public static class GeneratedOperations
     /// <param name="apply">Calls the method on the loaded aggregate.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the operation has committed.</returns>
-    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="RaskValidationException">
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="UnprocessableContent">
     ///     It was saved by someone else since <paramref name="version" />, or a rule refused the change.
     /// </exception>
     public static Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
@@ -77,9 +76,9 @@ public static class GeneratedOperations
     ///     The ids of other aggregates the operation is handed, asked before the method runs; <see langword="null" /> for none.
     /// </param>
     /// <returns>A task that completes once the operation has committed.</returns>
-    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="RaskValidationException">
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="UnprocessableContent">
     ///     It was saved by someone else since <paramref name="version" />, a rule refused the change, or an id it was
     ///     handed names no row.
     /// </exception>
@@ -139,8 +138,8 @@ public static class GeneratedOperations
     ///     The saved aggregate, once committed: its id and version set and its state remembered, so a step of its own
     ///     and <c>Save()</c> write only what changed, at that version.
     /// </returns>
-    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="RaskValidationException">A rule refused what the factory built, or an id it was handed names no row.</exception>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="UnprocessableContent">A rule refused what the factory built, or an id it was handed names no row.</exception>
     public static async Task<TAggregate> Build<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
         IAuthorizeData[]? rule,
@@ -197,9 +196,9 @@ public static class GeneratedOperations
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the delete has committed.</returns>
-    /// <exception cref="ForbiddenException"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="RaskValidationException">It was saved since <paramref name="version" />, or its rules refuse the delete.</exception>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="UnprocessableContent">It was saved since <paramref name="version" />, or its rules refuse the delete.</exception>
     public static Task Remove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
         IAuthorizeData[]? rule,
@@ -283,7 +282,7 @@ public static class GeneratedOperations
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate as stored.</returns>
-    /// <exception cref="RaskValidationException">No row has <paramref name="key" /> any more.</exception>
+    /// <exception cref="UnprocessableContent">No row has <paramref name="key" /> any more.</exception>
     public static async Task<TAggregate> Stored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         CancellationToken cancellationToken = default)
@@ -327,7 +326,7 @@ public static class GeneratedOperations
     ///     Every failure the operation would be refused for — a stale version, a <c>Refuse</c>, a rule, an id it is handed
     ///     that names no row — each under the field it names; empty when it would go through.
     /// </returns>
-    /// <exception cref="NotFoundException">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
     public static Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         int? version,
@@ -384,6 +383,11 @@ public static class GeneratedOperations
         return Tried(given, () => DryRun.Of(build, cancellationToken), cancellationToken);
     }
 
+    /// <summary>The refusal a generated form throws for the fields it could not read. Written by generated code only.</summary>
+    /// <param name="failures">Every field it could not read, each under its own name.</param>
+    /// <returns>An <see cref="UnprocessableContent" /> naming them.</returns>
+    public static UnprocessableContent Refused(IReadOnlyList<FieldFailure> failures) => new FieldsRefused(failures);
+
     /// <summary>
     ///     Makes one argument of an operation from a form's field, keeping what its rules refuse instead of throwing it,
     ///     so a form hears every field it got wrong at once — what a generated <c>Form.For</c> reads its fields with.
@@ -400,7 +404,7 @@ public static class GeneratedOperations
         {
             return make();
         }
-        catch (RaskValidationException refused)
+        catch (UnprocessableContent refused)
         {
             foreach (var failure in refused.Failures)
             {

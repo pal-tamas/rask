@@ -12,7 +12,7 @@ public sealed class RaskValidationExceptionTests
     [Fact]
     public void A_validators_errors_become_one_failure_each_under_the_field_it_named()
     {
-        var rejected = new RaskValidationException(
+        var rejected = new FieldsRefused(
         [
             new RequestValidationError("Quantity", "Quantity must be at least 1."),
             new RequestValidationError("Lines[2].ValidFrom", "Starts before the order."),
@@ -29,7 +29,7 @@ public sealed class RaskValidationExceptionTests
     [Fact]
     public void A_rule_about_the_request_as_a_whole_is_a_failure_under_no_field()
     {
-        var rejected = new RaskValidationException([new RequestValidationError("", "The request as a whole is wrong.")]);
+        var rejected = new FieldsRefused([new RequestValidationError("", "The request as a whole is wrong.")]);
 
         var failure = Assert.Single(rejected.Failures);
 
@@ -42,7 +42,7 @@ public sealed class RaskValidationExceptionTests
     {
         var taken = new FieldFailure("That invoice number is taken.", ["Year", "Number"], Source: "IX_Invoice_Year_Number");
 
-        var rejected = new RaskValidationException([taken]);
+        var rejected = new FieldsRefused([taken]);
 
         Assert.Same(taken, Assert.Single(rejected.Failures));
         Assert.Equal(["That invoice number is taken."], rejected.Errors["Year"]);
@@ -56,7 +56,7 @@ public sealed class RaskValidationExceptionTests
     {
         var refusal = new InvalidOperationException("duplicate key");
 
-        var rejected = new RaskValidationException([new FieldFailure("Taken.", ["Name"])], refusal);
+        var rejected = new FieldsRefused([new FieldFailure("Taken.", ["Name"])], refusal);
 
         Assert.Same(refusal, rejected.InnerException);
     }
@@ -66,7 +66,7 @@ public sealed class RaskValidationExceptionTests
     [InlineData("The request failed validation.")]
     public void An_exception_that_names_no_field_still_says_something_about_the_submission(string message)
     {
-        var rejected = new RaskValidationException(message);
+        var rejected = new FieldsRefused(message);
 
         var failure = Assert.Single(rejected.Failures);
 
@@ -79,10 +79,10 @@ public sealed class RaskValidationExceptionTests
     [Fact]
     public void A_refusal_of_the_whole_form_crosses_the_wire_as_a_failure_under_no_field()
     {
-        var refused = new RaskValidationException("The period is closed.");
+        var refused = new FieldsRefused("The period is closed.");
 
         RequestValidationError[] wire = [.. refused.Errors.SelectMany(static e => e.Value.Select(m => new RequestValidationError(e.Key, m)))];
-        var rebuilt = new RaskValidationException(wire);
+        var rebuilt = new FieldsRefused(wire);
 
         var failure = Assert.Single(rebuilt.Failures);
         Assert.Equal(("The period is closed.", 0), (failure.Message, failure.Fields.Count));
@@ -91,7 +91,7 @@ public sealed class RaskValidationExceptionTests
     [Fact]
     public void An_empty_list_of_failures_is_not_nothing_wrong_either()
     {
-        var rejected = new RaskValidationException(Array.Empty<FieldFailure>());
+        var rejected = new FieldsRefused(Array.Empty<FieldFailure>());
 
         var failure = Assert.Single(rejected.Failures);
 
@@ -106,7 +106,7 @@ public sealed class RaskValidationExceptionTests
         services.AddSingleton<IRequestValidator<Add>, NoNegatives>();
         await using var sp = services.BuildServiceProvider();
 
-        var rejected = await Assert.ThrowsAsync<RaskValidationException>(
+        var rejected = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => sp.GetRequiredService<IDispatcher>().Query(new Add(-1, 3), TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(rejected.Failures);

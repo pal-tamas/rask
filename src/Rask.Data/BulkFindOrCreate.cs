@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -122,7 +121,7 @@ internal static class BulkFindOrCreate
             return false;
         }
 
-        return refused is RaskValidationException { Failures.Count: > 0 } validation
+        return refused is UnprocessableContent { Failures.Count: > 0 } validation
             ? validation.Failures.All(failure => indexes.Exists(index =>
                 string.Equals(index.GetDatabaseName(), failure.Source, StringComparison.Ordinal)))
             : UniqueViolation.IsViolationOf(refused, indexes);

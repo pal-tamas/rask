@@ -62,7 +62,7 @@ public sealed class BulkWritesTests : IDisposable
         closed.Close();
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => FirkinSlip.DeleteWhere(s => s.Text != "", Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FirkinSlip.DeleteWhere(s => s.Text != "", Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Failures).Message);
         Assert.Equal(2, await database.Context.Set<FirkinSlip>().CountAsync(Token));
@@ -107,7 +107,7 @@ public sealed class BulkWritesTests : IDisposable
         database.Context.Add(note);
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             TallyNote.UpdateWhere(n => n.Id == note.Id, s => s.SetProperty(n => n.Period, closed.Id), Token));
 
         Assert.Equal(["Period"], Assert.Single(refused.Failures).Fields);
@@ -128,7 +128,7 @@ public sealed class BulkWritesTests : IDisposable
         var foreign = Guid.CreateVersion7();
 
         await TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.ForeignRefundId, foreign), Token);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.Litres, 40m), Token));
 
         var stored = (await database.Load<TallyTransaction>(transaction.Id, Token))!;
@@ -170,7 +170,7 @@ public sealed class BulkWritesTests : IDisposable
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2), ("A", "a3", 3));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             Firkin.UpdateEach(c => c.Shelf == "A", c => c.Restock(c.Label == "a2" ? -1 : c.Units + 1), batchSize: 1, Token));
 
         Assert.Equal(Firkin.Negative, Assert.Single(refused.Failures).Message);

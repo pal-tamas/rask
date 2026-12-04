@@ -235,9 +235,9 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             await handle().ConfigureAwait(false);
             ended = run.Ending(WorkState.Done);
         }
-        catch when (run.IsRefused)
+        catch (Exception thrown) when (run.IsRefused || JobRefusal.Ends(run, thrown))
         {
-            // Refused, then threw: still the refusal, which ends it failed without a throw.
+            // Refused, then threw — or a write it ran refused: still the refusal, which ends it failed without a throw.
         }
         finally
         {

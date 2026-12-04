@@ -45,7 +45,7 @@ public sealed class ProblemAnswerTests
     [Fact]
     public async Task A_refusal_on_an_endpoint_is_a_400_problem_whose_detail_is_its_message()
     {
-        await using var app = await HandWired(new RefusedException(Closed));
+        await using var app = await HandWired(new TestRefusal(Closed));
 
         var answer = await Send(app, HttpMethod.Post, "/api/throws");
 
@@ -71,15 +71,15 @@ public sealed class ProblemAnswerTests
 
     public static TheoryData<Exception, int> RasksOwn => new()
     {
-        { new NotFoundException("No such invoice: 42."), 404 },
-        { new RefusedException(Closed), 400 },
-        { new RaskValidationException([new RequestValidationError("Name", "Required.")]), 400 },
-        { new ForbiddenException("Admins only.", isAuthenticated: true), 403 },
-        { new ForbiddenException("Sign in first.", isAuthenticated: false), 401 },
+        { new RowMissing("No such invoice: 42."), 404 },
+        { new TestRefusal(Closed), 400 },
+        { new FieldsRefused([new RequestValidationError("Name", "Required.")]), 400 },
+        { new NotAdmitted("Admins only.", isAuthenticated: true), 403 },
+        { new NotAdmitted("Sign in first.", isAuthenticated: false), 401 },
         { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
         { new BadHttpRequestException("Malformed.", StatusCodes.Status400BadRequest), 400 },
         { new TimeoutException(Secret), 500 },
-        { new AggregateException(new ForbiddenException("Admins only.", isAuthenticated: true)), 403 },
+        { new AggregateException(new NotAdmitted("Admins only.", isAuthenticated: true)), 403 },
     };
 
     [Theory]
@@ -96,7 +96,7 @@ public sealed class ProblemAnswerTests
     [Fact]
     public async Task Not_found_on_an_endpoint_is_a_404_problem_whose_detail_is_its_message()
     {
-        await using var app = await HandWired(new NotFoundException("No such invoice: 42.") { Subject = "Invoice", Key = 42 });
+        await using var app = await HandWired(new RowMissing("No such invoice: 42.") { Subject = "Invoice", Key = 42 });
 
         var answer = await Send(app, HttpMethod.Get, "/api/throws");
 
@@ -109,7 +109,7 @@ public sealed class ProblemAnswerTests
     [Fact]
     public async Task In_development_the_host_leaves_the_exception_to_the_developer_exception_page()
     {
-        await using var app = await HandWired(new RefusedException(Closed), environment: "Development");
+        await using var app = await HandWired(new TestRefusal(Closed), environment: "Development");
 
         var answer = await Send(app, HttpMethod.Post, "/api/throws");
 
@@ -121,7 +121,7 @@ public sealed class ProblemAnswerTests
     public async Task On_RaskApp_an_endpoints_refusal_is_a_400_problem_too()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"))
-            .MapEndpoints(e => e.MapPost("/api/throws", () => Throw(new RefusedException(Closed))))
+            .MapEndpoints(e => e.MapPost("/api/throws", () => Throw(new TestRefusal(Closed))))
             .Build<MinimalApp>();
 
         var answer = await Kestrel(app, HttpMethod.Post, accept: "application/json");

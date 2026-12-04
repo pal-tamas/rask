@@ -37,7 +37,7 @@ public sealed class CrudEntryTests : IDisposable
         var galleon = await Galleon.Create("Revenge", 12, Token);
 
         await Galleon.Arm(galleon, 30, Token);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Galleon.Update(galleon, "Fancy", Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Update(galleon, "Fancy", Token));
 
         Assert.Empty(Assert.Single(refused.Failures).Fields);
         var stored = await database.Load<Galleon>(galleon.Id, Token);
@@ -78,8 +78,8 @@ public sealed class CrudEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         var galleon = Galleon.New("Adventure", 4);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => galleon.Save(cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Galleon.Create("Adventure", 4, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => galleon.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Galleon.Create("Adventure", 4, Token));
 
         Assert.Null(await database.Load<Galleon>(galleon.Id, Token));
     }

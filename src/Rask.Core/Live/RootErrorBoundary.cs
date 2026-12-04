@@ -219,10 +219,10 @@ internal sealed class RootErrorBoundary : Component
         return new DefaultErrorPage(ex, recover) { OwnsDocument = true };
     }
 
-    // The NotFoundException in what a load threw, looking through the wrappers a call adds.
-    internal static NotFoundException? NotFoundOf(Exception thrown) => thrown switch
+    // The NotFound in what a load threw, looking through the wrappers a call adds.
+    internal static NotFound? NotFoundOf(Exception thrown) => thrown switch
     {
-        NotFoundException missing => missing,
+        NotFound missing => missing,
         AggregateException { InnerExceptions: [var only] } => NotFoundOf(only),
         System.Reflection.TargetInvocationException { InnerException: { } inner } => NotFoundOf(inner),
         _ => null,

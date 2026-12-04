@@ -128,7 +128,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         Assert.IsType<InvalidOperationException>(read);
         Assert.False(afterTheRawQuery);
         Assert.False(RowLoading.IsOn);
-        Assert.Throws<RaskValidationException>(() => RigKm.Create(5, 1));
+        Assert.ThrowsAny<UnprocessableContent>(() => RigKm.Create(5, 1));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var entity = database.Context.Model.FindEntityType(typeof(Ladder))!;
 
         var created = await Ladder.Create(RigRank.Create(2), RigSeats.Create(4), token);
-        var made = Assert.Throws<RaskValidationException>(() => RigRank.Create(0, "Rank"));
+        var made = Assert.ThrowsAny<UnprocessableContent>(() => RigRank.Create(0, "Rank"));
 
         Assert.Equal(typeof(int), entity.FindProperty(nameof(Ladder.Rank))!.GetValueConverter()!.ProviderClrType);
         Assert.Equal(typeof(int), entity.FindProperty(nameof(Ladder.Seats))!.GetValueConverter()!.ProviderClrType);

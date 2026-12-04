@@ -151,9 +151,9 @@ public sealed class TextTenantTests : IDisposable
         using (Tenant.Use(Globex))
         {
             Assert.Null(await Branch.FindOrDefault("b-1", cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<NotFoundException>(() => Branch.Update(
+            await Assert.ThrowsAnyAsync<NotFound>(() => Branch.Update(
                 "b-1", b => b.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<NotFoundException>(
+            await Assert.ThrowsAnyAsync<NotFound>(
                 () => Branch.Delete("b-1", cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -237,8 +237,8 @@ public sealed class TextTenantTests : IDisposable
         }
 
         Assert.Equal(["Budapest"], names);
-        Assert.IsType<NotFoundException>(updated);
-        Assert.IsType<NotFoundException>(deleted);
+        Assert.IsAssignableFrom<NotFound>(updated);
+        Assert.IsAssignableFrom<NotFound>(deleted);
         Assert.Null(await StoredTenantAsync(database, "b-0"));
         Assert.Equal("Nowhere", await StoredNameAsync(database, "b-0"));
     }
@@ -257,7 +257,7 @@ public sealed class TextTenantTests : IDisposable
                 () => Stand.Coded("s-1", "K-1").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        var failure = Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures);
+        var failure = Assert.Single(Assert.IsAssignableFrom<UnprocessableContent>(refused).Failures);
         Assert.Equal(["Code"], failure.Fields);
         Assert.Equal(Stand.CodeTaken, failure.Message);
     }

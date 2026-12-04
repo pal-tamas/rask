@@ -199,3 +199,5 @@ Rask.Server.TenantChoiceOptions.SignIn.set -> void
 Rask.Server.TenantChoiceOptions.Cookie(System.Func<System.Security.Claims.ClaimsPrincipal!, string?>! signIn) -> Rask.Server.TenantChoiceOptions!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.Server.Response
+static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!

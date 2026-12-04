@@ -118,7 +118,7 @@ public sealed class SoftRemovedTests : IDisposable
         var id = await SeedAsync(database);
         await ChangeAsync(id, d => d.Close("north"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => ChangeAsync(id, d => d.Open("north")));
 
         Assert.Contains(Stall.Taken, refused.Errors.Values.SelectMany(static m => m));

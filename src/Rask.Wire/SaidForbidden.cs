@@ -1,0 +1,18 @@
+using Rask.Wire;
+
+namespace Rask;
+
+/// <summary>
+///     A <see cref="Forbidden" /> of the app's own that crossed a wire or a thread: its own type stayed behind, its
+///     sentence came along.
+/// </summary>
+internal sealed class SaidForbidden : Forbidden
+{
+    private readonly string _sentence;
+
+    internal SaidForbidden(string sentence, IReadOnlyList<FieldFailure>? failures = null)
+        : base(failures) =>
+        _sentence = sentence;
+
+    public override string Sentence => _sentence;
+}

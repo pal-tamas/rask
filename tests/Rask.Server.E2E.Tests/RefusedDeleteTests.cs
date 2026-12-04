@@ -93,7 +93,7 @@ public sealed partial class TrailerListPage : Component
         await Task.Delay(1);
         if (_asking == "ABC-123")
         {
-            throw new RaskValidationException([new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer")]);
+            throw new FieldsRefused([new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer")]);
         }
 
         _plates.Remove(_asking!);

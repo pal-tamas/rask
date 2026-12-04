@@ -196,7 +196,7 @@ public sealed class BelongsToTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var orphan = NewDig(ExcavatorId.Create(), 1m);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => orphan.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => orphan.Save(cancellationToken: Token));
 
         Assert.Equal(["No such excavator."], refused.Errors["Excavator"]);
         Assert.IsType<DbUpdateException>(refused.InnerException);

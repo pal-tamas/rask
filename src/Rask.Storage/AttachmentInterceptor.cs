@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Wire;
 
@@ -78,7 +77,7 @@ internal sealed class AttachmentInterceptor : SaveChangesInterceptor
             await Forget(stored).ConfigureAwait(false);
             if (failed is FileRejectedException refused)
             {
-                throw new RaskValidationException([new FieldFailure(refused.Message, [field])], refused);
+                throw new FieldsRefused([new FieldFailure(refused.Message, [field])], refused);
             }
 
             throw;

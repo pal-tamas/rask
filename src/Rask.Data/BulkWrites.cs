@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Query;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -38,7 +37,7 @@ public static class BulkWrites
         /// <param name="where">Which rows, translated to the database's SQL; the tenant and soft-delete filters still apply.</param>
         /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
         /// <returns>How many rows were deleted.</returns>
-        /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or another row still refers to one.</exception>
+        /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or another row still refers to one.</exception>
         /// <exception cref="InvalidOperationException">
         ///     The aggregate says neither IDeletable nor ISoftDeletes, or it — or a child it holds — declares a rule a statement
         ///     cannot ask (<c>DeletionRules()</c>, a child's <c>LockedBy</c>): delete those one by one through <c>X.Delete(id)</c>.
@@ -60,7 +59,7 @@ public static class BulkWrites
         ///     changes through <c>UpdateEach</c>, which loads each one. Its locks are asked — of the parent a row has, and the
         ///     one it is moved to.
         /// </remarks>
-        /// <exception cref="RaskValidationException">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
+        /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
         /// <exception cref="InvalidOperationException">
         ///     The aggregate overrides <c>Rules()</c> (change it through <c>UpdateEach</c>), or the setters set a tenant-scoped
         ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.
@@ -83,7 +82,7 @@ public static class BulkWrites
         ///     A refused batch rolls back alone and the refusal is thrown; the batches before it stay committed, so the change
         ///     should be one that can run twice. Inside a <c>Db.Transaction</c> it joins that one instead.
         /// </remarks>
-        /// <exception cref="RaskValidationException">An aggregate's rules refused the change.</exception>
+        /// <exception cref="UnprocessableContent">An aggregate's rules refused the change.</exception>
         public static Task<int> UpdateEach(
             Expression<Func<T, bool>> where, Action<T> apply, int batchSize = 500, CancellationToken cancellationToken = default)
         {
@@ -104,7 +103,7 @@ public static class BulkWrites
         /// <param name="batchSize">How many aggregates one transaction saves; 1 to 10 000.</param>
         /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
         /// <returns>How many aggregates were saved.</returns>
-        /// <exception cref="RaskValidationException">An aggregate's rules refused the change.</exception>
+        /// <exception cref="UnprocessableContent">An aggregate's rules refused the change.</exception>
         public static Task<int> UpdateEach(
             Expression<Func<T, bool>> where, Func<T, Task> apply, int batchSize = 500, CancellationToken cancellationToken = default) =>
             BulkEach.Update(where, apply, batchSize, cancellationToken);
@@ -123,7 +122,7 @@ public static class BulkWrites
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
         /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
-        /// <exception cref="RaskValidationException">
+        /// <exception cref="UnprocessableContent">
         ///     The new one's rules refused it, or a unique index the match does not pin down did (inside a <c>Db.Transaction</c>,
         ///     the one behind the match too).
         /// </exception>
@@ -142,7 +141,7 @@ public static class BulkWrites
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
         /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
-        /// <exception cref="RaskValidationException">The new one's rules refused it, or a unique index the match does not pin down did.</exception>
+        /// <exception cref="UnprocessableContent">The new one's rules refused it, or a unique index the match does not pin down did.</exception>
         public static Task<T> FindOrCreate(
             Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken = default) =>
             BulkFindOrCreate.Run(match, create, cancellationToken);
@@ -154,13 +153,13 @@ public static class BulkWrites
         /// </summary>
         /// <typeparam name="TRow">The rows: a file's lines, an API's records.</typeparam>
         /// <param name="rows">The rows, read once, a batch at a time.</param>
-        /// <param name="make">Builds the aggregate of one row; a <see cref="RaskValidationException" /> from it refuses the row.</param>
+        /// <param name="make">Builds the aggregate of one row; a <see cref="UnprocessableContent" /> from it refuses the row.</param>
         /// <param name="configure">
         ///     <see cref="ImportOptions.BatchSize" /> and <see cref="ImportOptions.OnInvalid" />.
         /// </param>
         /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
         /// <returns>How many were inserted, and the rows set aside with why.</returns>
-        /// <exception cref="RaskValidationException">A row was refused, and <see cref="ImportOptions.OnInvalid" /> is <see cref="ImportFailure.Stop" />.</exception>
+        /// <exception cref="UnprocessableContent">A row was refused, and <see cref="ImportOptions.OnInvalid" /> is <see cref="ImportFailure.Stop" />.</exception>
         /// <exception cref="InvalidOperationException"><see cref="ImportFailure.Collect" /> asked inside a <c>Db.Transaction</c>.</exception>
         public static Task<ImportResult<TRow>> Import<TRow>(
             IEnumerable<TRow> rows, Func<TRow, T> make, Action<ImportOptions>? configure = null,

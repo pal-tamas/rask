@@ -4820,11 +4820,6 @@ Rask.Core.Virtualization.VirtualizationState.VisiblePlaceholders.get -> System.C
 Rask.Core.Virtualization.VirtualizationState.VisibleValues.get -> System.Collections.Generic.IReadOnlyList<object?>!
 Rask.Core.Virtualization.VirtualScroller
 Rask.Core.Virtualization.VirtualScroller.ScrollTo(int index) -> System.Threading.Tasks.Task!
-Rask.RefusedException
-Rask.RefusedException.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
-Rask.RefusedException.RefusedException() -> void
-Rask.RefusedException.RefusedException(string! message) -> void
-Rask.RefusedException.RefusedException(string! message, System.Exception! innerException) -> void
 Rask.Values.Timestamp
 Rask.Values.Timestamp.CompareTo(Rask.Values.Timestamp? other) -> int
 Rask.Values.Timestamp.Deconstruct(out System.DateTime Value) -> void
@@ -7592,8 +7587,6 @@ static Rask.Core.Forms.HtmlPattern.Found(string! pattern, bool trimmed) -> strin
 static Rask.Core.Forms.ModelGraphWalker.Resolve(object! root, string! path) -> (object! Owner, string! Property)?
 static Rask.Core.Forms.ModelGraphWalker.Walk(object! root) -> System.Collections.Generic.IEnumerable<object!>!
 static Rask.Core.Forms.RaskBinding.RegisterParsable<T>() -> void
-static Rask.Core.Forms.RaskValidation.AutoValidate.get -> bool
-static Rask.Core.Forms.RaskValidation.AutoValidate.set -> void
 static Rask.Core.Forms.RaskValidation.HasStoreRulesFor(System.Type! modelType) -> bool
 static Rask.Core.Forms.RaskValidation.IsRequired(System.Linq.Expressions.LambdaExpression! bound) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterFieldRules(System.Type! modelType, System.Func<string!, System.Delegate?>! rule) -> void
@@ -10384,8 +10377,6 @@ Rask.Core.HTMLFormElement.Rel.set -> void
 Rask.Core.HTMLFormElement.Target.get -> string?
 Rask.Core.HTMLFormElement.Target.set -> void
 Rask.Core.HTMLFormElement<TModel>
-Rask.Core.HTMLFormElement<TModel>.AutoValidate.get -> bool
-Rask.Core.HTMLFormElement<TModel>.AutoValidate.set -> void
 Rask.Core.HTMLFormElement<TModel>.ConfirmLeave.get -> string?
 Rask.Core.HTMLFormElement<TModel>.ConfirmLeave.set -> void
 Rask.Core.HTMLFormElement<TModel>.Context.get -> Rask.Core.Forms.EditContext?
@@ -12887,7 +12878,6 @@ static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGAnimateMotion
 static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGAnimateTransformElement! __b, string? value) -> Rask.Core.SVGAnimateTransformElement!
 static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGSetElement! __b, string? value) -> Rask.Core.SVGSetElement!
 static RaskBuilderSettersRask_Core.AttributeType(this Rask.Core.SVGAnimateElement! __b, string? value) -> Rask.Core.SVGAnimateElement!
-static RaskBuilderSettersRask_Core.AutoValidate<TModel>(this Rask.Core.HTMLFormElement<TModel>! __b, bool value) -> Rask.Core.HTMLFormElement<TModel>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLInputElement<T>! __b, string? value) -> Rask.Core.HTMLInputElement<T>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLSelectElement<T>! __b, string? value) -> Rask.Core.HTMLSelectElement<T>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLTextAreaElement<T>! __b, string? value) -> Rask.Core.HTMLTextAreaElement<T>!
@@ -18013,7 +18003,6 @@ static RaskBuilderSettersRask_Core.AfterBind<T>(this Rask.Core.HTMLTextAreaEleme
 static RaskBuilderSettersRask_Core.AllowFullscreen(this Rask.Core.HTMLIFrameElement! __b) -> Rask.Core.HTMLIFrameElement!
 static RaskBuilderSettersRask_Core.Async(this Rask.Core.HTMLScriptElement! __b) -> Rask.Core.HTMLScriptElement!
 static RaskBuilderSettersRask_Core.Audio(this Rask.Core.Components.MediaCaptureTrigger! __b) -> Rask.Core.Components.MediaCaptureTrigger!
-static RaskBuilderSettersRask_Core.AutoValidate<TModel>(this Rask.Core.HTMLFormElement<TModel>! __b) -> Rask.Core.HTMLFormElement<TModel>!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAnchorElement! __b) -> Rask.Core.HTMLAnchorElement!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAreaElement! __b) -> Rask.Core.HTMLAreaElement!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAudioElement! __b) -> Rask.Core.HTMLAudioElement!
@@ -20292,7 +20281,7 @@ override sealed Rask.Values.Integer.Equals(Rask.Values.Value? other) -> bool
 static Rask.Values.GeneratedValueRules.Attempt() -> Rask.Values.ValueAttempt
 static Rask.Values.GeneratedValueRules.Messages(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.GeneratedValueRules.Missing(string! member) -> Rask.Values.Problem
-static Rask.Values.GeneratedValueRules.Refused(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems, string? field) -> Rask.Cqrs.RaskValidationException!
+static Rask.Values.GeneratedValueRules.Refused(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems, string? field) -> Rask.UnprocessableContent!
 static Rask.Values.GeneratedValueRules.Required() -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.GeneratedValueRules.ParseDay(string! text, string? format) -> System.DateOnly
 static Rask.Values.GeneratedValueRules.MomentFromLocal(System.DateTime local, System.TimeZoneInfo? zone) -> System.DateTime

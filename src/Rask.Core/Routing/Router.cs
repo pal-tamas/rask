@@ -131,7 +131,7 @@ public sealed class Router : Component
         var chain = _matchedChain;
         var values = _matchedValues;
 
-        // The page here found nothing of what it was asked for (`await Order.Find(id)` threw NotFoundException): the
+        // The page here found nothing of what it was asked for (`await Order.Find(id)` threw NotFound): the
         // app's not-found page stands in its place, in its layout, as at an address no page answers.
         if (outer is null && _state.IsMissing && NotFoundLeaf(path) is ({ } missingChain, { } missingValues))
         {

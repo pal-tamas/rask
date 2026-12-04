@@ -8,7 +8,7 @@ public sealed class RefuseTests
     [Fact]
     public void A_condition_that_holds_with_no_field_refuses_the_whole_form()
     {
-        var refused = Assert.Throws<RaskValidationException>(() => Refuse.When(true, "No place to write from."));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Refuse.When(true, "No place to write from."));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Empty(failure.Fields);
@@ -33,7 +33,7 @@ public sealed class RefuseTests
     {
         var km = new KmRange(10, 5);
 
-        var refused = Assert.Throws<RaskValidationException>(() => Refuse.When(km.Start > km.End, () => km.Start, "Start after end."));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Refuse.When(km.Start > km.End, () => km.Start, "Start after end."));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["Km.Start"], failure.Fields);
@@ -45,7 +45,7 @@ public sealed class RefuseTests
     {
         var form = new FuelForm();
 
-        var refused = Assert.Throws<RaskValidationException>(() => form.RefuseStart());
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => form.RefuseStart());
 
         Assert.Equal(["Km.Start"], Assert.Single(refused.Failures).Fields);
     }
@@ -56,7 +56,7 @@ public sealed class RefuseTests
         var form = new FuelForm();
         var i = 2;
 
-        var refused = Assert.Throws<RaskValidationException>(() => form.RefusePart(i));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => form.RefusePart(i));
 
         Assert.Equal(["Parts[2].Quantity"], Assert.Single(refused.Failures).Fields);
     }
@@ -67,7 +67,7 @@ public sealed class RefuseTests
         List<Part> parts = [new(1), new(2), new(3)];
         var i = 1;
 
-        var refused = Assert.Throws<RaskValidationException>(() => Refuse.Unless(false, () => parts[i].Quantity, "Locked."));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Refuse.Unless(false, () => parts[i].Quantity, "Locked."));
 
         Assert.Equal(["Parts[1].Quantity"], Assert.Single(refused.Failures).Fields);
     }
@@ -77,7 +77,7 @@ public sealed class RefuseTests
     {
         List<Part> parts = [new(1), new(2), new(3)];
 
-        var refused = Assert.Throws<RaskValidationException>(() => RefuseEach(parts));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => RefuseEach(parts));
 
         Assert.Equal(["Parts[2].Quantity"], Assert.Single(refused.Failures).Fields);
     }
@@ -97,7 +97,7 @@ public sealed class RefuseTests
         Part[] parts = [new(1), new(2), new(3)];
         var i = 0;
 
-        var refused = Assert.Throws<RaskValidationException>(() => Refuse.At(() => parts[i + 2].Quantity, "Too much."));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Refuse.At(() => parts[i + 2].Quantity, "Too much."));
 
         Assert.Equal(["Parts[2].Quantity"], Assert.Single(refused.Failures).Fields);
     }
@@ -107,7 +107,7 @@ public sealed class RefuseTests
     {
         var limits = new Dictionary<string, Part>(StringComparer.Ordinal) { ["k1"] = new(5) };
 
-        var refused = Assert.Throws<RaskValidationException>(() => Refuse.At(() => limits["k1"].Quantity, "Over the limit."));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Refuse.At(() => limits["k1"].Quantity, "Over the limit."));
 
         Assert.Equal(["Limits[k1].Quantity"], Assert.Single(refused.Failures).Fields);
     }

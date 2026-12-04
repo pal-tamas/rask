@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core.Authorization;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -121,10 +120,10 @@ internal static class WriteAuthorization
         AccessRule.AdmitsNow(Current.Principal, [new AuthorizeAttribute { Roles = roles }]);
 
     /// <summary>The refusal of <paramref name="operation" /> to a principal <paramref name="rule" /> does not admit.</summary>
-    internal static ForbiddenException Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
+    internal static Forbidden Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
     {
         var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
-        return new ForbiddenException(
+        return new NotAdmitted(
             $"{aggregate.Name}.{operation} needs {AccessRule.Describe(rule)}, which " +
             (signedIn ? "the signed-in user does not meet." : "nobody signed in meets."),
             signedIn);

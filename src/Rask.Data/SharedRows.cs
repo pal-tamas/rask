@@ -4,7 +4,6 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -16,7 +15,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     Both ask what every write of the aggregate asks — the role <c>admin</c> for an <see cref="ISharedBy{TTenant}" />
 ///     row, unless the aggregate's own <c>[Authorize]</c> says otherwise — and refuse anybody else with a
-///     <see cref="ForbiddenException" />; a policy is asked of the row.
+///     <see cref="Forbidden" />; a policy is asked of the row.
 /// </remarks>
 public static class SharedRows
 {
@@ -32,7 +31,7 @@ public static class SharedRows
     /// <param name="row">The shared row, saved.</param>
     /// <param name="tenant">The tenant.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    /// <exception cref="ForbiddenException">The principal holds none of the roles sharing the aggregate asks.</exception>
+    /// <exception cref="Forbidden">The principal holds none of the roles sharing the aggregate asks.</exception>
     public static async Task ShareWith<TTenant>(this ISharedBy<TTenant> row, TTenant tenant, CancellationToken cancellationToken = default)
         where TTenant : class, IAggregate
     {
@@ -64,8 +63,8 @@ public static class SharedRows
     /// <param name="row">The shared row, saved.</param>
     /// <param name="tenant">The tenant.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    /// <exception cref="ForbiddenException">The principal holds none of the roles sharing the aggregate asks.</exception>
-    /// <exception cref="RaskValidationException">A row of the tenant still names <paramref name="row" />.</exception>
+    /// <exception cref="Forbidden">The principal holds none of the roles sharing the aggregate asks.</exception>
+    /// <exception cref="UnprocessableContent">A row of the tenant still names <paramref name="row" />.</exception>
     public static async Task StopSharingWith<TTenant>(this ISharedBy<TTenant> row, TTenant tenant, CancellationToken cancellationToken = default)
         where TTenant : class, IAggregate
     {
@@ -84,7 +83,7 @@ public static class SharedRows
                 var named = await NamesAsync(context, reference, use.Id, cancellationToken).ConfigureAwait(false);
                 if (named)
                 {
-                    throw new RaskValidationException([new FieldFailure(
+                    throw new FieldsRefused([new FieldFailure(
                         $"The tenant still has {reference.DeclaringEntityType.ClrType.Name} rows that name this " +
                         $"{use.Aggregate.Name}, so it goes on using it.", [])]);
                 }

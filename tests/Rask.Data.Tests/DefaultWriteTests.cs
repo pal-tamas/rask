@@ -45,7 +45,7 @@ public sealed class DefaultWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Schooner.Create("A name far too long", 2, hogsheads: [new HogsheadRow(40), new HogsheadRow(900)], cancellationToken: Token));
 
         Assert.Contains(refused.Failures, static f => f.Fields.Contains("Name"));

@@ -265,7 +265,7 @@ public static partial class RaskCqrsEndpointExtensions
                 faults.ShowsDetail ? ex.Message : null).ConfigureAwait(false);
             return;
         }
-        catch (RaskValidationException ex)
+        catch (UnprocessableContent ex)
         {
             // A value object the client sent that its rules refuse: the codec checked every one as it read the
             // message, so the handler is never given it, and the caller is told each field at once.
@@ -361,29 +361,42 @@ public static partial class RaskCqrsEndpointExtensions
             // The client went away. Nothing to write to, and nothing went wrong.
             return (false, null);
         }
-        catch (RaskValidationException ex)
+        catch (UnprocessableContent ex)
         {
             // Before the blanket catch below, or a rejected request would read as a server fault: a 500
             // saying "Handler failed" for a request the handler was deliberately never given.
             await ValidationFailedAsync(context, ex).ConfigureAwait(false);
             return (false, null);
         }
-        catch (ForbiddenException ex)
+        catch (Conflict ex)
+        {
+            // A business refusal — a step's precondition, a record in use, a save over a newer one: a 409 that says why.
+            await ProblemAsync(
+                context, StatusCodes.Status409Conflict, "Conflict", ex.Sentence, ValidationProblemType,
+                FieldFailureMap.ToDictionary(ex.Failures)).ConfigureAwait(false);
+            return (false, null);
+        }
+        catch (NotAdmitted ex)
         {
             // A handler that dispatched on to a request this caller may not send: theirs to be refused, not a fault.
             await RefusedAsync(context, ex).ConfigureAwait(false);
             return (false, null);
         }
-        catch (NotFoundException ex)
+        catch (Forbidden ex)
+        {
+            // The app's own "you may not": its sentence is written for the caller.
+            await ProblemAsync(context, StatusCodes.Status403Forbidden, "Forbidden", ex.Sentence).ConfigureAwait(false);
+            return (false, null);
+        }
+        catch (NotFound ex)
         {
             // What the handler looked for is not there (`Find(id)`, `First()`): a 404 that says it, as a page's would be.
-            await ProblemAsync(context, StatusCodes.Status404NotFound, "Not found", ex.Message).ConfigureAwait(false);
+            await ProblemAsync(context, StatusCodes.Status404NotFound, "Not found", ex.Sentence).ConfigureAwait(false);
             return (false, null);
         }
         catch (Exception ex) when (ex is IFieldFailures { Failures.Count: > 0 } refusal)
         {
-            // The app saying no in sentences written for the caller — a RefusedException, a rule the store
-            // enforces: a 400 that says them, with the `errors` a client's form places under its fields.
+            // Another exception saying no in sentences written for the caller, naming its fields: a 400 that says them, with the `errors` a client's form places under its fields.
             await ProblemAsync(
                 context,
                 StatusCodes.Status400BadRequest,
@@ -404,11 +417,11 @@ public static partial class RaskCqrsEndpointExtensions
         }
     }
 
-    // The 400 a request that failed validation is answered with: its errors, under the fields a client's form shows them.
-    internal static Task ValidationFailedAsync(HttpContext context, RaskValidationException refusal) =>
+    // The 422 a request that failed validation is answered with: its errors, under the fields a client's form shows them.
+    internal static Task ValidationFailedAsync(HttpContext context, UnprocessableContent refusal) =>
         ProblemAsync(
             context,
-            StatusCodes.Status400BadRequest,
+            StatusCodes.Status422UnprocessableEntity,
             "Validation failed",
             detail: null,
             ValidationProblemType,
@@ -447,7 +460,7 @@ public static partial class RaskCqrsEndpointExtensions
     }
 
     // Opaque, like every other refusal here: the message names what the handler requires, which is the server's business.
-    private static Task RefusedAsync(HttpContext context, ForbiddenException refusal) =>
+    private static Task RefusedAsync(HttpContext context, NotAdmitted refusal) =>
         refusal.IsAuthenticated
             ? ProblemAsync(context, StatusCodes.Status403Forbidden, "Forbidden", null)
             : ProblemAsync(context, StatusCodes.Status401Unauthorized, "Unauthorized", null);

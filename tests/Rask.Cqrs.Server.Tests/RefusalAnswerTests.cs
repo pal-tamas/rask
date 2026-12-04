@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Rask.Cqrs.Server.Tests;
 
-// A handler that refuses — RefusedException, the app saying no in a sentence written for the caller — is a 400
+// A handler that refuses — Conflict, the app saying no in a sentence written for the caller — is a 400
 // that says it, with the `errors` a client's form places, and never the 500 a fault is.
 public sealed class RefusalAnswerTests
 {

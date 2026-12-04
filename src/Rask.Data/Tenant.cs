@@ -78,7 +78,7 @@ public static class Tenant
     ///         reads its tenant as its own row, <c>Current.Tenant</c>.
     ///     </para>
     /// </remarks>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">
+    /// <exception cref="Forbidden">
     ///     A resolver is registered and the signed-in user's claim names a different tenant than it did.
     /// </exception>
     internal static Guid? Key => KeyIn(Db.ScopeServices);
@@ -161,7 +161,7 @@ public static class Tenant
     ///     The tenant the scope <see cref="Db.UseScope" /> opened says the work is for: the application's
     ///     resolver when it registered one, and the signed-in user's claim when it did not.
     /// </summary>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">
+    /// <exception cref="Forbidden">
     ///     A resolver is registered and the signed-in user's claim names a different tenant than it did.
     /// </exception>
     internal static Guid? FromScope(IServiceProvider? scope, PrincipalClaims? claims = null)
@@ -177,7 +177,7 @@ public static class Tenant
         // signs people in itself — works in the tenant it named. One whose claim names ANOTHER tenant is
         // somebody signed in to one customer and asking for a second, and is refused rather than obeyed.
         return resolved.Tenant is { } named && claimed is { } theirs && theirs != named
-            ? throw new Rask.Cqrs.ForbiddenException(
+            ? throw new NotAdmitted(
                 "The signed-in user belongs to a different tenant than the one this request is for.",
                 isAuthenticated: true)
             : resolved.Tenant;

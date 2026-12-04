@@ -36,7 +36,7 @@ internal sealed class RaskRemoteRequestValidator : IRemoteRequestValidator
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<RequestValidationError>> Validate(object request)
     {
-        if (request is null || !RaskValidation.AutoValidate)
+        if (request is null)
         {
             return [];
         }

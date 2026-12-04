@@ -320,8 +320,8 @@ public sealed class TenantResolverTests : IDisposable
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
         {
-            await Assert.ThrowsAsync<ForbiddenException>(async () => await Destination.All);
-            await Assert.ThrowsAsync<ForbiddenException>(
+            await Assert.ThrowsAnyAsync<Forbidden>(async () => await Destination.All);
+            await Assert.ThrowsAnyAsync<Forbidden>(
                 () => Destination.Named("Graz").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
     }

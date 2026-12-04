@@ -404,12 +404,6 @@ static Rask.Data.DefaultValueBuilderExtensions.Default<TEntity, TProperty>(this 
 static Rask.Data.DefaultValueBuilderExtensions.Default<TEntity, TProperty, TClock>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, System.Linq.Expressions.Expression<System.Func<TClock>!>! now) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 Rask.Data.FilteredIndexBuilderExtensions
 static Rask.Data.FilteredIndexBuilderExtensions.Where<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>! rows) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-Rask.Data.Refuse
-static Rask.Data.Refuse.At<T>(System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
-static Rask.Data.Refuse.Unless(bool condition, string! message) -> void
-static Rask.Data.Refuse.Unless<T>(bool condition, System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
-static Rask.Data.Refuse.When(bool condition, string! message) -> void
-static Rask.Data.Refuse.When<T>(bool condition, System.Linq.Expressions.Expression<System.Func<T>!>! field, string! message) -> void
 Rask.Data.KeepEmptyBuilderExtensions
 static Rask.Data.KeepEmptyBuilderExtensions.KeepEmpty<TEntity, TValue>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 Rask.Data.ColumnName
@@ -513,13 +507,13 @@ Rask.Data.ImportResult<TRow>.Failures.get -> System.Collections.Generic.IReadOnl
 Rask.Data.ImportResult<TRow>.Inserted.get -> int
 Rask.Data.RefusedRow<TRow>
 Rask.Data.RefusedRow<TRow>.<Clone>$() -> Rask.Data.RefusedRow<TRow>!
-Rask.Data.RefusedRow<TRow>.Deconstruct(out int Index, out TRow Row, out Rask.Cqrs.RaskValidationException! Refusal) -> void
+Rask.Data.RefusedRow<TRow>.Deconstruct(out int Index, out TRow Row, out Rask.UnprocessableContent! Refusal) -> void
 Rask.Data.RefusedRow<TRow>.Equals(Rask.Data.RefusedRow<TRow>? other) -> bool
 Rask.Data.RefusedRow<TRow>.Index.get -> int
 Rask.Data.RefusedRow<TRow>.Index.init -> void
-Rask.Data.RefusedRow<TRow>.Refusal.get -> Rask.Cqrs.RaskValidationException!
+Rask.Data.RefusedRow<TRow>.Refusal.get -> Rask.UnprocessableContent!
 Rask.Data.RefusedRow<TRow>.Refusal.init -> void
-Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.Cqrs.RaskValidationException! Refusal) -> void
+Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.UnprocessableContent! Refusal) -> void
 Rask.Data.RefusedRow<TRow>.Row.get -> TRow
 Rask.Data.RefusedRow<TRow>.Row.init -> void
 static Rask.Data.BulkWrites.DeleteWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
@@ -774,3 +768,4 @@ Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, 
 Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
 Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!
 static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
+static Rask.Data.GeneratedOperations.Refused(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures) -> Rask.UnprocessableContent!

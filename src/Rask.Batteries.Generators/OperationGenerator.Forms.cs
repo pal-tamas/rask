@@ -832,7 +832,7 @@ public sealed partial class OperationGenerator
         s.Append("                    var failures = new ").Append(FailureListFqn).AppendLine("();");
         s.Append("                    if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
         s.AppendLine("                    {");
-        s.AppendLine("                        throw new global::Rask.Cqrs.RaskValidationException(failures);");
+        s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
         s.AppendLine("                    }");
         s.AppendLine();
         s.Append("                    await operation(").Append(marked ? "default, " : "");

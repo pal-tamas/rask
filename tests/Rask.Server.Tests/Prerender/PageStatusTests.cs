@@ -24,8 +24,8 @@ public class PageStatusTests
         Exception? fault = thrown switch
         {
             "fault" => new InvalidOperationException("boom"),
-            "refusal" => new RefusedException("The invoice is already closed."),
-            "missing" => new NotFoundException("No such invoice: 42."),
+            "refusal" => new TestRefusal("The invoice is already closed."),
+            "missing" => new RowMissing("No such invoice: 42."),
             _ => null,
         };
 

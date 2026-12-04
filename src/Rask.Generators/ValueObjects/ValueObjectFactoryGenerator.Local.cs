@@ -28,7 +28,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    /// <param name=\"zone\">The zone whose clocks showed it; null for the app's own, <c>Clock.Zone</c> (never the server's).</param>");
         AppendFieldParameter(s);
         s.AppendLine("    /// <returns>The value, its rules met.</returns>");
-        s.AppendLine("    /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">A rule refuses it.</exception>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.UnprocessableContent\">A rule refuses it.</exception>");
         s.Append("    public static ").Append(name)
             .AppendLine(" FromLocal(global::System.DateTime local, global::System.TimeZoneInfo? zone = null, string? field = null) =>");
         s.Append("        Create(").Append(Rules).AppendLine(".MomentFromLocal(local, zone), field);");

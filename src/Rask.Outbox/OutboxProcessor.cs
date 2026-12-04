@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Rask.Cqrs;
 using Rask.Data;
 using Rask.Values;
+using Rask.Wire;
 
 namespace Rask.Outbox;
 
@@ -416,6 +417,16 @@ public sealed partial class OutboxProcessor<TContext>(
                 Unmark(db, message);
             }
 
+            // A write the handler ran refused: its writes rolled back, and the event is settled, not retried — a retry
+            // would meet the same reason. Logged, so the operator sees what was refused.
+            if (RefusalSentences.Of(ex) is { } sentence)
+            {
+                message.Refused(sentence, Timestamp.At(timeProvider.GetUtcNow()));
+                message.Release();
+                HandlerRefused(logger, ex, message.Id, message.Type, sentence);
+                return Outcome.ToSave;
+            }
+
             Fail(message, ex.Message);
             PublishFailed(logger, ex, message.Id, message.Attempts);
         }
@@ -710,6 +721,9 @@ public sealed partial class OutboxProcessor<TContext>(
         Message = "Outbox message {Id} ({Type}) was interrupted by shutdown after its {Grace} grace period; it "
             + "will be published again on restart, so its handlers must be idempotent.")]
     private static partial void InterruptedByShutdown(ILogger logger, Exception exception, Guid id, string type, TimeSpan grace);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Outbox message {Id} ({Type}) was refused by its handler, not retried: {Sentence}")]
+    private static partial void HandlerRefused(ILogger logger, Exception exception, Guid id, string type, string sentence);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox message {Id} failed to publish (attempt {Attempts}).")]
     private static partial void PublishFailed(ILogger logger, Exception exception, Guid id, int attempts);

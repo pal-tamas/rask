@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Cqrs;
 using Rask.Data;
 using Rask.Values;
 using Rask.Wire;
@@ -199,7 +198,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
     {
         if (Rask.Data.CurrentUser.Id is not { } acting)
         {
-            throw new ForbiddenException(
+            throw new NotAdmitted(
                 "Managing accounts takes a signed-in administrator, and nobody is signed in.", isAuthenticated: false);
         }
 
@@ -210,7 +209,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
 
         if (actor is null || !actor.IsInRole(RaskRoles.Admin))
         {
-            throw new ForbiddenException(
+            throw new NotAdmitted(
                 $"Managing accounts takes the '{RaskRoles.Admin}' role, which the signed-in user does not hold.",
                 isAuthenticated: true);
         }

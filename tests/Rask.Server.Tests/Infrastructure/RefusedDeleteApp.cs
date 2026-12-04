@@ -33,7 +33,7 @@ public sealed partial class RefusedDeleteApp : Component
     {
         _attempts++;
         await Task.Delay(1);
-        throw new RaskValidationException([new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer")]);
+        throw new FieldsRefused([new FieldFailure(Sentence, [], Source: "FK_Waybill_Trailer")]);
     }
 
     private async Task Fail()

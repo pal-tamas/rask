@@ -50,8 +50,7 @@ namespace Rask;
 ///     Validation for HTTP endpoints: the <c>AbstractValidator&lt;T&gt;</c> discovered for a request
 ///     type, and every asynchronous rule in it, applied to controller actions and minimal APIs alike.
 ///     <para>
-///         Wired for you by the <c>Rask</c> package, always; <c>RaskValidation.AutoValidate = false</c> stands it
-///         down with the form pass.
+///         Wired for you by the <c>Rask</c> package, always.
 ///     </para>
 /// </summary>
 public static class RaskApiValidation
@@ -143,13 +142,6 @@ public static class RaskApiValidation
     private static async ValueTask<object?> ValidateEndpointAsync(
         EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
-        // One switch means one switch: RaskValidation.AutoValidate is what a form reads, and an
-        // endpoint mapped before that took effect must not keep validating.
-        if (!RaskValidation.AutoValidate)
-        {
-            return await next(context).ConfigureAwait(false);
-        }
-
         var http = context.HttpContext;
         var services = http.RequestServices;
         var parameters = http.GetEndpoint()?.Metadata.GetMetadata<MethodInfo>()?.GetParameters();
@@ -222,12 +214,6 @@ public static class RaskApiValidation
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(next);
-
-            if (!RaskValidation.AutoValidate)
-            {
-                await next().ConfigureAwait(false);
-                return;
-            }
 
             var http = context.HttpContext;
             var services = http.RequestServices;

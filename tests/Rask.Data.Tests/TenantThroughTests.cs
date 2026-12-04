@@ -107,7 +107,7 @@ public sealed class TenantThroughTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => ThroughTicket.In(globexWharf, "smuggled").Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("ThroughPortId"));

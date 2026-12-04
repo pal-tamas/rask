@@ -99,7 +99,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         // Still holding version 0, from before the first edit.
-        await Assert.ThrowsAsync<RaskValidationException>(() =>
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("stale-edit"), cancellationToken: TestContext.Current.CancellationToken));
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
@@ -114,7 +114,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
         await Widget.Update(widget.Id, w => w.Rename("first-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             Widget.Update(widget.Id, w => w.Rename("stale-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -159,7 +159,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
         await Widget.Update(widget.Id, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             Widget.Find(widget.Id, version: 0, TestContext.Current.CancellationToken));
 
         Assert.Equal("Someone else changed this in the meantime. Reload it and try again.", Assert.Single(refused.Failures).Message);
@@ -171,7 +171,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = Guid.NewGuid();
 
-        var missing = await Assert.ThrowsAsync<NotFoundException>(() => Widget.Find(id, version: 0, TestContext.Current.CancellationToken));
+        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Find(id, version: 0, TestContext.Current.CancellationToken));
 
         Assert.Equal($"No such widget: {id}.", missing.Message);
         Assert.Equal("Widget", missing.Subject);
@@ -184,7 +184,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = Guid.NewGuid();
 
-        var missing = await Assert.ThrowsAsync<NotFoundException>(() => Widget.Find(id, TestContext.Current.CancellationToken));
+        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Find(id, TestContext.Current.CancellationToken));
         var maybe = await Widget.FindOrDefault(id, TestContext.Current.CancellationToken);
 
         Assert.Equal($"No such widget: {id}.", missing.Message);
@@ -211,7 +211,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<NotFoundException>(() =>
+        await Assert.ThrowsAnyAsync<NotFound>(() =>
             GeneratedModelWrites.Update<Widget>(Guid.NewGuid(), version: null, _ => { }, cancellationToken: TestContext.Current.CancellationToken));
     }
 
@@ -222,9 +222,9 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
         await GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<NotFoundException>(() =>
+        await Assert.ThrowsAnyAsync<NotFound>(() =>
             GeneratedModelWrites.Update<Widget>(widget.Id, version: null, w => w.Rename("revived"), cancellationToken: TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<NotFoundException>(() =>
+        await Assert.ThrowsAnyAsync<NotFound>(() =>
             GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken));
     }
 
@@ -256,7 +256,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
 
         var refused = await Record.ExceptionAsync(() => Widget.Delete(Guid.NewGuid(), cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.IsType<NotFoundException>(refused);
+        Assert.IsAssignableFrom<NotFound>(refused);
         var only = await Widget.IgnoreQueryFilters().Single(TestContext.Current.CancellationToken);
         Assert.Equal(widget.Id, only.Id);
         Assert.Equal("kept", only.Name);
@@ -271,7 +271,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("contested"), cancellationToken: TestContext.Current.CancellationToken);
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("edited"), cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<RaskValidationException>(() =>
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(1, await Widget.Count(TestContext.Current.CancellationToken));

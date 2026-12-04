@@ -4,7 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The row-picking terminals <see cref="ModelQuery{TEntity}" /> and <see cref="Projection{TEntity, TResult}" />
-///     share: <c>First</c> and <c>Single</c> throw where LINQ's do — Rask's <see cref="NotFoundException" /> for no row,
+///     share: <c>First</c> and <c>Single</c> throw where LINQ's do — Rask's <see cref="NotFound" /> for no row,
 ///     whose sentence ("No such order.") is said to the reader as a page's 404, a request's 404 problem or a toast.
 /// </summary>
 /// <remarks>

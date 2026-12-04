@@ -115,13 +115,13 @@ public sealed class RouteState
         }
     }
 
-    // The address whose page found nothing of what it was asked for (a NotFoundException that reached the root
+    // The address whose page found nothing of what it was asked for (a NotFound that reached the root
     // boundary as it loaded), or null. Kept with the query instance it was at, as the root boundary keeps where it faulted.
     private (string Path, IQueryCollection Query)? _missingAt;
 
     /// <summary>
     ///     Whether the page at this address found nothing of what it was asked for — <c>await Order.Find(id)</c> threw
-    ///     <see cref="NotFoundException" /> as it loaded — so the router draws the app's not-found page in its place.
+    ///     <see cref="NotFound" /> as it loaded — so the router draws the app's not-found page in its place.
     /// </summary>
     /// <remarks>Any other address is another page: moving away ends it, and nothing raises <see cref="Changed" />.</remarks>
     internal bool IsMissing =>

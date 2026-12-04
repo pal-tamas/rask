@@ -257,14 +257,14 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
 
     /// <summary>The first row, as LINQ's <c>First</c>: <c>await Product.Where(p =&gt; p.Id == id).First()</c>.</summary>
-    /// <exception cref="NotFoundException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="FirstOrDefault(CancellationToken)" /> when that is expected.
     /// </exception>
     public Task<TEntity> First(CancellationToken cancellationToken = default) =>
         RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The first row matching <paramref name="predicate" />, as LINQ's <c>First</c>.</summary>
-    /// <exception cref="NotFoundException">
+    /// <exception cref="NotFound">
     ///     No row matched — call <see cref="FirstOrDefault(Expression{Func{TEntity, bool}}, CancellationToken)" /> when
     ///     that is expected.
     /// </exception>
@@ -291,7 +291,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
 
 #pragma warning disable CA1720 // Single is LINQ's word for "the only row", which a .NET reader already knows
     /// <summary>The only row, as LINQ's <c>Single</c>.</summary>
-    /// <exception cref="NotFoundException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="SingleOrDefault(CancellationToken)" /> when that is expected.
     /// </exception>
     /// <exception cref="InvalidOperationException">The query matched more than one row.</exception>
@@ -299,7 +299,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         RunAsync(static (q, ct) => QueryTerminals.Single(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The only row matching <paramref name="predicate" />, as LINQ's <c>Single</c>.</summary>
-    /// <exception cref="NotFoundException">No row matched.</exception>
+    /// <exception cref="NotFound">No row matched.</exception>
     /// <exception cref="InvalidOperationException">More than one row matched.</exception>
     public Task<TEntity> Single(
         Expression<Func<TEntity, bool>> predicate,

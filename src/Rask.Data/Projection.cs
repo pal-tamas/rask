@@ -43,7 +43,7 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
 
     /// <summary>The first projected row, as LINQ's <c>First</c>.</summary>
-    /// <exception cref="NotFoundException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="FirstOrDefault" /> when that is expected.
     /// </exception>
     public Task<TResult> First(CancellationToken cancellationToken = default) =>

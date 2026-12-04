@@ -14,9 +14,9 @@ public sealed partial class ModelInputGenerator
 
     private const string DbDoc = "        /// <param name=\"db\">The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it — and is not disposed.</param>";
 
-    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFoundException\">No row has the id, or it is soft-deleted.</exception>";
+    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFound\">No row has the id, or it is soft-deleted.</exception>";
 
-    private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">The row was saved by someone else since it was read: a failure about the whole form.</exception>";
+    private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Stale\">The row was saved by someone else since it was read.</exception>";
 
     private const string VersionDoc = "        /// <param name=\"version\">The version last read, to refuse a write to a row saved since; <c>null</c> skips the check.</param>";
 
@@ -154,7 +154,7 @@ public sealed partial class ModelInputGenerator
 
     // The aggregate itself, to call its methods and `Save()`: detached, its snapshot remembered, so no `db:` — a
     // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either. `Find` throws
-    // Rask's NotFoundException for an id no row has; `FindOrDefault` hands back null, for "maybe".
+    // Rask's NotFound for an id no row has; `FindOrDefault` hands back null, for "maybe".
     private static void AppendFind(StringBuilder s, Entity entity, string idType)
     {
         var entityType = entity.FullyQualifiedName;

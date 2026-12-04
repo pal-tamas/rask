@@ -296,19 +296,19 @@ public sealed partial class FirstInvalidPage : Component
     ];
 
     private static void Store(Invoice invoice) =>
-        throw new RefusedException(new FieldFailure("That number is taken.", ["Number"]));
+        throw new TestRefusal(new FieldFailure("That number is taken.", ["Number"]));
 
     private static async Task StoreSlowly(Invoice invoice)
     {
         await Task.Delay(TimeSpan.FromMilliseconds(800));
-        throw new RefusedException(new FieldFailure("That code is taken.", ["Number"]));
+        throw new TestRefusal(new FieldFailure("That code is taken.", ["Number"]));
     }
 
     private void Rename(Renaming renaming)
     {
         if (string.Equals(renaming.Name, "Budapest", StringComparison.Ordinal))
         {
-            throw new RefusedException(new FieldFailure("Say why it is renamed.", ["Note"]));
+            throw new TestRefusal(new FieldFailure("Say why it is renamed.", ["Note"]));
         }
 
         _open = false;
@@ -372,7 +372,7 @@ public sealed partial class FirstInvalidPage : Component
         public List<string> Tags { get; set; } = [];
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class Conflict(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

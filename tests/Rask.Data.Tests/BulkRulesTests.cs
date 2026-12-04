@@ -23,7 +23,7 @@ public sealed class BulkRulesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = Tenant.Use(_acme);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Cask.Import(["A-1", "A-2"], static m => Cask.New(m, 10, null), cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Cask.Import(["A-1", "A-2"], static m => Cask.New(m, 10, null), cancellationToken: Token));
 
         Assert.Empty(await StoredWeightsAsync());
     }
@@ -65,7 +65,7 @@ public sealed class BulkRulesTests : IDisposable
         using var events = Events.Fake();
         await database.Context.BulkInsert([Cask.New("A-1", 10, null)], cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             database.Context.BulkInsert([Cask.New("A-2", 5000, null)], cancellationToken: Token));
 
         Assert.Equal(Cask.TooHeavy, Assert.Single(refused.Failures).Message);

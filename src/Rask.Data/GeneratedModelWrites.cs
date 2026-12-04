@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -71,8 +70,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The saved aggregate, its version and times refreshed.</returns>
-    /// <exception cref="NotFoundException">Its row has been soft-deleted since it was read.</exception>
-    /// <exception cref="RaskValidationException">Its row was saved by someone else since it was read.</exception>
+    /// <exception cref="NotFound">Its row has been soft-deleted since it was read.</exception>
+    /// <exception cref="UnprocessableContent">Its row was saved by someone else since it was read.</exception>
     public static async Task<TEntity> Save<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         TEntity entity,
         DbContext? db = null,
@@ -118,8 +117,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="NotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
@@ -154,8 +153,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="NotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
@@ -203,8 +202,8 @@ public static class GeneratedModelWrites
     ///     — the caller saves it, and it is not disposed.
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
-    /// <exception cref="NotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException">The aggregate says neither <see cref="IDeletable" /> nor <see cref="ISoftDeletes" />.</exception>
     /// <remarks>
     ///     An aggregate holding dependents — a <c>HasMany</c> of another aggregate's rows — has their rules asked first
@@ -250,8 +249,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
     /// <exception cref="InvalidOperationException">It was never saved, or says neither IDeletable nor ISoftDeletes.</exception>
-    /// <exception cref="NotFoundException">Its row has been deleted since it was read, and it has no Version to say so.</exception>
-    /// <exception cref="RaskValidationException">Its row was changed or deleted by someone else since it was read.</exception>
+    /// <exception cref="NotFound">Its row has been deleted since it was read, and it has no Version to say so.</exception>
+    /// <exception cref="UnprocessableContent">Its row was changed or deleted by someone else since it was read.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         TEntity entity,
         DbContext? db = null,
@@ -290,7 +289,7 @@ public static class GeneratedModelWrites
     /// <param name="key">The primary key of the row to load.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFoundException">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
     /// <remarks>
     ///     Always through a context of its own, and handed back DETACHED with what it read remembered beside it: that
     ///     snapshot is what <c>Save()</c> diffs against, so the row is read once however it is saved. A read that only
@@ -339,8 +338,8 @@ public static class GeneratedModelWrites
     /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFoundException">No row has that key, or it is soft-deleted or another tenant's.</exception>
-    /// <exception cref="RaskValidationException">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="UnprocessableContent">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
     public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
@@ -390,8 +389,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFoundException">No row has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="RaskValidationException">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="UnprocessableContent">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="forUpdate" /> outside a <c>Db.Transaction</c>.</exception>
     public static async Task<TEntity> Load<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
@@ -471,7 +470,7 @@ public static class GeneratedModelWrites
     }
 
     /// <summary>What a load or a write says of a key no row has: one sentence for <c>Find</c>, the writes and the operations.</summary>
-    internal static NotFoundException Missing<TEntity>(object key) => MissingSentence.NotFound(typeof(TEntity), key);
+    internal static NotFound Missing<TEntity>(object key) => MissingSentence.NotFound(typeof(TEntity), key);
 
     // The save's WHERE clause compares against the ORIGINAL value of a concurrency token, and a freshly
     // loaded row's original is whatever the database holds now — which would make every check pass. Pinning

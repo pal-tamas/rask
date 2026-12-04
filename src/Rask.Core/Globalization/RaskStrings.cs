@@ -38,7 +38,8 @@ public static class RaskStrings
 
     // The translations libraries carry for the texts they render, asked after the app's own. Replaced
     // whole on each registration, so a reader never sees one half written.
-    private static IRaskStringSource[] _libraries = [];
+    // Core's own Hungarian is the first of them (CoreHungarian).
+    private static IRaskStringSource[] _libraries = [CoreHungarian.Instance];
 
     /// <summary>
     ///     Registers the app's translations for the framework's own text. Called by generated code.

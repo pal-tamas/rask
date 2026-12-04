@@ -139,7 +139,7 @@ internal static class EventStream
         {
             subscription = null;
         }
-        catch (RaskValidationException refused)
+        catch (UnprocessableContent refused)
         {
             // What it watches holds a value object its rules refuse: no watch policy is asked about it.
             await RaskCqrsEndpointExtensions.ValidationFailedAsync(context, refused).ConfigureAwait(false);

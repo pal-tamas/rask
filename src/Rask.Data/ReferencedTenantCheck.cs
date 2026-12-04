@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -13,7 +12,7 @@ namespace Rask.Data;
 /// <summary>
 ///     Before a save: every reference a <see cref="IBelongsTo{TTenant}" /> row sets to another tenant-scoped table names a row of
 ///     the tenant in flight — never one of another tenant's, and never one that is not there — or the save is refused
-///     with a <see cref="RaskValidationException" /> under the reference's field.
+///     with a <see cref="UnprocessableContent" /> under the reference's field.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -63,12 +62,12 @@ internal static class ReferencedTenantCheck
     private static readonly ConditionalWeakTable<IModel, StrongBox<bool>> Models = [];
 
     /// <summary>Refuses the save when a reference it sets names no row the tenant in flight reads.</summary>
-    /// <exception cref="RaskValidationException">One does: a failure under each such reference's field.</exception>
+    /// <exception cref="UnprocessableContent">One does: a failure under each such reference's field.</exception>
     internal static async Task RefuseAsync(DbContext context, CancellationToken cancellationToken)
     {
         if (await FailuresAsync(context, cancellationToken).ConfigureAwait(false) is { Count: > 0 } failures)
         {
-            throw new RaskValidationException(failures);
+            throw new FieldsRefused(failures);
         }
     }
 

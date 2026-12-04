@@ -78,7 +78,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
         using var acme = Tenant.Use(_acme);
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Db.Transaction(async () =>
+        var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => Db.Transaction(async () =>
         {
             await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
             using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
@@ -96,8 +96,8 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
         using var acme = Tenant.Use(_acme);
 
-        var atNew = Assert.Throws<RaskValidationException>(() => Cask.New("FAR-TOO-LONG", 10, null));
-        var atCreate = await Assert.ThrowsAsync<RaskValidationException>(() => Cask.Create("FAR-TOO-LONG", 10, null, Token));
+        var atNew = Assert.ThrowsAny<UnprocessableContent>(() => Cask.New("FAR-TOO-LONG", 10, null));
+        var atCreate = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cask.Create("FAR-TOO-LONG", 10, null, Token));
 
         Assert.Equal(Messages(atCreate), Messages(atNew));
         Assert.Empty(await StoredTenantsAsync());
@@ -110,13 +110,13 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
         using var acme = Tenant.Use(_acme);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
             await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
             await Cask.New("A-2", 5000, null).Save(cancellationToken: Token);
             await Cask.New("A-3", 10, null).Save(cancellationToken: Token);
         }, OneLoad, cancellationToken: Token));
-        var created = await Assert.ThrowsAsync<RaskValidationException>(() => Cask.Create("A-2", 5000, null, Token));
+        var created = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cask.Create("A-2", 5000, null, Token));
 
         Assert.Equal([Cask.TooHeavy], Messages(refused));
         Assert.Equal(Messages(created), Messages(refused));
@@ -155,7 +155,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var acme = Tenant.Use(_acme);
         using var events = Events.Fake();
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
             await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
             await Cask.New("A-2", 10, null).Save(cancellationToken: Token);
@@ -198,7 +198,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var events = Events.Fake();
         var db = database.Context;
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
             foreach (var (mark, weight) in new[] { ("A-1", 10), ("A-2", 5000), ("A-3", 10) })
             {
@@ -220,7 +220,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = Tenant.Use(_acme);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token));
 
         Assert.Empty(database.Context.ChangeTracker.Entries<Cask>());
     }
@@ -233,17 +233,17 @@ public sealed class LoaderBatchTests : IDisposable
         var cask = Cask.New("A-1", 5000, null);
         using (Current.UsePrincipal(Signed("Stevedore")))
         {
-            await Assert.ThrowsAsync<RaskValidationException>(() => cask.Save(cancellationToken: Token));
+            await Assert.ThrowsAnyAsync<UnprocessableContent>(() => cask.Save(cancellationToken: Token));
         }
 
         cask.Weigh(10);
         using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
-        await Assert.ThrowsAsync<ForbiddenException>(() => cask.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => cask.Save(cancellationToken: Token));
 
         Assert.Empty(await StoredTenantsAsync());
     }
 
-    private static string[] Messages(RaskValidationException refused) => [.. refused.Failures.Select(static f => f.Message)];
+    private static string[] Messages(UnprocessableContent refused) => [.. refused.Failures.Select(static f => f.Message)];
 
     private static async Task<Guid?[]> StoredTenantsAsync()
     {

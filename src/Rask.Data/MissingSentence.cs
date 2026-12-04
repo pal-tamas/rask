@@ -50,7 +50,7 @@ internal static class MissingSentence
     ///     query that matched none (<paramref name="key" /> null): "No such order: 42.", "No such order." An id the
     ///     aggregate words itself (<c>entity.WhenMissing(id =&gt; …)</c>) is said in its own sentence.
     /// </summary>
-    internal static NotFoundException NotFound(Type aggregate, object? key)
+    internal static NotFound NotFound(Type aggregate, object? key)
     {
         // A query over the read face (WidgetRead) is about the aggregate it reads (Widget).
         var subject = aggregate.Name is { Length: > ReadSuffix.Length } read && read.EndsWith(ReadSuffix, StringComparison.Ordinal)
@@ -58,7 +58,7 @@ internal static class MissingSentence
             : aggregate.Name;
         var name = Lowered(Words(subject));
         var sentence = key is null ? Say(name) : MissingNaming.OfType(aggregate, key) ?? SayKey(name, key);
-        return new NotFoundException(sentence) { Subject = subject, Key = key };
+        return new RowMissing(sentence) { Subject = subject, Key = key };
     }
 
     /// <summary>What a reference over <paramref name="key" /> says when its row is not there.</summary>

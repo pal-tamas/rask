@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Nothing is read again to write it. The <c>Version</c> compared is the one the caller READ, so a save built
 ///         on a stale copy — or of a row soft-deleted since, which bumps it — is refused with the whole-form
-///         <c>RaskValidationException</c> of <see cref="StaleWrite" />, and so is one whose row (or a changed child's) is gone. An
+///         <c>UnprocessableContent</c> of <see cref="StaleWrite" />, and so is one whose row (or a changed child's) is gone. An
 ///         aggregate with no <c>Version</c> that soft-deletes is asked first, by its key alone, whether it is still
 ///         there.
 ///     </para>
@@ -206,7 +206,7 @@ internal static class AggregateSave
     ///     for one that soft-deletes, the row and its children otherwise, with no read first.
     /// </summary>
     /// <exception cref="InvalidOperationException">It was never saved, so there is no row to delete.</exception>
-    /// <exception cref="NotFoundException">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
+    /// <exception cref="NotFound">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
     internal static async Task StageDeleteAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
@@ -262,7 +262,7 @@ internal static class AggregateSave
     }
 
     // Deleted since it was read, so there is nothing to save it over: not there, as Find would say.
-    private static NotFoundException DeletedSinceRead<TEntity>(object?[] keyValues) =>
+    private static NotFound DeletedSinceRead<TEntity>(object?[] keyValues) =>
         MissingSentence.NotFound(typeof(TEntity), keyValues is [{ } one] ? one : string.Join(", ", keyValues));
 
     // Attaches the aggregate over the row it replaces, so only what this code changed is written. `now` is every entity

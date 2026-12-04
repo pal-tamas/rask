@@ -81,7 +81,7 @@ public sealed class IndexAsWrittenAdoptedSchemaTests : IAsyncLifetime
 
         await SaveAsync(Acme, Clerk.Named("ada", badge: "B-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => SaveAsync(Globex, Clerk.Named("bob", badge: "B-1")));
 
         var failure = Assert.Single(refused.Failures);

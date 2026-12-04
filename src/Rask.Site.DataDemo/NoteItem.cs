@@ -17,5 +17,5 @@ public sealed class NoteItem : Entity<Guid>
         return item;
     }
 
-    internal void Take(NoteItemSpec spec) => Text = spec.Text.Trim();
+    internal void Take(NoteItemSpec spec) => Text = spec.Text.Value;
 }

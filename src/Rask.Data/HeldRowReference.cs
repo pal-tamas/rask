@@ -1,7 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Generators.Shared;
 using Rask.Wire;
 
@@ -42,7 +41,7 @@ internal static class HeldRowReference
     ///     The validation failure <paramref name="failure" /> stands for, when it is a row keyed by several columns
     ///     that the database refused because a key it holds points nowhere; otherwise null.
     /// </summary>
-    internal static RaskValidationException? Translate(Exception? failure)
+    internal static UnprocessableContent? Translate(Exception? failure)
     {
         if (failure is not DbUpdateException { InnerException: DbException provider } update ||
             !ReferencedDelete.IsForeignKeyViolation(provider) ||
@@ -60,7 +59,7 @@ internal static class HeldRowReference
             .ToList();
 
         return fields is [{ } field]
-            ? new RaskValidationException([new FieldFailure((SentenceInFlow.Value ?? Sentence)(), [field], Source: provider.Data["ConstraintName"] as string)], failure)
+            ? new FieldsRefused([new FieldFailure((SentenceInFlow.Value ?? Sentence)(), [field], Source: provider.Data["ConstraintName"] as string)], failure)
             : null;
     }
 
