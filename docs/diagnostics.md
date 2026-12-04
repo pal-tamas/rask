@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK238, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -238,7 +238,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
-| [RASK224](#rask224) | Error | A `PerTenant` cannot be mapped |
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
@@ -248,8 +247,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
-RASK190, the islands build's
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189,
+RASK190 and RASK224, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -3427,10 +3426,8 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside `IBelongsTo<T>`: a row is one
-  tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
@@ -5010,41 +5007,6 @@ Query-shaped means: every statement is `yield return Problem.When(() => conditio
 to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
 it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
 then be left alone.
-
-## RASK224
-
-**A `PerTenant` cannot be mapped** · Error
-
-`public PerTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
-tenant shares. Rask keeps it on the aggregate's **sharing row**, the `product_sharings (tenant_id, product_id)` row that
-[`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
-`category_id`. So it can only go on an aggregate that has sharing rows
-([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
-It is reported, and nothing is registered, when:
-
-- the aggregate does not say `ISharedBy<Tenant>`, so there is no sharing row to keep each tenant's value on. Say it, or
-  make the reference a plain `BelongsTo<T>?`;
-- the class is no aggregate (a child has no sharing row), is generic, or is nested where generated code cannot see it;
-- the reference is not nullable: a tenant that does not use the row has no value;
-- it is `partial`, static, or has no setter (`{ get; private set; }` is what Rask writes each tenant's value back through);
-- the target is not an aggregate (a child is reached through its root), or is the tenant;
-- the aggregate already has a member named like the read face's id (`CategoryId`).
-
-```csharp
-public sealed class Product : Aggregate<ProductId>                                    // ✗ RASK224: not shared
-{
-    public PerTenant<ProductCategory>? Category { get; private set; }
-}
-
-public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
-{
-    public PerTenant<ProductCategory> Category { get; private set; }            // ✗ RASK224: not nullable
-    public PerTenant<ProductCategory>? Category { get; private set; }           // ✓ each tenant's own
-}
-```
-
-**Fix:** declare the aggregate `ISharedBy<Tenant>` and the reference as the message says, or use a plain
-`BelongsTo<T>?` when the value is the same for every tenant.
 
 ## RASK227
 

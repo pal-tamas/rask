@@ -275,12 +275,6 @@ internal static class ReferencedTenantCheck
         Expression held = Expression.Call(Expression.Field(Expression.Constant(typed), Keys<TKey>.Value), Keys<TKey>.Contains, stored);
         var rows = context.Set<TEntity>().AsNoTracking();
 
-        // A shared row is any tenant's to name — naming it is how a tenant comes to use it — so only its soft delete asks.
-        if (ConventionRegistry.IsShared(typeof(TEntity)))
-        {
-            rows = rows.IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter]);
-        }
-
         if (ownerless)
         {
             var tenant = key.DeclaringType.ContainingEntityType.FindProperty(Columns.TenantId)!;

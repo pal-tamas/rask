@@ -92,7 +92,6 @@
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadModelShape.cs" Link="Shared\ReadModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\PerTenantShape.cs" Link="Shared\PerTenantShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\PartialPropertyShape.cs" Link="Shared\PartialPropertyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadMember.cs" Link="Shared\ReadMember.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadReference.cs" Link="Shared\ReadReference.cs"/>
@@ -104,7 +103,6 @@
     <Compile Include="..\Rask.Generators.Shared\ReadChildCollection.cs" Link="Shared\ReadChildCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadValueCollection.cs" Link="Shared\ReadValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadShape.cs" Link="Shared\ReadShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ReadTenantValue.cs" Link="Shared\ReadTenantValue.cs"/>
   </ItemGroup>
 
 </Project>

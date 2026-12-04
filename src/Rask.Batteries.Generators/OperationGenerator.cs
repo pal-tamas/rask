@@ -161,7 +161,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         var delete = DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
-        // An aggregate with no entry still tells its writes' rules — an ISharedBy row's, a base class's — to the saves
+        // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
         var rules = RulesTable(symbol, roles, operations);
         if (operations.Count == 0 && problems.Count == 0 && delete is null && rules.All(static r => r.Rule is not { Grants.Count: > 0 }))

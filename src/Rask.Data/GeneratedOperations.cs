@@ -100,8 +100,7 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
 
-        // A shared aggregate's step that changes only its tenant's own values may wait for its save to say so.
-        _ = WriteAuthorization.DemandNowOrWait(typeof(TAggregate), rule, operation);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
         // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
         return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>

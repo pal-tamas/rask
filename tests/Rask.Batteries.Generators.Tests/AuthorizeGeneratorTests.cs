@@ -111,20 +111,6 @@ public class AuthorizeGeneratorTests
     }
 
     [Fact]
-    public void A_shared_row_asks_admin_of_every_write_unless_the_aggregate_says_otherwise()
-    {
-        const string Tenant = """
-            public sealed class Company : Aggregate<Guid>;
-            """;
-
-        var shared = Run(Shelf(trait: "ISharedBy<Company>", traits: Tenant)).GeneratedSource("Shop.Shelf.Operations");
-        var open = Run(Shelf(trait: "ISharedBy<Company>", traits: Tenant, classAttributes: "[AllowAnonymous]")).GeneratedSource("Shop.Shelf.Operations");
-
-        Assert.Contains("Roles = \"admin\"", shared, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"admin\"", open, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void An_aggregate_whose_writes_say_nothing_tells_every_write_open()
     {
         var generated = Run(Shelf()).GeneratedSource("Shop.Shelf.Operations");

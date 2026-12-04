@@ -167,8 +167,7 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
-        // A shared aggregate's change of only its tenant's own values may wait for its save to say so.
-        _ = WriteAuthorization.DemandNowOrWait(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
 
         // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
         // the caller's context, the caller's save throws EF's exception, which is theirs.
@@ -443,7 +442,6 @@ public static class GeneratedModelWrites
         await AggregateChildren
             .LoadChildrenAsync(context, entity, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
-        await TenantValueLoad.FillAsync(context, entity, cancellationToken).ConfigureAwait(false);
 
         return entity;
     }

@@ -8,6 +8,27 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: `ISharedBy<Tenant>`, `PerTenant<T>` and the sharing tables are gone — a row is a tenant's or everyone's**
+  (Rask.Data). Tenant ownership has exactly two states: an aggregate that says `IBelongsTo<Tenant>` (its children with
+  it, at any depth), or one that says nothing and is read by every tenant. Removed with it: `product.ShareWith(tenant)` /
+  `StopSharingWith`, the `<x>_sharings` tables and their backfill, each tenant's own reference on a shared row
+  (`PerTenant<T>`, RASK224 — retired), and the `admin` default on a shared row's writes. An app that used them drops
+  the trait (the next migration drops the sharing table) and keeps a tenant's own value on a tenant-owned aggregate:
+
+  ```csharp
+  // before
+  public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
+  {
+      public PerTenant<ProductCategory>? Category { get; private set; }
+  }
+  // after: the product is everyone's; the tenant's filing is its own row
+  public sealed class Product : Aggregate<ProductId> { }
+  public sealed class ProductFiling : Aggregate<ProductFilingId>, IBelongsTo<Tenant>
+  {
+      public BelongsTo<Product> Product { get; private set; }
+      public BelongsTo<ProductCategory>? Category { get; private set; }
+  }
+  ```
 - **BREAKING: `IBelongsToTenantThrough<T>` is gone — an aggregate that names a tenant's row belongs to the tenant
   itself, and the build says so (RASK238)** (Rask.Data). Tenant ownership is `IBelongsTo<Tenant>` on the aggregate and
   nowhere else: its children belong to the same tenant at any depth, and an aggregate with no marker is shared by every
