@@ -37,7 +37,7 @@ public sealed class PeriodReport : Aggregate<int>
 {
     private PeriodReport() { }
 
-    public required ReportPeriod Period { get; init; }
+    public ReportPeriod? Period { get; private set; }
 
     public static PeriodReport Of(DateTime from, DateTime? to) => new() { Period = ReportPeriod.Create(from, to, nameof(Period)) };
 
@@ -170,7 +170,7 @@ public sealed class RangeColumnsTests : IAsyncLifetime
         await using var context = await Factory().CreateDbContextAsync(token);
         var midnight = PeriodAt.Create(new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc));
 
-        var holding = await context.Set<PeriodReport>().Where(r => r.Period.Contains(midnight)).Select(r => r.Period.From).ToListAsync(token);
+        var holding = await context.Set<PeriodReport>().Where(r => r.Period!.Contains(midnight)).Select(r => r.Period!.From).ToListAsync(token);
 
         Assert.Equal([midnight], holding);
     }
