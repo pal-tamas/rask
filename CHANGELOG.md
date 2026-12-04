@@ -23,6 +23,19 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **Ranges of days and of time as value objects: `DayRange<TDay>` and `MomentRange<TMoment>`** (Rask, Rask.Data, Rask.Ui,
+  generators). `public sealed partial record RefundWindow : DayRange<RegistrationDay>;` is the whole declaration: Rask
+  writes its constructor, `Create`/`TryCreate`/`CreateOptional` over the ends' own type and over the days they hold
+  (`RefundWindow.Create(from, to)` with two `DateOnly`, a `MomentRange` with UTC `DateTime`s), each end made through its
+  own type's rules and refused under `From` or `To`, a `To` before `From` refused under `To`, a null `To` open. A
+  `DayRange` holds both ends whole — `Contains(day | Day | Moment)` (a moment by its day in `Clock.Zone`, so the whole last
+  day counts), `Overlaps`, `Days`; a `MomentRange` is half-open `[From, To)` on UTC instants — `Contains`, `Overlaps`,
+  `Length` — so the hour October repeats is held twice. Stored as two columns named `<Property>From`/`<Property>To`
+  (`RefundFrom`, `RefundTo`: an existing pair is adopted with no data moved), any other pair kept with
+  `b.Columns(r => r.Period, "StartDate", "EndDate")` (new) or a `{Member}` pattern. `Contains` and `Overlaps` translate to
+  SQL on SQLite, SQL Server and PostgreSQL, a row's range or one handed to the query. `Ui.Field.Bind(() => m.Refund)` draws
+  a picker per end under one label, an operation form holds it as `f.Refund.From`/`f.Refund.To`, JSON and the CQRS codec
+  carry both ends. RASK244 (info) suggests one for an aggregate's `XFrom`/`XTo` pair of one `Day` or `Moment` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the

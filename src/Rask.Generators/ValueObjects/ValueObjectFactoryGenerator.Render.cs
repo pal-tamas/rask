@@ -35,6 +35,7 @@ public sealed partial class ValueObjectFactoryGenerator
 
         s.AppendLine();
         s.AppendLine("{");
+        AppendRangeConstructor(s, value);
         AppendCreate(s, value);
         AppendTryCreate(s, value);
         AppendCreateOptional(s, value);
@@ -52,6 +53,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendFromLocal(s, value);
         AppendJsonConverter(s, value);
         AppendDraft(s, value);
+        AppendRangeFromHeld(s, value);
         s.AppendLine("}");
 
         foreach (var _ in value.Containers)

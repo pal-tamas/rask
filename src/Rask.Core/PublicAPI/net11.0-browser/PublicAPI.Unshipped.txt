@@ -20686,3 +20686,43 @@ Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
 Rask.Core.Shutdown.UninterruptibleCalls
 static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!
 static Rask.Values.Problem.When(System.Linq.Expressions.Expression<System.Func<bool>!>! condition, string! message) -> Rask.Values.Problem
+Rask.Values.DayRange<TDay>
+Rask.Values.DayRange<TDay>.DayRange(TDay! From, TDay? To) -> void
+Rask.Values.DayRange<TDay>.From.get -> TDay!
+Rask.Values.DayRange<TDay>.To.get -> TDay?
+override Rask.Values.DayRange<TDay>.Equals(object? obj) -> bool
+override Rask.Values.DayRange<TDay>.GetHashCode() -> int
+override sealed Rask.Values.DayRange<TDay>.ToString() -> string!
+override Rask.Values.DayRange<TDay>.EqualityContract.get -> System.Type!
+override Rask.Values.DayRange<TDay>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override sealed Rask.Values.DayRange<TDay>.Equals(Rask.Values.Value? other) -> bool
+Rask.Values.MomentRange<TMoment>
+Rask.Values.MomentRange<TMoment>.MomentRange(TMoment! From, TMoment? To) -> void
+Rask.Values.MomentRange<TMoment>.From.get -> TMoment!
+Rask.Values.MomentRange<TMoment>.To.get -> TMoment?
+override Rask.Values.MomentRange<TMoment>.Equals(object? obj) -> bool
+override Rask.Values.MomentRange<TMoment>.GetHashCode() -> int
+override sealed Rask.Values.MomentRange<TMoment>.ToString() -> string!
+override Rask.Values.MomentRange<TMoment>.EqualityContract.get -> System.Type!
+override Rask.Values.MomentRange<TMoment>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override sealed Rask.Values.MomentRange<TMoment>.Equals(Rask.Values.Value? other) -> bool
+Rask.Values.DayRange<TDay>.Days.get -> int?
+Rask.Values.DayRange<TDay>.Contains(System.DateOnly day) -> bool
+Rask.Values.DayRange<TDay>.Contains(Rask.Values.Day! day) -> bool
+Rask.Values.DayRange<TDay>.Contains(Rask.Values.Moment! moment) -> bool
+Rask.Values.DayRange<TDay>.Overlaps<TOther>(Rask.Values.DayRange<TOther!>! other) -> bool
+Rask.Values.MomentRange<TMoment>.Length.get -> System.TimeSpan?
+Rask.Values.MomentRange<TMoment>.Contains(System.DateTimeOffset instant) -> bool
+Rask.Values.MomentRange<TMoment>.Contains(Rask.Values.Moment! moment) -> bool
+Rask.Values.MomentRange<TMoment>.Overlaps<TOther>(Rask.Values.MomentRange<TOther!>! other) -> bool
+static Rask.Values.GeneratedValueRules.End<TEnd, THeld>(Rask.Values.ValueMaker<TEnd!, THeld>! make, THeld held, string! member) -> TEnd?
+~Rask.Values.DayRange<TDay>.DayRange(Rask.Values.DayRange<TDay>! original) -> void
+~Rask.Values.MomentRange<TMoment>.MomentRange(Rask.Values.MomentRange<TMoment>! original) -> void
+~override abstract Rask.Values.DayRange<TDay>.<Clone>$() -> Rask.Values.DayRange<TDay>!
+~override abstract Rask.Values.MomentRange<TMoment>.<Clone>$() -> Rask.Values.MomentRange<TMoment>!
+~static Rask.Values.DayRange<TDay>.operator !=(Rask.Values.DayRange<TDay>? left, Rask.Values.DayRange<TDay>? right) -> bool
+~static Rask.Values.DayRange<TDay>.operator ==(Rask.Values.DayRange<TDay>? left, Rask.Values.DayRange<TDay>? right) -> bool
+~static Rask.Values.MomentRange<TMoment>.operator !=(Rask.Values.MomentRange<TMoment>? left, Rask.Values.MomentRange<TMoment>? right) -> bool
+~static Rask.Values.MomentRange<TMoment>.operator ==(Rask.Values.MomentRange<TMoment>? left, Rask.Values.MomentRange<TMoment>? right) -> bool
+~virtual Rask.Values.DayRange<TDay>.Equals(Rask.Values.DayRange<TDay>? other) -> bool
+~virtual Rask.Values.MomentRange<TMoment>.Equals(Rask.Values.MomentRange<TMoment>? other) -> bool

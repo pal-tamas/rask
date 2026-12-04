@@ -268,7 +268,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 var path = prefix.Add(property.Name);
                 var pathTypes = types.Add(typeName);
                 paths.Add(new ValueObjectPath(
-                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName)));
+                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName),
+                    RangeEnd: prefix.Length > 0 && AggregateShape.RangeEndOf((INamedTypeSymbol)owner) is not null));
 
                 if (singleValue is null && UnbuildableHolderOf(type) is { } holder)
                 {
@@ -750,6 +751,9 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
+    // A range's ends are named after its property and themselves, RefundFrom and RefundTo — the pair of columns a table
+    // held before the range did; any other nested one-value column is EF Core's Outer_Inner.
+    //
     // Nested value objects are configured through the lambda overload rather than by chaining onto a
     // re-entered builder: EF Core binds a complex type's constructor from the properties declared on the
     // builder it was given, so a nested property configured on a second builder for the same complex type
@@ -799,7 +803,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
                 if (self.ColumnPrefix is { } prefix)
                 {
-                    source.Append(", \"").Append(prefix).Append('_').Append(group.Key).Append("\")");
+                    source.Append(", \"").Append(prefix).Append(self.RangeEnd ? "" : "_").Append(group.Key).Append("\")");
                 }
 
                 source.AppendLine(";");
@@ -973,7 +977,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> Types,
         string? SingleValue,
         string? ColumnPrefix = null,
-        string? Facets = null);
+        string? Facets = null,
+        bool RangeEnd = false);
 
     // A value object declared from Text or Number states its column's facets in its generated half; one compiled
     // into a referenced assembly has them only if that assembly ran this generator.

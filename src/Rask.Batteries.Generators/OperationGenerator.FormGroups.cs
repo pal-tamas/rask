@@ -39,21 +39,21 @@ public sealed partial class OperationGenerator
         string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string model)
     {
         if (declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol type ||
-            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range") ||
+            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range" or "DayRange" or "MomentRange") ||
             OneValueOf(type) is not null ||
-            PrimaryParameters(type) is not { Length: > 1 } positional)
+            MembersOf(type) is not { Length: > 1 } positional)
         {
             return null;
         }
 
         var value = "__" + property;
         var stated = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var range = string.Equals(AggregateShape.DeclaredValueBaseOf(type), "Range", System.StringComparison.Ordinal);
+        var range = AggregateShape.DeclaredValueBaseOf(type) is "Range" or "DayRange" or "MomentRange";
         var members = new System.Collections.Generic.List<FormField>();
         foreach (var member in positional)
         {
             var held = PropertyNamed(type, member.Name);
-            var optionalMember = member.NullableAnnotation == NullableAnnotation.Annotated ||
+            var optionalMember = member.Type.NullableAnnotation == NullableAnnotation.Annotated ||
                                  member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
             if (held is null || MemberField(member.Name, member.Type, optionalMember, held, value, lift: true) is not { } field)
             {
@@ -61,7 +61,7 @@ public sealed partial class OperationGenerator
             }
 
             var shape = range && field.ValueObject is null ? EndOf + "(" + stated + ".__Field)" : StatedShape(field, member.Type, stated, held);
-            var display = ValidationAttributeSource.DisplayOf(held) ?? ValidationAttributeSource.DisplayOf(member);
+            var display = ValidationAttributeSource.DisplayOf(held) ?? ValidationAttributeSource.DisplayOf(member.Symbol);
             members.Add(field with { Shape = shape, Naming = display is null ? null : ValidationAttributeSource.Written(display) });
         }
 
@@ -78,11 +78,22 @@ public sealed partial class OperationGenerator
         };
     }
 
-    // The parameters of a record's primary constructor, which its generated Create takes in their order.
-    private static IParameterSymbol[]? PrimaryParameters(INamedTypeSymbol type) =>
-        type.InstanceConstructors
+    // The members its generated Create takes, in their order: a range's From and To, or the parameters of a record's
+    // primary constructor.
+    private static GroupMember[]? MembersOf(INamedTypeSymbol type)
+    {
+        if (AggregateShape.RangeEndOf(type) is not null)
+        {
+            return [.. AggregateShape.StoredProperties(type).Select(static p => new GroupMember(p.Name, p.Type, p))];
+        }
+
+        return type.InstanceConstructors
             .FirstOrDefault(static c => c.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is RecordDeclarationSyntax))
-            ?.Parameters.ToArray();
+            ?.Parameters.Select(static p => new GroupMember(p.Name, p.Type, p)).ToArray();
+    }
+
+    // One member of a value object of several values, as its Create takes it: the symbol is where its [Display] is read.
+    private readonly record struct GroupMember(string Name, ITypeSymbol Type, ISymbol Symbol);
 
     // `Opening.Create(date, quantity, "Opening")` from the group's fields: nothing for an optional one left empty, a
     // required member left empty refused under its path, and Create's own refusals under `Opening.Member`.
