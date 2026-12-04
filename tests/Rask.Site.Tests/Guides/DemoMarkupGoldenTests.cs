@@ -89,36 +89,7 @@ public sealed class DemoMarkupGoldenTests
         Assert.True(File.Exists(path),
             $"Golden file missing: {path}\nRegenerate with RASK_UPDATE_GOLDEN=1 dotnet test …");
 
-        var expectedText = File.ReadAllText(path);
-        if (!string.Equals(expectedText, actual, StringComparison.Ordinal))
-        {
-            static Dictionary<string, string> Split(string all)
-            {
-                var map = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (var part in all.Split("=== ", StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var name = part[..part.IndexOf(" ===", StringComparison.Ordinal)];
-                    map[name] = part;
-                }
-
-                return map;
-            }
-
-            var want = Split(expectedText);
-            var got = Split(actual);
-            var dump = new System.Text.StringBuilder();
-            foreach (var name in got.Keys.Union(want.Keys).Order(StringComparer.Ordinal))
-            {
-                got.TryGetValue(name, out var g);
-                want.TryGetValue(name, out var w);
-                if (!string.Equals(g, w, StringComparison.Ordinal))
-                {
-                    dump.Append("GOLDSECTION ").Append(name).Append(' ').AppendLine(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(g ?? "")));
-                }
-            }
-
-            Assert.Fail(dump.ToString());
-        }
+        Assert.Equal(File.ReadAllText(path), actual);
     }
 
     // The guard on the guard: if a demo's skeleton is not reproducible, its golden entry would fail on
