@@ -130,6 +130,34 @@ public class AuthUserGeneratorTests
         Assert.Contains("Id = global::Rask.Auth.AccountKeys.New<global::Shop.UserId>();", run.GeneratedSource("User.Account"), StringComparison.Ordinal);
     }
 
+    // A user keyed by a number is one the app keeps itself: Rask.Auth carries the signed-in user as a Guid, so it is never
+    // an account — no account members, no naming to Rask.Auth, sign-in not wired — and it need not be partial.
+    [Theory]
+    [InlineData("int", "")]
+    [InlineData("long", "")]
+    [InlineData("UserId", "public readonly partial record struct UserId(int Value);")]
+    [InlineData("UserId", "public readonly partial record struct UserId(long Value);")]
+    public async Task A_user_keyed_by_a_number_gets_no_account_and_no_sign_in(string key, string declaration)
+    {
+        var source = $$"""
+            namespace Shop
+            {
+                {{declaration}}
+
+                public sealed class User : Rask.Data.Aggregate<{{key}}>, Rask.Data.IUser { }
+            }
+            """;
+
+        var run = Run(source);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new PartialUserAnalyzer(), source);
+
+        Assert.Empty(run.Diagnostics);
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.False(run.HasGeneratedSource("__RaskAuthUser"));
+        Assert.False(run.HasGeneratedSource("User.Account"));
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public void Two_user_types_are_RASK074_and_wire_nothing()
     {
