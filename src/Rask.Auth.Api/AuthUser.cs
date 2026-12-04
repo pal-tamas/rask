@@ -11,7 +11,7 @@ namespace Rask.Auth;
 /// <para>
 /// Rask ships no user class of its own. An app declares one — <c>rask new</c> writes
 /// <c>public sealed partial class User : Aggregate&lt;UserId&gt;, IUser</c> into <c>Features/Shared</c> — and a source generator emits a
-/// <c>[ModuleInitializer]</c> calling <see cref="Use{TUser}" />, so <c>AddRaskAuth()</c> and
+/// <c>[ModuleInitializer]</c> calling <see cref="Use{TUser,TKey}()" />, so <c>AddRaskAuth()</c> and
 /// <c>modelBuilder.AddRaskAuth()</c> work with no type argument and no registration.
 /// </para>
 /// <para>
