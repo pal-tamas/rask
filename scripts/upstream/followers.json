@@ -71,6 +71,17 @@
       ]
     },
     {
+      "name": "cldr-money",
+      "kind": "regenerate",
+      "run": "scripts/upstream/cldr-money.py",
+      "outputs": [
+        "src/Rask.Core/Values/Currency.g.cs",
+        "src/Rask.Core/Values/Country.g.cs",
+        "src/Rask.Core/build/cldr/*.json",
+        "src/Rask.Core/build/cldr/LICENSE.txt"
+      ]
+    },
+    {
       "name": "cldr-plurals",
       "kind": "regenerate",
       "run": "scripts/upstream/cldr-plurals.py",

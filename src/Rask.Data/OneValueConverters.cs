@@ -15,6 +15,19 @@ internal static class OneValueConverters
 {
     private static readonly ConcurrentDictionary<Type, ValueConverter> FromValue = new();
 
+    /// <summary>
+    ///     The converter that stores a value object as ONE of the values it holds, built back from it with what the column
+    ///     cannot say — a <see cref="Money" /> stored as its amount, in a currency its holder knows. Read through by a query
+    ///     (<c>t.Supplier.Vat.Amount</c>) as the column itself, like any of Rask's own; never used to build the value object
+    ///     from a value elsewhere.
+    /// </summary>
+    /// <param name="value">What is written: <c>m =&gt; m.Amount</c>, or a check that ends in it.</param>
+    /// <param name="build">The value object built back from the column.</param>
+    /// <param name="held">The member the column is, when <paramref name="value" /> is more than reading it.</param>
+    public static ValueConverter<TValueObject, TValue> Part<TValueObject, TValue>(
+        Expression<Func<TValueObject, TValue>> value, Expression<Func<TValue, TValueObject>> build, MemberInfo? held = null) =>
+        new Own<TValueObject, TValue>(value, build, stored: null, held: held);
+
     /// <summary>The converter that stores the value object as the one value it holds.</summary>
     public static ValueConverter<TValueObject, TValue> Create<TValueObject, TValue>(
         Expression<Func<TValueObject, TValue>> value, Expression<Func<TValue, TValueObject>> build)
@@ -126,7 +139,8 @@ internal static class OneValueConverters
         Expression<Func<TValueObject, TValue>> value,
         Expression<Func<TValue, TValueObject>> build,
         ValueConverter? stored,
-        Instant instant = Instant.None)
+        Instant instant = Instant.None,
+        MemberInfo? held = null)
         : ValueConverter<TValueObject, TValue>(
             instant switch
             {
@@ -142,12 +156,12 @@ internal static class OneValueConverters
             }), IOwn
     {
         public MemberInfo? Held { get; } =
-            value.Body is MemberExpression { Member: var member } access && access.Expression == value.Parameters[0] ? member : null;
+            held ?? (value.Body is MemberExpression { Member: var member } access && access.Expression == value.Parameters[0] ? member : null);
 
         public ValueConverter? Stored { get; } = stored;
 
         public ValueConverter StoringThrough(ValueConverter stored) =>
-            new Own<TValueObject, TValue>(value, build, Stored is null ? stored : Stored.ComposeWith(stored));
+            new Own<TValueObject, TValue>(value, build, Stored is null ? stored : Stored.ComposeWith(stored), held: Held);
 
         // In a document the moment is built from what was read as it is: one of DateTimeKind.Utc is its instant, and an
         // unspecified one — a wall-clock time a document held before — a wall-clock time of Clock.Zone.

@@ -167,7 +167,9 @@ public static class ReadModelRegistry
 
         foreach (var column in mapping.Columns)
         {
-            if (column.Whole)
+            // A value object of several values the write side stores in one column of its own — a Money of one
+            // currency (`builder.Money(s => s.TotalSumEur, Currency.EUR)`) — is read through that column's converter.
+            if (column.Whole && (write?.FindComplexProperty(column.Path) is not null || write?.FindProperty(column.Path) is null))
             {
                 ReadComplexProperties.Map(builder, column, write, store);
                 continue;

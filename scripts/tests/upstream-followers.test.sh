@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
+# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|src/Rask\.Core/Values/(Currency|Country)\.g\.cs$|src/Rask\.Core/build/cldr/|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
 # The Python followers under scripts/upstream/, each run in a copy of the files it rewrites against saved
 # upstream answers (RASK_UPSTREAM_FIXTURES): a newer stable release moves every copy of the pin, with digests
 # computed from what was downloaded; a prerelease, an older release or a mismatched checksum moves nothing.
@@ -18,7 +18,8 @@ trap 'rm -rf "$tmp"' EXIT
 
 files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/images.py scripts/upstream/litestream.py
        scripts/upstream/tools.py scripts/upstream/chrome.py scripts/upstream/actions.py
-       scripts/upstream/cldr.py scripts/upstream/cldr-plurals.py
+       scripts/upstream/cldr.py scripts/upstream/cldr-plurals.py scripts/upstream/cldr-money.py
+       src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
        src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt tests/Rask.Generators.Tests/cldr-plurals.json
        src/Rask.Cli/Commands/DeployCommand.cs src/Rask.Cli/Commands/DbCommand.Backup.cs tests/Rask.Cli.Tests/DeployCommandTests.cs
        tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs
@@ -230,6 +231,8 @@ check "a registry that does not answer is not a failure" passed "$(plurals && ec
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
 check "...for the date-time joins too"                 passed "$(run cldr.py && echo passed)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
+check "...for the currencies and countries too"        passed "$(run cldr-money.py && echo passed)"
+check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt)"
 
 [ "$failures" -eq 0 ] || { echo "upstream followers: $failures failed" >&2; exit 1; }
 echo "upstream followers: ok"

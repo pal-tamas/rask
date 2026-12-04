@@ -855,6 +855,11 @@ they say when you set nothing.
 | `ValidationNotFound` | Validation — a form's list of ids or rows (Rask.Data) | `Something chosen here does not exist.` |
 | `ValidationNoSuch` | Validation — a reference, or an id an operation is handed, that names no row; `{0}` the referencing member's `[Display(Name)]`, else the aggregate's type name in words (Rask.Data) | `No such {0}.` |
 | `ValidationDuplicateRow` | Validation — a form's list of rows | `The same row is in this list twice.` |
+| `MoneyCurrencyUnknown` | Money — a currency code ISO 4217 does not have (`Currency.Of`, `InvalidCurrency`); `{0}` the code | `"{0}" is no ISO 4217 currency code.` |
+| `MoneyCountryUnknown` | Money — a country code ISO 3166-1 does not have (`Country.Of`, `InvalidCountry`); `{0}` the code | `"{0}" is no ISO 3166-1 country code.` |
+| `MoneyPricingRate` | Money — a net and a gross the VAT rate does not join within one minor unit (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross, `{2}` the rate | `The net {0} and the gross {1} do not agree at {2}% VAT.` |
+| `MoneyPricingNet` | Money — a net above the gross or of the other sign (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross | `The net {0} does not fit the gross {1}.` |
+| `MoneyCurrencyMismatch` | Money — two currencies counted together (`CurrencyMismatch`); `{0}` and `{1}` the codes | `{0} and {1} cannot be counted together.` |
 | `ValidationDateMin` | Validation — a date typed into a picker before its `Min` | `Choose a date on or after {0}.` |
 | `ValidationDateMax` | Validation — a date typed into a picker after its `Max` | `Choose a date on or before {0}.` |
 | `ValidationUnavailable` | Validation — a date or time typed into a picker that is `Unavailable` | `{0} is not available.` |

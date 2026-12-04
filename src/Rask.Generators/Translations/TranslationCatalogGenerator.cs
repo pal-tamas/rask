@@ -372,6 +372,11 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ValidationTaken", 0),
         ("ValidationInUse", 0),
         ("ValidationNoSuch", 1),
+        ("MoneyCurrencyUnknown", 1),
+        ("MoneyCountryUnknown", 1),
+        ("MoneyPricingRate", 3),
+        ("MoneyPricingNet", 2),
+        ("MoneyCurrencyMismatch", 2),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

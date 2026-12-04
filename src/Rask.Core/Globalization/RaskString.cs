@@ -1057,5 +1057,26 @@ public enum RaskString
     ///     What a reference says when the row it names is not there — "No such vehicle." — its <c>{0}</c> the referenced
     ///     aggregate's name (Rask.Data).
     /// </summary>
-    ValidationNoSuch,
+        ValidationNoSuch,
+
+    /// <summary>What a currency code ISO 4217 does not have says (<c>Currency.Of</c>). <c>{0}</c> is the code as given.</summary>
+    MoneyCurrencyUnknown,
+
+    /// <summary>What a country code ISO 3166-1 does not have says (<c>Country.Of</c>). <c>{0}</c> is the code as given.</summary>
+    MoneyCountryUnknown,
+
+    /// <summary>
+    ///     What a net and a gross the VAT rate does not join says (<c>Pricing.FromBoth</c>). <c>{0}</c> is the net, <c>{1}</c>
+    ///     the gross, <c>{2}</c> the rate in percent.
+    /// </summary>
+    MoneyPricingRate,
+
+    /// <summary>
+    ///     What a net above the gross, or of the other sign, says (<c>Pricing.FromBoth</c>). <c>{0}</c> is the net,
+    ///     <c>{1}</c> the gross.
+    /// </summary>
+    MoneyPricingNet,
+
+    /// <summary>What two amounts of two currencies counted together say (<c>Money</c>). <c>{0}</c> and <c>{1}</c> are the codes.</summary>
+    MoneyCurrencyMismatch,
 }

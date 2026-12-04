@@ -376,6 +376,9 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationDigits),
         // A form's .ConfirmLeave() with no question of its own: Core's chain step asks it.
         nameof(RaskString.ConfirmLeaveQuestion),
+        // Rask.Values' Currency, Country, Pricing and Money: Core's refusals say them.
+        nameof(RaskString.MoneyCurrencyUnknown), nameof(RaskString.MoneyCountryUnknown), nameof(RaskString.MoneyPricingRate),
+        nameof(RaskString.MoneyPricingNet), nameof(RaskString.MoneyCurrencyMismatch),
     ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.

@@ -280,10 +280,18 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                     byReference.Add(new ReferenceValue(typeName, type.Name, SymbolLocation.From(property)));
                 }
 
-                Walk(type, path, pathTypes, seen.Add(typeName));
+                // A price's amounts are columns of its own, in its one currency (PricingColumns), not value objects of
+                // their own with a currency each.
+                if (!IsPricing(typeName))
+                {
+                    Walk(type, path, pathTypes, seen.Add(typeName));
+                }
             }
         }
     }
+
+    private static bool IsPricing(string typeName) =>
+        string.Equals(typeName, "global::Rask.Values.Pricing", StringComparison.Ordinal);
 
     // Looks for `public static void Configure(EntityTypeBuilder<TSelf>)`. Returns why a near-miss does
     // not match, so the build can say so rather than mapping by convention alone and looking fine.
@@ -803,6 +811,15 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 }
 
                 source.AppendLine(";");
+                continue;
+            }
+
+            // A price: six columns, its amounts in its one currency — Supplier_Gross … Supplier_Currency.
+            if (IsPricing(self.Types[0]))
+            {
+                source.Append(indent).Append("global::Rask.Data.PricingColumns.Map(").Append(receiver)
+                    .Append(".ComplexProperty(x => x.").Append(group.Key).Append("), \"")
+                    .Append(self.ColumnPrefix is { } owner ? owner + "_" : "").Append(group.Key).AppendLine("\");");
                 continue;
             }
 

@@ -606,4 +606,34 @@
 
   </Target>
 
+
+  <!--
+    Unicode CLDR's names and signs of currencies and countries (Rask.Values' Currency, Country and Money), for the
+    app's own languages only: build/cldr/<language>.json beside this file, embedded into the app's assembly as
+    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrMoneyNames). A server and its browser half read the same
+    Rask:Cultures, so both carry the same data and write the same text; a browser app downloads only its languages.
+
+    The languages are RaskCldrLanguages when a project names them (`en;hu`), else the languages of Rask:Cultures in
+    RaskAppSettings — the file a browser app's build reads — or the project's appsettings.json. A language CLDR has
+    no file for is passed over: its currencies are written with their codes. scripts/upstream/cldr-money.py writes
+    the files and follows CLDR daily.
+  -->
+  <PropertyGroup>
+    <_RaskCldrSettings Condition=" '$(RaskAppSettings)' != '' ">$(RaskAppSettings)</_RaskCldrSettings>
+    <_RaskCldrSettings Condition=" '$(_RaskCldrSettings)' == '' ">$(MSBuildProjectDirectory)\appsettings.json</_RaskCldrSettings>
+    <_RaskCldrSettingsText Condition=" '$(RaskCldrLanguages)' == '' AND Exists('$(_RaskCldrSettings)') ">$([System.IO.File]::ReadAllText('$(_RaskCldrSettings)'))</_RaskCldrSettingsText>
+    <_RaskCldrCultures Condition=" '$(_RaskCldrSettingsText)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskCldrSettingsText), '(?i)"Cultures"\s*:\s*(?:\{[^{}]*?"SupportedCultures"\s*:\s*)?\[([^\]]*)\]').Groups.get_Item(1).Value)</_RaskCldrCultures>
+    <RaskCldrLanguages Condition=" '$(RaskCldrLanguages)' == '' ">$([System.Text.RegularExpressions.Regex]::Replace($(_RaskCldrCultures), '[\s"]', '').Replace(',', ';'))</RaskCldrLanguages>
+  </PropertyGroup>
+
+  <Target Name="_RaskEmbedCldr" BeforeTargets="PrepareForBuild" Condition=" '$(RaskCldrLanguages)' != '' ">
+    <ItemGroup>
+      <_RaskCldrCulture Include="$(RaskCldrLanguages)"/>
+      <_RaskCldrLanguage Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_RaskCldrCulture.Identity)', '[-_].*$', '').ToLowerInvariant())"/>
+      <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json"
+                     Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json') "/>
+      <EmbeddedResource Include="@(_RaskCldrFile->Distinct())" LogicalName="Rask.Cldr.%(Filename).json" Visible="false"/>
+    </ItemGroup>
+  </Target>
+
 </Project>

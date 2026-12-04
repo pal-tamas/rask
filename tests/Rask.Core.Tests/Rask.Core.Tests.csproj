@@ -23,6 +23,9 @@
       attached outside those tests, so every other test runs exactly as before.
     -->
     <RaskDevTools>true</RaskDevTools>
+
+    <!-- The CLDR names and signs of currencies and countries the money tests write in (Rask.Core.targets embeds them). -->
+    <RaskCldrLanguages>en;hu;de;ja</RaskCldrLanguages>
   </PropertyGroup>
 
   <ItemGroup>

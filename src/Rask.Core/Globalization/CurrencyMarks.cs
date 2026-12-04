@@ -5,42 +5,20 @@ using System.Runtime.CompilerServices;
 namespace Rask.Core.Globalization;
 
 /// <summary>
-///     How a culture writes an amount of money, for <see cref="Format.Money(decimal)" />: its currency's sign and code,
-///     and the patterns an amount of another currency is written in, its code standing in for the sign.
+///     A culture's patterns for an amount of money written in another sign than its own currency's — what
+///     <see cref="MoneyText" /> writes a <see cref="Values.Money" /> with: CLDR's sign for the currency (<c>€</c>,
+///     <c>Ft</c>), or its code where the app ships no CLDR data for the language.
 /// </summary>
 internal static class CurrencyMarks
 {
-    // The currency of each culture asked of, by name.
-    private static readonly ConcurrentDictionary<string, string> Currencies = new(StringComparer.Ordinal);
-
-    // A read-only culture's patterns with another currency's code in its sign's place, made once per pair.
+    // A read-only culture's patterns with another sign in its own currency's place, made once per pair.
     private static readonly ConditionalWeakTable<NumberFormatInfo, ConcurrentDictionary<string, NumberFormatInfo>> Resigned = new();
 
-    /// <summary><paramref name="currency" /> as an ISO 4217 code: three letters, upper case.</summary>
-    internal static string Code(string currency)
-    {
-        ArgumentNullException.ThrowIfNull(currency);
-        if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
-        {
-            throw new ArgumentException(
-                $"\"{currency}\" is no ISO 4217 currency code. Name a currency in its three letters: Format.Money(amount, \"EUR\").",
-                nameof(currency));
-        }
-
-        return currency.ToUpperInvariant();
-    }
-
     /// <summary>
-    ///     What <paramref name="culture" /> writes <paramref name="code" /> as: its own currency's sign (HUF is
-    ///     <c>Ft</c> in Hungarian), and any other currency's code, as .NET knows no other currency's sign in it.
-    /// </summary>
-    internal static string Sign(CultureInfo culture, string code) =>
-        string.Equals(CurrencyOf(culture), code, StringComparison.Ordinal) ? culture.NumberFormat.CurrencySymbol : code;
-
-    /// <summary>
-    ///     <paramref name="format" /> writing <paramref name="sign" /> where its own currency's sign goes. A code is set
-    ///     apart from the digits by a space where the culture writes its sign against them, as CLDR does:
-    ///     <c>$1,200</c> but <c>EUR 1,200</c>.
+    ///     <paramref name="format" /> writing <paramref name="sign" /> where its own currency's sign goes. A sign whose
+    ///     end at the digits is a letter is set apart from them by a space where the culture writes its sign against
+    ///     them, as CLDR's currency spacing does: <c>€1,200</c> and <c>CA$1,200</c>, but <c>Ft 1,200</c> and
+    ///     <c>EUR 1,200</c>.
     /// </summary>
     internal static NumberFormatInfo Signed(NumberFormatInfo format, string sign)
     {
@@ -54,53 +32,31 @@ internal static class CurrencyMarks
             : Resign(format, sign);
     }
 
-    private static NumberFormatInfo Resign(NumberFormatInfo format, string code)
+    private static NumberFormatInfo Resign(NumberFormatInfo format, string sign)
     {
+        // Before the digits its last letter meets them, after them its first.
+        var before = sign.Length > 0 && char.IsLetter(sign[^1]);
+        var after = sign.Length > 0 && char.IsLetter(sign[0]);
         var resigned = (NumberFormatInfo)format.Clone();
-        resigned.CurrencySymbol = code;
+        resigned.CurrencySymbol = sign;
         resigned.CurrencyPositivePattern = format.CurrencyPositivePattern switch
         {
-            0 => 2, // $n → $ n
-            1 => 3, // n$ → n $
+            0 when before => 2, // $n → $ n
+            1 when after => 3, // n$ → n $
             _ => format.CurrencyPositivePattern,
         };
         resigned.CurrencyNegativePattern = format.CurrencyNegativePattern switch
         {
-            0 => 14, // ($n) → ($ n)
-            1 => 9, // -$n → -$ n
-            2 => 12, // $-n → $ -n
-            3 => 11, // $n- → $ n-
-            4 => 15, // (n$) → (n $)
-            5 => 8, // -n$ → -n $
-            6 => 13, // n-$ → n- $
-            7 => 10, // n$- → n $-
+            0 when before => 14, // ($n) → ($ n)
+            1 when before => 9, // -$n → -$ n
+            2 when before => 12, // $-n → $ -n
+            3 when before => 11, // $n- → $ n-
+            4 when after => 15, // (n$) → (n $)
+            5 when after => 8, // -n$ → -n $
+            6 when after => 13, // n-$ → n- $
+            7 when after => 10, // n$- → n $-
             _ => format.CurrencyNegativePattern,
         };
         return NumberFormatInfo.ReadOnly(resigned);
-    }
-
-    // The ISO 4217 code of the culture's country's currency; none for the invariant culture, which has no country.
-    // US English without culture data has no region to ask, and is the United States' by construction.
-    private static string? CurrencyOf(CultureInfo culture)
-    {
-        if (InvariantEnglish.Is(culture))
-        {
-            return InvariantEnglish.Currency;
-        }
-
-        return culture.Name.Length == 0 || culture.IsNeutralCulture ? null : Currencies.GetOrAdd(culture.Name, RegionCurrency);
-    }
-
-    private static string RegionCurrency(string culture)
-    {
-        try
-        {
-            return new RegionInfo(culture).ISOCurrencySymbol;
-        }
-        catch (ArgumentException)
-        {
-            // A culture of no one country — "en-001", the world's English — has no currency of its own.
-            return "";
-        }
     }
 }
