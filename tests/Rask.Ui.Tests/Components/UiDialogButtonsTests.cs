@@ -21,7 +21,7 @@ public partial class UiDialogButtonsTests
         var html = footer.ToHtml().AsText();
 
         Assert.StartsWith("<div class=\"[:where(&)]:flex [:where(&)]:gap-2\" data-ui-dialog-buttons><div class=\"flex-1\" data-ui-spacer=\"\"></div><div class=\"inline\" data-ui-modal-close>", html, StringComparison.Ordinal);
-        Assert.Matches("<button [^>]*data-rask-key=\"cancel\"[^>]* type=\"button\">Cancel</button></div>", html);
+        Assert.Matches("<button [^>]*data-rask-key=\"cancel\" type=\"button\">Cancel</button></div>", html);
         Assert.Matches("<button [^>]*data-rask-key=\"save\"[^>]* type=\"button\">.*>Save</span></button></div>$", html);
         Assert.Contains(" bg-accent ", Tag(html, "<button class=", last: true), StringComparison.Ordinal);
         Assert.Contains(" bg-transparent ", Tag(html, "<button class="), StringComparison.Ordinal);
@@ -40,7 +40,6 @@ public partial class UiDialogButtonsTests
         Assert.Equal("stock", id);
         Assert.Contains($"command=\"close\" commandfor=\"{id}\"", cancel, StringComparison.Ordinal);
         Assert.Contains("data-rask-key=\"cancel\"", cancel, StringComparison.Ordinal);
-        Assert.Contains("data-rask-discard", cancel, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rask-on-click", cancel, StringComparison.Ordinal);
     }
 
@@ -129,7 +128,7 @@ public partial class UiDialogButtonsTests
         var html = footer.ToHtml().AsText();
 
         Assert.Matches("<button [^>]*data-rask-key=\"save\" type=\"submit\">.*>Merge</span></button></div>$", html);
-        Assert.Matches("<button [^>]*data-rask-key=\"cancel\"[^>]* type=\"button\">Cancel</button>", html);
+        Assert.Matches("<button [^>]*data-rask-key=\"cancel\" type=\"button\">Cancel</button>", html);
         Assert.DoesNotContain("data-rask-on-click", html, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(html, "type=\"submit\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
