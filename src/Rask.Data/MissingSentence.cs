@@ -53,7 +53,7 @@ internal static class MissingSentence
     internal static NotFound NotFound(Type aggregate, object? key)
     {
         // A query over the read face (WidgetRead) is about the aggregate it reads (Widget).
-        var subject = aggregate.Name is { Length: > ReadSuffix.Length } read && read.EndsWith(ReadSuffix, StringComparison.Ordinal)
+        var subject = aggregate.Name is { } read && read.Length > ReadSuffix.Length && read.EndsWith(ReadSuffix, StringComparison.Ordinal)
             ? read[..^ReadSuffix.Length]
             : aggregate.Name;
         var name = Lowered(Words(subject));
