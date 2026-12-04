@@ -28,23 +28,19 @@ internal sealed class AuthTokens(IDataProtectionProvider provider, TimeProvider 
     private readonly IDataProtector _protector = provider.CreateProtector(ProtectorPurpose);
 
     /// <summary>A reset link token for <paramref name="user" />.</summary>
-    public string ForReset<TKey>(IAccount user, TimeSpan lifetime)
-        where TKey : notnull =>
+    public string ForReset(IAccount user, TimeSpan lifetime) =>
         Issue(TokenPurpose.Reset, user.AccountId, ResetFingerprint(user), lifetime);
 
     /// <summary>A confirmation link token for <paramref name="user" />.</summary>
-    public string ForConfirmation<TKey>(IAccount user, TimeSpan lifetime)
-        where TKey : notnull =>
+    public string ForConfirmation(IAccount user, TimeSpan lifetime) =>
         Issue(TokenPurpose.Confirm, user.AccountId, ConfirmFingerprint(user), lifetime);
 
     /// <summary>Whether <paramref name="token" /> is a live reset token for <paramref name="user" />.</summary>
-    public bool IsValidReset<TKey>(IAccount user, string token)
-        where TKey : notnull =>
+    public bool IsValidReset(IAccount user, string token) =>
         IsValid(token, TokenPurpose.Reset, user.AccountId, ResetFingerprint(user));
 
     /// <summary>Whether <paramref name="token" /> is a live confirmation token for <paramref name="user" />.</summary>
-    public bool IsValidConfirmation<TKey>(IAccount user, string token)
-        where TKey : notnull =>
+    public bool IsValidConfirmation(IAccount user, string token) =>
         IsValid(token, TokenPurpose.Confirm, user.AccountId, ConfirmFingerprint(user));
 
     /// <summary>
@@ -52,8 +48,7 @@ internal sealed class AuthTokens(IDataProtectionProvider provider, TimeProvider 
     ///     that was live while it was still unconfirmed. What lets a second arrival at the page say "already confirmed" to the
     ///     holder of the link, and to nobody else.
     /// </summary>
-    public bool ConfirmedWith<TKey>(IAccount user, string token)
-        where TKey : notnull =>
+    public bool ConfirmedWith(IAccount user, string token) =>
         IsValid(token, TokenPurpose.Confirm, user.AccountId, UnconfirmedFingerprint(user.Email));
 
     private string Issue(TokenPurpose purpose, Guid userId, string fingerprint, TimeSpan lifetime)
@@ -97,11 +92,9 @@ internal sealed class AuthTokens(IDataProtectionProvider provider, TimeProvider 
 
     // The address too: a link sent to an address the account has since left (an administrator moved it after a takeover)
     // must not reset the password of the account at its new one.
-    private static string ResetFingerprint<TKey>(IAccount user)
-        where TKey : notnull => Fingerprint(user.Password.Encoded + "|" + user.Email);
+    private static string ResetFingerprint(IAccount user) => Fingerprint(user.Password.Encoded + "|" + user.Email);
 
-    private static string ConfirmFingerprint<TKey>(IAccount user)
-        where TKey : notnull =>
+    private static string ConfirmFingerprint(IAccount user) =>
         user.EmailConfirmedAt is { } confirmed
             ? Fingerprint(user.Email + "|" + confirmed.Utc.UtcDateTime.Ticks.ToString(CultureInfo.InvariantCulture))
             : UnconfirmedFingerprint(user.Email);

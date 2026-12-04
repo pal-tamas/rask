@@ -16,8 +16,7 @@ internal static class AuthPrincipal
     /// A principal for <paramref name="user" />, named <paramref name="name" /> — what it signs in with — and carrying
     /// <paramref name="sessionId" /> when there is one.
     /// </summary>
-    internal static ClaimsPrincipal For<TKey>(IAccount user, string name, Guid? sessionId = null)
-        where TKey : notnull =>
+    internal static ClaimsPrincipal For(IAccount user, string name, Guid? sessionId = null) =>
         For(user.AccountId, name, user.Email, user.Roles, sessionId, user.CarriedTenant, user.OwnClaims());
 
     /// <summary>A principal from the parts of an account that reach it.</summary>
