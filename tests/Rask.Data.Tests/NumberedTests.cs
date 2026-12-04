@@ -24,10 +24,10 @@ public sealed class PumpFueling : Aggregate<Guid>
     public int? Sequence { get; private set; }
 
     public static PumpFueling At(string pistol, int hour, int pump = 1) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Pump = pump };
+        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Pump = pump };
 
     public static PumpFueling PartOf(PumpFueling fill, int hour) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = fill.Pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
+        new() { Pistol = fill.Pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
 
     public void Merge() => Merged = true;
 
@@ -48,7 +48,7 @@ public sealed class PumpShare : Aggregate<Guid>
 
     public Guid FromId { get; private set; }
 
-    public static PumpShare From(PumpFueling fueling) => new() { Id = Guid.CreateVersion7(), FromId = fueling.Id };
+    public static PumpShare From(PumpFueling fueling) => new() { FromId = fueling.Id };
 }
 
 /// <summary>
@@ -70,7 +70,7 @@ public sealed class CorrectedFueling : Aggregate<Guid>
     public int? Sequence { get; private set; }
 
     public static CorrectedFueling At(string pistol, int hour) =>
-        new() { Id = Guid.CreateVersion7(), Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
+        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
 
     public void CorrectTo(string pistol) => ModifiedPistol = pistol;
 
@@ -96,7 +96,7 @@ public sealed class LaneReading : Aggregate<Guid>
 
     public int? Sequence { get; private set; }
 
-    public static LaneReading At(int offset, int width, int hour) => new() { Id = Guid.CreateVersion7(), Offset = offset, Width = width, Hour = hour };
+    public static LaneReading At(int offset, int width, int hour) => new() { Offset = offset, Width = width, Hour = hour };
 
     public static void Configure(EntityTypeBuilder<LaneReading> builder)
     {

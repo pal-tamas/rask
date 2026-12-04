@@ -26,7 +26,7 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
 
     public Guid? TenantId { get; private set; }
 
-    public static Voyage Of(Guid agency) => new() { Id = Guid.NewGuid(), TenantId = agency };
+    public static Voyage Of(Guid agency) => new() { TenantId = agency };
 
     public static void Configure(EntityTypeBuilder<Voyage> builder) =>
         builder.Property(voyage => voyage.TenantId).HasConversion<string>().HasMaxLength(64);

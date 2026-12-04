@@ -17,8 +17,12 @@ public sealed class Convoy : Aggregate<ConvoyId>
 
     public Guid? Spare { get; private set; }
 
-    public static Convoy Named(ConvoyId id, string name, Guid ticket, Guid? spare) =>
-        new() { Id = id, Name = name, Ticket = ticket, Spare = spare };
+    public static Convoy Named(ConvoyId id, string name, Guid ticket, Guid? spare)
+    {
+        var convoy = new Convoy { Name = name, Ticket = ticket, Spare = spare };
+        typeof(Entity<ConvoyId>).GetProperty(nameof(Id))!.SetValue(convoy, id);   // the test's own fixed key, put in place as EF Core puts a stored one (Rask gives a new entity its own: RASK239)
+        return convoy;
+    }
 }
 
 /// <summary>A leg of a convoy: a foreign key over the typed id, and a plain Guid key.</summary>
@@ -30,7 +34,7 @@ public sealed class ConvoyLeg : Aggregate<Guid>
 
     public int Km { get; private set; }
 
-    public static ConvoyLeg Of(ConvoyId convoy, int km) => new() { Id = Guid.CreateVersion7(), Convoy = convoy, Km = km };
+    public static ConvoyLeg Of(ConvoyId convoy, int km) => new() { Convoy = convoy, Km = km };
 }
 
 public sealed class ConvoyDbContext(DbContextOptions<ConvoyDbContext> options) : DbContext(options)

@@ -21,7 +21,7 @@ public sealed class Mooring : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static Mooring Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static Mooring Named(string name) => new() { Name = name };
 }
 
 /// <summary>Two moorings, written by a job in one transaction.</summary>

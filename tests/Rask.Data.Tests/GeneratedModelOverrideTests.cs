@@ -16,7 +16,7 @@ public sealed class Ticket : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
     public bool Urgent { get; private set; }
 
     private static Ticket Create(string title, bool urgent) =>
-        new() { Id = Guid.CreateVersion7(), Title = title.Trim().ToUpperInvariant(), Urgent = urgent };
+        new() { Title = title.Trim().ToUpperInvariant(), Urgent = urgent };
 
     public static Task Delete(Guid id, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("A ticket is closed, never deleted.");

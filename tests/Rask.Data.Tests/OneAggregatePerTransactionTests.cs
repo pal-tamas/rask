@@ -41,7 +41,7 @@ public sealed class CellarNote : Aggregate<Guid>, IInfrastructure
 
     public string Text { get; private set; } = "";
 
-    public static CellarNote Of(string text) => new() { Id = Guid.NewGuid(), Text = text };
+    public static CellarNote Of(string text) => new() { Text = text };
 }
 
 /// <summary>

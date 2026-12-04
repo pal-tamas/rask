@@ -14,7 +14,12 @@ internal sealed class Crate : Aggregate<CrateId>
 {
     public string Label { get; private set; } = "";
 
-    public static Crate Labelled(CrateId id, string label) => new() { Id = id, Label = label };
+    public static Crate Labelled(CrateId id, string label)
+    {
+        var crate = new Crate { Label = label };
+        typeof(Entity<CrateId>).GetProperty(nameof(Id))!.SetValue(crate, id);   // the test's own fixed key, put in place as EF Core puts a stored one (Rask gives a new entity its own: RASK239)
+        return crate;
+    }
 }
 
 /// <summary>A row that names its crate by a plain <see cref="Guid" />, beside the crate's typed id.</summary>
