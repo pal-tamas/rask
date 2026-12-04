@@ -183,7 +183,7 @@ internal static class QueryCalls
 
     private static bool IsReadFace(ITypeSymbol? type) =>
         type is INamedTypeSymbol named &&
-        named.OriginalDefinition.ContainingNamespace?.ToDisplayString() == "Rask.Data" &&
+        string.Equals(named.OriginalDefinition.ContainingNamespace?.ToDisplayString(), "Rask.Data", System.StringComparison.Ordinal) &&
         named.Name is "ModelQuery" or "Projection";
 
     // A read runs when its task does: Task, ValueTask, an async stream.

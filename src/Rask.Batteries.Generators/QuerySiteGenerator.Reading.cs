@@ -255,7 +255,7 @@ public sealed partial class QuerySiteGenerator
         private bool IsNameable(ITypeSymbol type) =>
             type is not IErrorTypeSymbol && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly);
 
-        private bool IsMutable(ITypeSymbol type) =>
+        private static bool IsMutable(ITypeSymbol type) =>
             type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsRecord: false, SpecialType: SpecialType.None } named &&
             named.DeclaringSyntaxReferences.Length > 0 &&
             !IsCollection(named) && !QueryCalls.IsComponent(named) && !AggregateShape.IsEntity(named) &&

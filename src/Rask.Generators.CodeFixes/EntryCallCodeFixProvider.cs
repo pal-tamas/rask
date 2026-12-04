@@ -64,7 +64,7 @@ public sealed class EntryCallCodeFixProvider : CodeFixProvider
             diagnostic);
     }
 
-    private static ExpressionSyntax Member(ExpressionSyntax receiver, string name) =>
+    private static MemberAccessExpressionSyntax Member(ExpressionSyntax receiver, string name) =>
         MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, receiver.WithoutTrivia(), IdentifierName(name));
 
     // The nearest method, local function or lambda the statement runs in is async.

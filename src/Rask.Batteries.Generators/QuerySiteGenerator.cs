@@ -75,7 +75,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         return new SiteModel(
             holder.Component.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             holder.Component.Name,
-            Namespace(holder.Component),
+            NamespaceOf(holder.Component),
             holder.Member,
             syntax.ArgumentList.OpenParenToken.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
             new EquatableArray<string>(reading.Reads.Select(static t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).OrderBy(static t => t, System.StringComparer.Ordinal)),
@@ -100,7 +100,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         return new ListenerModel(
             holder.Component.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             holder.Component.Name,
-            Namespace(holder.Component),
+            NamespaceOf(holder.Component),
             e.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
     }
 
@@ -132,7 +132,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         return (component, member);
     }
 
-    private static string Namespace(INamedTypeSymbol type) =>
+    private static string NamespaceOf(INamedTypeSymbol type) =>
         type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "";
 
     private static void Emit(SourceProductionContext context, ImmutableArray<SiteModel> sites, ImmutableArray<ListenerModel> listeners)
@@ -151,7 +151,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
                 .ToList();
             var heard = listeners.Where(l => string.Equals(l.ComponentFqn, fqn, System.StringComparison.Ordinal))
                 .Select(static l => l.EventFqn)
-                .Distinct()
+                .Distinct(System.StringComparer.Ordinal)
                 .OrderBy(static e => e, System.StringComparer.Ordinal)
                 .ToList();
 
@@ -174,6 +174,39 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
+        AppendRegister(s, fqn, holder, sites, heard);
+        s.AppendLine("    }");
+        for (var i = 0; i < sites.Count; i++)
+        {
+            if (sites[i].Key.Count == 0)
+            {
+                continue;
+            }
+
+            s.AppendLine();
+            s.Append("    private static object?[] __Key").Append(i).Append('(').Append(fqn).AppendLine(" c) =>");
+            s.Append("        [").Append(string.Join(", ", sites[i].Key)).AppendLine("];");
+        }
+
+        foreach (var accessor in sites.SelectMany(static site => site.Accessors).Distinct(System.StringComparer.Ordinal).OrderBy(static a => a, System.StringComparer.Ordinal))
+        {
+            s.AppendLine();
+            s.AppendLine(accessor);
+        }
+
+        s.AppendLine("}");
+        if (sites.Any(static site => site.UsesItems))
+        {
+            s.AppendLine();
+            s.AppendLine(ItemsClass);
+        }
+
+        return s.ToString();
+    }
+
+    // The class's head and its module initializer, up to the body's closing brace.
+    private static void AppendRegister(StringBuilder s, string fqn, string holder, System.Collections.Generic.List<SiteModel> sites, System.Collections.Generic.List<string> heard)
+    {
         s.Append("file static class ").AppendLine(holder);
         s.AppendLine("{");
         s.AppendLine("    /// <summary>Describes the component's queries to the runtime.</summary>");
@@ -204,33 +237,6 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             s.AppendLine("            });");
         }
 
-        s.AppendLine("    }");
-        for (var i = 0; i < sites.Count; i++)
-        {
-            if (sites[i].Key.Count == 0)
-            {
-                continue;
-            }
-
-            s.AppendLine();
-            s.Append("    private static object?[] __Key").Append(i).Append('(').Append(fqn).AppendLine(" c) =>");
-            s.Append("        [").Append(string.Join(", ", sites[i].Key)).AppendLine("];");
-        }
-
-        foreach (var accessor in sites.SelectMany(static site => site.Accessors).Distinct().OrderBy(static a => a, System.StringComparer.Ordinal))
-        {
-            s.AppendLine();
-            s.AppendLine(accessor);
-        }
-
-        s.AppendLine("}");
-        if (sites.Any(static site => site.UsesItems))
-        {
-            s.AppendLine();
-            s.AppendLine(ItemsClass);
-        }
-
-        return s.ToString();
     }
 
     // A collection in a key, compared by its items: a set a handler adds to in place moves the key.

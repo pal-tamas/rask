@@ -65,9 +65,15 @@ internal sealed class CommandState
         }
 
         _readers.RenderAll();
+        var (linked, token) = CommandToken.Start();
         try
         {
-            var result = await run().ConfigureAwait(false);
+            TResult result;
+            using (Ambient.Enter(token))
+            {
+                result = await run().ConfigureAwait(false);
+            }
+
             _data = result;
             return result;
         }
@@ -89,6 +95,7 @@ internal sealed class CommandState
                 }
             }
 
+            linked?.Dispose();
             _readers.RenderAll();
         }
     }

@@ -183,7 +183,7 @@ public sealed partial class NotesApp : Component
 [Route("/notes")]
 public sealed partial class NotesHome(IDispatcher dispatcher) : Component
 {
-    private Command Save => Command(() => dispatcher.Send(new SaveNote("clicked"), CancellationToken));
+    private Command Save => Command(() => dispatcher.Send(new SaveNote("clicked")));
 
     protected override Component? Render() => Button.OnClick(Save)["save"];
 }
@@ -194,7 +194,7 @@ public sealed partial class NotesDraft(IDispatcher dispatcher, NoteLedger ledger
 {
     private bool _sent;
 
-    private Command Save => Command(() => dispatcher.Send(new SaveNote("draft"), CancellationToken));
+    private Command Save => Command(() => dispatcher.Send(new SaveNote("draft")));
 
     protected override async Task OnUpdated()
     {

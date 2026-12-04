@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Composition;
 using System.Linq;
@@ -33,7 +34,7 @@ public sealed class ReloadOnCodeFixProvider : CodeFixProvider
             !diagnostic.Properties.TryGetValue(QueryProperty, out var query) || query is null ||
             !diagnostic.Properties.TryGetValue(EventProperty, out var e) || e is null ||
             root.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<MethodDeclarationSyntax>() is not { Parent: TypeDeclarationSyntax holder } on ||
-            holder.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(p => p.Identifier.ValueText == query) is not
+            holder.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(p => string.Equals(p.Identifier.ValueText, query, StringComparison.Ordinal)) is not
                 { ExpressionBody.Expression: var declared })
         {
             return;
@@ -49,7 +50,7 @@ public sealed class ReloadOnCodeFixProvider : CodeFixProvider
                         .WithTriviaFrom(declared);
                     var updated = holder.ReplaceNode(declared, heard);
                     var gone = updated.Members.OfType<MethodDeclarationSyntax>()
-                        .First(m => m.Identifier.ValueText == "On" && m.ParameterList.IsEquivalentTo(on.ParameterList));
+                        .First(m => string.Equals(m.Identifier.ValueText, "On", StringComparison.Ordinal) && m.ParameterList.IsEquivalentTo(on.ParameterList));
                     updated = updated.RemoveNode(gone, SyntaxRemoveOptions.KeepNoTrivia)!;
                     return Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(holder, updated)));
                 },

@@ -276,7 +276,11 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
+        // A member Render calls may live in another file of a partial component, whose tree no context of this symbol
+        // action carries a model for; one is asked for per member followed, never per node.
+#pragma warning disable RS1030
         return body is null ? null : compilation.GetSemanticModel(body.SyntaxTree).GetOperation(body, token);
+#pragma warning restore RS1030
     }
 
     private static string Called(IInvocationOperation call) =>
@@ -326,12 +330,9 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             {
                 var operation = pending.Pop();
                 yield return operation;
-                foreach (var child in operation.ChildOperations)
+                foreach (var child in operation.ChildOperations.Where(static child => child is not (IAnonymousFunctionOperation or ILocalFunctionOperation or IDelegateCreationOperation)))
                 {
-                    if (child is not (IAnonymousFunctionOperation or ILocalFunctionOperation or IDelegateCreationOperation))
-                    {
-                        pending.Push(child);
-                    }
+                    pending.Push(child);
                 }
             }
         }
@@ -418,8 +419,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             var properties = ImmutableDictionary<string, string?>.Empty.Add(NameProperty, name);
             if (type is not null && Fixable(read))
             {
-                properties = properties.Add(TypeProperty, type.ToMinimalDisplayString(
-                    context.Compilation.GetSemanticModel(read.Syntax.SyntaxTree), read.Syntax.SpanStart));
+                properties = properties.Add(TypeProperty, type.ToMinimalDisplayString(read.SemanticModel!, read.Syntax.SpanStart));
             }
 
             context.ReportDiagnostic(Diagnostic.Create(Rask260, read.Syntax.GetLocation(), properties, Text(read), "Render"));
@@ -447,9 +447,11 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             var owner = call is { TargetMethod.IsStatic: true } && QueryCalls.OwnerOf(call.TargetMethod) is { } type && AggregateShape.IsEntity(type) ? type.Name : "";
             var name = owner + method;
             var candidate = name;
-            for (var n = 2; _names.Contains(candidate); n++)
+            var n = 2;
+            while (_names.Contains(candidate))
             {
                 candidate = name + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                n++;
             }
 
             _names.Add(candidate);
