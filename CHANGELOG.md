@@ -8,6 +8,7 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`Response.SeeOther(url)`** (Rask.Server): a 303 for a minimal endpoint that sends the browser on after a POST.
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
@@ -806,6 +807,39 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a refusal is a type, named by the HTTP status it answers.** Namespace `Rask` (Rask.Wire) has four
+  abstract bases — `Conflict` (409), `NotFound` (404), `UnprocessableContent` (422, its `Errors` under fields) and
+  `Forbidden` (403, 401 when nobody is signed in) — each with an abstract `Sentence` (`Message => Sentence`) and
+  `IFieldFailures`, and Rask's own sealed `Stale : Conflict` (the row changed since it was read) and
+  `InUse : Conflict` (`DeletionRules()` or a referencing row refuses a delete). A step says no with a case of its own:
+  `if (Discontinued) throw new KeepsItsPrice();` with
+  `public sealed class KeepsItsPrice : Conflict { public override string Sentence => "…"; }`, and a test asserts it by
+  type: `await Assert.ThrowsAsync<KeepsItsPrice>(…)` (`Assert.ThrowsAnyAsync<UnprocessableContent>` for a rule;
+  `Test.Refuses` still takes any `IFieldFailures`). `Rules()` and a value object's rules throw `UnprocessableContent`;
+  a stale save `Stale`, explained by the step's own refusal on the fresh row when it would refuse there; a row deleted
+  meanwhile `NotFound`. **Gone:** `Refuse.When` / `Refuse.Unless` / `Refuse.At`, `RefusedException`,
+  `RaskValidationException`, `ForbiddenException`, `NotFoundException` (now `NotFound`) and `AutoValidate` (the automatic
+  validators are always on). RASK184 has no quick-fix any more: the refusal's name is the app's to choose. **Migrate:**
+  `Refuse.When(c, m)` → `if (c) throw new YourCase();` (a sealed `Conflict`); a refusal under a field → a
+  `Problem.At(() => Field, m)` in `Rules()` or the value object's rule; `catch (RaskValidationException)` →
+  `catch (UnprocessableContent)`; `catch (ForbiddenException e) when (!e.IsAuthenticated)` → `catch (Forbidden)`;
+  `NotFoundException` → `NotFound`; drop `AutoValidate(false)` / `RaskValidation.AutoValidate = false`.
+- **BREAKING: statuses follow the type.** An endpoint, a controller and remote CQRS answer validation **422** (was
+  400), a `Conflict` **409** (was 400), `NotFound` 404, `Forbidden` 403/401; the problem's `detail` is the sentence,
+  `errors` the field failures. A WASM client rethrows the base (`Conflict`, `NotFound`, …); the app's own case type
+  stays on the server. A client that branched on 400 for a validation failure reads 422.
+- **A refusal is never retried.** A background job ends `Refused: <sentence>`; a durable `On(E)` handler is settled
+  with `Refused: <sentence>` and logged as a warning; a migration's data step stops with the sentence.
+- **Success is silent.** No write shows a "Saved" toast by itself; a page that wants one writes it after the await.
+  `ConfirmLeave` stays opt-in and never asks after a save or after the form's Cancel (`data-rask-discard`).
+- **BREAKING (source only): the generated `Update` returns the saved aggregate.** `Supply.Update(id, version, …)` is
+  `Task<Supply>` — its state after the save, the new `Version` included — as `Create` already was, so
+  `var saved = await Supply.Update(…)` needs no second read (the editor dialog's `saved: d => …` hook is handed it). A
+  step's entry returns what its method returns: a `void` step `Task`, a step returning its own aggregate (`T`,
+  `Task<T>`, `ValueTask<T>`) `Task<T>`; `Delete` stays `Task`. Return types are only wider: `await` callers are
+  unaffected; a method group assigned to a `Func<…, Task>` may need a lambda.
+- The Hungarian `Validation*` sentences and `NoSuchKey` live in Rask's core, so a refusal speaks Hungarian without
+  Rask.Ui.
 - **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
   `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
   was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry

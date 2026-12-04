@@ -226,7 +226,7 @@ public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelon
 ```
 
 It gets no `TenantId` column. Its filter is the child's: an `EXISTS` on the `Supply` its key names, through the
-supply's own filters, and a save under another tenant's supply is refused — a `RaskValidationException` under the
+supply's own filters, and a save under another tenant's supply is refused — an `UnprocessableContent` under the
 key's field, as for [any reference](#a-reference-names-a-row-of-the-same-tenant). The relationship is the
 strongly-typed id's, or a foreign key its `Configure` maps (`b.HasOne<Supply>().WithMany().HasForeignKey(…)`); a
 model with neither is refused when it is built. A row whose key is NULL belongs to nobody.
@@ -312,7 +312,7 @@ then use the answer.
 |---|---|
 | `Tenant.Use(id)` / `Tenant.Across()` | still win. A background job goes on running in the tenant its row recorded, and there the resolver is not even asked |
 | a signed-in user with no tenant claim | works in the resolved tenant — an administrator on a customer's host, or anybody in an app that signs people in itself |
-| a signed-in user whose claim names **another** tenant | refused: reading the tenant throws `ForbiddenException` |
+| a signed-in user whose claim names **another** tenant | refused: reading the tenant throws `Forbidden` |
 | the resolver returns `null` | [no tenant](#when-the-resolver-names-no-tenant): reads are empty, writes are refused |
 
 **What `sp` is.** Under a Rask host — `RaskApp`, or a host wired by hand with
@@ -744,8 +744,8 @@ is refused too, unless the row's `TenantId` is already set, because "across" nam
 The database's foreign key says only that the row exists — in **any** tenant. So a save checks it too: every
 reference a tenant's row **sets** to another tenant-scoped table — an aggregate that belongs to the tenant, a child, an
 [`IBelongsToTenantThrough`](#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought) aggregate's own parent —
-must name a row the tenant in flight reads. One of another tenant's, or none at all, refuses the save with a
-`RaskValidationException` **under the reference's field** (`CompanyId`, or `Axles[1].DepotId` for a child's), so a
+must name a row the tenant in flight reads. One of another tenant's, or none at all, refuses the save with an
+`UnprocessableContent` **under the reference's field** (`CompanyId`, or `Axles[1].DepotId` for a child's), so a
 form shows it where the reader picked it and the method needs no guard of its own:
 
 ```csharp
@@ -755,7 +755,7 @@ public static void Configure(EntityTypeBuilder<Vehicle> b) =>
 // Before: every method that sets the id asked first.
 public async Task Change(int? companyId, …)
 {
-    Refuse.When(companyId is { } company && await Company.Choice(company) is null, () => CompanyId, NoSuchCompany);
+    if (companyId is { } company && await Company.Choice(company) is null) throw new NoSuchCompany();
     CompanyId = companyId;
 }
 
@@ -902,8 +902,8 @@ await product.StopSharingWith(tenant);   // refused while a row of the tenant st
 ```
 
 Both ask what every write of the aggregate asks: `admin`, unless the aggregate's own `[Authorize]` says otherwise — its
-policy asked of the row. Anybody else is refused with a `ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
-filter, and refuses with a `RaskValidationException` while any row still names it.
+policy asked of the row. Anybody else is refused with a `Forbidden`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
+filter, and refuses with an `InUse` (409) while any row still names it.
 
 ### Loading: `FindOrCreate`
 
@@ -981,7 +981,7 @@ where `IsChanged(() => Category)` is true.
 
 **The category must be the tenant's.** The value is asked like a tenant's own reference
 ([a reference names a row of the same tenant](#a-reference-names-a-row-of-the-same-tenant)): a category of another tenant's,
-or none at all, refuses the save with a `RaskValidationException` under `Category`. A reference to a **shared** row (a
+or none at all, refuses the save with an `UnprocessableContent` under `Category`. A reference to a **shared** row (a
 `PerTenant<Brand>` where `Brand : ISharedBy<Tenant>`) needs only that it exists, and makes the tenant use it, as any
 reference does ([a row is used by being named](#a-row-is-used-by-being-named)).
 
@@ -1007,7 +1007,7 @@ row's rule, as before.
 public void Classify(ProductCategoryId category) => Category = category;
 
 await Product.Classify(id, categoryId);                     // a clerk, in its tenant: writes its own category
-await Product.Rename(id, name);                             // the same clerk: ForbiddenException
+await Product.Rename(id, name);                             // the same clerk: Forbidden
 ```
 
 **Live pages.** A save that changes only a tenant's value tells the pages reading products, once it commits, as any save

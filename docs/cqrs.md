@@ -160,13 +160,14 @@ try
 {
     await Dispatcher.Send(new PurgeLogs());
 }
-catch (ForbiddenException e) when (!e.IsAuthenticated)
+catch (Forbidden) when (User.Current is null)
 {
     Routes.LoginPage().Go();
 }
 ```
 
-A caller the handler does not admit gets `ForbiddenException` before validation runs, so they do not learn
+A caller the handler does not admit gets a `Forbidden` before validation runs — an endpoint answers 403, or 401 when
+nobody was signed in, and a page's handler shows the forbidden sentence in a toast — so they do not learn so they do not learn
 what was wrong with a request they could not send. `[AllowAnonymous]` is never checked. Work that is nobody's —
 a job, a durable handler, a hosted service — runs as the system and is not checked either; the check that
 matters there was made when the user's own request enqueued it.
@@ -249,8 +250,9 @@ button** reaches a read that the button before it *started* rather than awaited 
 continuation sets the outcome and calls `StateHasChanged()`; leaving the page cancels the component's own
 `CancellationToken` either way.
 
-**Exceptions** come back as the page would have seen them: a `RaskValidationException` with its failures, a
-`ForbiddenException`, an `OperationCanceledException`, and anything else as a `RemoteDispatchException` whose
+**Exceptions** come back as the page would have seen them: an `UnprocessableContent` with its failures, a `Conflict`,
+`NotFound` or `Forbidden` with its sentence (the app's own case type stays behind; its base comes along), an
+`OperationCanceledException`, and anything else as a `RemoteDispatchException` whose
 `ProblemType` is the exception's type and whose `Detail` is its text and stack.
 
 **The worker has only what a handler can carry across**: the app's Rask.Cqrs handlers, console logging, and an
@@ -521,7 +523,7 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   object of several members are an object of their members.
 - **A value object is read through its generated `Create`, and the server checks it.** What a browser sends is
   untrusted, so the server reads every value object in a command, query, event or subscription through its rules:
-  one they refuse never reaches the handler — the request is answered `400` ("Validation failed") with every
+  one they refuse never reaches the handler — the request is answered `422` ("Validation failed") with every
   refusal under the field it was read at (`Driver.Name`, `Seats[1].Driver`, `Reserves[night]`), which a form shows
   where it belongs. A member declared without `?` — a value object, a record, a `string`, a list — that the
   message leaves out or sends as `null` is refused the same way, with the sentence a form's required field says;

@@ -41,8 +41,7 @@ Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.Services
 Code can override it — `builder.Services.AddRask(culture: "hu")` joins the list and becomes the default, and on
 `RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
 
-It leaves automatic validation as it is: on by default, and off only where the app set
-`RaskValidation.AutoValidate = false` itself — and there is no longer a language reason to: a bare `[Required]`,
+It leaves automatic validation as it is — always on — and a bare `[Required]`,
 `[StringLength(100)]` or `[Range(1, 10)]` speaks Hungarian too ([below](#a-models-validation-attributes)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
@@ -939,7 +938,7 @@ they say when you set nothing.
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — a unique rule declared `IsUnique(taken => …)` when the row it collided with is not the reader's to name (another tenant's) or cannot be read (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — a delete refused by `WhenReferenced<T>(refs => …)` when no row still pointing at it is the reader's to name, and nothing else says a sentence (Rask.Data) | `This is still in use, so it cannot be deleted.` |
-| `NoSuchKey` | Not found — what `Find(id)` throws (`NotFoundException`) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
+| `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |

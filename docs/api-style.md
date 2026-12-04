@@ -198,7 +198,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Idea | Noun | Verbs |
 |---|---|---|
 | Transactional email | `IMail` | `Send(email)`, `.In(24.Hours)`, `.At(moment)` |
-| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — "Refuse" stays the domain's word for a rule saying no |
+| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — a refusal (`Conflict`) stays the domain's word for a rule saying no |
 | Cache | `Cache` (static) / `ICache` | `Remember`, `Set`, `Get`, `Forget`; `.For`, `.Sliding`, `.Until` |
 | Mediator | `Dispatcher` (static) / `IDispatcher` | `Query`, `Send`, `Publish` — the static works outside any work too |
 | Cached reads | `QueryClient` (static) / `IQueryClient` | `Query`, `Load`, `Warm`, `Send`, `Command`, `Invalidate` |

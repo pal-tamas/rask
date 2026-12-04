@@ -750,13 +750,13 @@ An app that declares its **own** catch-all `[Route("/{**rest}")]` is deliberatel
 paths, so it stays `200`.
 
 **A page that finds nothing.** A page that matches a real route but finds no data — `/products/9999` — needs no code
-for it: the `await Product.Find(Id)` it loads with throws `NotFoundException` (so does `First()` over nothing), and
+for it: the `await Product.Find(Id)` it loads with throws `NotFound` (so does `First()` over nothing), and
 Rask draws the same not-found page in the page's place, inside its layouts, and answers the first request **404** — a
 live navigation shows it too. Once per address: if the not-found page itself finds nothing, or the app has no
 not-found page (its own catch-all), the error page says the exception's sentence ("No such product: 9999."), still
 with a 404. A page that wants to show "maybe" reads `FindOrDefault(Id)` / `FirstOrDefault()` and draws its own empty
 state. An `ErrorBoundary` the app wrote around the content takes it as any exception, as asked. See
-[not there](lifecycle.md#not-there-notfoundexception).
+[not there](lifecycle.md#not-there-notfound).
 
 ```csharp
 protected override async Task OnMount() => _product = await Product.Find(Id);   // 9999 → the not-found page, 404

@@ -41,8 +41,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
-- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Rules()`.
-- **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` ("Refuse" is only a rule saying no), work is
+- **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
+  thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).
+- **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is
   queued with `Enqueue` (the static `Jobs.Enqueue(job)` and an injected `IJobs` alike) and shown to its enqueuer with
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
@@ -96,23 +97,24 @@ asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the 
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the
 app refuses something on purpose — a closed invoice, a full trailer — it throws
-`new RefusedException("…")`, and Rask says that sentence where the person is reading: the handler's toast, the
-form's messages, the error page, or the `detail` of a 400 problem on an endpoint. Every other exception stays
+a case of its own deriving `Conflict` (409), `NotFound` (404), `Forbidden` (403) or `UnprocessableContent` (422),
+and Rask says its `Sentence` where the person is reading: the handler's toast, the form's messages, the error page,
+or the `detail` of the problem on an endpoint. Every other exception stays
 hidden, and a request that is not a page answers an RFC 9457 problem by default, with a reference in place of the
-message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFoundException`, which a
-page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with a toast;
+message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFound`, which a
+page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with nothing (the row is gone);
 `FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
-[a refusal is shown](lifecycle.md#a-refusal-is-shown-refusedexception). A refusal about one field of a form is
-`Refuse.When(condition, () => Parts[i].Quantity, "…")`, shown under that field
-([refusing an operation](domain.md#refusing-an-operation-refuse)); a test asserts it with
-`Test.Refuses(…).At("Parts[2].Quantity")`.
+[a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict). A test asserts a refusal by its type
+(`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](domain.md#refusing-an-operation-a-conflict-of-its-own));
+a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].Quantity, "…")`), asserted with
+`Test.Refuses(…).At("Parts[2].Quantity")`. Success says nothing — no "Saved" toast unless the page writes one.
 
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
 `Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
-by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as a
-`RaskValidationException` with each message under its field. A stored row is asked only about the properties the
+by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as an
+`UnprocessableContent` with each message under its field (`DeletionRules()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 

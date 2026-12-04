@@ -60,20 +60,20 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
         Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
+        if (lines.Count == 0) throw new NoLines();
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
@@ -86,6 +86,16 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         }
     }
 #pragma warning restore S1144
+}
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
 }
 ```
 
@@ -132,8 +142,8 @@ What is new since chapter 2:
 - **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
-- **Refusals for the whole form, or one field.** `Refuse.Unless(…, "…")` names no field, so its message stands at the
-  top of the form. `Refuse.When(lines.Count == 0, () => lines, …)` names the list, so it is under the lines.
+- **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
+  the form, and a test asserts it by its type.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.
 
 `Ship` takes a `TrackingNumber`, so it is an operation of its own shape. `Form.For` tells two forms apart by the
@@ -316,7 +326,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
+        if (Discontinued && price != Price) throw new KeepsItsPrice();
         (Name, Price, Stock) = (name, price, stock);
     }
 
@@ -330,10 +340,16 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
+
+// A refusal is a type of its own: named for what happened, its sentence shown above the form.
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
+}
 ```
 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
-  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `ForbiddenException`.
+  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `Forbidden` (403).
   The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
@@ -408,10 +424,8 @@ public sealed class ProductTests
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<KeepsItsPrice>(
             () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
-
-        refusal.Only("Price");
     }
 
     [Fact]
@@ -420,18 +434,6 @@ public sealed class ProductTests
         var refusal = Test.Refuses(() => UnitPrice.Create(-1m, "Price"));
 
         refusal.Only("Price");
-    }
-
-    [Fact]
-    public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
-    {
-        await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
-        var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
-
-        await Test.FormShows(
-            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
     }
 
     [Fact]
@@ -464,7 +466,7 @@ public sealed class ProductTests
 
         using var shopper = Signed.As("shopper");
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Assert.ThrowsAsync<Forbidden>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
     }
 
@@ -488,15 +490,13 @@ namespace Shop.Tests.Features.Orders;
 public sealed class OrderTests
 {
     [Fact]
-    public async Task An_order_without_lines_is_refused_under_its_lines()
+    public async Task An_order_without_lines_is_refused()
     {
         await using var database = await TestDatabase.Start();
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<NoLines>(
             () => Order.Create(
                 CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
-
-        refusal.Only("Lines");
     }
 
     [Fact]
@@ -506,9 +506,7 @@ public sealed class OrderTests
         var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        var refusal = await Test.Refuses(() => Order.Delete(order.Id, order.Version + 1));
-
-        refusal.Whole();
+        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version + 1));
     }
 
     [Fact]

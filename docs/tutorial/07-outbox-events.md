@@ -81,20 +81,20 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
         Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
+        if (lines.Count == 0) throw new NoLines();
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
@@ -111,6 +111,16 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     public bool ReceiptSent { get; private set; }
 
     public void MarkReceiptSent() => ReceiptSent = true;
+}
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
 }
 ```
 

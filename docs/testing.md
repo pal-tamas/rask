@@ -435,7 +435,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
   attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, `Refuse` and `Rules()` among
+  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, its `Rules()` among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.
@@ -469,11 +469,12 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 Test.Refuses(() => KmRange.Create(10, 5, "Km")).At("Km.End");
 (await Test.Refuses(() => Dispatcher.Send(new AddSupply(form)))).At("Parts[2].Quantity");
 (await Test.Refuses(() => Dispatcher.Send(new Register("")))).Only("Number");
-Test.Refuses(() => order.Ship("1Z")).Whole();
+await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // a step's own refusal: by its type
 ```
 
-A refusal is any exception that names its fields — a failed rule, `Refuse.When(…)`, a value object's `Create`, a
-unique index. `.At(field)` asserts a failure under that field among any others, `.Only(field)` that every failure
+A refusal is any exception that names its fields — a failed rule, a value object's `Create`, a unique index (each an
+`UnprocessableContent`), or a `Conflict`/`NotFound` a step throws, which is about the form as a whole. A step's own
+refusal is asserted by its type with `Assert.ThrowsAsync<T>`; Rask's are `Stale`, `InUse` and `NotFound`. `.At(field)` asserts a failure under that field among any others, `.Only(field)` that every failure
 is under that field alone, `.Whole()` that one is about the form as a whole; each hands back the same refusal, so
 they chain, and `.Failures` holds them all. An operation that goes through, or throws anything else, fails with a
 `RefusalAssertionException` saying what happened instead. A lambda that returns a `Task` is awaited; any other runs
