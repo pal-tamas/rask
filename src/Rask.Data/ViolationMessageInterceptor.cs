@@ -32,7 +32,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
     ///     otherwise null.
     /// </summary>
     internal static Exception? Translation(DbContext? context, Exception? failure) =>
-        UniqueViolation.Translate(context, failure)
+        (Exception?)UniqueViolation.Translate(context, failure)
         ?? NoOverlapViolation.Translate(context, failure)
         ?? ReferencedDelete.Translate(context, failure)
         ?? HeldRowReference.Translate(failure)
