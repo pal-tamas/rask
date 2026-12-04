@@ -251,7 +251,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
             location,
             factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
-            ReturnsSelf: !factory && ReturnsSelf(method, symbol));
+            ReturnsSelf: !factory && HandsBackSelf(method, symbol));
     }
 
     // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
@@ -315,7 +315,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // Whether the method hands back its own aggregate — `Supply`, `Task<Supply>` — so its entry hands back the saved one.
-    private static bool ReturnsSelf(IMethodSymbol method, INamedTypeSymbol aggregate)
+    private static bool HandsBackSelf(IMethodSymbol method, INamedTypeSymbol aggregate)
     {
         if (SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
         {

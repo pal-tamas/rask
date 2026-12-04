@@ -270,7 +270,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // discovered validator is an IAsyncFieldValidator (the async stage), so EditContext's existing
     // pipeline order already runs attributes first, and its per-field first-error-wins gating means an
     // attribute message shadows a discovered one on the same field. Nothing here reorders anything.
-    private void RegisterBuiltInValidators(EditContext ctx)
+    private static void RegisterBuiltInValidators(EditContext ctx)
     {
         // Asked before anything is built, so a form over a model no store knows pays one lookup, and gains no
         // validator to await.
