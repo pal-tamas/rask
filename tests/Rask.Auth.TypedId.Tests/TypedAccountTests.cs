@@ -101,7 +101,7 @@ public sealed class TypedAccountTests
         Guid? current;
         using (Current.UseUser(stored.Id))
         {
-            current = CurrentUser.Id;
+            current = Rask.Data.CurrentUser.Id;
         }
 
         Assert.Equal(stored.Id.Value, current);
