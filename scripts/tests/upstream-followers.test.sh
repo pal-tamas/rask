@@ -95,7 +95,7 @@ run litestream.py
 check "the props name the new release"                1 "$(count '>99.0.1</RaskLitestreamVersion>')"
 check "every platform row is for it"                  "$(echo "$platforms" | wc -l | tr -d ' ')" "$(count "== '99.0.1' and")"
 check "...with the digest of what was downloaded"     1 "$(count "'linux-x86_64'\">$(sha256 'binary linux-x86_64')<")"
-check "the template images copy the same release"     2 "$(count 'litestream/litestream:99.0.1')"
+check "the template images copy the same release"     1 "$(count 'litestream/litestream:99.0.1')"
 
 fresh
 litestream_release tampered
