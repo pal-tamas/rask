@@ -111,6 +111,8 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
+using Shop.Features.Shared;   // User
+
 namespace Shop.Features.Orders;
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
@@ -264,6 +266,7 @@ have been sent. `Shop.Tests/Features/Orders/OrderShippedTests.cs`:
 using Rask.WebPush;
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
