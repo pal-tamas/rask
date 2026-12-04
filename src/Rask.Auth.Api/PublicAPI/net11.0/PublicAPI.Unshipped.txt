@@ -552,13 +552,9 @@ static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TV
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!, TValue, Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 Rask.Auth.AccountColumns
 abstract Rask.Auth.AccountColumns.Email.get -> string!
-abstract Rask.Auth.AccountColumns.Email.set -> void
 abstract Rask.Auth.AccountColumns.EmailConfirmedAt.get -> Rask.Values.Timestamp?
-abstract Rask.Auth.AccountColumns.EmailConfirmedAt.set -> void
 abstract Rask.Auth.AccountColumns.PasswordChangedAt.get -> Rask.Values.Timestamp?
-abstract Rask.Auth.AccountColumns.PasswordChangedAt.set -> void
 abstract Rask.Auth.AccountColumns.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
-abstract Rask.Auth.AccountColumns.Roles.set -> void
 Rask.Auth.AccountKeys
 static Rask.Auth.AccountKeys.New<TKey>() -> TKey
 static Rask.Auth.AccountKeys.Of<TKey>(TKey key) -> System.Guid
