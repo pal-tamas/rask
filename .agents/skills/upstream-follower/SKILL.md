@@ -57,4 +57,4 @@ boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh an
 tracked file is how upstream data rode into unrelated commits.
 
 Rask.Ui's generators (`scripts/flux/Flux`, the C# harness, and `scripts/tools/KitBundle`, the editor and phone
-engines) are this session's own: change them here, through the `flux-component` skill.
+engines) are changed through the `flux-component` skill.

@@ -4,7 +4,7 @@
     THE PINNED BROWSER: the Chrome for Testing headless shell Rask.Pdf prints with in development, in CI and in the
     container image. One version, one SHA-256 per platform, checked before anything is unpacked. Google publishes
     no checksums for these archives, so the hashes are ours: taken when the pin moves, by the dependency check
-    (.claude/skills/check-dependency-updates, scripts/upstream/chrome-for-testing-pin.sh), never at build time.
+    (.agents/skills/check-dependency-updates, scripts/upstream/chrome.py), never at build time.
 
     Read by the build (build/Rask.Pdf.targets), by the scaffolded Dockerfile through it, and by Rask.Pdf itself,
     which looks for this version in the user's Rask cache (the assembly carries it as metadata).
