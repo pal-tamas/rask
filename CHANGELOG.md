@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING — a component reads through `Query(…)` members and writes through `Command(…)` members** (Rask, Rask.Data,
+  Rask.Ui, generators). `private Query<List<Period>> Periods => Query(() => Period.Where(p => p.Year == Year));` is one
+  query per member, keyed by the values its lambda reads (the generator sees them; a mutable class is compared member by
+  member), read again when any save of an aggregate it reads lands — in any session or job, each page reading as its own
+  user and tenant — on `.Reload()`, and on `.On<E>()` / `.On<E>(e => …)`, which chain. The previous rows stay on screen
+  while the next load (`IsPlaceholderData`); there are no options. `Command(() => …)`, `Command<TArg>(…)` and
+  `Command<TArg, TResult>(…)` give a write `IsPending`, `IsPendingFor(arg)` (a row's own state), `Error`, `Data` and
+  `Reset()`, and convert to a click callback. `ModelQuery<T>` and `Projection<,>` are queries as they are:
+  `Query(() => Order.Where(…))`. New diagnostics: RASK260 (a data read in `Render` or a member it calls — fix: extract
+  into a query; hooks and handlers may read), RASK261 (an aggregate's method from a component — fix: the entry), RASK262
+  (a write inside a query), RASK263 (an `On(E)` that only reloads — fix: `.On<E>()`), RASK264 (a query lambda reads a
+  local or parameter), RASK265 (`.On<E>()` with a non-event) ([queries and commands](docs/query.md)).
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
@@ -2567,6 +2579,16 @@ them until tagged releases begin.
 
 ### Removed
 
+- **BREAKING — the `Rask.Query` package.** `QueryClient`, `IQueryClient`, `QueryKey`, `QueryOptions`,
+  `QueryClient.Command<T>`, `[Invalidates]`, `AddRaskQuery()` and the `Rask:Query` WASM battery
+  (`RaskWasmOptions.Query`) are gone; `Query<T>` is `Rask.Core.Query<T>`. Rask.Data's `IDataChanges` seam is gone with
+  them: a save outdates the open queries reading what it wrote by itself, process-wide. Convert
+  `X => field ??= QueryClient.Query(…)` into `X => Query(() => …)`, a command into a `Command(…)` member, and an
+  invalidation into nothing ([from the old shapes](docs/query.md#from-the-old-shapes)).
+- **BREAKING — `QueryClient.Subscribe` and the subscription endpoint.** `ISubscription<T>` watch policies and the SSE
+  subscription endpoint are deleted; a page that re-read on an event declares it on its query, `.On<E>()`. The work bell
+  and work list (`Ui.WorkNotices`, `Ui.WorkList`) read their rows through a query that reloads on `WorkReported`, with no
+  polling.
 - **The `Audited` trait and the stored-data rule audit are gone; neither shipped in a release.** Rask has no audit-trail
   feature: `Audited`, `TraitSet.Audited`, `AuditEntry` and its `Audits` table, `AuditFormat`,
   `AuditFormat<TRow, TUserId>`, `AuditedWrite<TUserId>`, `AuditAction`, `AuditValue` and `m.AuditAs(…)` are removed —
