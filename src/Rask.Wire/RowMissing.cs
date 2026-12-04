@@ -1,7 +1,9 @@
 namespace Rask;
 
 /// <summary>Rask's own <see cref="NotFound" />: a key no row has, a query that matched nothing.</summary>
+#pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 internal sealed class RowMissing : NotFound
+#pragma warning restore RCS1194
 {
     private readonly string _sentence;
 

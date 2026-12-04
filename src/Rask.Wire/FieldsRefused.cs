@@ -4,7 +4,9 @@ using Rask.Wire;
 namespace Rask;
 
 /// <summary>Rask's own <see cref="UnprocessableContent" />: the failures a rule, an index or a value object named.</summary>
+#pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 internal sealed class FieldsRefused : UnprocessableContent
+#pragma warning restore RCS1194
 {
     private readonly string _sentence;
 

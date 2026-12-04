@@ -5,7 +5,9 @@ namespace Rask;
 ///     Its <see cref="Exception.Message" /> names what was required, for the log; what the person is told
 ///     (<see cref="Sentence" />) names nothing of the server's.
 /// </remarks>
+#pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 internal sealed class NotAdmitted : Forbidden
+#pragma warning restore RCS1194
 {
     private const string Unadmitted = "You are not permitted to do this.";
 
