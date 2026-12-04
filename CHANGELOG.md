@@ -806,18 +806,20 @@ them until tagged releases begin.
   `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
   opens a carried `Guid` internally.
 - **BREAKING: the current tenant and user are read off their own types only** (Rask.Data, Rask.Batteries.Generators).
-  `Current.Tenant`, `Current.RequiredTenant`, `Current.User`, `Current.RequiredUser`, `Current.UserId` and
-  `Current.RequiredUserId` are gone — one way to read each: `Tenant.Current` and `User.Current`, the rows the framework
+  `Current.Tenant`, `Current.RequiredTenant`, `Current.TenantId`, `Current.RequiredTenantId`, `Current.User`,
+  `Current.RequiredUser`, `Current.UserId` and `Current.RequiredUserId` are gone — one way to read each: `Tenant.Current` and `User.Current`, the rows the framework
   reads ahead of each request, live event and job, so the id costs no query:
   ```csharp
   // before
   OwnerId = Current.RequiredUserId;
+  var shop = Current.RequiredTenantId;
   var currency = Current.RequiredTenant.Currency;
   // after
   OwnerId = User.Current!.Id;
+  var shop = Tenant.Current!.Id;
   var currency = Tenant.Current!.Currency;
   ```
-  `Current.TenantId`, `Current.UseUser`, `Current.Principal`, `Current.Claim` and `Current.IsInRole` stay. An app with
+  `Tenant.Use(id)`, `Current.UseUser`, `Current.Principal`, `Current.Claim` and `Current.IsInRole` stay. An app with
   no `IUser` aggregate reads who is signed in from `Current.Principal`.
 - **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
   (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing

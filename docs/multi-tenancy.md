@@ -95,7 +95,7 @@ public sealed class Stall : Aggregate<int>, IBelongsTo<Shop>
 
 using (Shop.Use(new ShopId(42)))                     // on the tenant type, in its own key
 {
-    ShopId shop = Current.RequiredTenantId;          // ShopId(42); WHERE TenantId = 42
+    ShopId shop = Shop.Current!.Id;                  // ShopId(42); WHERE TenantId = 42
 }
 ```
 
@@ -398,17 +398,15 @@ if (Tenant.Current is { } tenant) title = tenant.Name;   // null when the work b
 |---|---|
 | `Tenant.Current` | the tenant's read face (`TenantRead?`), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
 | `Tenant.Current?.Id` | your key, in its own type — `int` here; a `Guid`, a `long` or a `string` elsewhere |
-| `Current.TenantId` | the same key without reading the row (`int?` here), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
-| `Current.RequiredTenantId` | the same key, or an `InvalidOperationException` with no tenant or inside `Tenant.Across()` |
 
-`Current.TenantId` is what to read instead of the tenant claim by hand:
+`Tenant.Current?.Id` is what to read instead of the tenant claim by hand:
 
 ```csharp
 // before
 var tenant = int.Parse(Current.Claim(Tenant.ClaimType)!);
 
 // after
-var tenant = Current.RequiredTenantId;
+var tenant = Tenant.Current!.Id;
 ```
 
 A numbered tenant's claim may hold the number written out (`"12"`) or the `Guid` that carries it; both name
@@ -664,7 +662,7 @@ An administrator who acts in a tenant — chosen for the sign-in, named by the r
 // Before: an administrator's note was saved across tenants, stamped by hand, so the author's reference passed.
 public async Task SaveNew()
 {
-    TenantId = Current.TenantId;
+    TenantId = Tenant.Current?.Id;
     using (Tenant.Across())
     {
         await this.Save();

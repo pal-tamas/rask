@@ -19,7 +19,7 @@ namespace Rask.Data;
 ///         <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" /> (<c>Aggregate&lt;TenantId&gt;</c>) —
 ///         the one its <see cref="IBelongsTo{TTenant}" /> tables keep in <c>TenantId</c>, so a typed tenant's tables keep a
 ///         <c>TenantId?</c> (declared, or a shadow column <c>IBelongsTo&lt;Tenant&gt;</c> gives them). The build refuses anything else. A typed
-///         tenant reads <c>Current.TenantId</c> as its id and opens with <c>Tenant.Use(tenantId)</c>.
+///         tenant reads <c>Tenant.Current?.Id</c> as its id and opens with <c>Tenant.Use(tenantId)</c>.
 ///     </para>
 ///     <para>
 ///         The tenant scopes are on the same type: <c>Tenant.Use(id)</c> in its own key and <c>tenant.Use()</c> (generated),
