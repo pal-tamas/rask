@@ -236,7 +236,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         void Walk(ITypeSymbol owner, ImmutableArray<string> prefix, ImmutableArray<string> types, ImmutableHashSet<string> seen)
         {
-            if (prefix.Length >= AggregateShape.MaxValueObjectDepth)
+            // A price's amounts are columns of its own, in its one currency (PricingColumns), never value objects.
+            if (prefix.Length >= AggregateShape.MaxValueObjectDepth || IsPricing(owner.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))
             {
                 return;
             }
@@ -281,12 +282,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                     byReference.Add(new ReferenceValue(typeName, type.Name, SymbolLocation.From(property)));
                 }
 
-                // A price's amounts are columns of its own, in its one currency (PricingColumns), not value objects of
-                // their own with a currency each.
-                if (!IsPricing(typeName))
-                {
-                    Walk(type, path, pathTypes, seen.Add(typeName));
-                }
+                Walk(type, path, pathTypes, seen.Add(typeName));
             }
         }
     }
