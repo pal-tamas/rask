@@ -5,10 +5,30 @@ override Rask.Core.Forms.StatedFacets.ToString() -> string!
 override Rask.Core.SetHTMLUnsafeOptions.Equals(object? obj) -> bool
 override Rask.Core.SetHTMLUnsafeOptions.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.ToString() -> string!
+override Rask.Values.Country.Equals(object? obj) -> bool
+override Rask.Values.Country.GetHashCode() -> int
+override Rask.Values.Country.ToString() -> string!
+override Rask.Values.Currency.Equals(object? obj) -> bool
+override Rask.Values.Currency.GetHashCode() -> int
+override Rask.Values.Currency.ToString() -> string!
+override Rask.Values.CurrencyMismatch.Sentence.get -> string!
+override Rask.Values.InvalidCountry.Sentence.get -> string!
+override Rask.Values.InvalidCurrency.Sentence.get -> string!
+override Rask.Values.InvalidPricing.Sentence.get -> string!
+override Rask.Values.Money.Equals(object? obj) -> bool
+override Rask.Values.Money.GetHashCode() -> int
+override Rask.Values.Money.ToString() -> string!
+override Rask.Values.Pricing.Equals(object? obj) -> bool
+override Rask.Values.Pricing.GetHashCode() -> int
+override Rask.Values.Pricing.ToString() -> string!
 override Rask.Values.Timestamp.<Clone>$() -> Rask.Values.Timestamp!
 override Rask.Values.Timestamp.Equals(object? obj) -> bool
 override Rask.Values.Timestamp.GetHashCode() -> int
+override Rask.Values.VatRate.<Clone>$() -> Rask.Values.VatRate!
+override Rask.Values.VatRate.Equals(object? obj) -> bool
+override Rask.Values.VatRate.GetHashCode() -> int
 override sealed Rask.Values.Timestamp.Equals(Rask.Values.Moment? other) -> bool
+override sealed Rask.Values.VatRate.Equals(Rask.Values.Number? other) -> bool
 Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.Close = 667630371 -> Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.HidePopover = 1115129597 -> Rask.Core.ButtonCommand
@@ -3968,6 +3988,9 @@ Rask.Core.Forms.FieldIdentifier.FieldName.get -> string!
 Rask.Core.Forms.FieldIdentifier.Model.get -> object!
 Rask.Core.Forms.FieldShape.Pattern.get -> string?
 Rask.Core.Forms.FieldShape.Pattern.init -> void
+Rask.Core.Forms.FormOverAttribute
+Rask.Core.Forms.FormOverAttribute.Aggregate.get -> System.Type!
+Rask.Core.Forms.FormOverAttribute.FormOverAttribute(System.Type! aggregate) -> void
 Rask.Core.Forms.HtmlPattern
 Rask.Core.Forms.IAsyncFieldValidator
 Rask.Core.Forms.IAsyncFieldValidator.Validate(Rask.Core.Forms.EditContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -4820,11 +4843,62 @@ Rask.Core.Virtualization.VirtualizationState.VisiblePlaceholders.get -> System.C
 Rask.Core.Virtualization.VirtualizationState.VisibleValues.get -> System.Collections.Generic.IReadOnlyList<object?>!
 Rask.Core.Virtualization.VirtualScroller
 Rask.Core.Virtualization.VirtualScroller.ScrollTo(int index) -> System.Threading.Tasks.Task!
+Rask.Values.Country
+Rask.Values.Country.<Clone>$() -> Rask.Values.Country!
+Rask.Values.Country.Code.get -> string!
+Rask.Values.Country.CurrencyOn(System.DateOnly day) -> Rask.Values.Currency?
+Rask.Values.Country.DisplayName(System.Globalization.CultureInfo? culture = null) -> string!
+Rask.Values.Country.Equals(Rask.Values.Country? other) -> bool
+Rask.Values.Currency
+Rask.Values.Currency.<Clone>$() -> Rask.Values.Currency!
+Rask.Values.Currency.Code.get -> string!
+Rask.Values.Currency.DisplayName(System.Globalization.CultureInfo? culture = null) -> string!
+Rask.Values.Currency.Equals(Rask.Values.Currency? other) -> bool
+Rask.Values.Currency.MinorUnit.get -> int
+Rask.Values.Currency.Symbol(System.Globalization.CultureInfo? culture = null) -> string!
+Rask.Values.CurrencyMismatch
+Rask.Values.CurrencyMismatch.First.get -> Rask.Values.Currency!
+Rask.Values.CurrencyMismatch.Second.get -> Rask.Values.Currency!
+Rask.Values.InvalidCountry
+Rask.Values.InvalidCountry.Code.get -> string?
+Rask.Values.InvalidCurrency
+Rask.Values.InvalidCurrency.Code.get -> string?
+Rask.Values.InvalidPricing
+Rask.Values.InvalidPricing.Gross.get -> Rask.Values.Money!
+Rask.Values.InvalidPricing.Net.get -> Rask.Values.Money!
+Rask.Values.InvalidPricing.Rate.get -> Rask.Values.VatRate?
+Rask.Values.Money
+Rask.Values.Money.<Clone>$() -> Rask.Values.Money!
+Rask.Values.Money.Amount.get -> decimal
+Rask.Values.Money.CompareTo(Rask.Values.Money? other) -> int
+Rask.Values.Money.Currency.get -> Rask.Values.Currency!
+Rask.Values.Money.Deconstruct(out decimal Amount, out Rask.Values.Currency! Currency) -> void
+Rask.Values.Money.Equals(Rask.Values.Money? other) -> bool
+Rask.Values.Money.Money(decimal Amount, Rask.Values.Currency! Currency) -> void
+Rask.Values.Money.Rounded() -> Rask.Values.Money!
+Rask.Values.Money.ToString(string? format, System.IFormatProvider? formatProvider) -> string!
+Rask.Values.MoneyEnumerable
+Rask.Values.MoneyEnumerable.extension(System.Collections.Generic.IEnumerable<Rask.Values.Money!>!)
+Rask.Values.MoneyEnumerable.extension(System.Collections.Generic.IEnumerable<Rask.Values.Money!>!).Sum(Rask.Values.Currency! currency) -> Rask.Values.Money!
+Rask.Values.Pricing
+Rask.Values.Pricing.<Clone>$() -> Rask.Values.Pricing!
+Rask.Values.Pricing.Currency.get -> Rask.Values.Currency!
+Rask.Values.Pricing.Equals(Rask.Values.Pricing? other) -> bool
+Rask.Values.Pricing.Gross.get -> Rask.Values.Money!
+Rask.Values.Pricing.GrossUnit.get -> Rask.Values.Money!
+Rask.Values.Pricing.Net.get -> Rask.Values.Money!
+Rask.Values.Pricing.NetUnit.get -> Rask.Values.Money!
+Rask.Values.Pricing.Vat.get -> Rask.Values.Money!
 Rask.Values.Timestamp
 Rask.Values.Timestamp.CompareTo(Rask.Values.Timestamp? other) -> int
 Rask.Values.Timestamp.Deconstruct(out System.DateTime Value) -> void
 Rask.Values.Timestamp.Equals(Rask.Values.Timestamp? other) -> bool
 Rask.Values.Timestamp.Timestamp(System.DateTime Value) -> void
+Rask.Values.VatRate
+Rask.Values.VatRate.CompareTo(Rask.Values.VatRate? other) -> int
+Rask.Values.VatRate.Deconstruct(out decimal Value) -> void
+Rask.Values.VatRate.Equals(Rask.Values.VatRate? other) -> bool
+Rask.Values.VatRate.VatRate(decimal Value) -> void
 RaskBuilderSettersRask_Core
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!)
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Button.get -> Rask.Core.HTMLInputElement<T>!
@@ -7760,6 +7834,602 @@ static Rask.Core.Virtualization.VirtualItem<T>.operator ==(Rask.Core.Virtualizat
 static Rask.Core.Virtualization.VirtualScroller.New() -> Rask.Core.Virtualization.VirtualScroller!
 static Rask.Markup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
 static Rask.Markup.Lazy.get -> Rask.Core.Components.Lazy!
+static Rask.Values.Country.AC.get -> Rask.Values.Country!
+static Rask.Values.Country.AD.get -> Rask.Values.Country!
+static Rask.Values.Country.AE.get -> Rask.Values.Country!
+static Rask.Values.Country.AF.get -> Rask.Values.Country!
+static Rask.Values.Country.AG.get -> Rask.Values.Country!
+static Rask.Values.Country.AI.get -> Rask.Values.Country!
+static Rask.Values.Country.AL.get -> Rask.Values.Country!
+static Rask.Values.Country.AM.get -> Rask.Values.Country!
+static Rask.Values.Country.AO.get -> Rask.Values.Country!
+static Rask.Values.Country.AQ.get -> Rask.Values.Country!
+static Rask.Values.Country.AR.get -> Rask.Values.Country!
+static Rask.Values.Country.AS.get -> Rask.Values.Country!
+static Rask.Values.Country.AT.get -> Rask.Values.Country!
+static Rask.Values.Country.AU.get -> Rask.Values.Country!
+static Rask.Values.Country.AW.get -> Rask.Values.Country!
+static Rask.Values.Country.AX.get -> Rask.Values.Country!
+static Rask.Values.Country.AZ.get -> Rask.Values.Country!
+static Rask.Values.Country.BA.get -> Rask.Values.Country!
+static Rask.Values.Country.BB.get -> Rask.Values.Country!
+static Rask.Values.Country.BD.get -> Rask.Values.Country!
+static Rask.Values.Country.BE.get -> Rask.Values.Country!
+static Rask.Values.Country.BF.get -> Rask.Values.Country!
+static Rask.Values.Country.BG.get -> Rask.Values.Country!
+static Rask.Values.Country.BH.get -> Rask.Values.Country!
+static Rask.Values.Country.BI.get -> Rask.Values.Country!
+static Rask.Values.Country.BJ.get -> Rask.Values.Country!
+static Rask.Values.Country.BL.get -> Rask.Values.Country!
+static Rask.Values.Country.BM.get -> Rask.Values.Country!
+static Rask.Values.Country.BN.get -> Rask.Values.Country!
+static Rask.Values.Country.BO.get -> Rask.Values.Country!
+static Rask.Values.Country.BQ.get -> Rask.Values.Country!
+static Rask.Values.Country.BR.get -> Rask.Values.Country!
+static Rask.Values.Country.BS.get -> Rask.Values.Country!
+static Rask.Values.Country.BT.get -> Rask.Values.Country!
+static Rask.Values.Country.BV.get -> Rask.Values.Country!
+static Rask.Values.Country.BW.get -> Rask.Values.Country!
+static Rask.Values.Country.BY.get -> Rask.Values.Country!
+static Rask.Values.Country.BZ.get -> Rask.Values.Country!
+static Rask.Values.Country.CA.get -> Rask.Values.Country!
+static Rask.Values.Country.CC.get -> Rask.Values.Country!
+static Rask.Values.Country.CD.get -> Rask.Values.Country!
+static Rask.Values.Country.CF.get -> Rask.Values.Country!
+static Rask.Values.Country.CG.get -> Rask.Values.Country!
+static Rask.Values.Country.CH.get -> Rask.Values.Country!
+static Rask.Values.Country.CI.get -> Rask.Values.Country!
+static Rask.Values.Country.CK.get -> Rask.Values.Country!
+static Rask.Values.Country.CL.get -> Rask.Values.Country!
+static Rask.Values.Country.CM.get -> Rask.Values.Country!
+static Rask.Values.Country.CN.get -> Rask.Values.Country!
+static Rask.Values.Country.CO.get -> Rask.Values.Country!
+static Rask.Values.Country.CP.get -> Rask.Values.Country!
+static Rask.Values.Country.CQ.get -> Rask.Values.Country!
+static Rask.Values.Country.CR.get -> Rask.Values.Country!
+static Rask.Values.Country.CU.get -> Rask.Values.Country!
+static Rask.Values.Country.CV.get -> Rask.Values.Country!
+static Rask.Values.Country.CW.get -> Rask.Values.Country!
+static Rask.Values.Country.CX.get -> Rask.Values.Country!
+static Rask.Values.Country.CY.get -> Rask.Values.Country!
+static Rask.Values.Country.CZ.get -> Rask.Values.Country!
+static Rask.Values.Country.DE.get -> Rask.Values.Country!
+static Rask.Values.Country.DG.get -> Rask.Values.Country!
+static Rask.Values.Country.DJ.get -> Rask.Values.Country!
+static Rask.Values.Country.DK.get -> Rask.Values.Country!
+static Rask.Values.Country.DM.get -> Rask.Values.Country!
+static Rask.Values.Country.DO.get -> Rask.Values.Country!
+static Rask.Values.Country.DZ.get -> Rask.Values.Country!
+static Rask.Values.Country.EA.get -> Rask.Values.Country!
+static Rask.Values.Country.EC.get -> Rask.Values.Country!
+static Rask.Values.Country.EE.get -> Rask.Values.Country!
+static Rask.Values.Country.EG.get -> Rask.Values.Country!
+static Rask.Values.Country.EH.get -> Rask.Values.Country!
+static Rask.Values.Country.ER.get -> Rask.Values.Country!
+static Rask.Values.Country.ES.get -> Rask.Values.Country!
+static Rask.Values.Country.ET.get -> Rask.Values.Country!
+static Rask.Values.Country.FI.get -> Rask.Values.Country!
+static Rask.Values.Country.FJ.get -> Rask.Values.Country!
+static Rask.Values.Country.FK.get -> Rask.Values.Country!
+static Rask.Values.Country.FM.get -> Rask.Values.Country!
+static Rask.Values.Country.FO.get -> Rask.Values.Country!
+static Rask.Values.Country.FR.get -> Rask.Values.Country!
+static Rask.Values.Country.GA.get -> Rask.Values.Country!
+static Rask.Values.Country.GB.get -> Rask.Values.Country!
+static Rask.Values.Country.GD.get -> Rask.Values.Country!
+static Rask.Values.Country.GE.get -> Rask.Values.Country!
+static Rask.Values.Country.GF.get -> Rask.Values.Country!
+static Rask.Values.Country.GG.get -> Rask.Values.Country!
+static Rask.Values.Country.GH.get -> Rask.Values.Country!
+static Rask.Values.Country.GI.get -> Rask.Values.Country!
+static Rask.Values.Country.GL.get -> Rask.Values.Country!
+static Rask.Values.Country.GM.get -> Rask.Values.Country!
+static Rask.Values.Country.GN.get -> Rask.Values.Country!
+static Rask.Values.Country.GP.get -> Rask.Values.Country!
+static Rask.Values.Country.GQ.get -> Rask.Values.Country!
+static Rask.Values.Country.GR.get -> Rask.Values.Country!
+static Rask.Values.Country.GS.get -> Rask.Values.Country!
+static Rask.Values.Country.GT.get -> Rask.Values.Country!
+static Rask.Values.Country.GU.get -> Rask.Values.Country!
+static Rask.Values.Country.GW.get -> Rask.Values.Country!
+static Rask.Values.Country.GY.get -> Rask.Values.Country!
+static Rask.Values.Country.HK.get -> Rask.Values.Country!
+static Rask.Values.Country.HM.get -> Rask.Values.Country!
+static Rask.Values.Country.HN.get -> Rask.Values.Country!
+static Rask.Values.Country.HR.get -> Rask.Values.Country!
+static Rask.Values.Country.HT.get -> Rask.Values.Country!
+static Rask.Values.Country.HU.get -> Rask.Values.Country!
+static Rask.Values.Country.IC.get -> Rask.Values.Country!
+static Rask.Values.Country.ID.get -> Rask.Values.Country!
+static Rask.Values.Country.IE.get -> Rask.Values.Country!
+static Rask.Values.Country.IL.get -> Rask.Values.Country!
+static Rask.Values.Country.IM.get -> Rask.Values.Country!
+static Rask.Values.Country.IN.get -> Rask.Values.Country!
+static Rask.Values.Country.IO.get -> Rask.Values.Country!
+static Rask.Values.Country.IQ.get -> Rask.Values.Country!
+static Rask.Values.Country.IR.get -> Rask.Values.Country!
+static Rask.Values.Country.IS.get -> Rask.Values.Country!
+static Rask.Values.Country.IT.get -> Rask.Values.Country!
+static Rask.Values.Country.JE.get -> Rask.Values.Country!
+static Rask.Values.Country.JM.get -> Rask.Values.Country!
+static Rask.Values.Country.JO.get -> Rask.Values.Country!
+static Rask.Values.Country.JP.get -> Rask.Values.Country!
+static Rask.Values.Country.KE.get -> Rask.Values.Country!
+static Rask.Values.Country.KG.get -> Rask.Values.Country!
+static Rask.Values.Country.KH.get -> Rask.Values.Country!
+static Rask.Values.Country.KI.get -> Rask.Values.Country!
+static Rask.Values.Country.KM.get -> Rask.Values.Country!
+static Rask.Values.Country.KN.get -> Rask.Values.Country!
+static Rask.Values.Country.KP.get -> Rask.Values.Country!
+static Rask.Values.Country.KR.get -> Rask.Values.Country!
+static Rask.Values.Country.KW.get -> Rask.Values.Country!
+static Rask.Values.Country.KY.get -> Rask.Values.Country!
+static Rask.Values.Country.KZ.get -> Rask.Values.Country!
+static Rask.Values.Country.LA.get -> Rask.Values.Country!
+static Rask.Values.Country.LB.get -> Rask.Values.Country!
+static Rask.Values.Country.LC.get -> Rask.Values.Country!
+static Rask.Values.Country.LI.get -> Rask.Values.Country!
+static Rask.Values.Country.LK.get -> Rask.Values.Country!
+static Rask.Values.Country.LR.get -> Rask.Values.Country!
+static Rask.Values.Country.LS.get -> Rask.Values.Country!
+static Rask.Values.Country.LT.get -> Rask.Values.Country!
+static Rask.Values.Country.LU.get -> Rask.Values.Country!
+static Rask.Values.Country.LV.get -> Rask.Values.Country!
+static Rask.Values.Country.LY.get -> Rask.Values.Country!
+static Rask.Values.Country.MA.get -> Rask.Values.Country!
+static Rask.Values.Country.MC.get -> Rask.Values.Country!
+static Rask.Values.Country.MD.get -> Rask.Values.Country!
+static Rask.Values.Country.ME.get -> Rask.Values.Country!
+static Rask.Values.Country.MF.get -> Rask.Values.Country!
+static Rask.Values.Country.MG.get -> Rask.Values.Country!
+static Rask.Values.Country.MH.get -> Rask.Values.Country!
+static Rask.Values.Country.MK.get -> Rask.Values.Country!
+static Rask.Values.Country.ML.get -> Rask.Values.Country!
+static Rask.Values.Country.MM.get -> Rask.Values.Country!
+static Rask.Values.Country.MN.get -> Rask.Values.Country!
+static Rask.Values.Country.MO.get -> Rask.Values.Country!
+static Rask.Values.Country.MP.get -> Rask.Values.Country!
+static Rask.Values.Country.MQ.get -> Rask.Values.Country!
+static Rask.Values.Country.MR.get -> Rask.Values.Country!
+static Rask.Values.Country.MS.get -> Rask.Values.Country!
+static Rask.Values.Country.MT.get -> Rask.Values.Country!
+static Rask.Values.Country.MU.get -> Rask.Values.Country!
+static Rask.Values.Country.MV.get -> Rask.Values.Country!
+static Rask.Values.Country.MW.get -> Rask.Values.Country!
+static Rask.Values.Country.MX.get -> Rask.Values.Country!
+static Rask.Values.Country.MY.get -> Rask.Values.Country!
+static Rask.Values.Country.MZ.get -> Rask.Values.Country!
+static Rask.Values.Country.NA.get -> Rask.Values.Country!
+static Rask.Values.Country.NC.get -> Rask.Values.Country!
+static Rask.Values.Country.NE.get -> Rask.Values.Country!
+static Rask.Values.Country.NF.get -> Rask.Values.Country!
+static Rask.Values.Country.NG.get -> Rask.Values.Country!
+static Rask.Values.Country.NI.get -> Rask.Values.Country!
+static Rask.Values.Country.NL.get -> Rask.Values.Country!
+static Rask.Values.Country.NO.get -> Rask.Values.Country!
+static Rask.Values.Country.NP.get -> Rask.Values.Country!
+static Rask.Values.Country.NR.get -> Rask.Values.Country!
+static Rask.Values.Country.NU.get -> Rask.Values.Country!
+static Rask.Values.Country.NZ.get -> Rask.Values.Country!
+static Rask.Values.Country.Of(string! code) -> Rask.Values.Country!
+static Rask.Values.Country.OM.get -> Rask.Values.Country!
+static Rask.Values.Country.operator !=(Rask.Values.Country? left, Rask.Values.Country? right) -> bool
+static Rask.Values.Country.operator ==(Rask.Values.Country? left, Rask.Values.Country? right) -> bool
+static Rask.Values.Country.PA.get -> Rask.Values.Country!
+static Rask.Values.Country.Parse(string! s, System.IFormatProvider? provider) -> Rask.Values.Country!
+static Rask.Values.Country.PE.get -> Rask.Values.Country!
+static Rask.Values.Country.PF.get -> Rask.Values.Country!
+static Rask.Values.Country.PG.get -> Rask.Values.Country!
+static Rask.Values.Country.PH.get -> Rask.Values.Country!
+static Rask.Values.Country.PK.get -> Rask.Values.Country!
+static Rask.Values.Country.PL.get -> Rask.Values.Country!
+static Rask.Values.Country.PM.get -> Rask.Values.Country!
+static Rask.Values.Country.PN.get -> Rask.Values.Country!
+static Rask.Values.Country.PR.get -> Rask.Values.Country!
+static Rask.Values.Country.PS.get -> Rask.Values.Country!
+static Rask.Values.Country.PT.get -> Rask.Values.Country!
+static Rask.Values.Country.PW.get -> Rask.Values.Country!
+static Rask.Values.Country.PY.get -> Rask.Values.Country!
+static Rask.Values.Country.QA.get -> Rask.Values.Country!
+static Rask.Values.Country.RE.get -> Rask.Values.Country!
+static Rask.Values.Country.RO.get -> Rask.Values.Country!
+static Rask.Values.Country.RS.get -> Rask.Values.Country!
+static Rask.Values.Country.RU.get -> Rask.Values.Country!
+static Rask.Values.Country.RW.get -> Rask.Values.Country!
+static Rask.Values.Country.SA.get -> Rask.Values.Country!
+static Rask.Values.Country.SB.get -> Rask.Values.Country!
+static Rask.Values.Country.SC.get -> Rask.Values.Country!
+static Rask.Values.Country.SD.get -> Rask.Values.Country!
+static Rask.Values.Country.SE.get -> Rask.Values.Country!
+static Rask.Values.Country.SG.get -> Rask.Values.Country!
+static Rask.Values.Country.SH.get -> Rask.Values.Country!
+static Rask.Values.Country.SI.get -> Rask.Values.Country!
+static Rask.Values.Country.SJ.get -> Rask.Values.Country!
+static Rask.Values.Country.SK.get -> Rask.Values.Country!
+static Rask.Values.Country.SL.get -> Rask.Values.Country!
+static Rask.Values.Country.SM.get -> Rask.Values.Country!
+static Rask.Values.Country.SN.get -> Rask.Values.Country!
+static Rask.Values.Country.SO.get -> Rask.Values.Country!
+static Rask.Values.Country.SR.get -> Rask.Values.Country!
+static Rask.Values.Country.SS.get -> Rask.Values.Country!
+static Rask.Values.Country.ST.get -> Rask.Values.Country!
+static Rask.Values.Country.SupportedValues.get -> System.Collections.Generic.IEnumerable<Rask.Values.Country!>!
+static Rask.Values.Country.SV.get -> Rask.Values.Country!
+static Rask.Values.Country.SX.get -> Rask.Values.Country!
+static Rask.Values.Country.SY.get -> Rask.Values.Country!
+static Rask.Values.Country.SZ.get -> Rask.Values.Country!
+static Rask.Values.Country.TA.get -> Rask.Values.Country!
+static Rask.Values.Country.TC.get -> Rask.Values.Country!
+static Rask.Values.Country.TD.get -> Rask.Values.Country!
+static Rask.Values.Country.TF.get -> Rask.Values.Country!
+static Rask.Values.Country.TG.get -> Rask.Values.Country!
+static Rask.Values.Country.TH.get -> Rask.Values.Country!
+static Rask.Values.Country.TJ.get -> Rask.Values.Country!
+static Rask.Values.Country.TK.get -> Rask.Values.Country!
+static Rask.Values.Country.TL.get -> Rask.Values.Country!
+static Rask.Values.Country.TM.get -> Rask.Values.Country!
+static Rask.Values.Country.TN.get -> Rask.Values.Country!
+static Rask.Values.Country.TO.get -> Rask.Values.Country!
+static Rask.Values.Country.TR.get -> Rask.Values.Country!
+static Rask.Values.Country.TryOf(string? code, out Rask.Values.Country? country) -> bool
+static Rask.Values.Country.TryParse(string? s, System.IFormatProvider? provider, out Rask.Values.Country! result) -> bool
+static Rask.Values.Country.TT.get -> Rask.Values.Country!
+static Rask.Values.Country.TV.get -> Rask.Values.Country!
+static Rask.Values.Country.TW.get -> Rask.Values.Country!
+static Rask.Values.Country.TZ.get -> Rask.Values.Country!
+static Rask.Values.Country.UA.get -> Rask.Values.Country!
+static Rask.Values.Country.UG.get -> Rask.Values.Country!
+static Rask.Values.Country.UM.get -> Rask.Values.Country!
+static Rask.Values.Country.US.get -> Rask.Values.Country!
+static Rask.Values.Country.UY.get -> Rask.Values.Country!
+static Rask.Values.Country.UZ.get -> Rask.Values.Country!
+static Rask.Values.Country.VA.get -> Rask.Values.Country!
+static Rask.Values.Country.VC.get -> Rask.Values.Country!
+static Rask.Values.Country.VE.get -> Rask.Values.Country!
+static Rask.Values.Country.VG.get -> Rask.Values.Country!
+static Rask.Values.Country.VI.get -> Rask.Values.Country!
+static Rask.Values.Country.VN.get -> Rask.Values.Country!
+static Rask.Values.Country.VU.get -> Rask.Values.Country!
+static Rask.Values.Country.WF.get -> Rask.Values.Country!
+static Rask.Values.Country.WS.get -> Rask.Values.Country!
+static Rask.Values.Country.XK.get -> Rask.Values.Country!
+static Rask.Values.Country.YE.get -> Rask.Values.Country!
+static Rask.Values.Country.YT.get -> Rask.Values.Country!
+static Rask.Values.Country.ZA.get -> Rask.Values.Country!
+static Rask.Values.Country.ZM.get -> Rask.Values.Country!
+static Rask.Values.Country.ZW.get -> Rask.Values.Country!
+static Rask.Values.Currency.ADP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AED.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AFA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AFN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ALK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ALL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AMD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ANG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AOA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AOK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AON.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AOR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ARA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ARL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ARM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ARP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ARS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ATS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AUD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AWG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AZM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.AZN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BAD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BAM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BAN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BBD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BDT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BEC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BEF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BEL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BGL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BGM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BGN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BGO.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BHD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BIF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BMD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BND.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BOB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BOL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BOP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BOV.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BRZ.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BSD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BTN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BUK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BWP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BYB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BYN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BYR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.BZD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CAD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CDF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CHE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CHF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CHW.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CLE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CLF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CLP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CNH.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CNY.get -> Rask.Values.Currency!
+static Rask.Values.Currency.COP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.COU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CRC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CSD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CSK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CUC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CUP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CVE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CYP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.CZK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DDM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DEM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DJF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DKK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DOP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.DZD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ECS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ECV.get -> Rask.Values.Currency!
+static Rask.Values.Currency.EEK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.EGP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ERN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ESA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ESB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ESP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ETB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.EUR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.FIM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.FJD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.FKP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.FRF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GBP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GEK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GEL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GHC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GHS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GIP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GMD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GNF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GNS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GQE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GRD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GTQ.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GWE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GWP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.GYD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HKD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HNL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HRD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HRK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HTG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.HUF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.IDR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.IEP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ILP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ILR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ILS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.INR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.IQD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.IRR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ISJ.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ISK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ITL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.JMD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.JOD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.JPY.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KES.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KGS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KHR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KMF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KPW.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KRH.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KRO.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KRW.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KWD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KYD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.KZT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LAK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LBP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LKR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LRD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LSL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LTL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LTT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LUC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LUF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LUL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LVL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LVR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.LYD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MAD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MAF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MCF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MDC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MDL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MGA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MGF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MKD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MKN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MLF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MMK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MNT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MOP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MRO.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MRU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MTL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MTP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MUR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MVP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MVR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MWK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MXN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MXP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MXV.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MYR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MZE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MZM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.MZN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NAD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NGN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NIC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NIO.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NLG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NOK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NPR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.NZD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.Of(string! code) -> Rask.Values.Currency!
+static Rask.Values.Currency.OMR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.operator !=(Rask.Values.Currency? left, Rask.Values.Currency? right) -> bool
+static Rask.Values.Currency.operator ==(Rask.Values.Currency? left, Rask.Values.Currency? right) -> bool
+static Rask.Values.Currency.PAB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.Parse(string! s, System.IFormatProvider? provider) -> Rask.Values.Currency!
+static Rask.Values.Currency.PEI.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PEN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PES.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PGK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PHP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PKR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PLN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PLZ.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PTE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.PYG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.QAR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RHD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ROL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RON.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RSD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RUB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RUR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.RWF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SAR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SBD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SCR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SDD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SDG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SDP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SEK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SGD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SHP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SIT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SKK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SLE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SLL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SOS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SRD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SRG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SSP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.STD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.STN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SupportedValues.get -> System.Collections.Generic.IEnumerable<Rask.Values.Currency!>!
+static Rask.Values.Currency.SUR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SVC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SYP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.SZL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.THB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TJR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TJS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TMM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TMT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TND.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TOP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TPE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TRL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TRY.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TryOf(string? code, out Rask.Values.Currency? currency) -> bool
+static Rask.Values.Currency.TryParse(string? s, System.IFormatProvider? provider, out Rask.Values.Currency! result) -> bool
+static Rask.Values.Currency.TTD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TWD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.TZS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UAH.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UAK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UGS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UGX.get -> Rask.Values.Currency!
+static Rask.Values.Currency.USD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.USN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.USS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UYI.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UYP.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UYU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UYW.get -> Rask.Values.Currency!
+static Rask.Values.Currency.UZS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VEB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VED.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VEF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VES.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VND.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VNN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.VUV.get -> Rask.Values.Currency!
+static Rask.Values.Currency.WST.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XAF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XAG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XAU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XBA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XBB.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XBC.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XBD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XCD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XCG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XDR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XEU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XFO.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XFU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XOF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XPD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XPF.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XPT.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XRE.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XSU.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XTS.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XUA.get -> Rask.Values.Currency!
+static Rask.Values.Currency.XXX.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YDD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YER.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YUD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YUM.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YUN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.YUR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZAL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZAR.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZMK.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZMW.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZRN.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZRZ.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZWD.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZWG.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZWL.get -> Rask.Values.Currency!
+static Rask.Values.Currency.ZWR.get -> Rask.Values.Currency!
+static Rask.Values.Money.operator !=(Rask.Values.Money? left, Rask.Values.Money? right) -> bool
+static Rask.Values.Money.operator *(decimal factor, Rask.Values.Money! money) -> Rask.Values.Money!
+static Rask.Values.Money.operator *(Rask.Values.Money! money, decimal factor) -> Rask.Values.Money!
+static Rask.Values.Money.operator +(Rask.Values.Money! left, Rask.Values.Money! right) -> Rask.Values.Money!
+static Rask.Values.Money.operator -(Rask.Values.Money! left, Rask.Values.Money! right) -> Rask.Values.Money!
+static Rask.Values.Money.operator -(Rask.Values.Money! money) -> Rask.Values.Money!
+static Rask.Values.Money.operator /(Rask.Values.Money! money, decimal divisor) -> Rask.Values.Money!
+static Rask.Values.Money.operator <(Rask.Values.Money! left, Rask.Values.Money! right) -> bool
+static Rask.Values.Money.operator <=(Rask.Values.Money! left, Rask.Values.Money! right) -> bool
+static Rask.Values.Money.operator ==(Rask.Values.Money? left, Rask.Values.Money? right) -> bool
+static Rask.Values.Money.operator >(Rask.Values.Money! left, Rask.Values.Money! right) -> bool
+static Rask.Values.Money.operator >=(Rask.Values.Money! left, Rask.Values.Money! right) -> bool
+static Rask.Values.Money.Zero(Rask.Values.Currency! currency) -> Rask.Values.Money!
+static Rask.Values.MoneyEnumerable.Sum(this System.Collections.Generic.IEnumerable<Rask.Values.Money!>! amounts, Rask.Values.Currency! currency) -> Rask.Values.Money!
+static Rask.Values.Pricing.FromBoth(Rask.Values.Money! gross, Rask.Values.Money! net, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
+static Rask.Values.Pricing.FromGross(Rask.Values.Money! gross, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
+static Rask.Values.Pricing.FromNet(Rask.Values.Money! net, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
+static Rask.Values.Pricing.operator !=(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
+static Rask.Values.Pricing.operator ==(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
 static Rask.Values.Timestamp.__Field.get -> Rask.Core.Forms.FieldShape!
 static Rask.Values.Timestamp.__Problems(System.DateTime? value) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.Timestamp.At(System.DateTimeOffset instant) -> Rask.Values.Timestamp!
@@ -7779,6 +8449,20 @@ static Rask.Values.Timestamp.Parse(string! text, string? format = null, string? 
 static Rask.Values.Timestamp.TryCreate(System.DateTime Value, out Rask.Values.Timestamp? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
 static Rask.Values.Timestamp.TryParse(string? text, out Rask.Values.Timestamp? result) -> bool
 static Rask.Values.Timestamp.TryParse(string? text, string? format, out Rask.Values.Timestamp? result) -> bool
+static Rask.Values.VatRate.__Facets.get -> Rask.Values.ValueFacets
+static Rask.Values.VatRate.__Field.get -> Rask.Core.Forms.FieldShape!
+static Rask.Values.VatRate.__Problems(decimal? value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rask.Values.VatRate.Check(decimal value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.VatRate.Check(decimal? value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.VatRate.Create(decimal Value, string? field = null) -> Rask.Values.VatRate!
+static Rask.Values.VatRate.CreateOptional(decimal? Value, string? field = null) -> Rask.Values.VatRate?
+static Rask.Values.VatRate.operator !=(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.operator <(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.operator <=(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.operator ==(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.operator >(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.operator >=(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
+static Rask.Values.VatRate.TryCreate(decimal Value, out Rask.Values.VatRate? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
 static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Components_Lazy(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Core.__RaskResetEager_Rask_Core_Components_Lazy(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_Lazy(Rask.Core.Component! __c0, ulong __p) -> void

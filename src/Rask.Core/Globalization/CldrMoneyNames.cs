@@ -23,7 +23,8 @@ namespace Rask.Core.Globalization;
 /// </remarks>
 internal sealed class CldrMoneyNames
 {
-    private const string Resource = "Rask.Cldr.{0}.json";
+    // The manifest resource Rask.Core.targets embeds a language's data under: Rask.Cldr.hu.json.
+    private const string ResourcePrefix = "Rask.Cldr.";
 
     private static readonly CldrMoneyNames None = new(null, []);
 
@@ -105,7 +106,7 @@ internal sealed class CldrMoneyNames
 
     private static Dictionary<string, Locale>? Load(string language)
     {
-        var name = string.Format(CultureInfo.InvariantCulture, Resource, language.ToLowerInvariant());
+        var name = ResourcePrefix + language.ToLowerInvariant() + ".json";
         var entry = Assembly.GetEntryAssembly();
         var holder = entry?.GetManifestResourceInfo(name) is not null
             ? entry

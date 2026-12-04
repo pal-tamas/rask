@@ -7,7 +7,9 @@ namespace Rask.Values;
 ///     and a net in two — refused as a conflict (409): a business answer with its sentence, never retried.
 /// </summary>
 #pragma warning disable CA1710 // named for what it says, as Rask's refusals are (docs/api-style.md)
+#pragma warning disable RCS1194 // a refusal is built from its sentence, never from a bare message
 public sealed class CurrencyMismatch : Conflict
+#pragma warning restore RCS1194
 #pragma warning restore CA1710
 {
     internal CurrencyMismatch(Currency first, Currency second)
