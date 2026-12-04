@@ -45,7 +45,7 @@ public static class QuerySites
 #pragma warning disable
         if (OperatingSystem.IsBrowser())
         {
-            System.Console.Out.WriteLine($"[qdbg] find {component.FullName}.{member}:{line} asm={component.Assembly.GetName().Name} sites={Sites.Count} [{string.Join(",", Sites.Keys.Select(k => k.Component.Name + "." + k.Member + ":" + k.Line))}] types={string.Join(",", component.Assembly.GetTypes().Where(t => t.Name.Contains("Queries")).Select(t => t.FullName))}");
+            System.Console.Out.WriteLine($"[qdbg] find {component.FullName}.{member}:{line} asm={component.Assembly.GetName().Name} sites={Sites.Count} [{string.Join(",", Sites.Keys.Select(k => k.Component.Name + "." + k.Member + ":" + k.Line))}]");
         }
 #pragma warning restore
         if (Sites.TryGetValue((component, member, line), out var site))
