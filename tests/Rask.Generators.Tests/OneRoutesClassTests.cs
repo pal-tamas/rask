@@ -137,7 +137,7 @@ public class OneRoutesClassTests
         var routes = run.GeneratedSource("Routes.g.cs");
 
         Assert.Contains("namespace TestAssembly\n{", routes.Replace("\r\n", "\n"));
-        Assert.Contains("=> global::TestAssembly.Routes.HomePage();", routes);
+        Assert.Contains("public static global::Rask.Core.Routing.RouteUrl HomePage()", routes);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 

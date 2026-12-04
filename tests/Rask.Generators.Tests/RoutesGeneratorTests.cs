@@ -848,7 +848,7 @@ public class RoutesGeneratorTests
         var registry = run.GeneratedSource("__RaskRoutesRegistry.g.cs");
         Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos\", null)", registry);
         Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/new\", null)", registry);
-        Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/{id:guid}/edit\", null)", registry);
+        Assert.Contains("new(typeof(global::Demo.TodosPage), \"/todos/{id}/edit\", null)", registry);
 
         // DynamicDependency is per-type, not per-template — exactly one entry per type.
         var dynDepCount = Regex
