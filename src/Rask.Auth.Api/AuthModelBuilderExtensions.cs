@@ -31,7 +31,7 @@ public static class AuthModelBuilderExtensions
     /// <param name="modelBuilder">The model builder.</param>
     /// <returns>The same model builder.</returns>
     public static ModelBuilder AddRaskAuth<TUser>(this ModelBuilder modelBuilder)
-        where TUser : Authenticatable =>
+        where TUser : Aggregate<Guid>, IAccount =>
         modelBuilder.AddRaskAuth<TUser, Guid>();
 
     /// <summary>
@@ -45,7 +45,7 @@ public static class AuthModelBuilderExtensions
     /// <exception cref="NotSupportedException"><typeparamref name="TKey" /> is none of them.</exception>
     /// <exception cref="InvalidOperationException">The user type's <see cref="SignInNameAttribute">[SignInName]</see> cannot be one.</exception>
     public static ModelBuilder AddRaskAuth<TUser, TKey>(this ModelBuilder modelBuilder)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -64,7 +64,7 @@ public static class AuthModelBuilderExtensions
     }
 
     private static void MapUser<TUser, TKey>(EntityTypeBuilder<TUser> b)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         // Unique on the normalized address WITHIN A TENANT: this is what makes "already registered" a
@@ -83,7 +83,8 @@ public static class AuthModelBuilderExtensions
         // Guid.Empty (kept in step by Rask.Data's auditing interceptor), which is one ordinary index that
         // behaves the same on all three.
         AccountTenant.Map<TUser, TKey>(b);
-        b.Property(u => u.Email).HasMaxLength(256).IsRequired();
+        // By name: the account's columns are generated into the app's User, and its TenantKey is private there.
+        b.Property<string>(nameof(IAccount.Email)).HasMaxLength(256).IsRequired();
 
         // An account that signs in by name holds the same guarantee on its name instead, and has no address: every row's
         // Email is empty, so a unique index on it would let exactly one account exist. Declared by type and name, as
@@ -95,14 +96,19 @@ public static class AuthModelBuilderExtensions
         }
         else
         {
-            b.HasIndex(Columns.TenantKey, nameof(Authenticatable.Email)).IsUnique();
+            b.HasIndex(Columns.TenantKey, nameof(IAccount.Email)).IsUnique();
         }
 
-        b.Property(u => u.PasswordHash).HasMaxLength(256).IsRequired();
+        // The column keeps the name it had when the hash was a string, so an existing users table needs no migration.
+        var password = b.Property<PasswordHash>(nameof(IAccount.Password))
+            .HasConversion(new PasswordHashConverter())
+            .HasMaxLength(PasswordHash.MaxLength)
+            .IsRequired();
+        DeclaredColumn.As(password, PasswordColumn);
 
-        ValueObjectColumn.MapTimestamp(b.Property(u => u.EmailConfirmedAt));
-        ValueObjectColumn.MapTimestamp(b.Property(u => u.PasswordChangedAt));
-        b.PrimitiveCollection(u => u.Roles);
+        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.EmailConfirmedAt)));
+        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.PasswordChangedAt)));
+        b.PrimitiveCollection<IReadOnlyList<string>>(nameof(IAccount.Roles));
     }
 
     private static void MapSession(EntityTypeBuilder<Session> b)
@@ -129,9 +135,12 @@ public static class AuthModelBuilderExtensions
     // stored its own way — text for a string key, which a PostgreSQL uuid will not compare with — so the two columns are
     // never compared. See PasskeyOrphans.
     private static void PruneOrphanedPasskeys<TUser, TKey>(EntityTypeBuilder<Passkey> b)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull =>
         b.Prune(PasskeyOrphans<TUser, TKey>.Which);
+
+    /// <summary>The password hash's column: <c>PasswordHash</c>, as it was before the hash had a type of its own.</summary>
+    internal const string PasswordColumn = "PasswordHash";
 
     /// <summary>How long an ended or expired session's row is kept, unless <c>Rask:Jobs:Prune:Session:Keep</c> says otherwise.</summary>
     internal static readonly TimeSpan SessionGrace = TimeSpan.FromDays(1);

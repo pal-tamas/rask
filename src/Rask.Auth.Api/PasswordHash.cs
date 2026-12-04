@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -6,29 +7,20 @@ using System.Text.Json.Serialization;
 namespace Rask.Auth;
 
 /// <summary>
-/// A password as it is stored: its hash, never the password — <c>public PasswordHash Password { get; private set; }</c>
-/// on an aggregate of the app's own, made with <see cref="Of" /> and checked with <see cref="Accepts" />.
+/// The user's password as it is stored: its hash, never the password — the <c>Password</c> the build generates into the
+/// app's <c>User</c>. Sealed: only Rask.Auth makes one, checks one or reads its text.
 /// </summary>
 /// <remarks>
 /// <para>
-/// It hashes and checks with Rask.Auth's own hasher, so it reads every format the built-in sign-in reads — Rask's PBKDF2,
+/// Rask.Auth hashes and checks with its own hasher, so it reads every format the built-in sign-in reads — Rask's PBKDF2,
 /// bcrypt (<c>$2a$</c>, <c>$2b$</c>, <c>$2y$</c>) and ASP.NET Core Identity's V3 — and makes new hashes the way
-/// <see cref="AuthOptions.PasswordHashing" /> says, at its configured cost. Outside an app that calls
-/// <c>AddRaskAuth</c> that is PBKDF2-HMAC-SHA256 at 600,000 iterations. A hash in another format, or under weaker
-/// parameters, says <see cref="NeedsRehash" />, so an aggregate renews it on the sign-in that proves the password:
-/// <code>
-/// public bool SignsInWith(string typed)
-/// {
-///     if (!Password.Accepts(typed)) return false;
-///     if (Password.NeedsRehash) Password = PasswordHash.Of(typed);
-///     return true;
-/// }
-/// </code>
+/// <see cref="AuthOptions.PasswordHashing" /> says, renewing an outdated one on the sign-in that proves the password.
 /// </para>
 /// <para>
-/// It never shows the hash: <see cref="ToString" />, the debugger and JSON say <c>"••••"</c>, the read face leaves it out,
-/// and a form has no field for it. It is stored as a text column of the hash (at most 256 characters), through
-/// <see cref="PasswordHashConverter" />, which the generated model registers for every aggregate that holds one.
+/// App code cannot make, read or leak one: there is no public constructor or factory, the hash text is internal, and
+/// <see cref="ToString" />, the debugger and JSON say <c>"••••"</c>. The read face leaves it out and a form has no field
+/// for it. It is stored as a text column of the hash (at most 256 characters, column <c>PasswordHash</c>), through
+/// <see cref="PasswordHashConverter" />.
 /// </para>
 /// </remarks>
 [DebuggerDisplay("••••")]
@@ -40,30 +32,34 @@ public sealed class PasswordHash : IEquatable<PasswordHash>
 
     private PasswordHash(string encoded) => Encoded = encoded;
 
+    /// <summary>No password: the hash of an account that has none yet, or signs in only with a passkey. Accepts nothing.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static PasswordHash None { get; } = new("");
+
     /// <summary>Whether this hash should be made again from the password the next time it is typed and accepted.</summary>
     /// <remarks>
     /// <see langword="true" /> for a format other than the configured one (bcrypt under PBKDF2, Identity's always), and
     /// for the configured one under weaker parameters — fewer iterations, a lower bcrypt cost.
     /// </remarks>
-    public bool NeedsRehash => PasswordHashers.Current.IsOutdated(Encoded);
+    internal bool NeedsRehash => PasswordHashers.Current.IsOutdated(Encoded);
 
     // The hash text the column holds. Internal: nothing that reads a value's public members can reach it.
     internal string Encoded { get; }
 
-    /// <summary>Hashes <paramref name="password" /> under a new random salt: <c>Password = PasswordHash.Of(typed);</c></summary>
+    /// <summary>Hashes <paramref name="password" /> under a new random salt, with the configured hasher.</summary>
     /// <param name="password">The password as it was typed.</param>
     /// <returns>Its hash.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="password" /> is null.</exception>
     /// <exception cref="ArgumentException">
     /// bcrypt is configured and <paramref name="password" /> is longer than the 72 bytes bcrypt reads.
     /// </exception>
-    public static PasswordHash Of(string password) => Hashed(password, PasswordHashers.Current);
+    internal static PasswordHash Of(string password) => Hashed(password, PasswordHashers.Current);
 
     /// <summary>Whether <paramref name="typed" /> is the password this is the hash of, compared in constant time.</summary>
     /// <param name="typed">The password that was typed.</param>
     /// <returns><see langword="true" /> when it matches.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="typed" /> is null.</exception>
-    public bool Accepts(string typed) => PasswordHashers.Current.Verify(Encoded, typed) != PasswordCheck.Failed;
+    internal bool Accepts(string typed) => PasswordHashers.Current.Verify(Encoded, typed) != PasswordCheck.Failed;
 
     /// <summary>Whether both are the same hash text.</summary>
     /// <param name="left">One hash.</param>

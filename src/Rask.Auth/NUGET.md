@@ -3,7 +3,7 @@
 Accounts for a [Rask](https://rask.sh) app: **register, sign in, sign out**, plus **email confirmation
 and password reset**.
 
-The account is the app's own `User : Authenticatable` aggregate — PBKDF2 or bcrypt password hashing, a session
+The account is the app's own `User : IUser` aggregate — PBKDF2 or bcrypt password hashing, a session
 row per signed-in device you can list and end, throttling rather than lockout, and **passkeys** beside the
 password — behind Rask's own host-neutral surface. The code you write to read
 the current user or gate a page does not change between hosts.
@@ -76,6 +76,6 @@ protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuild
 Then `rask db add AddAuth && rask db update`.
 
 In an app on `Rask.Server` this is already wired — auth is always registered, and quiet in an app that declares
-no `User : Authenticatable`.
+no `User : IUser`.
 
 Full documentation: [rask.sh](https://rask.sh) · `docs/authentication.md`

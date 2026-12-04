@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core.Authentication;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -11,7 +12,7 @@ namespace Rask.Auth;
 /// </remarks>
 internal sealed class AuthUserPrincipals<TContext, TUser, TKey>(IDbContextFactory<TContext> contexts) : IPrincipalFor
     where TContext : DbContext
-    where TUser : Authenticatable<TKey>
+    where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
 {
     public ClaimsPrincipal? For(object user)

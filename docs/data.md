@@ -594,8 +594,8 @@ a controller, a CQRS endpoint), and for a background job — which runs for the 
 job row records `UserId` and the runner re-enters it. Anywhere else (a hosted service's own loop, startup) it is
 `null`, and the `Required…` forms throw rather than let an anonymous write through looking like a signed-in one.
 
-**The user's own row is `Current.User`.** Say which aggregate is your user — Rask.Auth's `Authenticatable` says it
-already, so a `User : Authenticatable<UserId>` needs nothing — and the build generates `Current.User` (its read face,
+**The user's own row is `Current.User`.** Say which aggregate is your user — `rask new`'s
+`public sealed partial class User : Aggregate<UserId>, IUser` already does — and the build generates `Current.User` (its read face,
 `UserRead?`) and `Current.RequiredUser`:
 
 ```csharp

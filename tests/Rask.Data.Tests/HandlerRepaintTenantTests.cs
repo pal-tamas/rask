@@ -81,8 +81,11 @@ public sealed class HandlerRepaintTenantTests
     }
 
     // As a data layer's read does: it leaves the handler's context, so its awaits come back in the handler's scope on
-    // the pool, and the handler's continuation is posted from there.
-    private static async Task ReadLeavingTheHandlersContext() => await Task.Delay(5).ConfigureAwait(false);
+    // the pool, and the handler's continuation is posted from there. Always asynchronously: a runner that stalls this
+    // thread past the delay before the await looks at it would finish the read in line, the handler with it, and leave
+    // no repaint to look at. ForceYielding without ContinueOnCapturedContext resumes on the pool however late it is.
+    private static async Task ReadLeavingTheHandlersContext() =>
+        await Task.Delay(5).ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
     // A live session whose repaint records the tenant it was drawn in, and nothing else. No budget: every
     // continuation of a handler is repainted.

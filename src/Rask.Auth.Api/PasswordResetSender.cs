@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -9,7 +10,7 @@ internal sealed partial class PasswordResetSender<TUser, TKey>(
     PasswordResetQueue queue,
     IServiceScopeFactory scopes,
     ILogger<PasswordResetSender<TUser, TKey>> logger) : BackgroundService
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     public override Task StartAsync(CancellationToken cancellationToken)

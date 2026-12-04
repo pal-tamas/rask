@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -25,7 +26,7 @@ internal static class AccountKey<TKey>
     where TKey : notnull
 {
     // EF.Property names the key by its name, so one query serves either key type without a cast inside it.
-    private const string KeyProperty = nameof(Authenticatable.Id);
+    private const string KeyProperty = nameof(Entity<Guid>.Id);
 
     private static Func<Guid, TKey>? _wrap;
     private static Func<TKey, Guid>? _unwrap;
@@ -54,8 +55,8 @@ internal static class AccountKey<TKey>
         {
             throw new NotSupportedException(
                 $"{user.Name} is keyed by a {typeof(TKey).Name}. An account is keyed by a typed id over a Guid — "
-                + "Authenticatable<UserId> with `public readonly partial record struct UserId(Guid Value);` — by a Guid — "
-                + "Authenticatable — or by a string holding one — Authenticatable<string> — because Rask carries the "
+                + "Aggregate<UserId> with `public readonly partial record struct UserId(Guid Value);` — by a Guid — "
+                + "Aggregate<Guid> — or by a string holding one — Aggregate<string> — because Rask carries the "
                 + "signed-in user as a Guid: Current.UserId, a session's UserId, the events. A typed id is named to "
                 + "Rask.Auth by the generated code of the project that declares the user.");
         }
@@ -90,7 +91,7 @@ internal static class AccountKey<TKey>
     /// <summary>The account carrying <paramref name="id" />, as a query predicate.</summary>
     /// <typeparam name="TUser">The account type.</typeparam>
     internal static Expression<Func<TUser, bool>> Is<TUser>(Guid id)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
     {
         if (typeof(TKey) == typeof(Guid))
         {

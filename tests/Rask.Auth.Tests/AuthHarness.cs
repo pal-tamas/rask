@@ -13,7 +13,7 @@ namespace Rask.Auth.Tests;
 ///     The account type these tests run on. Rask ships none — an app declares its own and the generator
 ///     finds it — so the suite declares one exactly as a scaffolded app does.
 /// </summary>
-public sealed class TestUser : Authenticatable
+public sealed partial class TestUser : Aggregate<Guid>, IUser
 {
     public string DisplayName { get; private set; } = "";
 
@@ -31,7 +31,7 @@ public sealed class TestUser : Authenticatable
 
     public void Wear(string type, string value) => (BadgeType, Badge) = (type, value);
 
-    protected override IEnumerable<System.Security.Claims.Claim> Claims() =>
+    private IEnumerable<System.Security.Claims.Claim> Claims() =>
         BadgeType.Length == 0 ? [] : [new(BadgeType, Badge)];
 }
 
@@ -229,7 +229,7 @@ public sealed class AuthHarness : IAsyncDisposable
     public async Task<TestUser?> UserAsync(string email)
     {
         await using var db = NewContext();
-        var normalized = Authenticatable.NormalizeEmail(email);
+        var normalized = AccountCredentials.NormalizeEmail(email);
         return await db.Set<TestUser>().AsNoTracking().FirstOrDefaultAsync(u => u.Email == normalized);
     }
 

@@ -532,7 +532,7 @@ internal static class RaskBatteryWiring
         // scheme provider is present, so an app never has to order that middleware itself. That is the
         // mistake RASK024 exists to catch, and "auth is on by default" would otherwise reintroduce it.
         //
-        // Always called, and a no-op without a user type: an app that declares no User : Authenticatable gets no account
+        // Always called, and a no-op without a user type: an app that declares no User : IUser gets no account
         // services, no endpoints and no tables, and nothing is said about it.
         services.AddRaskAuth<TContext>(o => options.Auth.Apply(o));
 
