@@ -5,7 +5,7 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 
 #pragma warning disable RASK019 // test-infra app predates framework-managed <head>

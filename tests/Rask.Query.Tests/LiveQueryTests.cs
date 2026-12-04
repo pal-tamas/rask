@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>A stand-in for a Rask.Data aggregate: only its name travels in a <see cref="DataChanged" />.</summary>
 public sealed class Order;

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     A sheet's cells as read, by their 1-based row and column, and its merged ranges: what its headings and its rows

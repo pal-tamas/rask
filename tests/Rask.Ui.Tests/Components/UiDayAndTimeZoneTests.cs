@@ -46,7 +46,7 @@ public sealed partial class UiDayAndTimeZoneTests
         await Acting.Act(page);
 
         Assert.Equal(("2026-07-08", "08:30"), (day, time));
-        Assert.Equal(OpeningMoment.FromWall(new DateTime(2026, 7, 8, 9, 15, 0)), shop.Opening);
+        Assert.Equal(OpeningMoment.FromLocal(new DateTime(2026, 7, 8, 9, 15, 0)), shop.Opening);
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 7, 15, 0, TimeSpan.Zero), shop.Opening!.Utc);
     }
 

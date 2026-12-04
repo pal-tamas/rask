@@ -1,13 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Caching;
 using Rask.Cqrs;
+using Rask.Jobs;
 using Rask.Logging;
 using Rask.Mailing;
 using Rask.Storage;
 using Rask.WebPush;
 
 namespace Rask.Batteries.Tests;
+
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Jobs.Enqueue(job)` with no alias.
+using Jobs = Rask.Jobs.Jobs;
 
 /// <summary>Every battery's static facade explains the same two problems in the same words.</summary>
 public sealed class FacadeMessageTests

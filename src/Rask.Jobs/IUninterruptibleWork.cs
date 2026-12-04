@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The uninterruptible work running now (<c>Jobs.Enqueue(job).Uninterruptible()</c>), on any host: what

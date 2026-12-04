@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The JSON <see cref="ReadOwnWork" />, <see cref="WatchOwnWork" /> and what they answer cross the wire as — written by

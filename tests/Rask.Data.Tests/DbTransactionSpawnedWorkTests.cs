@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.Data.Tests;
 

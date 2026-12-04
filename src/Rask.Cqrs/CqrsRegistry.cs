@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
+using Rask.Jobs;
 
 namespace Rask.Cqrs;
 

@@ -192,7 +192,7 @@ public sealed class RaskConfigurationTests
             c.Jobs.Configure(o => o.Run<NightlyBackup>().Daily.At(3, 0));
         });
 
-        var jobs = Build(arrange: Arrange).Services.GetRequiredService<Rask.Background.JobsOptions>().RecurringJobs;
+        var jobs = Build(arrange: Arrange).Services.GetRequiredService<Rask.Jobs.JobsOptions>().RecurringJobs;
 
         Assert.Equal(["NightlyBackup", "PurgeStaleCarts"], jobs.Select(j => j.Name).Order(StringComparer.Ordinal));
         Assert.All(jobs, j => Assert.NotNull(j.Schedule));
@@ -208,16 +208,16 @@ public sealed class RaskConfigurationTests
             ["Rask:Jobs:Limit:PurgeStaleCarts:IdleFor"] = "00:05:00",
         };
 
-        var options = Build(settings, Arrange).Services.GetRequiredService<Rask.Background.JobsOptions>();
+        var options = Build(settings, Arrange).Services.GetRequiredService<Rask.Jobs.JobsOptions>();
 
         Assert.Equal(
             ((TimeSpan?)TimeSpan.FromMinutes(30), (TimeSpan?)TimeSpan.FromMinutes(5)),
             options.LimitsOf(typeof(PurgeStaleCarts).FullName!.Replace('+', '.'), new PurgeStaleCarts()));
     }
 
-    internal sealed record PurgeStaleCarts : Rask.Background.IJob;
+    internal sealed record PurgeStaleCarts : Rask.Jobs.IJob;
 
-    internal sealed record NightlyBackup : Rask.Background.IJob;
+    internal sealed record NightlyBackup : Rask.Jobs.IJob;
 
     private static WebApplication Build(Dictionary<string, string?>? settings = null, Action<RaskApp>? arrange = null)
     {

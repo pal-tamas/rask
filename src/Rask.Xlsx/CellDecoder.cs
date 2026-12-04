@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Generators.Shared;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     A cell's value as the writer's own types: a text is a <see cref="string" />, a number a <see cref="decimal" />,

@@ -1,4 +1,4 @@
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // The registry is process-global and the generated module initializer already owns a group in it, so
 // every test here drives its own group key. That is the point of the group key: a contributor can only
@@ -14,6 +14,8 @@ public sealed class JobSerializerRegistryReplaceTests
     public sealed record Renamed(int N) : ICommand;
 
     public sealed record Other(int N) : ICommand;
+
+    public sealed record Stored(int N) : IJob;
 
     private static string Name<T>() => typeof(T).FullName!.Replace('+', '.');
 
@@ -58,6 +60,19 @@ public sealed class JobSerializerRegistryReplaceTests
         JobSerializerRegistry.Replace(key, []);
 
         Assert.NotNull(JobSerializerRegistry.Deserialize("Manual.Job", """{"n":1}"""));
+    }
+
+    [Fact]
+    public void A_directly_registered_job_is_stored_under_the_name_it_was_registered_by()
+    {
+        // Rask's own jobs keep the Rask.Background names their rows were written with: a job written now must
+        // carry the same name, or it never reads back.
+        JobSerializerRegistry.RegisterJob("Rask.Background.Stored", typeof(Stored));
+
+        var (typeName, payload) = JobSerializerRegistry.Serialize(new Stored(3));
+
+        Assert.Equal("Rask.Background.Stored", typeName);
+        Assert.Equal(new Stored(3), Assert.IsType<Stored>(JobSerializerRegistry.Deserialize(typeName, payload)));
     }
 
     [Fact]

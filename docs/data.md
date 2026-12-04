@@ -56,6 +56,12 @@ There are three doors on the aggregate type, one per need:
 | change one | `Product.Find(id)` → its methods → `product.Save()` | the aggregate itself |
 | fill an edit form | `Form.For(Product.Update, id)` | the fields `Update` takes, read off the stored product |
 
+**Why two types.** `Product.Where(…)` answers rows of the read face, `ProductRead`, while `Product.Find(id)` answers the
+aggregate, `Product` — because reading and writing are two jobs. A read only shows, so it gets plain rows: no behaviour,
+nothing EF Core has to track, and joins across any border. A write goes through the aggregate, the one place its rules
+and invariants live, so a change can only be made where it is checked — there is no `Reprice` on a `ProductRead` to
+call by mistake.
+
 A query is called on `Product`, but its rows are the generated **read face**, `ProductRead` — its columns, its
 value objects as themselves, and navigations, no behaviour:
 
@@ -130,6 +136,10 @@ await Company.Where(c => c.Active).Choices(c => c.Id, c => c.Name).Page(typed, 0
 
 One is generated for **every mapped entity**, children included — the read side has no borders, so a part is
 queryable on its own even though it is only writable through its root.
+
+It is a different type from the aggregate on purpose: `Product.Where(…)` answers `ProductRead` rows to show, and
+`Product.Find(id)` answers the `Product` to change — reads get plain untracked rows, writes go through the one type
+that checks them.
 
 **A read face is generated into the assembly that DECLARES the aggregate**, the same as the writes and
 the forms over them. Your own aggregates have one, and so do the aggregates a Rask package declares —
@@ -1435,7 +1445,7 @@ always UTC, in the column and in the code. A query compares moments — `Where(f
 `since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Timestamp.At(Clock.Now)`), or its `.Utc` with an instant —
 `Where(f => f.At.Utc > Clock.Now.AddDays(-7))`, `MinAsync(f => f.At.Utc)` — the column itself either way, an index
 seek; a local time typed by a
-person is made one first with `FromWall` ([Moment and Day](domain.md#moment-and-day)). A moment's day reads the
+person is made one first with `FromLocal` ([Moment and Day](domain.md#moment-and-day)). A moment's day reads the
 calendar of `Clock.Zone` in SQL on every provider: `GroupBy(f => f.At.Day)` and
 `f.At.Day == day` group and filter by the day the app shows, in `Clock.Zone` as the query runs — a query run again
 after the zone changed (a test under a zone of its own) is compiled again for the new zone.
@@ -1540,7 +1550,7 @@ upgrading Rask never changes how an existing database is read.
 |---|---|---|
 | A moment column holds | the UTC instant | the wall clock of the app's zone |
 | SQL Server / SQLite / PostgreSQL column | `datetime2` / text / `timestamptz` | `datetime2` / text without offset / `timestamp without time zone` |
-| The code | `Clock.Now` is UTC, a `Moment` is the UTC instant, `Format`/`FromWall` go through `Clock.Zone` | the same — nothing in the code changes |
+| The code | `Clock.Now` is UTC, a `Moment` is the UTC instant, `Format`/`FromLocal` go through `Clock.Zone` | the same — nothing in the code changes |
 | `f.At > since`, `==`, `OrderBy`, `Min`/`Max` | by instant | by the wall clock: the query's moment is converted the same way as the column |
 | `f.At.Day` in a query | the day in `Clock.Zone` (`AT TIME ZONE`, `timezone(…)`, `rask_moment_wall_day`) | the column's own date (`CAST(… AS date)`, `::date`, `date(…)`) |
 | `f.At.Utc` in a query | the column itself, an index seek | the column too, read through the zone: a compared instant is sent as its wall time (still an index seek), a projected one reads back as UTC — the same code under both |
@@ -1551,7 +1561,7 @@ upgrading Rask never changes how an existing database is read.
 converter writes the wall time the instant shows in the app's zone and reads a wall time back as the instant it names.
 A write never meets the hour the clock skips in March (no instant shows it); the hour the clock shows twice in October
 names two instants, and a row holding `02:30` that night reads back as the first, `00:30Z` — the rule a `Moment` follows
-everywhere ([`FromWall`](domain.md#moment-and-day), SQL Server's `AT TIME ZONE`). Ordering by the column orders that
+everywhere ([`FromLocal`](domain.md#moment-and-day), SQL Server's `AT TIME ZONE`). Ordering by the column orders that
 hour's rows by wall time, so the second `02:30` sorts with the first.
 
 **`Timestamp`s are UTC under both.** `CreatedAt`, `UpdatedAt`, `DeletedAt` and every time in Rask's own tables (jobs,

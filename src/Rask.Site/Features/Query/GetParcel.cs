@@ -1,5 +1,5 @@
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.Site.Features;
 

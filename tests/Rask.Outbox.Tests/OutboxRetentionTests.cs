@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
+using Rask.Jobs;
 
 namespace Rask.Outbox.Tests;
 
@@ -110,7 +110,7 @@ public sealed class OutboxRetentionTests : IDisposable
         var survivor = Assert.Single(await AllAsync());
         Assert.Equal(new DateTimeOffset(second), survivor.OccurredAt.Utc);
         Assert.Equal(new DateTimeOffset(second), survivor.ProcessedAt!.Utc);
-        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), survivor.ProcessedAt.WallIn(Clock.Zone));
+        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), survivor.ProcessedAt.LocalIn(Clock.Zone));
         Assert.Equal(["2026-10-25 01:30:00"], await StoredProcessedAtAsync());
     }
 

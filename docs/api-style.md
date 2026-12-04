@@ -198,13 +198,13 @@ What the rules above settled, so a new package has one place to look rather than
 | Idea | Noun | Verbs |
 |---|---|---|
 | Transactional email | `IMail` | `Send(email)`, `.In(24.Hours)`, `.At(moment)` |
-| Background work | `IJobs` | `Enqueue(job)`, `.In(24.Hours)`, `.At(moment)` |
+| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — "Refuse" stays the domain's word for a rule saying no |
 | Cache | `Cache` (static) / `ICache` | `Remember`, `Set`, `Get`, `Forget`; `.For`, `.Sliding`, `.Until` |
 | Mediator | `Dispatcher` (static) / `IDispatcher` | `Query`, `Send`, `Publish` — the static works outside any work too |
 | Cached reads | `QueryClient` (static) / `IQueryClient` | `Query`, `Load`, `Warm`, `Send`, `Command`, `Invalidate` |
 | Durable log | `ILogs` | `Search`, `Categories`, `Count`, `Trim().OlderThan(30.Days)` |
 | SQLite connections | `ISqlite` | `InImmediateTransaction` |
-| Time | `Clock` (static) | `Now` (UTC, the one source of time), `Today` (the day in `Zone`), `Zone` (where time is shown and typed); `Clock.Fake(at:)` + `Advance` in tests; a `Moment`/`Day` value object reads text with `X.Parse(text, format?)` / `X.TryParse` |
+| Time | `Clock` (static) | `Now` (UTC, the one source of time), `Today` (the day in `Zone`), `Zone` (where time is shown and typed); **Local** in a name (`FromLocal`, `LocalIn`) is a clock reading of `Zone`, never the server's; `Clock.Fake(at:)` + `Advance` in tests; a `Moment`/`Day` value object reads text with `X.Parse(text, format?)` / `X.TryParse` |
 | A double as a decimal | `Decimals` (ambient) | `hours.ToDecimal()` — 15 significant digits, as Excel reads one; `-0.0` is `0m`; NaN, ±∞ and beyond ±7.9e28 throw `OverflowException` |
 | Values for people | `Format` (static) | `Day`, `Moment`, `Number` — in the visitor's culture |
 | Text order | `TextOrder` (static) | `App` (the app's language, its database's order), `Current`, `In("hu")`; nothing in the model or a query — the app's culture decides — and `x.Name.Loosely()` for a search case and accents aside |
@@ -214,6 +214,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Is the battery running | every static | `IsOn` |
 | Battery settings | `JobsOptions`, `LogsOptions`, `PushOptions`, `OpsOptions`… | `PollInterval`, `ShutdownGracePeriod`, `DefaultLifetime`; a prune's `Prune["QueuedMail"].Keep` / `.At` / `.Every` / `.Off` |
 | Test fakes | `Jobs.Fake()`, `Mail.Fake()`, `Outbox.Fake()`, `Events.Fake()`… | `Run()`, `Enqueued<T>()`, `Sent()`, `Stored<T>()`, `Published<T>()`; `.Once()`, `.Twice()`, `.None()`, `.Exactly(n)` |
+| Namespaces | the package's own name | `Rask.Jobs`, `Rask.Query`, `Rask.Xlsx`, `Rask.Outbox` — a package's types live under its name (its static, `Jobs`/`Xlsx`/`Outbox`, too); inside `Rask.*` the bare word is the namespace, so Rask's own code aliases it |
 
 The browser subscribes through MDN's own `PushManager` from `Rask.Web`; `Push.Subscribe` keeps what its
 `ToJSON()` answers.

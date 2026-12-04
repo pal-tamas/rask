@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     A day as Excel counts it: days since an origin, the time of day the fraction. In the 1900 system day 1 is

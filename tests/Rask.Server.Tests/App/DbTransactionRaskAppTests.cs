@@ -4,12 +4,15 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Tests.Shared;
 
 namespace Rask.Server.Tests.App;
+
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Jobs.Enqueue(job)` with no alias.
+using Jobs = Rask.Jobs.Jobs;
 
 /// <summary>A mooring at a quay: one row, nothing scoped, so the transaction is all a test has to watch.</summary>
 public sealed class Mooring : Aggregate<Guid>

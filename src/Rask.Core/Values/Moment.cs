@@ -12,18 +12,19 @@ namespace Rask.Values;
 ///         database keeps, what two moments are compared, ordered and subtracted by. The positional <see cref="DateTime" />
 ///         it is made from is read as UTC — of <see cref="DateTimeKind.Utc" />, or <see cref="DateTimeKind.Unspecified" />
 ///         as a column hands one back; one of <see cref="DateTimeKind.Local" /> is converted from the machine's zone — so
-///         <c>Create(Clock.Now.UtcDateTime)</c> is now. A wall-clock time is made one only at the edge, explicitly: the
-///         generated <c>FromWall(local[, zone])</c> (a form's picker, a device that reports its own local time) and
+///         <c>Create(Clock.Now.UtcDateTime)</c> is now. A LOCAL time — Rask's word for a clock reading in the app's time zone,
+///         <see cref="Clock.Zone" />, never the server's — is made one only at the edge, explicitly: the
+///         generated <c>FromLocal(local[, zone])</c> (a form's picker, a device that reports its own local time) and
 ///         <c>Parse</c> of a text without an offset read it on the clocks of <see cref="Clock.Zone" />.
 ///     </para>
 ///     <para>
 ///         Local time is for people and protocols only: <c>Format.Moment(m)</c> and the <c>Ui</c> components show a moment
 ///         in <see cref="Clock.Zone" />, <see cref="Day" /> is its calendar day there (what a report groups by), and
-///         <see cref="WallIn" /> is the one explicit way to a local <see cref="DateTime" />, for a device that keeps a
+///         <see cref="LocalIn" /> is the one explicit way to a local <see cref="DateTime" />, for a device that keeps a
 ///         zone's time.
 ///     </para>
 ///     <para>
-///         A wall time names its instant by one rule, the one SQL Server's <c>AT TIME ZONE</c> follows: one the clock shows
+///         A local time names its instant by one rule, the one SQL Server's <c>AT TIME ZONE</c> follows: one the clock shows
 ///         twice when summer time ends is its FIRST occurrence (still in summer time), and one the clock skips when it
 ///         begins is moved forward by the jump — <c>02:30</c> is held as <c>03:30</c>.
 ///     </para>
@@ -91,12 +92,12 @@ public abstract record Moment : Value
     public DateOnly Day => DateOnly.FromDateTime(WallClock.ToWall(Value, Clock.Zone));
 
     /// <summary>
-    ///     The moment on the wall clock of <paramref name="zone" />: what a device that keeps that zone's local time is
-    ///     told, <c>moment.WallIn(pumpZone)</c>.
+    ///     The moment as the clocks of <paramref name="zone" /> show it, its local time there: what a device that keeps that zone's local time is
+    ///     told, <c>moment.LocalIn(pumpZone)</c>.
     /// </summary>
     /// <param name="zone">The zone whose clocks show it.</param>
-    /// <returns>The wall-clock time, of <see cref="DateTimeKind.Unspecified" />.</returns>
-    public DateTime WallIn(TimeZoneInfo zone)
+    /// <returns>The local time, of <see cref="DateTimeKind.Unspecified" />.</returns>
+    public DateTime LocalIn(TimeZoneInfo zone)
     {
         ArgumentNullException.ThrowIfNull(zone);
         return WallClock.ToWall(Value, zone);

@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Which work a bell shows, in which order — the board's read and the kit's merge of it with what is heard live alike:

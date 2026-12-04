@@ -1,7 +1,7 @@
 using System.Text;
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     A string as a workbook holds it (a shared <c>si</c> or an inline <c>is</c>): a plain <c>t</c>, or runs of rich

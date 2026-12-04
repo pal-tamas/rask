@@ -241,7 +241,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     internal void ForgetReads(bool readerChanged = true)
     {
         _readerChanged |= readerChanged;
-        (Services.GetService<Rask.Querying.IQueryClient>() as Rask.Querying.SessionQueryClient)?.Forget();
+        (Services.GetService<Rask.Query.IQueryClient>() as Rask.Query.SessionQueryClient)?.Forget();
     }
 
     // Whether the next event asks who the user is: always, except for the later events of a frame that carried

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     A <c>Run</c> of a job that answers nothing, still being worded: <c>await Jobs.Run(new Calibrate(pump.Id)).InLane(pump.Id);</c>.
@@ -65,15 +65,15 @@ public readonly struct Running
 
     /// <summary>
     ///     Shows the job to whoever runs it, under <paramref name="title" />, while it waits and runs, and when it ends — in their
-    ///     <c>Ui.WorkNotices</c> bell and <c>Ui.WorkList</c>, as <see cref="Enqueuing.Noticed" /> does for an enqueued job.
+    ///     <c>Ui.WorkNotices</c> bell and <c>Ui.WorkList</c>, as <see cref="Enqueuing.Shown" /> does for an enqueued job.
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>
-    public Running Noticed(string title) =>
+    public Running Shown(string title) =>
         new(_jobs, _job, _lane, _within, JobNotice.Checked(title), _shared, _cancellationToken);
 
     /// <summary>
     ///     Shows the noticed job to its tenant's other users too, those who pass its handler's <c>[Authorize]</c> — as
-    ///     <see cref="Enqueuing.ByTenant" /> does for an enqueued job. Awaiting it throws with no <c>.Noticed(…)</c> or no tenant.
+    ///     <see cref="Enqueuing.ByTenant" /> does for an enqueued job. Awaiting it throws with no <c>.Shown(…)</c> or no tenant.
     /// </summary>
     public Running ByTenant() => new(_jobs, _job, _lane, _within, _notice, shared: true, _cancellationToken);
 

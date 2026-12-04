@@ -1,7 +1,7 @@
 using System.Diagnostics.Metrics;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// The jobs pillar's metrics. What matters is that the numbers are real (they come from the processor
@@ -20,7 +20,7 @@ public sealed class JobMetricsTests
         await h.RunUntilAsync(() => collector.Sum("rask.jobs.processed") >= 1);
 
         Assert.Equal(1, collector.Sum("rask.jobs.processed"));
-        Assert.Equal("Rask.Background.Tests.RecordJob", collector.LastTag("rask.jobs.processed", "job.type"));
+        Assert.Equal("Rask.Jobs.Tests.RecordJob", collector.LastTag("rask.jobs.processed", "job.type"));
         // The histogram fired for the same job. Duration is wall-clock, so assert it was recorded rather
         // than pinning a value.
         Assert.True(collector.Count("rask.jobs.duration") >= 1);
@@ -42,7 +42,7 @@ public sealed class JobMetricsTests
 
             Assert.Equal(1, collector.Sum("rask.jobs.stopped"));
             Assert.Equal("asked", collector.LastTag("rask.jobs.stopped", "reason"));
-            Assert.Equal("Rask.Background.Tests.ParkJob", collector.LastTag("rask.jobs.stopped", "job.type"));
+            Assert.Equal("Rask.Jobs.Tests.ParkJob", collector.LastTag("rask.jobs.stopped", "job.type"));
             Assert.Equal(0, collector.Sum("rask.jobs.failed"));
             Assert.Equal(0, collector.Sum("rask.jobs.processed"));
         }

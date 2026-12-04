@@ -1,6 +1,6 @@
 using System.Buffers;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     Whether a number format shows a date: Excel's built-in date and time formats (14-22, 45-47), or a format of its

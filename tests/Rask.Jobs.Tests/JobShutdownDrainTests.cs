@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     A deploy SIGTERMs the old container while a job may be halfway through talking to real hardware. The old

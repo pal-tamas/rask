@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Authentication;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Site.Features;
 
 namespace Rask.Site;
@@ -31,7 +31,7 @@ public static class ExampleServiceCollectionExtensions
 
         // The app frame demo's bell and list (Ui.WorkNotices, Ui.WorkList): a browser has no jobs, so a board plays an
         // import that moves on and finishes, beside an export that failed and a report that is done.
-        services.TryAddScoped<Rask.Background.IWorkBoard, Rask.Site.Features.UiDocs.Demos.DemoWorkBoard>();
+        services.TryAddScoped<Rask.Jobs.IWorkBoard, Rask.Site.Features.UiDocs.Demos.DemoWorkBoard>();
 
         // Toggleable demo auth for the User-gating showcase (/user). Registered as the concrete
         // type (so the demo can sign in/out) and as IUserProvider (so injected consumers resolve it).

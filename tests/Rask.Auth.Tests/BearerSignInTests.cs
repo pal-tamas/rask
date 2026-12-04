@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Wire;
 
 namespace Rask.Auth.Tests;

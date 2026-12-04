@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Rask.Background;
+using Rask.Jobs;
 
 namespace Rask.UiTests.Components;
 

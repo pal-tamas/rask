@@ -3,7 +3,7 @@ namespace Rask;
 /// <summary>
 ///     Where a Ui control turns time local and back. A model holds every moment in UTC; a person reads and types it on
 ///     the clocks of <see cref="Clock.Zone" />, so a control shows the bound value through <see cref="Shown(DateTime)" />
-///     and writes what was typed through <see cref="Held(DateTime)" /> — by the one rule <c>FromWall</c> follows.
+///     and writes what was typed through <see cref="Held(DateTime)" /> — by the one rule <c>FromLocal</c> follows.
 /// </summary>
 internal static class UiZone
 {

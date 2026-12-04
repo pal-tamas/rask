@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Tells <see cref="IOptionsMonitor{TOptions}" /> when <c>Rask:Jobs</c> changes, so the options a prune reads at each run

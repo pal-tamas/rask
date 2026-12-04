@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     Holds the session's <see cref="SessionQueryClient" /> and stops it when the session's scope ends. The client

@@ -2,10 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Cqrs.Server;
 using Rask.Data;
+using Rask.Jobs;
 
 namespace Rask.Wasm.E2E.Tests.Infrastructure;
 

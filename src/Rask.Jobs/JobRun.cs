@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     One job in its handler on this host: the token its work runs under (<c>Current.Cancellation</c>), its limits, the last
@@ -55,7 +55,7 @@ internal sealed class JobRun
 
     public string? Lane { get; }
 
-    /// <summary>The title its enqueuer watches it under (<c>.Noticed(…)</c>), or null.</summary>
+    /// <summary>The title its enqueuer watches it under (<c>.Shown(…)</c>), or null.</summary>
     public string? Notice { get; }
 
     /// <summary>The user it was enqueued for: the one who watches it.</summary>
@@ -94,7 +94,7 @@ internal sealed class JobRun
         }
     }
 
-    /// <summary>Whether its handler refused it (<c>Jobs.Refuse</c>): it ends failed for good, whatever it does next.</summary>
+    /// <summary>Whether its handler failed it (<c>Jobs.Fail</c>): it ends failed for good, whatever it does next.</summary>
     public bool IsRefused => Outcome == WorkState.Failed;
 
     /// <summary>Whether its enqueuer watches it: it has a title, and somebody to show it to.</summary>

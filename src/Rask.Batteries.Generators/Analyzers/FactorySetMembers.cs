@@ -17,7 +17,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         The domain types (<see cref="Holders" />) are the aggregates and the entities, and the value objects that are
-///         classes: one derived from <c>Rask.Data.ValueObject</c>, and a plain class an entity holds as a complex type.
+///         classes: a plain class an entity holds as a complex type.
 ///         A record needs nothing — its positional constructor sets every member.
 ///     </para>
 ///     <para>

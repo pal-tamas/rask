@@ -228,11 +228,11 @@ public sealed partial class QueuePage(
         _ => "due",
     };
 
-    private static string StoppedText(Rask.Background.JobStop why) => why switch
+    private static string StoppedText(Rask.Jobs.JobStop why) => why switch
     {
-        Rask.Background.JobStop.TimeLimit => "stopped: time limit",
-        Rask.Background.JobStop.Idle => "stopped: no progress",
-        Rask.Background.JobStop.DoneElsewhere => "stopped: done elsewhere",
+        Rask.Jobs.JobStop.TimeLimit => "stopped: time limit",
+        Rask.Jobs.JobStop.Idle => "stopped: no progress",
+        Rask.Jobs.JobStop.DoneElsewhere => "stopped: done elsewhere",
         _ => "stopped",
     };
 

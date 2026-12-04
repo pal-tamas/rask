@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 /// <summary>A workbook read back the way Excel reads it: every part must be well-formed XML.</summary>
 internal sealed class OpenedWorkbook

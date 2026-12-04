@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Background;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Mailing;
 using Rask.Tests.Shared;
 
