@@ -20777,3 +20777,4 @@ Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
 Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
 Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
+static Rask.Core.Callback<T>.implicit operator Rask.Core.Callback<T>(Rask.Core.Command! command) -> Rask.Core.Callback<T>

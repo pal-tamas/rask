@@ -132,6 +132,13 @@ public readonly struct Callback<T>
     /// </summary>
     public static implicit operator Callback<T>(Callback callback) => new(callback.Handler);
 
+    /// <summary>A component's command handed to an event that carries an argument: <c>.OnClick(Save)</c> sends it.</summary>
+    public static implicit operator Callback<T>(Command command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return new Callback<T>(command.Send);
+    }
+
     /// <inheritdoc cref="Callback.Handler" />
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public Delegate? Handler => _handler;
