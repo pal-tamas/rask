@@ -3,14 +3,10 @@ using Rask.Values;
 namespace Rask.Site.Features;
 
 // One property, two date pickers under one label: the range's own rules say a last day before the first, and the
-// holiday's two-week rule, under the second picker. What is booked reads its days, the month and quarter it falls in
-// and whether it takes in New Year's Eve.
+// holiday's two-week rule, under the second picker. What is booked reads its days, whether it lies in this month and
+// this quarter, and whether it takes in today.
 public sealed partial class DateRangeDemo : Component
 {
-    private static readonly DateRange December = DateRange.Month(2026, 12);
-    private static readonly DateRange LastQuarter = DateRange.Quarter(2026, 4);
-    private static readonly DateOnly NewYearsEve = new(2026, 12, 31);
-
     private readonly HolidayModel _model = new();
     private HolidayDates? _booked;
 
@@ -28,13 +24,15 @@ public sealed partial class DateRangeDemo : Component
                 Ui.Callout.Success.Icon(Ui.IconName.CheckCircle).Role("status")[
                     Ui.CalloutText[
                         P["Booked " + holiday + ": " + holiday.Days + " days."],
-                        P["Starts in December 2026: " + Says(December.Contains(holiday.From)) + "."],
-                        P["Inside Q4 2026: " + Says(LastQuarter.Contains(holiday.From) && LastQuarter.Contains(holiday.To)) + "."],
-                        P["Takes in New Year's Eve: " + Says(holiday.Contains(NewYearsEve)) + "."]
+                        P["Inside this month: " + Says(Inside(DateRange.Month(Clock.Today.Year, Clock.Today.Month), holiday)) + "."],
+                        P["Inside this quarter: " + Says(Inside(DateRange.Quarter(Clock.Today.Year, ((Clock.Today.Month - 1) / 3) + 1), holiday)) + "."],
+                        P["Takes in today: " + Says(holiday.Contains(Clock.Today)) + "."]
                     ]
                 ]
             ]
     ];
+
+    private static bool Inside(DateRange outer, DateRange inner) => outer.Contains(inner.From) && outer.Contains(inner.To);
 
     private static string Says(bool yes) => yes ? "yes" : "no";
 

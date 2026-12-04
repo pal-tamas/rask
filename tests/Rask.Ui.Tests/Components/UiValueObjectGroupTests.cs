@@ -221,10 +221,10 @@ public sealed partial class UiValueObjectGroupTests
         var m = new StayForm { Stay = DateRange.Month(2026, 3) };
         var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Stay), Ui.Button.Submit["Book"]]);
 
-        await page.On("#f-stay-end [data-rask-segments] input[type=\"hidden\"]").Change("2026-02-27");
+        await page.On("[data-ui-field-range] > [data-ui-field]:last-child [data-ui-date-picker] > input[type=\"hidden\"]").Change("2026-02-27");
         await page.On("form").Submit();
 
-        Assert.True(page.Exists("#f-stay-start [data-rask-segments]"));
+        Assert.Equal(2, page.FindAll("[data-ui-field-range] [data-ui-date-picker]").Count);
         Assert.NotEmpty(page.TextOf("#f-stay-end-error"));
         Assert.Equal("", page.TextOf("#f-stay-start-error"));
         Assert.Equal(DateRange.Month(2026, 3), m.Stay);

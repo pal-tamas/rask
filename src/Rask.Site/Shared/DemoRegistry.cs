@@ -72,7 +72,7 @@ public static class DemoRegistry
                 .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
                 .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
                 + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
-                + "the month and the quarter it falls in, and whether it takes in a given day.")
+                + "whether it lies in this month and this quarter, and whether it takes in today.")
                 .Result(DateRangeDemo),
             ["validation-bind-timing"] = () => Markup.CodeSample
                 .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
