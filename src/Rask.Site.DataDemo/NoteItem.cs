@@ -12,7 +12,7 @@ public sealed class NoteItem : Entity<Guid>
 
     internal static NoteItem For(NoteItemSpec spec)
     {
-        var item = new NoteItem { Id = Uuid.Create() };
+        var item = new NoteItem();
         item.Take(spec);
         return item;
     }

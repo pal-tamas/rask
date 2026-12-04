@@ -12,7 +12,7 @@ public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
 
     public string Name { get; private set; } = "";
 
-    public static Company Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static Company Named(string name) => new() { Name = name };
 
     public void Rename(string name) => Name = name;
 
@@ -37,5 +37,5 @@ public sealed class Contact : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
 
     public Guid CompanyId { get; private set; }
 
-    public static Contact At(Company company) => new() { Id = Guid.NewGuid(), CompanyId = company.Id };
+    public static Contact At(Company company) => new() { CompanyId = company.Id };
 }

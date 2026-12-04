@@ -39,7 +39,7 @@ public sealed class Memo : Aggregate<Guid>, IVersioned
             }
         }
 
-        return new Memo { Id = Guid.CreateVersion7(), Title = title, Litres = lines.Sum(static l => l.Quantity.Value) };
+        return new Memo { Title = title, Litres = lines.Sum(static l => l.Quantity.Value) };
     }
 
     /// <summary>Changes the title and the litres, which may only shrink: an operation whose form starts from what is stored.</summary>

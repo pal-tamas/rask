@@ -21,7 +21,7 @@ public sealed class LcCrate : Aggregate<Guid>, IVersioned, IDeletable
     public IReadOnlyCollection<LcItem> Items => _items;
 
     internal static LcCrate Packed(string owner, string label, int weight) =>
-        new() { Id = Guid.CreateVersion7(), Owner = owner, Label = LcLabel.Create(label), Weight = weight };
+        new() { Owner = owner, Label = LcLabel.Create(label), Weight = weight };
 
     public void Relabel(string label) => Label = LcLabel.Create(label);
 
@@ -36,7 +36,7 @@ public sealed class LcItem : Entity<Guid>
 
     public string Name { get; private set; } = "";
 
-    internal static LcItem Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    internal static LcItem Named(string name) => new() { Name = name };
 }
 
 /// <summary>A pallet keyed by the store: its LcCrateCreated-like event must wait for the key the insert gives it.</summary>

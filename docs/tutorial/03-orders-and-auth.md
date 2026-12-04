@@ -53,7 +53,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
     }
@@ -115,7 +115,7 @@ public sealed class OrderLine : Entity<OrderLineId>
     public Quantity Quantity { get; private set; }
 
     internal static OrderLine For(OrderLineSpec spec) =>
-        new() { Id = OrderLineId.Create(), Product = spec.Product, Quantity = spec.Quantity };
+        new() { Product = spec.Product, Quantity = spec.Quantity };
 
     internal void Take(OrderLineSpec spec) => (Product, Quantity) = (spec.Product, spec.Quantity);
 }
@@ -321,7 +321,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
+        new() { Name = name, Price = price, Stock = stock };
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)

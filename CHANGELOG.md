@@ -7,6 +7,21 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING: Rask gives every `Guid` key where the entity is constructed** (Rask.Data). A `Guid` key, and a typed id
+  over one, is a version-7 `Uuid.Create()` from the moment the aggregate or child entity is built, so a factory writes
+  no `Id` and EF Core sets the stored key over it when it loads a row. Writing one by hand is the new
+  [RASK239](docs/diagnostics.md#rask239), an error whose quick-fix deletes the assignment; RASK148 (a key made with
+  `Guid.CreateVersion7()`/`Guid.NewGuid()`) is retired with it. Integer keys stay the store's identity and text keys the
+  caller's. An outside system's id is never the row's `Id`: it goes into a column of its own (`Source` + `ExternalId`).
+
+  ```csharp
+  // Before
+  public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };
+  // After
+  public static Order Place(string reference) => new() { Reference = reference };
+  ```
+
 ### Added
 - **`Response.SeeOther(url)`** (Rask.Server): a 303 for a minimal endpoint that sends the browser on after a POST.
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
@@ -47,13 +62,15 @@ them until tagged releases begin.
   `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
   whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
   in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
-  other names with `b.Columns(r => r.Period, "StartDate", "EndDate")` (new). `Contains` and `Overlaps` translate to two
+  another pair renamed to them by a migration (no Rask API names columns; EF Core's own
+  `ComplexProperty(r => r.Period).Property(p => p.From).HasColumnName(…)` still does). `Contains` and `Overlaps` translate to two
   column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
   range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
   said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
   `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
   @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
-  DateRange` with its `Rules()`, Rask writing its constructor and makers. RASK244 (info) suggests one for an aggregate's
+  DateRange` with its `Rules()`, Rask writing its constructor and makers (`RefundPeriod.TryCreate(…, out var refund, …)`
+  hands back a `RefundPeriod`). The forms-validation guide has a live demo. RASK244 (info) suggests one for an aggregate's
   `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the

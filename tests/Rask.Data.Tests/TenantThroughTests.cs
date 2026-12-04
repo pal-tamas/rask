@@ -10,7 +10,7 @@ public sealed class ThroughPort : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static ThroughPort Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static ThroughPort Named(string name) => new() { Name = name };
 }
 
 /// <summary>A ticket with no tenant of its own: it is the tenant's whose port it names.</summary>
@@ -22,7 +22,7 @@ public sealed class ThroughTicket : Aggregate<Guid>, IBelongsToTenantThrough<Thr
 
     public string Note { get; private set; } = "";
 
-    public static ThroughTicket In(Guid port, string note) => new() { Id = Guid.NewGuid(), ThroughPortId = port, Note = note };
+    public static ThroughTicket In(Guid port, string note) => new() { ThroughPortId = port, Note = note };
 
     public static void Configure(EntityTypeBuilder<ThroughTicket> builder) =>
         builder.HasOne<ThroughPort>().WithMany().HasForeignKey(s => s.ThroughPortId);

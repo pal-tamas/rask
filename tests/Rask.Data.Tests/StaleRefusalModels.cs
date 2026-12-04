@@ -50,7 +50,7 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
 
     public static void Configure(EntityTypeBuilder<Fiscal> b) => b.Operation(nameof(Open));
 
-    private static Fiscal Open(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    private static Fiscal Open(string name) => new() { Name = name };
 
     // The tests' own way to a stored period.
     internal static Fiscal Opened(string name) => Open(name);
@@ -73,7 +73,7 @@ public sealed partial class Tally : Aggregate<Guid>
         Closed = true;
     }
 
-    internal static Tally Opened() => new() { Id = Guid.CreateVersion7() };
+    internal static Tally Opened() => new();
 }
 
 // A step's own refusal: the period, or the tally, is closed already.

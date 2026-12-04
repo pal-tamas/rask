@@ -12,7 +12,7 @@ public sealed class Satchel : Aggregate<Guid>, IUpdatable, ISoftDeletes
     public byte[] Contents { get; private set; } = [];
 
     public static Satchel Holding(string name, byte[] contents) =>
-        new() { Id = Guid.CreateVersion7(), Name = name, Contents = contents };
+        new() { Name = name, Contents = contents };
 
     public void Rename(string name) => Name = name;
 }

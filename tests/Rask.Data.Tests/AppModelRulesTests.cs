@@ -31,7 +31,7 @@ public sealed class Payroll : Aggregate<Guid>
     public IReadOnlyCollection<Payslip> Payslips => _payslips;
 
     public static Payroll For(string code, string reference, Payee payee) =>
-        new() { Id = Guid.CreateVersion7(), Code = code, Reference = reference, PayeeId = payee.Id };
+        new() { Code = code, Reference = reference, PayeeId = payee.Id };
 
     public static void Configure(EntityTypeBuilder<Payroll> builder)
     {
@@ -58,7 +58,7 @@ public sealed class Payee : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public static Payee Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static Payee Named(string name) => new() { Name = name };
 }
 
 /// <summary>The rules TA's app states once for its whole model — written here exactly as it writes them.</summary>

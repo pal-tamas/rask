@@ -40,7 +40,7 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
     /// </summary>
 #pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
     private static Note Create(NoteTitle title, string? body = null) =>
-        new() { Id = Uuid.Create(), Title = title.Value, Body = string.IsNullOrWhiteSpace(body) ? null : body };
+        new() { Title = title.Value, Body = string.IsNullOrWhiteSpace(body) ? null : body };
 #pragma warning restore S1144
 
     /// <summary>
