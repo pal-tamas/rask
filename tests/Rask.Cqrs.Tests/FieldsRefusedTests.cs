@@ -29,7 +29,7 @@ public sealed class FieldsRefusedTests
     [Fact]
     public void A_rule_about_the_request_as_a_whole_is_a_failure_under_no_field()
     {
-        var rejected = new FieldsRefused([new RequestValidationError("", "The request as a whole is wrong.")]);
+        var rejected = new FieldsRefused(new[] { new RequestValidationError("", "The request as a whole is wrong.") });
 
         var failure = Assert.Single(rejected.Failures);
 
