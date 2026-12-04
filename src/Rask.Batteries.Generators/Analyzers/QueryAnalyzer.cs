@@ -123,7 +123,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (QueryCalls.IsAggregateOperation(call) is { } aggregate)
+        if (QueryCalls.IsAggregateOperation(call) is { } aggregate && !IsHandedIn(call))
         {
             ReportOperation(context, call, aggregate);
         }
@@ -180,6 +180,26 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         }
 
         return symbol;
+    }
+
+    // `auth.Register(…, (User user) => user.Rename(name))`: an aggregate handed to the lambda the call is in, to be set
+    // up before the code that handed it saves it — the component does not hold it, and there is no entry yet to call.
+    private static bool IsHandedIn(IInvocationOperation call)
+    {
+        if (QueryCalls.Unwrap(call.Instance!) is not IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } owner })
+        {
+            return false;
+        }
+
+        for (var parent = call.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is IAnonymousFunctionOperation lambda)
+            {
+                return SymbolEqualityComparer.Default.Equals(lambda.Symbol, owner);
+            }
+        }
+
+        return false;
     }
 
     private static void ReportOperation(OperationAnalysisContext context, IInvocationOperation call, INamedTypeSymbol aggregate)

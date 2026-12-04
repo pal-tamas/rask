@@ -5221,6 +5221,10 @@ await Driver.Rename(driver.Id, driver.Version, name);      // ✓
 **Fix:** call the entry (**quick-fix available** for a statement of its own in an async method or lambda — the id, the
 version when the entry takes one, then the arguments).
 
+An aggregate handed to a lambda to set up before the code that handed it saves it is not one the component holds:
+`auth.Register(email, password, (User user) => user.Rename(name))` sets the new user's columns in the same insert, and
+is not RASK261.
+
 ## RASK262
 
 **A query writes** · Error

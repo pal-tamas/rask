@@ -89,6 +89,26 @@ public class QueryAnalyzerTests
     }
 
     [Fact]
+    public async Task An_aggregate_handed_to_a_lambda_to_set_up_before_it_is_saved_is_not_RASK261()
+    {
+        var source = """
+            public sealed class Register(Enrolment enrolment) : Component
+            {
+                public Task Submit() => enrolment.Enrol((Driver driver) => driver.Rename("x"));
+            }
+
+            public sealed class Enrolment
+            {
+                public Task Enrol(System.Action<Driver> setUp) => Task.CompletedTask;
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Empty(Flagged(diagnostics, "RASK261"));
+    }
+
+    [Fact]
     public async Task A_write_inside_a_query_is_RASK262()
     {
         var source = """
