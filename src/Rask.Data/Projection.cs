@@ -14,7 +14,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being read.</typeparam>
 /// <typeparam name="TResult">What each row is projected to.</typeparam>
-public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult>
+public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult> : Core.IRead<List<TResult>>
     where TEntity : class
 {
     private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>> _source;
@@ -36,6 +36,10 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
     /// <summary>Runs the query and hands back every projected row: <c>await Product.All.Select(p =&gt; p.Name)</c>.</summary>
     public System.Runtime.CompilerServices.TaskAwaiter<List<TResult>> GetAwaiter() =>
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).GetAwaiter();
+
+    /// <summary>Every projected row, for a component's <c>Query(() =&gt; Product.All.Select(…))</c>.</summary>
+    Task<List<TResult>> Core.IRead<List<TResult>>.Run(CancellationToken cancellationToken) =>
+        RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken);
 
     /// <summary>Runs the query as <see cref="GetAwaiter" /> does, resuming on the captured context or not.</summary>
     /// <param name="continueOnCapturedContext">Whether to resume on the context the await started on.</param>

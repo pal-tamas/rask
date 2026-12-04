@@ -14,7 +14,6 @@
     <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
     <Compile Include="..\..\src\Rask.Data\Browser\BrowserData.cs" Link="Browser\BrowserData.cs"/>
     <Compile Include="..\..\src\Rask.Data\Browser\BrowserDataScope.cs" Link="Browser\BrowserDataScope.cs"/>
-    <Compile Include="..\..\src\Rask.Data\Browser\QueryDataChanges.cs" Link="Browser\QueryDataChanges.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -52,7 +51,6 @@
     <ProjectReference Include="..\..\src\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj"/>
     <!-- Rask.Data's browser wiring (src/Rask.Data/Browser) compiles only into its browser build, and this project
          builds for the server one, so BrowserDataTests links those files in and supplies what they reference. -->
-    <ProjectReference Include="..\..\src\Rask.Query\Rask.Query.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"

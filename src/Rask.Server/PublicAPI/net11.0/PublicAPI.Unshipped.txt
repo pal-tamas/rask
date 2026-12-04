@@ -134,16 +134,6 @@ static Rask.RaskApp.Create(string![]! args, System.Action<Microsoft.AspNetCore.B
 static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
 Rask.Server.Authentication.SessionUserProvider.Changed -> System.EventHandler?
-Rask.Data.QueryClientReads
-Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!)
-static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
 Rask.RaskAppOptions.Toasts.get -> Rask.ToastOptions!
 Rask.Configurable<TOptions>
 Rask.Configurable<TOptions>.Configurable() -> void

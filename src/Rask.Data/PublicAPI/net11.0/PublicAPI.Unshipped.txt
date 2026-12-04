@@ -51,8 +51,6 @@ Rask.Data.GeneratedLocks
 Rask.Data.GeneratedModelWrites
 Rask.Data.GeneratedReadQuery
 Rask.Data.IAggregate
-Rask.Data.IDataChanges
-Rask.Data.IDataChanges.Saved(System.Collections.Generic.IReadOnlyCollection<System.Type!>! entityTypes) -> void
 Rask.Data.IEntity
 Rask.Data.IHasDomainEvents
 Rask.Data.IHasDomainEvents.ClearDomainEvents() -> void

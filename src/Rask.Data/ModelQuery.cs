@@ -32,7 +32,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being queried.</typeparam>
 // Not sealed for ModelQuery<TEntity, TIncluded> alone, the query an Include returns: no constructor is reachable outside Rask.Data.
-public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity> : IAskedQuery
+public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity> : IAskedQuery, Core.IRead<List<TEntity>>
     where TEntity : class
 {
     private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>>? _compose;
@@ -250,6 +250,10 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <remarks>Cancelled by <see cref="Current.Cancellation" />, the work this read belongs to.</remarks>
     public System.Runtime.CompilerServices.TaskAwaiter<List<TEntity>> GetAwaiter() =>
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).GetAwaiter();
+
+    /// <summary>Every row, for a component's <c>Query(() =&gt; Product.Where(…))</c>.</summary>
+    Task<List<TEntity>> Core.IRead<List<TEntity>>.Run(CancellationToken cancellationToken) =>
+        RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken);
 
     /// <summary>Runs the query as <see cref="GetAwaiter" /> does, resuming on the captured context or not.</summary>
     /// <param name="continueOnCapturedContext">Whether to resume on the context the await started on.</param>

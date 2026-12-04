@@ -32,7 +32,7 @@ namespace Rask;
 ///     one lane's work.
 ///     </para>
 /// </remarks>
-public sealed partial class UiWorkNotices : Component
+public sealed partial class UiWorkNotices : Component, IWorkShower
 {
     private readonly UiWorkAnnouncer _announcer = new() { Toasts = true };
     private DateTime? _seen;
@@ -57,12 +57,14 @@ public sealed partial class UiWorkNotices : Component
     }
 
     /// <inheritdoc />
+    Component IWorkShower.Self => this;
+
     protected override bool BypassRenderCache => true;
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var work = Shown ?? UiWorkFeed.Read(Lane);
+        var work = Shown ?? UiWorkFeed.Read(this);
         _seen ??= UiWorkFeed.Clock.GetUtcNow().UtcDateTime;
         _announcer.Hear(work);
         var news = work.Count(w => !w.HasEnded || w.At > _seen);

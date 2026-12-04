@@ -115,7 +115,6 @@
     "Rask.Outbox.Tests",
     "Rask.Pdf.Tests",
     "Rask.Postgres.Tests",
-    "Rask.Query.Tests",
     "Rask.SQLite.Browser.Tests",
     "Rask.SQLite.EntityFrameworkCore.Tests",
     "Rask.Server.HotReload.Tests",
@@ -158,7 +157,6 @@
     "Rask.Mail.Tests",
     "Rask.Outbox.Tests",
     "Rask.Pdf.Tests",
-    "Rask.Query.Tests",
     "Rask.SQLite.EntityFrameworkCore.Tests",
     "Rask.Server.Tests",
     "Rask.Site.Tests",
@@ -337,21 +335,6 @@
     "Rask.Server.Tests"
    ]
   },
-  "Rask.Query": {
-   "line": 90.05,
-   "branch": 80.09,
-   "tests": [
-    "Rask.Batteries.Tests",
-    "Rask.Data.Tests",
-    "Rask.Pdf.Tests",
-    "Rask.Query.Tests",
-    "Rask.Server.Tests",
-    "Rask.Site.Tests",
-    "Rask.Testing.Host.Tests",
-    "Rask.Ui.Tests",
-    "Rask.Wasm.Tests"
-   ]
-  },
   "Rask.SQLite": {
    "line": 90.64,
    "branch": 82.56,
@@ -474,7 +457,6 @@
     "Rask.Dashboard.Tests",
     "Rask.DevTools.Tests",
     "Rask.Logging.Tests",
-    "Rask.Query.Tests",
     "Rask.Site.Tests",
     "Rask.Storage.Tests",
     "Rask.Testing.Database.Tests",
@@ -600,7 +582,6 @@
     "Rask.Outbox.Tests",
     "Rask.Pdf.Tests",
     "Rask.Postgres.Tests",
-    "Rask.Query.Tests",
     "Rask.SQLite.EntityFrameworkCore.Tests",
     "Rask.Server.HotReload.Tests",
     "Rask.Server.Tests",

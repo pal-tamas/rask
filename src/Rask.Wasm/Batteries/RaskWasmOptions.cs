@@ -22,12 +22,6 @@ public sealed class RaskWasmOptions
     public Battery Cqrs { get; } = new();
 
     /// <summary>
-    /// Caches, dedups and invalidates dispatched queries for the session. Turning the mediator off takes
-    /// this with it — there is nothing left to cache.
-    /// </summary>
-    public Battery Query { get; } = new();
-
-    /// <summary>
     /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
     /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.
     /// </summary>

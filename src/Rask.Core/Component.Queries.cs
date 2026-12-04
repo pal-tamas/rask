@@ -128,9 +128,16 @@ public partial class Component
         }
     }
 
-    private Query<T> Keep<T>(string member, int line, Func<CancellationToken, Task<T>> read)
+    /// <summary>
+    ///     A query the framework declares for a component of its own, describing the call site itself — what the
+    ///     generator writes for an app's.
+    /// </summary>
+    internal Query<T> Query<T>(QuerySite site, Func<CancellationToken, Task<T>> read, [CallerMemberName] string member = "", [CallerLineNumber] int line = 0) =>
+        Site<Query<T>>(member, line) ?? Keep(member, line, read, site);
+
+    private Query<T> Keep<T>(string member, int line, Func<CancellationToken, Task<T>> read, QuerySite? site = null)
     {
-        var query = new Query<T>(this, QuerySites.Find(GetType(), member, line), read);
+        var query = new Query<T>(this, site ?? QuerySites.Find(GetType(), member, line), read);
         var kept = Remember(member, line, query);
         if (ReferenceEquals(kept, query))
         {

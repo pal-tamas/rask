@@ -11,11 +11,26 @@ internal static class LiveQueries
     private static readonly Dictionary<Type, List<WeakReference<ILiveQuery>>> ByRead = [];
     private static readonly List<WeakReference<ILiveQuery>> Unknown = [];
 
+    private static volatile int _count;
+
+    /// <summary>Whether any page holds a query: false, and a save walks nothing for them.</summary>
+    internal static bool Any => _count > 0;
+
+    /// <summary>Whether a query on an open page reads <paramref name="aggregate" />, or one whose reads are not known is open.</summary>
+    internal static bool IsRead(Type aggregate)
+    {
+        lock (Gate)
+        {
+            return Unknown.Count > 0 || (ByRead.TryGetValue(aggregate, out var queries) && queries.Count > 0);
+        }
+    }
+
     internal static void Add(ILiveQuery query, Type[]? reads)
     {
         var held = new WeakReference<ILiveQuery>(query);
         lock (Gate)
         {
+            _count++;
             if (reads is null)
             {
                 Unknown.Add(held);
@@ -38,6 +53,7 @@ internal static class LiveQueries
     {
         lock (Gate)
         {
+            _count--;
             if (reads is null)
             {
                 Drop(Unknown, query);

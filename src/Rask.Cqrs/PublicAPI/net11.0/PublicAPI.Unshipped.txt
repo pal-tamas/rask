@@ -50,15 +50,6 @@ Rask.Cqrs.CqrsRegistry
 Rask.Cqrs.CqrsRegistry.EventInvoker
 Rask.Cqrs.CqrsRegistry.RequestInvoker
 Rask.Cqrs.CqrsServiceCollectionExtensions
-Rask.Cqrs.DataChanged
-Rask.Cqrs.DataChanged.<Clone>$() -> Rask.Cqrs.DataChanged!
-Rask.Cqrs.DataChanged.At.get -> System.DateTimeOffset
-Rask.Cqrs.DataChanged.At.init -> void
-Rask.Cqrs.DataChanged.DataChanged(string! Entity, System.DateTimeOffset At) -> void
-Rask.Cqrs.DataChanged.Deconstruct(out string! Entity, out System.DateTimeOffset At) -> void
-Rask.Cqrs.DataChanged.Entity.get -> string!
-Rask.Cqrs.DataChanged.Entity.init -> void
-Rask.Cqrs.DataChanged.Equals(Rask.Cqrs.DataChanged? other) -> bool
 Rask.Cqrs.ICommand
 Rask.Cqrs.ICommand<TResult>
 Rask.Cqrs.ICommandHandler<TCommand, TResult>
@@ -183,9 +174,6 @@ const Rask.Cqrs.RemoteEndpointDefaults.UploadNameHeader = "X-Rask-Upload-Name" -
 const Rask.Cqrs.RemoteEndpointDefaults.UploadOffsetHeader = "X-Rask-Upload-Offset" -> string!
 const Rask.Cqrs.RemoteEndpointDefaults.UploadSegment = "upload" -> string!
 const Rask.Cqrs.RemoteEndpointDefaults.UploadTypeHeader = "X-Rask-Upload-Type" -> string!
-override Rask.Cqrs.DataChanged.Equals(object? obj) -> bool
-override Rask.Cqrs.DataChanged.GetHashCode() -> int
-override Rask.Cqrs.DataChanged.ToString() -> string!
 override Rask.Cqrs.Unit.Equals(object? obj) -> bool
 override Rask.Cqrs.Unit.GetHashCode() -> int
 override Rask.Cqrs.Unit.ToString() -> string!
@@ -200,8 +188,6 @@ static Rask.Cqrs.CqrsRegistry.ReplaceEvents(object! groupKey, System.Collections
 static Rask.Cqrs.CqrsRegistry.ReplaceRequests(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Cqrs.CqrsRegistry.RequestInvoker! Invoker)>! registrations) -> void
 static Rask.Cqrs.CqrsRegistry.ReplaceSubscriptions(object! groupKey, System.Collections.Generic.IEnumerable<(System.Type! Type, Rask.Cqrs.SubscriptionRegistration! Registration)>! registrations) -> void
 static Rask.Cqrs.CqrsServiceCollectionExtensions.AddRaskCqrs(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Cqrs.CqrsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Rask.Cqrs.DataChanged.operator !=(Rask.Cqrs.DataChanged? left, Rask.Cqrs.DataChanged? right) -> bool
-static Rask.Cqrs.DataChanged.operator ==(Rask.Cqrs.DataChanged? left, Rask.Cqrs.DataChanged? right) -> bool
 static Rask.Cqrs.EventDispatch.PublishAll<TEvent>(System.IServiceProvider! provider, TEvent e, System.Collections.Generic.IEnumerable<Rask.Cqrs.IEventHandler<TEvent>!>! handlers, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Cqrs.RemoteContractRegistry.All.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.RemoteContract!>!
 static Rask.Cqrs.RemoteContractRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.Cqrs.RemoteContract!>! contracts) -> void
@@ -337,9 +323,6 @@ static Rask.Cqrs.CqrsRegistry.ReplaceImmediateHandlers(object! groupKey, System.
 Rask.Cqrs.EventsFake.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Cqrs.EventsFake.Raised<TEvent>() -> Rask.Cqrs.PublishedEvents<TEvent>!
 static Rask.Cqrs.Events.Deliver(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Cqrs.LiveQueries
-static Rask.Cqrs.LiveQueries.IsWatched(string! entity) -> bool
-static Rask.Cqrs.LiveQueries.Watch(string! entity) -> System.IDisposable!
 Rask.Cqrs.EventAttribute
 Rask.Cqrs.EventAttribute.EventAttribute(string! name) -> void
 Rask.Cqrs.EventAttribute.Name.get -> string!

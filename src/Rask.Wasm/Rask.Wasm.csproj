@@ -48,7 +48,6 @@
       zero IL warnings since before it was a battery), because a form is the same component on both hosts.
     -->
     <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Auth.Client\Rask.Auth.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Cqrs.Client\Rask.Cqrs.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The client runtime, but NOT Rask.Api: that one carries MVC and the generator, which belong to the half

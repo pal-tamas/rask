@@ -1,7 +1,6 @@
 using Rask.Core.Forms;
 using Rask.Core.Routing;
 using Rask.Data;
-using Rask.Query;
 using Rask.SQLite.Browser;
 
 namespace Rask.Site.DataDemo;
@@ -11,8 +10,8 @@ namespace Rask.Site.DataDemo;
 ///     search box whose matches come back ranked with the matched words marked.
 /// </summary>
 /// <remarks>
-///     Nothing here loads data by hand. Both lists are <c>Rask.Query</c> queries keyed <c>QueryKey.For&lt;Note&gt;</c>,
-///     so the save — which reports that it wrote a <see cref="Note" /> — refetches them, and the search follows the box.
+///     Nothing here loads data by hand. Both lists are queries over <see cref="Note" />, so a save of a note reads them
+///     again, and the search follows the box.
 /// </remarks>
 public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownership, RouteState route) : Component
 {
@@ -55,28 +54,35 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
     /// <inheritdoc />
     protected override async Task OnMount() => _owner = await ownership.Resolved.ConfigureAwait(false);
 
+    // Every note, newest first: a save of a note reads it again.
+    private Query<List<NoteRead>> Notes => Query(async () =>
+    {
+        await ready.Task.ConfigureAwait(false);
+        return await Note.OrderByDescending(n => n.CreatedAt).Take(50).ConfigureAwait(false);
+    });
+
+    // The search: follows the box, and finds nothing while it is empty.
+    private Query<List<Hit>> Hits => Query(async () =>
+    {
+        if (Term.Length == 0)
+        {
+            return [];
+        }
+
+        await ready.Task.ConfigureAwait(false);
+        return await Note.Search(Term)
+            .Take(20)
+            .Select(n => new Hit(n.Id, FullText.Highlight(n.Title), FullText.Snippet(n.Body, 12)))
+            .ConfigureAwait(false);
+    });
+
+    private string Term => _search.Trim();
+
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var term = _search.Trim();
-
-        // Every note, newest first. Keyed by the aggregate, so a save of a Note refetches it.
-        var notes = QueryClient.Query(QueryKey.For<Note>("recent"), async ct =>
-        {
-            await ready.Task.ConfigureAwait(false);
-            return await Note.OrderByDescending(n => n.CreatedAt).Take(50).ConfigureAwait(false);
-        });
-
-        // The search: follows the box, and pauses while it is empty (a null input fetches nothing).
-        var hits = QueryClient.Query(QueryKey.For<Note>("search"), term.Length == 0 ? null : term,
-            async (text, ct) =>
-            {
-                await ready.Task.ConfigureAwait(false);
-                return await Note.Search(text)
-                    .Take(20)
-                    .Select(n => new Hit(n.Id, FullText.Highlight(n.Title), FullText.Snippet(n.Body, 12)))
-                    .ConfigureAwait(false);
-            });
+        var term = Term;
+        var notes = Notes;
 
         return Main.Class("notes")[
             Div[
@@ -102,7 +108,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
                 .Type(InputType.Search).Placeholder("Try “offline”, or a word from your note")
                 .OnInput(v => _search = v ?? ""),
 
-            term.Length > 0 ? Results(term, hits) : Recent(notes),
+            term.Length > 0 ? Results(term, Hits) : Recent(notes),
 
             notes.Data is [var newest, ..] ? Rename(newest.Id) : null,
             notes.Data is [var first, ..] ? Checklist(first.Id) : null,
@@ -166,8 +172,8 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             ]]
         ];
 
-    // A form over Note's factory: saved through Note.Create(title, body), which refreshes the two queries above (the
-    // save reports that it wrote a Note), and read afresh after the save, so its fields start over empty.
+    // A form over Note's factory: saved through Note.Create(title, body), which reads the two queries above again (they
+    // read notes), and read afresh after the save, so its fields start over empty.
     private static OperationForm<NoteCreateInput> AddForm() =>
         Form.For(Note.Create).Class("notes-form")[f => [
             Ui.Input.Bind(() => f.Title).Id("note-title").Label("Title").MaxLength(120),
@@ -192,8 +198,8 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
 
     private static Component Results(string term, Query<List<Hit>> hits) =>
         Section.Aria("label", "Search results")[
-            H2.Id("results-heading")[ResultsHeading(term, hits.Data)],
-            hits.Data is { Count: 0 }
+            H2.Id("results-heading")[ResultsHeading(term, hits.IsPlaceholderData ? null : hits.Data)],
+            hits is { IsPlaceholderData: false, Data.Count: 0 }
                 ? P.Id("no-hits").Class("note-body")["Nothing matches every word. The last word also matches as a prefix."]
                 : Ul.Id("hits").Class("notes-list")[(hits.Data ?? []).Select(h => Li.Key(h.Id).Class("hit")[
                     MarkedText.Text(h.Title ?? "").Class("hit-title"),

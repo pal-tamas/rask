@@ -37,7 +37,6 @@ internal static class CliBuildE2E
         "Rask.Wire",                        // Rask.Cqrs depends on it: the wire primitives its codecs call
         "Rask.Api",                         // API hosting + the client generator (server half)
         "Rask.Api.Client",                  // the runtime the generated client calls, on both halves
-        "Rask.Query",                       // wired by default wherever --cqrs is
         "Rask.Cqrs.Client",                 // wasm-hosted: the browser half of remote dispatch
         "Rask.Cqrs.Server",                 // wasm-hosted: the endpoint half
         "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves wasm-hosted's client

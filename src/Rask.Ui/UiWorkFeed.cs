@@ -1,55 +1,49 @@
 using Rask.Core.Authentication;
 using Rask.Core.Live;
-using Rask.Cqrs;
+using Rask.Core.Querying;
 using Rask.Jobs;
-using Rask.Query;
 
 namespace Rask;
 
 /// <summary>
 ///     The work a <see cref="UiWorkNotices" /> and a <see cref="UiWorkList" /> show: the rows the signed-in user may see — their
-///     own, and their tenant's shared work — read again on every poll of the job processor, with what their jobs publish
-///     (<see cref="WorkReported" />) moving them in between.
+///     own, and their tenant's shared work — read again whenever a job reports (<see cref="WorkReported" />).
 /// </summary>
 /// <remarks>
-///     A subscription is one process's, so the rows are the truth — work on another host, or that ended while nobody watched,
-///     is on the screen within one read — and the events only make the bar move between reads. With no rows to read (no
-///     Rask.Jobs in this app) and no events admitted, it is nothing: the bell stands quiet rather than failing the page.
+///     The rows are the truth, read for whoever is signed in; an event only says when to read them again, so nothing a
+///     report carries reaches a screen that may not see it. With no rows to read (no Rask.Jobs in this app) it is nothing:
+///     the bell stands quiet rather than failing the page.
 /// </remarks>
 internal static class UiWorkFeed
 {
     /// <summary>How many ended pieces of work are shown at most, newest first: a batch counts once.</summary>
     internal const int EndedShown = WorkShown.EndedShown;
 
-    // Enough for the latest of every job a user watches at once; older values of one job are superseded anyway.
-    private const int Kept = 64;
-
     /// <summary>The clock the bell counts news by. Moved in tests.</summary>
     internal static TimeProvider Clock { get; set; } = Rask.Clock.TimeProvider;
 
     /// <summary>
-    ///     What runs or waits — newest first — then what ended lately, newest first. Called in <c>Render</c>: the query and
-    ///     the subscription are the component's own, and each value that lands draws it again.
+    ///     What runs or waits — newest first — then what ended lately, newest first. Called in <c>Render</c>: the rows are
+    ///     <paramref name="shower" />'s own query, read again whenever a job it may see reports.
     /// </summary>
-    /// <param name="lane">One lane's work, or null for all of it.</param>
-    internal static IReadOnlyList<WorkReported> Read(string? lane)
+    /// <param name="shower">The bell or the list showing them.</param>
+    internal static IReadOnlyList<WorkReported> Read(IWorkShower shower)
     {
         var services = LiveRenderContext.Current?.Services;
-        if (services?.GetService(typeof(IQueryClient)) is null)
+        if (services?.GetService(typeof(IWorkBoard)) is not IWorkBoard board)
         {
             return [];
         }
 
-        var rows = services.GetService(typeof(IWorkBoard)) is IWorkBoard board
-            ? QueryClient.Query(
-                QueryKey.Of("rask", "work", lane ?? ""),
-                ct => board.Mine(lane, ct),
-                new QueryOptions { RefetchInterval = board.Every }).Data
-            : null;
-        var live = QueryClient.Subscribe(new WatchOwnWork(lane)).Keep(Kept).Items;
         var viewer = (services.GetService(typeof(IUserProvider)) as IUserProvider)?.Current.UserId();
-        return Merge(rows ?? [], live, viewer);
+        var rows = shower.Self.Query(Site, ct => board.Mine(shower.Lane, ct))
+            .On<WorkReported>(e => e.Owner == viewer || e.Shared)
+            .Data;
+        return Merge(rows ?? [], [], viewer);
     }
+
+    // The rows are read through the board, not a model: no save reaches them, and the lane is all they are read under.
+    private static readonly QuerySite Site = new([], static component => [((IWorkShower)component).Lane]);
 
     /// <summary>
     ///     The latest word on each job — an end beats a run, and a later word beats an earlier one — each saying whether

@@ -34,8 +34,6 @@
     IDispatcher.
   -->
   <ItemGroup>
-    <InternalsVisibleTo Include="Rask.Query"/>
-    <!-- A save numbers its change for both ways its session hears of it (SavedChange). -->
     <InternalsVisibleTo Include="Rask.Data"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Client"/>
@@ -43,7 +41,6 @@
     <InternalsVisibleTo Include="Rask.Wasm"/>
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
-    <InternalsVisibleTo Include="Rask.Query.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Client.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Transport.Tests"/>
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>

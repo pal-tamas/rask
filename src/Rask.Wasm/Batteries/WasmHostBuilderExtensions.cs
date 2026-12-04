@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Cqrs;
 using Rask.Jobs;
-using Rask.Query;
 using Rask.Wasm;
 
 namespace Rask;
@@ -28,7 +27,7 @@ public static class WasmHostBuilderExtensions
     /// <code>
     /// var host = WasmHostBuilder.CreateDefault();
     ///
-    /// host.Configure(c => c.Query.Off());
+    /// host.Configure(c => c.Ui.Off());
     ///
     /// await host.Run&lt;App&gt;();
     /// </code>
@@ -82,14 +81,6 @@ public static class WasmHostBuilderExtensions
         // the same behavior runs again in RaskBatteryWiring before any handler is reached.
         services.AddRaskRequestValidation();
 
-        // Rides with the dispatcher rather than being a decision of its own: a dispatcher without a cache
-        // means every render refetches, which is the first thing anyone building over IDispatcher needs
-        // solved. Turning the mediator off takes it too — there is nothing left to cache.
-        if (options.Query.Enabled)
-        {
-            services.AddRaskQuery();
-        }
-
         if (options.Ui.Enabled)
         {
             WireOwnWork(services);
@@ -101,8 +92,7 @@ public static class WasmHostBuilderExtensions
     // cache there is nothing to show, and nothing is wired.
     private static void WireOwnWork(IServiceCollection services)
     {
-        if (!services.Any(static d => d.ServiceType == typeof(IRemoteDispatch))
-            || !services.Any(static d => d.ServiceType == typeof(IQueryClient)))
+        if (!services.Any(static d => d.ServiceType == typeof(IRemoteDispatch)))
         {
             return;
         }

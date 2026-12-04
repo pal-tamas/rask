@@ -40,7 +40,6 @@
     <!-- The app's language (AppLanguage), which every text column of their models is ordered in. -->
     <InternalsVisibleTo Include="Rask.Postgres"/>
     <InternalsVisibleTo Include="Rask.SQLite.EntityFrameworkCore"/>
-    <InternalsVisibleTo Include="Rask.Query"/>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Wire.Tests"/>
     <InternalsVisibleTo Include="Rask.Pdf"/>
