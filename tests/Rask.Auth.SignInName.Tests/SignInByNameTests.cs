@@ -60,7 +60,7 @@ public sealed class SignInByNameTests
 
         Assert.True(outcome.Result.Succeeded, $"{outcome.Result.Error} {outcome.Result.Message}");
         Assert.Equal(moved, outcome.Principal!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.False((await harness.UserAsync("kovacs")).PasswordHash.StartsWith("$2", StringComparison.Ordinal));
+        Assert.False((await harness.UserAsync("kovacs")).Password.Encoded.StartsWith("$2", StringComparison.Ordinal));
     }
 
     [Fact]
