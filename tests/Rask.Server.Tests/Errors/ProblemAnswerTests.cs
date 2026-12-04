@@ -73,7 +73,7 @@ public sealed class ProblemAnswerTests
     {
         { new RowMissing("No such invoice: 42."), 404 },
         { new TestRefusal(Closed), 409 },
-        { new global::Rask.FieldsRefused([new RequestValidationError("Name", "Required.")]), 422 },
+        { new FieldsRefused([new RequestValidationError("Name", "Required.")]), 422 },
         { new NotAdmitted("Admins only.", isAuthenticated: true), 403 },
         { new NotAdmitted("Sign in first.", isAuthenticated: false), 401 },
         { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
@@ -118,7 +118,7 @@ public sealed class ProblemAnswerTests
     }
 
     [Fact]
-    public async Task On_RaskApp_an_endpoints_refusal_is_a_400_problem_too()
+    public async Task On_RaskApp_an_endpoints_refusal_is_a_409_problem_too()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"))
             .MapEndpoints(e => e.MapPost("/api/throws", () => Throw(new TestRefusal(Closed))))
@@ -126,7 +126,7 @@ public sealed class ProblemAnswerTests
 
         var answer = await Kestrel(app, HttpMethod.Post, accept: "application/json");
 
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.Conflict, answer.Status);
         Assert.Equal(Closed, answer.Json.GetProperty("detail").GetString());
     }
 
@@ -207,10 +207,5 @@ public sealed class ProblemAnswerTests
                 : default;
             return new Answer(response.StatusCode, mediaType, body, json);
         }
-    }
-
-    private sealed class FieldsRefused(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
-    {
-        public IReadOnlyList<FieldFailure> Failures => failures;
     }
 }
