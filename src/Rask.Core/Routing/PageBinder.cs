@@ -40,7 +40,8 @@ internal static class PageBinder
         string? path = null)
     {
         var properties = PropertiesOf(page.GetType());
-        if (properties.Length == 0 && path is null && values.Count == 0)
+        if (properties.Length == 0 && path is null && values.Count == 0
+            && !(_bound.TryGetValue(page, out var earlier) && earlier.FromSegment.Count != 0))
         {
             return false;
         }
@@ -74,7 +75,7 @@ internal static class PageBinder
             }
         }
 
-        anyChanged |= BindUnlisted(page, properties, values);
+        anyChanged |= BindUnlisted(page, bound, properties, values);
         return anyChanged;
     }
 
@@ -112,22 +113,62 @@ internal static class PageBinder
 
     // A segment the page's registered templates did not name in advance — a page bound by an address of a table built
     // after it, or one bound on its own — still fills the property of its name: {X} marks X, wherever it was written.
-    private static bool BindUnlisted(Component page, BindablePropertyInfo[] properties, IReadOnlyDictionary<string, string?> values)
+    // The same rule as a listed one: what the address does not carry goes back to what the page was built with, for a
+    // segment left out (its name with no value) and for one an earlier address filled and this one does not name.
+    private static bool BindUnlisted(
+        Component page, BoundPage bound, BindablePropertyInfo[] properties, IReadOnlyDictionary<string, string?> values)
     {
+        var candidates = SegmentPropertiesOf(page.GetType());
+        bound.RememberUnlisted(page, candidates);
+
         var anyChanged = false;
         foreach (var (name, text) in values)
         {
-            if (text is null || Listed(properties, name) || !SegmentPropertiesOf(page.GetType()).TryGetValue(name, out var property))
+            if (Listed(properties, name) || !candidates.TryGetValue(name, out var property))
             {
                 continue;
             }
 
-            var converted = ConvertValue(text, property.PropertyType, property.Name);
-            anyChanged |= !Equals(property.GetValue(page), converted);
-            property.SetValue(page, converted);
+            object? value;
+            if (text is null)
+            {
+                value = bound.UnlistedBuiltWith[property];
+            }
+            else
+            {
+                value = ConvertValue(text, property.PropertyType, property.Name);
+                bound.FilledFromSegment(property);
+            }
+
+            anyChanged |= !Equals(property.GetValue(page), value);
+            property.SetValue(page, value);
+        }
+
+        for (var i = 0; i < bound.FromSegment.Count; i++)
+        {
+            var property = bound.FromSegment[i];
+            if (!Names(values, property.Name))
+            {
+                var value = bound.UnlistedBuiltWith[property];
+                anyChanged |= !Equals(property.GetValue(page), value);
+                property.SetValue(page, value);
+            }
         }
 
         return anyChanged;
+    }
+
+    private static bool Names(IReadOnlyDictionary<string, string?> values, string name)
+    {
+        foreach (var key in values.Keys)
+        {
+            if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool Listed(BindablePropertyInfo[] properties, string name)
@@ -452,7 +493,35 @@ internal static class PageBinder
         // the values again then would take what the last address wrote for the initializer. A reference-type value
         // is kept as the object it is: an absent parameter hands the page that same object back.
         public readonly Dictionary<PropertyInfo, object?> BuiltWith = [];
+
+        // The same for the properties a segment of their name may fill without the route table naming them, read at
+        // the first bind, and the ones an address has filled so far.
+        public readonly Dictionary<PropertyInfo, object?> UnlistedBuiltWith = [];
+        public readonly List<PropertyInfo> FromSegment = [];
+        private bool _unlistedRead;
         private string? _path;
+
+        public void RememberUnlisted(Component page, Dictionary<string, PropertyInfo> candidates)
+        {
+            if (_unlistedRead)
+            {
+                return;
+            }
+
+            _unlistedRead = true;
+            foreach (var property in candidates.Values)
+            {
+                UnlistedBuiltWith.TryAdd(property, property.GetValue(page));
+            }
+        }
+
+        public void FilledFromSegment(PropertyInfo property)
+        {
+            if (!FromSegment.Contains(property))
+            {
+                FromSegment.Add(property);
+            }
+        }
 
         public void Remember(Component page, BindablePropertyInfo[] properties)
         {

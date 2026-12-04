@@ -152,11 +152,11 @@ public partial class PageBinderTests
     }
 
     [Fact]
-    public void A_property_without_attributes_does_not_bind()
+    public void A_query_value_never_fills_a_property_without_QueryParam()
     {
         var page = new UnannotatedPage();
 
-        PageBinder.Bind(page, Values(("name", "alice")), Query(("name", "bob")));
+        PageBinder.Bind(page, Values(), Query(("name", "bob")));
 
         Assert.Null(page.Name);
     }
