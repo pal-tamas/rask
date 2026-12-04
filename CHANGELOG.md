@@ -1621,6 +1621,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **Closing a page while a click is still in flight no longer throws from the teardown** (Rask.Core). Disposing a
+  component tree walked its live children; a handler that mounted a child meanwhile made it throw "Collection was
+  modified" instead of disposing. It now walks a snapshot.
 - **The app's language reaches `dotnet ef`, its tests and its background work — said in appsettings.json** (Rask.Server,
   Rask.Core, Rask.Data, Rask.Testing, Rask.Jobs, Rask.Outbox, Rask.Mail). The generated design-time factory now calls
   `AddRask` over the configuration the app starts with, so `Rask:Cultures` (or a constant `AddRask(culture: "hu")` /
