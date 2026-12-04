@@ -206,7 +206,7 @@ internal static class AggregateSave
     ///     for one that soft-deletes, the row and its children otherwise, with no read first.
     /// </summary>
     /// <exception cref="InvalidOperationException">It was never saved, so there is no row to delete.</exception>
-    /// <exception cref="KeyNotFoundException">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
+    /// <exception cref="NotFoundException">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
     internal static async Task StageDeleteAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
@@ -261,9 +261,9 @@ internal static class AggregateSave
         }
     }
 
-    private static KeyNotFoundException DeletedSinceRead<TEntity>(object?[] keyValues) =>
-        new($"{typeof(TEntity).Name} '{string.Join(", ", keyValues)}' has been deleted since it was read, " +
-            "so there is nothing to save it over.");
+    // Deleted since it was read, so there is nothing to save it over: not there, as Find would say.
+    private static NotFoundException DeletedSinceRead<TEntity>(object?[] keyValues) =>
+        MissingSentence.NotFound(typeof(TEntity), keyValues is [{ } one] ? one : string.Join(", ", keyValues));
 
     // Attaches the aggregate over the row it replaces, so only what this code changed is written. `now` is every entity
     // the stored aggregate holds — the row as it is, or as last read — and `before` what each looked like when read.

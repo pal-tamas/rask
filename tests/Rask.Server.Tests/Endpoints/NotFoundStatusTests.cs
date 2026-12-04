@@ -106,6 +106,36 @@ public class NotFoundStatusTests
         Assert.DoesNotContain("item-", reply);
     }
 
+    [Theory]
+    [InlineData("/ssr-404-probe/orders/42")]
+    [InlineData("/ssr-404-probe/rendered/42")]
+    public async Task A_page_that_finds_nothing_as_it_loads_answers_404_with_the_not_found_page(string path)
+    {
+        using var host = RaskTestHost.Create<RoutedTestApp>();
+
+        var response = await host.Http.GetAsync(path, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("data-rask-root=\"", body);
+        Assert.Contains(">Back to home</a>", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("rask-error-boundary", body);
+        Assert.DoesNotContain("order-", body);
+    }
+
+    [Fact]
+    public async Task A_live_navigation_to_a_page_that_finds_nothing_shows_the_not_found_page()
+    {
+        await using var fixture = await ConnectedSession.Connect<RoutedTestApp>();
+
+        await fixture.Ws.SendJsonAsync(
+            new { type = "navigate", path = "/ssr-404-probe/rendered/42", query = "" }, ct: TestContext.Current.CancellationToken);
+        var reply = await fixture.Ws.ReceiveTextAsync();
+
+        Assert.Contains("Back to home", reply, StringComparison.Ordinal);
+        Assert.DoesNotContain("rask-error-boundary", reply);
+    }
+
     [Fact]
     public async Task An_app_that_does_not_route_stays_200()
     {
@@ -151,4 +181,32 @@ public sealed partial class Ssr404DayPage : Component
 public sealed partial class Ssr404KnownPage : Component
 {
     protected override Component? Render() => Div.Id("known")["known-content"];
+}
+
+// What `await Order.Find(id)` does for an id no row has, as the page loads.
+[Route("/ssr-404-probe/orders/{id:int}")]
+public sealed partial class Ssr404OrderPage : Component
+{
+    private string? _order;
+
+    [RouteParam]
+    public int Id { get; set; }
+
+    protected override async Task OnMount()
+    {
+        await Task.Yield();
+        _order = Id == 7 ? "seven" : throw new NotFoundException($"No such order: {Id}.");
+    }
+
+    protected override Component? Render() => Div.Id("order")[$"order-{_order}"];
+}
+
+// The same, thrown from the render itself.
+[Route("/ssr-404-probe/rendered/{id:int}")]
+public sealed partial class Ssr404RenderedPage : Component
+{
+    [RouteParam]
+    public int Id { get; set; }
+
+    protected override Component? Render() => throw new NotFoundException($"No such order: {Id}.");
 }

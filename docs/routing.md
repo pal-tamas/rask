@@ -747,9 +747,20 @@ told every cache, crawler and uptime check that a missing page was fine. The bod
 page still renders and the live session still attaches — so navigating away from it still works.
 
 An app that declares its **own** catch-all `[Route("/{**rest}")]` is deliberately serving those
-paths, so it stays `200`. And a page that matches a real route but finds no data — `/products/9999` —
-is not a routing fact at all: say so with `IPageResponse.SetStatus(404)`, described in
-[Live pages](render-modes.md#status-codes).
+paths, so it stays `200`.
+
+**A page that finds nothing.** A page that matches a real route but finds no data — `/products/9999` — needs no code
+for it: the `await Product.Find(Id)` it loads with throws `NotFoundException` (so does `First()` over nothing), and
+Rask draws the same not-found page in the page's place, inside its layouts, and answers the first request **404** — a
+live navigation shows it too. Once per address: if the not-found page itself finds nothing, or the app has no
+not-found page (its own catch-all), the error page says the exception's sentence ("No such product: 9999."), still
+with a 404. A page that wants to show "maybe" reads `FindOrDefault(Id)` / `FirstOrDefault()` and draws its own empty
+state. An `ErrorBoundary` the app wrote around the content takes it as any exception, as asked. See
+[not there](lifecycle.md#not-there-notfoundexception).
+
+```csharp
+protected override async Task OnMount() => _product = await Product.Find(Id);   // 9999 → the not-found page, 404
+```
 
 ### Redirecting from a lifecycle hook
 
@@ -764,7 +775,7 @@ protected override async Task OnMount()
         return;
     }
 
-    _record = await Record.Find(Id);
+    _record = await Record.FindOrDefault(Id);
     if (_record is null)
     {
         Routes.RecordListPage().Go();          // after it: record not found, back to the list

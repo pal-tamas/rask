@@ -939,6 +939,7 @@ they say when you set nothing.
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — a unique rule declared `IsUnique(taken => …)` when the row it collided with is not the reader's to name (another tenant's) or cannot be read (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — a delete refused by `WhenReferenced<T>(refs => …)` when no row still pointing at it is the reader's to name, and nothing else says a sentence (Rask.Data) | `This is still in use, so it cannot be deleted.` |
+| `NoSuchKey` | Not found — what `Find(id)` throws (`NotFoundException`) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |

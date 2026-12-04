@@ -48,7 +48,7 @@ public sealed class AggregateSaveTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
         await Widget.Delete(widget.Id, cancellationToken: TestContext.Current.CancellationToken);
 
-        var found = await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken);
+        var found = await Widget.FindOrDefault(widget.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(found);
     }
@@ -163,7 +163,7 @@ public sealed class AggregateSaveTests : IDisposable
         await Satchel.Delete(satchel.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         found.Rename("bag");
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<NotFoundException>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("kit", Assert.Single(await Satchel.IgnoreQueryFilters()).Name);
     }
@@ -402,7 +402,7 @@ public sealed class AggregateSaveTests : IDisposable
         var found = (await Satchel.Find(satchel.Id, cancellationToken: TestContext.Current.CancellationToken))!;
         await Satchel.Delete(satchel.Id, cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); });
+        await Assert.ThrowsAsync<NotFoundException>(() => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); });
     }
 
     [Fact]

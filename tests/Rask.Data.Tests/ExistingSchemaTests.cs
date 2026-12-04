@@ -151,9 +151,9 @@ public sealed class ExistingSchemaTests : IAsyncLifetime
 
         using (Db.UseScope(request.ServiceProvider))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Destination.Update(
+            await Assert.ThrowsAsync<NotFoundException>(() => Destination.Update(
                 theirs, d => d.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<KeyNotFoundException>(
+            await Assert.ThrowsAsync<NotFoundException>(
                 () => Destination.Delete(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 

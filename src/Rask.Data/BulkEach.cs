@@ -76,7 +76,7 @@ internal static class BulkEach
         var updated = 0;
         foreach (var key in keys)
         {
-            if (await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false) is not { } aggregate)
+            if (await GeneratedModelWrites.FindOrDefault<T>(key, cancellationToken).ConfigureAwait(false) is not { } aggregate)
             {
                 continue;
             }

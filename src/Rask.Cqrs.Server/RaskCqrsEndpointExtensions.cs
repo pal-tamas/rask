@@ -374,6 +374,12 @@ public static partial class RaskCqrsEndpointExtensions
             await RefusedAsync(context, ex).ConfigureAwait(false);
             return (false, null);
         }
+        catch (NotFoundException ex)
+        {
+            // What the handler looked for is not there (`Find(id)`, `First()`): a 404 that says it, as a page's would be.
+            await ProblemAsync(context, StatusCodes.Status404NotFound, "Not found", ex.Message).ConfigureAwait(false);
+            return (false, null);
+        }
         catch (Exception ex) when (ex is IFieldFailures { Failures.Count: > 0 } refusal)
         {
             // The app saying no in sentences written for the caller — a RefusedException, a rule the store

@@ -338,6 +338,8 @@ public partial class KitStringsTests
         nameof(RaskString.ValidationNotFound), nameof(RaskString.ValidationDuplicateRow),
         // A reference, or an id an operation is handed, that names no row: Rask.Data's "No such vehicle.".
         nameof(RaskString.ValidationNoSuch),
+        // Find(id) over a key no row has: Rask.Data's NotFoundException, "No such vehicle: 42.".
+        nameof(RaskString.NoSuchKey),
         // A save over an aggregate somebody else saved since it was read: Rask.Data's whole-form refusal.
         nameof(RaskString.ValidationChangedSince), nameof(RaskString.ValidationDeletedSince),
         // A unique rule or a refused delete that names a row, when none is the reader's to name: Rask.Data's neutral sentences.

@@ -564,3 +564,12 @@ static Rask.Uuid.Create(System.TimeProvider! time) -> System.Guid
 Rask.StoredTimes
 Rask.StoredTimes.Local = 1 -> Rask.StoredTimes
 Rask.StoredTimes.Utc = 0 -> Rask.StoredTimes
+Rask.NotFoundException
+Rask.NotFoundException.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.NotFoundException.Key.get -> object?
+Rask.NotFoundException.Key.init -> void
+Rask.NotFoundException.NotFoundException() -> void
+Rask.NotFoundException.NotFoundException(string! message) -> void
+Rask.NotFoundException.NotFoundException(string! message, System.Exception! innerException) -> void
+Rask.NotFoundException.Subject.get -> string?
+Rask.NotFoundException.Subject.init -> void

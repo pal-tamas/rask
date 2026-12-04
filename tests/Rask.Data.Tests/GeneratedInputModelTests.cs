@@ -165,7 +165,7 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         await Assert.ThrowsAsync<RaskValidationException>(() => Invoice.Update(
             Guid.NewGuid(), 0, title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
+        await Assert.ThrowsAsync<NotFoundException>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }
 
     // ---- delete -------------------------------------------------------------------------------------

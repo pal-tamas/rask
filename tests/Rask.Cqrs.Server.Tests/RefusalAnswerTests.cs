@@ -24,4 +24,20 @@ public sealed class RefusalAnswerTests
         Assert.Equal("The invoice is already closed.", json.RootElement.GetProperty("errors").GetProperty("")[0].GetString());
         Assert.False(json.RootElement.TryGetProperty("reference", out _));
     }
+
+    [Fact]
+    public async Task A_handler_that_finds_nothing_answers_404_with_its_message_as_the_detail()
+    {
+        using var host = EndpointSecurityTests.Host();
+        using var client = host.CreateClient();
+        using var request = EndpointSecurityTests.Request(HttpMethod.Post, "Rask.Cqrs.Server.Tests.LooksForNothing", authenticated: true);
+        request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("No such invoice: 42.", json.RootElement.GetProperty("detail").GetString());
+        Assert.False(json.RootElement.TryGetProperty("reference", out _));
+    }
 }

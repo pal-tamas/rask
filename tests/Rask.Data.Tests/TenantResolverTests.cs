@@ -154,7 +154,7 @@ public sealed class TenantResolverTests : IDisposable
             Assert.Equal(0, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
             Assert.Empty(await Destination.All);
             Assert.Empty(await Destination.Where(d => d.Name != "").Select(d => d.Name));
-            Assert.Null(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
             Assert.Null(Tenant.Key);
         }
     }

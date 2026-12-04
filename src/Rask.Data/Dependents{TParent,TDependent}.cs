@@ -152,7 +152,7 @@ internal sealed class Dependents<
         var keys = await BulkKeys.Read(rows, primaryKey).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var key in keys)
         {
-            if (await GeneratedModelWrites.Find<TDependent>(key, cancellationToken).ConfigureAwait(false) is not { } found)
+            if (await GeneratedModelWrites.FindOrDefault<TDependent>(key, cancellationToken).ConfigureAwait(false) is not { } found)
             {
                 continue;
             }

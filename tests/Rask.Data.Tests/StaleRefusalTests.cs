@@ -146,10 +146,10 @@ public sealed class StaleRefusalTests : IDisposable
         await Tally.Close(tally.Id, Token);
 
         var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Tally.Close(tally.Id, Token));
-        var missing = await Assert.ThrowsAsync<KeyNotFoundException>(() => Tally.Close(Guid.NewGuid(), Token));
+        var missing = await Assert.ThrowsAsync<NotFoundException>(() => Tally.Close(Guid.NewGuid(), Token));
 
         Assert.Equal("This tally is already closed.", Assert.Single(refused.Failures).Message);
-        Assert.Contains("There is no Tally", missing.Message, StringComparison.Ordinal);
+        Assert.StartsWith("No such tally: ", missing.Message, StringComparison.Ordinal);
     }
 
     [Fact]

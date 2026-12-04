@@ -23,6 +23,23 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **BREAKING: Rask owns "not found" — `X.Find(id)` and `First()`/`Single()` over nothing throw `NotFoundException`,
+  and the server answers it by itself.** Before: the generated `Find(id)` / `Find(id, version)` returned `null`, a write
+  by id threw `KeyNotFoundException` ("There is no Supply with key …"), `First()`/`Single()` over no row threw
+  `InvalidOperationException`, and an app mapped its own exception: `configureServer: s => s.Answer<NotFoundException>(404)`
+  with `....FirstOrDefault() ?? throw new NotFoundException()`. Now all of them throw `Rask.NotFoundException`
+  (Rask.Wire, namespace `Rask`; `Subject` = the aggregate, `Key` = the id) whose message is written for the reader in
+  their language — "No such supply: 42." / „Nincs ilyen supply: 42.” (`RaskString.NoSuchKey`), "No such supply." for a
+  query, or the aggregate's own `entity.WhenMissing(id => …)` sentence — and nothing catches it: a page that throws it
+  as it loads draws the app's `[NotFound]` page in its place, inside its layouts, and the first GET answers **404**; a
+  handler or a form says it in the toast / form messages; a minimal endpoint or a remote CQRS handler answers a **404**
+  problem whose `detail` is the message, and the WASM client throws `NotFoundException` again; a job fails as with any
+  exception. `X.FindOrDefault(id)` (new, generated on every aggregate) returns `null` for "maybe", beside the existing
+  `FirstOrDefault`/`SingleOrDefault`. `RaskServerOptions.Answer<T>(status)` is removed — its one use was that mapping.
+  **Migration:** `await X.Find(id) ?? throw …` → `await X.Find(id)`; a `Find(id)` whose caller checks `null` →
+  `FindOrDefault(id)`; `catch (KeyNotFoundException)` around a generated write → `catch (NotFoundException)`, or no
+  catch at all where the toast is the answer; `Assert.Throws<KeyNotFoundException>`/`<InvalidOperationException>` (for no
+  row) → `<NotFoundException>`; an app's own not-found exception and its `Answer<…>(404)` are deleted.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the

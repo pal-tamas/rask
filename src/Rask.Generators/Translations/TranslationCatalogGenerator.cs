@@ -372,6 +372,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ValidationTaken", 0),
         ("ValidationInUse", 0),
         ("ValidationNoSuch", 1),
+        ("NoSuchKey", 2),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

@@ -172,8 +172,10 @@ included — may keep it. Put public content that should be cached somewhere tha
 A path that falls through to the not-found page answers a real **404**, which tells caches, crawlers and uptime
 checks that a missing page is missing.
 
-The framework can only speak for the cases it knows about. `/products/9999` matches a real route and renders a
-perfectly ordinary "no such product" page — only the page knows:
+`/products/9999` matches a real route, and the page's `await Product.Find(Id)` throws `NotFoundException` for an id no
+row has: Rask then draws the not-found page in its place and answers **404** by itself
+([a page that finds nothing](routing.md#not-found-and-auth-gating)). A page that draws its own "no such product" state
+instead reads `FindOrDefault` and sets the status itself:
 
 ```csharp
 public sealed partial class ProductPage(IPageResponse response, IProducts products) : Component
@@ -184,7 +186,7 @@ public sealed partial class ProductPage(IPageResponse response, IProducts produc
 
     protected override async Task OnMount()
     {
-        _product = await products.Find(Id);
+        _product = await products.FindOrDefault(Id);
         if (_product is null)
         {
             response.SetStatus(404);

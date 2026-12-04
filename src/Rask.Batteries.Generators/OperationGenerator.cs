@@ -74,12 +74,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // instance method is no Create (the factory is) and a factory no Update; Delete is the IDeletable entry's.
     private static readonly HashSet<string> ReservedOperations = new(StringComparer.Ordinal)
     {
-        "Create", "Find", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
+        "Create", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
     };
 
     private static readonly HashSet<string> ReservedFactories = new(StringComparer.Ordinal)
     {
-        "Update", "Find", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
+        "Update", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
     };
 
     // The entry's own parameters, which an operation's may not shadow; a factory's entry adds only the token.
