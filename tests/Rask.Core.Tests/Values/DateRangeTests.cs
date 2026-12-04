@@ -136,6 +136,23 @@ public sealed class DateRangeTests : IDisposable
     }
 
     [Fact]
+    public void A_derived_range_s_TryCreate_hands_back_the_derived_range_or_its_rules_problems()
+    {
+        var (july, september) = (new DateOnly(2026, 7, 1), new DateOnly(2026, 9, 30));
+
+        var made = ReturnPeriod.TryCreate(july, september, out var quarter, out var none);
+        var refused = ReturnPeriod.TryCreate(july.AddDays(1), september, out var ragged, out var problems);
+        ReturnPeriod? typed = quarter;
+
+        Assert.True(made);
+        Assert.Equal(92, typed?.Days);
+        Assert.Empty(none);
+        Assert.False(refused);
+        Assert.Null(ragged);
+        Assert.Single(problems);
+    }
+
+    [Fact]
     public void A_range_reads_as_the_visitor_s_short_dates_with_a_dash_between()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");

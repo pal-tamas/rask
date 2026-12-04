@@ -282,8 +282,13 @@ Period.Where(p => p.Dates.Contains(note.On))                       // DatesFrom 
 - **Read by a person** as the visitor's short dates with a dash between — `ToString()` is `2026. 11. 01. – 2026. 11. 30.`
   in Hungarian. JSON writes the two ISO days, `{"from":"2026-11-01","to":"2026-11-30"}`; the columns are `date`.
 - **Stored as two columns** named after the property and the end, `DatesFrom` and `DatesTo` — the pair a table held
-  before the range existed, so adopting one moves no data (RASK244 suggests it for an `XFrom`/`XTo` pair). Other names
-  stay as they are with one line in `Configure`: `b.Columns(r => r.Period, "StartDate", "EndDate")`.
+  before the range existed, so adopting one moves no data (RASK244 suggests it for an `XFrom`/`XTo` pair). A pair named
+  otherwise is renamed to these by a migration, so the code names no column; Rask has no API of its own for other names.
+  Should one have to stay, EF Core's own way names it in `Configure`:
+  `b.ComplexProperty(r => r.Period).Property(p => p.From).HasColumnName("StartDate")`, and the same for `To`.
+- **A rule of its own** goes on a range derived from it — `public sealed partial record RefundPeriod : DateRange` with a
+  `Rules()` — and Rask writes its constructor and makers: `RefundPeriod.Create(from, to)`, and
+  `RefundPeriod.TryCreate(from, to, out var refund, out var problems)` with `refund` a `RefundPeriod`.
 - **In a query** `Contains` and `Overlaps` are SQL on every provider, two comparisons of the columns and never a function
   over them, so an index on `(DatesFrom, DatesTo)` serves them — whether the range is a row's columns or a value handed to
   the query (`november.Contains(f.On)`, its ends then parameters).
