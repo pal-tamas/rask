@@ -66,6 +66,49 @@ public static class ValueObjectColumnsBuilderExtensions
         return builder;
     }
 
+    /// <summary>
+    ///     Names the two columns of the date range <paramref name="member" /> holds: <c>b.Columns(r =&gt; r.Period, "StartDate",
+    ///     "EndDate")</c> stores a <c>DateRange</c>'s <c>From</c> in <c>StartDate</c> and its <c>To</c> in <c>EndDate</c>,
+    ///     where Rask would name them <c>PeriodFrom</c> and <c>PeriodTo</c>.
+    /// </summary>
+    /// <typeparam name="TEntity">The entity.</typeparam>
+    /// <typeparam name="TValue">The range's type: <c>DateRange</c>, or a range derived from it.</typeparam>
+    /// <param name="builder">The entity's builder, in its <c>Configure</c>.</param>
+    /// <param name="member">The entity's property that holds the range: <c>r =&gt; r.Period</c>.</param>
+    /// <param name="from">The column of the range's <c>From</c>.</param>
+    /// <param name="to">The column of the range's <c>To</c>.</param>
+    /// <returns>The same builder, to chain.</returns>
+    /// <remarks>
+    ///     For a table whose two columns were named before the range existed, when no pattern names both — a pair named
+    ///     <c>RefundFrom</c> and <c>RefundTo</c> needs nothing, <c>{Member}Date</c> gives <c>FromDate</c> and <c>ToDate</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="member" /> is not a property of the entity.</exception>
+    /// <exception cref="InvalidOperationException">The property holds no range.</exception>
+    public static EntityTypeBuilder<TEntity> Columns<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TValue>(
+        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, TValue>> member, string from, string to)
+        where TEntity : class
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentException.ThrowIfNullOrWhiteSpace(from);
+        ArgumentException.ThrowIfNullOrWhiteSpace(to);
+
+        var name = PropertyName(member);
+        var complex = builder.Metadata.FindComplexProperty(name);
+        var start = complex?.ComplexType.FindProperty("From");
+        var end = complex?.ComplexType.FindProperty("To");
+        if (start is null || end is null)
+        {
+            throw new InvalidOperationException(
+                $"'{typeof(TEntity).Name}.{name}' holds no range of a From and a To, so it has no two columns to name: "
+                + "name the columns of another value object after a pattern, Columns(x => x.Member, \"{Member}Km\").");
+        }
+
+        start.SetColumnName(from);
+        end.SetColumnName(to);
+        return builder;
+    }
+
     private static void Name(IMutableComplexType type, string pattern, string? nested)
     {
         foreach (var property in type.GetDeclaredProperties())

@@ -747,4 +747,42 @@ public class ValueObjectFactoryGeneratorTests
 
         Assert.Empty(none);
     }
+
+    [Fact]
+    public void A_range_derived_from_DateRange_gets_its_constructor_and_makers_and_both_kinds_map_to_columns_named_after_their_property()
+    {
+        var run = GeneratorHarness.Run(
+            Usings + """
+                public sealed partial record RefundPeriod : DateRange
+                {
+                    protected override IEnumerable<Problem> Rules()
+                    {
+                        if (From.Year < 2017)
+                        {
+                            yield return Problem.At(From, "Too early.");
+                        }
+                    }
+                }
+                public sealed class Vehicle : Aggregate<Guid>
+                {
+                    private Vehicle() { }
+                    public RefundPeriod? Refund { get; private set; }
+                    public DateRange Dates { get; private set; } = DateRange.Month(2026, 1);
+                    public void Refunded(DateOnly from, DateOnly to) => Refund = RefundPeriod.Create(from, to, nameof(Refund));
+                    public bool Covers(DateOnly day) => Refund is { } refund && refund.Contains(day) && Dates.Contains(day);
+                }
+                """,
+            [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
+            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+
+        var range = run.GeneratedSource("RefundPeriod.Value.g.cs");
+        var registry = run.GeneratedSource("__RaskModelRegistry");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public RefundPeriod(global::System.DateOnly From, global::System.DateOnly To)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RefundPeriod Create(global::System.DateOnly From, global::System.DateOnly To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RefundPeriod? CreateOptional(global::System.DateOnly? From, global::System.DateOnly? To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.From), \"RefundFrom\");", registry, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.To), \"DatesTo\");", registry, StringComparison.Ordinal);
+    }
 }

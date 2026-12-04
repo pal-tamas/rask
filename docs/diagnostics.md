@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASK244, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -242,6 +242,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
+| [RASK244](#rask244) | Info | Two properties are the ends of one range |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5054,7 +5055,6 @@ public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
 
 **Fix:** declare the aggregate `ISharedBy<Tenant>` and the reference as the message says, or use a plain
 `BelongsTo<T>?` when the value is the same for every tenant.
-
 ## RASK227
 
 **An operation's second argument is given in place, where the roles once were** · Error · quick-fix
@@ -5141,3 +5141,28 @@ The columns are those the former `Authenticatable` base class had — `PasswordH
 under it needs no migration. A user keyed by an `int` or a `long` is one the app keeps itself and gets no account.
 
 **Fix:** add `partial`. The quick-fix does.
+
+## RASK244
+
+**Two properties are the ends of one range** · Info
+
+An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of `DateOnly`, or of one `Day` type: two properties
+for what is one value — the first and the last day of a range — kept in order by hand, and asked "is this day in it?" by
+hand at each query.
+
+```csharp
+public DateOnly? ValidFrom { get; private set; }   // ℹ RASK244
+public DateOnly? ValidTo { get; private set; }
+```
+
+**Fix:** hold them as one [`DateRange`](domain.md#ranges-of-days-daterange). It is stored in the same two columns,
+`ValidFrom` and `ValidTo`, so no data moves:
+
+```csharp
+public DateRange? Valid { get; private set; }
+
+Fueling.Where(f => f.Vehicle.Valid!.Contains(f.At))   // ValidFrom <= day AND day <= ValidTo
+```
+
+A pair that is not one range — when a row was made and when it was revoked — can be left alone. A pair of moments is
+not asked about.
