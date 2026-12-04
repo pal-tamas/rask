@@ -357,7 +357,8 @@ As RASK009, for `[QueryParam]`. Query binding only applies to routed pages.
 A path segment's or a `[QueryParam]` property's type can't be parsed from a URL string. Bound types must
 be `string`, an enum (read by its member's name in camelCase: `?dir=descending`; a word it does not know leaves the
 property its initializer) or implement `System.IParsable<T>` (every built-in numeric, `Guid`, `DateOnly`, `DateTime`,
-`bool` and typed id qualify). A `[QueryParam]` may also be a list of such a type —
+`bool` and typed id qualify), and a `[QueryParam]` may be a `DateRange` (`?days=2026-11-01/2026-11-30`, never a path
+segment). A `[QueryParam]` may also be a list of such a type —
 `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` with a non-nullable `T`, read from its
 key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-is-the-key-repeated-with-)); any
 other collection, and a list bound to a path segment, raises it.

@@ -826,7 +826,9 @@ them until tagged releases begin.
   (`Dir` → `?dir=`, `DriverChip` → `?driverChip=`); `[RouteParam("x")]` / `[QueryParam("x")]` take a name only where it
   differs, the same name is RASK242 (quick-fix drops it), and the bare `[RouteParam]` is gone (CS7036; the same quick-fix
   removes it). An enum binds as a query parameter or a segment by its member's name in camelCase (`?dir=descending`);
-  a word it does not know leaves the initializer ([routing](docs/routing.md#route-and-query-parameters)).
+  a word it does not know leaves the initializer. A `[QueryParam] DateRange? Days` (or a range derived from it) is
+  `?days=2026-11-01/2026-11-30`, ISO 8601's interval, written so by `Routes.X(Days: …)`; a backwards, refused or
+  unreadable one leaves the initializer ([routing](docs/routing.md#route-and-query-parameters)).
 - **BREAKING: a page of the app is gone to by its route alone: `Routes.X(…).Go()`** (Rask.Core, Rask.Generators). The
   generated `XPage.Url(…)` / `XPage.Go(…)` static extensions and `Go.To(RouteUrl)` are gone; `Go.To(string)` stays for a
   raw path that is no page. `Go.To(Routes.X())` — which still compiled through `RouteUrl`'s conversion to text — is

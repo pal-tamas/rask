@@ -196,6 +196,51 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
+    public void A_date_range_is_a_query_parameter_written_as_an_interval()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Values;
+                  namespace Demo;
+                  [Route("/fuelings")]
+                  public sealed class FuelingsPage : Component
+                  {
+                      [QueryParam] public DateRange? Days { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("Routes.g.cs");
+
+        Assert.Contains("FuelingsPage(global::Rask.Values.DateRange? Days = null)", output);
+        Assert.Contains("\"days=\"", output);
+        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK011");
+    }
+
+    [Fact]
+    public void A_date_range_in_a_path_segment_raises_RASK011()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using Rask.Values;
+                  namespace Demo;
+                  [Route("/fuelings/{Days}")]
+                  public sealed class FuelingsPage : Component
+                  {
+                      public DateRange? Days { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+
+        Assert.Contains(run.Diagnostics, d => d.Id == "RASK011");
+    }
+
+    [Fact]
     public void A_missing_property_raises_RASK004()
     {
         var src = """

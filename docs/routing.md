@@ -213,7 +213,11 @@ A name is written only where it differs from the property's: `[RouteParam("id")]
 `double`, `bool`, `Guid`, `DateOnly`, `DateTime`, your own `IParsable<T>` types, and a
 [typed id](domain.md#strongly-typed-ids) — `public readonly partial record struct VehicleId(int Value);` — which Rask
 makes one). An enum is written and read as its member's name in camelCase — `[QueryParam] SortDirection Dir` is
-`?dir=descending` — in any case, and a word it does not know is read as absent. A `[QueryParam]` may also be a
+`?dir=descending` — in any case, and a word it does not know is read as absent. A
+[`DateRange`](domain.md#ranges-of-days-daterange) — or a range derived from it — is a query parameter written as ISO
+8601's interval, `[QueryParam] public DateRange? Days { get; set; }` ↔ `?days=2026-11-01/2026-11-30`; a backwards range,
+one its own rules refuse, or text that is no interval is read as absent (never a path segment: its `/` would split the
+path, [RASK011](diagnostics.md#rask011)). A `[QueryParam]` may also be a
 [list](#a-list-is-the-key-repeated-with-) of such a type. A non-parsable type raises [RASK011](diagnostics.md#rask011).
 
 **An absent query parameter keeps the property's initializer.** Write the default where the property is

@@ -215,7 +215,8 @@ public sealed partial class RoutesGenerator
         // seeds is an idempotent no-op, and registrations are deduped by FQN at emit time.
         // An enum is read by its member's name (RouteValueParser), never through IParsable: nothing to register.
         var isEnum = underlyingSymbol.TypeKind == TypeKind.Enum;
-        var needsAotRegistration = isParsable && !isEnum && underlyingSymbol.SpecialType == SpecialType.None;
+        var isDateRange = IsDateRange(underlyingSymbol);
+        var needsAotRegistration = isParsable && !isEnum && !isDateRange && underlyingSymbol.SpecialType == SpecialType.None;
 
         var loc = prop.Locations.FirstOrDefault();
 
@@ -234,7 +235,23 @@ public sealed partial class RoutesGenerator
             new LocationInfo(loc),
             isList,
             isEnum,
-            redundantNameAt);
+            redundantNameAt,
+            isDateRange);
+    }
+
+    // Rask's DateRange, or a range an app derives from it: a query value written `2026-11-01/2026-11-30`.
+    private static bool IsDateRange(ITypeSymbol type)
+    {
+        for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
+        {
+            if (at is { Name: "DateRange", ContainingType: null }
+                && string.Equals(at.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A property's [QueryParam] / [RouteParam], each with the explicit name it gives, if any — and where a name that only
@@ -407,7 +424,7 @@ public sealed partial class RoutesGenerator
         // A typed id declared here gets its IParsable from TypedIdGenerator, whose output this generator cannot see. An
         // enum is read by its member's name.
         if (underlying.SpecialType == SpecialType.System_String || underlying.TypeKind == TypeKind.Enum
-            || TypedIdShape.Of(underlying) != TypedIdValue.None)
+            || TypedIdShape.Of(underlying) != TypedIdValue.None || IsDateRange(underlying))
         {
             return true;
         }
