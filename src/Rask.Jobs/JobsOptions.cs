@@ -88,8 +88,20 @@ public sealed class JobsOptions
     /// </summary>
     internal JobSignals Signals { get; } = new();
 
+    /// <summary>
+    /// The keys of <c>Rask:Jobs</c> that are settings, not a scheduled job's name: every other key names one.
+    /// </summary>
+    internal static readonly HashSet<string> SettingNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(PollInterval), nameof(BatchSize), nameof(LeaseDuration), nameof(MaxAttempts), nameof(BaseRetryDelay),
+        nameof(MaxRetryDelay), nameof(ShutdownGracePeriod), nameof(StopAfter), nameof(TimeZone), nameof(Prune), "Limit", "Keep",
+    };
+
     /// <summary>The registered recurring jobs.</summary>
     internal List<RecurringJob> Recurring { get; } = [];
+
+    /// <summary>What <c>Rask:Jobs:&lt;JobName&gt;</c> says of each scheduled job, by its type name.</summary>
+    internal Dictionary<string, JobScheduleSettings> Schedules { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The limits declared in code, by the job's registered type name.</summary>
     internal Dictionary<string, JobLimit> Limits { get; } = new(StringComparer.Ordinal);
@@ -98,7 +110,7 @@ public sealed class JobsOptions
     internal Dictionary<string, JobLimit> ConfiguredLimits { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The registered recurring jobs, in registration order — the schedule an operator or an ops dashboard
+    /// The recurring jobs — every <see cref="ScheduleAttribute" /> job and every <c>b.Prune(…)</c> — in the order they were adopted — the schedule an operator or an ops dashboard
     /// reads to answer "what is supposed to run, and how often?". Pair each entry with the
     /// <see cref="RecurringJobState"/> row of the same <see cref="RecurringJob.Name"/> to see when it last
     /// fired, and call <see cref="RecurringJob.Factory"/> to enqueue an off-schedule run.
@@ -124,32 +136,8 @@ public sealed class JobsOptions
     }
 
     /// <summary>
-    /// Runs <typeparamref name="TJob"/> on a schedule, durably — the cadence is a step:
-    /// <c>Run&lt;PurgeStaleCarts&gt;().Every(1.Hour)</c>, <c>Run&lt;Backup&gt;().Daily.At(3, 0)</c>,
-    /// <c>Run&lt;Digest&gt;().Weekly.On(DayOfWeek.Monday).At(9, 0)</c>.
-    /// </summary>
-    /// <typeparam name="TJob">The job to enqueue on each tick. A fresh one is built per run.</typeparam>
-    public RecurringJob Run<TJob>()
-        where TJob : IJob, new() => Run(() => new TJob());
-
-    /// <summary>
-    /// Runs the job <paramref name="make"/> builds on a schedule, for a job that needs arguments:
-    /// <c>Run(() =&gt; new Digest(Top: 10)).Weekly.On(DayOfWeek.Monday).At(9, 0)</c>.
-    /// </summary>
-    /// <typeparam name="TJob">The job to enqueue on each tick.</typeparam>
-    public RecurringJob Run<TJob>(Func<TJob> make)
-        where TJob : IJob
-    {
-        ArgumentNullException.ThrowIfNull(make);
-        var job = new RecurringJob(typeof(TJob).Name, () => make(), Recurring);
-        job.RefuseADuplicateName(job.Name);
-        Recurring.Add(job);
-        return job;
-    }
-
-    /// <summary>
-    /// Machinery: takes in a schedule declared somewhere else — on the battery, as <c>c.Jobs.Run&lt;T&gt;()</c> — so it
-    /// runs beside the ones declared here, under the same rule that two schedules may not share a name.
+    /// Machinery: takes in a schedule declared somewhere else — a job's <see cref="ScheduleAttribute" />, an aggregate's
+    /// <c>b.Prune(…)</c> — so it runs beside the others, under the rule that two schedules may not share a name.
     /// </summary>
     /// <param name="job">The declared schedule.</param>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]

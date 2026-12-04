@@ -30,10 +30,11 @@ public static class RaskJobsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The binding generator cannot bind the recurring schedule (see the NoWarn in Rask.Jobs.csproj): it is a
-        // list of job factories, which appsettings has no way to express, so Run<TJob>() is the only way to
-        // fill it. Every other property binds, and RaskJobsOptionsBindingTests pins that each settable one does.
+        // The schedule itself is not bound: a job carries it ([Every], [Daily], …), and the build hands it in
+        // (JobSchedules). Rask:Jobs:<JobName> only overrides it. Every other property binds, and
+        // RaskJobsOptionsBindingTests pins that each settable one does.
         services.AddRaskOptions("Rask:Jobs", static (section, o) => Bind(section, o), configure, validate: null);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JobsOptions>, AdoptDeclaredSchedules>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobsOptions>, JobsOptionsValidator>());
         // Rebuilt when Rask:Jobs changes, so a prune's Keep, read at each of its runs, follows an edited setting.
         services.TryAddSingleton<IOptionsChangeTokenSource<JobsOptions>>(static sp => new JobsOptionsReload(sp.GetService<IConfiguration>()));
@@ -83,6 +84,8 @@ public static class RaskJobsServiceCollectionExtensions
         section.Bind(options);
         BindLimits(section.GetSection("Limit"), options);
         BindPrunes(section.GetSection("Prune"), options);
+        BindKeep(section, options);
+        BindSchedules(section, options);
 
         if (section["TimeZone"] is not { Length: > 0 } id)
         {
@@ -146,6 +149,60 @@ public static class RaskJobsServiceCollectionExtensions
                         $"{aggregate.Path}:Off is '{off}', which is neither true nor false.");
             }
         }
+    }
+
+    /// <summary>
+    /// Binds <c>Rask:Jobs:Keep</c>: how long a job that ran is kept — the one retention of the job table, which
+    /// <c>Rask:Jobs:Prune:Job:Keep</c> no longer says.
+    /// </summary>
+    private static void BindKeep(IConfigurationSection section, JobsOptions options)
+    {
+        if (section.GetSection("Prune:Job")["Keep"] is { Length: > 0 })
+        {
+            throw new InvalidOperationException(
+                $"{section.Path}:Prune:Job:Keep is no longer read: how long a job that ran is kept is {section.Path}:Keep.");
+        }
+
+        if (Duration(section, "Keep") is { } keep)
+        {
+            options.Prune["Job"].Keep = keep;
+        }
+    }
+
+    /// <summary>
+    /// Binds <c>Rask:Jobs:&lt;JobName&gt;:Every|At|Off</c>: every key of the section that is not a setting of the options
+    /// is a scheduled job's name. One that names no scheduled job is refused at start (JobsOptionsValidator).
+    /// </summary>
+    private static void BindSchedules(IConfigurationSection section, JobsOptions options)
+    {
+        foreach (var job in section.GetChildren().Where(static c => !JobsOptions.SettingNames.Contains(c.Key)))
+        {
+            var settings = new JobScheduleSettings
+            {
+                Every = Duration(job, "Every"),
+                At = TimeOfDay(job, "At"),
+                Off = Switch(job, "Off") ?? false,
+            };
+            if (settings is { Every: not null, At: not null })
+            {
+                throw new InvalidOperationException(
+                    $"{job.Path} sets both Every and At: a job runs on one schedule. Keep one of them.");
+            }
+
+            options.Schedules[job.Key] = settings;
+        }
+    }
+
+    private static bool? Switch(IConfigurationSection section, string key)
+    {
+        if (section[key] is not { Length: > 0 } value)
+        {
+            return null;
+        }
+
+        return bool.TryParse(value, out var on)
+            ? on
+            : throw new InvalidOperationException($"{section.Path}:{key} is '{value}', which is neither true nor false.");
     }
 
     private static TimeOnly? TimeOfDay(IConfigurationSection prune, string key)

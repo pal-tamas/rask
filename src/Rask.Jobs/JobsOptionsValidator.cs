@@ -18,14 +18,7 @@ internal sealed class JobsOptionsValidator : IValidateOptions<JobsOptions>
         CheckShutdownGracePeriod(options.ShutdownGracePeriod, failures);
         CheckLimits(options, failures);
 
-        // `o.Run<Backup>();` with no cadence compiles and would then never run — the quietest possible
-        // failure, so it is refused at boot instead.
-        if (options.Recurring.FirstOrDefault(r => r.Schedule is null) is { } unscheduled)
-        {
-            failures.Add(
-                $"Run<{unscheduled.Name}>() has no schedule. Finish it with .Every(1.Hour), .Daily.At(3, 0), "
-                + ".Weekly.On(DayOfWeek.Monday).At(9, 0) or .Monthly.On(1).At(6, 0).");
-        }
+        CheckSchedules(options, failures);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -74,6 +67,27 @@ internal sealed class JobsOptionsValidator : IValidateOptions<JobsOptions>
         if (options.MaxRetryDelay < options.BaseRetryDelay)
         {
             failures.Add("Rask:Jobs:MaxRetryDelay cannot be less than BaseRetryDelay.");
+        }
+    }
+
+    // A key under Rask:Jobs that is neither a setting nor a scheduled job's name would do nothing, quietly — the typo
+    // that leaves a job on its old schedule, or a setting that never applies. Refused, naming the key.
+    private static void CheckSchedules(JobsOptions options, List<string> failures)
+    {
+        var scheduled = JobSchedules.Declared.Select(static j => j.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, settings) in options.Schedules)
+        {
+            if (!scheduled.Contains(name))
+            {
+                failures.Add(
+                    $"Rask:Jobs:{name} is neither a setting of Rask:Jobs nor a scheduled job. The scheduled jobs are: "
+                    + $"{(scheduled.Count == 0 ? "none" : string.Join(", ", scheduled.Order(StringComparer.Ordinal)))} — a job "
+                    + "is scheduled by [Every(…)], [Daily(…)], [Weekly(…)] or [Monthly(…)] on its type.");
+            }
+            else if (settings.Every is { } every && every <= TimeSpan.Zero)
+            {
+                failures.Add($"Rask:Jobs:{name}:Every must be positive.");
+            }
         }
     }
 
