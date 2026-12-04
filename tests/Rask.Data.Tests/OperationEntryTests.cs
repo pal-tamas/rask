@@ -40,9 +40,9 @@ public sealed class OperationEntryTests : IDisposable
             await Expedition.Seal(expedition.Id, 1, Token);
         }
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Rename(expedition.Id, 2, "East", Token));
+        var refused = await Assert.ThrowsAsync<TestRefusal>(() => Expedition.Rename(expedition.Id, 2, "East", Token));
 
-        Assert.Equal(["Title"], refused.Errors.Keys);
+        Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
         Assert.Equal("South", (await database.Load<Expedition>(expedition.Id, Token))!.Title);
     }
 
