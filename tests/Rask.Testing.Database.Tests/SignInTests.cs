@@ -15,7 +15,10 @@ public sealed class SignInTests
         Assert.Contains("Current.UsePrincipal(principal)", error.Message, StringComparison.Ordinal);
         Assert.Null(Current.Principal);
     }
+}
 
-    // An app's own user, kept without Rask.Auth: nothing generates an account into it.
-    private sealed class Visitor : IUser;
+/// <summary>An app's own user, kept without Rask.Auth: nothing generates an account into it.</summary>
+public sealed class Visitor : Aggregate<Guid>, IUser
+{
+    private Visitor() { }
 }
