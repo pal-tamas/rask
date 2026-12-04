@@ -27,7 +27,7 @@ public sealed class Barrel : Aggregate<BarrelId>
 
     public TerminalId? SpareTerminalId { get; private set; }
 
-    public static Barrel At(TerminalId terminal) => new() { Id = new BarrelId(Guid.CreateVersion7()), Terminal = terminal };
+    public static Barrel At(TerminalId terminal) => new() { Terminal = terminal };
 
     public void SpareAt(TerminalId terminal) => SpareTerminalId = terminal;
 }

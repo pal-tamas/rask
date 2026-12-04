@@ -63,7 +63,6 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
     {
         var session = new Session
         {
-            Id = Uuid.Create(),
             UserId = userId,
             IpAddress = Truncate(ipAddress, IpAddressLength),
             UserAgent = Truncate(userAgent, UserAgentLength),

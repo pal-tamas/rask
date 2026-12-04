@@ -357,29 +357,41 @@ it matters.
 The app's model is there even when the test touched none of the app's types first: `Start<CrmContext>` runs the
 app assembly's module initializer, which is what registers its aggregates, before it makes the schema.
 
-### A signed-in user: `Test.SignIn`
+### A signed-in user: `User.SignIn`
 
 Code that reads who is signed in — `User.Current`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
-a user inside `Test.SignIn` (from `Rask.Testing.Data`), until the scope is disposed:
+a user after `User.SignIn(name, roles)` (from `Rask.Testing.Data`), for the rest of the test's flow:
 
 ```csharp
 [Fact]
 public async Task An_administrator_sees_every_tenant_s_orders()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    using var admin = Test.SignIn("admin@x.io", roles: ["Administrator"]);
+    var admin = User.SignIn("admin@x.io", Role.Admin);
 
     var orders = await Order.Where(o => o.Open).ToList();
     …
 }
 ```
 
-The principal carries what a Rask sign-in issues: the id as `ClaimTypes.NameIdentifier`, `ClaimTypes.Name`,
-`ClaimTypes.Email` when the name is an address, one `ClaimTypes.Role` per role, `tenant:` as `Tenant.ClaimType`, then
-`claims:` of the app's own (`claims: [new Claim("dept", "ops")]`). With no `id:` the id is made from the name, so the
-same name is the same user every time; pass a user row's id when the test reads that row as theirs. `admin.Id` and
-`admin.Principal` hand them back — `Page.Visit(url).As(admin.Principal)` signs the same user in to a visited page. It
-is scoped to the test's flow, so parallel tests never see each other's user.
+It is your own `User` row, written when the name has none — no password, so no sign-in form opens it — holding every
+role given, and signed in with the principal Rask.Auth issues for that row: its id, name, email, roles and tenant, and
+the claims the `User` gives for itself. So `User.Current` is that row, and the same name is the same row every time;
+sign in inside `acme.Use()` to make a user of Acme. A later `User.SignIn` in the same flow signs in someone else — the
+admin who arranges the data, then the shopper the test is about:
+
+```csharp
+User.SignIn("admin@x.io", Role.Admin);
+var anvil = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
+
+User.SignIn("ann@x.io");
+await Assert.ThrowsAsync<ForbiddenException>(() => Product.Discontinue(anvil.Id, anvil.Version));
+```
+
+It is not async, so it signs in the flow that calls it: the test, or an `async` helper of its own — what a helper signs
+in ends when it returns. `Page.Visit(url).As(admin)` signs the same row in to a visited page. Only the test package
+has this overload; the app signs in with `User.SignIn(email, password)`, which never writes a row. An app whose user is
+no Rask.Auth account signs its own principal in with `Current.UsePrincipal(principal)`.
 
 ### Test data: written out, through the app's own entries
 
@@ -606,7 +618,7 @@ database of its own for this test, then opens the URL through the real router, r
 [Fact]
 public async Task An_admin_adds_a_product()
 {
-    await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(RaskRoles.Admin));
+    await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(Role.Admin));
     var admin = await User.Where(u => u.Email == "ann@example.com").First();
     var page = Page.Visit("/products/new").As(admin);
 

@@ -78,10 +78,10 @@ inject it into) — the front end owns the sign-in UI, which it does on every la
 endpoints, the options, the roles and the emails are the same code.
 
 ```csharp
-public sealed partial class SignIn(IAuth auth) : Component
+public sealed partial class SignIn : Component
 {
     private async Task Submit(Credentials c) =>
-        await auth.SignIn(c.Email, c.Password, returnUrl: "/");
+        await User.SignIn(c.Email, c.Password, returnUrl: "/");
 }
 
 public sealed partial class Header(IUserProvider users) : Component
@@ -93,9 +93,12 @@ public sealed partial class Header(IUserProvider users) : Component
 }
 ```
 
-With nothing injected, the static `Auth` does the same from any handler, render or request:
-`await Auth.SignIn(c.Email, c.Password)`, `await Auth.SignOut()`. Outside any work in progress (a constructor, a
-background thread) it throws and says to inject `IAuth` there instead.
+With nothing injected, your user does the same from any handler, render or request — the build generates the calls into
+it: `await User.SignIn(c.Email, c.Password)`, `await User.Register(email, password)`, `await User.SignOut()`, and
+`SignInWithPasskey`, `SendPasswordReset`, `ActInTenant` and the rest of `IAuth`'s flows. Outside any work in progress (a
+constructor, a background thread) they throw and say to inject `IAuth` there instead. The static `Auth` keeps only what
+an app *without* accounts calls — `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`, and its session-only
+`Auth.SignOut()` — and refuses its sign-out and tenant calls in an app that has a `User`, pointing at `User.SignOut()`.
 
 It is always registered, and quiet in an app that declares no `User : IUser`: no tables, no sign-in
 endpoints or pages, and nothing said at start — declaring the user type is what turns accounts on, so there is no
@@ -283,7 +286,7 @@ and a deleted account has to free its address for the person to sign up again, s
 ```csharp
 var id = User.Current!.Id;   // a UserId; User.Current (UserRead?) is null when nobody is signed in
 await User.Update(id, u => u.Rename(name));
-await User.Update(id, u => u.GrantRole("editor"));
+await User.Update(id, u => u.GrantRole(new Role("editor")));   // or Role.Admin / Role.User
 ```
 
 Other aggregates refer to a user by that id rather than holding one, so it is never mistaken for another id
@@ -293,11 +296,11 @@ Other aggregates refer to a user by that id rather than holding one, so it is ne
 public UserId? Owner { get; private set; }   // User.Current!.Id
 ```
 
-**Set your own columns while registering.** `IAuth.Register` takes a lambda that runs on the new user
+**Set your own columns while registering.** `User.Register` takes a lambda that runs on the new user
 before it is saved, in the same insert; the scaffolded register page uses it for the display name:
 
 ```csharp
-await auth.Register(model.Email, model.Password, (User user) => user.Rename(model.DisplayName), ReturnUrl);
+await User.Register(model.Email, model.Password, user => user.Rename(model.DisplayName), ReturnUrl);
 ```
 
 **Give it claims of its own.** The principal carries the id, the name, the address, the roles, the session and
@@ -344,7 +347,7 @@ public sealed partial class User : Aggregate<string>, IUser
     [SignInName] public Username Username { get; private set; }
 }
 
-await auth.SignIn(username, password);
+await User.SignIn(username, password);
 ```
 
 - **The key** is a `string` holding a `Guid`, written as `Guid.ToString()` writes it (lower-case, with hyphens) — or,
@@ -383,8 +386,8 @@ once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a 
 var devices = await Session.Where(s => s.UserId == me)
                                 .OrderByDescending(s => s.LastSeenAt);
 
-await auth.SignOutOtherDevices();   // every session but this one
-await auth.SignOutEverywhere();     // this one too
+await User.SignOutOtherDevices();   // every session but this one
+await User.SignOutEverywhere();     // this one too
 ```
 
 The scaffolded `/devices` page lists them and has the button. An ended session stops working on that device's
@@ -706,7 +709,7 @@ Before, each app wrote this hand-over itself: a ticket table, an endpoint that s
 address was local, and its own idea of how long a ticket lives. Now the handler's call is the whole of it. Rask hands
 the browser a ticket, the page redeems it with its own `fetch`, the answer writes the token into the cookie, and the
 browser loads `ReturnUrl` under it — the page the guard sent the reader from, since a guard's redirect to `/login`
-carries it as `?returnUrl=`. `Auth.SignOut()` clears the cookie the same way; an app with no `IAuth` signs out through
+carries it as `?returnUrl=`. `Auth.SignOut()` clears the cookie the same way: an app with no `IAuth` signs out through
 the session alone, and its scheme is asked to sign out too only when it can.
 
 `Rask:CookieSession` holds the knobs: `Name` (`rask.session` by default), `Domain` (unset: this host only) and
@@ -812,7 +815,7 @@ public sealed class ApiKey : Aggregate<Guid>
     public static (ApiKey Key, string Token) Issue(string label)
     {
         var (token, stored) = SecretToken.Create();
-        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);   // hand `token` out once
+        return (new ApiKey { Label = label, Token = stored }, token);   // hand `token` out once
     }
 }
 
@@ -834,9 +837,9 @@ It is mapped by `RaskDbContext` with nothing to write. A context of your own reg
 the sign-in starts the same `Session` row, shows up on the same device list, and the account keeps its password.
 
 ```csharp
-await auth.AddPasskey("MacBook");                          // signed in; runs the browser ceremony
-await auth.SignInWithPasskey(remember: true, returnUrl);   // discoverable — nothing is typed
-await auth.RemovePasskey(passkeyId);
+await User.AddPasskey("MacBook");                          // signed in; runs the browser ceremony
+await User.SignInWithPasskey(remember: true, returnUrl);   // discoverable — nothing is typed
+await User.RemovePasskey(passkeyId);
 
 var keys = await Passkey.Where(p => p.UserId == me);   // list them like sessions
 ```
@@ -889,7 +892,7 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuth` | The flows: `Register` / `SignIn` / `SignOut`, `SignOutOtherDevices` / `SignOutEverywhere`, `AddPasskey` / `SignInWithPasskey` / `RemovePasskey`, `ActInTenant` / `LeaveTenant`, plus `SendPasswordReset` / `ResetPassword` / `ConfirmEmail`. The same injected type on every host, or the static `Auth` facade with nothing injected (`await Auth.SignIn(email, password)`) — the server implementation validates against the account store and drives the handshake below; the browser one posts to `/api/auth`. |
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
-| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole("Admin")` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
+| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
 | `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
 | `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
@@ -966,7 +969,7 @@ public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
     public void JoinTenant(TenantId tenant) => TenantId = tenant;
 }
 
-await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.Tenant), ReturnUrl);
+await User.Register(model.Email, model.Password, user => user.JoinTenant(invite.Tenant), ReturnUrl);
 ```
 
 That is the one place the tenant lives: `TenantId` is a foreign key to the tenant's table (a migration adds it), it
@@ -985,7 +988,7 @@ refuses a row without one. That shapes three rules:
   It is refused, logged as an error for the operator to resolve, and answered as ordinary invalid credentials,
   so the response says nothing about which addresses exist.
 - **An administrator carries no tenant claim**, so a tenant-scoped read throws until they say which tenant
-  they are acting in. `await auth.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
+  they are acting in. `await User.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
   the session row, so the next request, a reconnect and the user's other live pages carry it as the claim, and
   signing out drops it — see [acting in a tenant](multi-tenancy.md#acting-in-a-tenant). Only a user of no
   tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's `ITenant`
@@ -1009,7 +1012,7 @@ await Db.Transaction(async () =>
 });
 
 // After: Rask.Auth does it, with the policy, the hashing and the sign-ins registering has.
-[Authorize(Roles = RaskRoles.Admin)]
+[Authorize(Roles = "admin")]   // Role.Admin.Name
 private async Task Save()
 {
     var result = UserId is { } id
@@ -1022,12 +1025,12 @@ private async Task Save()
     }
 }
 
-[Authorize(Roles = RaskRoles.Admin)]
+[Authorize(Roles = "admin")]   // Role.Admin.Name
 private Task Remove() => Accounts.Remove(UserId!);                // with their sessions and passkeys
 ```
 
 - **Nobody is signed in or out but the account it is about.** `Create` makes an account holding
-  `RaskRoles.User` and signs nobody in. `SetPassword` needs no old password, and ends **every** session of that
+  `Role.User` and signs nobody in. `SetPassword` needs no old password, and ends **every** session of that
   account in the same save, so whoever held it signs in again with the new one; the acting administrator stays
   signed in. A blank or `null` password changes nothing, so an edit form's empty field means "keep it".
 - **The same rules as registering.** A name is trimmed (an address lower-cased too) and refused while any account

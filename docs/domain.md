@@ -46,7 +46,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public bool Discontinued { get; private set; }
 
     private static Product Create(ProductName name, UnitPrice price) =>     // the factory: its entry is Product.Create(…)
-        new() { Id = ProductId.Create(), Name = name, Price = price };
+        new() { Name = name, Price = price };
 
     public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
     {
@@ -193,7 +193,7 @@ value's column, and one that holds several is an EF Core **complex type**.
 
 A value object is declared from the base record of what it holds, with its rules as the base's arguments, and is
 checked as it is made — no instance exists that its rules refuse. Rask writes the rest. The bases — `Value`, `Text`,
-`Number`, `Integer`, `Day`, `Range` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
+`Number`, `Integer`, `Day`, `Moment`, `Range`, `DateRange` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
 generator that writes `Create`, `TryCreate`, `CreateOptional` and `Check`: a browser app or a component library on
 `Rask` alone, with no data layer, declares its values the same way with a `using Rask.Values;`. Rask.Data maps them to
 columns and imports the namespace for you, with `Range` aliased over `System.Range`:
@@ -243,12 +243,73 @@ public sealed class Delivery : Aggregate<Guid>
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromLocal(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `DateRange` | `DateOnly From`, `DateOnly To`, both whole days — used as it is, or derived with rules of its own | `To` not before `From`, always; a derived range's own `Rules()` ([ranges of days](#ranges-of-days-daterange)) |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
 own words, said once however many rules it breaks (a `Range` says it under each end it is about) — instead of the
 framework's sentence for each, from Rask's strings catalog. A text left blank is still told it is required.
+
+#### Ranges of days: DateRange
+
+A pair of days that belong together — a period, a refund from–to, the days a report covers — is ONE value, a
+`DateRange`. It is Rask's own, used as it is; nothing is declared:
+
+```csharp
+public DateRange Dates { get; private set; }                       // DatesFrom, DatesTo
+
+public static Period Open(int year, int month) => new() { Dates = DateRange.Month(year, month) };
+
+Period.Where(p => p.Dates.Contains(note.On))                       // DatesFrom <= @on AND @on <= DatesTo
+```
+
+- **`From` and `To`** are `DateOnly`, both included, both required: a range is always closed. `DateRange.Create(from, to)`
+  refuses a `To` before `From` under `To` — the range's own rule, so no range exists that ends before it starts; one day
+  is a range of one day. `TryCreate` answers without an exception; `CreateOptional(from, to)` is nothing when neither
+  is given and refuses an end without the other.
+- **Made from the calendar**: `DateRange.Month(2026, 11)`, `DateRange.Quarter(2026, 4)`, `DateRange.Year(2026)`,
+  `DateRange.Of(day)`.
+- **Asked**: `Contains(day)`, `Contains(someDay)` and `Contains(moment)` — the moment's day on the calendar of
+  `Clock.Zone`, so a fueling at 23:59 on the last day is in, across the night summer time ends too; `Overlaps(other)`
+  when the two share a day (meeting on one day is sharing it); `Days` counts them, 30 for November.
+- **Read by a person** as the visitor's short dates with a dash between — `ToString()` is `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian. JSON writes the two ISO days, `{"from":"2026-11-01","to":"2026-11-30"}`; the columns are `date`.
+- **Stored as two columns** named after the property and the end, `DatesFrom` and `DatesTo` — the pair a table held
+  before the range existed, so adopting one moves no data (RASK244 suggests it for an `XFrom`/`XTo` pair). A pair named
+  otherwise is renamed to these by a migration, so the code names no column; Rask has no API of its own for other names.
+  Should one have to stay, EF Core's own way names it in `Configure`:
+  `b.ComplexProperty(r => r.Period).Property(p => p.From).HasColumnName("StartDate")`, and the same for `To`.
+- **A rule of its own** goes on a range derived from it — `public sealed partial record RefundPeriod : DateRange` with a
+  `Rules()` — and Rask writes its constructor and makers: `RefundPeriod.Create(from, to)`, and
+  `RefundPeriod.TryCreate(from, to, out var refund, out var problems)` with `refund` a `RefundPeriod`.
+- **In a query** `Contains` and `Overlaps` are SQL on every provider, two comparisons of the columns and never a function
+  over them, so an index on `(DatesFrom, DatesTo)` serves them — whether the range is a row's columns or a value handed to
+  the query (`november.Contains(f.On)`, its ends then parameters).
+- **A form** binds it whole: `Ui.Field.Bind(() => f.Dates)` draws two date pickers under one label, a `To` before `From`
+  said under the second; a form over an operation that takes a `DateRange` holds it as `f.Dates.From`, `f.Dates.To`.
+- **Days that start at another hour** — a fuel day from 06:00 to the next 06:00 — are `days.StartingAt(new TimeOnly(6, 0))`,
+  a window of time half-open at its end, so a fueling at 06:00 on the dot is in one fuel day, never two:
+  `var fuelDays = days.StartingAt(new TimeOnly(6, 0)); Fueling.Where(f => fuelDays.Contains(f.At))` is `At >= @start AND At < @end`, the two instants
+  read in `Clock.Zone` (the day summer time ends lasts 25 hours). It is a query's window, never stored.
+
+A range with rules of its own derives from it, and is all of the above too — Rask writes its constructor and makers:
+
+```csharp
+public sealed partial record RefundPeriod : DateRange
+{
+    protected override IEnumerable<Problem> Rules()
+    {
+        if (From.Year < 2017)
+        {
+            yield return Problem.At(From, "Az év nem lehet korábbi 2017-nél.");
+        }
+    }
+}
+
+public RefundPeriod Period { get; private set; }                   // PeriodFrom, PeriodTo
+Period = RefundPeriod.Create(from, to, nameof(Period));            // From ≤ To, then its own rules
+```
 
 #### Kinds of text: Email, Phone, Url, Password, Multiline
 
@@ -744,24 +805,26 @@ kept as itself too, like every value object — only it is no reference, so it g
 
 ### Choosing the key: a typed id over a `Guid`
 
-**The default key is a typed id over a `Guid`, made by the entity itself** — the one Rask generates when nothing
-declares `OrderId`:
+**The default key is a typed id over a `Guid`, given where the entity is constructed** — the one Rask generates when
+nothing declares `OrderId`. Nothing writes `Id = …`: `new Order { Reference = r }` already holds its key, and EF Core sets
+the stored one over it when it loads a row.
 
 ```csharp
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
     public static Order Place(string reference)
     {
-        var order = new Order { Id = OrderId.Create(), Reference = reference };
+        var order = new Order { Reference = reference };
         order.Raise(new OrderPlaced(order.Id));          // the row's id, from the first line
         return order;
     }
 }
 ```
 
-`OrderId.Create()` is a version-7 `Guid` (`Uuid.Create()`): time-ordered and strictly increasing — the 12 bits after
-the millisecond count, where `Guid.CreateVersion7()` fills them at random, so two ids made in one millisecond still sort
-in the order they were made (RASK148 points at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()`). The
+The key is a version-7 `Guid` (`Uuid.Create()`, what `OrderId.Create()` returns too): time-ordered and strictly
+increasing — the 12 bits after the millisecond count, where `Guid.CreateVersion7()` fills them at random, so two ids made
+in one millisecond still sort in the order they were made. An `Id = …` written by hand — in an object initializer, a
+constructor or a factory — is [RASK239](diagnostics.md#rask239), an error whose quick-fix deletes it. The
 primary-key index stays append-only as an identity's does, and unique without asking the database. That is what makes the id real before the
 save: an event raised in the factory, a child pointing at its parent, a log line, a redirect to `/orders/{id}` all name
 the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#a-generated-create-and-update) use it. `ORDER BY
@@ -779,9 +842,25 @@ Who produces the key follows the value it holds:
   inserts it and reads the number back, and a generated `Create` takes no `id`. An application-numbered table says
   `b.Property(x => x.Id).ValueGeneratedNever()` in its `Configure`, as for an integer key, and its generated `Create`
   takes the `id` first.
-- **Over a `Guid`** the key is the application's: `VehicleId.Create()` in the factory, and a generated
-  `Create` calls `VehicleId.Create()` too.
+- **Over a `Guid`** the key is Rask's, given where the entity is constructed; nothing writes it.
 - **Over a `string`** the caller names it: a generated `Create(id, …)` takes it first.
+
+**An outside system's id is never the row's `Id`.** A row loaded from another system keeps that system's id in a column
+of its own — `Source` (which system) and `ExternalId` (its id there), unique together — and gets its own key like every
+other row, so the import is idempotent by `(Source, ExternalId)` and the key stays Rask's:
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>
+{
+    public SupplySource Source { get; private set; }      // e.g. Ta, Eurowag
+    public string ExternalId { get; private set; } = "";  // the id the source gave it
+
+    public static Supply From(SupplySource source, string externalId) => new() { Source = source, ExternalId = externalId };
+
+    public static void Configure(EntityTypeBuilder<Supply> b) =>
+        b.HasIndex(s => new { s.Source, s.ExternalId }).IsUnique("This supply is already in.");
+}
+```
 
 **A `Guid` id in a text column is written lower case.** Where the column holds text — every `Guid` on SQLite, or an
 existing schema's text key — the id is written as `ToString()` prints it,
@@ -1030,7 +1109,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
     public HasMany<OrderLine> Lines { get; } = [];
 
     public static Order Place(string reference) =>
-        new() { Id = Uuid.Create(), Reference = reference };
+        new() { Reference = reference };
 
     public OrderLine Add(string product, int quantity)   // the aggregate guards its own invariants
     {
@@ -1049,7 +1128,7 @@ public sealed class OrderLine : Entity<Guid>
     public void SetQuantity(int quantity) => Quantity = quantity;
 
     internal static OrderLine For(string product, int quantity) =>
-        new() { Id = Uuid.Create(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 ```
 
@@ -2006,7 +2085,7 @@ writes what changed since — it never reads the row again.
   snapshot of what it read. `Save()` compares with that snapshot and writes only the columns you changed — a column
   someone else changed meanwhile keeps their value — with no SELECT, however large the row. Every successful save
   takes a new snapshot, so the next `Save()` reads nothing either.
-- **New is inserted with no read.** An aggregate your code made (`Order.Place(…)`, `new() { Id = Uuid.Create() }`)
+- **New is inserted with no read.** An aggregate your code made (`Order.Place(…)`, `new Order { … }`)
   and never saved is an INSERT. So an aggregate built — or deserialised — with the key of an EXISTING row is an
   insert too, refused by the key: `Find` it and change it instead.
 - **Children are synced by id.** A child you added is inserted, one you removed is deleted, one you changed is
@@ -2240,7 +2319,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     public TrackingNumber? Tracking { get; private set; }
 
     private static Order Place(OrderReference reference) =>                      // the factory: Order.Place(reference)
-        new() { Id = OrderId.Create(), Reference = reference, Status = OrderStatus.Placed };
+        new() { Reference = reference, Status = OrderStatus.Placed };
 
     public void Pay()
     {
@@ -2399,13 +2478,13 @@ public sealed class OrderLine : Entity<Guid>
     public int Quantity { get; private set; }
 
     public static OrderLine For(Guid productId, int quantity) =>
-        new() { Id = Uuid.Create(), ProductId = productId, Quantity = quantity };
+        new() { ProductId = productId, Quantity = quantity };
 }
 ```
 
-**The entity owns its key.** Rask.Data's key convention leaves an integer key (or a typed id over one) to the database's identity and
-marks every other key never generated, so a `Guid` or a strongly-typed id is assigned where the entity is
-built: `Id = Uuid.Create()` (or a typed id's `Create()`) in its factory. That is what lets a child with an id of its own be added
+**Rask gives the key where the entity is built.** Rask.Data's key convention leaves an integer key (or a typed id over one) to the database's identity and
+marks every other key never generated; a `Guid` key, or a typed id over one, is given when the entity is constructed,
+so its factory writes no `Id`. That is what lets a child with an id of its own be added
 to a loaded aggregate and saved as an insert. An entity added with its key still at the default is refused at
 the save, by name, rather than inserted with an empty key. A key you configured yourself
 (`ValueGeneratedOnAdd()`, a database default) is left as you set it, and an integer key you marked

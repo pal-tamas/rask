@@ -9,7 +9,7 @@ public sealed class AcrossPort : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static AcrossPort Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static AcrossPort Named(string name) => new() { Name = name };
 }
 
 /// <summary>

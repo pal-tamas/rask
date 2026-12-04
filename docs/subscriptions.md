@@ -28,7 +28,7 @@ public sealed partial class Order : Aggregate<Guid>, IVersioned
 
     private static Order Place(CustomerName customer, Amount total)
     {
-        var order = new Order { Id = Uuid.Create(), Customer = customer, Total = total };
+        var order = new Order { Customer = customer, Total = total };
         order.Raise(new OrderPlaced(order.Id, customer.Value, total.Value));
         return order;
     }
@@ -128,7 +128,7 @@ Who may open it is a **watch policy**, and *that* is where the database goes:
 public sealed class WatchingOrders : IWatchPolicy<WatchOrder>
 {
     public async Task<bool> CanWatch(WatchOrder watch, CancellationToken ct) =>
-        (await Order.Where(o => o.Id == watch.OrderId).FirstOrDefault())?.CustomerId == User.Current?.Id || Current.Principal?.IsInRole("Admin") == true;
+        (await Order.Where(o => o.Id == watch.OrderId).FirstOrDefault())?.CustomerId == User.Current?.Id || Current.IsInRole(Role.Admin);
 }
 ```
 

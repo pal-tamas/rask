@@ -15,7 +15,7 @@ public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
 
     public static Tour Named(string name, string stop, params string[] packets)
     {
-        var round = new Tour { Id = Guid.NewGuid(), Name = name };
+        var round = new Tour { Name = name };
         round._drops.Add(Drop.At(stop, packets));
         return round;
     }
@@ -36,7 +36,7 @@ public sealed class Drop : Entity<Guid>
 
     internal static Drop At(string town, string[] packets)
     {
-        var stop = new Drop { Id = Guid.NewGuid(), Town = town };
+        var stop = new Drop { Town = town };
         stop._packets.AddRange(packets.Select(Packet.Labelled));
         return stop;
     }
@@ -49,7 +49,7 @@ public sealed class Packet : Entity<Guid>
 
     public string Label { get; private set; } = "";
 
-    internal static Packet Labelled(string label) => new() { Id = Guid.NewGuid(), Label = label };
+    internal static Packet Labelled(string label) => new() { Label = label };
 }
 
 /// <summary>

@@ -6,7 +6,7 @@ namespace Company.RaskServer.Features.Shared;
 // It says IUser, so the build generates everything a sign-in needs into it — the email, the password hash, the
 // confirmation and the roles — which is why it is partial. It is an aggregate like any other, so read it with
 // User.Where(u => u.Id == id) and change it with User.Update(id, u => u.Rename(name)); register, sign in and reset
-// passwords through Rask's IAuth, the only way the credentials change.
+// passwords on it too — User.Register, User.SignIn, User.ResetPassword — the only way the credentials change.
 //
 // It is keyed by a UserId, as User.Current?.Id reads it; Rask stores and carries it as the Guid it holds. Nothing
 // declares UserId: an aggregate's id is generated (a version-7 Guid), and another table that names a user keeps a

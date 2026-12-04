@@ -24,5 +24,5 @@ public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
     public void Moor() => Moored = true;
 
     [Authorize(Roles = "Quartermaster")]
-    private static Galleon Create(string name, int guns) => new() { Id = Guid.CreateVersion7(), Name = name, Guns = guns };
+    private static Galleon Create(string name, int guns) => new() { Name = name, Guns = guns };
 }

@@ -130,7 +130,6 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     {
         return new OutboxMessage
         {
-            Id = Uuid.Create(),
             Type = type,
             Payload = payload,
             Handler = handler,

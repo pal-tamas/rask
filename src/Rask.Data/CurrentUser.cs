@@ -85,7 +85,7 @@ public static class CurrentUser
         ///     Whether the signed-in user holds <paramref name="role" />; <see langword="false" /> when nobody is
         ///     signed in.
         /// </summary>
-        /// <param name="role">The role, as the principal's role claims name it.</param>
+        /// <param name="role">The role; the principal's role claims carry its name.</param>
         /// <returns><see langword="true" /> when the signed-in principal is in the role.</returns>
         /// <remarks>
         ///     <c>ClaimsPrincipal.IsInRole</c> on <c>Current.Principal</c>, answered only for an authenticated one:
@@ -93,13 +93,13 @@ public static class CurrentUser
         ///     answers the same on the first GET and inside a live event, and <see langword="false" /> in a
         ///     background job, which has no principal.
         ///     <code>
-        ///     if (Current.IsInRole("Admin")) { … }
+        ///     if (Current.IsInRole(Role.Admin)) { … }
         ///     </code>
         /// </remarks>
-        public static bool IsInRole(string role)
+        public static bool IsInRole(Role role)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(role);
-            return Current.Principal is { Identity.IsAuthenticated: true } principal && principal.IsInRole(role);
+            ArgumentException.ThrowIfNullOrWhiteSpace(role.Name, nameof(role));
+            return Current.Principal is { Identity.IsAuthenticated: true } principal && principal.IsInRole(role.Name);
         }
 
         /// <summary>

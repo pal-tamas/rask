@@ -16,7 +16,7 @@ public sealed class LevelMeter : Aggregate<Guid>
 
     public string Label { get; private set; } = "";
 
-    public static LevelMeter Fitted(string tank, int level) => new() { Id = Guid.CreateVersion7(), Tank = tank, Level = level };
+    public static LevelMeter Fitted(string tank, int level) => new() { Tank = tank, Level = level };
 
     public void Read(int level) => Level = level;
 

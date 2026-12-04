@@ -54,7 +54,7 @@ public sealed class Hopper : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
 
     public static Hopper Of(string name, params string[] bins)
     {
-        var hopper = new Hopper { Id = Guid.CreateVersion7(), Name = name };
+        var hopper = new Hopper { Name = name };
         hopper._bins.AddRange(bins.Select(HopperBin.Of));
         return hopper;
     }
@@ -69,7 +69,7 @@ public sealed class HopperBin : Entity<Guid>
 
     public string Label { get; private set; } = "";
 
-    internal static HopperBin Of(string label) => new() { Id = Guid.CreateVersion7(), Label = label };
+    internal static HopperBin Of(string label) => new() { Label = label };
 }
 
 /// <summary>

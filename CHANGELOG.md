@@ -7,6 +7,48 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING: roles are typed, and an app with accounts signs in on its own `User`** (Rask.Wire, Rask.Core,
+  Rask.Auth, Rask.Testing.Data). Pre-1.0, no shims:
+  - `Role` — `readonly record struct Role(string Name)` with `Role.Admin` / `Role.User`; an app's own is
+    `new Role("billing")`. `RaskRoles` is gone. `GrantRole(Role)`, `RevokeRole(Role)`, `IsInRole(Role)` on the user,
+    `Current.IsInRole(Role)`, `Authorize(params Role[])` in markup, `AuthOptions.ActInTenantRole` and
+    `TenantChoiceOptions.Role` are `Role?`. The claim and the stored value stay the name, so
+    `[Authorize(Roles = "admin")]`, `RequireRole("admin")` and every stored role read the same text.
+    Before: `u.GrantRole(RaskRoles.Admin)`, `Authorize("admin")`, `Current.IsInRole("admin")`. After:
+    `u.GrantRole(Role.Admin)`, `Authorize(Role.Admin)`, `Current.IsInRole(Role.Admin)`.
+  - The account calls are generated into the user: `User.SignIn(email, password, remember, returnUrl)`,
+    `User.Register(…)` (with `u => …` for the app's own columns), `User.SignInWithPasskey`, `User.SignOut`,
+    `SignOutOtherDevices`, `SignOutEverywhere`, `SendPasswordReset`, `ResetPassword`, `ConfirmEmail`, `AddPasskey`,
+    `RemovePasskey`, `ActInTenant`, `LeaveTenant` — each the work's `IAuth`. The same calls on the static `Auth` are
+    gone; `Auth` keeps what an app *without* accounts calls: `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`,
+    and `Auth.SignOut()` / `ActInTenant` / `LeaveTenant` for its own sign-in, which throw pointing at `User.SignOut()`
+    / `User.ActInTenant` in an app that has accounts. Injected `IAuth` is unchanged. The scaffolded auth pages call
+    `User.*` and inject nothing for it.
+  - Test sign-in: `var ann = User.SignIn("ann@x.io", Role.Admin)` from Rask.Testing.Data (the test package only) finds
+    or writes the account's row — no password, in the tenant in flight — grants the roles, signs in with the principal
+    Rask.Auth issues for that row and returns it; synchronous, so it holds for the rest of the calling flow until the
+    next `User.SignIn`. `Test.SignIn(…)` and its `SignedIn` scope are gone (a hand-built principal with no row made
+    `User.Current` throw), and the tutorial's `Signed.As` helper with them.
+  - **TA / Eszaf bump:** replace `RaskRoles.X` with `Role.X` (or `Role.X.Name` where a string is still wanted, as in
+    `RequireRole`), `GrantRole("x")` / `IsInRole("x")` with `new Role("x")`, `Auth.SignIn/Register/SignOut/…` with
+    `User.SignIn/Register/SignOut/…`, and `Test.SignIn(…)` with `User.SignIn(name, roles)` (no `using`). An app type
+    or member already named `Role`, or a `User` member named like one of the account calls (`SignIn`, `Register`,
+    `SignOut`, …), now collides and has to be renamed.
+- **BREAKING: Rask gives every `Guid` key where the entity is constructed** (Rask.Data). A `Guid` key, and a typed id
+  over one, is a version-7 `Uuid.Create()` from the moment the aggregate or child entity is built, so a factory writes
+  no `Id` and EF Core sets the stored key over it when it loads a row. Writing one by hand is the new
+  [RASK239](docs/diagnostics.md#rask239), an error whose quick-fix deletes the assignment; RASK148 (a key made with
+  `Guid.CreateVersion7()`/`Guid.NewGuid()`) is retired with it. Integer keys stay the store's identity and text keys the
+  caller's. An outside system's id is never the row's `Id`: it goes into a column of its own (`Source` + `ExternalId`).
+
+  ```csharp
+  // Before
+  public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };
+  // After
+  public static Order Place(string reference) => new() { Reference = reference };
+  ```
+
 ### Added
 - **BREAKING: `ISharedBy<Tenant>`, `PerTenant<T>` and the sharing tables are gone — a row is a tenant's or everyone's**
   (Rask.Data). Tenant ownership has exactly two states: an aggregate that says `IBelongsTo<Tenant>` (its children with
@@ -57,6 +99,22 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **`DateRange`: a from–to pair of days as one value object** (Rask, Rask.Data, Rask.Ui, generators).
+  `public DateRange Dates { get; private set; }` — Rask's own, used as it is: always closed, both ends `DateOnly` and
+  whole, `To` before `From` refused under `To` as its own rule (no `Rules()` for it in the app). `DateRange.Month(2026, 11)`,
+  `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
+  whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
+  another pair renamed to them by a migration (no Rask API names columns; EF Core's own
+  `ComplexProperty(r => r.Period).Property(p => p.From).HasColumnName(…)` still does). `Contains` and `Overlaps` translate to two
+  column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
+  range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
+  said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
+  `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
+  @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
+  DateRange` with its `Rules()`, Rask writing its constructor and makers (`RefundPeriod.TryCreate(…, out var refund, …)`
+  hands back a `RefundPeriod`). The forms-validation guide has a live demo. RASK244 (info) suggests one for an aggregate's
+  `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the

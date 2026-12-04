@@ -99,6 +99,8 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_tenant_that_carries_no_number_throws_naming_the_call_that_does()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
         InvalidOperationException refused;
         using (CurrentRows.WorkIn(Guid.CreateVersion7()))
@@ -114,6 +116,8 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_number_past_an_int_throws_rather_than_wrapping()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
         InvalidOperationException? refused;
         using (CurrentRows.WorkIn(int.MaxValue + 1L))
@@ -122,12 +126,15 @@ public sealed class NumberedCurrentIdTests : IDisposable
         }
 
         Assert.NotNull(refused);
+        Assert.Contains("NumberShop", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task The_tenant_is_its_numbered_row_inside_its_scope_and_nothing_across_tenants()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
         int? inside, across, outside;
         using (TenantInFlight.Use(12))
@@ -151,6 +158,8 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_numeric_tenant_claim_names_the_tenant_in_an_app_whose_tenants_are_numbered()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
         int? tenant;
         using (Current.UsePrincipal(SignedIn("12", new Claim(TenantInFlight.ClaimType, "7"))))
@@ -196,16 +205,19 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Assert.Equal("Ada", name);
     }
 
-    // Shops 7 and 12, named to CurrentRows as the generated registration of ITenant names a numbered tenant.
+    // Shops 7 and 12. The test binds the database and names the tenant to CurrentRows (NumberedShops()) in its own
+    // flow: a binding or registration made inside this async method would not reach its caller.
     private async Task<TestDatabase> StartWithShopsAsync()
     {
         var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         database.Context.AddRange(NumberShop.Open(7, "Acme"), NumberShop.Open(12, "Globex"));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         database.Context.ChangeTracker.Clear();
-        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
         return database;
     }
+
+    private static void NumberedShops() =>
+        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
     private static void NumberedUsers() =>
         Use(CurrentRowKind.User, typeof(Teller), static (int key) => (TellerRead row) => row.Id == key, static (TellerRead row) => row.Id);

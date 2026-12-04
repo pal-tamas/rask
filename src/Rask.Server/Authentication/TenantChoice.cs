@@ -25,7 +25,7 @@ internal sealed class TenantChoice<TTenant>(
     /// <inheritdoc />
     public bool MayChoose(ClaimsPrincipal user) =>
         user.Identity?.IsAuthenticated == true
-        && TenantChoosing.MayChoose(options.BelongsToTenant(user), options.Role, user.IsInRole);
+        && TenantChoosing.MayChoose(options.BelongsToTenant(user), options.Role, role => user.IsInRole(role.Name));
 
     /// <summary>
     /// Chooses the tenant <paramref name="value" /> names — a <see cref="Guid" />, a tenant's number, or nothing to leave

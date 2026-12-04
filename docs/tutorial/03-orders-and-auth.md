@@ -53,7 +53,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
     }
@@ -105,7 +105,7 @@ public sealed class OrderLine : Entity<OrderLineId>
     public Quantity Quantity { get; private set; }
 
     internal static OrderLine For(OrderLineSpec spec) =>
-        new() { Id = OrderLineId.Create(), Product = spec.Product, Quantity = spec.Quantity };
+        new() { Product = spec.Product, Quantity = spec.Quantity };
 
     internal void Take(OrderLineSpec spec) => (Product, Quantity) = (spec.Product, spec.Quantity);
 }
@@ -311,7 +311,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
+        new() { Name = name, Price = price, Stock = stock };
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
@@ -355,33 +355,27 @@ Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
-operation's, the `Authorize(…)` gate does the same: `Authorize("admin")[…]` renders its content for that
+operation's, the `Authorize(…)` gate does the same: `Authorize(Role.Admin)[…]` renders its content for that
 role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
 ([authentication](../authentication.md#declarative-gating)).
 
 ## 4. Prove it
 
-The product tests now need someone signed in. `Shop.Tests/Signed.cs` is a small helper for the whole test project:
+The product tests now need someone signed in. `User.SignIn(name, roles)` from the test package signs the test in as one
+of the app's own users — the `User` row, written when it is missing, holding the roles given:
 
 ```csharp
-using System.Security.Claims;
-
-namespace Shop.Tests;
-
-// Who the test is signed in as, until the returned scope is disposed: the roles an operation's entry asks for.
-internal static class Signed
-{
-    public static IDisposable As(string role) =>
-        Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test")));
-}
+var admin = User.SignIn("admin", Role.Admin);
 ```
 
-`Current.UsePrincipal` is who the entries see as signed in, until the scope is disposed. Here are the product tests
+It is the same principal the app's sign-in issues for that row, so `User.Current` is the row and every entry sees its
+roles, until the next `User.SignIn` signs in someone else. Only the test package has this overload: the app itself signs
+in with `User.SignIn(email, password)`, which checks the password and never writes a row. Here are the product tests
 again, with the admin signed in wherever a test calls an entry that asks — and one more, that a shopper may not:
 
 ```csharp
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Products;
 
@@ -391,7 +385,7 @@ public sealed class ProductTests
     public async Task A_new_product_is_stored_with_what_it_was_given()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
 
         var made = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
@@ -404,7 +398,7 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
@@ -426,7 +420,7 @@ public sealed class ProductTests
     public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
@@ -442,7 +436,7 @@ public sealed class ProductTests
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
 
         var refusal = await Test.Concurrently(
@@ -456,13 +450,10 @@ public sealed class ProductTests
     public async Task A_shopper_may_not_change_a_product()
     {
         await using var database = await TestDatabase.Start();
-        Product product;
-        using (Signed.As("admin"))
-        {
-            product = await Anvil();
-        }
+        User.SignIn("admin", Role.Admin);
+        var product = await Anvil();
 
-        using var shopper = Signed.As("shopper");
+        User.SignIn("shopper");
 
         await Assert.ThrowsAsync<ForbiddenException>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
@@ -482,6 +473,7 @@ And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -522,12 +514,10 @@ public sealed class OrderTests
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);

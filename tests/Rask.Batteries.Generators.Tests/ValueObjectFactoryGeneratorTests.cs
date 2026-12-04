@@ -747,4 +747,50 @@ public class ValueObjectFactoryGeneratorTests
 
         Assert.Empty(none);
     }
+
+    [Fact]
+    public void A_range_derived_from_DateRange_gets_its_constructor_and_makers_its_TryCreate_out_var_typed_as_itself_and_both_kinds_map_to_columns_named_after_their_property()
+    {
+        var run = GeneratorHarness.Run(
+            Usings + """
+                public sealed partial record RefundPeriod : DateRange
+                {
+                    protected override IEnumerable<Problem> Rules()
+                    {
+                        if (From.Year < 2017)
+                        {
+                            yield return Problem.At(From, "Too early.");
+                        }
+                    }
+                }
+                public sealed class Vehicle : Aggregate<Guid>
+                {
+                    private Vehicle() { }
+                    public RefundPeriod? Refund { get; private set; }
+                    public DateRange Dates { get; private set; } = DateRange.Month(2026, 1);
+                    public void Refunded(DateOnly from, DateOnly to) => Refund = RefundPeriod.Create(from, to, nameof(Refund));
+                    public bool Covers(DateOnly day) => Refund is { } refund && refund.Contains(day) && Dates.Contains(day);
+                }
+                public static class Refunds
+                {
+                    // The derived range's own TryCreate, its out variable typed as the derived range: no cast, no ambiguity.
+                    public static RefundPeriod? Tried(DateOnly from, DateOnly to) =>
+                        RefundPeriod.TryCreate(from, to, out var refund, out var problems) && problems.Count == 0 ? Kept(refund) : null;
+
+                    private static RefundPeriod Kept(RefundPeriod refund) => refund;
+                }
+                """,
+            [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
+            ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
+
+        var range = run.GeneratedSource("RefundPeriod.Value.g.cs");
+        var registry = run.GeneratedSource("__RaskModelRegistry");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public RefundPeriod(global::System.DateOnly From, global::System.DateOnly To)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RefundPeriod Create(global::System.DateOnly From, global::System.DateOnly To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RefundPeriod? CreateOptional(global::System.DateOnly? From, global::System.DateOnly? To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.From), \"RefundFrom\");", registry, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.To), \"DatesTo\");", registry, StringComparison.Ordinal);
+    }
 }

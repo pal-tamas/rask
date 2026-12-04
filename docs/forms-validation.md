@@ -181,6 +181,26 @@ works the same way; one named `Validate` on a value object an aggregate holds is
 
 <!-- demo:validation-value-object -->
 
+**A range of days is one field.** A property that holds a [`DateRange`](domain.md#ranges-of-days-daterange) — or a
+range of your own derived from it — is two date pickers under one label from one call,
+`Ui.Field.Bind(() => _model.Holiday)`. A last day before the first is said under the second picker, and so is a rule of
+the derived range that names `To`:
+
+```csharp
+public sealed partial record HolidayDates : DateRange
+{
+    protected override IEnumerable<Problem> Rules()
+    {
+        if (Days > 14)
+        {
+            yield return Problem.At(To, "A holiday is 14 days at most.");
+        }
+    }
+}
+```
+
+<!-- demo:validation-date-range -->
+
 **The framework's own sentences, for the common rules.** `Rules` answers in the reader's language from the
 [strings catalog](localization.md#translating-the-frameworks-own-text) — the kit carries the Hungarian — so a
 rule that only needs "filled, and not too long" writes no words of its own:

@@ -16,7 +16,7 @@ public sealed class Cargo : Aggregate<Guid>
 
     public static Cargo Load(string ship, IReadOnlyList<CargoPartSpec> parts)
     {
-        var cargo = new Cargo { Id = Guid.CreateVersion7(), Ship = ship };
+        var cargo = new Cargo { Ship = ship };
         cargo.Change(parts);
         return cargo;
     }
@@ -68,7 +68,7 @@ public sealed class CargoPart : Entity<Guid>
 
     internal static CargoPart For(CargoPartSpec spec)
     {
-        var part = new CargoPart { Id = Guid.CreateVersion7() };
+        var part = new CargoPart();
         part.Take(spec);
         return part;
     }
@@ -93,7 +93,7 @@ public sealed class CargoCall : Entity<Guid>
 
     public Guid PortId { get; private set; }
 
-    internal static CargoCall At(Guid port) => new() { Id = Guid.CreateVersion7(), PortId = port };
+    internal static CargoCall At(Guid port) => new() { PortId = port };
 }
 
 /// <summary>A row of the barge form's holds; <paramref name="Id" /> names a saved one, none a new one.</summary>
@@ -110,7 +110,7 @@ public sealed class Barge : Aggregate<Guid>
 
     public static Barge Named(string name, params string[] holds)
     {
-        var barge = new Barge { Id = Guid.CreateVersion7(), Name = name };
+        var barge = new Barge { Name = name };
         barge.Change([.. holds.Select(static h => new BargeHoldSpec(null, h))]);
         return barge;
     }
@@ -127,7 +127,7 @@ public sealed class BargeHold : Entity<Guid>
 
     internal static BargeHold For(BargeHoldSpec spec)
     {
-        var hold = new BargeHold { Id = Guid.CreateVersion7() };
+        var hold = new BargeHold();
         hold.Take(spec);
         return hold;
     }

@@ -12,7 +12,7 @@ public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static RefCompany Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static RefCompany Named(string name) => new() { Name = name };
 
     public static void Configure(EntityTypeBuilder<RefCompany> builder) => builder.WhenMissing("No such company.");
 }
@@ -24,7 +24,7 @@ public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static RefDepot Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static RefDepot Named(string name) => new() { Name = name };
 }
 
 /// <summary>A tenant's truck: of a company, parked at a depot, its axles each serviced at a depot.</summary>
@@ -41,7 +41,7 @@ public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
     public IReadOnlyList<RefAxle> Axles { get; private set; } = [];
 
     public static RefTruck Of(string plate, Guid? company = null, Guid? depot = null) =>
-        new() { Id = Guid.NewGuid(), Plate = plate, RefCompanyId = company, RefDepotId = depot };
+        new() { Plate = plate, RefCompanyId = company, RefDepotId = depot };
 
     public void Renamed(string plate) => Plate = plate;
 
@@ -62,7 +62,7 @@ public sealed class RefAxle : Entity<Guid>
 
     public Guid ServicedAtId { get; private set; }
 
-    internal static RefAxle At(Guid depot) => new() { Id = Guid.NewGuid(), ServicedAtId = depot };
+    internal static RefAxle At(Guid depot) => new() { ServicedAtId = depot };
 
     public static void Configure(EntityTypeBuilder<RefAxle> builder) =>
         builder.HasOne<RefDepot>().WithMany().HasForeignKey(a => a.ServicedAtId);
@@ -75,7 +75,7 @@ public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public Guid RefTruckId { get; private set; }
 
-    public static RefLoad On(Guid truck) => new() { Id = Guid.NewGuid(), RefTruckId = truck };
+    public static RefLoad On(Guid truck) => new() { RefTruckId = truck };
 
     public static void Configure(EntityTypeBuilder<RefLoad> builder) =>
         builder.HasOne<RefTruck>().WithMany().HasForeignKey(l => l.RefTruckId);

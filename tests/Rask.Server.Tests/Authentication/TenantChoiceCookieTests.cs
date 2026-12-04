@@ -171,7 +171,7 @@ public sealed class TenantChoiceCookieTests
             Authentication,
             app => Endpoints(app).MapRaskTenantChoice(
                 (Guid _, HttpContext _) => Task.FromResult<object?>(null),
-                o => o.Role = "admin")));
+                o => o.Role = Role.Admin)));
 
         Assert.Contains("o.Cookie(", Unwrap(refused).Message, StringComparison.Ordinal);
     }

@@ -483,7 +483,8 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
                     $"Entity<{idType.Name}> assigns its own id — nothing generates one. " +
                     (ModelBuilderExtensions.IsInteger(idType)
                         ? "Its key is configured ValueGeneratedNever(), so give it one: Create(id, …), or set it where the entity is built."
-                        : "Set it where the entity is created — for a Guid key, Uuid.Create() (a typed id: its New()) in the entity's constructor or factory."));
+                        : "Rask gives a Guid key, and a typed id over one, where the entity is constructed; a typed id it was not told of "
+                          + "is one whose entity's project does not run Rask's generators."));
             }
         }
     }

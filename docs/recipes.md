@@ -97,7 +97,7 @@ await Product.Search(query).Skip(20).Take(20);                   // best match f
 injected:
 
 ```csharp
-public static Note Create(string text) => new() { Id = Uuid.Create(), Text = text, OwnerId = User.Current!.Id };
+public static Note Create(string text) => new() { Text = text, OwnerId = User.Current!.Id };
 ```
 
 `User.Current` is `null` when nobody is signed in, so `User.Current!.Id` throws. A component that

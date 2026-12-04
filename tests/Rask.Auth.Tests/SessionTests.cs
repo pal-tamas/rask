@@ -26,7 +26,7 @@ public sealed class SessionTests
         Assert.NotNull(principal);
         Assert.Equal(owner.Id.ToString(), principal.FindFirstValue(ClaimTypes.NameIdentifier));
         Assert.Equal(Owner, principal.Identity!.Name);
-        Assert.True(principal.IsInRole(RaskRoles.Admin));
+        Assert.True(principal.IsInRole(Role.Admin.Name));
         Assert.Equal(sessionId.ToString(), principal.FindFirstValue("sid"));
 
         await using var db = harness.NewContext();
@@ -169,7 +169,7 @@ public sealed class SessionTests
             var user = await db.Set<TestUser>().SingleAsync(u => u.Id == owner.Id, TestContext.Current.CancellationToken);
             foreach (var role in user.Roles.ToArray())
             {
-                user.RevokeRole(role);
+                user.RevokeRole(new Role(role));
             }
 
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -272,7 +272,7 @@ public sealed class SessionTests
             var user = await db.Set<TestUser>().SingleAsync(u => u.Id == owner.Id, TestContext.Current.CancellationToken);
             foreach (var role in user.Roles.ToArray())
             {
-                user.RevokeRole(role);
+                user.RevokeRole(new Role(role));
             }
 
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);

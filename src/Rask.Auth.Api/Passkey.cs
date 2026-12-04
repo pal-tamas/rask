@@ -78,7 +78,6 @@ public sealed class Passkey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
     {
         var passkey = new Passkey
         {
-            Id = Uuid.Create(),
             UserId = userId,
             Name = Clean(name) is { Length: > 0 } given ? given : "Passkey",
             CredentialId = credentialId,

@@ -512,8 +512,8 @@ across all of them.
 With [Rask.Auth](authentication.md#accounts-and-tenants), an administrator chooses once and every page works in it:
 
 ```csharp
-Ui.Button.OnClick(() => auth.ActInTenant(partner.Id, returnUrl: "/orders"))["Work in this partner"]   // Guid or a number
-Ui.Button.OnClick(() => auth.LeaveTenant(returnUrl: "/tenants"))["Back to all partners"]
+Ui.Button.OnClick(() => User.ActInTenant(partner.Id, returnUrl: "/orders"))["Work in this partner"]   // Guid or a number
+Ui.Button.OnClick(() => User.LeaveTenant(returnUrl: "/tenants"))["Back to all partners"]
 ```
 
 The choice is kept on the **sign-in** — the `Session` row the cookie names (`Session.ActingInTenant`) — and comes
@@ -528,7 +528,7 @@ nothing else to configure:
 | another device, a new sign-in | chooses for itself: the choice belongs to one session |
 | signing out | ends the session, and the choice with it |
 
-Who may choose is the role `AuthOptions.ActInTenantRole` — `admin` by default, `null` turns choosing off — and
+Who may choose is the role `AuthOptions.ActInTenantRole` — `Role.Admin` by default, `null` turns choosing off — and
 only a user who **belongs to no tenant**: somebody signed in to one customer is refused rather than let into
 another. Both are read from the user's row at every request, so taking the role away takes the chosen tenant
 with it. On the Server host the click stores the choice and loads `returnUrl` as a fresh page; in WebAssembly
@@ -611,11 +611,11 @@ app.MapRaskTenantChoice(
 
 Rask owns the endpoint — `POST /api/tenant` (`o.Path`) with `{ "tenant": "…" }`, the `X-Rask-Auth` header,
 `403` when the browser says another site sent it — and who may choose, by the same rules as Rask.Auth: a signed-in
-user who holds `o.Role` (`admin`; read with `IsInRole`) and does not `o.BelongsToTenant` (nobody, by default —
+user who holds `o.Role` (`Role.Admin`; read with `IsInRole`) and does not `o.BelongsToTenant` (nobody, by default —
 answer from the account, not the tenant chosen now). The id is a `Guid` or a number; `find` turns it into your
 tenant, and `onChosen` runs only for an allowed choice. Leaving posts `null` and hands `onChosen` a `null` tenant.
 
-A live page chooses exactly as with Rask.Auth — `Auth.ActInTenant(partner.Id, returnUrl: "/orders")`,
+A live page chooses as with Rask.Auth, on `Auth` where an app with accounts calls `User` — `Auth.ActInTenant(partner.Id, returnUrl: "/orders")`,
 `Auth.LeaveTenant(returnUrl: "/tenants")` — and the choice is handed to `onChosen` on the browser's own request
 (the sign-in relay's single-use ticket), which then loads `returnUrl` in the new tenant. From WebAssembly or any
 other client, post to the path yourself.

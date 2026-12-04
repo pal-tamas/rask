@@ -111,6 +111,8 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
+using Shop.Features.Shared;   // User
+
 namespace Shop.Features.Orders;
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
@@ -154,7 +156,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
@@ -264,6 +266,7 @@ have been sent. `Shop.Tests/Features/Orders/OrderShippedTests.cs`:
 using Rask.WebPush;
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -275,23 +278,21 @@ public sealed class OrderShippedTests
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
         using var push = Push.Fake();
-        using var customer = Signed.As("shopper");
+        var customer = User.SignIn("shopper");
         var order = await Placed();
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        push.Sent().To(User.Current!.Id.Value).WithTitle("Order shipped").Once();
+        push.Sent().To(customer.Id.Value).WithTitle("Order shipped").Once();
     }
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
