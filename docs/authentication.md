@@ -799,7 +799,7 @@ public sealed class User : Aggregate<Guid>
     public PasswordHash Password { get; private set; }
 
     public static User Register(Username name, SignInPassword password) =>
-        new() { Id = Guid.NewGuid(), Username = name, Password = PasswordHash.Of(password.Value) };
+        new() { Username = name, Password = PasswordHash.Of(password.Value) };
 
     public void ChangePassword(SignInPassword password) => Password = PasswordHash.Of(password.Value);
 
@@ -833,7 +833,7 @@ public sealed class ApiKey : Aggregate<Guid>
     public static (ApiKey Key, string Token) Issue(string label)
     {
         var (token, stored) = SecretToken.Create();
-        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);   // hand `token` out once
+        return (new ApiKey { Label = label, Token = stored }, token);   // hand `token` out once
     }
 }
 

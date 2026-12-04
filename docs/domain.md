@@ -46,7 +46,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public bool Discontinued { get; private set; }
 
     private static Product Create(ProductName name, UnitPrice price) =>     // the factory: its entry is Product.Create(…)
-        new() { Id = ProductId.Create(), Name = name, Price = price };
+        new() { Name = name, Price = price };
 
     public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
     {
@@ -744,24 +744,26 @@ kept as itself too, like every value object — only it is no reference, so it g
 
 ### Choosing the key: a typed id over a `Guid`
 
-**The default key is a typed id over a `Guid`, made by the entity itself** — the one Rask generates when nothing
-declares `OrderId`:
+**The default key is a typed id over a `Guid`, given where the entity is constructed** — the one Rask generates when
+nothing declares `OrderId`. Nothing writes `Id = …`: `new Order { Reference = r }` already holds its key, and EF Core sets
+the stored one over it when it loads a row.
 
 ```csharp
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned
 {
     public static Order Place(string reference)
     {
-        var order = new Order { Id = OrderId.Create(), Reference = reference };
+        var order = new Order { Reference = reference };
         order.Raise(new OrderPlaced(order.Id));          // the row's id, from the first line
         return order;
     }
 }
 ```
 
-`OrderId.Create()` is a version-7 `Guid` (`Uuid.Create()`): time-ordered and strictly increasing — the 12 bits after
-the millisecond count, where `Guid.CreateVersion7()` fills them at random, so two ids made in one millisecond still sort
-in the order they were made (RASK148 points at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()`). The
+The key is a version-7 `Guid` (`Uuid.Create()`, what `OrderId.Create()` returns too): time-ordered and strictly
+increasing — the 12 bits after the millisecond count, where `Guid.CreateVersion7()` fills them at random, so two ids made
+in one millisecond still sort in the order they were made. An `Id = …` written by hand — in an object initializer, a
+constructor or a factory — is [RASK239](diagnostics.md#rask239), an error whose quick-fix deletes it. The
 primary-key index stays append-only as an identity's does, and unique without asking the database. That is what makes the id real before the
 save: an event raised in the factory, a child pointing at its parent, a log line, a redirect to `/orders/{id}` all name
 the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#a-generated-create-and-update) use it. `ORDER BY
@@ -779,9 +781,25 @@ Who produces the key follows the value it holds:
   inserts it and reads the number back, and a generated `Create` takes no `id`. An application-numbered table says
   `b.Property(x => x.Id).ValueGeneratedNever()` in its `Configure`, as for an integer key, and its generated `Create`
   takes the `id` first.
-- **Over a `Guid`** the key is the application's: `VehicleId.Create()` in the factory, and a generated
-  `Create` calls `VehicleId.Create()` too.
+- **Over a `Guid`** the key is Rask's, given where the entity is constructed; nothing writes it.
 - **Over a `string`** the caller names it: a generated `Create(id, …)` takes it first.
+
+**An outside system's id is never the row's `Id`.** A row loaded from another system keeps that system's id in a column
+of its own — `Source` (which system) and `ExternalId` (its id there), unique together — and gets its own key like every
+other row, so the import is idempotent by `(Source, ExternalId)` and the key stays Rask's:
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>
+{
+    public SupplySource Source { get; private set; }      // e.g. Ta, Eurowag
+    public string ExternalId { get; private set; } = "";  // the id the source gave it
+
+    public static Supply From(SupplySource source, string externalId) => new() { Source = source, ExternalId = externalId };
+
+    public static void Configure(EntityTypeBuilder<Supply> b) =>
+        b.HasIndex(s => new { s.Source, s.ExternalId }).IsUnique("This supply is already in.");
+}
+```
 
 **A `Guid` id in a text column is written lower case.** Where the column holds text — every `Guid` on SQLite, or an
 existing schema's text key — the id is written as `ToString()` prints it,
@@ -1056,7 +1074,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
     public HasMany<OrderLine> Lines { get; } = [];
 
     public static Order Place(string reference) =>
-        new() { Id = Uuid.Create(), Reference = reference };
+        new() { Reference = reference };
 
     public OrderLine Add(string product, int quantity)   // the aggregate guards its own invariants
     {
@@ -1075,7 +1093,7 @@ public sealed class OrderLine : Entity<Guid>
     public void SetQuantity(int quantity) => Quantity = quantity;
 
     internal static OrderLine For(string product, int quantity) =>
-        new() { Id = Uuid.Create(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 ```
 
@@ -2033,7 +2051,7 @@ writes what changed since — it never reads the row again.
   snapshot of what it read. `Save()` compares with that snapshot and writes only the columns you changed — a column
   someone else changed meanwhile keeps their value — with no SELECT, however large the row. Every successful save
   takes a new snapshot, so the next `Save()` reads nothing either.
-- **New is inserted with no read.** An aggregate your code made (`Order.Place(…)`, `new() { Id = Uuid.Create() }`)
+- **New is inserted with no read.** An aggregate your code made (`Order.Place(…)`, `new Order { … }`)
   and never saved is an INSERT. So an aggregate built — or deserialised — with the key of an EXISTING row is an
   insert too, refused by the key: `Find` it and change it instead.
 - **Children are synced by id.** A child you added is inserted, one you removed is deleted, one you changed is
@@ -2267,7 +2285,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
     public TrackingNumber? Tracking { get; private set; }
 
     private static Order Place(OrderReference reference) =>                      // the factory: Order.Place(reference)
-        new() { Id = OrderId.Create(), Reference = reference, Status = OrderStatus.Placed };
+        new() { Reference = reference, Status = OrderStatus.Placed };
 
     public void Pay()
     {
@@ -2426,13 +2444,13 @@ public sealed class OrderLine : Entity<Guid>
     public int Quantity { get; private set; }
 
     public static OrderLine For(Guid productId, int quantity) =>
-        new() { Id = Uuid.Create(), ProductId = productId, Quantity = quantity };
+        new() { ProductId = productId, Quantity = quantity };
 }
 ```
 
-**The entity owns its key.** Rask.Data's key convention leaves an integer key (or a typed id over one) to the database's identity and
-marks every other key never generated, so a `Guid` or a strongly-typed id is assigned where the entity is
-built: `Id = Uuid.Create()` (or a typed id's `Create()`) in its factory. That is what lets a child with an id of its own be added
+**Rask gives the key where the entity is built.** Rask.Data's key convention leaves an integer key (or a typed id over one) to the database's identity and
+marks every other key never generated; a `Guid` key, or a typed id over one, is given when the entity is constructed,
+so its factory writes no `Id`. That is what lets a child with an id of its own be added
 to a loaded aggregate and saved as an insert. An entity added with its key still at the default is refused at
 the save, by name, rather than inserted with an empty key. A key you configured yourself
 (`ValueGeneratedOnAdd()`, a database default) is left as you set it, and an integer key you marked
