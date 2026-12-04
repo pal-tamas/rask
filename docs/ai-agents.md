@@ -69,7 +69,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 
 An assistant that reaches for "the current tenant" or "the current user" should read the app's own rows,
 `Current.Tenant` and `Current.User`, not query them by id. They exist once the tenant aggregate says `ITenant` and
-the user aggregate says `IUser` (`Authenticatable` already does), are typed as the aggregate's read face
+the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
 event and job. `Current.Tenant` is no longer a `Guid`: compare `Current.Tenant?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Current.RequiredTenant.Id)`) and save it. See

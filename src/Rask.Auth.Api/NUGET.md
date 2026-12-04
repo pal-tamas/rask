@@ -28,25 +28,26 @@ protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuild
 rask db add AddAuth && rask db update
 ```
 
-Declare the user type once, anywhere in the app — the generator finds it, and adding a column is adding a
-property:
+Declare the user type once, anywhere in the app — `partial`, saying `IUser`: the generator finds it and generates the
+account into it (`Email`, a sealed `PasswordHash Password` app code can neither make nor read, `EmailConfirmedAt`,
+`PasswordChangedAt`, `Roles`), and adding a column is adding a property:
 
 ```csharp
 public readonly partial record struct UserId(Guid Value);
 
-public sealed class User : Authenticatable<UserId>
+public sealed partial class User : Aggregate<UserId>, IUser
 {
     public string DisplayName { get; private set; } = "";
 }
 ```
 
-Its tenant is its own column, typed by the tenant it names — `User : Authenticatable<UserId>, IBelongsTo<Tenant>` with
+Its tenant is its own column, typed by the tenant it names — `User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>` with
 `public TenantId? TenantId { get; private set; }` — optional, and never filtered or stamped.
 
 A users table keyed by text, whose people sign in by user name, keeps both — and its bcrypt hashes:
 
 ```csharp
-public sealed class User : Authenticatable<string>
+public sealed partial class User : Aggregate<string>, IUser
 {
     [SignInName] public Username Username { get; private set; }
 }
@@ -61,13 +62,10 @@ await Accounts.SetPassword(id, password);   // ends that user's sessions; blank 
 await Accounts.Remove(id);                  // with their sessions and passkeys
 ```
 
-A password or a token on an aggregate of the app's own is kept as its hash, and never shown — `ToString`, JSON and a
-log line say `"••••"`:
+A token on an aggregate of the app's own is kept as its hash, and never shown — `ToString`, JSON and a log line say
+`"••••"`:
 
 ```csharp
-Password = PasswordHash.Of(typed);                          // the sign-in's hasher; bcrypt hashes still accepted
-if (Password.Accepts(typed) && Password.NeedsRehash) Password = PasswordHash.Of(typed);
-
 var (token, stored) = SecretToken.Create();                 // hand `token` out once, keep `stored` (its SHA-256)
 var key = await ApiKey.Where(k => k.Token == SecretToken.Of(presented)).FirstOrDefault();
 ```

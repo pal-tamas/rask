@@ -6,7 +6,7 @@ namespace Rask.Auth;
 
 /// <summary>A user's principal as their account issues it now: roles, tenant and own claims from the row.</summary>
 internal sealed class AccountPrincipals<TUser, TKey>(IAuthContexts contexts) : IAccountPrincipals
-    where TUser : Authenticatable<TKey>
+    where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
 {
     public async Task<ClaimsPrincipal?> Of(Guid userId, CancellationToken cancellationToken)

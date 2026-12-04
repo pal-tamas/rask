@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Rask.Data;
 using Rask.Hosting.Shared;
 using Rask.Values;
 using Rask.Wire;
@@ -45,7 +46,7 @@ internal sealed partial class AccountService<TUser, TKey>(
     PasswordResetQueue resets,
     TimeProvider clock,
     ILogger<AccountService<TUser, TKey>> logger) : IAccountFlows
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     // Said for every name alike, so it tells nobody which names have an account.
@@ -375,7 +376,7 @@ internal sealed partial class AccountService<TUser, TKey>(
     private async Task<AccountOutcome> CheckPasswordAsync(
         DbContext db, TUser user, string password, AuthThrottle.Attempt attempt, CancellationToken cancellationToken)
     {
-        var check = hasher.Verify(user.PasswordHash, password);
+        var check = hasher.Verify(user.Password.Encoded, password);
         if (check == PasswordCheck.Failed)
         {
             attempt.Fail();
@@ -431,7 +432,7 @@ internal sealed partial class AccountService<TUser, TKey>(
 
         attempt.Fail();
 
-        var normalized = Authenticatable.NormalizeEmail(email);
+        var normalized = AccountCredentials.NormalizeEmail(email);
 
         // Looked up and mailed in the background, so every request answers at once whether the address has an account or
         // not. The origin is read now, from this request, for the link built there. With nowhere to point a link, there is
