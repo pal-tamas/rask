@@ -13,7 +13,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A list's editor dialog at the list's own address (<c>?edit=</c>), drawn as the apps that reported it draw it:
-///     open while the address names a row, its close taking the key out (<c>Go.To(list).Replacing()</c>), its cancel a
+///     open while the address names a row, its close taking the key out (<c>list.Go().Replacing()</c>), its cancel a
 ///     link back to the list, its form guarded by <c>Ui.ConfirmLeave</c>. Every way the reader closes it closes it,
 ///     every time.
 /// </summary>
@@ -368,7 +368,7 @@ public sealed partial class EditorDialogListPage : Component
     // The apps' own EditorDialog.For, as they wrote it.
     private static Component For(string? editing, Component? content, RouteUrl list) =>
         Ui.Dialog.Key("editor").Flyout(true).Open(editing is not null)
-            .OnClose(() => { if (editing is not null) Go.To(list).Replacing(); })[
+            .OnClose(() => { if (editing is not null) list.Go().Replacing(); })[
             editing is null ? null : content
         ];
 }
@@ -432,5 +432,5 @@ public sealed partial class EditorDialogForm : Component
             Ui.FormButtons.Back(Back)
         ];
 
-    private void Save(EditorDialogRow row) => Go.To(Back);
+    private void Save(EditorDialogRow row) => Back.Go();
 }

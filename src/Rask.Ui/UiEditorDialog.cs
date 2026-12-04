@@ -41,7 +41,7 @@ namespace Rask;
 ///     </para>
 ///     <para>
 ///     An editor's old address of its own keeps working when its page sends the reader on:
-///     <c>Go.To(Routes.DriversPage().With("edit", id)).Replacing()</c> in its <c>OnMount</c>.
+///     <c>Routes.DriversPage().With("edit", id).Go().Replacing()</c> in its <c>OnMount</c>.
 ///     </para>
 /// </remarks>
 public sealed partial class UiEditorDialog : Component, IOperationFormHost
