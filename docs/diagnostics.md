@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASK244, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASK244, RASK260–RASK265, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -56,6 +56,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
+| **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
+| **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -243,6 +246,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
 | [RASK244](#rask244) | Info | Two properties are the ends of one range |
+| [RASK260](#rask260) | Error · quick-fix | Data is read in `Render` |
+| [RASK261](#rask261) | Error · quick-fix | A component runs an aggregate's method |
+| [RASK262](#rask262) | Error | A query writes |
+| [RASK263](#rask263) | Error · quick-fix | An `On` only reloads a query |
+| [RASK264](#rask264) | Error | A query or command reads a local |
+| [RASK265](#rask265) | Error | A query listens for what is not an event |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5166,3 +5175,105 @@ Fueling.Where(f => f.Vehicle.Valid!.Contains(f.At))   // ValidFrom <= day AND da
 
 A pair that is not one range — when a row was made and when it was revoked — can be left alone. A pair of moments is
 not asked about.
+
+## RASK260
+
+**Data is read in `Render`** · Error · quick-fix
+
+`Render`, or a member of the component `Render` calls, reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`,
+`First()`), an aggregate's `Find`, or a call on a service the component was constructed with (`store.PageAsync(…)`).
+`Render` runs on every change and must not wait on the database. A `Query` reads once, keeps the rows, reads again when
+an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has.
+
+```csharp
+protected override Component Render() =>
+    Ui.Text($"{Driver.Where(d => d.Active).Count().Result} active");   // ⛔ RASK260
+
+private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());
+protected override Component Render() => Ui.Text($"{DriverCount.Data} active");   // ✓
+```
+
+Handlers, `Command(…)` lambdas and lifecycle hooks may read: only what `Render` runs as it renders is asked about.
+
+**Fix:** declare the read as a query and show its `Data` (**quick-fix available** when the read takes no local or
+parameter along — the query is declared before the member, named after what it reads).
+
+## RASK261
+
+**A component runs an aggregate's method** · Error · quick-fix
+
+A component calls a method of an aggregate it holds — `driver.Rename(name)`. That changes an object in memory and saves
+nothing. Every public method of an aggregate has a generated entry that loads it, asks the roles its `Configure` names,
+runs the method and saves, in one transaction.
+
+```csharp
+driver.Rename(name);                                       // ⛔ RASK261
+await Driver.Rename(driver.Id, driver.Version, name);      // ✓
+```
+
+**Fix:** call the entry (**quick-fix available** for a statement of its own in an async method or lambda — the id, the
+version when the entry takes one, then the arguments).
+
+## RASK262
+
+**A query writes** · Error
+
+A `Query(…)` lambda calls an entry, a generated write (`Create`, `Update`, `Delete`, `Save`) or an aggregate's method. A
+query runs when it is first shown and again whenever what it reads changes, so the write would run an unknown number of
+times.
+
+```csharp
+Query<int> Seen => Query(() => Visit.Create(new VisitInput(Id)));   // ⛔ RASK262
+Command Seen => Command(() => Visit.Create(new VisitInput(Id)));    // ✓
+```
+
+**Fix:** write in a `Command(…)` or a handler.
+
+## RASK263
+
+**An `On` only reloads a query** · Error · quick-fix
+
+A component's `On(E e)` whose whole body is `X.Reload()` (awaited, returned or not) is the query `X` naming the event it
+reads again on. Say it where the query is declared:
+
+```csharp
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses());
+void On(PumpBoardChanged e) => Statuses.Reload();                                    // ⛔ RASK263
+
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>();   // ✓
+```
+
+`.On<E>(e => …)` takes a filter when only some of the events concern the query.
+
+**Fix:** delete the `On` and append `.On<E>()` to the query (**quick-fix available** when the query is an
+expression-bodied property of the same declaration).
+
+## RASK264
+
+**A query or command reads a local** · Error
+
+A `Query(…)` or `Command(…)` lambda reads a local or a parameter of the member it is written in. A query or command is
+made once per call site for the component's life, so what it captured keeps the value of the first call. The lambda's
+own parameters (`ct`, `id`), what it declares itself, and primary-constructor parameters (`store`, `route`) are fine.
+
+```csharp
+Element Row(int id) => Ui.Button("Ship", Command(() => store.Ship(id)));   // ⛔ RASK264: 'id' is Row's parameter
+
+Command<int> Ship => Command((int id) => store.Ship(id));                    // ✓ the id is the command's argument
+```
+
+**Fix:** declare it as a property over component state (a field, a `[QueryParam]`), or hand it to the command as its
+argument.
+
+## RASK265
+
+**A query listens for what is not an event** · Error
+
+`.On<E>()` on a query names a type that is not an `IEvent`. A query reads again when an event it names is published, and
+only `IEvent`s are published — this one would never fire.
+
+```csharp
+Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpStatus>();   // ⛔ RASK265
+```
+
+**Fix:** name the event that says the data changed — `PumpBoardChanged : IEvent`.
