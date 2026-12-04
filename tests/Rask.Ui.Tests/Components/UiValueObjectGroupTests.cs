@@ -221,7 +221,8 @@ public sealed partial class UiValueObjectGroupTests
         var m = new StayForm { Stay = DateRange.Month(2026, 3) };
         var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Stay), Ui.Button.Submit["Book"]]);
 
-        await page.On("[data-ui-field-range] > [data-ui-field]:last-child [data-ui-date-picker] > input[type=\"hidden\"]").Change("2026-02-27");
+        // The second picker's field is the one that holds the 31st; the first holds the 1st.
+        await page.On("[data-ui-field-range] [data-ui-date-picker] > input[type=\"hidden\"][value*=\"31\"]").Change("2026-02-27");
         await page.On("form").Submit();
 
         Assert.Equal(2, page.FindAll("[data-ui-field-range] [data-ui-date-picker]").Count);
