@@ -1,4 +1,5 @@
 using Rask.Cli.Commands;
+using Rask.Cli.Scaffolding;
 
 namespace Rask.Cli.Tests;
 
@@ -22,6 +23,40 @@ public sealed partial class DeployCommandTests
         Assert.Contains(runner.Invocations, i => i.Arguments.SequenceEqual(DockerCommands.BuildStopArguments("deploy@box", "demo-blue", TimeSpan.FromMinutes(45))));
         Assert.Contains(runner.Invocations, i => i.Arguments.Contains("run") && i.Arguments.Contains("ASPNETCORE_SHUTDOWNTIMEOUTSECONDS=2695"));
     }
+
+    [Fact]
+    public async Task A_wait_for_work_longer_than_the_stop_budget_is_the_wait_printed_and_applied_at_the_stop()
+    {
+        // TA, 2026-12-03: "waitForWork": "40m" and no stopTimeout printed "waited 1m of 30m" at the stop, and would have
+        // killed an AtPump job claimed after the wait at 30 minutes.
+        var fs = new FakeFileSystem();
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"demo","domain":"demo.example.com","waitForWork":"40m"}""");
+        var inner = new FakeProcessRunner { CaptureHandler = Captures("demo-blue\tdemo\tdemo.example.com\tblue\n") };
+        var runner = new SlowStopRunner(inner, "demo-blue", reportsBeforeExit: 2, logs: SlowStopRunner.DrainLine);
+        var console = new StringConsole();
+        var command = CreateOn(fs, inner, runner, console);
+
+        var exit = await command.ExecuteAsync([], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains(inner.Invocations, i => i.Arguments.SequenceEqual(DockerCommands.BuildStopArguments("deploy@box", "demo-blue", TimeSpan.FromMinutes(40))));
+        Assert.Contains(inner.Invocations, i => i.Arguments.Contains("run") && i.Arguments.Contains("ASPNETCORE_SHUTDOWNTIMEOUTSECONDS=2395"));
+        Assert.Contains("(up to 40m)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("demo-blue is finishing 1 job: AtPump (3m12s) — waited ", console.OutText, StringComparison.Ordinal);
+        Assert.Contains(" of 40m", console.OutText, StringComparison.Ordinal);
+        Assert.DoesNotContain("of 30m", console.OutText, StringComparison.Ordinal);
+        var saved = DeployConfig.Load(fs, WorkingDir);
+        Assert.Equal(("30m", "40m"), (saved.StopTimeout, saved.WaitForWork)); // what the app wrote, not what it was raised to
+    }
+
+    [Theory]
+    [InlineData(30, 40, 40)]
+    [InlineData(45, 40, 45)]
+    [InlineData(30, 0, 30)]
+    public void The_stop_budget_is_the_longer_of_stopTimeout_and_waitForWork(int stopMinutes, int waitMinutes, int budgetMinutes) =>
+        Assert.Equal(
+            TimeSpan.FromMinutes(budgetMinutes),
+            ShutdownBudget.For(TimeSpan.FromMinutes(stopMinutes), TimeSpan.FromMinutes(waitMinutes)));
 
     [Fact]
     public async Task A_first_deploy_writes_the_default_stop_budget_where_it_can_be_changed()

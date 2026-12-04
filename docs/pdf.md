@@ -17,7 +17,7 @@ needed on a host that does not call `AddRask()` at all.
 ## Print a page
 
 ```csharp
-using Rask.Printing;
+using Rask.Pdf;
 
 // A button on the report page.
 Ui.Button.OnClick(async () =>

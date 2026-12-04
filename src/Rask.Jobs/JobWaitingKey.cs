@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>What counts as "the same work" for <c>.UnlessWaiting()</c>, as the value of <see cref="Job.WaitingKey" />.</summary>
 /// <remarks>

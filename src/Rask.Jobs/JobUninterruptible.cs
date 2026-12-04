@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Whether the row being written is work a deploy must not cut (<c>.Uninterruptible()</c>), handed to it for as long as

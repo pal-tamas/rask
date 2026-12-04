@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// The default <see cref="IJobs"/>: writes one <see cref="Job"/> row through the app's
@@ -43,7 +43,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
     }
 
     /// <inheritdoc/>
-    public async Task Add(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default)
+    public async Task Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
         var (type, payload) = JobSerializerRegistry.Serialize(job);
@@ -58,7 +58,7 @@ public sealed class JobBacklog<TContext>(IDbContextFactory<TContext> contextFact
     ///     A look first, so the everyday skip costs one indexed read and no failed write; then the insert, which the
     ///     unique index on <see cref="Job.WaitingKey"/> refuses when another host wrote the same work in between.
     /// </remarks>
-    public async Task<bool> AddUnlessWaiting(
+    public async Task<bool> EnqueueUnlessWaiting(
         IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);

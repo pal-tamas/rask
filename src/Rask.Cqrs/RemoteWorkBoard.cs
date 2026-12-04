@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The board of a client of a server — the browser half of a <c>wasm-hosted</c> app (#1348): it asks the server for the

@@ -96,7 +96,7 @@ internal static class DockerCommands
     /// so the values never appear in this machine's process table the way <c>-e KEY=VALUE</c> does. Entries
     /// whose value spans lines can't be expressed in that format and stay inline.
     /// </summary>
-    internal static IReadOnlyList<string> BuildRunArguments(string host, string slug, string? domain, string? color, int port, IReadOnlyList<string> env, int containerPort = DefaultContainerPort, string tag = CurrentTag, string? envFilePath = null, string redirects = "", TimeSpan? stopTimeout = null, string? release = null, string? rewrote = null)
+    internal static IReadOnlyList<string> BuildRunArguments(string host, string slug, string? domain, string? color, int port, IReadOnlyList<string> env, int containerPort = DefaultContainerPort, string tag = CurrentTag, string? envFilePath = null, string redirects = "", TimeSpan? stopTimeout = null, string? release = null, string? rewrote = null, IReadOnlyList<string>? volumes = null)
     {
         var args = new List<string>(Prefix(host)) { "run", "-d" };
 
@@ -129,6 +129,12 @@ internal static class DockerCommands
         }
 
         AddAppDefaults(args, defaults, slug, stopTimeout, release);
+
+        // The host directories the app asked for ("volumes"): a database server's backup staging directory, say.
+        foreach (var volume in volumes ?? [])
+        {
+            args.AddRange(["-v", volume]);
+        }
 
         if (envFilePath is not null)
         {
@@ -186,8 +192,9 @@ internal static class DockerCommands
     /// <param name="env">The app's environment.</param>
     /// <param name="tag">The image tag to migrate with.</param>
     /// <param name="envFilePath">The env file carrying the values, when there is one.</param>
-    internal static IReadOnlyList<string> BuildMigrateArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string tag = CurrentTag, string? envFilePath = null) =>
-        BuildAppCommandArguments(host, slug, MigrateContainer(slug), domain, env, $"{slug}:{tag}", envFilePath, ["rask", "db", "migrate"], detached: true);
+    /// <param name="container">The one-off's name: <see cref="MigrateContainer"/>, or <see cref="RehearsalContainer"/> for a rehearsal.</param>
+    internal static IReadOnlyList<string> BuildMigrateArguments(string host, string slug, string? domain, IReadOnlyList<string> env, string tag = CurrentTag, string? envFilePath = null, string? container = null) =>
+        BuildAppCommandArguments(host, slug, container ?? MigrateContainer(slug), domain, env, $"{slug}:{tag}", envFilePath, ["rask", "db", "migrate"], detached: true);
 
     /// <summary>The one-off container <see cref="BuildMigrateArguments"/> runs.</summary>
     internal static string MigrateContainer(string slug) => $"{slug}-migrate";
@@ -238,6 +245,25 @@ internal static class DockerCommands
         args.AddRange(command);
         return args;
     }
+
+    /// <summary>The names of <paramref name="slug"/>'s running containers — one, or two while a deploy swaps colours.</summary>
+    internal static IReadOnlyList<string> BuildRunningAppArguments(string host, string slug) =>
+        [.. Prefix(host), "ps", "--filter", $"label=rask.app={slug}", "--filter", "status=running", "--format", "{{.Names}}"];
+
+    /// <summary>The entrypoint <paramref name="container"/> was started with, as JSON (<c>["dotnet","App.dll"]</c>).</summary>
+    internal static IReadOnlyList<string> BuildEntrypointArguments(string host, string container) =>
+        [.. Prefix(host), "inspect", "--format", "{{json .Config.Entrypoint}}", container];
+
+    /// <summary>
+    /// The app's own <c>rask …</c> <paramref name="command"/> run inside the running <paramref name="container"/>
+    /// (<see cref="AppExec"/>): its entrypoint, then the command, with <paramref name="envFilePath"/>'s values added.
+    /// </summary>
+    internal static IReadOnlyList<string> BuildAppExecArguments(
+        string host, string container, IReadOnlyList<string> entrypoint, IReadOnlyList<string> command, string? envFilePath = null) =>
+        [.. Prefix(host), "exec", .. envFilePath is null ? Array.Empty<string>() : ["--env-file", envFilePath], container, .. entrypoint, "rask", .. command];
+
+    /// <summary>The one-off container a deploy's migration rehearsal runs the new image's migrations in, against a copy.</summary>
+    internal static string RehearsalContainer(string slug) => $"{slug}-rehearsal";
 
     /// <summary>The one-off container <see cref="BuildPendingMigrationsArguments"/> runs.</summary>
     internal static string PendingMigrationsContainer(string slug) => $"{slug}-pending-migrations";

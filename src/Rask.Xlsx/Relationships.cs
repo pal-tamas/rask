@@ -1,6 +1,6 @@
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>A part's relationships (<c>_rels/x.xml.rels</c>): each id to the part it points at, and that part's type.</summary>
 internal sealed class Relationships

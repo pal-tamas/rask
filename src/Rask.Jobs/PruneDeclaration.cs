@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     What <c>b.Prune(…)</c> declared for one aggregate: the schedule its steps worded, how long its rows are kept, and the

@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Asks for the <see cref="WorkReported" />s of the work its subscriber may see — what they enqueued, and what their

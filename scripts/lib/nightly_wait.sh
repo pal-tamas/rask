@@ -5,7 +5,7 @@
 # and the build overlap.
 #
 #   go=true    every analyzer shard and every unit shard passed — the rest of the run may still be going, and a
-#              sibling the fail-fast step cancelled afterwards changes nothing (restore at 1.0: wait for
+#              sibling fail fast stopped afterwards changes nothing (restore at 1.0: wait for
 #              the whole run; docs/development-workflow.md, "Loosened until 1.0")
 #   go=true    the run passed with no analyzer shard: a scoped run that reached no code, or one proven on its
 #              ci/ branch (ci.yml, scripts/lib/proven_by.sh)

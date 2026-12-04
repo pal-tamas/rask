@@ -1,4 +1,4 @@
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>Enqueues a <see cref="RecordJob" /> through the static facade, with nothing injected.</summary>
 public sealed record ChainJob(string Value) : IJob;

@@ -1,8 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Batteries;
+using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Cqrs;
+namespace Rask.Outbox;
 
 /// <summary>Every event a test stored for its durable handlers, and the sentences that ask about them.</summary>
 public sealed class OutboxFake : IDisposable

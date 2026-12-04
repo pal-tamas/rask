@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Rask.Core.Authentication;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     A session that now acts for another user, or in another tenant, forgets what it read for the one before:

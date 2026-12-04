@@ -2,9 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Tests.Shared;
 
 namespace Rask.Caching.Tests;

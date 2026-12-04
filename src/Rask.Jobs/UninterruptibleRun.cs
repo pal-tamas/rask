@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>One uninterruptible job at work: its row, its kind, its lane and when its run started.</summary>
 /// <param name="Id">The job's row.</param>

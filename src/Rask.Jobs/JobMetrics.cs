@@ -1,6 +1,6 @@
 using System.Diagnostics.Metrics;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// OpenTelemetry-compatible metrics for the jobs pillar, published on the <see cref="MeterName"/> meter.

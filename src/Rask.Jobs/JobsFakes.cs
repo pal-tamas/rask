@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A test's stand-in for the job queue: <c>using var jobs = Jobs.Fake();</c>.</summary>
 public static class JobsFakes

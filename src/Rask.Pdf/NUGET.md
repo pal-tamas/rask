@@ -16,7 +16,7 @@ by a headless Chromium beside the app, exactly as the calling user sees the page
   DevTools pipe.
 
 ```csharp
-using Rask.Printing;
+using Rask.Pdf;
 
 var pdf = await Pdf.From(Routes.RefundReport(id), new PdfOptions
 {

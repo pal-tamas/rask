@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>What a query shows: the entry's key, how to fill it, and whether it may fetch yet.</summary>
 internal readonly record struct QueryTarget(QueryKey Key, Func<CancellationToken, Task<object?>> Fetch, bool IsPaused)

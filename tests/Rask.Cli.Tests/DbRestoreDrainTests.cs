@@ -38,6 +38,21 @@ public sealed class DbRestoreDrainTests
     }
 
     [Fact]
+    public async Task A_restore_waits_as_long_as_the_wait_for_work_when_that_is_longer()
+    {
+        var inner = new FakeProcessRunner { CaptureResult = new ProcessResult(0, "true\n", string.Empty) };
+        var runner = new SlowStopRunner(inner, "shop", reportsBeforeExit: 2, logs: SlowStopRunner.DrainLine);
+        var console = new StringConsole();
+        var (command, _) = Create(runner, console, """{"host":"deploy@box","name":"shop","waitForWork":"40m"}""");
+
+        var exit = await command.ExecuteAsync(["restore", Backup, "--remote", "--yes"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains(inner.Invocations, i => i.Arguments.SequenceEqual(DockerCommands.BuildStopArguments("deploy@box", "shop", TimeSpan.FromMinutes(40))));
+        Assert.Contains(" of 40m", console.OutText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_restore_that_had_to_kill_the_app_says_so_loudly()
     {
         var inner = new FakeProcessRunner

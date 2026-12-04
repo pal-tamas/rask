@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     The styles part, read for the one thing a value needs: whether a cell's style (its <c>s</c>) shows a date.

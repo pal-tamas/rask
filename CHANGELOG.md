@@ -8,6 +8,61 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
+  (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
+  rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
+  delete, on `Creating()`/`Updating()` of a generated Create/Update; `[AllowAnonymous]` opens one; a base class's is
+  inherited, and an `AuthorizeAttribute` of the app's own that allows interfaces gives a trait's default (ASP.NET's
+  cannot go on an interface). `ISharedBy<T>` rows still default to `admin`. Every write asks it as the roles were asked
+  — the entries, `Save()`, `X.Create(x)`, `X.Update(id, x => …)`, `X.Delete(id)`, `x.Delete()`, `ShareWith` — the roles
+  before anything is read. `[Authorize(Policy = nameof(OwnsShelf))]` is resource-based authorization:
+  `IAuthorizationService.AuthorizeAsync(user, aggregate, policy)` with the aggregate as it was loaded, built or is
+  saved. Rask registers every `AuthorizationHandler<TRequirement>` / `AuthorizationHandler<TRequirement, TResource>` of
+  the app and a policy named after its requirement (a generated, trim-safe registration through `AddRaskCqrs`); a
+  policy added by hand still works, and one nothing registers is RASK228. `await Current.IsAuthorized(product,
+  nameof(Product.Mark))`, `Current.IsAuthorized<Supplier>(nameof(Supplier.Create))` and `Current.IsAuthorized(roles)`
+  answer by the same rule; a name no write takes is RASK229. A dry run asks nothing, an entry asks once, a job with no
+  principal is refused ([who may write it](docs/domain.md#who-may-write-it)).
+- **BREAKING — removed, with quick-fixes:** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
+  generated `X.MayY` (pre-1.0, no shims). What the old spellings meet now — CS1739, CS1061, CS0246 — has a quick-fix
+  that moves each onto the method, the hook or the aggregate as `[Authorize]`; CS0117 on `X.MayY` one that writes
+  `await Current.IsAuthorized<X>(…)`. A second `b.Operation` argument given in place, where the roles once were, now
+  binds to `manyAggregates` and is RASK227 (an error with the same fix) until it is named. RASK172 is about the
+  reason and the lock alone now. `GeneratedOperations.Run`/`Build`/`Remove`/`Admits` take the `IAuthorizeData[]` rule,
+  and `WrittenBy(…)` is `Authorized<T>(rules)` (generated code only). RASK214 now reads "a rule is given to a write the
+  aggregate does not have".
+- **BREAKING: the `Authorize` gate is a method, and it can ask an aggregate's own write.** `Authorize()[…]` (anyone
+  signed in), `Authorize(Roles.Admin)[…]` (a comma-separated roles string, any one admits),
+  `Authorize(product, nameof(Product.Mark))[…]` and `Authorize<Supplier>(nameof(Supplier.Create))[…]` — the last two read
+  the write's own `[Authorize]`, its resource policy asked about `product`, through the one evaluation the write itself
+  runs, so a hidden button and a refused write can never disagree. Bare in every component and under
+  `using static Rask.Markup` (and a project's own `Markup`). The outcomes are steps: the content (or
+  `.Authorized(user => …)`), `.NotSignedIn[…]` for an anonymous visitor, `.Forbidden[…]` for a signed-in user it
+  refuses, `.Checking[…]` while the user or a policy resolves; `.NotAuthorized(…)` stays, answering either refusal
+  whose own slot is not given, and `.Policy("x")` still adds a named policy. The same question in code is
+  `await user.IsAuthorized(…)` on a `ClaimsPrincipal`, with the same overloads
+  ([declarative gating](docs/authentication.md#declarative-gating)). **Upgrading:** `Authorize.Role("x")` /
+  `Authorize.Roles("a", "b")` are `Authorize("x")` / `Authorize("a,b")`, a bare `Authorize.…` / `Authorize[…]` opens
+  with `Authorize()`, and `.Authorizing(…)` is `.Checking[…]`; the IDE quick-fix on the compiler error (CS0119, CS0117,
+  CS0021, CS1061) rewrites each.
+- **SQL Server backups: scheduled off the box, point-in-time restore, verify, and a rehearsal before every migration**
+  (Rask.Server, Rask.Cli). `Rask:Backups:Destination` (an Azure Blob container, or a directory) turns on a full backup a
+  day and the log every 15 minutes, taken by the app itself — Express has no Agent — `WITH CHECKSUM`, compressed by the
+  server or gzipped where it cannot (Express), sent with a CREATE-ONLY SAS (`Rask:Backups:Sas`, `sp=c`: every write is
+  `If-None-Match: *`, so the box can add backups and never read, change or delete one; retention is the storage
+  lifecycle's), with a `Heartbeat` URL pinged after every run that left nothing unsent. A backup that fails to go waits in
+  the staging directory and goes first next time. `rask db backup --remote` takes a `COPY_ONLY` one now;
+  `rask db backups --remote` lists them; `rask db restore --remote [--at <time>]` plans the chain from the names,
+  restores it BESIDE the database (`STOPAT` on the server's clock), checks it (exact row counts, `DBCC CHECKCONSTRAINTS`,
+  `DBCC CHECKDB`) and swaps it in, keeping the replaced database; `rask db verify-backup --remote` restores the newest into
+  a throwaway database, checks it and drops it (`VerifyEvery` schedules it). They run the app's own commands inside its
+  running container (`docker exec`), so the CLI holds no connection string, and the read SAS (`RASK_BACKUP_READ_SAS`)
+  reaches it through an owner-only env file. `rask deploy` now, when the new image brings migrations, takes a
+  `pre-deploy` backup and REHEARSES the migrations on a fresh copy of the database (`{db}_rehearsal_{stamp}`, dropped
+  either way) before it migrates the real one; a failure stops the deploy with nothing touched. `.rask/deploy.json`
+  takes `"volumes"` to mount the server's backup directory into the app. An app on SQLite answers the new commands
+  that it has none and is backed up as before. PostgreSQL is not covered yet
+  ([database backups](docs/database-backups.md)).
 - **A parent's delete is one cascading `DELETE`, its dependents' rules counted in one query** (Rask.Data, Rask.Core,
   Rask.SqlServer). A dependent's reference to the parent holding it in a `HasMany` is now `ON DELETE CASCADE` (a normal
   migration for an existing database; every other `BelongsTo` stays `NoAction`), so `await TransactionFile.Delete(id)`
@@ -75,8 +130,8 @@ them until tagged releases begin.
   that names a shared row from a tenant's row records the use in the same transaction, race-safe on every provider
   (`ON CONFLICT DO NOTHING` / `MERGE … WITH (HOLDLOCK)`). A reference to a shared row the tenant never used is not
   refused. Reads in a tenant are filtered to its uses; `Tenant.Across()` and work with no tenant read every row. A row
-  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`: `ISharedBy<T>` says
-  `[WrittenBy("admin")]`, and `b.Writes(roles: …)` overrides it. `await product.ShareWith(tenant)` /
+  some tenant uses cannot be deleted. A shared row's writes ask the role `admin`, which the aggregate's own
+  `[Authorize]` overrides. `await product.ShareWith(tenant)` /
   `StopSharingWith(tenant)` give and take a row by hand; they ask the same roles, and `StopSharingWith` is refused while
   a row of the tenant still names the row. `Product.FindOrCreate` matches across every tenant's uses, and its create asks no role, for loaders. A use
   reaches the shared rows a shared row names (a product's provider). `BulkInsert` with `SkipChangeTracking` records uses
@@ -724,6 +779,40 @@ them until tagged releases begin.
   adds `dotnet add package Rask.Validation.FluentValidation` itself. Referencing it is the whole wiring: it plugs itself
   into forms, dispatched requests (server and browser) and API endpoints through Core's `DiscoveredValidators` seam,
   with no `Add…()` to call. An app with no FluentValidation no longer restores the library.
+- **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
+  Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
+  compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does
+  a whole solution), so an app's bump is mechanical:
+  - **"Local" is the wall-clock word everywhere** — a clock reading in the app's time zone, `Clock.Zone`, never the
+    server's: `FuelingMoment.FromWall(local, zone)` → `FuelingMoment.FromLocal(local, zone)` (the generated factory of
+    every `Moment` record, `Timestamp`'s too; `GeneratedValueRules.MomentFromWall` → `MomentFromLocal`),
+    `moment.WallIn(zone)` → `moment.LocalIn(zone)`, an Excel cell's `Xlsx.Moment.WallClock`/`Xlsx.Day.WallClock` →
+    `.Local` (constructor parameter `local`). `StoredTimes.Local` is unchanged.
+  - **`Jobs.Refuse(detail)` → `Jobs.Fail(detail)`**: the job ends Failed and is never retried. "Refuse" stays the
+    domain's word for a rule that says no.
+  - **`IJobs.Add` / `IJobs.AddUnlessWaiting` → `IJobs.Enqueue` / `IJobs.EnqueueUnlessWaiting`** (and `JobBacklog`'s):
+    one verb with the static `Jobs.Enqueue(job)`. `jobs.Enqueue(job)` with one argument is still the timing-step chain.
+  - **`.Noticed(title)` → `.Shown(title)`** on `Jobs.Enqueue(job)`, `Jobs.Enqueue(jobs)` and `Jobs.Run(job)`: the job is
+    shown to whoever enqueued it.
+  - **Namespaces are the package names**: `Rask.Background` → `Rask.Jobs`, `Rask.Querying` → `Rask.Query`,
+    `Rask.Workbooks` → `Rask.Xlsx`, `Rask.Printing` → `Rask.Pdf` (`using Rask.Printing;` → `using Rask.Pdf;`), and the outbox's test types `Outbox`/`OutboxFake`/`OutboxFakes` move from
+    `Rask.Cqrs` to `Rask.Outbox` (the package already imports `Rask.Outbox` everywhere, so `Outbox.Fake()` is unchanged
+    in an app). Rask.Jobs' global using is now `Rask.Jobs`, so a file's `using Rask.Background;` simply comes out (the
+    quick-fix removes it); `using Rask.Querying;` / `using Rask.Workbooks;` become `using Rask.Query;` /
+    `using Rask.Xlsx;`. Stored names do not move: job rows of Rask's own jobs keep `Rask.Background.AggregateEventJob` /
+    `Rask.Background.PruneJob`, the own-work wire names keep theirs, and an EF snapshot's `"Rask.Background.Job"`
+    entity is the same table (no migration; a table renamed since that snapshot is still renamed, not dropped and created). The jobs' log categories are `Rask.Jobs.*` now, so a log filter keyed `Rask.Background` needs the new name.
+- **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
+  or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
+  aggregate holds is RASK105, now without the `ValueObject` way out.
+- **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
+  ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
+  like one stopped from outside and was rerun instead of fixed. Each gate step runs under
+  `scripts/lib/fail_fast.sh`: a red gate annotates `RED GATE: <gate>` with its first compiler errors or failed
+  test and the command for its whole log (also in the job summary), and uploads a `red-gate` artifact that stops
+  every gate still running elsewhere in the run (and any that starts later, at its first step); GitHub's own
+  matrix fail-fast stops its siblings. The gate jobs
+  ask `actions: read`, not `write`. How to read a red run: `docs/development-workflow.md`, "Reading a red run".
 - **Deleting a shared row deletes its uses; only a real row that names it refuses the delete** (Rask.Data). A
   `ProductSharing` row's foreign key to the `ISharedBy<Tenant>` aggregate now cascades, so `await Supplier.Delete(id)` of
   a supplier an administrator just created (used at once by the tenant they acted in) or shared by hand succeeds and
@@ -1351,6 +1440,9 @@ them until tagged releases begin.
   memory ([SQLite in the browser](docs/sqlite.md#sqlite-in-the-browser-wasm)).
 
 ### Documentation
+- **Why `X.Where(…)` answers the read face and `X.Find(id)` the aggregate** ([data](docs/data.md#reading-the-read-face)):
+  a read only shows, so it gets plain untracked `XRead` rows; a write goes through the aggregate, the one type that
+  checks it.
 - **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**
   A static call on a model type (`Silo.Query(…)`, `Silo.OrderBy(…)`) has the C# compiler infer the generic member of
   every model's read-access block in scope before it drops the ones whose receiver is not `Silo`, and every LINQ lambda
@@ -1417,6 +1509,26 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The app's language reaches `dotnet ef`, its tests and its background work — said in appsettings.json** (Rask.Server,
+  Rask.Core, Rask.Data, Rask.Testing, Rask.Jobs, Rask.Outbox, Rask.Mail). The generated design-time factory now calls
+  `AddRask` over the configuration the app starts with, so `Rask:Cultures` (or a constant `AddRask(culture: "hu")` /
+  RaskApp `c.Cultures.Add("hu")`) decides the model's text collation: a Hungarian app's migration was annotated
+  `Rask:TextCollation` `"en"`, and PostgreSQL's `rask_text` step then refused its Hungarian database (`P0001`). A test
+  begins in the app's culture with no host started — `Rask:Cultures` from the environment, `appsettings.Test.json` and
+  `appsettings.json` beside the tests, under a code constant (written into the app's assembly as `Rask:Culture`) — so a
+  `TestDatabase` compares text, and a bare in-memory `OrderBy(x => x.Name)` orders, as the app does. Jobs, outbox
+  handlers and queued mail run in the app's culture whatever flow enqueued them. A host wired by hand reads
+  `Rask:TimeZone` and `Rask:StoredTimes` from its configuration too, so `AddRask()` with no arguments is the whole call
+  (code arguments override); the design-time factory leaves them to `AddRask` the same way. No app needs
+  `TextOrder.In("hu")` ([text order](docs/data.md#app-wide-model-rules-one-iraskmodel),
+  [testing](docs/testing.md#time-and-text-as-the-app-keeps-them)).
+- **`"waitForWork"` longer than `"stopTimeout"` is the stop's budget too** (Rask.Cli). An app with `"waitForWork": "40m"`
+  and no `"stopTimeout"` had its retiring colour stopped within the default 30 minutes — `rask deploy` printed
+  `ta-green is finishing 1 job: AtPump (1m9s) — waited 1m of 30m`, and a job claimed after the wait would have been
+  killed at 30 minutes, with the app's own `HostOptions.ShutdownTimeout` at 29m55s. The stop budget is now the longer
+  of the two — `docker stop -t`, `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS` and what the deploy prints (`waited 1m of 40m`) —
+  in `rask deploy` and `rask db restore --remote` alike; the config file keeps the `"stopTimeout"` the app wrote
+  ([the shutdown ladder](docs/deployment.md#the-shutdown-ladder)).
 - **A menu, popover, dropdown or flyout closes by itself when the app navigates** (Rask runtime, Rask.Ui). A layout's
   overlay stayed open over the page its own link had opened — the layout is not drawn again on a navigation (eszaf: the
   notification bell's flyout over the products page). Every open auto or hint popover (`Ui.Dropdown`'s menus and
@@ -1431,6 +1543,14 @@ them until tagged releases begin.
   qualified name, which no generator took for an implied id: no `StationId` was written and the data and route
   generators failed with RASK073, RASK011 and CS0234. A qualified name now counts, and places the id in the namespace it
   names; the project-wide alias of an id is skipped where the app already declares a global alias of that name (CS1537).
+- **An implied tenant or user id gives `Current.Tenant` and `Current.User`** (Rask.Batteries.Generators). The tenant's key
+  and its tables' `Tenants.TenantId?` columns were compared as written, so an implied `TenantId` read as a disagreement
+  (RASK114) and no `Current.Tenant` was generated; both now name the id by the full name it is generated with, as the
+  model registry's tenant column does. A member of the id's own name (`VehicleId? VehicleId`) no longer hides it either.
+- **A project referencing one with implied ids names them bare too** (Rask.Generators). An app's tests had to import each
+  feature's namespace again: the project-wide alias is a `global using`, which ends at its own project. The declaring
+  project now lists its public implied ids in its assembly metadata and every project referencing it writes the same
+  aliases for itself (not for a name it has, aliases or implies itself, nor one two references share).
 - **A `[RouteParam]` of an implied typed id is the struct it is** (Rask.Generators). The chain took
   `[RouteParam] public VehicleId Id` for a reference the router fills and reset it with `null!`, which a record struct
   cannot hold (CS0037, CS0176 in `RaskBuilderSetters.g.cs`); an implied id is now a value type to the chain too.

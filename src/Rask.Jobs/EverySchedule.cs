@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A job that runs every <paramref name="interval"/>, measured from its last run.</summary>
 internal sealed class EverySchedule(TimeSpan interval) : Schedule

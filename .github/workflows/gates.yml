@@ -47,8 +47,8 @@ on:
         type: boolean
         default: false
 
-# A gate job asks for actions: write for one thing only, cancelling its own run when fail_fast is set
-# (the fail-fast step of every gate), so every caller grants it.
+# A gate job asks for actions: read for one thing only, with fail_fast set: its watch asks whether another gate of
+# the run has gone red (scripts/lib/fail_fast.sh), so every caller grants it.
 permissions:
   contents: read
 
@@ -258,6 +258,15 @@ jobs:
           fetch-depth: 0   # the guides' history and the sitemap's lastmod are read from the log
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
+      # A gate that went red while this job waited for a runner ends it here, before a minute of setup.
+      - name: Fail fast — a gate already red?
+        if: inputs.fail_fast
+        env:
+          GATE_NAME: site publish
+          RASK_FAIL_FAST: '1'
+          FAIL_FAST_TOKEN: ${{ github.token }}
+        run: scripts/lib/fail_fast.sh check
+
       - uses: ./.github/actions/setup
         with:
           workloads: wasm-tools
@@ -266,7 +275,10 @@ jobs:
         env:
           RASK_E2E_SITE: publish
           RASK_BUILD_SLOTS: 4
-        run: scripts/run-e2e-local.sh
+          GATE_NAME: site publish
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        run: scripts/lib/fail_fast.sh run scripts/run-e2e-local.sh
 
       - uses: actions/upload-artifact@v7
         with:
@@ -275,24 +287,32 @@ jobs:
           retention-days: 1   # read by this run's shards, minutes from now, and by nothing else
           if-no-files-found: error
 
-      # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and ci's
-      # publish. A matrix does not stop its own running siblings (a red CLI build left templates running ten
-      # more minutes, 2026-12-01), so the red gate cancels the run itself — and with it its own job, which then
-      # reads `cancelled` like every other: the annotation and the summary line below are what name it on the
-      # run's page (`gh run view` prints both); its failed step keeps `failure`. A gate that passed before the
-      # cancel keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for the
-      # analyzer and unit shards); one it cancels publishes nothing. docs/development-workflow.md, "Fail fast".
-      - name: Fail fast — cancel the run
-        if: failure() && inputs.fail_fast
+      # A RED GATE NAMES ITSELF: the annotation titled `RED GATE: <gate>` and this job's summary carry the first
+      # errors of its log and the command that prints the whole of it (scripts/lib/fail_fast.sh red). With
+      # FAIL FAST (ci.yml) it also uploads the `red-gate` artifact: every other gate still running watches for it
+      # and stops (fail_fast.sh run) — the other matrix, `site`; inside one matrix GitHub's own strategy.fail-fast
+      # cancels the siblings. Nothing cancels the RUN: GitHub ends a run `cancelled` once anything asks it to,
+      # whatever its jobs concluded, and a red gate then read like a run cancelled from outside and was rerun
+      # instead of fixed (until 2026-12-03). The red gate's job and the run end `failure`. A gate that passed
+      # before the stop keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for
+      # the analyzer and unit shards). docs/development-workflow.md, "Fail fast".
+      - name: Name the red gate
+        id: red
+        if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
-          GATE: site publish
-        run: |
-          echo "::error title=$GATE failed::fail fast cancels the rest of this run; this job ends cancelled, its '$GATE' step failed — read that step's log"
-          echo "**$GATE failed** — fail fast cancelled the rest of this run; read that job's '$GATE' step." >> "$GITHUB_STEP_SUMMARY"
-          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          JOB_ID: ${{ job.check_run_id }}
+        run: scripts/lib/fail_fast.sh red "site publish"
+      - name: Stop the other gates
+        if: failure() && steps.red.outputs.red == 'true'
+        continue-on-error: true   # a second red gate finds the first one's artifact there
+        uses: actions/upload-artifact@v7
+        with:
+          name: red-gate
+          path: ${{ runner.temp }}/red-gate
+          retention-days: 1
     permissions:
-      actions: write   # the fail-fast step cancels this run
+      actions: read   # the fail-fast watch: has another gate of this run gone red
       contents: read
 
   gate:
@@ -306,12 +326,12 @@ jobs:
     # timeout cancelled.
     timeout-minutes: 40
     permissions:
-      actions: write   # the fail-fast step cancels this run
+      actions: read   # the fail-fast watch: has another gate of this run gone red
       contents: read
     strategy:
-      # With fail_fast (ci.yml) the first red gate's last step cancels the whole run (every matrix, the
-      # browser shards too). Without it (full.yml, release.yml) each red gate
-      # is reported on its own: the daily run is the complete picture.
+      # With fail_fast (ci.yml) the first red gate cancels its matrix siblings (GitHub's own fail-fast, which
+      # leaves the run `failure`) and stops every other gate through its `red-gate` artifact (the steps below).
+      # Without it (full.yml, release.yml) each red gate is reported on its own: the daily run is the complete picture.
       fail-fast: ${{ inputs.fail_fast }}
       max-parallel: ${{ inputs.parallel }}
       matrix:
@@ -322,6 +342,16 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # MinVer packs in the CLI gates, GuideHistoryTests reads the log, a scoped run diffs
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
+
+      # A gate that went red while this job waited for a runner ends it here, before a minute of setup (a browser
+      # shard started six minutes after the red gate, ci run 47095370370).
+      - name: Fail fast — a gate already red?
+        if: inputs.fail_fast
+        env:
+          GATE_NAME: ${{ matrix.gate.name }}
+          RASK_FAIL_FAST: '1'
+          FAIL_FAST_TOKEN: ${{ github.token }}
+        run: scripts/lib/fail_fast.sh check
 
       - uses: ./.github/actions/setup
         with:
@@ -361,8 +391,12 @@ jobs:
           # was still "running" at 45, cancelled by the job timeout with no log (2026-11-25, run 45596189520):
           # what a step leaves behind is the runner's to end in its own cleanup, and nothing bounds that.
           MSBUILDDISABLENODEREUSE: 1
+          GATE_RUN: ${{ matrix.gate.run }}
+          GATE_NAME: ${{ matrix.gate.name }}
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}   # the watch's alone; the gate never sees it
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
-        run: ${{ matrix.gate.run }}
+        run: scripts/lib/fail_fast.sh run "$GATE_RUN"
 
       # A unit shard's coverage (scripts/run-unit-local.sh writes it on a green run), for the coverage job.
       - name: This shard's coverage
@@ -385,22 +419,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # FAIL FAST (ci.yml): the first red gate cancels the run — every other gate, the browser shards and ci's
-      # publish. A matrix does not stop its own running siblings (a red CLI build left templates running ten
-      # more minutes, 2026-12-01), so the red gate cancels the run itself — and with it its own job, which then
-      # reads `cancelled` like every other: the annotation and the summary line below are what name it on the
-      # run's page (`gh run view` prints both); its failed step keeps `failure`. A gate that passed before the
-      # cancel keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for the
-      # analyzer and unit shards); one it cancels publishes nothing. docs/development-workflow.md, "Fail fast".
-      - name: Fail fast — cancel the run
-        if: failure() && inputs.fail_fast
+      # A RED GATE NAMES ITSELF: the annotation titled `RED GATE: <gate>` and this job's summary carry the first
+      # errors of its log and the command that prints the whole of it (scripts/lib/fail_fast.sh red). With
+      # FAIL FAST (ci.yml) it also uploads the `red-gate` artifact: every other gate still running watches for it
+      # and stops (fail_fast.sh run) — the other matrix, `site`; inside one matrix GitHub's own strategy.fail-fast
+      # cancels the siblings. Nothing cancels the RUN: GitHub ends a run `cancelled` once anything asks it to,
+      # whatever its jobs concluded, and a red gate then read like a run cancelled from outside and was rerun
+      # instead of fixed (until 2026-12-03). The red gate's job and the run end `failure`. A gate that passed
+      # before the stop keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for
+      # the analyzer and unit shards). docs/development-workflow.md, "Fail fast".
+      - name: Name the red gate
+        id: red
+        if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          JOB_ID: ${{ job.check_run_id }}
           GATE: ${{ matrix.gate.name }}
-        run: |
-          echo "::error title=$GATE failed::fail fast cancels the rest of this run; this job ends cancelled, its '$GATE' step failed — read that step's log"
-          echo "**$GATE failed** — fail fast cancelled the rest of this run; read that job's '$GATE' step." >> "$GITHUB_STEP_SUMMARY"
-          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+        run: scripts/lib/fail_fast.sh red "$GATE"
+      - name: Stop the other gates
+        if: failure() && steps.red.outputs.red == 'true'
+        continue-on-error: true   # a second red gate finds the first one's artifact there
+        uses: actions/upload-artifact@v7
+        with:
+          name: red-gate
+          path: ${{ runner.temp }}/red-gate
+          retention-days: 1
 
       # What the gate left running — the compiler server, a test host, a server a test started — is ended
       # here, bounded, rather than left to the runner's orphan cleanup, which no timeout but the job's bounds.
@@ -421,7 +464,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      actions: write   # the fail-fast step cancels this run
+      actions: read   # the fail-fast watch: has another gate of this run gone red
       contents: read
     steps:
       - uses: actions/checkout@v7
@@ -435,7 +478,11 @@ jobs:
           merge-multiple: true
 
       - name: Merge the shards and hold the floor
-        run: python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check
+        env:
+          GATE_NAME: coverage
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        run: scripts/lib/fail_fast.sh run 'python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check'
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -445,11 +492,21 @@ jobs:
           retention-days: 7   # `coverage.py raise` reads a whole run's from here
           if-no-files-found: ignore
 
-      - name: Fail fast — cancel the run
-        if: failure() && inputs.fail_fast
+      - name: Name the red gate
+        id: red
+        if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          JOB_ID: ${{ job.check_run_id }}
+        run: scripts/lib/fail_fast.sh red coverage
+      - name: Stop the other gates
+        if: failure() && steps.red.outputs.red == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: red-gate
+          path: ${{ runner.temp }}/red-gate
+          retention-days: 1
 
   # The browser shards: the same steps as every gate (one YAML anchor, so the two cannot drift), started
   # once the site they drive is published.
@@ -459,7 +516,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
-      actions: write   # the fail-fast step cancels this run
+      actions: read   # the fail-fast watch: has another gate of this run gone red
       contents: read
     strategy:
       fail-fast: ${{ inputs.fail_fast }}

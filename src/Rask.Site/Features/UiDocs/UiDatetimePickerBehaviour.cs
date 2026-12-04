@@ -39,7 +39,7 @@ internal sealed partial class UiDatetimePickerBehaviour : Component
         UiDocsTopic.Key("timezones").Heading("Time zones").Paragraphs([
             "Time in Rask is always UTC: the bound `DateTime` holds the UTC instant, and the picker shows it and takes it on "
             + "the clocks of the app's zone (`Clock.Zone`, `AddRask(timeZone: \"Europe/Budapest\")`) — `10:30` picked in "
-            + "Budapest in October is held as `08:30Z`, by the rule a moment's `FromWall` follows across summer time. `Min` "
+            + "Budapest in October is held as `08:30Z`, by the rule a moment's `FromLocal` follows across summer time. `Min` "
             + "and `Max` are UTC too: Flux's `min=\"now\"` is `.Min(Clock.Now.UtcDateTime)`.",
         ]);
 

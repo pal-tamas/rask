@@ -90,7 +90,8 @@ internal sealed class DeployConfig
     /// <summary>
     /// How long a deploy lets the container it replaces finish the jobs it is running — <c>"30m"</c>, <c>"90s"</c>,
     /// <c>"1h30m"</c> (default <c>30m</c>). The old container claims no new job from the moment traffic has moved;
-    /// past this it is killed. The app's own shutdown budget is cut from the same number (see <c>ShutdownBudget</c>).
+    /// past this it is killed. A longer <see cref="WaitForWork"/> raises it. The app's own shutdown budget is cut from
+    /// the same number (see <c>ShutdownBudget</c>).
     /// </summary>
     public string? StopTimeout { get; set; }
 
@@ -133,6 +134,13 @@ internal sealed class DeployConfig
     /// At least <see cref="MinFreeDisk"/>.
     /// </summary>
     public string? WarnFreeDisk { get; set; }
+
+    /// <summary>
+    /// Host directories mounted into the app's containers, each <c>host-path:container-path[:ro]</c> — the directory a
+    /// database server writes its backups into, mounted where the app picks them up
+    /// (<c>"/srv/mssql/shop/backup:/var/opt/mssql/backup"</c>, docs/database-backups.md). Absent unless the app needs one.
+    /// </summary>
+    public string[]? Volumes { get; set; }
 
     /// <summary>The <c>.rask/deploy.json</c> path under <paramref name="workingDirectory"/>.</summary>
     public static string PathFor(string workingDirectory) =>

@@ -1,6 +1,6 @@
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>A tenant's row as a job's handler reads it: <c>Current.Tenant</c>.</summary>
 public sealed record TenantRowJob(string Tag) : IJob;

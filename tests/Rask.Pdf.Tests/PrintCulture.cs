@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
 
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>
 ///     Every test here prints as in an app that ships English and Hungarian, and reads English unless it says otherwise.

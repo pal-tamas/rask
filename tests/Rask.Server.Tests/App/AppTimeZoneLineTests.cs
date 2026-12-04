@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Server.Tests.App;
@@ -64,4 +65,56 @@ public sealed class AppTimeZoneLineTests
         Assert.StartsWith("AddRask(storedTimes: StoredTimes.Local) keeps moments as the wall clock", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("timeZone: \"Europe/Budapest\"", refusal.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void An_AddRask_naming_nothing_reads_the_zone_and_how_moments_are_stored_from_the_host_s_configuration()
+    {
+        var services = new ServiceCollection().AddSingleton(Configuration("Europe/Budapest", "Local"));
+
+        try
+        {
+            services.AddRask();
+
+            Assert.Equal(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest").Id, Clock.Zone.Id);
+            Assert.Equal(StoredTimes.Local, AmbientClock.ConfiguredStoredTimes);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredStoredTimes = StoredTimes.Utc;
+            AmbientClock.ConfiguredZone = null;
+        }
+    }
+
+    [Fact]
+    public void The_zone_named_in_the_line_overrides_the_configuration_s()
+    {
+        var services = new ServiceCollection().AddSingleton(Configuration("Europe/London", null));
+
+        try
+        {
+            services.AddRask(timeZone: "Europe/Budapest");
+
+            Assert.Equal(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest").Id, Clock.Zone.Id);
+        }
+        finally
+        {
+            AmbientClock.ConfiguredZone = null;
+        }
+    }
+
+    [Fact]
+    public void A_configured_zone_the_machine_does_not_know_fails_naming_the_key()
+    {
+        var services = new ServiceCollection().AddSingleton(Configuration("Europe/Atlantis", null));
+
+        var refusal = Assert.Throws<ArgumentException>(() => services.AddRask());
+
+        Assert.StartsWith("Rask:TimeZone \"Europe/Atlantis\" names no time zone", refusal.Message, StringComparison.Ordinal);
+        Assert.Null(AmbientClock.ConfiguredZone);
+    }
+
+    private static IConfiguration Configuration(string? zone, string? stored) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:TimeZone"] = zone, ["Rask:StoredTimes"] = stored })
+            .Build();
 }

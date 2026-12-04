@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>Counts the pages of a PDF Chromium printed, without a PDF library.</summary>
 /// <remarks>

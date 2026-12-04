@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Where one print is: the step it is waiting on, and the page's requests not yet answered. A print that runs out of

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // ── The jobs the work-notice tests drive (#1293): each reports how far along it is, parks until the test lets it go, then
 //    ends done — or, BurstFailJob, failed. ─────────────────────────────────────────────────────────────────────────────────

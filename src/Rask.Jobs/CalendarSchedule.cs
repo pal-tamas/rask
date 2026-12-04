@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A job that runs at a wall-clock time in the app's time zone, so it follows daylight saving.</summary>
 internal sealed class CalendarSchedule(Cadence cadence, TimeOnly time, DayOfWeek? weekday, int? day) : Schedule

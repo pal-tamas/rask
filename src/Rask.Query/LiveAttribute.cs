@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     Names the entities this query reads, so it refetches when anything in the process writes one — another

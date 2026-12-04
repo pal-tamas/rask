@@ -26,7 +26,7 @@ public class ScaffoldedGlobalUsingsTests
             Data = true,
         });
 
-        Assert.Contains("global using Rask.Background;", usings, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Jobs;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Mailing;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Caching;", usings, StringComparison.Ordinal);
         Assert.Contains("global using Rask.Storage;", usings, StringComparison.Ordinal);
@@ -57,8 +57,8 @@ public class ScaffoldedGlobalUsingsTests
 
         var withoutData = GlobalUsings(new ServerBatteries());
 
-        Assert.Contains("global using Rask.Background;", withData, StringComparison.Ordinal);
-        Assert.DoesNotContain("global using Rask.Background;", withoutData, StringComparison.Ordinal);
+        Assert.Contains("global using Rask.Jobs;", withData, StringComparison.Ordinal);
+        Assert.DoesNotContain("global using Rask.Jobs;", withoutData, StringComparison.Ordinal);
     }
 
     [Fact]

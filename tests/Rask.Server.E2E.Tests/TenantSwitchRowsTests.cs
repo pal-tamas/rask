@@ -10,7 +10,7 @@ using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;

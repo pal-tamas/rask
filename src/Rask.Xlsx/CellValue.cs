@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>What a cell holds, said in the workbook's own terms: a day, a moment or a number - or a clear refusal.</summary>
 internal static class CellValue

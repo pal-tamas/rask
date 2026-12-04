@@ -3,7 +3,7 @@ using Rask.Batteries;
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Every job a test enqueued, and the sentences that ask about them.</summary>
 public sealed class JobsFake : IJobs, IJobBatches, IDisposable
@@ -61,9 +61,9 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     ///     fake has no clock to wait on. A handler that throws lets its exception out.
     /// </summary>
     /// <remarks>
-    ///     A job enqueued <c>.Noticed(…)</c> by a signed-in user publishes its <see cref="WorkReported" />s as the processor
+    ///     A job enqueued <c>.Shown(…)</c> by a signed-in user publishes its <see cref="WorkReported" />s as the processor
     ///     would — running, its reports (<c>Jobs.Report(…)</c>, the latest of each quarter second), then done, warned or failed —
-    ///     so a test can subscribe to its own work and see it move. A job its handler refuses (<c>Jobs.Refuse(…)</c>) ends failed
+    ///     so a test can subscribe to its own work and see it move. A job its handler fails (<c>Jobs.Fail(…)</c>) ends failed
     ///     without a throw, as the processor would end it: the next job runs.
     /// </remarks>
     public async Task Run(CancellationToken cancellationToken = default)
@@ -100,7 +100,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     /// <summary>Puts the real job queue back.</summary>
     public void Dispose() => Jobs.Faked.Value = _previous;
 
-    Task IJobs.Add(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
+    Task IJobs.Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
         lock (_gate)
@@ -130,7 +130,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
     }
 
     // Waiting here is "recorded and not yet run": the fake has no claim, and Run() is what takes a job off the list.
-    Task<bool> IJobs.AddUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
+    Task<bool> IJobs.EnqueueUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
         var tenant = Tenant.Key;

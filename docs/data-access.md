@@ -1,7 +1,7 @@
 # Data access (EF Core + SQLite)
 
-An app's data code is its [domain](domain.md): aggregates read through their read face (`Product.Where(…)`) and
-changed through their own operations (`Product.Reprice(id, version, price)`), with no `DbContext` to write and none
+An app's data code is its [domain](domain.md): aggregates read through their read face (`Product.Where(…)` answers `ProductRead` rows, to show) and
+changed through the aggregate itself (`Product.Find(id)` answers the `Product`, to change) and its own operations (`Product.Reprice(id, version, price)`), with no `DbContext` to write and none
 to inject. **Start there.** This page is what sits under it — how a context lives in a long-lived session, lazy
 loading, SQLite's decimals — and the wiring for an app that brings a `DbContext` of its own (a schema another tool
 made, a library's tables).

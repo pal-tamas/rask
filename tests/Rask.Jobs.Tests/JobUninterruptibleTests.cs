@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>Jobs.Enqueue(job).Uninterruptible()</c> marks work a deploy must not cut, and <see cref="IUninterruptibleWork" /> reads

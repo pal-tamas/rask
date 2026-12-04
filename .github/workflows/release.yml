@@ -14,7 +14,7 @@ jobs:
   gates:
     uses: ./.github/workflows/gates.yml
     permissions:
-      actions: write   # asked by gates.yml's fail-fast step, which this run leaves off
+      actions: read   # asked by gates.yml's fail-fast watch (fail_fast), which this run leaves off
       contents: read
     with:
       set: all

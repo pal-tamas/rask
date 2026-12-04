@@ -8,7 +8,7 @@ using Rask.Cqrs;
 using Rask.Data;
 using Rask.Hosting.Shared;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Registers background jobs into an <see cref="IServiceCollection"/>.</summary>
 public static class RaskJobsServiceCollectionExtensions

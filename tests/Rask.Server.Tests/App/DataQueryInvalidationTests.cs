@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Tests.Shared;
 
 namespace Rask.Server.Tests.App;

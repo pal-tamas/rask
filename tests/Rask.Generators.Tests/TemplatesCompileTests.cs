@@ -121,7 +121,7 @@ public class TemplatesCompileTests
         global using Rask.Mailing;
         global using Rask.Caching;
         global using Rask.Outbox;
-        global using Rask.Background;
+        global using Rask.Jobs;
         global using Rask.Storage;
         global using Rask.Api;
         """;

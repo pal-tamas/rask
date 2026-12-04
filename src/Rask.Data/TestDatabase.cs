@@ -220,6 +220,7 @@ public partial class TestDatabase : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(configure);
 
         global::Rask.Core.AppClockAdoption.Adopt(); // the app's zone and StoredTimes, before the model is built from them
+        global::Rask.Core.AppLanguageAdoption.Adopt(); // and its language, which its text columns compare in
 
         var clock = timeProvider ?? Clock.TimeProvider;
 

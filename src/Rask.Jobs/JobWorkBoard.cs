@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
-///     The rows behind a user's bell (<see cref="IWorkBoard" />): in their tenant, the jobs they enqueued <c>.Noticed(…)</c> and
+///     The rows behind a user's bell (<see cref="IWorkBoard" />): in their tenant, the jobs they enqueued <c>.Shown(…)</c> and
 ///     the ones a colleague enqueued <c>.ByTenant()</c> of a kind whose handler's <c>[Authorize]</c> admits them — that wait,
 ///     run or failed for good lately, and the ones that ended in the last day — in one read, on the <c>(UserId, ProcessedAt)</c>
 ///     and <c>(TenantId, ProcessedAt)</c> indexes. Registered per scope, so it answers for the session that asks.

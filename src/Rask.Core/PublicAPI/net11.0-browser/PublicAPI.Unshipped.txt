@@ -541,13 +541,10 @@ Rask.Core.Components.Authorize
 Rask.Core.Components.Authorize.Authorize() -> void
 Rask.Core.Components.Authorize.Authorized.get -> Rask.Core.Fn<System.Security.Claims.ClaimsPrincipal!, Rask.Core.Component!>?
 Rask.Core.Components.Authorize.Authorized.set -> void
-Rask.Core.Components.Authorize.Authorizing.get -> Rask.Core.Component?
-Rask.Core.Components.Authorize.Authorizing.set -> void
 Rask.Core.Components.Authorize.NotAuthorized.get -> Rask.Core.Component?
 Rask.Core.Components.Authorize.NotAuthorized.set -> void
 Rask.Core.Components.Authorize.Policy.get -> string?
 Rask.Core.Components.Authorize.Policy.set -> void
-Rask.Core.Components.Authorize.Roles.get -> string![]?
 Rask.Core.Components.Context
 Rask.Core.Components.Context.Context() -> void
 Rask.Core.Components.Context.Name.get -> string?
@@ -7627,7 +7624,6 @@ static Rask.Core.RaskHostContracts.BrowserApis.get -> System.Collections.Generic
 static Rask.Core.RaskHostContracts.HostServices.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Rask.Core.RaskHostContracts.NonServiceBrowserTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Rask.Core.RaskMarkup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
-static Rask.Core.RaskMarkup.Authorize.get -> Rask.Core.Components.Authorize!
 static Rask.Core.RaskMarkup.DefaultNotFoundPage.get -> Rask.Core.Components.DefaultNotFoundPage!
 static Rask.Core.RaskMarkup.Doctype.get -> Rask.Core.Components.Doctype!
 static Rask.Core.RaskMarkup.DragDrop.get -> Rask.Core.Components.DragDrop!
@@ -7713,7 +7709,7 @@ static Rask.Values.Timestamp.Check(System.DateTime value) -> System.Collections.
 static Rask.Values.Timestamp.Check(System.DateTime? value) -> System.Collections.Generic.IEnumerable<string!>!
 static Rask.Values.Timestamp.Create(System.DateTime Value, string? field = null) -> Rask.Values.Timestamp!
 static Rask.Values.Timestamp.CreateOptional(System.DateTime? Value, string? field = null) -> Rask.Values.Timestamp?
-static Rask.Values.Timestamp.FromWall(System.DateTime local, System.TimeZoneInfo? zone = null, string? field = null) -> Rask.Values.Timestamp!
+static Rask.Values.Timestamp.FromLocal(System.DateTime local, System.TimeZoneInfo? zone = null, string? field = null) -> Rask.Values.Timestamp!
 static Rask.Values.Timestamp.Now.get -> Rask.Values.Timestamp!
 static Rask.Values.Timestamp.operator !=(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
 static Rask.Values.Timestamp.operator <(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
@@ -7742,7 +7738,6 @@ static RaskBuilderSettersRask_Core.Attributes<T>(this T! __b, string! name, stri
 static RaskBuilderSettersRask_Core.Audio(this Rask.Core.Components.MediaCaptureTrigger! __b, bool value) -> Rask.Core.Components.MediaCaptureTrigger!
 static RaskBuilderSettersRask_Core.Authorized(this Rask.Core.Components.Authorize! __b, Rask.Core.Fn<System.Security.Claims.ClaimsPrincipal!, Rask.Core.Component!>? value) -> Rask.Core.Components.Authorize!
 static RaskBuilderSettersRask_Core.Authorized(this Rask.Core.Components.Authorize! __b, System.Func<System.Security.Claims.ClaimsPrincipal!, Rask.Core.Component!>? value) -> Rask.Core.Components.Authorize!
-static RaskBuilderSettersRask_Core.Authorizing(this Rask.Core.Components.Authorize! __b, Rask.Core.Component? value) -> Rask.Core.Components.Authorize!
 static RaskBuilderSettersRask_Core.AutoDismissAfter(this Rask.Core.Components.ToastOutlet! __b, System.TimeSpan? value) -> Rask.Core.Components.ToastOutlet!
 static RaskBuilderSettersRask_Core.Blur<T>(this Rask.Core.HTMLInputElement<T>! __b) -> Rask.Core.HTMLInputElement<T>!
 static RaskBuilderSettersRask_Core.Blur<T>(this Rask.Core.HTMLInputElement<T>! __b, bool? value) -> Rask.Core.HTMLInputElement<T>!
@@ -8121,7 +8116,6 @@ static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_Virtu
 static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Routing_Router(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Core.Wrap<T>(this Rask.Core.HTMLTextAreaElement<T>! __b, string? value) -> Rask.Core.HTMLTextAreaElement<T>!
 static RaskEntriesRask_Core.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
-static RaskEntriesRask_Core.Authorize.get -> Rask.Core.Components.Authorize!
 static RaskEntriesRask_Core.DefaultNotFoundPage.get -> Rask.Core.Components.DefaultNotFoundPage!
 static RaskEntriesRask_Core.Doctype.get -> Rask.Core.Components.Doctype!
 static RaskEntriesRask_Core.DragDrop.get -> Rask.Core.Components.DragDrop!
@@ -8201,7 +8195,6 @@ static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Components_Valida
 static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Components_VirtualizeModel(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Routing_Router(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 Rask.Markup
-static Rask.Markup.Authorize.get -> Rask.Core.Components.Authorize!
 static Rask.Markup.DefaultNotFoundPage.get -> Rask.Core.Components.DefaultNotFoundPage!
 static Rask.Markup.Doctype.get -> Rask.Core.Components.Doctype!
 static Rask.Markup.DragDrop.get -> Rask.Core.Components.DragDrop!
@@ -18428,12 +18421,6 @@ static RaskBuilderSettersRask_Core.Spellcheck<T>(this T! __b) -> T!
 static RaskBuilderSettersRask_Core.Translate<T>(this T! __b) -> T!
 static RaskBuilderSettersRask_Core.Video(this Rask.Core.Components.MediaCaptureTrigger! __b) -> Rask.Core.Components.MediaCaptureTrigger!
 static RaskBuilderSettersRask_Core.Webkitdirectory<T>(this Rask.Core.HTMLInputElement<T>! __b) -> Rask.Core.HTMLInputElement<T>!
-Rask.AuthorizeSteps
-Rask.AuthorizeSteps.extension(Rask.Core.Components.Authorize!)
-Rask.AuthorizeSteps.extension(Rask.Core.Components.Authorize!).Role(string! role) -> Rask.Core.Components.Authorize!
-Rask.AuthorizeSteps.extension(Rask.Core.Components.Authorize!).Roles(string! role, params string![]! more) -> Rask.Core.Components.Authorize!
-static Rask.AuthorizeSteps.Role(this Rask.Core.Components.Authorize! gate, string! role) -> Rask.Core.Components.Authorize!
-static Rask.AuthorizeSteps.Roles(this Rask.Core.Components.Authorize! gate, string! role, params string![]! more) -> Rask.Core.Components.Authorize!
 Rask.Settings<TOptions>
 Rask.Settings<TOptions>.Configure(System.Action<TOptions!>! configure) -> Rask.Settings<TOptions!>!
 Rask.Settings<TOptions>.Settings() -> void
@@ -20243,7 +20230,7 @@ static Rask.Values.GeneratedValueRules.Missing(string! member) -> Rask.Values.Pr
 static Rask.Values.GeneratedValueRules.Refused(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems, string? field) -> Rask.Cqrs.RaskValidationException!
 static Rask.Values.GeneratedValueRules.Required() -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.GeneratedValueRules.ParseDay(string! text, string? format) -> System.DateOnly
-static Rask.Values.GeneratedValueRules.MomentFromWall(System.DateTime local, System.TimeZoneInfo? zone) -> System.DateTime
+static Rask.Values.GeneratedValueRules.MomentFromLocal(System.DateTime local, System.TimeZoneInfo? zone) -> System.DateTime
 static Rask.Values.GeneratedValueRules.ParseMoment(string! text, string? format) -> System.DateTime
 static Rask.Values.GeneratedValueRules.TryParseDay(string? text, string? format, out System.DateOnly day) -> bool
 static Rask.Values.GeneratedValueRules.TryParseMoment(string? text, string? format, out System.DateTime moment) -> bool
@@ -20275,7 +20262,7 @@ static Rask.Values.GeneratedValueRules.Loading() -> Rask.Values.ValueLoading
 Rask.Values.Moment
 Rask.Values.Moment.Day.get -> System.DateOnly
 Rask.Values.Moment.Utc.get -> System.DateTimeOffset
-Rask.Values.Moment.WallIn(System.TimeZoneInfo! zone) -> System.DateTime
+Rask.Values.Moment.LocalIn(System.TimeZoneInfo! zone) -> System.DateTime
 Rask.Values.Moment.Moment(Rask.Values.Moment! original) -> void
 Rask.Values.Moment.Moment(System.DateTime Value, System.DateTime? NotBefore = null, System.DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null) -> void
 Rask.Values.Moment.Value.get -> System.DateTime
@@ -20604,6 +20591,29 @@ override sealed Rask.Values.FileValue.Equals(Rask.Values.Value? other) -> bool
 static Rask.Values.FileValue.operator !=(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 static Rask.Values.FileValue.operator ==(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 virtual Rask.Values.FileValue.Equals(Rask.Values.FileValue? other) -> bool
+static Rask.Core.RaskMarkup.Authorize() -> Rask.Core.Components.Authorize!
+static Rask.Core.RaskMarkup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Core.RaskMarkup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
+static Rask.Core.RaskMarkup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize() -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
+Rask.PrincipalAccess
+Rask.PrincipalAccess.extension(System.Security.Claims.ClaimsPrincipal!)
+Rask.PrincipalAccess.extension(System.Security.Claims.ClaimsPrincipal!).IsAuthorized(string! roles) -> System.Threading.Tasks.Task<bool>!
+Rask.PrincipalAccess.extension(System.Security.Claims.ClaimsPrincipal!).IsAuthorized<T>(T! resource, string! operation) -> System.Threading.Tasks.Task<bool>!
+Rask.PrincipalAccess.extension(System.Security.Claims.ClaimsPrincipal!).IsAuthorized<T>(string! operation) -> System.Threading.Tasks.Task<bool>!
+static Rask.PrincipalAccess.IsAuthorized(this System.Security.Claims.ClaimsPrincipal! principal, string! roles) -> System.Threading.Tasks.Task<bool>!
+static Rask.PrincipalAccess.IsAuthorized<T>(this System.Security.Claims.ClaimsPrincipal! principal, T! resource, string! operation) -> System.Threading.Tasks.Task<bool>!
+static Rask.PrincipalAccess.IsAuthorized<T>(this System.Security.Claims.ClaimsPrincipal! principal, string! operation) -> System.Threading.Tasks.Task<bool>!
+Rask.Core.Components.Authorize.Checking.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.Authorize.Forbidden.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.Authorize.NotSignedIn.get -> Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.AuthorizeSlot
+Rask.Core.Components.AuthorizeSlot.AuthorizeSlot() -> void
+Rask.Core.Components.AuthorizeSlot.this[params Rask.Core.Component?[]! content].get -> Rask.Core.Components.Authorize!
+Rask.Core.Components.AuthorizeSlot.this[System.Collections.Generic.IEnumerable<Rask.Core.Component?>! content].get -> Rask.Core.Components.Authorize!
 Rask.Core.UninterruptibleAttribute
 Rask.Core.UninterruptibleAttribute.UninterruptibleAttribute() -> void
 Rask.Core.Shutdown.UninterruptibleCall

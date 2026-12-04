@@ -160,6 +160,11 @@ public static class GuideCatalog
             SearchTitle = "SQLite in production for .NET: WAL and pragmas",
             Description = "Run SQLite as a production database with ADO.NET or EF Core: WAL pragmas, BEGIN IMMEDIATE retries, STRICT tables, FTS5 full-text search and Litestream backup.",
         },
+        new("database-backups", "Database backups", "Scheduled SQL Server backups off the box, point-in-time restore, verify, deploy rehearsal.", "Data")
+        {
+            SearchTitle = "SQL Server backups for .NET apps: restore and verify",
+            Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
+        },
         new("multi-tenancy", "Multi-tenancy", "One app, many customers: rows owned by a tenant, filtered on every query.", "Data")
         {
             SearchTitle = "Multi-tenant .NET apps with EF Core tenant filters",

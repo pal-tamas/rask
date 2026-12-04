@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 public sealed class XlsxReadTests
 {

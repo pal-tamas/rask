@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Querying;
+using Rask.Query;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
 

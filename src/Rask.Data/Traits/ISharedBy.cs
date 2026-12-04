@@ -17,14 +17,15 @@ namespace Rask.Data;
 ///         to use one. Deleting a shared row deletes its uses with it; a tenant's row that still names it refuses the delete.
 ///     </para>
 ///     <para>
-///         A shared row changes every tenant's, so its writes ask the role <c>admin</c> (<see cref="WrittenByAttribute" />)
-///         unless its <c>Configure</c> says <c>b.Writes(roles: …)</c>; so do <c>ShareWith</c> and <c>StopSharingWith</c>.
+///         A shared row changes every tenant's, so its writes ask the role <c>admin</c> — as an
+///         <c>[Authorize(Roles = "admin")]</c> on the aggregate would — unless the aggregate's own <c>[Authorize]</c> says
+///         otherwise; so do <c>ShareWith</c> and <c>StopSharingWith</c>. An interface cannot carry <c>[Authorize]</c>, so
+///         this default is Rask's own, read by the generator that writes the entries.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TTenant">The app's tenant aggregate.</typeparam>
 #pragma warning disable CA1040 // a marker: the interface IS the declaration, read by the generator
 #pragma warning disable S2326 // the type argument IS the declaration, read by the generator
-[WrittenBy("admin")]
 public interface ISharedBy<TTenant>
     where TTenant : class, IAggregate;
 #pragma warning restore S2326

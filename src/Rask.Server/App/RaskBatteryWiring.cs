@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Api;
 using Rask.Auth;
-using Rask.Background;
+using Rask.Backups;
 using Rask.Caching;
 using Rask.Core.Browser;
 using Rask.Core.Forms;
@@ -21,10 +21,11 @@ using Rask.Cqrs;
 using Rask.Cqrs.Server;
 using Rask.Dashboard;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Logging;
 using Rask.Mailing;
 using Rask.Outbox;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Server;
 using Rask.SQLite.Litestream;
 using Rask.SQLite.Snapshots;
@@ -273,8 +274,24 @@ internal static class RaskBatteryWiring
             // A snapshot copies a SQLite file and this app has none, so none is taken, whatever Rask:Snapshots says.
             var name = RaskDatabase.Name(provider);
             BatteryStatuses.Add(services, "Snapshots", _ =>
-                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; back the database up with its own tools");
+                $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; its backups are Rask:Backups'");
+
+            // The server's own backups instead: full and log, off the box, on Rask's schedule (docs/database-backups.md).
+            BackupWiring.Add(services, builder.Configuration, provider);
+            var destination = builder.Configuration["Rask:Backups:Destination"];
+            BatteryStatuses.Add(services, "Backups", _ => BackupsMissing(provider, name, destination));
         }
+    }
+
+    /// <summary>What backups wait on: a destination on SQL Server; on PostgreSQL, Rask has none yet.</summary>
+    private static string? BackupsMissing(RaskDatabaseProvider provider, string name, string? destination)
+    {
+        if (provider != RaskDatabaseProvider.SqlServer)
+        {
+            return $"not yet on {name}: back it up with the server's own tools";
+        }
+
+        return string.IsNullOrWhiteSpace(destination) ? "Rask:Backups:Destination" : null;
     }
 
     private static void WireDatabase(

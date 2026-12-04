@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>The namespaces a workbook is written in: Excel's usual (transitional) ones, and ISO strict's.</summary>
 internal static class Ooxml

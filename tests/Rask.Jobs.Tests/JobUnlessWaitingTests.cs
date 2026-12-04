@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>Jobs.Enqueue(job).InLane(id).UnlessWaiting()</c>: the same work is not queued twice while one copy still

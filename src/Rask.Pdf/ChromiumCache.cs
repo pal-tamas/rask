@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Where the build put the pinned Chrome for Testing headless shell (build/Rask.Pdf.targets), and where the

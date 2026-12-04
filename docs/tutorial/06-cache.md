@@ -14,7 +14,7 @@ A cache is only correct if it is forgotten when the data under it changes — an
 changed is the product. So it says so, with a **domain event**. Here is `Features/Products/Product.cs` raising one:
 
 ```csharp
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Shop.Features.Products;
 
@@ -38,6 +38,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
 
     public Attachment? Photo { get; private set; }
 
+    [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
     {
         var product = new Product { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
@@ -45,6 +46,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
         return product;
     }
 
+    [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
         Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
@@ -52,22 +54,19 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
         Raise(new CatalogChanged(Id));
     }
 
+    [Authorize(Roles = "admin")]
     public void Discontinue()
     {
         Discontinued = true;
         Raise(new CatalogChanged(Id));
     }
 
+    [Authorize(Roles = "admin")]
     public void Picture(Attachment photo) => Photo = photo;
 
-    public static void Configure(EntityTypeBuilder<Product> b)
-    {
-        b.Operation(nameof(Create), roles: "admin");
-        b.Operation(p => p.Update, roles: "admin");
-        b.Operation(p => p.Discontinue, roles: "admin");
-        b.Operation(p => p.Picture, roles: "admin");
-        b.Operation("Delete", roles: "admin");
-    }
+    // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
+    [Authorize(Roles = "admin")]
+    protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
 ```
 
@@ -161,7 +160,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({items.Count})"],
                 Ui.Spacer,
-                Product.MayCreate ? Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"] : null
+                Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -180,7 +179,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Product.MayUpdate ? Ui.RowActions.Edit(route.With("edit", p.Id.ToString())) : Ui.TableCell
+                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
                     ])
                 ]
             ],

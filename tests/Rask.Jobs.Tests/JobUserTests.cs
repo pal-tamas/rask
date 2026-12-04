@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// A job runs for the user who enqueued it: the row records <see cref="Current.UserId" />, and the processor

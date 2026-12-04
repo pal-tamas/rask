@@ -2,14 +2,17 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Core;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Mailing;
 using Rask.Tests.Shared;
 
 namespace Rask.Batteries.Tests;
+
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Jobs.Fake()` with no alias.
+using Jobs = Rask.Jobs.Jobs;
 
 public sealed record OrderPlaced(string Customer) : IEvent;
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>Turns <see cref="PdfOptions"/> into the parameters of Chromium's <c>Page.printToPDF</c>.</summary>
 internal static class PrintLayout

@@ -1,7 +1,7 @@
 using System.Net;
 using Rask.Core.Globalization;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// The page numbers at the foot of a page, in the caller's language: <c>RaskString.PdfPageNumber</c>, which an app

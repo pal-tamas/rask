@@ -1,6 +1,6 @@
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>The workbook's shared strings (<c>sst/si</c>), which a cell of type <c>s</c> names by its place.</summary>
 internal static class SharedStrings

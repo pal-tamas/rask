@@ -5,9 +5,6 @@ using Rask.Tests.Shared;
 
 namespace Rask.Outbox.Tests;
 
-// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Outbox.Fake()` with no alias.
-using Outbox = Rask.Cqrs.Outbox;
-
 /// <summary>
 /// The fake stands where the outbox table does: a durable handler's event is recorded rather than written,
 /// and runs when the test says so.

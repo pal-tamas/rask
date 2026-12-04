@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>The page numbers at the foot: the catalog's text in the caller's language, Chromium's spans in its values.</summary>
 public sealed class PageNumberFootTests

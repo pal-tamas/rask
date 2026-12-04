@@ -9,7 +9,7 @@ public sealed class JobHandlerDispatchTests
 {
     private const string Preamble = """
         using System.Threading.Tasks;
-        using Rask.Background;
+        using Rask.Jobs;
         using Rask.Cqrs;
         namespace Demo;
         public sealed record SendReceipt(int OrderId) : IJob;
