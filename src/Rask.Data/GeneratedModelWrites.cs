@@ -303,6 +303,24 @@ public static class GeneratedModelWrites
 
     /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
+    ///     does — and refuses it when it is no longer at <paramref name="version" />, the one a form was filled from.
+    /// </summary>
+    /// <param name="key">The primary key of the row to load.</param>
+    /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
+    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
+    /// <returns>The aggregate and its children.</returns>
+    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
+    public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key,
+        int version,
+        CancellationToken cancellationToken = default)
+        where TEntity : class, IAggregate =>
+        await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+
+    /// <summary>
+    ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
     ///     does — or <c>null</c> when no row has that key: what <c>Product.FindOrDefault(id)</c> returns.
     /// </summary>
     /// <param name="key">The primary key of the row to load.</param>
@@ -329,24 +347,6 @@ public static class GeneratedModelWrites
 
         return found;
     }
-
-    /// <summary>
-    ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
-    ///     does — and refuses it when it is no longer at <paramref name="version" />, the one a form was filled from.
-    /// </summary>
-    /// <param name="key">The primary key of the row to load.</param>
-    /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
-    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
-    /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
-    /// <exception cref="UnprocessableContent">Somebody saved it since <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
-    public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        object key,
-        int version,
-        CancellationToken cancellationToken = default)
-        where TEntity : class, IAggregate =>
-        await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
 
     // Find(key, version) with null for no row: the operations' entries say a row missing at a version as deleted since.
     internal static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
@@ -390,7 +390,7 @@ public static class GeneratedModelWrites
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
     /// <exception cref="NotFound">No row has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="UnprocessableContent">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="forUpdate" /> outside a <c>Db.Transaction</c>.</exception>
     public static async Task<TEntity> Load<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
