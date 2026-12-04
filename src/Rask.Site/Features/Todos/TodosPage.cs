@@ -4,7 +4,7 @@ namespace Rask.Site.Features;
 
 [Route("todos")]
 [Route("todos/new")]
-[Route("todos/{id:guid}/edit")]
+[Route("todos/{id}/edit")]
 [ParentRoute(typeof(ShowcaseLayout))]
 public sealed partial class TodosPage : Component
 {
@@ -26,7 +26,7 @@ public sealed partial class TodosPage : Component
         _todos = _store.GetAll().ToList();
     }
 
-    [RouteParam] public Guid? Id { get; set; }
+    public Guid? Id { get; set; }
 
     protected override Component? HeadAssets =>
         PageMeta.For(
@@ -62,7 +62,7 @@ public sealed partial class TodosPage : Component
 
     private static void OpenEdit(TodoItem item) => Go.To($"{Routes.TodosPage()}/{item.Id}/edit");
 
-    private static void Cancel() => Go.To(Routes.TodosPage());
+    private static void Cancel() => Routes.TodosPage().Go();
 
     // Every mutation is written through to the store, so a SQLite-backed store (native) persists it.
     private void Save(TodoForm m)
@@ -80,7 +80,7 @@ public sealed partial class TodosPage : Component
             _store.Update(item);
         }
 
-        Go.To(Routes.TodosPage());
+        Routes.TodosPage().Go();
     }
 
     private void Toggle(TodoItem item, bool completed)

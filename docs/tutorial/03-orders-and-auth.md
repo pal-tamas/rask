@@ -154,7 +154,7 @@ namespace Shop.Features.Orders;
 [Route("/orders")]
 public sealed partial class OrdersPage(RouteState route) : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override string? PageTitle => "Orders";
 

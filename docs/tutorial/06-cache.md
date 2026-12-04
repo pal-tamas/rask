@@ -145,7 +145,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
 
     private Listing _listing = new(Page: 1, SortBy: "name", Descending: false);
 
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override string? PageTitle => "Products";
 

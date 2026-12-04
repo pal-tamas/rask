@@ -13,19 +13,19 @@ using static Rask.UiTests.Markup;
 [Route("/ui-filters-tests/orders")]
 public sealed partial class FilteredOrdersPage(RouteState route) : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
-    [QueryParam("period")] public UiDateRange? Period { get; set; }
+    [QueryParam] public UiDateRange? Period { get; set; }
 
     [QueryParam("q")] public string? Search { get; set; }
 
-    [QueryParam("paid")] public bool Paid { get; set; }
+    [QueryParam] public bool Paid { get; set; }
 
-    [QueryParam("express")] public bool Express { get; set; }
+    [QueryParam] public bool Express { get; set; }
 
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -116,7 +116,7 @@ public sealed partial class LongBadgePage : Component
 [Route("/ui-filters-tests/nullable-box")]
 public sealed partial class NullableBoxPage : Component
 {
-    [QueryParam("ibc")] public bool? Ibc { get; set; }
+    [QueryParam] public bool? Ibc { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -127,7 +127,7 @@ public sealed partial class NullableBoxPage : Component
 [Route("/ui-filters-tests/unnamed")]
 public sealed partial class UnnamedTablePage : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()

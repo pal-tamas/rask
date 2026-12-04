@@ -129,10 +129,9 @@ public sealed partial class RoutedTestApp : Component
     protected override Component? Render() => Router;
 }
 
-[Route("/ssr-404-probe/items/{id:int}")]
+[Route("/ssr-404-probe/items/{id}")]
 public sealed partial class Ssr404ItemPage : Component
 {
-    [RouteParam]
     public int Id { get; set; }
 
     protected override Component? Render() => Div.Id("item")[$"item-{Id}"];
@@ -141,7 +140,6 @@ public sealed partial class Ssr404ItemPage : Component
 [Route("/ssr-404-probe/days/{day}")]
 public sealed partial class Ssr404DayPage : Component
 {
-    [RouteParam]
     public DateOnly Day { get; set; }
 
     protected override Component? Render() => Div.Id("day")[$"day-{Day:O}"];

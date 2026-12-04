@@ -443,10 +443,10 @@ rows with how many there are, and a total under the table. A model query says ea
 the database:
 
 ```csharp
-[QueryParam("name")] public string? Name { get; set; }
-[QueryParam("from")] public DateOnly? From { get; set; }
-[QueryParam("dir")] public string? Dir { get; set; }
-[QueryParam("page")] public int? Page { get; set; }
+[QueryParam] public string? Name { get; set; }
+[QueryParam] public DateOnly? From { get; set; }
+[QueryParam] public string? Dir { get; set; }
+[QueryParam] public int? Page { get; set; }
 
 var shown = Supplier.All
     .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed

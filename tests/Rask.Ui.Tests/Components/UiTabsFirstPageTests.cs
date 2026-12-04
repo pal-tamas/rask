@@ -10,11 +10,11 @@ using static Rask.UiTests.Markup;
 [Route("/ui-tabs-tests/drivers")]
 public sealed partial class TabbedDriversPage(RouteState route) : Component
 {
-    [QueryParam("active")] public string? Active { get; set; }
+    [QueryParam] public string? Active { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public string? Dir { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -34,7 +34,7 @@ public sealed partial class TabbedDriversPage(RouteState route) : Component
 [Route("/ui-tabs-tests/pressed")]
 public sealed partial class PressedTabsDriversPage(RouteState route) : Component
 {
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 

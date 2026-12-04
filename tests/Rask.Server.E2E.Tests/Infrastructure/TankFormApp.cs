@@ -112,7 +112,7 @@ public sealed partial class EditTankPage : Component
     private string? _saved;
     private bool _read;
 
-    [RouteParam] public string Id { get; set; } = string.Empty;
+    public string Id { get; set; } = string.Empty;
 
     protected override string? PageTitle => _saved is null ? null : $"{_saved} módosítása";
 

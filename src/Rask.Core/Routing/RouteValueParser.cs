@@ -35,6 +35,11 @@ internal static class RouteValueParser
             return true;
         }
 
+        if (underlying.IsEnum)
+        {
+            return TryParseEnum(underlying, raw, out value);
+        }
+
         // Registry first: every BCL IParsable primitive and every generator-/app-registered custom
         // type resolves here with no runtime code generation, so a full-AOT build never needs the
         // dynamic fallback below.
@@ -93,6 +98,22 @@ internal static class RouteValueParser
         }
 
         return null;
+    }
+
+    // An enum by its member's name, whatever its case — `descending`, as RouteValueFormatter writes it. Never a number
+    // and never a list of flags: an address names one member, and a number would name a member nobody wrote.
+    private static bool TryParseEnum(Type type, string raw, out object? value)
+    {
+        var text = raw.Trim();
+        if (text.Length > 0 && char.IsLetter(text[0]) && !text.Contains(',', StringComparison.Ordinal)
+            && Enum.TryParse(type, text, ignoreCase: true, out var parsed) && Enum.IsDefined(type, parsed))
+        {
+            value = parsed;
+            return true;
+        }
+
+        value = null;
+        return false;
     }
 
     private static (bool ok, object? value) ParseTyped<T>(string raw) where T : IParsable<T>

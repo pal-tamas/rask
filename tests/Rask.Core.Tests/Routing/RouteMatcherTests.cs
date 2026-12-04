@@ -159,13 +159,10 @@ public partial class RouteMatcherTests
     [SkipFactory]
     private sealed class TypedPage : Component
     {
-        [RouteParam]
         public int Id { get; set; }
 
-        [RouteParam]
         public DateOnly Day { get; set; }
 
-        [RouteParam]
         public decimal Amount { get; set; }
 
         protected override Component? Render() => Span;

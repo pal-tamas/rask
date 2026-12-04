@@ -49,7 +49,7 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 |---|---|
 | `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
 | `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
-| `EditProductPage.cs` | `[Route("/products/{id:guid}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
+| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 

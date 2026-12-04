@@ -4666,8 +4666,8 @@ Rask.Core.Routing.RouteBindException
 Rask.Core.Routing.RouteBindException.RouteBindException(string! message) -> void
 Rask.Core.Routing.RouteBindException.RouteBindException(string! message, System.Exception! inner) -> void
 Rask.Core.Routing.RouteParamAttribute
-Rask.Core.Routing.RouteParamAttribute.Name.get -> string?
-Rask.Core.Routing.RouteParamAttribute.RouteParamAttribute(string? name = null) -> void
+Rask.Core.Routing.RouteParamAttribute.Name.get -> string!
+Rask.Core.Routing.RouteParamAttribute.RouteParamAttribute(string! name) -> void
 Rask.Core.Routing.RouteRegistration
 Rask.Core.Routing.RouteRegistration.Deconstruct(out System.Type! PageType, out string! Template, out System.Type? Parent) -> void
 Rask.Core.Routing.RouteRegistration.Equals(Rask.Core.Routing.RouteRegistration other) -> bool
@@ -18498,7 +18498,6 @@ Rask.Core.Routing.RouteUrl.In(string! language) -> Rask.Core.Routing.RouteUrl
 static Rask.Core.Download.File(string! filename, System.IO.Stream! stream, string? contentType = null) -> void
 static Rask.Core.Download.File(string! filename, byte[]! bytes, string? contentType = null) -> void
 static Rask.Core.Go.Out(string! path) -> void
-static Rask.Core.Go.To(Rask.Core.Routing.RouteUrl url) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>! query) -> Rask.Core.GoTo!
 Rask.Core.Auth

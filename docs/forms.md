@@ -817,7 +817,7 @@ public sealed partial class TrailerEditPage : Component
     private TrailerModel? _trailer;
     private bool _read;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnUpdated()
     {

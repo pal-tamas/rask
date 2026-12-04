@@ -6,7 +6,7 @@ using Rask.Core.Routing;
 namespace Rask.Generators.Tests;
 
 // A [QueryParam] list in a generated URL is its key repeated with brackets, as Laravel and Rails write it:
-// `Routes.FleetPage(Drivers: ["ada", "theo"])` links to `/fleet?Drivers%5B%5D=ada&Drivers%5B%5D=theo`, in the
+// `Routes.FleetPage(Drivers: ["ada", "theo"])` links to `/fleet?drivers%5B%5D=ada&drivers%5B%5D=theo`, in the
 // order given, and an empty list leaves the key out as an ungiven one does.
 public class RouteQueryListTests
 {
@@ -35,7 +35,7 @@ public class RouteQueryListTests
 
         var url = Route(drivers, [3, 1]);
 
-        Assert.Equal("/fleet?Drivers%5B%5D=theo&Drivers%5B%5D=ada&tank%5B%5D=3&tank%5B%5D=1", url);
+        Assert.Equal("/fleet?drivers%5B%5D=theo&drivers%5B%5D=ada&tank%5B%5D=3&tank%5B%5D=1", url);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class RouteQueryListTests
 
         var url = Route(drivers, null);
 
-        Assert.Equal("/fleet?Drivers%5B%5D=Lovelace%2C%20Ada&Drivers%5B%5D=theo", url);
+        Assert.Equal("/fleet?drivers%5B%5D=Lovelace%2C%20Ada&drivers%5B%5D=theo", url);
     }
 
     [Fact]
@@ -68,16 +68,6 @@ public class RouteQueryListTests
         var url = Route(drivers, empty ? [] : null);
 
         Assert.Equal("/fleet", url);
-    }
-
-    [Fact]
-    public void The_pages_own_Url_writes_a_list_as_the_route_does()
-    {
-        var helper = Built.Value.GetTypes().Single(t => t.Name == "__RaskNav_FleetPage").GetMethod("Url")!;
-
-        var url = (RouteUrl)helper.Invoke(null, [new[] { "ada" }, new[] { 2 }])!;
-
-        Assert.Equal("/fleet?Drivers%5B%5D=ada&tank%5B%5D=2", url.Path + url.QueryString);
     }
 
     [Fact]
@@ -136,7 +126,7 @@ public class RouteQueryListTests
     [Fact]
     public void A_list_is_not_a_path_segment()
     {
-        var source = Page("[RouteParam] public IReadOnlyList<int> Id { get; set; } = [];")
+        var source = Page("public IReadOnlyList<int> Id { get; set; } = [];")
             .Replace("\"/x\"", "\"/x/{id}\"", StringComparison.Ordinal);
 
         var run = GeneratorDriverFixture.RunRoutes(source);

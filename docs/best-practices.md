@@ -171,7 +171,7 @@ mistake, the rule notes the ID.
   types must be `string` or `IParsable<T>` (**RASK011** otherwise), and must match a route constraint
   (`{id:int}`) when present. What the URL does not carry keeps the property's initializer —
   `[QueryParam] public int Page { get; set; } = 1;`, and an optional segment left out
-  (`{count?}` with `[RouteParam] public int Count { get; set; } = 5;`) alike — and a query value the property
+  (`{count?}` with `public int Count { get; set; } = 5;`) alike — and a query value the property
   cannot hold (`?page=two`) is read as absent, never an error. Link with the generated, refactor-proof
   `Routes.Page(...)` builder, not hand-written paths: it writes only the query arguments it is given, so
   `Routes.OrdersPage()` is the clean `/orders` and `Routes.OrdersPage(Page: 3)` is `/orders?Page=3` — do not

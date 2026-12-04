@@ -19,7 +19,7 @@ public sealed partial class UiKitDataGridPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.Table.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.Table.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.Table.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

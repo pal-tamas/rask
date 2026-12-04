@@ -142,7 +142,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
     private Listing _listing = new(Page: 1, SortBy: "name", Descending: false);
 
     // Which product the editor holds: ?edit=new for a new one, ?edit=<id> for a stored one, nothing when closed.
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override string? PageTitle => "Products";
 

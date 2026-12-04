@@ -10,9 +10,9 @@ using static Rask.UiTests.Markup;
 [Route("/ui-table-address/suppliers")]
 public sealed partial class AddressedSuppliersPage(RouteState route) : Component
 {
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public string? Dir { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
@@ -76,7 +76,7 @@ public sealed partial class AddressedList(RouteState route) : Component
 [Route("/ui-table-address/groups")]
 public sealed partial class AddressedGroupsPage : Component
 {
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public string? Dir { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -96,9 +96,9 @@ public sealed partial class AddressedGroupsPage : Component
 [Route("/ui-table-address/countries")]
 public sealed partial class AddressedCountriesPage : Component
 {
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
-    [QueryParam("status")] public string? Status { get; set; }
+    [QueryParam] public string? Status { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>

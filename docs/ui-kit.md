@@ -636,9 +636,9 @@ same keys as its own query parameters and reads that page of its rows; nothing e
 
 ```csharp
 // Before: the page wrote every heading's sort, the pager's links, the step back and the empty sentence itself.
-[QueryParam("sort")] public string? Sort { get; set; }
-[QueryParam("dir")] public string? Dir { get; set; }
-[QueryParam("page")] public int? Page { get; set; }
+[QueryParam] public string? Sort { get; set; }
+[QueryParam] public string? Dir { get; set; }
+[QueryParam] public int? Page { get; set; }
 
 Listed.Data is { Total: 0 }
     ? EmptyList.Of("No suppliers yet.", "No supplier matches.", filtered: Name is not null)
@@ -891,13 +891,13 @@ when its page sends the reader on: `Go.To(Routes.DriversPage().With("edit", id))
 
 ```csharp
 // Before: each app kept an EditorDialog of its own, given the list's address to close back to.
-[QueryParam("edit")] public string? Edit { get; set; }
+[QueryParam] public string? Edit { get; set; }
 Ui.Button.Primary.Href(EditorDialog.Editing(Here, EditorDialog.New))["New driver"]
 EditorDialog.For(Edit, DriverEditing.Key(Edit ?? "closed").Editing(Edit ?? EditorDialog.New).Back(Here), Here, wide: true)
 EditorDialog.Heading("Edit driver")   // inside the editor
 
 // After: the dialog reads and clears its own key.
-[QueryParam("edit")] public string? Edit { get; set; }
+[QueryParam] public string? Edit { get; set; }
 Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
 Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
 Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
@@ -1608,8 +1608,8 @@ content before anyone asks.
 date picker, modal and badge: a list's filters, each kept in the page's address.
 
 ```csharp
-[QueryParam("driver")] public string? Driver { get; set; }
-[QueryParam("period")] public UiDateRange? Period { get; set; }
+[QueryParam] public string? Driver { get; set; }
+[QueryParam] public UiDateRange? Period { get; set; }
 
 var filters = Ui.Filters[
     Ui.Select.Bind(() => Driver).Label("Driver").Listbox.Searchable().Clearable()[…],

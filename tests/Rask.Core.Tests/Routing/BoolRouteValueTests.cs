@@ -80,7 +80,7 @@ public partial class BoolRouteValueTests
     [SkipFactory]
     private sealed class SegmentPage : Component
     {
-        [RouteParam] public bool Flag { get; set; }
+        public bool Flag { get; set; }
         protected override Component? Render() => Span;
     }
 }

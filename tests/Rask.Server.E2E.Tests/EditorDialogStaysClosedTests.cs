@@ -186,11 +186,11 @@ public sealed partial class SupplierListPage(RouteState route) : Component
     private string? _drafted;
     private int _archived;
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
-    [QueryParam("dir")] public string? Dir { get; set; }
+    [QueryParam] public string? Dir { get; set; }
 
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override Component? Render() =>
         Main.Class("space-y-4 p-4")[

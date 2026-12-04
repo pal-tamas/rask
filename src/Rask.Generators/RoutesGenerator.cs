@@ -134,6 +134,7 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         string TypeName,
         string FullyQualifiedName,
         EquatableArray<string> Templates,
+        EquatableArray<LocationInfo> TemplateLocations,
         string? ParentTypeFqn,
         EquatableArray<RoutePropInfo> Properties,
         LocationInfo RouteAttrLocation,
@@ -155,7 +156,8 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         bool NeedsAotRegistration,
         LocationInfo Location,
         bool IsList = false,
-        string? TypedIdValueTypeName = null);
+        bool IsEnum = false,
+        LocationInfo RedundantNameAt = default);
 
     private sealed record OrphanCandidate(
         string ClassFqn,

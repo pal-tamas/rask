@@ -48,10 +48,10 @@ public class ActionableDiagnosticMessageTests
                                             using Rask.Core;
                                             using Rask.Core.Routing;
                                             namespace Demo;
-                                            [Route("/drivers/{id:int}")]
+                                            [Route("/drivers/{id}")]
                                             public sealed class P : Component
                                             {
-                                                [RouteParam, QueryParam] public int Id { get; set; }
+                                                [QueryParam] public int Id { get; set; }
                                                 public override Component? Render() => this;
                                             }
                                             """);

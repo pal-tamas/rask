@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240–RASK243, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -56,6 +56,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK241** | drops the segment's constraint: `[Route("/drivers/{id:guid}")]` → `[Route("/drivers/{id}")]` (Fix all supported) |
+| **RASK242** | drops the name a segment or a query key is read under anyway: `[RouteParam("Id")]` (and a bare `[RouteParam]`, CS7036) goes, `[QueryParam("dir")]` → `[QueryParam]` (Fix all supported) |
+| **RASK243** | goes to the route by its own `Go()`: `Go.To(Routes.DriversPage(…))` → `Routes.DriversPage(…).Go()` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -80,7 +83,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK002](#rask002) | Warning | `required` property cannot be honored by the chain |
 | [RASK003](#rask003) | Error | Malformed route template |
 | [RASK004](#rask004) | Error | Route segment has no matching property |
-| [RASK005](#rask005) | Error | Property type does not match the route constraint |
 | [RASK006](#rask006) | Error | `[QueryParam]` applied to a path-segment property |
 | [RASK007](#rask007) | Error | `[ParentRoute]` cycle |
 | [RASK008](#rask008) | Error | `[RouteParam]` without a matching path segment |
@@ -242,10 +244,13 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
+| [RASK241](#rask241) | Error · quick-fix | Route segment carries a constraint |
+| [RASK242](#rask242) | Error · quick-fix | Route or query name repeats the property's |
+| [RASK243](#rask243) | Error · quick-fix | A route is gone to by its own `Go()` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
-**Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
+**Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
 RASK190, the islands build's
@@ -296,33 +301,23 @@ should come through the constructor, never as settable properties.
 
 A `[Route("...")]` template can't be parsed (unbalanced braces, empty segment, illegal constraint).
 
-**Fix:** correct the template, e.g. `[Route("/users/{id:int}")]`.
+**Fix:** correct the template, e.g. `[Route("/users/{id}")]`.
 
 ## RASK004
 **Route segment has no matching property** · Error
 
-A `{segment}` in the route has no public settable property to bind to.
+A `{segment}` in the route has no public settable property of its name to bind to. A segment fills the property it
+names with no attribute — `[Route("/drivers/{Id}")]` fills `Id` — and its type is what the segment must be.
 
-**Fix:** add a matching property and annotate it: `[RouteParam] public int Id { get; set; }`.
-
-## RASK005
-**Property type does not match the route constraint** · Error
-
-The route constraint (e.g. `{id:int}`) is incompatible with the bound property's CLR type.
-
-A typed id matches the constraint of the value it holds: `{id:guid}` ↔ `DriverId Id` for
-`public readonly partial record struct DriverId(Guid Value);` (declared here or in a referenced assembly), and the
-generated `Routes.DriverPage(DriverId id)` / `DriverPage.Url(DriverId id)` take the typed id. `{id:int}` on that
-`DriverId` is still RASK005.
-
-**Fix:** align the types — `{id:int}` ↔ `int Id`, `{slug}` ↔ `string Slug`, `{id:guid}` ↔ a typed id over a `Guid`.
+**Fix:** add the property: `public required DriverId Id { get; init; }`. A property named otherwise says which segment
+it reads: `[RouteParam("id")] public DriverId DriverId { get; init; }`.
 
 ## RASK006
 **`[QueryParam]` applied to a path-segment property** · Error
 
 A property is bound by a `{path}` segment **and** marked `[QueryParam]`. A value can't come from both.
 
-**Fix:** use `[RouteParam]` for path segments; reserve `[QueryParam]` for query-string values.
+**Fix:** take `[QueryParam]` off — the segment of its name fills it; reserve `[QueryParam]` for query-string values.
 
 ## RASK007
 **`[ParentRoute]` cycle** · Error
@@ -357,14 +352,15 @@ As RASK009, for `[QueryParam]`. Query binding only applies to routed pages.
 ## RASK011
 **Route/query param type must implement `IParsable<T>`** · Error
 
-A `[RouteParam]`/`[QueryParam]` property's type can't be parsed from a URL string. Bound types must
-be `string` or implement `System.IParsable<T>` (every built-in numeric, `Guid`, `DateOnly`, `DateTime` and
-`bool` qualify; an enum does not — bind it as a `string`). A `[QueryParam]` may also be a list of such a type —
+A path segment's or a `[QueryParam]` property's type can't be parsed from a URL string. Bound types must
+be `string`, an enum (read by its member's name in camelCase: `?dir=descending`; a word it does not know leaves the
+property its initializer) or implement `System.IParsable<T>` (every built-in numeric, `Guid`, `DateOnly`, `DateTime`,
+`bool` and typed id qualify). A `[QueryParam]` may also be a list of such a type —
 `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` with a non-nullable `T`, read from its
 key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-is-the-key-repeated-with-)); any
 other collection, and a list bound to a path segment, raises it.
 
-**Fix:** use a parsable type, or accept the value as `string` and convert inside the page.
+**Fix:** use a parsable type — an enum for a closed set of words, a typed id for a record.
 
 ## RASK012
 **Multiple `[NotFound]` components** · Error
@@ -4516,7 +4512,7 @@ prop is offered *Make it nullable* — `public string? Heading { get; set; }`, a
 which makes it a required one.
 
 ```csharp
-[RouteParam] public Loader Loader { get; set; } = null!;   // ⚠ RASK199 → [RouteParam] public Loader Loader { get; set; }
+public Loader Loader { get; set; } = null!;   // ⚠ RASK199 → public Loader Loader { get; set; }
 public string Heading { get; set; } = null!;               // ⚠ RASK199 → public string? Heading { get; set; }
 ```
 
@@ -5141,3 +5137,52 @@ The columns are those the former `Authenticatable` base class had — `PasswordH
 under it needs no migration. A user keyed by an `int` or a `long` is one the app keeps itself and gets no account.
 
 **Fix:** add `partial`. The quick-fix does.
+
+## RASK241
+
+**Route segment carries a constraint** · Error · quick-fix
+
+A segment's type is its property's. `{Id}` over a `DriverId Id` takes a driver id and nothing else; an address whose
+segment is not one (`/drivers/abc`) is not the page's — it falls to the next route or to the not-found page. A
+`:guid` or `:int` beside the segment says the same thing a second time, and could only disagree.
+
+```csharp
+[Route("/drivers/{id:guid}")]   // ⛔ RASK241
+[Route("/drivers/{Id}")]        // ✓ public required DriverId Id { get; init; }
+```
+
+**Fix:** drop the constraint. The quick-fix does, for every segment of the template.
+
+## RASK242
+
+**Route or query name repeats the property's** · Error · quick-fix
+
+A segment fills the property of its own name, and a `[QueryParam]` is read under its property's name in camelCase
+(`Dir` → `?dir=`, `DriverChip` → `?driverChip=`), whatever the case of either. A name is written only where it differs,
+so the one that is written says something.
+
+```csharp
+[RouteParam("id")] public DriverId Id { get; init; }   // ⛔ RASK242 — the segment {id} fills Id anyway
+[QueryParam("dir")] public SortDirection Dir { get; set; }   // ⛔ RASK242
+[QueryParam] public SortDirection Dir { get; set; }          // ✓ ?dir=descending
+[QueryParam("by")] public bool ByVehicle { get; set; }       // ✓ the key differs
+```
+
+A bare `[RouteParam]` no longer compiles (CS7036: it takes the segment's name); the same quick-fix removes it.
+
+**Fix:** drop the name — and a `[RouteParam]` altogether. The quick-fix does.
+
+## RASK243
+
+**A route is gone to by its own `Go()`** · Error · quick-fix
+
+A page of the app is gone to by its route, and only so: `Routes.DriversPage().Go()`. `Go.To` takes a raw path — one
+that is no page of the app — and a `RouteUrl` handed to it still compiles, through its implicit conversion to text,
+going there as a raw path.
+
+```csharp
+Go.To(Routes.DriversPage(Tab: DriverTab.Inactive)).Replacing();   // ⛔ RASK243
+Routes.DriversPage(Tab: DriverTab.Inactive).Go().Replacing();     // ✓
+```
+
+**Fix:** call `.Go()` on the route. The quick-fix does.

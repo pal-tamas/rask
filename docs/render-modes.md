@@ -178,7 +178,7 @@ perfectly ordinary "no such product" page — only the page knows:
 ```csharp
 public sealed partial class ProductPage(IPageResponse response, IProducts products) : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     private Product? _product;
 

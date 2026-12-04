@@ -154,7 +154,7 @@ public sealed partial class CrumbEditPage : Component
 {
     private string? _name;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override string? PageTitle => _name is { } name ? $"{name} módosítása" : null;
 

@@ -14,7 +14,7 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     [QueryParam("edit")] public string? Edit { get; set; }
+///     [QueryParam] public string? Edit { get; set; }
 ///
 ///     Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
 ///     Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))

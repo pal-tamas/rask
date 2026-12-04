@@ -720,7 +720,7 @@ gets it too):
 | `VehicleId.Parse(s)`, `VehicleId.TryParse(s, out id)` | the id `s` spells; `IParsable<T>` and `ISpanParsable<T>` too. An id over a `string` refuses `""` (whitespace is kept: it may be a real key) |
 | `id.ToString()` | the value alone — `42`, `3e18ad13-…` (lower case), `ABC-123` — not `VehicleId { Value = 42 }` |
 | JSON | the value alone: `{"Vehicle":42}`, and a `Dictionary<VehicleId, …>` is keyed by it; a number sent as text is read too |
-| routing | `[RouteParam] public VehicleId Id { get; set; }` binds `/vehicles/42`, and `Routes.VehiclePage(id)` writes `42` back |
+| routing | `public VehicleId Id { get; set; }` binds `/vehicles/42`, and `Routes.VehiclePage(id)` writes `42` back |
 
 A member you write yourself — your own `ToString`, `Parse` or `[JsonConverter]` — is kept, and only the rest is
 generated.
@@ -2584,7 +2584,7 @@ property of its name, and the version it was read at rides along, so a save sinc
 [Route("/products/{id}/edit")]
 public sealed partial class EditProductPage : Component
 {
-    [RouteParam] public ProductId Id { get; set; }
+    public ProductId Id { get; set; }
 
     protected override Component Render() =>
         Form.For(Product.Update, Id).OnSaved(GoBack)[f => [

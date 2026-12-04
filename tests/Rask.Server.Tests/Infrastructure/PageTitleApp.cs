@@ -24,7 +24,7 @@ public sealed partial class PageTitleShellApp(RouteState route) : Component
 [Route("/bare/{Id}")]
 public sealed partial class PageTitleBarePage : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override string? PageTitle => $"Edit Record {Id}";
 
@@ -65,7 +65,7 @@ public sealed partial class PageTitleEditPage : Component
 {
     private string? _name;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override string? PageTitle => _name is { } n ? $"Edit {n}" : null;
 
@@ -84,7 +84,7 @@ public sealed partial class PageTitleFetchedPage : Component
 {
     private string? _name;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override string? PageTitle => _name is { } n ? $"Edit {n}" : null;
 

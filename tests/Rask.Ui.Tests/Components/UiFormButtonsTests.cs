@@ -26,7 +26,7 @@ public sealed partial class FormButtonsSuppliersPage : Component
 [Route("/ui-form-buttons/suppliers/{Id}")]
 public sealed partial class FormButtonsSupplierPage : Component
 {
-    [RouteParam] public string? Id { get; set; }
+    public string? Id { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() => Div.Key("supplier")[P.Id("page")["Supplier " + Id], Ui.FormButtons.Back(Routes.FormButtonsSuppliersPage())];
@@ -36,7 +36,7 @@ public sealed partial class FormButtonsSupplierPage : Component
 [Route("/ui-form-buttons/drivers")]
 public sealed partial class FormButtonsDriversPage : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>

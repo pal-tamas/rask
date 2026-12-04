@@ -162,7 +162,7 @@ public partial class QueryParamInitializerTests
     private sealed class ListPage : Component
     {
         [QueryParam] public int Page { get; set; } = 1;
-        [QueryParam("perPage")] public int? PerPage { get; set; } = 25;
+        [QueryParam] public int? PerPage { get; set; } = 25;
         [QueryParam] public string? Sort { get; set; } = "name";
         [QueryParam] public int Offset { get; set; }
         [QueryParam] public int? Limit { get; set; }

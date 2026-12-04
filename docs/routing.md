@@ -45,7 +45,7 @@ one screen whose sub-states are their own links:
 ```csharp
 [Route("/todos")]
 [Route("/todos/new")]
-[Route("/todos/{id:guid}/edit")]
+[Route("/todos/{id}/edit")]
 public sealed partial class TodosPage : Component
 {
 }
@@ -97,10 +97,10 @@ public sealed partial class HomePage : Component
 // → HomePage.Url()   returns a RouteUrl for "/"
 // → HomePage.Go()    navigates there
 
-[Route("/users/{id:int}")]
+[Route("/users/{id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 }
 // → UserPage.Url(int Id) / UserPage.Go(int Id)  — the path param is a required argument
 ```
@@ -226,7 +226,7 @@ Two attributes bind URL pieces to properties on the page:
 [Route("/users/{id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }       // /users/42  → Id = 42
+    public int Id { get; set; }       // /users/42  → Id = 42
     [QueryParam] public string? Tab { get; set; }   // ?tab=profile → Tab = "profile"
 
     protected override Component? Render() => Span[$"User #{Id} — {Tab ?? "overview"}"];
@@ -269,12 +269,12 @@ value the page was built with.
 [Route("/items/{count?}")]
 public sealed partial class ItemsPage : Component
 {
-    [RouteParam] public int Count { get; set; } = 5;     // /items → 5 · /items/7 → 7 · back to /items → 5
+    public int Count { get; set; } = 5;     // /items → 5 · /items/7 → 7 · back to /items → 5
 }
 ```
 
 The same holds for a segment that only some of a page's routes have: on `[Route("/todos")]` +
-`[Route("/todos/{id:guid}/edit")]`, going from `/todos/…/edit` to `/todos` puts `Guid? Id` back to `null` —
+`[Route("/todos/{id}/edit")]`, going from `/todos/…/edit` to `/todos` puts `Guid? Id` back to `null` —
 it has no initializer — which is what closes the edit dialog. A segment that is *there* and cannot be read is
 not absent: it [does not match](#registering-routes).
 
@@ -384,7 +384,7 @@ public sealed partial class RelationEditPage : Component
 {
     private Relation? _relation;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnUpdated() => _relation = await Relation.Find(Id);
 

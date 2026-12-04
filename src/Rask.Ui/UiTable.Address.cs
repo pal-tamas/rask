@@ -21,7 +21,7 @@ public sealed partial class UiTable
     ///         own query parameter and sorts its rows by it; a sort takes the list back to its first page.
     ///     </para>
     ///     <code>
-    ///     [QueryParam("dir")] public string? Dir { get; set; }
+    ///     [QueryParam] public string? Dir { get; set; }
     ///
     ///     Ui.Table.Of(groups).SortIn("dir")[
     ///         Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]],
@@ -50,8 +50,8 @@ public sealed partial class UiTable
     ///     list sorts by unless asked — the heading the page marks <c>Sorted()</c>, or the first sortable — is named by
     ///     leaving the key out, as the first page is.
     ///     <code>
-    ///     [QueryParam("sort")] public string? Sort { get; set; }
-    ///     [QueryParam("dir")] public string? Dir { get; set; }
+    ///     [QueryParam] public string? Sort { get; set; }
+    ///     [QueryParam] public string? Dir { get; set; }
     ///
     ///     Ui.Table.Of(suppliers).SortIn("sort", "dir")[
     ///         Ui.TableColumns[
@@ -85,7 +85,7 @@ public sealed partial class UiTable
     ///     key out. The page reads the key as its own query parameter and reads that page of its rows; a sort, and a
     ///     filter of a <see cref="UiFilters" /> before the table, take the list back to its first page.
     ///     <code>
-    ///     [QueryParam("page")] public int? Page { get; set; }
+    ///     [QueryParam] public int? Page { get; set; }
     ///
     ///     Ui.Table.Of(listed).PageIn("page", listed.Data?.Total)[…]
     ///     </code>

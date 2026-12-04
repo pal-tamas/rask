@@ -354,7 +354,7 @@ public sealed partial class EditorDialogApp : Component
 [Route("/drivers")]
 public sealed partial class EditorDialogListPage : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     private static RouteUrl Here => Routes.EditorDialogListPage();
 
@@ -377,7 +377,7 @@ public sealed partial class EditorDialogListPage : Component
 [Route("/titled-drivers")]
 public sealed partial class EditorDialogTitledListPage : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     protected override Component? Render() =>
     [

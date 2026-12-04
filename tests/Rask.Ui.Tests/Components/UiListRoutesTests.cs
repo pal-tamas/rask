@@ -26,7 +26,7 @@ public sealed partial class ListRoutesParcelsPage(RouteState route) : Component
 [Route("/ui-list-routes/parcels/{Id}")]
 public sealed partial class ListRoutesParcelPage : Component
 {
-    [RouteParam] public string? Id { get; set; }
+    public string? Id { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>

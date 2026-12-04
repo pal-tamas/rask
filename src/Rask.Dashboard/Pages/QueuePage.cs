@@ -25,11 +25,10 @@ public sealed partial class QueuePage(
     private (string Prompt, Func<CancellationToken, Task<string>> Action)? _pending;
 
     /// <summary>Which queue, from the route.</summary>
-    [RouteParam]
     public string Queue { get; set; } = "";
 
     /// <summary>Which slice, from the query string, so a filtered view is a shareable link.</summary>
-    [QueryParam("show")]
+    [QueryParam]
     public string? Show { get; set; }
 
     /// <inheritdoc />

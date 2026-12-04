@@ -222,7 +222,7 @@ public partial class UnreadableQueryValueTests
     [SkipFactory]
     private sealed class FilterPage : Component
     {
-        [QueryParam("weightFrom")] public int? WeightFrom { get; set; }
+        [QueryParam] public int? WeightFrom { get; set; }
         [QueryParam] public long? Count { get; set; }
         [QueryParam] public decimal? Price { get; set; }
         [QueryParam] public bool? Active { get; set; }
@@ -242,14 +242,14 @@ public partial class UnreadableQueryValueTests
     [SkipFactory]
     private sealed class SegmentPage : Component
     {
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
         protected override Component? Render() => Span;
     }
 
     [SkipFactory]
     private sealed class LoggedPage : Component
     {
-        [QueryParam("weightFrom")] public int? WeightFrom { get; set; }
+        [QueryParam] public int? WeightFrom { get; set; }
         protected override Component? Render() => Span;
     }
 
@@ -263,7 +263,7 @@ public partial class UnreadableQueryValueTests
     [SkipFactory]
     private sealed class QuietPage : Component
     {
-        [QueryParam("weightFrom")] public int? WeightFrom { get; set; }
+        [QueryParam] public int? WeightFrom { get; set; }
         protected override Component? Render() => Span;
     }
 }
