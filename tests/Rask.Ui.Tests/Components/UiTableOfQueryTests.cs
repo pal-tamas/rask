@@ -177,7 +177,7 @@ public sealed partial class UiTableOfQueryTests
 }
 
 /// <summary>Reads a page of rows: a query keyed by the page it reads, as a component's is.</summary>
-internal sealed class TableOfQueryReader(Func<int, Task<string[]>> read) : global::Rask.Core.Component
+internal sealed partial class TableOfQueryReader(Func<int, Task<string[]>> read) : global::Rask.Core.Component
 {
     public int Page { get; set; } = 1;
 
