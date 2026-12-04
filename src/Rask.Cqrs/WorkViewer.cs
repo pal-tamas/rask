@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Who reads a bell, and so which work they may see (#1368): their own, in their tenant — and their tenant's shared work

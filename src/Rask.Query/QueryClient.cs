@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     The session's query cache, from anywhere a component runs — its constructor, a <c>field ??=</c>

@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>
 /// The Chromium these tests print with: the one Rask:Pdf:ChromiumPath names (as its environment variable), the one

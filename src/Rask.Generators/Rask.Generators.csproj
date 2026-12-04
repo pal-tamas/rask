@@ -17,28 +17,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Rask.Generators.Shared\SymbolWalk.cs" Link="Shared\SymbolWalk.cs"/>
-    <!-- What Rask.Data's generated {Entity}Model looks like. Generators cannot see each other's output,
-         so the wire model and the validator registry reconstruct that model from the same rules. -->
-    <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.cs" Link="Shared\GeneratedModelShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\PerTenantShape.cs" Link="Shared\PerTenantShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\PartialPropertyShape.cs" Link="Shared\PartialPropertyShape.cs"/>
+    <!-- The names of the types another Rask generator makes (a read face, an implied id), which this one sees
+         unresolved. Only the names: the model's description is Rask.Batteries.Generators' and Rask.Api.Generators'. -->
+    <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.Names.cs" Link="Shared\GeneratedModelShape.Names.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CSharpNames.cs" Link="Shared\CSharpNames.cs"/>
     <Compile Include="..\Rask.Generators.Shared\EquatableArray.cs" Link="Shared\EquatableArray.cs"/>
     <Compile Include="..\Rask.Generators.Shared\SymbolLocation.cs" Link="Shared\SymbolLocation.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypeConstraints.cs" Link="Shared\TypeConstraints.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadFaceName.cs" Link="Shared\ReadFaceName.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelMemberRole.cs" Link="Shared\ModelMemberRole.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelValueObjectBuild.cs" Link="Shared\ModelValueObjectBuild.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelWriteKind.cs" Link="Shared\ModelWriteKind.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelMember.cs" Link="Shared\ModelMember.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelValueObject.cs" Link="Shared\ModelValueObject.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelValueObjectMember.cs" Link="Shared\ModelValueObjectMember.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelChildAccess.cs" Link="Shared\ModelChildAccess.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelChild.cs" Link="Shared\ModelChild.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>
@@ -48,12 +34,6 @@
     <Compile Include="..\Rask.Generators.Shared\WireScalars.cs" Link="Shared\WireScalars.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FluentRules.cs" Link="Shared\FluentRules.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\CompositeKeyShape.cs" Link="Shared\CompositeKeyShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\CompositeChildForm.cs" Link="Shared\CompositeChildForm.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\CompositeChildKind.cs" Link="Shared\CompositeChildKind.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\FormListName.cs" Link="Shared\FormListName.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\ModelCompositeChild.cs" Link="Shared\ModelCompositeChild.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypedIdShape.cs" Link="Shared\TypedIdShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ImpliedTypedId.cs" Link="Shared\ImpliedTypedId.cs"/>

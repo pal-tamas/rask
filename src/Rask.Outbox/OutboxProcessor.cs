@@ -550,8 +550,9 @@ public sealed partial class OutboxProcessor<TContext>(
         using var user = Current.UseUser(message.UserId);
 
         // A durable handler is work in progress like a request: the static facades (`Mail.Send`,
-        // `Jobs.Enqueue`) and the model's reads reach the app through this scope, with nothing injected.
-        using var work = Db.UseScope(provider);
+        // `Jobs.Enqueue`) and the model's reads reach the app through this scope, with nothing injected — in the app's
+        // culture, since an event handled later has no visitor.
+        using var work = Db.UseBackgroundScope(provider);
         using var cancellation = Ambient.Enter(graceToken);
 
         // Its tenant's and user's own rows read now, so Current.Tenant in the handler is a lookup.

@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>What a subscription watches, and how to open it.</summary>
 /// <param name="Identity">Compared to decide whether a new call watches something else: the type and key, or the input.</param>

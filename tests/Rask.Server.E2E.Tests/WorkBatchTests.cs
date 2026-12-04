@@ -3,13 +3,13 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
-using Rask.Background;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Querying;
+using Rask.Jobs;
+using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using Rask.Tests.Shared;
@@ -18,6 +18,9 @@ using static Microsoft.Playwright.Assertions;
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
 
 namespace Rask.Server.E2E.Tests;
+
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Jobs.Enqueue(job)` with no alias.
+using Jobs = Rask.Jobs.Jobs;
 
 /// <summary>
 ///     A batch its tenant shares, on real Rask.Jobs (#1368), at a desktop's width and a phone's: one press enqueues three
@@ -196,7 +199,7 @@ public sealed partial class WorkBatchPage(AuthSignIn auth, IUserProvider users) 
     private async Task Press()
     {
         await Jobs.Enqueue([new ImportFile("a.csv"), new ImportFile("b.csv"), new ImportFile("c.csv")])
-            .Noticed(file => $"Import of {file.Name}")
+            .Shown(file => $"Import of {file.Name}")
             .ByTenant();
     }
 }

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Live;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     The shared state machine behind every command shape — a record command and a function alike:

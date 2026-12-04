@@ -162,6 +162,7 @@ public sealed partial class ComponentFactoryGenerator
             EmitComponentEntry(sb, shared, html, c, host.AssemblyName);
         }
 
+        EmitHandWrittenEntryBodies(sb, candidates, taken, host.AssemblyName);
         sb.AppendLine("}");
         spc.AddSource("RaskBuilderEntries.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
 
@@ -237,6 +238,28 @@ public sealed partial class ComponentFactoryGenerator
             }
         }
     }
+
+    // A framework component whose entry Rask.Core writes BY HAND: methods on RaskMarkup and Rask.Markup that
+    // take what the gate asks (`Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))`). The methods claim
+    // the name, so no property entry is emitted for it (CanHaveEntry) — and the hand-written one still needs the body
+    // the property would have had: the positional instance, its resets and its pending mask, which only the generator
+    // knows. So that body is emitted here, internal, under a name nobody writes, for the hand-written entry to call
+    // before it sets what its arguments say.
+    private static void EmitHandWrittenEntryBodies(
+        StringBuilder sb, ImmutableArray<Candidate> candidates, HashSet<string> taken, string assemblyName)
+    {
+        foreach (var c in DistinctByType(candidates).Where(c => IsHandWrittenEntry(c, taken)))
+        {
+            sb.Append("    internal static ").Append(c.FullyQualifiedName).Append(' ').Append(HandWrittenEntryBodyName(c))
+                .Append(" => ").Append(EntryBody(c, null, assemblyName)).AppendLine(";");
+        }
+    }
+
+    private static bool IsHandWrittenEntry(Candidate c, HashSet<string> taken) =>
+        taken.Contains(c.TypeName) && c.Group is null && c.Tags.Count == 0 && c.TypeParameters.Length == 0
+        && (c.HasParameterlessCtor || c.HasDIConstructor) && !NeedsSeed(c);
+
+    private static string HandWrittenEntryBodyName(Candidate c) => "__RaskEntry_" + c.TypeName;
 
     private static void EmitSeedEntry(StringBuilder sb, StringBuilder shared, StringBuilder html, Candidate c)
     {

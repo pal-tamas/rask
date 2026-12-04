@@ -3,7 +3,7 @@ using Rask.Core;
 using Rask.Cqrs;
 using Rask.Testing;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     A fetch stops when what owns it goes away — the session, or every component reading it — and stopping is

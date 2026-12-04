@@ -872,17 +872,19 @@ process.
 
 ### Writing the shared rows
 
-A shared row changes every tenant's row, so its writes ask the role **`admin`**: `ISharedBy<T>` says
-`[WrittenBy("admin")]`, which applies to every write that names no roles of its own
-([who may write it](domain.md#who-may-write-it)). That covers its `Create` (and a `Save()` that inserts one), every
-operation, `Update`, `Delete`, a `Save()` after `Find`, and `ShareWith`/`StopSharingWith` (below). `Product.May…`
-answers the same. Name other roles in the aggregate's `Configure`:
+A shared row changes every tenant's row, so its writes ask the role **`admin`**, as an
+`[Authorize(Roles = "admin")]` on the aggregate would ([who may write it](domain.md#who-may-write-it)) — an interface
+cannot carry `[Authorize]`, so `ISharedBy<T>`'s default is Rask's own. That covers its `Create` (and a `Save()` that
+inserts one), every operation, `Update`, `Delete`, a `Save()` after `Find`, and `ShareWith`/`StopSharingWith` (below).
+`Authorize(product, nameof(Product.Rename))[…]` and `Current.IsAuthorized(…)` answer the same. The aggregate's own
+`[Authorize]` says otherwise:
 
 ```csharp
-public static void Configure(EntityTypeBuilder<Product> b)
+[Authorize(Roles = Roles.Buyer)]                            // every write, sharing by hand included
+public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
 {
-    b.Writes(roles: Roles.Buyer);                            // every write, sharing by hand included
-    b.Operation(nameof(Create), roles: Roles.Admin);         // but only an administrator adds a product
+    [Authorize(Roles = Roles.Admin)]                        // but only an administrator adds a product
+    private static Product Create(ProductName name) => …;
 }
 ```
 
@@ -896,8 +898,8 @@ await product.ShareWith(tenant);         // writes nothing when the tenant uses 
 await product.StopSharingWith(tenant);   // refused while a row of the tenant still names the product
 ```
 
-Both ask the roles of every write of the aggregate: `admin`, unless `b.Writes(roles: …)` names others. Anybody else is
-refused with a `ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
+Both ask what every write of the aggregate asks: `admin`, unless the aggregate's own `[Authorize]` says otherwise — its
+policy asked of the row. Anybody else is refused with a `ForbiddenException`. `StopSharingWith` asks each table of the tenant that refers to the product, through the tenant's
 filter, and refuses with a `RaskValidationException` while any row still names it.
 
 ### Loading: `FindOrCreate`
@@ -993,13 +995,13 @@ using (Tenant.Use(tenantId))
 
 **Who may write it.** A shared row's writes ask `admin` ([writing the shared rows](#writing-the-shared-rows)), but a
 tenant's own value changes nobody else's. So **a save that changes only the tenant's values is the tenant's own write**:
-it asks the roles its operation names itself (`b.Operation(p => p.Classify, roles: Roles.Clerk)`), and no role when it
-names none. A save that changes anything else of the product (its name, a child, its deletion) still asks the shared
-row's roles, as before.
+it asks the `[Authorize]` its step says itself (`[Authorize(Roles = Roles.Clerk)]` on `Classify`), and nothing when it
+says none. A save that changes anything else of the product (its name, a child, its deletion) still asks the shared
+row's rule, as before.
 
 ```csharp
-public static void Configure(EntityTypeBuilder<Product> b) =>
-    b.Operation(p => p.Classify, roles: Roles.Clerk);       // a clerk files products; renaming one stays admin's
+[Authorize(Roles = Roles.Clerk)]                            // a clerk files products; renaming one stays admin's
+public void Classify(ProductCategoryId category) => Category = category;
 
 await Product.Classify(id, categoryId);                     // a clerk, in its tenant: writes its own category
 await Product.Rename(id, name);                             // the same clerk: ForbiddenException

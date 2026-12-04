@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Answers every request the printed page makes, from memory: the document itself, then the app's own static files

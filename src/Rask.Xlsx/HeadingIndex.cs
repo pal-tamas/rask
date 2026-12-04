@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     A sheet's columns by heading, for <c>row["Litres"]</c>: compared ordinally without regard to case, as Excel

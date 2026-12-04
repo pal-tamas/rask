@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>The paper a PDF is printed on: <c>PdfPage.A4</c>, or <c>PdfPage.A4.Landscape</c>.</summary>
 public sealed class PdfPage

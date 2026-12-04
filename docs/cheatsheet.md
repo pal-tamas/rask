@@ -121,8 +121,10 @@ Routes.EditProductPage(Id: id).Go();                   // EditProductPage; a ver
 
 // Gate on auth — route-level attribute, or a component that renders only when signed in:
 [Authorize]                                            // redirects anonymous deep-links to /login
-Authorize[ NewProductButton ]                        // shown only to signed-in users
-Authorize.Role("admin")[ DeleteProductButton.Id(id) ]
+Authorize()[ NewProductButton ]                      // shown only to signed-in users
+Authorize(Roles.Admin)[ DeleteProductButton.Id(id) ]  // a roles string; any one admits
+Authorize(product, nameof(Product.Mark))[ MarkButton ] // exactly when the write's own [Authorize] admits
+await user.IsAuthorized(product, nameof(Product.Mark)) // the same question in code
 
 // Declare an aggregate: private setters, no constructor, a static factory (or none: one is generated); value objects need no marker (Rask.Data):
 public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { public string Name { get; private set; } = ""; }

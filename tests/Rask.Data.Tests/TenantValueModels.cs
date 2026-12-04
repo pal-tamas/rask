@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 using Rask.Values;
 
 namespace Rask.Data.Tests;
@@ -50,11 +50,10 @@ public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDelet
 
     public void Unplace() => Aisle = null;
 
+    [Authorize(Roles = "buyer")]
     public void Credit(Guid maker) => Maker = PerTenant.Of<StockMaker, Guid>(maker);
 
     public void Rename(string name) => Name = name;
-
-    public static void Configure(EntityTypeBuilder<Stock> b) => b.Operation(s => s.Credit, roles: "buyer");
 
     protected override async IAsyncEnumerable<Problem> Rules()
     {

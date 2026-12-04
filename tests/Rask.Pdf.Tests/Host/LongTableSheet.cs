@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 // A 14-column refund report, as an app prints one: the measured page of PrintMeasurements.
 public sealed partial class LongTableSheet : Component

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // ── The jobs and the readers the #1368 tests drive: a kind anybody may run, a kind only a loader may, and one that ends as
 //    its tag says — warned, refused, noted. ────────────────────────────────────────────────────────────────────────────────
@@ -56,16 +56,16 @@ public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<Outco
                 Jobs.Warn("No new rows in prices.csv");
                 break;
             case "refuse":
-                Jobs.Refuse("prices.csv has no header row");
+                Jobs.Fail("prices.csv has no header row");
                 break;
             case "note":
                 Jobs.Note("1,200 rows kept");
                 break;
             case "refuse-throw":
-                Jobs.Refuse("prices.csv has no header row");
+                Jobs.Fail("prices.csv has no header row");
                 throw new InvalidOperationException("secret connection string");
             case "refuse-warn":
-                Jobs.Refuse("prices.csv has no header row");
+                Jobs.Fail("prices.csv has no header row");
                 Jobs.Warn("No new rows");
                 break;
             case "note-warn":

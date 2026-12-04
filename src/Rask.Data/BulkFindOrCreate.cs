@@ -42,10 +42,10 @@ internal static class BulkFindOrCreate
         var made = await create().ConfigureAwait(false);
         try
         {
-            // A row every tenant shares is made by whoever met it first in a file: a loader, which asks no Create roles.
+            // A row every tenant shares is made by whoever met it first in a file: a loader, which asks no Create rule.
             if (ConventionRegistry.IsShared(typeof(T)))
             {
-                WriteRoles.Admit(made);
+                WriteAuthorization.Admit(made);
             }
 
             return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);

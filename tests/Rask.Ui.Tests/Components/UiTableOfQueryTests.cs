@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.UiTests.Components;
 

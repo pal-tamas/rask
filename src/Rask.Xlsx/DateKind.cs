@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>What a number format makes of a serial: nothing (a number), a day, or a moment (it shows a time).</summary>
 internal enum DateKind

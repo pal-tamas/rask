@@ -73,7 +73,7 @@ internal sealed partial class ChildrenOnlyEntryHost : Component
 // Mount, so a gate whose lifecycle never ran sees an anonymous principal and renders nothing at all.
 internal sealed partial class GateHost : Component
 {
-    protected override Component? Render() => Div[Authorize[Span["CHILD"]]];
+    protected override Component? Render() => Div[Authorize()[Span["CHILD"]]];
 }
 
 public class BuilderCommitTests

@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>How the app's Chromium is found and how hard it may be worked; bound from <c>Rask:Pdf</c>.</summary>
 internal sealed class ChromiumSettings

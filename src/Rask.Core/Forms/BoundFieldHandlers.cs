@@ -421,7 +421,7 @@ internal static class BoundFieldHandlers
     }
 
     // A datetime-local input sends a clock time with no offset ("2026-11-19T10:00"), as FormatValue showed it: the
-    // clock time of Clock.Zone. So it is read back on those clocks, by the one rule FromWall follows, and held in UTC.
+    // clock time of Clock.Zone. So it is read back on those clocks, by the one rule FromLocal follows, and held in UTC.
     private static bool TrySetMoment(ExpressionAccessor.Accessor acc, string raw) =>
         TryMoment(raw, out var utc) && Set(acc, new DateTimeOffset(utc));
 

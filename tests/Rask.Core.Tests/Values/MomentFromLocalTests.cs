@@ -8,7 +8,7 @@ public sealed partial record PumpReading(DateTime Value) : Moment(Value);
 
 // A wall-clock time of a zone made into the instant it names, by the one rule (WallClock): the first occurrence of an
 // hour the clock shows twice, a skipped hour moved forward — in Europe/Budapest, where both happen every year.
-public sealed class MomentFromWallTests
+public sealed class MomentFromLocalTests
 {
     private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
     private static readonly TimeZoneInfo Lisbon = TimeZoneInfo.FindSystemTimeZoneById("Europe/Lisbon");
@@ -24,11 +24,11 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(DateTime.Parse(wall, CultureInfo.InvariantCulture), Budapest);
+        var reading = PumpReading.FromLocal(DateTime.Parse(wall, CultureInfo.InvariantCulture), Budapest);
 
         Assert.Equal(DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture), reading.Utc);
         Assert.Equal(instant, reading.ToString());
-        Assert.Equal(DateTime.Parse(wall, CultureInfo.InvariantCulture), reading.WallIn(Budapest));
+        Assert.Equal(DateTime.Parse(wall, CultureInfo.InvariantCulture), reading.LocalIn(Budapest));
     }
 
     [Fact]
@@ -36,10 +36,10 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
+        var reading = PumpReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
 
         Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), reading.Utc);
-        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), reading.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), reading.LocalIn(Budapest));
     }
 
     [Fact]
@@ -47,10 +47,10 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(new DateTime(2026, 3, 29, 2, 30, 0), Budapest);
+        var reading = PumpReading.FromLocal(new DateTime(2026, 3, 29, 2, 30, 0), Budapest);
 
         Assert.Equal(new DateTimeOffset(2026, 3, 29, 1, 30, 0, TimeSpan.Zero), reading.Utc);
-        Assert.Equal(new DateTime(2026, 3, 29, 3, 30, 0), reading.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 3, 29, 3, 30, 0), reading.LocalIn(Budapest));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class MomentFromWallTests
         var first = PumpReading.Create(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc));
         var second = PumpReading.Create(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc));
 
-        Assert.Equal(first.WallIn(Budapest), second.WallIn(Budapest));
+        Assert.Equal(first.LocalIn(Budapest), second.LocalIn(Budapest));
         Assert.NotEqual(first, second);
         Assert.True(first < second);
         Assert.Equal(TimeSpan.FromHours(1), second.Utc - first.Utc);
@@ -72,12 +72,12 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(new DateTime(2026, 7, 8, 9, 0, 0), Lisbon);
+        var reading = PumpReading.FromLocal(new DateTime(2026, 7, 8, 9, 0, 0), Lisbon);
 
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), reading.Utc);
-        Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), reading.WallIn(Budapest));
-        Assert.Equal(new DateTime(2026, 7, 8, 9, 0, 0), reading.WallIn(Lisbon));
-        Assert.Equal(DateTimeKind.Unspecified, reading.WallIn(Lisbon).Kind);
+        Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), reading.LocalIn(Budapest));
+        Assert.Equal(new DateTime(2026, 7, 8, 9, 0, 0), reading.LocalIn(Lisbon));
+        Assert.Equal(DateTimeKind.Unspecified, reading.LocalIn(Lisbon).Kind);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(new DateTime(2026, 7, 8, 10, 0, 0));
+        var reading = PumpReading.FromLocal(new DateTime(2026, 7, 8, 10, 0, 0));
 
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), reading.Utc);
         Assert.Equal(new DateOnly(2026, 7, 8), reading.Day);
@@ -96,7 +96,7 @@ public sealed class MomentFromWallTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.FromWall(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc), Lisbon);
+        var reading = PumpReading.FromLocal(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc), Lisbon);
 
         Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), reading.Utc);
     }

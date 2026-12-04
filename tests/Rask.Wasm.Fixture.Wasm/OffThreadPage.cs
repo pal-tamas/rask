@@ -1,9 +1,12 @@
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Cqrs;
-using Rask.Workbooks;
+using Rask.Xlsx;
 
 namespace Rask.Wasm.Fixture.Wasm;
+
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Xlsx.Read(…)` with no alias.
+using Xlsx = Rask.Xlsx.Xlsx;
 
 /// <summary>
 ///     A workbook read off the page's thread: <c>#load</c> fetches it from the host, <c>#read</c> reads it in the

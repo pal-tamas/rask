@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     An <c>Enqueue</c> still being worded: <c>await Jobs.Enqueue(job).In(24.Hours)</c>. Nothing is
@@ -114,22 +114,22 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Shows the job to whoever enqueues it, under <paramref name="title" />:
-    ///     <c>await Jobs.Enqueue(new ImportPrices(file.Id)).Noticed($"Import of {file.Name}");</c>. Their <c>Ui.WorkNotices</c>
+    ///     <c>await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");</c>. Their <c>Ui.WorkNotices</c>
     ///     bell and <c>Ui.WorkList</c> show it while it waits and runs — with the bar its <c>Jobs.Report(done, of)</c> moves —
     ///     and say when it is done, warned, failed or stopped. Nobody else sees it — unless <see cref="ByTenant" /> shares it
     ///     — in no other tenant; a job enqueued by nobody signed in is shown to nobody.
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>
-    public Enqueuing Noticed(string title) =>
+    public Enqueuing Shown(string title) =>
         new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, JobNotice.Checked(title), _shared, _uninterruptible, _cancellationToken);
 
     /// <summary>
-    ///     Shows the noticed job to its tenant's other users too — <c>.Noticed($"Import of {file.Name}").ByTenant()</c> — those who
+    ///     Shows the noticed job to its tenant's other users too — <c>.Shown($"Import of {file.Name}").ByTenant()</c> — those who
     ///     may run it themselves: who passes its handler's <c>[Authorize]</c>. Never to another tenant, nor to nobody signed in.
     ///     Unmarked, a job is its enqueuer's alone.
     /// </summary>
     /// <remarks>
-    ///     Awaiting it throws when there is nothing to share or nobody to share it with: no <c>.Noticed(…)</c>, or no tenant in
+    ///     Awaiting it throws when there is nothing to share or nobody to share it with: no <c>.Shown(…)</c>, or no tenant in
     ///     flight where it is enqueued.
     /// </remarks>
     public Enqueuing ByTenant() => new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, shared: true, _uninterruptible, _cancellationToken);
@@ -172,8 +172,8 @@ public readonly struct Enqueuing
         try
         {
             return _unlessWaiting
-                ? jobs.AddUnlessWaiting(_job, _runAt, _delay, _lane, cancellationToken)
-                : Added(jobs.Add(_job, _runAt, _delay, _lane, cancellationToken));
+                ? jobs.EnqueueUnlessWaiting(_job, _runAt, _delay, _lane, cancellationToken)
+                : Added(jobs.Enqueue(_job, _runAt, _delay, _lane, cancellationToken));
         }
         finally
         {

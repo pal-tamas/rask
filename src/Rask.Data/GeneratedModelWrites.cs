@@ -50,12 +50,13 @@ public static class GeneratedModelWrites
     {
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
-        WriteRoles.DemandCreate(typeof(TEntity), entity);
+        WriteAuthorization.DemandNow(typeof(TEntity), entity, WriteAuthorization.Create);
 
-        return InContextAsync(db, context =>
+        return InContextAsync(db, async context =>
         {
+            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
             context.Add(entity);
-            return Task.FromResult(entity);
+            return entity;
         }, cancellationToken);
     }
 
@@ -166,7 +167,8 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
-        WriteRoles.DemandUpdate(typeof(TEntity));
+        // A shared aggregate's change of only its tenant's own values may wait for its save to say so.
+        _ = WriteAuthorization.DemandNowOrWait(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
 
         // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
         // the caller's context, the caller's save throws EF's exception, which is theirs.
@@ -175,6 +177,7 @@ public static class GeneratedModelWrites
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
             ExpectVersion(context, entity, version);
+            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Update, cancellationToken).ConfigureAwait(false);
             await apply(entity).ConfigureAwait(false);
 
             // At once, not at the save: a caller's context may load or change more before it saves. A refill
@@ -218,7 +221,7 @@ public static class GeneratedModelWrites
         ArgumentNullException.ThrowIfNull(key);
 
         RefuseUndeletable<TEntity>();
-        WriteRoles.DemandDelete(typeof(TEntity), aggregate: null);
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Delete);
         if (DependentDeletion.Cascades(typeof(TEntity)))
         {
             await DependentDeletion.Check<TEntity>(key, db is null ? version : null, cancellationToken).ConfigureAwait(false);
@@ -229,7 +232,7 @@ public static class GeneratedModelWrites
             var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
 
             ExpectVersion(context, entity, version);
-
+            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Delete, cancellationToken).ConfigureAwait(false);
             TrackedReferenceRefusal.Remove(context, entity);
 
             return entity;
@@ -258,7 +261,8 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
         RefuseUndeletable<TEntity>();
-        WriteRoles.DemandDelete(typeof(TEntity), entity);
+        WriteAuthorization.DemandNow(typeof(TEntity), entity, WriteAuthorization.Delete);
+        await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Delete, cancellationToken).ConfigureAwait(false);
 
         // The version it was read at: a delete refused as stale asks none of its dependents either.
         if (DependentDeletion.Cascades(typeof(TEntity)))

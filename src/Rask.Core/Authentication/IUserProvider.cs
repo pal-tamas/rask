@@ -9,7 +9,7 @@ public interface IUserProvider
     /// <summary>
     ///     <c>true</c> while the principal is still being established — e.g. a WASM provider's
     ///     <see cref="EnsureLoaded" />/<see cref="Refresh" /> is in flight. The declarative
-    ///     <see cref="Rask.Core.Components.Authorize" /> component shows its <c>Authorizing</c> slot
+    ///     <see cref="Rask.Core.Components.Authorize" /> component shows its <c>Checking</c> slot
     ///     while this is true, bridging the anonymous→authenticated flash. Providers with a
     ///     synchronously-known principal (server cookie, anonymous) leave the default <c>false</c>.
     /// </summary>

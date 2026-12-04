@@ -1,9 +1,9 @@
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
-///     What an <c>Enqueue(…).Noticed(…)</c> or a <c>Run(…).Noticed(…)</c> hands to the row it writes — its title, whether its
+///     What an <c>Enqueue(…).Shown(…)</c> or a <c>Run(…).Shown(…)</c> hands to the row it writes — its title, whether its
 ///     tenant shares it (<c>.ByTenant()</c>) and the batch it belongs to — for as long as that write is being made: ambient, as
 ///     the user and the tenant <see cref="Job.For" /> records are, so every <see cref="IJobs" /> (the real queue and the test
 ///     fake alike) records it without a parameter of its own.
@@ -16,7 +16,7 @@ internal static class JobNotice
     /// <summary>The longest report a row keeps; a longer one is cut there.</summary>
     public const int MaxProgress = 1024;
 
-    /// <summary>The longest detail a row keeps (<c>Jobs.Warn</c>, <c>Jobs.Refuse</c>, <c>Jobs.Note</c>); a longer one is cut there.</summary>
+    /// <summary>The longest detail a row keeps (<c>Jobs.Warn</c>, <c>Jobs.Fail</c>, <c>Jobs.Note</c>); a longer one is cut there.</summary>
     public const int MaxDetail = 1024;
 
     private static readonly AsyncLocal<Noticing?> Current = new();
@@ -61,20 +61,20 @@ internal static class JobNotice
     ///     notice to share, and with no tenant in flight nobody to share it with.
     /// </summary>
     /// <param name="call">The call being worded, as its author wrote it: <c>Jobs.Enqueue(job)</c>.</param>
-    /// <param name="noticed">Whether it was worded <c>.Noticed(…)</c>.</param>
+    /// <param name="noticed">Whether it was worded <c>.Shown(…)</c>.</param>
     public static void RefuseUnshareable(string call, bool noticed)
     {
         if (!noticed)
         {
             throw new InvalidOperationException(
-                $"{call}.ByTenant() shares the job's notice with its tenant, and it has none: word .Noticed(\"…\") before "
+                $"{call}.ByTenant() shares the job's notice with its tenant, and it has none: word .Shown(\"…\") before "
                 + ".ByTenant(), or drop .ByTenant().");
         }
 
         if (Tenant.Key is null)
         {
             throw new InvalidOperationException(
-                $"{call}.Noticed(…).ByTenant() shares the job with its tenant, and no tenant is in flight here: enqueue it where "
+                $"{call}.Shown(…).ByTenant() shares the job with its tenant, and no tenant is in flight here: enqueue it where "
                 + "a tenant is (a signed-in request of a tenant, Tenant.Use(id)), or drop .ByTenant() to show it to its enqueuer "
                 + "alone.");
         }

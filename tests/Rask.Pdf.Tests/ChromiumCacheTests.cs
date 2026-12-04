@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 public sealed class ChromiumCacheTests
 {

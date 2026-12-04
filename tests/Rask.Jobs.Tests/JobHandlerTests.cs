@@ -1,4 +1,4 @@
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>A job handled through the job-named interface, its <c>Handle</c> public.</summary>
 public sealed record JobHandlerJob(string Value) : IJob;

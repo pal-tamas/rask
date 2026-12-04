@@ -3,13 +3,16 @@ using Microsoft.Extensions.Options;
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>The job a <c>b.Prune(…)</c> runs as, on each tick of its schedule: the pruned entity type's name.</summary>
 /// <param name="Entity">The entity type's name in the model.</param>
 internal sealed record PruneJob(string Entity) : IJob
 {
-    /// <summary>The name its rows carry, kept apart from any app's own job names.</summary>
+    /// <summary>
+    ///     The name its rows carry, kept apart from any app's own job names. Still the old namespace's: rows written before
+    ///     <c>Rask.Background</c> became <c>Rask.Jobs</c> carry it, and must read back.
+    /// </summary>
     public const string TypeName = "Rask.Background.PruneJob";
 
     private static int _installed;

@@ -64,7 +64,7 @@ internal sealed class Dependents<
     {
         if (demandRoles)
         {
-            WriteRoles.DemandDelete(typeof(TDependent), aggregate: null);
+            WriteAuthorization.DemandNow(typeof(TDependent), aggregate: null, WriteAuthorization.Delete);
         }
 
         var refused = await OwnRulesAsync(context, rows, cancellationToken).ConfigureAwait(false);

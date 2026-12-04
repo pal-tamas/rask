@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Rask.Background;
+using Rask.Jobs;
 using Rask.Values;
 
 namespace Rask.Dashboard.Tests;
@@ -24,7 +24,7 @@ internal static class QueueRowBuilder
     internal static Job Job(
         DateTime runAt, int attempts = 0, DateTime? processedAt = null, string? error = null)
     {
-        var job = Rask.Background.Job.For("Some.Job", "{}", Timestamp.Create(runAt));
+        var job = Rask.Jobs.Job.For("Some.Job", "{}", Timestamp.Create(runAt));
 
         if (error is not null)
         {
@@ -55,7 +55,7 @@ internal static class QueueRowBuilder
     /// <param name="stopped">The stop asked of it, if one was.</param>
     internal static Job Running(DateTime startedAt, DateTime claimedUntil, string? lane = null, int attempts = 1, JobStop? stopped = null)
     {
-        var job = Rask.Background.Job.For("Some.Job", "{}", Timestamp.Create(startedAt), lane);
+        var job = Rask.Jobs.Job.For("Some.Job", "{}", Timestamp.Create(startedAt), lane);
         Attempts(job) = attempts;
         ClaimToken(job) = Guid.NewGuid();
         ClaimedUntil(job) = Timestamp.Create(claimedUntil);

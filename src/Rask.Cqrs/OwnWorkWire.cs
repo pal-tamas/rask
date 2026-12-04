@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     How the work its enqueuer watches crosses to a browser (#1348): <see cref="ReadOwnWork" /> asks the server for the
@@ -26,6 +26,7 @@ internal static class OwnWorkWire
     internal static readonly RemoteContract Rows = new()
     {
         MessageType = typeof(ReadOwnWork),
+        // The wire name, as clients already built send it: older than the Rask.Jobs namespace, and kept.
         Name = "Rask.Background.ReadOwnWork",
         Kind = RemoteMessageKind.Query,
         ResultType = typeof(OwnWorkRead),

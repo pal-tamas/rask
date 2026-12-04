@@ -9,7 +9,7 @@ internal sealed class SlowStopRunner(FakeProcessRunner inner, string container, 
 {
     /// <summary>The line <c>Rask.Jobs</c> logs while it drains, as the simple console formatter writes it.</summary>
     public const string DrainLine =
-        "info: Rask.Background.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n";
+        "info: Rask.Jobs.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n";
 
     private readonly TaskCompletionSource<int> _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _reports;

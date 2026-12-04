@@ -126,20 +126,20 @@ public class PerTenantGeneratorTests
                     private Product() { }
                     public string Name { get; private set; } = "";
                     public PerTenant<ProductCategory>? Category { get; private set; }
+                    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "clerk")]
                     public void Classify(ProductCategoryId category) => Category = category;
-                    public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Product> b) =>
-                        b.Operation(p => p.Classify, roles: "clerk");
                 }
                 """,
             [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
+            "Microsoft.AspNetCore.Authorization");
 
         var forms = run.GeneratedSource("Catalog.Product.OperationForms");
         var operations = run.GeneratedSource("Catalog.Product.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Category = (global::Catalog.ProductCategoryId?)aggregate.Category?.Key", forms, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.OwnRoles<global::Catalog.Product>(\"Classify\", \"clerk\");", operations, StringComparison.Ordinal);
+        Assert.Contains("AuthorizeAttribute { Roles = \"clerk\" }", operations, StringComparison.Ordinal);
     }
 
     [Fact]

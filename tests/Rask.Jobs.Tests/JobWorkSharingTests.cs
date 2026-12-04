@@ -1,9 +1,9 @@
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
-///     A job its tenant shares (#1368): <c>.Noticed(title).ByTenant()</c> shows it to the tenant's other users who may run its
+///     A job its tenant shares (#1368): <c>.Shown(title).ByTenant()</c> shows it to the tenant's other users who may run its
 ///     kind — who pass its handler's <c>[Authorize]</c> — and to nobody in another tenant, nobody signed out, and, unmarked, to
 ///     nobody but its enqueuer.
 /// </summary>
@@ -108,10 +108,10 @@ public sealed class JobWorkSharingTests
         using (Current.UseUser(Alice))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await h.Queue.Enqueue(new OpenImport("a"), Ct).Noticed("Partner load").ByTenant());
+                async () => await h.Queue.Enqueue(new OpenImport("a"), Ct).Shown("Partner load").ByTenant());
         }
 
-        Assert.Contains("Jobs.Enqueue(job).Noticed(…).ByTenant()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Jobs.Enqueue(job).Shown(…).ByTenant()", refused.Message, StringComparison.Ordinal);
         Assert.Equal(0, await h.CountJobsAsync());
     }
 
@@ -129,7 +129,7 @@ public sealed class JobWorkSharingTests
         }
 
         Assert.Contains("Jobs.Run(job).ByTenant()", refused.Message, StringComparison.Ordinal);
-        Assert.Contains(".Noticed(", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(".Shown(", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class JobWorkSharingTests
     {
         using var who = Current.UseUser(user);
         using var where = Tenant.Use(tenant);
-        var enqueuing = h.Queue.Enqueue(job, Ct).Noticed(title);
+        var enqueuing = h.Queue.Enqueue(job, Ct).Shown(title);
         await (shared ? enqueuing.ByTenant() : enqueuing);
     }
 }

@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// A job runs signed in as the user who enqueued it, with the rights they had THEN and still have NOW — never one

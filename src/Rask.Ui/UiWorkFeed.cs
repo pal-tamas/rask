@@ -1,8 +1,8 @@
-using Rask.Background;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Jobs;
+using Rask.Query;
 
 namespace Rask;
 

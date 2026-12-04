@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// One headless Chromium, its DevTools pipe and its throwaway profile. Disposing closes the browser, waits for it

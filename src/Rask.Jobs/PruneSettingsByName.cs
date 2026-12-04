@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The settings of every prune, by the name of the aggregate it prunes — <c>o.Prune["QueuedMail"].Keep = 60.Days</c> —

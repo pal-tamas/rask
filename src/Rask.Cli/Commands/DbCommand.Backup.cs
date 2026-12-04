@@ -241,15 +241,28 @@ internal sealed partial class DbCommand
             return await BackupRemoteAsync(host, slug, output, cancellationToken).ConfigureAwait(false);
         }
 
-        // The app is stopped the way a deploy retires it: within its stop budget, finishing its running jobs.
+        return StopBudget(config) is { } stopBudget
+            ? await RestoreRemoteAsync(host, slug, file!, force, stopBudget, cancellationToken).ConfigureAwait(false)
+            : 1;
+    }
+
+    /// <summary>
+    /// The budget a restore stops the app within, the way a deploy retires it: its stopTimeout, raised to waitForWork,
+    /// so its running jobs finish. Null (after saying why) when <c>.rask/deploy.json</c> holds a value that doesn't parse.
+    /// </summary>
+    private TimeSpan? StopBudget(DeployConfig config)
+    {
         var budget = ShutdownBudget.DefaultStopTimeout;
-        if (config.StopTimeout is { } text && !StopTimeout.TryParse(text, out budget, out var budgetError))
+        var workWait = DeployCommand.DefaultWorkWait;
+        string? budgetError = null;
+        if ((config.StopTimeout is { } text && !StopTimeout.TryParse(text, out budget, out budgetError))
+            || (config.WaitForWork is { } wait && !DeployCommand.TryParseWorkWait(DeployCommand.WorkWaitKey, wait, out workWait, out budgetError)))
         {
             Console.WriteErrorLine($"{Path.Combine(".rask", "deploy.json")}: {budgetError}", ConsoleStyle.Error);
-            return 1;
+            return null;
         }
 
-        return await RestoreRemoteAsync(host, slug, file!, force, budget, cancellationToken).ConfigureAwait(false);
+        return ShutdownBudget.For(budget, workWait);
     }
 
     /// <summary>Copy the local database through SQLite's Online Backup API.</summary>

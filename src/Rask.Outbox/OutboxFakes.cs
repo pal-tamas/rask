@@ -1,4 +1,4 @@
-namespace Rask.Cqrs;
+namespace Rask.Outbox;
 
 /// <summary>A test's stand-in for the outbox: <c>using var outbox = Outbox.Fake();</c>.</summary>
 public static class OutboxFakes
