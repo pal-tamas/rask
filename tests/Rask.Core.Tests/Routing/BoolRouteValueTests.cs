@@ -49,7 +49,7 @@ public partial class BoolRouteValueTests
     [Fact]
     public void A_bool_route_segment_of_one_matches_and_binds_true()
     {
-        var leaves = RouteFlattener.Flatten([new Route(typeof(SegmentPage), "/flags/{flag:bool}")]);
+        var leaves = RouteFlattener.Flatten([new Route(typeof(SegmentPage), "/flags/{Flag}")]);
         var page = new SegmentPage();
 
         var matched = RouteMatcher.TryMatch(leaves, new PathString("/flags/1"), out _, out var values);
