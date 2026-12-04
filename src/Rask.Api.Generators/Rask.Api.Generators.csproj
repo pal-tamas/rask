@@ -38,6 +38,7 @@
     <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.cs" Link="Shared\GeneratedModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.Names.cs" Link="Shared\GeneratedModelShape.Names.cs"/>
     <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\PerTenantShape.cs" Link="Shared\PerTenantShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\PartialPropertyShape.cs" Link="Shared\PartialPropertyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypedIdShape.cs" Link="Shared\TypedIdShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ImpliedTypedId.cs" Link="Shared\ImpliedTypedId.cs"/>

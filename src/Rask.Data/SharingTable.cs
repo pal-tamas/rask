@@ -26,12 +26,12 @@ internal sealed class SharingTable
     private readonly bool _merge;
     private readonly StoreObjectIdentifier _store;
 
-    private SharingTable(IEntityType sharing, ISqlGenerationHelper sql, bool merge)
+    private SharingTable(IEntityType sharing, Type aggregate, ISqlGenerationHelper sql, bool merge)
     {
         _sql = sql;
         _merge = merge;
         Tenant = sharing.FindProperty(Columns.TenantId)!;
-        Key = sharing.GetProperties().Single(static p => !string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal));
+        Key = sharing.FindProperty(TenantSharing.KeyOf(aggregate))!;
         _store = StoreObjectIdentifier.Table(sharing.GetTableName()!, sharing.GetSchema());
     }
 
@@ -55,6 +55,7 @@ internal sealed class SharingTable
             ?? throw new InvalidOperationException(
                 $"'{aggregate.Name}' is shared by the tenants, but this context's model has no " +
                 $"'{TenantSharing.NameOf(aggregate)}' table: map it with modelBuilder.ApplyRaskConventions(this)."),
+            aggregate,
             context.GetService<ISqlGenerationHelper>(),
             string.Equals(context.Database.ProviderName, SqlServer, StringComparison.Ordinal));
 
@@ -88,11 +89,23 @@ internal sealed class SharingTable
         $"DELETE FROM {Name} WHERE {TenantColumn} = {Bind(command, Tenant, "t0", row.Tenant)} " +
         $"AND {KeyColumn} = {Bind(command, Key, "k0", row.Id)}";
 
+    /// <summary>
+    ///     <c>UPDATE ProductSharing SET CategoryId = @v0 WHERE TenantId = @t AND ProductId = @k</c>: one row's per-tenant
+    ///     values, each column with the value it now holds.
+    /// </summary>
+    internal string Update(DbCommand command, (object Tenant, object Id) row, IReadOnlyList<(IProperty Column, object? Value)> values)
+    {
+        var set = string.Join(", ", values.Select((v, i) =>
+            $"{_sql.DelimitIdentifier(v.Column.GetColumnName(_store)!)} = {Bind(command, v.Column, "v" + i.ToString(CultureInfo.InvariantCulture), v.Value)}"));
+        return $"UPDATE {Name} SET {set} WHERE {TenantColumn} = {Bind(command, Tenant, "t", row.Tenant)} " +
+               $"AND {KeyColumn} = {Bind(command, Key, "k", row.Id)}";
+    }
+
     /// <summary>Binds <paramref name="value" /> as <paramref name="property" />'s column holds it, handing back its placeholder.</summary>
-    internal string Bind(DbCommand command, IProperty property, string name, object value)
+    internal string Bind(DbCommand command, IProperty property, string name, object? value)
     {
         var parameter = property.GetRelationalTypeMapping()
-            .CreateParameter(command, _sql.GenerateParameterName(name), value, nullable: false);
+            .CreateParameter(command, _sql.GenerateParameterName(name), value, nullable: value is null);
         command.Parameters.Add(parameter);
         return _sql.GenerateParameterNamePlaceholder(name);
     }

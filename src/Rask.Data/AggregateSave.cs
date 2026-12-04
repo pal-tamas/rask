@@ -126,7 +126,7 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            await DemandTracked(entry.State, aggregate, cancellationToken).ConfigureAwait(false);
+            await DemandTracked(context, entry.State, aggregate, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -141,7 +141,7 @@ internal static class AggregateSave
         }
 
         // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
-        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
+        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken, context).ConfigureAwait(false);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -175,15 +175,29 @@ internal static class AggregateSave
     }
 
     // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
-    private static ValueTask DemandTracked<TEntity>(EntityState state, TEntity aggregate, CancellationToken cancellationToken)
+    private static ValueTask DemandTracked<TEntity>(
+        DbContext context, EntityState state, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate =>
-        DemandAll(aggregate, state == EntityState.Added ? WriteAuthorization.Create : WriteAuthorization.Save, cancellationToken);
+        state == EntityState.Added
+            ? DemandAll(aggregate, WriteAuthorization.Create, cancellationToken)
+            : DemandAll(aggregate, WriteAuthorization.Save, cancellationToken, context);
 
-    // The write's roles before anything else, then its policy, asked of the aggregate being saved.
-    private static ValueTask DemandAll<TEntity>(TEntity aggregate, string write, CancellationToken cancellationToken)
+    // The write's roles before anything else, then its policy, asked of the aggregate being saved. A save of a stored
+    // aggregate (on its context) the aggregate's rule refuses waits for that context's save when it may be only the
+    // tenant's own values (TenantOnlyWrites).
+    private static ValueTask DemandAll<TEntity>(
+        TEntity aggregate, string write, CancellationToken cancellationToken, DbContext? context = null)
         where TEntity : class, IAggregate
     {
-        WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
+        if (context is null)
+        {
+            WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
+        }
+        else if (WriteAuthorization.DemandNowOrWait(typeof(TEntity), aggregate, write, context))
+        {
+            return default;
+        }
+
         return WriteAuthorization.Demand(typeof(TEntity), aggregate, write, cancellationToken);
     }
 

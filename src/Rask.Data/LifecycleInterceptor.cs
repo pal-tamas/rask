@@ -89,7 +89,8 @@ internal sealed class LifecycleInterceptor : SaveChangesInterceptor
         Dictionary<object, (EntityEntry Root, HashSet<string> Children)>? touched = null;
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) &&
+                !TenantValues.ChangedMembers(entry).Any())
             {
                 continue;
             }

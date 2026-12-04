@@ -23,6 +23,7 @@ namespace Rask.Generators.Shared;
 /// <param name="ValueCollections">The collections of values: tags, stops.</param>
 /// <param name="Relationships">The relationships its own <c>Configure</c> declares, which win over a guess from an id's name.</param>
 /// <param name="Location">Where the entity is declared, for a diagnostic to point at.</param>
+/// <param name="TenantValues">A shared aggregate's PerTenant references, read off the tenant in flight's sharing row.</param>
 internal sealed record ReadShape(
     string Name,
     string FullyQualifiedName,
@@ -38,4 +39,5 @@ internal sealed record ReadShape(
     EquatableArray<ReadChildCollection> Children,
     EquatableArray<ReadValueCollection> ValueCollections,
     EquatableArray<ReadRelationship> Relationships,
-    SymbolLocation? Location);
+    SymbolLocation? Location,
+    EquatableArray<ReadTenantValue> TenantValues);

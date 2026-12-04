@@ -46,4 +46,7 @@ public sealed class ReadEntityMapping(
 
     /// <summary>Its collections of values.</summary>
     public IReadOnlyList<ReadValueCollectionMapping> ValueCollections { get; } = valueCollections;
+
+    /// <summary>A shared aggregate's per-tenant references, read off the tenant in flight's sharing row; null for none.</summary>
+    public ReadTenantValuesMapping? TenantValues { get; init; }
 }

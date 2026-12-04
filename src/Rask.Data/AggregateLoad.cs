@@ -57,10 +57,14 @@ internal static class AggregateLoad
             // (Product.Where(…)) deliberately does not: listing a thousand roots should not drag in
             // every line each of them holds. See docs/domain.md#children.
             var set = context.Set<TEntity>().AsQueryable();
-            return await (tracked ? set : set.AsNoTracking())
+            var loaded = await (tracked ? set : set.AsNoTracking())
                 .WithChildren(context)
                 .FirstOrDefaultAsync(predicate, cancellationToken)
                 .ConfigureAwait(false);
+
+            // A shared aggregate's PerTenant references: the tenant in flight's, from its sharing row.
+            await TenantValueLoad.FillAsync(context, loaded, cancellationToken).ConfigureAwait(false);
+            return loaded;
         }
 
         // A key part with no CLR property (a shadow key) or a type with no equality operator cannot be
@@ -75,6 +79,7 @@ internal static class AggregateLoad
                 .ConfigureAwait(false);
         }
 
+        await TenantValueLoad.FillAsync(context, found, cancellationToken).ConfigureAwait(false);
         return found;
     }
 

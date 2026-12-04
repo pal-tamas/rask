@@ -750,4 +750,26 @@ static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDepen
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
+Rask.Data.PerTenant
+Rask.Data.PerTenant<TAggregate>
+Rask.Data.PerTenant<TAggregate>.PerTenant() -> void
+Rask.Data.PerTenant<TAggregate>.Equals(Rask.Data.PerTenant<TAggregate!> other) -> bool
+Rask.Data.PerTenant<TAggregate>.Key.get -> object?
+override Rask.Data.PerTenant<TAggregate>.Equals(object? obj) -> bool
+override Rask.Data.PerTenant<TAggregate>.GetHashCode() -> int
+override Rask.Data.PerTenant<TAggregate>.ToString() -> string!
+static Rask.Data.PerTenant.FromKey<TAggregate>(object? key) -> Rask.Data.PerTenant<TAggregate!>?
+static Rask.Data.PerTenant.Of<TAggregate, TId>(TId id) -> Rask.Data.PerTenant<TAggregate!>
+static Rask.Data.PerTenant<TAggregate>.implicit operator Rask.Data.PerTenant<TAggregate!>(TAggregate! aggregate) -> Rask.Data.PerTenant<TAggregate!>
+static Rask.Data.PerTenant<TAggregate>.implicit operator Rask.Data.PerTenant<TAggregate!>?(TAggregate? aggregate) -> Rask.Data.PerTenant<TAggregate!>?
+static Rask.Data.PerTenant<TAggregate>.operator !=(Rask.Data.PerTenant<TAggregate!> left, Rask.Data.PerTenant<TAggregate!> right) -> bool
+static Rask.Data.PerTenant<TAggregate>.operator ==(Rask.Data.PerTenant<TAggregate!> left, Rask.Data.PerTenant<TAggregate!> right) -> bool
+static Rask.Data.ConventionRegistry.DeclarePerTenant<TEntity, TAggregate, TKey>(string! property, System.Func<TEntity!, Rask.Data.PerTenant<TAggregate!>?>! read, System.Action<TEntity!, Rask.Data.PerTenant<TAggregate!>?>! write) -> void
+Rask.Data.ReadEntityMapping.TenantValues.get -> Rask.Data.ReadTenantValuesMapping?
+Rask.Data.ReadEntityMapping.TenantValues.init -> void
+Rask.Data.ReadTenantValuesMapping
+Rask.Data.ReadTenantValuesMapping.Navigation.get -> string!
+Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, string! navigation, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>! references) -> void
+Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
+Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!
 static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void

@@ -135,6 +135,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant> { }       // one row for all; each tenant reads the ones it uses
+public PerTenant<ProductCategory>? Category { get; private set; }            // on a shared one: each tenant's own reference
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:

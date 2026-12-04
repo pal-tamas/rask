@@ -42,7 +42,8 @@ internal static class SharingBackfill
                 continue;
             }
 
-            var key = sharing.GetProperties().Single(static p => !string.Equals(p.Name, TenantId, StringComparison.Ordinal));
+            // The shared row's half of the table's key (TenantId, row): its other columns are the tenants' own values.
+            var key = sharing.FindPrimaryKey()!.Properties.Single(static p => !string.Equals(p.Name, TenantId, StringComparison.Ordinal));
             var into = $"{Table(sharing, sql)} ({Column(sharing, TenantId, sql)}, {Column(sharing, key.Name, sql)})";
             var unless = $"AND NOT EXISTS (SELECT 1 FROM {Table(sharing, sql)} AS x WHERE x.{Column(sharing, TenantId, sql)} = r.t " +
                          $"AND x.{Column(sharing, key.Name, sql)} = r.k)";

@@ -148,6 +148,40 @@ public static class ConventionRegistry
     }
 
     /// <summary>
+    ///     Records a <see cref="PerTenant{TAggregate}" /> property: <paramref name="property" /> on the shared
+    ///     <typeparamref name="TEntity" />, kept per tenant as the column <c>{property}Id</c> of <typeparamref name="TKey" /> on
+    ///     its sharing table. Called by generated code.
+    /// </summary>
+    /// <typeparam name="TEntity">The shared aggregate declaring the reference.</typeparam>
+    /// <typeparam name="TAggregate">The aggregate referred to.</typeparam>
+    /// <typeparam name="TKey">The column's type: the aggregate's key, nullable.</typeparam>
+    /// <param name="property">The reference's name — <c>Category</c>.</param>
+    /// <param name="read">Reads the reference.</param>
+    /// <param name="write">Writes it, through its setter whatever its access.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclarePerTenant<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
+        string property,
+        Func<TEntity, PerTenant<TAggregate>?> read,
+        Action<TEntity, PerTenant<TAggregate>?> write)
+        where TEntity : class
+        where TAggregate : class, IAggregate
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        TenantValues.Declare(new TenantValueDeclaration(
+            typeof(TEntity),
+            typeof(TAggregate),
+            typeof(TKey),
+            property,
+            entity => read((TEntity)entity)?.Key,
+            (entity, key) => write((TEntity)entity, PerTenant.FromKey<TAggregate>(key))));
+    }
+
+    /// <summary>
     ///     Records a <see cref="HasMany{TChild}" /> of another aggregate: <paramref name="property" /> on
     ///     <typeparamref name="TParent" />, holding the <typeparamref name="TDependent" />s whose <c>BelongsTo</c> names it —
     ///     queried, never loaded, and deleted with it. Called by generated code.
