@@ -93,7 +93,7 @@ public sealed class Stall : Aggregate<int>, IBelongsTo<Shop>
     public ShopId? TenantId { get; private set; }     // optional — to read it
 }
 
-using (Tenant.Use(new ShopId(42)))                   // generated for the typed tenant
+using (Shop.Use(new ShopId(42)))                     // on the tenant type, in its own key
 {
     ShopId shop = Current.RequiredTenantId;          // ShopId(42); WHERE TenantId = 42
 }
@@ -170,7 +170,7 @@ public sealed class Chip : Entity<string>
     public string? VehicleId { get; private set; }                // the other is NULL
 }
 
-using (Tenant.Use(acme))
+using (Partner.Use(acme))
 {
     var chips = await Chip.Where(c => c.Code.StartsWith("A"));    // a driver's AND a vehicle's — Acme's only
 }
@@ -401,6 +401,7 @@ if (Current.Tenant is { } tenant) title = tenant.Name;   // null when the work b
 | `Current.Tenant.Id` | your key, in its own type — `int` here; a `Guid`, a `long` or a `string` elsewhere |
 | `Current.TenantId` | the same key without reading the row (`int?` here), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
 | `Current.RequiredTenantId` | the same key, or an `InvalidOperationException` with no tenant or inside `Tenant.Across()` |
+| `Tenant.Current` | `Current.Tenant`, read off the tenant type itself |
 
 `Current.TenantId` is what to read instead of the tenant claim by hand:
 
@@ -481,8 +482,15 @@ declaration) and the migrations agree with the database from then on.
 
 ## Saying which tenant explicitly
 
+The scopes are on your tenant type — the aggregate that says `ITenant` — so they read as the tenant they open:
+
 ```csharp
-using (Tenant.Use(acmeId))          // work as this tenant
+using (Tenant.Use(acmeId))          // work as this tenant, by its own key (an int, a Guid, a TenantId…)
+{
+    await Invoice.Create(number, total);
+}
+
+using (acme.Use())                  // the same, from the tenant's row
 {
     await Invoice.Create(number, total);
 }
@@ -493,7 +501,9 @@ using (Tenant.Across())             // deliberately span tenants — an admin to
 }
 ```
 
-An explicit scope always beats the principal, which is what a background job relies on. `Tenant.None()` clears
+`Tenant.Use(id)` takes the key the tenant is keyed by and nothing else — `Tenant.Use(42)` for an `int` tenant,
+`Shop.Use(new ShopId(42))` for a typed one — and `Tenant.Across()`, `Tenant.None()`, `Tenant.IsAcrossTenants` and
+`Tenant.ClaimType` are on it too. An explicit scope always beats the principal, which is what a background job relies on. `Tenant.None()` clears
 the tenant for its scope — the signed-in user's and the resolver's too — for a test, or for code that has to find
 a user before it can know their tenant. Inside it `Current.Tenant` is `null` and a tenant-scoped read throws.
 

@@ -15,7 +15,8 @@ namespace Rask.Data;
 ///     <para>
 ///         <c>Current.User</c> is then that user's read face (<c>UserRead?</c>), looked up by <c>Current.UserId</c>,
 ///         and <c>Current.RequiredUser</c> the same row or a thrown exception when nobody is signed in. A signed-in
-///         user whose row is gone throws rather than reading as nobody.
+///         user whose row is gone throws rather than reading as nobody. <c>User.Current</c> is the same row, read off the
+///         user type itself.
 ///     </para>
 ///     <para>
 ///         One aggregate per app says it, keyed like the tenant: a <see cref="Guid" />, an <see cref="int" />, a

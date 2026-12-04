@@ -22,6 +22,11 @@ namespace Rask.Data;
 ///         tenant reads <c>Current.TenantId</c> as its id and opens with <c>Tenant.Use(tenantId)</c>.
 ///     </para>
 ///     <para>
+///         The tenant scopes are on the same type: <c>Tenant.Use(id)</c> in its own key and <c>tenant.Use()</c> (generated),
+///         <c>Tenant.Across()</c> and <c>Tenant.None()</c> (<see cref="TenantScopes" />), and <c>Tenant.Current</c> is
+///         <c>Current.Tenant</c> read off it.
+///     </para>
+///     <para>
 ///         The row is read through a cache the framework fills as each request, live event and background job
 ///         starts, so reading it is not a query; a save of the tenant drops what the cache held. To change it, load
 ///         the aggregate — <c>var tenant = await Tenant.Find(Current.RequiredTenant.Id);</c> — and save that.

@@ -789,6 +789,22 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: the tenant scopes are on the app's own tenant type** (Rask.Data). Rask's static `Rask.Data.Tenant` is
+  gone, so it no longer shares a name with the app's tenant aggregate. `Tenant.Across()`, `Tenant.None()`,
+  `Tenant.IsAcrossTenants` and `Tenant.ClaimType` are extension members on the aggregate that says `ITenant`;
+  `Tenant.Use(id)` is generated onto it in its own key type, beside `tenant.Use()` and `Tenant.Current`
+  (`Current.Tenant`); `User.Current` is generated onto the `IUser` aggregate. An app whose tenant is called `Tenant`
+  changes nothing; one whose tenant is another type names it:
+  ```csharp
+  // before
+  using (Tenant.Use(new ShopId(42))) { … }       // Rask.Data.Tenant, plus a generated typed overload
+  using (Tenant.Use(guid)) { … }                 // any Guid, whatever the tenant's key
+  // after
+  using (Shop.Use(new ShopId(42))) { … }         // the tenant type, in its own key
+  using (shop.Use()) { … }                       // a loaded tenant row
+  ```
+  `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
+  opens a carried `Guid` internally.
 - **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
   Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
   compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does
