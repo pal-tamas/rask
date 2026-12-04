@@ -2868,6 +2868,7 @@ Rask.Web.Types.NodeIterator.PointerBeforeReferenceNode.get -> System.Threading.T
 Rask.Web.Types.NodeIterator.WhatToShow.get -> System.Threading.Tasks.ValueTask<int>
 Rask.Web.Types.NodeList
 Rask.Web.Types.NodeList.Length.get -> System.Threading.Tasks.ValueTask<int>
+Rask.Web.Types.NodeRange
 Rask.Web.Types.Notification
 Rask.Web.Types.Notification.Actions.get -> System.Threading.Tasks.ValueTask<Rask.Web.Types.NotificationAction![]!>
 Rask.Web.Types.Notification.Body.get -> System.Threading.Tasks.ValueTask<string!>

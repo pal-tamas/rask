@@ -164,8 +164,10 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         return children;
     }
 
-    // One expandable group of the kit's sidebar: a native <details>, so it folds with no round trip, and its
-    // state is mirrored here so the group holding the page being read can be opened from C#.
+    // One expandable group of the kit's sidebar: a native <details>, so it folds with no round trip. The reader's own
+    // folds stay the browser's: C# only says which groups open (the guides, the page being read, a filter). Echoing each
+    // toggle back into the render once raced a second click — the first toggle's patch closed the group the reader had
+    // just reopened.
     private Component GroupBlock(
         string key, string group, bool open,
         IReadOnlyList<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> items) =>
@@ -174,7 +176,6 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
             .Expandable(true)
             .Heading(group)
             .Expanded(open)
-            .OnToggle(expanded => SetGroup(key, expanded))
             .Class("nav-group")[
             items.Select(i =>
             {
@@ -193,24 +194,6 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
                 return item[i.Label];
             })
         ];
-
-    // While a filter is typed every group is shown open, and that is not the reader's choice to remember.
-    private void SetGroup(string key, bool open)
-    {
-        if (_filter.Length > 0)
-        {
-            return;
-        }
-
-        if (open)
-        {
-            _openGroups.Add(key);
-        }
-        else
-        {
-            _openGroups.Remove(key);
-        }
-    }
 
     private void OpenGuideGroups()
     {
