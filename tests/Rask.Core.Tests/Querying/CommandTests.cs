@@ -62,13 +62,15 @@ public sealed class CommandTests
     }
 
     [Fact]
-    public void A_command_converts_to_a_click_callback()
+    public async Task A_command_is_a_click_handler()
     {
         var page = new Shipping();
+        var rendered = Page.Render(page);
+        page.Finish();
 
-        Callback callback = page.ShipAll;
+        await rendered.Click("Ship all");
 
-        Assert.True(callback.HasValue);
+        Assert.False(page.ShipAll.IsPending);
     }
 
     private sealed partial class Shipping : Component

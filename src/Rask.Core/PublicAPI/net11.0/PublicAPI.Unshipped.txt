@@ -20734,7 +20734,7 @@ Rask.Core.Command.Error.get -> System.Exception?
 Rask.Core.Command.IsPending.get -> bool
 Rask.Core.Command.Reset() -> void
 Rask.Core.Command.Send() -> System.Threading.Tasks.Task!
-static Rask.Core.Command.implicit operator Rask.Core.Callback(Rask.Core.Command! command) -> Rask.Core.Callback
+static Rask.Core.Command.implicit operator System.Func<System.Threading.Tasks.Task!>!(Rask.Core.Command! command) -> System.Func<System.Threading.Tasks.Task!>!
 Rask.Core.Command<TArg>
 Rask.Core.Command<TArg>.Error.get -> System.Exception?
 Rask.Core.Command<TArg>.IsPending.get -> bool
@@ -20777,4 +20777,3 @@ Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
 Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
 Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
-static Rask.Core.Callback<T>.implicit operator Rask.Core.Callback<T>(Rask.Core.Command! command) -> Rask.Core.Callback<T>

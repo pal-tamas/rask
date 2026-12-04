@@ -35,12 +35,15 @@ public sealed class Command
     /// <summary>Clears <see cref="Error" />.</summary>
     public void Reset() => _state.Reset();
 
-    /// <summary>A command is a handler: <c>.OnClick(Close)</c>.</summary>
+    /// <summary>
+    ///     A command is a handler: <c>.OnClick(Close)</c>. A delegate rather than a <see cref="Callback" />, so a
+    ///     <c>null</c> handed to an event never reads as a command.
+    /// </summary>
     /// <param name="command">The command to send on the event.</param>
-    public static implicit operator Callback(Command command)
+    public static implicit operator Func<Task>(Command command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return new Callback(command.Send);
+        return command.Send;
     }
 
     /// <summary>The argument of a command that takes none.</summary>
