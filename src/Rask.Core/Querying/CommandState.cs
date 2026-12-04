@@ -1,3 +1,5 @@
+using Rask.Core.Live;
+
 namespace Rask.Core.Querying;
 
 /// <summary>
@@ -68,11 +70,16 @@ internal sealed class CommandState
         var (linked, token) = CommandToken.Start();
         try
         {
-            TResult result;
+            Task<TResult> sending;
             using (Ambient.Enter(token))
             {
-                result = await run().ConfigureAwait(false);
+                sending = run();
             }
+
+            // A hook's services are its event's for a grace after its component has left, and a tab closed keeps its
+            // session for one: a command sent keeps both to its end.
+            (Ambient.Services as EventServices)?.Keep(sending);
+            var result = await sending.ConfigureAwait(false);
 
             _data = result;
             return result;
