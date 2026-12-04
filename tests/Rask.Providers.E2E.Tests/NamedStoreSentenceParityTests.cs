@@ -15,7 +15,7 @@ public sealed class LicensedPilot : Aggregate<Guid>
     public int Year { get; private set; }
 
     public static LicensedPilot Of(string name, string licence, int year) =>
-        new() { Id = Guid.CreateVersion7(), Name = name, Licence = licence, Year = year };
+        new() { Name = name, Licence = licence, Year = year };
 
     public static void Configure(EntityTypeBuilder<LicensedPilot> b) =>
         b.HasIndex(p => new { p.Licence, p.Year }).IsUnique(taken => $"{taken.Licence}/{taken.Year} is {taken.Name}'s.");
@@ -28,7 +28,7 @@ public sealed class HarbourTug : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static HarbourTug Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static HarbourTug Named(string name) => new() { Name = name };
 
     public static void Configure(EntityTypeBuilder<HarbourTug> b) =>
         b.WhenReferenced<HarbourTow>(refs => $"{refs.Count} tows (e.g. {refs.First.Ship}).");
@@ -43,7 +43,7 @@ public sealed class HarbourTow : Aggregate<Guid>
 
     public Guid HarbourTugId { get; private set; }
 
-    public static HarbourTow Of(string ship, Guid tug) => new() { Id = Guid.CreateVersion7(), Ship = ship, HarbourTugId = tug };
+    public static HarbourTow Of(string ship, Guid tug) => new() { Ship = ship, HarbourTugId = tug };
 
     public static void Configure(EntityTypeBuilder<HarbourTow> b) =>
         b.HasOne<HarbourTug>().WithMany().HasForeignKey(t => t.HarbourTugId).OnDelete(DeleteBehavior.Restrict);

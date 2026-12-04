@@ -27,7 +27,7 @@ public sealed class Journey : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
     // mapped as a collection of bytes and every file column in every app would change shape.
     public byte[] Thumbnail { get; private set; } = [];
 
-    public static Journey Called(string title) => new() { Id = Guid.NewGuid(), Title = title };
+    public static Journey Called(string title) => new() { Title = title };
 
     public void Tag(string tag) => _tags.Add(tag);
 
@@ -41,7 +41,7 @@ public sealed class Itinerary : Aggregate<Guid>, IHasTimestamps, IVersioned, IUp
 
     public List<string> Legs { get; private set; } = [];
 
-    public static Itinerary New() => new() { Id = Guid.NewGuid() };
+    public static Itinerary New() => new();
 
     public static void Configure(EntityTypeBuilder<Itinerary> builder) =>
         builder.PrimitiveCollection(nameof(Legs)).HasColumnName("TheLegs");

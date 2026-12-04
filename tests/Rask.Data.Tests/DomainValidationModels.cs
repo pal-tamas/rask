@@ -20,7 +20,7 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
 
     public IReadOnlyCollection<VoyageLeg> Legs => _legs;
 
-    public static Voyage Plan(string title, int seats) => new() { Id = Guid.CreateVersion7(), Title = title, Seats = seats };
+    public static Voyage Plan(string title, int seats) => new() { Title = title, Seats = seats };
 
     public void Rename(string title) => Title = title;
 
@@ -66,7 +66,7 @@ public sealed class VoyageLeg : Entity<Guid>
 
     public void Stay(int days) => Days = days;
 
-    internal static VoyageLeg To(string port, int days) => new() { Id = Guid.CreateVersion7(), Port = port, Days = days };
+    internal static VoyageLeg To(string port, int days) => new() { Port = port, Days = days };
 
     protected override async IAsyncEnumerable<Problem> Rules()
     {
@@ -87,7 +87,7 @@ public sealed class Cabin : Aggregate<Guid>, IValidatableObject
 
     public int Berths { get; private set; }
 
-    public static Cabin Fit(string name, int berths) => new() { Id = Guid.CreateVersion7(), Name = name, Berths = berths };
+    public static Cabin Fit(string name, int berths) => new() { Name = name, Berths = berths };
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

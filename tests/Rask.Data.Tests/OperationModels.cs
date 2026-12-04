@@ -63,7 +63,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     }
 
     [Authorize(Roles = "Admiral")]
-    private static Expedition Plan(string title, int seats) => new() { Id = Guid.CreateVersion7(), Title = title, Seats = seats };
+    private static Expedition Plan(string title, int seats) => new() { Title = title, Seats = seats };
 
     // The tests' own way to a stored expedition, past the factory's roles.
     internal static Expedition Planned(string title, int seats) => Plan(title, seats);

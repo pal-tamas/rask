@@ -28,7 +28,7 @@ public sealed class Harbour : Aggregate<Guid>, IVersioned, IDeletable
     public IReadOnlyCollection<Quay> Quays => _quays;
 
     public static Harbour Open(string name, string? email = null) =>
-        new() { Id = Guid.CreateVersion7(), Name = name, Email = email, Code = "H", Region = "North" };
+        new() { Name = name, Email = email, Code = "H", Region = "North" };
 
     public void Rename(string name) => Name = name;
 
@@ -70,7 +70,7 @@ public sealed class Quay : Entity<Guid>
 
     public void Resize(decimal length) => Length = length;
 
-    internal static Quay Of(decimal length) => new() { Id = Guid.CreateVersion7(), Length = length };
+    internal static Quay Of(decimal length) => new() { Length = length };
 
     internal static void Rules(InlineValidator<Quay> rules) =>
         rules.RuleFor(b => b.Length).GreaterThan(0).WithMessage("A quay has a length.");

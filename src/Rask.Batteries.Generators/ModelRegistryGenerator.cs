@@ -400,6 +400,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine("        global::Rask.Data.ModelRegistry.Replace(");
         source.AppendLine("            typeof(__RaskModelRegistry), MapEntities, ApplyConfigurations, ConfigureConventions);");
         source.AppendLine();
+        EmitNewKeys(source, entities);
 
         // A strongly-typed id another entity is keyed by is a converted column wherever it appears (a foreign key
         // to Product is a ProductId too), never a complex type.
@@ -924,6 +925,35 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 EmitTextConverter(source, id);
             }
         }
+    }
+
+    // Every typed id over a Guid an entity here is keyed by is made where the entity is constructed (Rask.Data.NewKeys), so
+    // `new Order { … }` holds its key before the save. In this assembly's own initializer: constructing the entity runs it.
+    private static void EmitNewKeys(StringBuilder source, List<Candidate> entities)
+    {
+        var ids = entities
+            .Select(static e => e.Id)
+            .Where(static id => id is { Problem: null, TypeName: not null } && IsGuid(id))
+            .Select(static id => id.TypeName!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static name => name, StringComparer.Ordinal)
+            .ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        source.AppendLine("    internal static void MakeKeys()");
+        source.AppendLine("    {");
+        foreach (var id in ids)
+        {
+            source.Append("        global::Rask.Data.NewKeys.Use<").Append(id).Append(">(static () => new ").Append(id)
+                .AppendLine("(global::Rask.Uuid.Create()));");
+        }
+
+        source.AppendLine("    }");
+        source.AppendLine();
     }
 
     // Lower case, as Guid.ToString() writes it; either case is read.

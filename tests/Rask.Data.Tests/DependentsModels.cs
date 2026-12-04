@@ -11,7 +11,7 @@ public sealed class StatementFile : Aggregate<Guid>, IVersioned, IDeletable
 
     public HasMany<StatementLine> Lines { get; } = [];
 
-    public static StatementFile Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static StatementFile Named(string name) => new() { Name = name };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
@@ -39,7 +39,7 @@ public sealed class StatementLine : Aggregate<Guid>, IDeletable
 
     public HasMany<StatementNote> Notes { get; } = [];
 
-    public static StatementLine Of(StatementFile file, decimal amount) => new() { Id = Guid.CreateVersion7(), Amount = amount, File = file };
+    public static StatementLine Of(StatementFile file, decimal amount) => new() { Amount = amount, File = file };
 
     public void MarkFiled() => Filed = true;
 
@@ -68,7 +68,7 @@ public sealed class StatementNote : Aggregate<Guid>, IDeletable
     public BelongsTo<StatementLine> Line { get; private set; }
 
     public static StatementNote On(StatementLine line, string text, bool pinned = false) =>
-        new() { Id = Guid.CreateVersion7(), Text = text, Line = line, Pinned = pinned };
+        new() { Text = text, Line = line, Pinned = pinned };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
@@ -87,7 +87,7 @@ public sealed class BankFile : Aggregate<Guid>, IDeletable
 
     public HasMany<BankEntry> Entries { get; } = [];
 
-    public static BankFile Open() => new() { Id = Guid.CreateVersion7() };
+    public static BankFile Open() => new();
 }
 
 // A claim that holds entries: an entry it holds may not go.
@@ -95,7 +95,7 @@ public sealed class BankClaim : Aggregate<Guid>, IDeletable
 {
     private BankClaim() { } // EF materialization
 
-    public static BankClaim Open() => new() { Id = Guid.CreateVersion7() };
+    public static BankClaim Open() => new();
 }
 
 public sealed class BankEntry : Aggregate<Guid>, IDeletable
@@ -114,7 +114,7 @@ public sealed class BankEntry : Aggregate<Guid>, IDeletable
 
     public static BankEntry In(BankFile file, int lines = 0)
     {
-        var entry = new BankEntry { Id = Guid.CreateVersion7(), File = file };
+        var entry = new BankEntry { File = file };
         for (var i = 0; i < lines; i++)
         {
             entry.Lines.Add(BankLine.Of(i + 1));
@@ -137,7 +137,7 @@ public sealed class BankLine : Entity<Guid>
 
     public int Amount { get; private set; }
 
-    public static BankLine Of(int amount) => new() { Id = Guid.CreateVersion7(), Amount = amount };
+    public static BankLine Of(int amount) => new() { Amount = amount };
 }
 
 // A mark on an entry: the entry's dependent, and so the file's too, through it.
@@ -156,7 +156,7 @@ public sealed class BankMark : Aggregate<Guid>, IDeletable
     public BelongsTo<BankEntry> Entry { get; private set; }
 
     public static BankMark On(BankEntry entry, bool pinned = false, int flags = 0) =>
-        new() { Id = Guid.CreateVersion7(), Entry = entry, Pinned = pinned, Flags = flags };
+        new() { Entry = entry, Pinned = pinned, Flags = flags };
 
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
@@ -172,7 +172,7 @@ public sealed class ShopBatch : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop
 
     public HasMany<ShopBatchItem> Items { get; } = [];
 
-    public static ShopBatch Open() => new() { Id = Guid.CreateVersion7() };
+    public static ShopBatch Open() => new();
 }
 
 public sealed class ShopBatchItem : Aggregate<Guid>, IDeletable, IBelongsTo<GuidShop>
@@ -181,5 +181,5 @@ public sealed class ShopBatchItem : Aggregate<Guid>, IDeletable, IBelongsTo<Guid
 
     public BelongsTo<ShopBatch> Batch { get; private set; }
 
-    public static ShopBatchItem In(ShopBatch batch) => new() { Id = Guid.CreateVersion7(), Batch = batch };
+    public static ShopBatchItem In(ShopBatch batch) => new() { Batch = batch };
 }

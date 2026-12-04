@@ -13,7 +13,7 @@ public sealed class Ledger : Aggregate<Guid>
 
     public static Ledger Open(string name)
     {
-        var ledger = new Ledger { Id = Guid.NewGuid(), Name = name };
+        var ledger = new Ledger { Name = name };
         ledger.Raise(new LedgerOpened(ledger.Id, name));
         return ledger;
     }
@@ -34,7 +34,7 @@ public sealed class LedgerLine : Aggregate<Guid>
 
     public string Text { get; private set; } = "";
 
-    public static LedgerLine In(Guid ledger, string text) => new() { Id = Guid.NewGuid(), LedgerId = ledger, Text = text };
+    public static LedgerLine In(Guid ledger, string text) => new() { LedgerId = ledger, Text = text };
 }
 
 public sealed record LedgerOpened(Guid Ledger, string Name) : IEvent;
