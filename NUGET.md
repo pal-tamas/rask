@@ -89,7 +89,6 @@ dotnet add package Rask.Api.Client        # typed clients generated from those e
 dotnet add package Rask.Wire              # reflection-free JSON primitives the generated codecs call
 dotnet add package Rask.Cqrs              # source-generated CQRS/mediator (queries, commands, events)       
 dotnet add package Rask.Cqrs.Client       # dispatch a message to the server from a WASM client
-dotnet add package Rask.Query             # cache, dedup and invalidate dispatched queries per session
 dotnet add package Rask.Cqrs.Server       # host the endpoint those clients dispatch to
 dotnet add package Rask.Auth             # accounts: register, sign in, sign out, confirm, reset
 dotnet add package Rask.Auth.Client      # the same flows from a WebAssembly client

@@ -46,7 +46,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   queued with `Enqueue` (the static `Jobs.Enqueue(job)` and an injected `IJobs` alike) and shown to its enqueuer with
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
-  `Rask.Query`, `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
+  `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per

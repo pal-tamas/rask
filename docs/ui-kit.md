@@ -545,21 +545,21 @@ column casts its shadow once columns scroll under it, from marks the runtime wri
 sticky parts, bleed, whose class wins, and the reference of its steps:
 **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
-**`Ui.Table.Of(query)` draws it from a [Rask.Query](query.md) query, with skeleton rows while it loads** (not Flux's:
+**`Ui.Table.Of(query)` draws it from a component's [`Query(…)`](query.md), with skeleton rows while it loads** (not Flux's:
 an addition the owner approved, 2026-10-21). The headings never leave. The first load shows a skeleton row per row
 the pager says the page holds; every later one (a page, by button or by link, a sort, a filter, a tab) turns the rows
 on screen into skeleton rows AT THE PRESS, in the browser, at their own count and heights, and the new rows replace
 them in one step, so nothing under the table moves. A query that found nothing shows one row saying so (`TableEmpty`).
 
 ```csharp
-var drivers = QueryClient.Query(QueryKey.Of("drivers"), () => (_page, _fuel), (asked, ct) => Drivers.Page(asked, ct));
+private Query<List<DriverRead>> Drivers => Query(ct => Driver.Page(_page, _fuel, ct));   // keyed by _page and _fuel
 
-Ui.Table.Id("drivers").Of(drivers).Paginate(Ui.Pagination.Paginator(pager).OnPage(page => _page = page))[
+Ui.Table.Id("drivers").Of(Drivers).Paginate(Ui.Pagination.Paginator(pager).OnPage(page => _page = page))[
     Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Fuel"]],
-    Ui.TableRows[(drivers.Data ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Fuel]])]
+    Ui.TableRows[(Drivers.Data ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Fuel]])]
 ]
 
-Button.Aria("controls", "drivers").OnClick(Reload)["Reload"]   // a control outside the table names it
+Button.Aria("controls", "drivers").OnClick(() => Drivers.Reload())["Reload"]   // a control outside the table names it
 ```
 
 The pager, a sortable heading, a tab above the table and a [`Ui.Filters`](#filters) before it ask for the skeleton by

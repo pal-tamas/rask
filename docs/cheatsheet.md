@@ -54,8 +54,8 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
 Nothing else is written: the build generates `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
-rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a write refreshes every query keyed
-`QueryKey.For<Product>(…)` by itself. Then `rask db add AddProducts` — the app applies it when it starts.
+rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a save reads every open query that
+reads `Product` again by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
 
 ## Wiring
@@ -175,10 +175,10 @@ Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Prim
 await Product.Delete(id, version);                        // its DeletionRules() asked
 var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table's page, in SQL
 
-// Cache a query for the session, from Render — refetched by itself after any Product write (Rask.Query):
-var count = QueryClient.Query(QueryKey.For<Product>("count"), () => Product.Count());
-count.IsLoading ? Ui.Text.Role("status")["Loading…"] : Text[$"{count.Data} products"]
-var save = QueryClient.Command();                    // pending/error state for a write; save.IsPending disables Save
+// A component's read, as a member — read again by itself after any Product save:
+private Query<int> Count => Query(() => Product.Count());
+Count.IsLoading ? Ui.Text.Role("status")["Loading…"] : Text[$"{Count.Data} products"]
+private Command<Guid> Delete => Command((Guid id) => Product.Delete(id));  // Delete.IsPendingFor(id) disables the row's button
 
 // Cache an expensive read; invalidate on write:
 var products = await Cache.Remember("products", Load).For(10.Minutes);

@@ -2581,7 +2581,7 @@ public sealed partial class SupplyList : Component
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and
   [`Numbered(…)`](data-writes.md#a-running-number) keeps a running number with no event at all.
 - **Live pages refresh by themselves**: a save of an aggregate a live query reads refetches it on every page reading it
-  ([staying fresh](query.md#staying-fresh)) — nothing to declare.
+  ([staying fresh](query.md#a-query)) — nothing to declare.
 - **In a test**, `using var events = Events.Fake();` records what the saves raised — every lifecycle event too, heard or
   not — `events.Raised<SupplyClosed>().Once()`, and `await Events.Deliver()` runs the handlers, the durable ones inline
   ([testing](testing.md#asserting-what-was-published-eventsfake)).
@@ -2883,10 +2883,9 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 
 ### Announcing a save
 
-A save refreshes the screen of the session that made it — `IDataChanges`, at no cost — and every other page whose live
-query reads what it wrote: the save is announced to the process once it commits, while a page is reading that aggregate,
-and to nothing otherwise. Nothing is declared on the aggregate or in the component; see
-[live queries](query.md#staying-fresh). `IBroadcasts`, which once had to say it, is retired
+A save reads again every open page's query that reads what it wrote — the session that made it and every other: the
+save is announced to the process once it commits, while a page is reading that aggregate, and to nothing otherwise.
+Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query). `IBroadcasts`, which once had to say it, is retired
 ([RASK208](diagnostics.md#rask208)).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.

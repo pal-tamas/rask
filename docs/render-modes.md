@@ -130,33 +130,29 @@ protected override async Task OnMount()
 The render stops waiting the moment it sees a queued JS call, and the page finishes over the connection.
 Waiting would only have spent the whole budget on every page load.
 
-### Rask.Query
+### Queries
 
-A query is waited for too. `Rask.Query` starts its fetch inside the client rather than returning it from a
-lifecycle hook, so the render hands it over at the point a component reads it — which means the `GET` waits
-for exactly the queries that page actually displays:
+A query is waited for too. A component's `Query(…)` member starts its read where the render reads it rather
+than in a lifecycle hook, so the render hands it over at that point — which means the `GET` waits for exactly
+the queries that page actually displays:
 
 ```csharp
 public sealed partial class Orders : Component
 {
-    protected override Component? Render()
-    {
-        var orders = QueryClient.Query(new GetOrders());
-        return orders.IsLoading ? P["Loading…"] : Ul[orders.Data!.Select(o => Li[o.Ref])];
-    }
+    private Query<List<OrderRead>> Open => Query(() => Order.Where(o => o.Status == OrderStatus.Open));
+
+    protected override Component? Render() =>
+        Open.IsLoading ? P["Loading…"] : Ul[Open.Data!.Select(o => Li[o.Number])];
 }
 ```
 
 That page serves its orders, not its spinner.
 
-Only a query with **nothing to show** holds the response. One that is disabled (`QueryOptions.Enabled =
-false`) is pending but has nothing coming, so waiting for it would spend the whole budget to change nothing.
-One that is serving cached data while it revalidates has real content to render, and its refresh lands over
-the live connection.
+Only a query with **nothing to show** holds the response. One that still shows the previous key's rows has real
+content to render, and its new rows land over the live connection.
 
-Worth knowing when reasoning about cache hits: the query cache is registered **scoped** (`AddRaskQuery()`), and
-the static `QueryClient` reaches the current session's one — on the Server host, one cache per session. Every initial `GET` therefore starts cold — stale-while-revalidate only
-arises after a navigation inside a live session, never on a first paint.
+A query belongs to its component, so every initial `GET` starts cold: keeping rows while a newer read runs only
+arises inside a live session, never on a first paint.
 
 ## Caching
 

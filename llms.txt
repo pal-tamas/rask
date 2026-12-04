@@ -3,8 +3,8 @@
 > Rask is the full-stack .NET web framework — for a team of one or fifty. UI, data, auth, background
 > work, realtime and deploy, all in C#, in one codebase built on standard ASP.NET Core and EF Core.
 > The stack: Rask.Data (aggregates, audit stamps, soft delete, concurrency, domain events, multi-tenancy,
-> full-text search) on SQLite by default or PostgreSQL / SQL Server; source-generated Rask.Cqrs and the
-> cached Rask.Query layer; authentication with accounts out of the box; background jobs, transactional
+> full-text search) on SQLite by default or PostgreSQL / SQL Server; source-generated Rask.Cqrs and a
+> component's cached `Query(…)`/`Command(…)` members; authentication with accounts out of the box; background jobs, transactional
 > email, an outbox, cache and file storage (disk, S3, Azure or the database) on the app's own database — no broker, no
 > Redis; realtime subscriptions pushed to open pages; a durable log store and the `/_rask` operator
 > console; and the `rask` CLI — `rask new`, `rask db`, and `rask deploy`, which builds and runs the app
@@ -204,7 +204,6 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   `rask doctor` runs every environment probe the other commands own — SDK, dotnet-ef, Docker and its buildx plugin (Podman's shim needs none; `rask deploy` refuses up front without it, since every scaffolded Dockerfile uses `RUN --mount=type=cache`), project/template/provider detection, and the `.rask/*.json` configs — read-only, warnings not failures, `--json` for CI;
   `rask --version`.
   Tailwind reaches EVERY template including browser-WASM (it ships inside the host packages, build-only — no runtime assembly — and on wasm the stylesheet belongs to the browser project, because Tailwind v4 detects sources relative to where it runs).
-  Rask.Query rides along with the dispatcher rather than having a flag of its own (reference AND `AddRaskQuery()`), and stays its own package depending on BOTH Rask.Cqrs and Rask.Core because it is the composition of them — Rask.Cqrs.Server and Rask.Spa.Hosting reference no Rask.Core at all.
   `rask deploy --env "Rask:Litestream:ReplicaUrl=…"` takes the key as appsettings writes it — the colons become the `__` the environment needs.
 - [Best practices](docs/best-practices.md): production patterns + common pitfalls across components, state, forms, data, security, accessibility, performance, testing (each links the deep dive).
 - [Building components](docs/building-components.md): how markup is written — naming a component and chaining onto it;
@@ -252,7 +251,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   A page reached IN PLACE (NavLink, Back, `Go()` from a handler, a redirect, a sign-in's return page;
   both hosts, WASM's first render too) is SENT AT ONCE with its address, and what its `OnMount`/`OnUpdated` read follows in the next frame — nothing is waited for, nothing is cancelled.
   So a page renders a loading state until its data are back, and an edit page says "no such record" only once the read has answered (a `_read` flag beside the null check);
-  to keep the rows the reader sees, keep them in the component (`Ui.Table` dims them while its pager waits) or use `KeepPreviousData`, and a `Rask.Query` query already cached is shown at once with no fetch.
+  to keep the rows the reader sees, keep them in the component (`Ui.Table` dims them while its pager waits) or read them through a `Query(…)` member, which keeps the previous key's rows (`IsPlaceholderData`) until the new ones land.
   A page that calls `Go()` before its first `await` is never shown (its destination is sent in its place);
   one that calls it after an `await` is shown while it loads and its destination REPLACES its address (`Go.To` and `Go.Out` alike;
   when the first GET has already answered with the page, the live connection carries the `Go` as the first thing it does on opening).
@@ -272,7 +271,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   ERRORS BY DEFAULT for a request that is NOT a page (minimal endpoint, controller, sign-in endpoint): `AddRask` registers `AddProblemDetails()` + a Rask `IExceptionHandler`, `MapRask`/`RaskApp` wire `UseExceptionHandler` outside Development — an RFC 9457 problem whose 500 carries only `reference` (the same one the error page and the `Rask.Errors` line carry), never the message;
   status from ONE table: the app's `server.Answer<InvoiceClosed>(409)` (on `RaskServerOptions`; `c.Server.Configure(s => s.Answer<…>(…))` on RaskApp) first, then RefusedException/IFieldFailures 400, ForbiddenException 403/401, BadRequestException/BadHttpRequestException their status, anything else 500;
   RaskApp still re-executes `/error` for a browser's GET navigation; a POST is never re-executed (it would 405); remote CQRS answers a handler's RefusedException 400 with `detail` + `errors[""]`, which the client turns into a form failure.
-  A HANDLER is the same for a page that stays put: what it sets between its awaits is NOT painted while it runs, and the render after it waits for the reads its change started (a child's `OnUpdated`, a `Rask.Query` key that moved) up to `Rask:Server:HandlerQuiescenceTimeout` (default 150 ms;
+  A HANDLER is the same for a page that stays put: what it sets between its awaits is NOT painted while it runs, and the render after it waits for the reads its change started (a child's `OnUpdated`, a `Query(…)` key that moved) up to `Rask:Server:HandlerQuiescenceTimeout` (default 150 ms;
   `RaskWasmOptions.HandlerQuiescenceTimeout`;
   zero = paint at every await) — so paging/sorting/filtering is ONE frame, `loading = true` before a fast read is never seen, a handler still running at the budget is painted once as it stands ("Saving…" at 150 ms, not 0), and the pressed control stays busy until the rows are there.
   `Ui.Table` dims its rows (opacity .5) while its `Ui.Pagination` or a `Sortable()` heading waits past 200 ms — no prop, no flag;
@@ -379,7 +378,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   A tab HIDDEN 5 min HIBERNATES (docs/configuration.md#hibernating-hidden-tabs): the server offers, the tab agrees only with no unsent/unsaved input, playing media, interop call or unanswered event, the session is disposed, and on show the page is rebuilt from the tab's resume record (address + `IPersistentState`; OnMount runs again) — sooner (30 s hidden, longest first) when memory is >85 % or the store >90 % of `MaxSessions`; nothing to configure, off with `SessionResume=false`.
   The initial GET waits for async data in waves up to `o.QuiescenceTimeout` (default 5 s, `Zero` disables;
   JS-blocked work and detached loops are not waited on;
-  `Rask.Query` queries are);
+  a component's `Query(…)` with nothing to show yet is);
   `IPageResponse.SetStatus` for a real 404;
   redirect on load via `Go.To` becomes a 302.
   TRANSPORT: WebSocket first, with an automatic, unconfigurable fallback to plain HTTP for networks that block sockets — `GET /_rask/stream/{session}` (Server-Sent Events, 15 s heartbeat) down, `POST /_rask/send/{session}` (a JSON array of frames, one POST in flight) up, `POST /_rask/leave/{session}` on pagehide;
@@ -633,25 +632,22 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   a service handler runs once per event;
   a component is never a DI service;
   in-process only.
-- [Query](docs/query.md): the `Rask.Query` package (in both hosts) — TanStack Query's model in C# over the CQRS dispatcher: request dedup, staleness (StaleTime 0 / GcTime 5 min), background refetch, retry, polling, keep-previous-data and prefix invalidation, one cache per live session (scoped;
-  never process-wide).
-  The static `QueryClient` reaches the session's cache with nothing injected, and a query follows its inputs in all three places it can be declared: in `Render` from current values (`var o = QueryClient.Query(new GetOrders(Page))` — the same call returns the same query every render, keyed by call site and occurrence so loops and `if`s are safe), in a `field ??=` property or the constructor from a lambda (`QueryClient.Query(() => new GetOrders(Page))`, re-run at every read, first run at the first read;
-  returning null pauses it), or injected `IQueryClient` where there is no component.
-  THE MESSAGE IS THE KEY (records compare structurally);
-  `QueryKey.For<Person>(parts)` keys a function query over data with a type but no message, and a function query is handed the input its key was built from.
-  Commands: `[Invalidates(typeof(GetOrders))]` on the command record, `QueryClient.Send(cmd)` (throws) or a renderable `QueryClient.Command<T>()` whose `Send` never throws (Status Idle/Pending/Success/Error with IsIdle/IsPending/IsSuccess/IsError, Error, `Variables` = the command last sent, `Data` on a value-returning command, `Reset()`;
-  `key:` per row in a loop).
-  OPTIMISTIC UPDATES ARE PER SEND, aimed at the query handle: `ship.Send(new ShipOrder(id)).Optimistically(orders.Optimistic(list => [.. list.Where(o => o.Id != id)]))` — shown at once, snapshotted before the send, replaced by the refetch on success, restored in reverse on failure;
-  works for function queries and function commands too;
-  a function command is `QueryClient.Command(invalidates: typeof(Person))` sent with `Send(ct => Person.Create(...))`.
-  There is no SetMessage and no OnUpdated re-pointing.
-  A RASK.DATA WRITE INVALIDATES BY ITSELF: once a save commits (after an explicit transaction's commit;
-  never on rollback), every query about the types it wrote — `QueryKey.For<Person>(…)`, i.e. what `Invalidate<Person>()` reaches;
-  a child entity counts as its aggregate — refetches in the session that made it (never another session, nothing outside a session).
-  A message query like GetPeople still needs `[Invalidates(typeof(GetPeople))]` on the command.
-  The hook is Rask.Data's scoped `IDataChanges`, which the Rask host implements with the session's IQueryClient — and which, IN A WEBASSEMBLY APP, Rask.Data's browser build wires itself from `AddRaskData<AppDbContext>()` (plus `AddRaskQuery()`): no `Db.Configure`, no `Db.UseScope`, no IDataChanges of your own.
+- [Queries and commands](docs/query.md): a component's reads and writes are MEMBERS of `Component` — nothing to register, inject or invalidate.
+  `private Query<List<OrderRead>> Orders => Query(() => Order.Where(o => o.Year == Year));` — expression-bodied, read as often as you like (the same query per call site);
+  NO `field ??=`, NO options, NO `QueryClient`/`QueryKey`/`AddRaskQuery` (Rask.Query is deleted).
+  The lambda may return T, Task<T> (optionally taking the CancellationToken) or a read face (`Order.Where(…)`, `.Select(…)`), run for you.
+  KEYED BY WHAT THE LAMBDA READS (source generator): a member/field/[QueryParam] it reads is part of the key, records/primitives by value, a mutable class member-wise;
+  a new key reads again and the previous key's rows stay as `Data` with `IsPlaceholderData` true until the new land.
+  READ AGAIN BY ITSELF when ANY save of an aggregate it reads commits — this page's, another user's, a job's (process-wide; a child counts as its aggregate; never on rollback) — each query re-reading inside its own page as that page's user and tenant;
+  `.On<E>()` / `.On<E>(e => filter)` (chainable) read it again when an event is published;
+  `.Reload()` on demand; `await Orders` for the data.
+  Members: Data, IsPlaceholderData, Status (Pending/Error/Success), IsLoading, IsSuccess, IsError, IsFetching, Error (three tries, except a refusal or a missing row).
+  A server first paint waits for a query with nothing to show.
+  `Command(…)` is the pair: `private Command<PeriodId> Close => Command((PeriodId id) => Period.StartClosing(id));` — `Send(arg)`, `IsPending`, `IsPendingFor(arg)` (per-row state), `Error`, `Data` (Command<TArg,TResult>), `Reset()`;
+  a no-arg `Command` converts to a click callback (`.OnClick(Close)`); a refusal toasts its sentence; a save inside it re-reads the affected queries.
+  Diagnostics: RASK260 a data read in Render (or a member Render calls) → extract into a Query member (code fix);
+  hooks and handlers may read. RASK261 an aggregate method called from a component → write through the entry. RASK262 a write inside a Query lambda → Command. RASK263 an `On(E)` that only reloads → `.On<E>()` (code fix). RASK264 a Query/Command lambda reads a local/parameter of its member. RASK265 `.On<E>()` with a non-event E.
   `Ui.Table.Of(query)` reads the query's IsLoading/IsPlaceholderData itself: skeleton rows while it loads, nothing under the table moves.
-  `RefetchInterval` polls while a component renders the query and takes no tick while the tab is hidden (the overdue one runs when it is shown) — the blessed way to keep data fresh, not a loop in OnMount.
 - [HTTP APIs](docs/api-endpoints.md): ordinary ASP.NET API controllers and minimal API endpoints, first-class.
   `Rask.Api` (AddRaskApi/MapRaskApi) maps controllers and — the actual defect — answers an UNMATCHED request under ApiOptions.Prefix (default /api) with an RFC 9457 404 instead of letting the catch-all render the app with a 200, which made a mistyped route fail as a JSON parse error far from its cause.
   Ordering is NOT the problem and never was: endpoint routing matches on precedence, so a route mapped after MapRask always ran.
@@ -1215,7 +1211,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Every element step (`Id`/`Class`/`Style`/`Data`/`Role`/`Aria`/`Attributes`/events) applies unchanged.
   The kit adds classes and ARIA through `ResolveClass()`/`ResolveAria()`, and the call site's own values win.
   `Ui.Table` is FLUX UI's table (fluxui.dev/components/table), part for part: `Ui.Table[Ui.TableColumns[Ui.TableColumn["Order"]], Ui.TableRows[Ui.TableRow.Key(id)[Ui.TableCell["#428"]]]]` — never raw `Thead`/`Tr`/`Td` inside it.
-  `Ui.Table.Of(query)` draws it from a Rask.Query query (owner-approved, not Flux): the headings stay, the first load shows a skeleton row per row of the pager's page, every later load (page by button or link, sort, filter, tab) turns the rows on screen into skeleton rows of their own size AT THE PRESS in the browser until the new rows are on the page, and an empty result shows one `TableEmpty` row ("No results.");
+  `Ui.Table.Of(query)` draws it from a component's `Query(…)` (owner-approved, not Flux): the headings stay, the first load shows a skeleton row per row of the pager's page, every later load (page by button or link, sort, filter, tab) turns the rows on screen into skeleton rows of their own size AT THE PRESS in the browser until the new rows are on the page, and an empty result shows one `TableEmpty` row ("No results.");
   `Ui.Table.Loading(_rows is null)` does the same for rows the page loads into its own field (no query);
   `Ui.Table.Of(rows, columns)` (up to three queries) waits for every one, rows from the first;
   a control outside the table names it with `.Aria("controls", tableId)`.

@@ -135,22 +135,23 @@ public sealed partial class ProductsPage(RouteState route) : Component
 {
     private const int PageSize = 20;
 
-    // The rows on screen stay while the next page loads, so paging and sorting never flash an empty table.
-    private static readonly QueryOptions KeepRows = new() { KeepPreviousData = true };
-
     // Which page is on screen and what it is sorted by. The table draws these; it sorts and pages nothing itself.
     private Listing _listing = new(Page: 1, SortBy: "name", Descending: false);
 
     // Which product the editor holds: ?edit=new for a new one, ?edit=<id> for a stored one, nothing when closed.
     [QueryParam("edit")] public string? Edit { get; set; }
 
+    // Read once and kept, and read again by itself after any Product save, because they read Product. The rows on
+    // screen stay while the next page loads, so paging and sorting never flash an empty table.
+    private Query<int> Count => Query(() => Product.Count());
+    private Query<List<ProductRead>> Rows => Query(ct => Read(_listing, ct));
+
     protected override string? PageTitle => "Products";
 
     protected override Component? Render()
     {
-        // Cached for this session, and refetched by itself after any Product write, because its key is about Product.
-        var count = QueryClient.Query(QueryKey.For<Product>("count"), () => Product.Count());
-        var rows = QueryClient.Query(QueryKey.For<Product>("page"), _listing, Read, KeepRows);
+        var count = Count;
+        var rows = Rows;
 
         return
         [
@@ -268,12 +269,13 @@ it tries the delete first (its rules may refuse it), asks in the page's `Ui.Conf
 `Product.Delete(id, version)`, says *Deleted* and closes. See [the editor over its list](../ui-kit.md#the-editor-over-its-list).
 
 **The table sorts and pages in SQL.** [`Ui.Table`](../ui-kit.md#tables) is Flux's table, and it **sorts nothing
-and pages nothing** itself: the page keeps which page is showing and what it is sorted by, and the query whose key
-holds `_listing` reads that page — `OrderBy` becomes `ORDER BY` and `Skip`/`Take` become `LIMIT`/`OFFSET`, so the
+and pages nothing** itself: the page keeps which page is showing and what it is sorted by, and the query that reads
+`_listing` reads that page — `OrderBy` becomes `ORDER BY` and `Skip`/`Take` become `LIMIT`/`OFFSET`, so the
 database does the work however large the catalog grows. `Key(p.Id)` identifies each row when the page redraws.
 
-**Nothing refreshes by hand.** Both reads are **queries**, keyed `QueryKey.For<Product>(…)`. Once any `Product` write
-commits — an add, a change, a delete — every query about `Product` on this session's screen refetches. See
+**Nothing refreshes by hand.** Both reads are **queries**: members written `Query(…)`, keyed by what they read —
+`_listing` for the rows, so a new page or sort is a new read. Once any `Product` save commits — an add, a change, a
+delete, on this screen or anyone's — every open query that reads `Product` reads again. See
 [queries and commands](../query.md).
 
 `PageTitle` is what the page is called: the `App` that `rask new` wrote puts *Products | Shop* in the browser's tab.

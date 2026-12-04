@@ -57,7 +57,6 @@ at 75.2 / 70.6.
 | Rask.Cqrs | 89.2 | 75.4 | 1487 |
 | Rask.SQLite.Browser | 89.4 | 88.9 | 236 |
 | Rask.Generators.CodeFixes | 89.9 | 69.2 | 2634 |
-| Rask.Query | 90.0 | 80.1 | 1287 |
 | Rask.Testing | 90.3 | 71.9 | 1362 |
 | Rask.SQLite | 90.6 | 82.6 | 470 |
 | Rask.SQLite.Litestream | 90.9 | 81.5 | 440 |

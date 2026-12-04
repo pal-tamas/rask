@@ -4755,7 +4755,7 @@ entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
 **`IBroadcasts` is retired** · Warning
 
 A save announces itself to every page whose live query reads the aggregate it wrote, and to nothing when no page does
-([staying fresh](query.md#staying-fresh)), so there is nothing to declare.
+([staying fresh](query.md#a-query)), so there is nothing to declare.
 
 **Fix:** **quick-fix available**: it removes `IBroadcasts` from the base list.
 
