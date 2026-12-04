@@ -15,7 +15,7 @@ public sealed class Aisle : Aggregate<AisleId>, IBelongsTo<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static Aisle Named(string name) => new() { Id = AisleId.Create(), Name = name };
+    public static Aisle Named(string name) => new() { Name = name };
 }
 
 /// <summary>A maker every shop may buy from: shared, and named by a shop's own choice of it.</summary>
@@ -25,7 +25,7 @@ public sealed class StockMaker : Aggregate<Guid>, ISharedBy<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static StockMaker Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static StockMaker Named(string name) => new() { Name = name };
 }
 
 /// <summary>
@@ -44,7 +44,7 @@ public sealed partial class Stock : Aggregate<Guid>, ISharedBy<GuidShop>, IDelet
 
     public PerTenant<StockMaker>? Maker { get; private set; }
 
-    public static Stock Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static Stock Named(string name) => new() { Name = name };
 
     public void Place(AisleId aisle) => Aisle = aisle;
 

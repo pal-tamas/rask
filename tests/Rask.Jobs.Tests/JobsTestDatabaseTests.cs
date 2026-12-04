@@ -18,14 +18,14 @@ public sealed class Parcel : Aggregate<Guid>
 
     public static Parcel Send()
     {
-        var parcel = new Parcel { Id = Guid.NewGuid() };
+        var parcel = new Parcel();
         parcel.Raise(new ParcelSent(parcel.Id));
         return parcel;
     }
 
     public static Parcel Return()
     {
-        var parcel = new Parcel { Id = Guid.NewGuid() };
+        var parcel = new Parcel();
         parcel.Raise(new ParcelReturned(parcel.Id));
         return parcel;
     }

@@ -15,7 +15,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
 
     public static Order Place(string customer)
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = customer };
+        var order = new Order { Customer = customer };
         order.Raise(new OrderPlaced(order.Id, customer));
         return order;
     }
@@ -23,7 +23,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
     // Raises whatever the test hands it — see DurableHandlerTests.
     public static Order PlaceRaising(IEvent e)
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = "any" };
+        var order = new Order { Customer = "any" };
         order.Raise(e);
         return order;
     }
@@ -31,7 +31,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
     // Raises each of the events, in order, from one aggregate — see OutboxDeliveryTests.
     public static Order PlaceRaisingAll(params IEvent[] events)
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = "many" };
+        var order = new Order { Customer = "many" };
         foreach (var e in events)
         {
             order.Raise(e);
@@ -43,7 +43,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
     // Raises an event declared in a keyword-named namespace — see KeywordNamespaceEvent.cs.
     public static Order PlaceRaisingKeywordEvent(string customer)
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = customer };
+        var order = new Order { Customer = customer };
         order.Raise(new @event.KeywordEvent(7));
         return order;
     }
@@ -51,7 +51,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
     // Raises the event whose handler parks until a test releases it — see OutboxShutdownGraceTests.
     public static Order PlaceRaisingGated()
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = "gated" };
+        var order = new Order { Customer = "gated" };
         order.Raise(new GatedEvent());
         return order;
     }
@@ -59,7 +59,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
     // Raises the event whose handler deletes a message out of the batch being drained — see SaboteurEvent.
     public static Order PlaceRaisingSaboteur()
     {
-        var order = new Order { Id = Guid.NewGuid(), Customer = "saboteur" };
+        var order = new Order { Customer = "saboteur" };
         order.Raise(new SaboteurEvent());
         return order;
     }

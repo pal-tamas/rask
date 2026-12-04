@@ -10,9 +10,10 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An entity always has an <see cref="Id" />. The entity assigns it where it is built — a <see cref="Guid" /> key
-/// is <c>Uuid.Create()</c> (a typed id's <c>New()</c>) in its constructor or factory — except an integer key, which the database
-/// produces on insert.
+/// An entity always has an <see cref="Id" />. Rask gives a <see cref="Guid" /> key — and a typed id over one — where the
+/// entity is constructed (<c>Uuid.Create()</c>, see <see cref="NewKeys" />), so <c>new Order { Reference = r }</c> holds its
+/// key before the save and nothing writes <c>Id = …</c> (RASK239). An integer key is the database's, produced on insert, and a
+/// text key is the caller's.
 /// </para>
 /// <para>
 /// Derive an aggregate root from <see cref="Aggregate{TId}" />. Derive from <see cref="Entity{TId}" /> directly
@@ -31,10 +32,8 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
     private int? _hash;
 
-    /// <summary>Initializes the base.</summary>
-    protected Entity()
-    {
-    }
+    /// <summary>Initializes the base, with a new key when Rask makes the key type's (<see cref="NewKeys" />).</summary>
+    protected Entity() => Id = NewKeys.Make<TId>();
 
     /// <summary>Equal when of the same type with the same <see cref="Id" />; see <see cref="Equals(Entity{TId})" />.</summary>
     public static bool operator ==(Entity<TId>? left, Entity<TId>? right) => Equals(left, right);
@@ -42,7 +41,10 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// <summary>Not equal: see <see cref="op_Equality" />.</summary>
     public static bool operator !=(Entity<TId>? left, Entity<TId>? right) => !Equals(left, right);
 
-    /// <summary>The entity's identity. Set by the derived type's constructor or factory (or EF on materialization).</summary>
+    /// <summary>
+    ///     The entity's identity: a new one from construction for a <see cref="Guid" /> key or a typed id over one, the
+    ///     stored one once EF Core loads the row.
+    /// </summary>
     public TId Id { get; protected set; } = default!;
 
     /// <summary>

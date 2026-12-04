@@ -11,7 +11,7 @@ public sealed class Voucher : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     public string Code { get; private set; } = "";
 
-    public static Voucher Issue(string code) => new() { Id = Uuid.Create(), Code = code };
+    public static Voucher Issue(string code) => new() { Code = code };
 
     public static Voucher WithoutId(string code) => new() { Code = code };
 }

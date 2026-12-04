@@ -15,7 +15,7 @@ public sealed class Cart : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
 
     public IReadOnlyCollection<CartLine> Lines => _lines;
 
-    public static Cart Open(string owner) => new() { Id = Guid.NewGuid(), Owner = owner };
+    public static Cart Open(string owner) => new() { Owner = owner };
 
     public CartLine Add(string product, int quantity)
     {
@@ -41,7 +41,7 @@ public sealed class CartLine : Entity<Guid>
     // Rask.Data's key convention marks every non-integer Entity<TId> key never generated, so it is INSERTed; the
     // last test below fails without that convention.
     internal static CartLine For(string product, int quantity) =>
-        new() { Id = Guid.NewGuid(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 
 public sealed class EntityCollectionMappingTests : IDisposable

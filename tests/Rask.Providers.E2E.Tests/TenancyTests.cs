@@ -9,7 +9,7 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 
     public string Reference { get; private set; } = "";
 
-    public static Ledger For(string reference) => new() { Id = Guid.NewGuid(), Reference = reference };
+    public static Ledger For(string reference) => new() { Reference = reference };
 }
 
 /// <summary>A table whose tenants are numbered: the declared property's type is the column's.</summary>
@@ -37,7 +37,7 @@ public sealed class Member : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public Guid? Owner { get; private set; }
 
     public static Member For(string email, Guid? owner) =>
-        new() { Id = Guid.NewGuid(), Email = email, Owner = owner };
+        new() { Email = email, Owner = owner };
 }
 
 public sealed class TenancyDbContext(DbContextOptions<TenancyDbContext> options)

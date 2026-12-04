@@ -48,7 +48,7 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
     private static Note Create(string title, string? body = null)
     {
         Refuse.When(string.IsNullOrWhiteSpace(title), () => title, "A note needs a title.");
-        return new() { Id = Uuid.Create(), Title = title.Trim(), Body = string.IsNullOrWhiteSpace(body) ? null : body };
+        return new() { Title = title.Trim(), Body = string.IsNullOrWhiteSpace(body) ? null : body };
     }
 #pragma warning restore S1144
 

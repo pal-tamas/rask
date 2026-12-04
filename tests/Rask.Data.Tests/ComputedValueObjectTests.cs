@@ -39,7 +39,7 @@ public sealed class Hamper : Aggregate<Guid>, IDeletable
 
     public static Hamper Pack(string owner, params (string Name, int Grams)[] items)
     {
-        var hamper = new Hamper { Id = Guid.CreateVersion7(), Owner = owner };
+        var hamper = new Hamper { Owner = owner };
         hamper._items.AddRange(items.Select(static i => HamperItem.Of(i.Name, i.Grams)));
         hamper._labels.AddRange(["fragile", "chilled"]);
         return hamper;
@@ -54,7 +54,7 @@ public sealed class HamperItem : Entity<Guid>
 
     public int Grams { get; private set; }
 
-    internal static HamperItem Of(string name, int grams) => new() { Id = Guid.CreateVersion7(), Name = name, Grams = grams };
+    internal static HamperItem Of(string name, int grams) => new() { Name = name, Grams = grams };
 }
 
 public sealed class ComputedValueObjectTests : IDisposable
