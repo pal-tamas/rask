@@ -99,6 +99,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_tenant_that_carries_no_number_throws_naming_the_call_that_does()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
         NumberedShops();
 
         InvalidOperationException refused;
@@ -115,6 +116,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_number_past_an_int_throws_rather_than_wrapping()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
         NumberedShops();
 
         InvalidOperationException? refused;
@@ -131,6 +133,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task The_tenant_is_its_numbered_row_inside_its_scope_and_nothing_across_tenants()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
         NumberedShops();
 
         int? inside, across, outside;
@@ -155,6 +158,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task A_numeric_tenant_claim_names_the_tenant_in_an_app_whose_tenants_are_numbered()
     {
         await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
         NumberedShops();
 
         int? tenant;
@@ -201,8 +205,8 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Assert.Equal("Ada", name);
     }
 
-    // Shops 7 and 12. The tenant is named to CurrentRows by NumberedShops(), in the test's own flow: a registration
-    // made inside this async method would not reach its caller.
+    // Shops 7 and 12. The test binds the database and names the tenant to CurrentRows (NumberedShops()) in its own
+    // flow: a binding or registration made inside this async method would not reach its caller.
     private async Task<TestDatabase> StartWithShopsAsync()
     {
         var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
