@@ -33,7 +33,6 @@ public sealed class VsCodeScaffoldTests
     private static IEnumerable<(string Label, ScaffoldResult Result)> HostScaffolds()
     {
         yield return ("server", ProjectGenerator.GenerateServer(Root, "App", new ServerBatteries(), Version));
-        yield return ("wasm-hosted", ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries(), Version));
     }
 
     [Fact]
@@ -77,27 +76,6 @@ public sealed class VsCodeScaffoldTests
 
         // The debug session waits for the line the SDK's dev server prints once its proxy is mapped.
         Assert.Equal("Debug at url:", task.GetProperty("problemMatcher").GetProperty("background").GetProperty("endsPattern").GetString());
-    }
-
-    [Fact]
-    public void A_wasm_hosted_app_debugs_the_client_in_the_browser_once_the_host_is_up()
-    {
-        var files = Index(ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries(), Version));
-        using var launch = JsonDocument.Parse(files[".vscode/launch.json"], Jsonc);
-        using var settings = JsonDocument.Parse(files["Properties/launchSettings.json"], Jsonc);
-        var configurations = launch.RootElement.GetProperty("configurations").EnumerateArray().ToList();
-
-        var ready = configurations[0].GetProperty("serverReadyAction");
-        Assert.Equal("startDebugging", ready.GetProperty("action").GetString());
-        Assert.Matches(ready.GetProperty("pattern").GetString()!, EditorDevSession.OpenLinePrefix + "https://app.test");
-
-        var browser = configurations.Single(c => c.GetProperty("name").GetString() == ready.GetProperty("name").GetString());
-        AssertInspectsThroughTheProxy(browser);
-
-        // F5 runs the host on its launch profile's addresses, so that is where the browser has to go.
-        var urls = settings.RootElement.GetProperty("profiles").EnumerateObject().Single().Value
-            .GetProperty("applicationUrl").GetString()!.Split(';');
-        Assert.Contains(browser.GetProperty("url").GetString(), urls);
     }
 
     [Fact]
@@ -164,9 +142,8 @@ public sealed class VsCodeScaffoldTests
             Assert.Matches("^[a-z0-9:-]+( [a-z0-9:/\\[\\]().-]+)*$", match.Groups[1].Value);
         }
 
-        // server, wasm-hosted and wasm compile Tailwind; a pass that found none would be checking nothing.
+        // server and wasm compile Tailwind; a pass that found none would be checking nothing.
         Assert.Contains("server", tailwind);
-        Assert.Contains("wasm-hosted", tailwind);
         Assert.Contains("wasm", tailwind);
     }
 

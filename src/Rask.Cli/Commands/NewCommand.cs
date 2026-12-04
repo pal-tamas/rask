@@ -8,7 +8,7 @@ namespace Rask.Cli.Commands;
 
 /// <summary>
 /// <c>rask new</c> — scaffold a Rask project. The CLI is the scaffolding authority: every template
-/// (<c>server</c>, <c>wasm</c> and <c>wasm-hosted</c>) is generated directly — files written +
+/// (<c>server</c> and <c>wasm</c>) is generated directly — files written +
 /// package refs baked at the CLI's own version + <c>dotnet restore</c> — with no <c>dotnet new</c> /
 /// Rask.Templates dependency.
 /// </summary>
@@ -18,13 +18,6 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
     private readonly IFileSystem _fileSystem = fileSystem;
     private readonly IProcessRunner _process = process;
     private readonly string _workingDirectory = workingDirectory;
-
-    /// <summary>The template key for a Rask WebAssembly front end on an ASP.NET host.</summary>
-    /// <remarks>
-    /// Named once and shared: a literal spelled out at each of the places that ask about it is how a key
-    /// comes to be accepted by the parser and then generate something else.
-    /// </remarks>
-    internal const string WasmHostedKey = "wasm-hosted";
 
     public override string Name => "new";
 
@@ -39,7 +32,6 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
     public override IReadOnlyList<string> Examples =>
     [
         "rask new Shop",
-        "rask new Shop --template wasm-hosted",
         "rask new Shop --template wasm",
         "rask new Tiny --no-data --no-docker --no-tests",
         "rask new Pad --template wasm --no-pwa",
@@ -54,7 +46,7 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
             .Option("output", 'o', "dir", "Directory to create the project in (default: ./<name>).")
             .Option("name", 'n', "name", "Project name, if not given positionally.")
             .Flag("no-data", description: "Leave out the database and EF Core — and with it every battery that keeps its rows there. Every other server battery is always on.")
-            .Flag("no-pwa", description: "wasm, wasm-hosted: leave the browser app's PWA manifest, icon and service worker out.")
+            .Flag("no-pwa", description: "wasm: leave the browser app's PWA manifest, icon and service worker out.")
             .Flag("no-docker", description: "Leave out the Dockerfile and .dockerignore.")
             .Flag("no-tests", description: "Leave out the <name>.Tests project and its first passing test.")
             .Flag("no-restore", description: "Don't run dotnet restore after scaffolding (for offline use). Also skips the first migration.")
@@ -158,7 +150,6 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
         {
             "wasm" => ProjectGenerator.GenerateWasm(
                 dir, name, batteries.Pwa, batteries.Docker, version, batteries),
-            WasmHostedKey => ProjectGenerator.GenerateWasmHosted(dir, name, batteries, version),
             _ => ProjectGenerator.GenerateServer(dir, name, batteries, version),
         };
 

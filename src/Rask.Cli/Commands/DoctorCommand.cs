@@ -300,7 +300,7 @@ internal sealed class DoctorCommand(
         {
             return new DoctorCheck(
                 "wasm-tools", DoctorStatus.Warn, "not installed",
-                "Every browser-WASM build needs it — the wasm and wasm-hosted templates, and "
+                "Every browser-WASM build needs it — the wasm template, an app with a browser half, and "
                 + "`dotnet publish` of either. Without it the build fails with NETSDK1147, which reads "
                 + "like a broken machine rather than a missing install. Fix: dotnet workload install wasm-tools");
         }

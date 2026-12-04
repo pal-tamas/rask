@@ -24,7 +24,6 @@ public sealed class NativeFeelScaffoldTests
 
     [Theory]
     [InlineData("wasm", "wwwroot/index.html")]
-    [InlineData("wasm-hosted", "Client/wwwroot/index.html")]
     public void A_browser_apps_boot_page_writes_the_edge_to_edge_viewport_and_a_bar_colour_for_each_scheme(string template, string page)
     {
         var html = Generate(template)[page];
@@ -38,7 +37,6 @@ public sealed class NativeFeelScaffoldTests
     [Theory]
     [InlineData("server")]
     [InlineData("wasm")]
-    [InlineData("wasm-hosted")]
     public void The_apps_stylesheet_smooths_its_text_and_holds_an_installed_app_still_at_its_ends(string template)
     {
         var sheet = Generate(template)["Styles/app.css"].Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
@@ -50,7 +48,6 @@ public sealed class NativeFeelScaffoldTests
     private static Dictionary<string, string> Generate(string template) => template switch
     {
         "wasm" => Index(ProjectGenerator.GenerateWasm(Root, "App", pwa: false, docker: false, "1.2.3")),
-        "wasm-hosted" => Index(ProjectGenerator.GenerateWasmHosted(Root, "App", new ServerBatteries(), "1.2.3")),
         _ => Server(),
     };
 

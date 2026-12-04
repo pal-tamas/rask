@@ -9,7 +9,7 @@ namespace Rask.Server.Tests.Build;
 /// </summary>
 /// <remarks>
 ///     Only the generation step, deliberately: publishing the companion links a WebAssembly runtime and
-///     takes minutes, which is too slow for the unit gate — <c>ClientPublishE2ETests</c> does that. Generation
+///     takes minutes, which is too slow for the unit gate. Generation
 ///     is also where the failures were: the file is assembled out of MSBuild items, and MSBuild reads an
 ///     item's <c>Include</c> as a file glob and splits it on semicolons. Both bit, and both were silent.
 /// </remarks>
