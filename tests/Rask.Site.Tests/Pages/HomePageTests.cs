@@ -155,7 +155,7 @@ public sealed partial class HomePageTests
     [Theory]
     [InlineData("Server", "render-modes")]
     [InlineData("WebAssembly", "pwa")]
-    [InlineData("WebAssembly host", "deployment")]
+    [InlineData("WebAssembly host", "spa")]
     public void Every_host_is_a_card_into_its_guide(string title, string guide)
     {
         var section = Slice(HostsId);
