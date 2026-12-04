@@ -162,7 +162,7 @@ public partial class UnreadableQueryValueTests
         });
 
         var said = Assert.Single(reported, e => string.Equals(e.Category, "Rask.Routing", StringComparison.Ordinal));
-        Assert.Contains("'Tanks'", said.Message, StringComparison.Ordinal);
+        Assert.Contains("'tanks'", said.Message, StringComparison.Ordinal);
         Assert.Contains("Int32", said.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("s3cret-abc", said.Message, StringComparison.Ordinal);
         Assert.Equal([2], page.Tanks);
