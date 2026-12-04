@@ -139,7 +139,7 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         var stale = Invoice.Update(created.Id, 0, title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stale);
+        await Assert.ThrowsAsync<Stale>(() => stale);
         Assert.Equal("First", (await database.Load<Invoice>(created.Id, Ct))!.Title);
     }
 
@@ -153,7 +153,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         Assert.Equal(1, updated.Views);
         Assert.Equal(1, updated.Version);
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
+        await Assert.ThrowsAsync<Stale>(() =>
             Invoice.Update(created.Id, invoice => invoice.Viewed(), version: 0, cancellationToken: Ct));
         Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
     }
@@ -163,7 +163,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Invoice.Update(
+        await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(
             Guid.NewGuid(), 0, title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
         await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }

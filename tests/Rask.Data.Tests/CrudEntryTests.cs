@@ -37,7 +37,7 @@ public sealed class CrudEntryTests : IDisposable
         var galleon = await Galleon.Create("Revenge", 12, Token);
 
         await Galleon.Arm(galleon, 30, Token);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Update(galleon, "Fancy", Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Galleon.Update(galleon, "Fancy", Token));
 
         Assert.Empty(Assert.Single(refused.Failures).Fields);
         var stored = await database.Load<Galleon>(galleon.Id, Token);
