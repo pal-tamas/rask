@@ -91,10 +91,10 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             symbol.Name,
             symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : string.Empty,
-            new EquatableArray<string>([.. Containers(symbol)]),
+            new EquatableArray<string>(ContainersOf(symbol)),
             keyName,
             IsTypedOverGuid(key),
-            DeclaresClaims(symbol),
+            DeclaresOwnClaims(symbol),
             SymbolLocation.From(symbol));
     }
 
@@ -114,19 +114,29 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
     }
 
     // The types the user is nested in, outermost first, as their partial declarations open: "partial class Outer".
-    private static IEnumerable<string> Containers(INamedTypeSymbol symbol)
+    private static string[] ContainersOf(INamedTypeSymbol symbol)
     {
         var chain = new Stack<string>();
         for (var outer = symbol.ContainingType; outer is not null; outer = outer.ContainingType)
         {
-            chain.Push((outer.IsRecord ? "partial record " : outer.TypeKind == TypeKind.Struct ? "partial struct " : "partial class ") + outer.Name);
+            chain.Push(KeywordOf(outer) + " " + outer.Name);
         }
 
-        return chain;
+        return chain.ToArray();
+    }
+
+    private static string KeywordOf(INamedTypeSymbol type)
+    {
+        if (type.IsRecord)
+        {
+            return type.TypeKind == TypeKind.Struct ? "partial record struct" : "partial record";
+        }
+
+        return type.TypeKind == TypeKind.Struct ? "partial struct" : "partial class";
     }
 
     // A Claims() of the app's own — `private IEnumerable<Claim> Claims() => [new("plan", Plan)];` — which the principal carries.
-    private static bool DeclaresClaims(INamedTypeSymbol symbol) =>
+    private static bool DeclaresOwnClaims(INamedTypeSymbol symbol) =>
         symbol.GetMembers("Claims").OfType<IMethodSymbol>().Any(static m =>
             m is { IsStatic: false, Parameters.Length: 0, ExplicitInterfaceImplementations.Length: 0 } &&
             m.ReturnType is INamedTypeSymbol { Name: "IEnumerable", TypeArguments.Length: 1 } returned &&
@@ -236,6 +246,22 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                 // every save and read by Rask.Auth alone.
                 private global::System.Guid TenantKey { get; set; }
 
+            """);
+        AppendRoles(source);
+        AppendAccess(source, user);
+
+        foreach (var _ in user.Containers)
+        {
+            source.AppendLine("}");
+        }
+
+        return source.ToString();
+    }
+
+    // IsInRole, GrantRole, RevokeRole: the app's own to call.
+    private static void AppendRoles(StringBuilder source) =>
+        source.Append(
+            """
                 /// <summary>Whether this user holds <paramref name="role" />.</summary>
                 /// <param name="role">The role name.</param>
                 /// <returns><see langword="true" /> when it is among <see cref="Roles" />.</returns>
@@ -263,11 +289,17 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
                     }
                 }
 
+            """);
+
+    // What Rask.Auth alone reaches: the tenant key, the carried Guid, the user's claims, and the one way its credentials change.
+    private static void AppendAccess(StringBuilder source, Candidate user) =>
+        source.Append(
+            $$"""
                 global::System.Guid global::Rask.Auth.IAccount.TenantKey => TenantKey;
 
                 global::System.Guid global::Rask.Auth.IAccount.AccountId => global::Rask.Auth.AccountKeys.Of(Id);
 
-                global::System.Collections.Generic.IEnumerable<global::System.Security.Claims.Claim> global::Rask.Auth.IAccount.Claims() => {{(user.DeclaresClaims ? "Claims()" : "[]")}};
+                global::System.Collections.Generic.IEnumerable<global::System.Security.Claims.Claim> global::Rask.Auth.IAccount.Claims() => {{(user.HasOwnClaims ? "Claims()" : "[]")}};
 
                 void global::Rask.Auth.IAccount.Write(global::Rask.Auth.AccountWrite write)
                 {
@@ -311,14 +343,6 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
             """);
 
-        foreach (var _ in user.Containers)
-        {
-            source.AppendLine("}");
-        }
-
-        return source.ToString();
-    }
-
     private readonly record struct Candidate(
         string FullyQualifiedName,
         string Name,
@@ -326,6 +350,6 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         EquatableArray<string> Containers,
         string Key,
         bool IsTyped,
-        bool DeclaresClaims,
+        bool HasOwnClaims,
         SymbolLocation? Location);
 }

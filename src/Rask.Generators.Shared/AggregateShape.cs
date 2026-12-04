@@ -139,13 +139,13 @@ internal static class AggregateShape
     /// </summary>
     public static INamedTypeSymbol? WantedAccountOf(INamedTypeSymbol symbol)
     {
-        if (!symbol.AllInterfaces.Any(static i => i.Name == "IUser" && IsRaskDataType(i)) || !IsAccountKeyed(symbol))
+        if (!symbol.AllInterfaces.Any(static i => string.Equals(i.Name, "IUser", StringComparison.Ordinal) && IsRaskDataType(i)) || !IsAccountKeyed(symbol))
         {
             return null;
         }
 
         if (symbol.AllInterfaces.FirstOrDefault(static i =>
-                i.Name == "IAccount" && string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal)) is { } said)
+                string.Equals(i.Name, "IAccount", StringComparison.Ordinal) && string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal)) is { } said)
         {
             return said;
         }
