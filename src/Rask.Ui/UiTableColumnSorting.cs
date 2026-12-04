@@ -16,8 +16,10 @@ public static class UiTableColumnSorting
         where TSort : struct, Enum
     {
         ArgumentNullException.ThrowIfNull(heading);
-        heading.Sortable = true;
         heading.SortsBy = column;
-        return heading;
+
+        // Through the generated step, not the property: a step the chain does not record is reset when the chain
+        // settles, and the heading would draw no sort button.
+        return heading.Sortable();
     }
 }
