@@ -67,6 +67,11 @@ public sealed partial class UiValueObjectGroupTests
         public TripKm? Km { get; set; }
     }
 
+    private sealed class StayForm
+    {
+        public DateRange? Stay { get; set; }
+    }
+
     [Fact]
     public void A_group_shows_each_member_of_the_value_object_under_its_path()
     {
@@ -208,6 +213,21 @@ public sealed partial class UiValueObjectGroupTests
         Assert.Equal("10", start);
         Assert.Equal("true", page.Find("input[name=\"Km.End\"]").Attribute("aria-invalid"));
         Assert.Equal(TripKm.Create(10, 20), m.Km);
+    }
+
+    [Fact]
+    public async Task A_date_range_held_as_it_is_is_two_day_pickers_and_says_a_backwards_last_day_under_the_second()
+    {
+        var m = new StayForm { Stay = DateRange.Month(2026, 3) };
+        var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Stay), Ui.Button.Submit["Book"]]);
+
+        await page.On("#f-stay-end [data-rask-segments] input[type=\"hidden\"]").Change("2026-02-27");
+        await page.On("form").Submit();
+
+        Assert.True(page.Exists("#f-stay-start [data-rask-segments]"));
+        Assert.NotEmpty(page.TextOf("#f-stay-end-error"));
+        Assert.Equal("", page.TextOf("#f-stay-start-error"));
+        Assert.Equal(DateRange.Month(2026, 3), m.Stay);
     }
 
     private static Page Render(TankForm m) =>

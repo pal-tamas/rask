@@ -1376,7 +1376,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(15, "forms-validation");
+        await AssertGuideDemosAsync(16, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the
@@ -1397,6 +1397,36 @@ public abstract partial class SharedSmokeTests
         await destination.Locator("button[type=submit]").ClickAsync();
         await Expect(Page.GetByText("Saved: Lisbon"))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
+
+        // A DateRange property is two typed day pickers under one label. A last day before the first, and the derived
+        // range's two-week rule, are both said under the second picker; a holiday the rules take is booked, and the
+        // page reads its days, the month and the quarter it falls in, and whether New Year's Eve is in it.
+        var holiday = Page.Locator("form:has(#f-holiday-start)");
+        var holidayEnd = Page.Locator("#f-holiday-end-error");
+        var typing = new KeyboardTypeOptions { Delay = 60 };
+        await holiday.ScrollIntoViewIfNeededAsync();
+        await holiday.Locator("#f-holiday-start [data-rask-segment='month']").ClickAsync();
+        await Page.Keyboard.TypeAsync("12282026", typing);
+        await holiday.Locator("#f-holiday-end [data-rask-segment='month']").ClickAsync();
+        await Page.Keyboard.TypeAsync("12262026", typing);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("before the start",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(Page.Locator("#f-holiday-start-error")).ToBeEmptyAsync();
+        await holiday.Locator("#f-holiday-end [data-rask-segment='month']").ClickAsync();
+        await Page.Keyboard.TypeAsync("01202027", typing);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("14 days at most",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await holiday.Locator("#f-holiday-end [data-rask-segment='month']").ClickAsync();
+        await Page.Keyboard.TypeAsync("01022027", typing);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        var booked = Page.Locator("[data-testid='v-holiday-booked']");
+        await Expect(booked).ToContainTextAsync(": 6 days.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(booked).ToContainTextAsync("Starts in December 2026: yes.");
+        await Expect(booked).ToContainTextAsync("Inside Q4 2026: no.");
+        await Expect(booked).ToContainTextAsync("Takes in New Year's Eve: yes.");
+        await Expect(holidayEnd).ToBeEmptyAsync();
 
         // A [RegularExpression] is the input's pattern too, marked as the framework's: the browser does not refuse
         // the mismatch in its own words, the page does in the attribute's.
