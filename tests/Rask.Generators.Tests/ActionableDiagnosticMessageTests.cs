@@ -20,7 +20,7 @@ public class ActionableDiagnosticMessageTests
     // Each reason TryParseTemplate can produce, and the correct template it should show you.
     [InlineData("/users//{id}", "empty segment", "/users/{Id}")]
     [InlineData("/files/{**rest}", "catch-all", "/files/{folder}/{name}")]
-    [InlineData("/users/{}", "no name", "/users/{id}")]
+    [InlineData("/users/{}", "no name", "/users/{Id}")]
     [InlineData("/order-{id}", "mixed literal/param", "its own segment")]
     public void RASK003_shows_a_correct_template(string template, string problem, string remedy)
     {

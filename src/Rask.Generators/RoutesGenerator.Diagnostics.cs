@@ -103,7 +103,7 @@ public sealed partial class RoutesGenerator
         "Route/query param type must implement IParsable<T>",
         "Property '{0}.{1}' of type '{2}' must be 'string', an enum or implement 'System.IParsable<{2}>' to be "
         + "bound from the address — use a parsable type (int, Guid, DateOnly, an enum, a typed id, your own "
-        + "IParsable<T>; a DateRange as a query parameter)",
+        + "IParsable<T>; a DateRange as a query parameter), or accept it as 'string' and convert inside the page",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
