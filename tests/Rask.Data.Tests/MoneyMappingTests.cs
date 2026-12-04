@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Rask.Data.Tests;
+// A namespace of its own, so Rask's Money is named here over the test project's own (GeneratedModelTests).
+namespace Rask.Data.Tests.Monies;
 
-// Inside the namespace, so it wins over the test project's own Money (GeneratedModelTests).
 using Money = Rask.Values.Money;
 
 /// <summary>An aggregate holding money every way Rask stores it.</summary>
