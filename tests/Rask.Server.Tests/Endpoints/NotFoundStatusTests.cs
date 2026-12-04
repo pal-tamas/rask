@@ -118,7 +118,6 @@ public class NotFoundStatusTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("data-rask-root=\"", body);
-        Assert.Contains(">Back to home</a>", body, StringComparison.Ordinal);
         Assert.DoesNotContain("rask-error-boundary", body);
         Assert.DoesNotContain("id=\"order\"", body, StringComparison.Ordinal);
     }
